@@ -1073,9 +1073,10 @@ func (e FabricLaunchTaskExpectedState) Valid() bool {
 
 // Defines values for FabricOperationalCheckCode.
 const (
-	BgpSession   FabricOperationalCheckCode = "bgp_session"
-	PortLink     FabricOperationalCheckCode = "port_link"
-	RoceCounters FabricOperationalCheckCode = "roce_counters"
+	BgpSession     FabricOperationalCheckCode = "bgp_session"
+	PortLink       FabricOperationalCheckCode = "port_link"
+	RoceCounters   FabricOperationalCheckCode = "roce_counters"
+	SwitchportVlan FabricOperationalCheckCode = "switchport_vlan"
 )
 
 // Valid indicates whether the value is a known member of the FabricOperationalCheckCode enum.
@@ -1086,6 +1087,8 @@ func (e FabricOperationalCheckCode) Valid() bool {
 	case PortLink:
 		return true
 	case RoceCounters:
+		return true
+	case SwitchportVlan:
 		return true
 	default:
 		return false
@@ -1350,6 +1353,36 @@ func (e FabricPlanFindingDomain) Valid() bool {
 	case FabricPlanFindingDomainRoce:
 		return true
 	case FabricPlanFindingDomainRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanScopePurpose.
+const (
+	FabricPlanScopePurposeGpuCompute FabricPlanScopePurpose = "gpu_compute"
+	FabricPlanScopePurposeInband     FabricPlanScopePurpose = "inband"
+	FabricPlanScopePurposeOob        FabricPlanScopePurpose = "oob"
+	FabricPlanScopePurposeOther      FabricPlanScopePurpose = "other"
+	FabricPlanScopePurposeStorage    FabricPlanScopePurpose = "storage"
+	FabricPlanScopePurposeUnknown    FabricPlanScopePurpose = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanScopePurpose enum.
+func (e FabricPlanScopePurpose) Valid() bool {
+	switch e {
+	case FabricPlanScopePurposeGpuCompute:
+		return true
+	case FabricPlanScopePurposeInband:
+		return true
+	case FabricPlanScopePurposeOob:
+		return true
+	case FabricPlanScopePurposeOther:
+		return true
+	case FabricPlanScopePurposeStorage:
+		return true
+	case FabricPlanScopePurposeUnknown:
 		return true
 	default:
 		return false
@@ -1848,6 +1881,24 @@ func (e FabricRoCEConfigMode) Valid() bool {
 	case LosslessSingleIpool:
 		return true
 	case Lossy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricSwitchportIntentMode.
+const (
+	Access FabricSwitchportIntentMode = "access"
+	Trunk  FabricSwitchportIntentMode = "trunk"
+)
+
+// Valid indicates whether the value is a known member of the FabricSwitchportIntentMode enum.
+func (e FabricSwitchportIntentMode) Valid() bool {
+	switch e {
+	case Access:
+		return true
+	case Trunk:
 		return true
 	default:
 		return false
@@ -2973,9 +3024,12 @@ type FabricConfigurationOutputSchemaVersion string
 
 // FabricConfigurationPlanRequest Generate device configuration from the exact confirmed Fabric Plan. Server resolves all device groups and profile revisions; does not execute commands. Mutually exclusive with configuration on configuration_preview tasks.
 type FabricConfigurationPlanRequest struct {
-	Domains           []FabricConfigurationPlanRequestDomains `json:"domains"`
-	PlanRevision      int64                                   `json:"plan_revision"`
-	WorkspaceRevision int64                                   `json:"workspace_revision"`
+	Domains      []FabricConfigurationPlanRequestDomains `json:"domains"`
+	PlanRevision int64                                   `json:"plan_revision"`
+
+	// ScopeKey Selects a confirmed network scope's devices. Each target incorporates compatible targets already confirmed for that device across scopes.
+	ScopeKey          *string `json:"scope_key,omitempty"`
+	WorkspaceRevision int64   `json:"workspace_revision"`
 }
 
 // FabricConfigurationPlanRequestDomains defines model for FabricConfigurationPlanRequest.Domains.
@@ -3140,9 +3194,12 @@ type FabricGeneratePlan struct {
 	Domains              []FabricGeneratePlanDomains `json:"domains"`
 	ExpectedPlanRevision int64                       `json:"expected_plan_revision"`
 	Language             FabricGeneratePlanLanguage  `json:"language"`
-	TargetAssetIds       []openapi_types.UUID        `json:"target_asset_ids"`
-	UseAi                bool                        `json:"use_ai"`
-	WorkspaceRevision    int64                       `json:"workspace_revision"`
+
+	// ScopeKey Scope from the fixed input. Scoped compilation resolves applicable modules inside this network.
+	ScopeKey          *string              `json:"scope_key,omitempty"`
+	TargetAssetIds    []openapi_types.UUID `json:"target_asset_ids"`
+	UseAi             bool                 `json:"use_ai"`
+	WorkspaceRevision int64                `json:"workspace_revision"`
 }
 
 // FabricGeneratePlanDomains defines model for FabricGeneratePlan.Domains.
@@ -3175,8 +3232,11 @@ type FabricImplementationPlan struct {
 	ImplementationReview *FabricImplementationReview       `json:"implementation_review,omitempty"`
 	NetworkContext       *FabricPlanNetworkContext         `json:"network_context,omitempty"`
 	References           []FabricKnowledgeReference        `json:"references"`
-	Summary              string                            `json:"summary"`
-	TargetAssetIds       []openapi_types.UUID              `json:"target_asset_ids"`
+
+	// ScopedPortIds Server-resolved confirmed physical port IDs per stable device ID in this network scope.
+	ScopedPortIds  *map[string][]openapi_types.UUID `json:"scoped_port_ids,omitempty"`
+	Summary        string                           `json:"summary"`
+	TargetAssetIds []openapi_types.UUID             `json:"target_asset_ids"`
 }
 
 // FabricImplementationPlanAiStatus defines model for FabricImplementationPlan.AiStatus.
@@ -3305,15 +3365,16 @@ type FabricOperationalCheckStatus string
 
 // FabricPlan defines model for FabricPlan.
 type FabricPlan struct {
-	ChangeNote        string                    `json:"change_note"`
-	CreatedAt         time.Time                 `json:"created_at"`
-	Devices           []FabricDeviceIntent      `json:"devices"`
-	Groups            *[]FabricGroup            `json:"groups,omitempty"`
-	Implementation    *FabricImplementationPlan `json:"implementation,omitempty"`
-	Planes            []FabricPlane             `json:"planes"`
-	PortIntents       *[]FabricPortIntent       `json:"port_intents,omitempty"`
-	Revision          int64                     `json:"revision"`
-	WorkspaceRevision int64                     `json:"workspace_revision"`
+	ChangeNote        string                        `json:"change_note"`
+	CreatedAt         time.Time                     `json:"created_at"`
+	Devices           []FabricDeviceIntent          `json:"devices"`
+	Groups            *[]FabricGroup                `json:"groups,omitempty"`
+	Implementation    *FabricImplementationPlan     `json:"implementation,omitempty"`
+	Planes            []FabricPlane                 `json:"planes"`
+	PortIntents       *[]FabricPortIntent           `json:"port_intents,omitempty"`
+	Revision          int64                         `json:"revision"`
+	ScopePlans        *[]FabricScopedImplementation `json:"scope_plans,omitempty"`
+	WorkspaceRevision int64                         `json:"workspace_revision"`
 }
 
 // FabricPlanAdvice defines model for FabricPlanAdvice.
@@ -3475,16 +3536,48 @@ type FabricPlanNetworkGroup struct {
 	Technology              *string  `json:"technology,omitempty"`
 }
 
+// FabricPlanScope defines model for FabricPlanScope.
+type FabricPlanScope struct {
+	AssetIds      []openapi_types.UUID       `json:"asset_ids"`
+	NetworkGroups []FabricReviewNetworkGroup `json:"network_groups"`
+	PlaneId       *openapi_types.UUID        `json:"plane_id,omitempty"`
+	PlaneName     *string                    `json:"plane_name,omitempty"`
+	Purpose       FabricPlanScopePurpose     `json:"purpose"`
+	ScopeKey      string                     `json:"scope_key"`
+}
+
+// FabricPlanScopePurpose defines model for FabricPlanScope.Purpose.
+type FabricPlanScopePurpose string
+
+// FabricPlanScopeQuery defines model for FabricPlanScopeQuery.
+type FabricPlanScopeQuery struct {
+	ExpectedPlanRevision int64 `json:"expected_plan_revision"`
+
+	// TargetAssetIds Optional device selection from the accepted fixed input. Omission reads its entire authorized network device set.
+	TargetAssetIds    *[]openapi_types.UUID `json:"target_asset_ids,omitempty"`
+	WorkspaceRevision int64                 `json:"workspace_revision"`
+}
+
+// FabricPlanScopes defines model for FabricPlanScopes.
+type FabricPlanScopes struct {
+	CmdbRevisionId    openapi_types.UUID `json:"cmdb_revision_id"`
+	Scopes            []FabricPlanScope  `json:"scopes"`
+	WorkspaceRevision int64              `json:"workspace_revision"`
+}
+
 // FabricPlanWrite defines model for FabricPlanWrite.
 type FabricPlanWrite struct {
-	ChangeNote        string                    `json:"change_note"`
-	Devices           []FabricDeviceIntent      `json:"devices"`
-	ExpectedRevision  int64                     `json:"expected_revision"`
-	Groups            *[]FabricGroup            `json:"groups,omitempty"`
-	Implementation    *FabricImplementationPlan `json:"implementation,omitempty"`
-	Planes            []FabricPlane             `json:"planes"`
-	PortIntents       *[]FabricPortIntent       `json:"port_intents,omitempty"`
-	WorkspaceRevision int64                     `json:"workspace_revision"`
+	ChangeNote       string                    `json:"change_note"`
+	Devices          []FabricDeviceIntent      `json:"devices"`
+	ExpectedRevision int64                     `json:"expected_revision"`
+	Groups           *[]FabricGroup            `json:"groups,omitempty"`
+	Implementation   *FabricImplementationPlan `json:"implementation,omitempty"`
+	Planes           []FabricPlane             `json:"planes"`
+	PortIntents      *[]FabricPortIntent       `json:"port_intents,omitempty"`
+
+	// ScopeKey Confirms changes within this network scope and preserves independently confirmed sibling scopes.
+	ScopeKey          *string `json:"scope_key,omitempty"`
+	WorkspaceRevision int64   `json:"workspace_revision"`
 }
 
 // FabricPlane defines model for FabricPlane.
@@ -3511,6 +3604,7 @@ type FabricPortConfig struct {
 	Mtu         *int                        `json:"mtu,omitempty"`
 	PortId      openapi_types.UUID          `json:"port_id"`
 	Speed       *FabricPortConfigSpeed      `json:"speed,omitempty"`
+	Switchport  *FabricSwitchportIntent     `json:"switchport,omitempty"`
 }
 
 // FabricPortConfigAdminState defines model for FabricPortConfig.AdminState.
@@ -3709,6 +3803,30 @@ type FabricRoutingConfig struct {
 	RouterId    string              `json:"router_id"`
 	Vrf         string              `json:"vrf"`
 }
+
+// FabricScopedImplementation defines model for FabricScopedImplementation.
+type FabricScopedImplementation struct {
+	Implementation FabricImplementationPlan `json:"implementation"`
+	PlanRevision   int64                    `json:"plan_revision"`
+	Scope          *FabricPlanScope         `json:"scope,omitempty"`
+	ScopeKey       string                   `json:"scope_key"`
+}
+
+// FabricSwitchportIntent defines model for FabricSwitchportIntent.
+type FabricSwitchportIntent struct {
+	AccessVlan *int `json:"access_vlan,omitempty"`
+
+	// AllowedVlans Tagged VLANs carried by this trunk.
+	AllowedVlans *[]int                     `json:"allowed_vlans,omitempty"`
+	BridgeName   *string                    `json:"bridge_name,omitempty"`
+	Mode         FabricSwitchportIntentMode `json:"mode"`
+
+	// NativeVlan Optional distinct untagged VLAN on a trunk. Omission means drop untagged frames.
+	NativeVlan *int `json:"native_vlan,omitempty"`
+}
+
+// FabricSwitchportIntentMode defines model for FabricSwitchportIntent.Mode.
+type FabricSwitchportIntentMode string
 
 // FabricTask defines model for FabricTask.
 type FabricTask struct {
@@ -4261,8 +4379,11 @@ type FabricApplyPlanImportParams struct {
 type FabricListTaskRecordsParams struct {
 	Kind              *FabricListTaskRecordsParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
 	WorkspaceRevision *int                             `form:"workspace_revision,omitempty" json:"workspace_revision,omitempty"`
-	Cursor            *string                          `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit             *int                             `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// ScopeKey Filter scoped planning and configuration preview tasks.
+	ScopeKey *string `form:"scope_key,omitempty" json:"scope_key,omitempty"`
+	Cursor   *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // FabricListTaskRecordsParamsKind defines parameters for FabricListTaskRecords.
@@ -4413,6 +4534,9 @@ type FabricApplyPlanImportJSONRequestBody = FabricImportMapping
 
 // FabricReviewPlanDraftJSONRequestBody defines body for FabricReviewPlanDraft for application/json ContentType.
 type FabricReviewPlanDraftJSONRequestBody = FabricPlanWrite
+
+// FabricListPlanScopesJSONRequestBody defines body for FabricListPlanScopes for application/json ContentType.
+type FabricListPlanScopesJSONRequestBody = FabricPlanScopeQuery
 
 // FabricPreviewTaskJSONRequestBody defines body for FabricPreviewTask for application/json ContentType.
 type FabricPreviewTaskJSONRequestBody = FabricTaskPreview
@@ -4960,6 +5084,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /fabric/plan/review (the `FabricReviewPlanDraft` operationId).
 	FabricReviewPlanDraft(ctx context.Context, body FabricReviewPlanDraftJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricListPlanScopesWithBody Select a fixed input network scope for implementation planning
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /fabric/plan/scopes (the `FabricListPlanScopes` operationId).
+	FabricListPlanScopesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricListPlanScopes Select a fixed input network scope for implementation planning
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /fabric/plan/scopes (the `FabricListPlanScopes` operationId).
+	FabricListPlanScopes(ctx context.Context, body FabricListPlanScopesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// FabricListTaskRecords Project task history across calculation, discovery, ZTP and configuration
 	//
@@ -6099,6 +6237,40 @@ func (c *Client) FabricReviewPlanDraftWithBody(ctx context.Context, contentType 
 // Corresponds with POST /fabric/plan/review (the `FabricReviewPlanDraft` operationId).
 func (c *Client) FabricReviewPlanDraft(ctx context.Context, body FabricReviewPlanDraftJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewFabricReviewPlanDraftRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricListPlanScopesWithBody Select a fixed input network scope for implementation planning
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /fabric/plan/scopes (the `FabricListPlanScopes` operationId).
+func (c *Client) FabricListPlanScopesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricListPlanScopesRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricListPlanScopes Select a fixed input network scope for implementation planning
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /fabric/plan/scopes (the `FabricListPlanScopes` operationId).
+func (c *Client) FabricListPlanScopes(ctx context.Context, body FabricListPlanScopesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricListPlanScopesRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8743,6 +8915,46 @@ func NewFabricReviewPlanDraftRequestWithBody(server string, contentType string, 
 	return req, nil
 }
 
+// NewFabricListPlanScopesRequest calls the generic FabricListPlanScopes builder with application/json body
+func NewFabricListPlanScopesRequest(server string, body FabricListPlanScopesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewFabricListPlanScopesRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewFabricListPlanScopesRequestWithBody constructs an http.Request for the FabricListPlanScopes method, with any body, and a specified content type
+func NewFabricListPlanScopesRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/plan/scopes")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewFabricListTaskRecordsRequest constructs an http.Request for the FabricListTaskRecords method
 func NewFabricListTaskRecordsRequest(server string, params *FabricListTaskRecordsParams) (*http.Request, error) {
 	var err error
@@ -8786,6 +8998,18 @@ func NewFabricListTaskRecordsRequest(server string, params *FabricListTaskRecord
 		if params.WorkspaceRevision != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "workspace_revision", *params.WorkspaceRevision, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ScopeKey != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "scope_key", *params.ScopeKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -10339,6 +10563,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /fabric/plan/review (the `FabricReviewPlanDraft` operationId).
 	FabricReviewPlanDraftWithResponse(ctx context.Context, body FabricReviewPlanDraftJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricReviewPlanDraftResponse, error)
+
+	// FabricListPlanScopesWithBodyWithResponse Select a fixed input network scope for implementation planning
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/plan/scopes (the `FabricListPlanScopes` operationId).
+	FabricListPlanScopesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricListPlanScopesResponse, error)
+
+	// FabricListPlanScopesWithResponse Select a fixed input network scope for implementation planning
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/plan/scopes (the `FabricListPlanScopes` operationId).
+	FabricListPlanScopesWithResponse(ctx context.Context, body FabricListPlanScopesJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricListPlanScopesResponse, error)
 
 	// FabricListTaskRecordsWithResponse Project task history across calculation, discovery, ZTP and configuration
 	//
@@ -14326,6 +14564,89 @@ func (r FabricReviewPlanDraftResponse) ContentType() string {
 	return ""
 }
 
+type FabricListPlanScopesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricPlanScopes
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricListPlanScopesResponse) GetJSON200() *FabricPlanScopes {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricListPlanScopesResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricListPlanScopesResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricListPlanScopesResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricListPlanScopesResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricListPlanScopesResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricListPlanScopesResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricListPlanScopesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricListPlanScopesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricListPlanScopesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricListPlanScopesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type FabricListTaskRecordsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -17039,6 +17360,32 @@ func (c *ClientWithResponses) FabricReviewPlanDraftWithResponse(ctx context.Cont
 		return nil, err
 	}
 	return ParseFabricReviewPlanDraftResponse(rsp)
+}
+
+// FabricListPlanScopesWithBodyWithResponse Select a fixed input network scope for implementation planning
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/plan/scopes (the `FabricListPlanScopes` operationId).
+func (c *ClientWithResponses) FabricListPlanScopesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricListPlanScopesResponse, error) {
+	rsp, err := c.FabricListPlanScopesWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricListPlanScopesResponse(rsp)
+}
+
+// FabricListPlanScopesWithResponse Select a fixed input network scope for implementation planning
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/plan/scopes (the `FabricListPlanScopes` operationId).
+func (c *ClientWithResponses) FabricListPlanScopesWithResponse(ctx context.Context, body FabricListPlanScopesJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricListPlanScopesResponse, error) {
+	rsp, err := c.FabricListPlanScopes(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricListPlanScopesResponse(rsp)
 }
 
 // FabricListTaskRecordsWithResponse Project task history across calculation, discovery, ZTP and configuration
@@ -20325,6 +20672,74 @@ func ParseFabricReviewPlanDraftResponse(rsp *http.Response) (*FabricReviewPlanDr
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest FabricImplementationReview
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricListPlanScopesResponse parses an HTTP response from a FabricListPlanScopesWithResponse call
+func ParseFabricListPlanScopesResponse(rsp *http.Response) (*FabricListPlanScopesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricListPlanScopesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricPlanScopes
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

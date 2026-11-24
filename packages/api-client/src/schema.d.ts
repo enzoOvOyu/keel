@@ -472,6 +472,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fabric/plan/scopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Select a fixed input network scope for implementation planning */
+        post: operations["fabricListPlanScopes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fabric/plan/review": {
         parameters: {
             query?: never;
@@ -7391,7 +7408,7 @@ export interface components {
         };
         FabricOperationalCheck: {
             /** @enum {string} */
-            code: "port_link" | "bgp_session" | "roce_counters";
+            code: "port_link" | "bgp_session" | "roce_counters" | "switchport_vlan";
             /** @enum {string} */
             status: "pass" | "attention" | "not_collected";
             checked: number;
@@ -7420,6 +7437,17 @@ export interface components {
             ntp_servers?: string[];
             timezone?: string;
         };
+        FabricSwitchportIntent: {
+            /** @default br_default */
+            bridge_name: string;
+            /** @enum {string} */
+            mode: "access" | "trunk";
+            access_vlan?: number;
+            /** @description Tagged VLANs carried by this trunk. */
+            allowed_vlans?: number[];
+            /** @description Optional distinct untagged VLAN on a trunk. Omission means drop untagged frames. */
+            native_vlan?: number;
+        };
         FabricPortConfig: {
             /** Format: uuid */
             port_id: string;
@@ -7434,6 +7462,7 @@ export interface components {
             breakout?: "disabled" | "2x" | "4x" | "8x";
             description?: string;
             bond_name?: string;
+            switchport?: components["schemas"]["FabricSwitchportIntent"];
         };
         FabricBGPPeer: {
             peer: string;
@@ -7621,6 +7650,8 @@ export interface components {
             profile_revision: number;
         };
         FabricGeneratePlan: {
+            /** @description Scope from the fixed input. Scoped compilation resolves applicable modules inside this network. */
+            scope_key?: string;
             /** Format: int64 */
             workspace_revision: number;
             /** Format: int64 */
@@ -7667,6 +7698,8 @@ export interface components {
             workspace_revision: number;
             /** Format: int64 */
             plan_revision: number;
+            /** @description Selects a confirmed network scope's devices. Each target incorporates compatible targets already confirmed for that device across scopes. */
+            scope_key?: string;
             domains: ("baseline" | "port" | "routing" | "roce")[];
         };
         FabricCommandAssist: {
@@ -7838,6 +7871,10 @@ export interface components {
             knowledge_chunk_ids: string[];
         };
         FabricImplementationPlan: {
+            /** @description Server-resolved confirmed physical port IDs per stable device ID in this network scope. */
+            scoped_port_ids?: {
+                [key: string]: string[];
+            };
             /** @description Server-captured address goals by stable CI at Plan confirmation. Command generation uses this immutable capture, never live preparation. */
             address_targets?: components["schemas"]["FabricDeviceAddressTarget"][];
             /** @description Exact applicable device scope per domain; omission preserves legacy whole-plan scope. Explicit empty scope is not a gap. */
@@ -7897,6 +7934,8 @@ export interface components {
             description: string | null;
         };
         FabricPlanWrite: {
+            /** @description Confirms changes within this network scope and preserves independently confirmed sibling scopes. */
+            scope_key?: string;
             implementation?: components["schemas"]["FabricImplementationPlan"];
             /** Format: int64 */
             expected_revision: number;
@@ -8120,7 +8159,25 @@ export interface components {
             port_id_column: string | null;
             port_purpose_column: string | null;
         };
+        FabricPlanScope: {
+            scope_key: string;
+            /** @enum {string} */
+            purpose: "gpu_compute" | "inband" | "storage" | "oob" | "other" | "unknown";
+            /** Format: uuid */
+            plane_id?: string;
+            plane_name?: string;
+            asset_ids: string[];
+            network_groups: components["schemas"]["FabricReviewNetworkGroup"][];
+        };
+        FabricScopedImplementation: {
+            scope_key: string;
+            /** Format: int64 */
+            plan_revision: number;
+            scope?: components["schemas"]["FabricPlanScope"];
+            implementation: components["schemas"]["FabricImplementationPlan"];
+        };
         FabricPlan: {
+            scope_plans?: components["schemas"]["FabricScopedImplementation"][];
             implementation?: components["schemas"]["FabricImplementationPlan"];
             /** Format: int64 */
             revision: number;
@@ -8492,6 +8549,21 @@ export interface components {
                 row: number;
                 message: string;
             }[];
+        };
+        FabricPlanScopeQuery: {
+            /** Format: int64 */
+            workspace_revision: number;
+            /** Format: int64 */
+            expected_plan_revision: number;
+            /** @description Optional device selection from the accepted fixed input. Omission reads its entire authorized network device set. */
+            target_asset_ids?: string[];
+        };
+        FabricPlanScopes: {
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            /** Format: int64 */
+            workspace_revision: number;
+            scopes: components["schemas"]["FabricPlanScope"][];
         };
         FabricWorkspace: {
             /** Format: uuid */
@@ -17724,6 +17796,8 @@ export interface operations {
             query?: {
                 kind?: "plan_generation" | "device_review" | "configuration_preview" | "configuration_commands" | "discovery" | "ztp" | "configuration_execution" | "configuration_readback" | "plan_import";
                 workspace_revision?: number;
+                /** @description Filter scoped planning and configuration preview tasks. */
+                scope_key?: string;
                 cursor?: string;
                 limit?: number;
             };
@@ -18898,6 +18972,84 @@ export interface operations {
             };
             /** @description Error */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricListPlanScopes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricPlanScopeQuery"];
+            };
+        };
+        responses: {
+            /** @description Authorized network scopes of the accepted input */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricPlanScopes"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -74,6 +74,7 @@ func (s *Service) Register(m *http.ServeMux) {
 	s.registerZTPWorkflow(m)
 	s.registerKea(m)
 	s.registerConfiguration(m)
+	s.IAM.Route(m, "POST /api/v1/fabric/plan/scopes", "", s.listPlanScopes)
 	s.IAM.Route(m, "POST /api/v1/fabric/plan/review", "", s.reviewPlanDraft)
 	s.IAM.Route(m, "GET /api/v1/fabric/deliveries", "", s.listDeliveries)
 	s.IAM.Route(m, "POST /api/v1/fabric/deliveries", "", s.createDelivery)
@@ -313,16 +314,16 @@ func (s *Service) reviewPlanDraft(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	if _, err = s.validatePlanWrite(r, workspace, previous, &in); err != nil {
+	if _, _, err = s.validatePlanWrite(r, workspace, previous, &in); err != nil {
 		return err
 	}
 	iam.JSON(w, 200, in.Implementation.ImplementationReview)
 	return nil
 }
 
-func (s *Service) validatePlanWrite(r *http.Request, workspace f.FabricWorkspace, previous f.FabricPlan, in *f.FabricPlanWrite) (map[uuid.UUID]f.FabricConfigProfile, error) {
+func (s *Service) validatePlanWrite(r *http.Request, workspace f.FabricWorkspace, previous f.FabricPlan, in *f.FabricPlanWrite) (map[uuid.UUID]f.FabricConfigProfile, *f.FabricPlanScope, error) {
 	if workspace.Revision != in.WorkspaceRevision || previous.Revision != in.ExpectedRevision {
-		return nil, iam.Conflict
+		return nil, nil, iam.Conflict
 	}
 	// Omitted optional sections preserve previously authored intent for older clients.
 	if in.Groups == nil {
@@ -331,41 +332,55 @@ func (s *Service) validatePlanWrite(r *http.Request, workspace f.FabricWorkspace
 	if in.PortIntents == nil {
 		in.PortIntents = previous.PortIntents
 	}
+	if in.ScopeKey != nil && (in.Implementation == nil || !sameScopePlanIntent(previous, *in)) {
+		return nil, nil, taskError("PLAN_SCOPE_INTENT_MISMATCH", "请按当前项目网络结构重新编制范围方案")
+	}
 	actor := *iam.Current(r)
 	var ids []uuid.UUID
 	if len(in.Devices) > 0 || in.PortIntents != nil && len(*in.PortIntents) > 0 {
 		var err error
 		ids, err = s.CMDB.FabricDeviceIDs(r.Context(), actor, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	if err := validateIntent(*in, ids); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if in.PortIntents != nil && len(*in.PortIntents) > 0 {
 		validator, ok := s.CMDB.(interface {
 			ValidateFabricPortIntents(context.Context, iam.Principal, uuid.UUID, uuid.UUID, *uuid.UUID, map[uuid.UUID]uuid.UUID) error
 		})
 		if !ok {
-			return nil, iam.Unavailable
+			return nil, nil, iam.Unavailable
 		}
 		owners := map[uuid.UUID]uuid.UUID{}
 		for _, v := range *in.PortIntents {
 			owners[v.PortId] = v.AssetId
 		}
 		if err := validator.ValidateFabricPortIntents(r.Context(), actor, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId, owners); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	validationPlan := previous
 	validationPlan.Devices, validationPlan.Planes = in.Devices, in.Planes
 	validationPlan.Groups, validationPlan.PortIntents = in.Groups, in.PortIntents
 	references := map[uuid.UUID]f.FabricConfigProfile{}
-	if err := s.validateImplementationPlan(r, workspace, validationPlan, in.Implementation, references); err != nil {
-		return nil, err
+	if in.Implementation == nil {
+		return references, nil, nil
 	}
-	return references, nil
+	if in.Implementation.CmdbRevisionId != workspace.CmdbRevisionId {
+		return nil, nil, iam.Invalid
+	}
+	assets, topology, err := s.planSelection(r, workspace, validationPlan, in.Implementation.TargetAssetIds, in.ScopeKey)
+	if err != nil {
+		return nil, nil, err
+	}
+	validationPlan.Implementation = implementationInScope(previous, workspace, in.ScopeKey)
+	if err := s.validateImplementationPlan(r, workspace, validationPlan, in.Implementation, references, assets, topology); err != nil {
+		return nil, nil, err
+	}
+	return references, topology.scope, nil
 }
 
 func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.FabricPlan, err error) {
@@ -378,12 +393,40 @@ func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.Fabric
 	if err != nil {
 		return out, err
 	}
-	if in.Implementation == nil {
+	if workspace.Revision != in.WorkspaceRevision || previous.Revision != in.ExpectedRevision {
+		return out, iam.Conflict
+	}
+	currentBranches := previous.ScopePlans != nil && previous.WorkspaceRevision == workspace.Revision
+	refreshScopedAddresses := currentBranches && in.ScopeKey == nil && in.Implementation != nil && samePlanImplementation(in.Implementation, previous.Implementation)
+	keepBranches := currentBranches && in.ScopeKey == nil && (in.Implementation == nil || refreshScopedAddresses)
+	if keepBranches {
+		in.Implementation = nil
+	} else if in.ScopeKey == nil && in.Implementation == nil && previous.ScopePlans == nil {
 		in.Implementation = previous.Implementation
 	}
-	references, err := s.validatePlanWrite(r, workspace, previous, &in)
+	if currentBranches && !keepBranches && in.ScopeKey == nil && overlapsPlanScopes(*previous.ScopePlans, in.Implementation) {
+		return out, taskError("PLAN_SCOPE_REQUIRED", "已确认的网络范围需要在该范围内编辑和保存")
+	}
+	references, selectedScope, err := s.validatePlanWrite(r, workspace, previous, &in)
 	if err != nil {
 		return out, err
+	}
+	var branches *[]f.FabricScopedImplementation
+	if keepBranches {
+		branches = previous.ScopePlans
+		if refreshScopedAddresses {
+			updated, err := s.refreshPlanScopeAddresses(r, actor, workspace, *branches, previous.Revision+1)
+			if err != nil {
+				return out, err
+			}
+			branches = &updated
+		}
+	} else if selectedScope != nil || currentBranches {
+		updated := nextScopedImplementations(previous, workspace, selectedScope, in.Implementation, previous.Revision+1)
+		branches = &updated
+	}
+	if branches != nil {
+		in.Implementation = aggregateScopedImplementations(*branches, workspace.CmdbRevisionId)
 	}
 	err = s.IAM.Transaction(r, "fabric.plan.save", workspace.WorkspaceId.String(), func(tx pgx.Tx) error {
 		var revision, latest int64
@@ -402,7 +445,7 @@ func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.Fabric
 		if e := storePlanningReferences(r.Context(), tx, actor, references); e != nil {
 			return e
 		}
-		out = f.FabricPlan{Revision: latest + 1, WorkspaceRevision: revision, Planes: in.Planes, Devices: in.Devices, Groups: in.Groups, PortIntents: in.PortIntents, Implementation: in.Implementation, ChangeNote: in.ChangeNote, CreatedAt: time.Now().UTC()}
+		out = f.FabricPlan{Revision: latest + 1, WorkspaceRevision: revision, Planes: in.Planes, Devices: in.Devices, Groups: in.Groups, PortIntents: in.PortIntents, Implementation: in.Implementation, ScopePlans: branches, ChangeNote: in.ChangeNote, CreatedAt: time.Now().UTC()}
 		_, e := tx.Exec(r.Context(), `INSERT INTO fabric.plan_revision(workspace_id,revision,workspace_revision,payload,created_by) VALUES($1,$2,$3,$4,$5)`, workspace.WorkspaceId, out.Revision, revision, jsonBytes(out), actor.UserID)
 		iam.Audit(r, nil, map[string]any{"workspace_id": workspace.WorkspaceId, "plan_revision": out.Revision})
 		return e

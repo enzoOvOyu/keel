@@ -597,6 +597,10 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 
 // 防止把模型补出的现场地址/身份当成资料已有值；通用工程策略仍可由AI提出。
 func planningProposalSiteValues(value f.FabricNetworkConfiguration, profiles []f.FabricConfigProfile, explicit f.FabricPlan, key string) bool {
+	// 接入模式和 VLAN ID 都是逐端口项目意图，由实施人员确认录入。
+	if value.Ports != nil && slices.ContainsFunc(*value.Ports, func(port f.FabricPortConfig) bool { return port.Switchport != nil }) {
+		return false
+	}
 	sources := []f.FabricNetworkConfiguration{}
 	_ = profiles // Profile示例不是项目现场参数的权威来源。
 	if explicit.Implementation != nil {

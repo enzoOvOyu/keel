@@ -871,6 +871,130 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		requestProject = p
 	})
 
+	t.Run("network-scopes-confirm-independently-and-keep-explicit-vlans", func(t *testing.T) {
+		current := call("GET", "/fabric/plan", nil, 200, "")
+		oob := uuid.NewString()
+		planes := append(current["planes"].([]any), map[string]any{
+			"plane_id": oob, "name": "Management access", "purpose": "out_of_band_management", "technology": "ethernet",
+		})
+		devices := append(current["devices"].([]any), map[string]any{
+			"asset_id": ids[1], "plane_id": oob, "role": "oob_switch", "tier": nil,
+		})
+		current = call("PUT", "/fabric/plan", map[string]any{
+			"expected_revision": current["revision"], "workspace_revision": workspace["revision"],
+			"planes": planes, "devices": devices, "change_note": "Set project network scope",
+			"port_intents": []any{map[string]any{
+				"port_id": portIDs[1], "asset_id": ids[1], "plane_id": oob, "purpose": "management", "description": nil,
+			}},
+		}, 200, "")
+		portProfile := call("POST", "/fabric/configuration/profiles", map[string]any{
+			"name": "Management access port policy", "domain": "port", "adapter": "cumulus-nvue-5.16.v1",
+			"nos_version_prefix": "5.16", "model_revision_ids": []any{}, "roles": []string{"oob_switch"},
+			"target": map[string]any{}, "port_defaults": map[string]any{"admin_state": "up"},
+			"change_note": "Set the admin state for confirmed management ports", "expected_revision": 0,
+		}, 200, "")
+		call("POST", "/fabric/configuration/profiles/"+portProfile["profile_id"].(string)+"/publish", map[string]any{"expected_revision": 1}, 200, "")
+
+		scopes := call("POST", "/fabric/plan/scopes", map[string]any{
+			"expected_plan_revision": current["revision"], "workspace_revision": workspace["revision"],
+		}, 200, "")
+		byPurpose := map[string]map[string]any{}
+		for _, raw := range scopes["scopes"].([]any) {
+			scope := raw.(map[string]any)
+			byPurpose[scope["purpose"].(string)] = scope
+		}
+		computeScope, oobScope := byPurpose["gpu_compute"], byPurpose["oob"]
+		if computeScope == nil || oobScope == nil || scopes["cmdb_revision_id"] != revision {
+			t.Fatal("compiled scope directory lost recorded network purposes", scopes)
+		}
+		generate := func(scope map[string]any, modules []string) map[string]any {
+			generated := call("POST", "/fabric/plan/generate", map[string]any{
+				"workspace_revision": workspace["revision"], "expected_plan_revision": current["revision"],
+				"scope_key": scope["scope_key"], "target_asset_ids": scope["asset_ids"], "domains": modules,
+				"choices": []any{}, "use_ai": false, "language": "zh-CN",
+			}, 200, "")
+			return generated["plan"].(map[string]any)
+		}
+		compute := generate(computeScope, []string{"baseline"})
+		current = call("PUT", "/fabric/plan", compute, 200, "")
+		firstPlanRevision := current["revision"]
+		management := generate(oobScope, []string{"baseline", "port", "routing", "roce"})
+		implementation := management["implementation"].(map[string]any)
+		if scopes := implementation["domain_scopes"].(map[string]any); len(scopes["routing"].([]any)) != 0 || len(scopes["roce"].([]any)) != 0 {
+			t.Fatal("independent OOB scope inherited compute policy", scopes)
+		}
+		found := false
+		for _, raw := range implementation["assignments"].([]any) {
+			assignment := raw.(map[string]any)
+			if assignment["domain"] != "port" {
+				continue
+			}
+			found = true
+			assignment["device_targets"] = []any{map[string]any{
+				"asset_id": ids[1], "port_ids": []any{portIDs[1]},
+				"configuration": map[string]any{"ports": []any{map[string]any{
+					"port_id": portIDs[1], "switchport": map[string]any{"mode": "access", "access_vlan": 312},
+				}}},
+			}}
+		}
+		if !found {
+			t.Fatal("the authorized management group lost its port policy", implementation)
+		}
+		call("POST", "/fabric/plan/review", management, 200, "")
+		current = call("PUT", "/fabric/plan", management, 200, "")
+		branches := map[string]map[string]any{}
+		for _, item := range current["scope_plans"].([]any) {
+			branch := item.(map[string]any)
+			branches[branch["scope_key"].(string)] = branch
+		}
+		computeKey, oobKey := computeScope["scope_key"].(string), oobScope["scope_key"].(string)
+		savedVLAN, _ := json.Marshal(branches[oobKey])
+		if len(branches) != 2 || branches[computeKey]["plan_revision"] != firstPlanRevision ||
+			branches[oobKey]["plan_revision"] != current["revision"] ||
+			len(current["implementation"].(map[string]any)["target_asset_ids"].([]any)) != 2 ||
+			!bytes.Contains(savedVLAN, []byte(`"access_vlan":312`)) {
+			t.Fatal("confirmation replaced a sibling or discarded authorized VLAN intent", current)
+		}
+		task := call("POST", "/fabric/background-tasks", map[string]any{
+			"kind": "plan_generation", "request_id": uuid.NewString(), "planning": map[string]any{
+				"workspace_revision": workspace["revision"], "expected_plan_revision": current["revision"],
+				"scope_key": oobScope["scope_key"], "target_asset_ids": oobScope["asset_ids"], "domains": []string{"port"},
+				"use_ai": false, "choices": []any{}, "language": "zh-CN",
+			},
+		}, 202, "")
+		history := call("GET", "/fabric/task-records?kind=plan_generation&scope_key="+oobKey, nil, 200, "")
+		if len(history["items"].([]any)) != 1 || history["items"].([]any)[0].(map[string]any)["task_id"] != task["task_id"] {
+			t.Fatal("history consumed a different network scope", history)
+		}
+		queued := call("POST", "/fabric/background-tasks", map[string]any{
+			"kind": "configuration_preview", "request_id": uuid.NewString(), "configuration_plan": map[string]any{
+				"workspace_revision": workspace["revision"], "plan_revision": current["revision"],
+				"scope_key": oobKey, "domains": []string{"baseline", "port", "routing", "roce"},
+			},
+		}, 202, "")
+		runCtx, stop := context.WithCancel(ctx)
+		workerDone := make(chan error, 1)
+		go func() { workerDone <- worker.Run(runCtx) }()
+		defer func() { stop(); <-workerDone }()
+		taskPath := "/fabric/background-tasks/" + queued["task_id"].(string)
+		for until := time.Now().Add(10 * time.Second); time.Now().Before(until); time.Sleep(100 * time.Millisecond) {
+			job := call("GET", taskPath, nil, 200, "")
+			if job["state"] == "failed" {
+				t.Fatal("scoped command preview failed", job)
+			}
+			if job["state"] != "succeeded" {
+				continue
+			}
+			result := job["configuration_result"].(map[string]any)
+			artifact := call("GET", "/fabric/configuration/changesets/"+result["changeset_id"].(string), nil, 200, "")
+			targets := artifact["targets"].([]any)
+			if result["target_count"] != float64(1) || len(targets) != 1 || targets[0].(map[string]any)["asset_id"] != ids[1] {
+				t.Fatal("a scoped preview selected devices outside the approved scope", result)
+			}
+			return
+		}
+		t.Fatal("scoped command preview did not finish")
+	})
 }
 
 type scriptFiles struct{}

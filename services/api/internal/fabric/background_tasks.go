@@ -214,7 +214,11 @@ func (s *Service) createBackgroundTask(w http.ResponseWriter, r *http.Request) e
 		if plan.Implementation == nil {
 			return taskError("CONFIGURATION_PLAN_REQUIRED", "请先确认网络规划，再生成交换机配置")
 		}
-		count = len(plan.Implementation.TargetAssetIds)
+		targets, _, err := configurationPlanScope(plan, workspace.CmdbRevisionId, in.ConfigurationPlan.ScopeKey)
+		if err != nil {
+			return err
+		}
+		count = len(targets)
 	}
 	id := uuid.New()
 	e = s.IAM.Transaction(r, "fabric.background_task.create", id.String(), func(tx pgx.Tx) error {
@@ -354,7 +358,15 @@ func (s *Service) listTaskRecords(w http.ResponseWriter, r *http.Request) error 
 		}
 		rev = &v
 	}
-	binding := base64.RawURLEncoding.EncodeToString(iam.Digest(p.ProjectID.String() + p.UserID.String() + depString(p.DeploymentID) + kind + r.URL.Query().Get("workspace_revision") + strconv.Itoa(limit)))
+	scopeKey := r.URL.Query().Get("scope_key")
+	if len(scopeKey) > 64 {
+		return iam.Invalid
+	}
+	cursorKey := p.ProjectID.String() + p.UserID.String() + depString(p.DeploymentID) + kind + r.URL.Query().Get("workspace_revision") + strconv.Itoa(limit)
+	if scopeKey != "" {
+		cursorKey += "|" + scopeKey
+	}
+	binding := base64.RawURLEncoding.EncodeToString(iam.Digest(cursorKey))
 	var before *time.Time
 	afterID := uuid.Nil
 	afterKind := ""
@@ -381,7 +393,13 @@ func (s *Service) listTaskRecords(w http.ResponseWriter, r *http.Request) error 
 		}
 		afterKind = parts[3]
 	}
-	rows, e := s.IAM.Pool.Query(r.Context(), historySQL, p.TenantID, p.ProjectID, p.DeploymentID, kind, rev, before, afterID, afterKind, limit+1)
+	query := historySQL
+	args := []any{p.TenantID, p.ProjectID, p.DeploymentID, kind, rev, before, afterID, afterKind, limit + 1}
+	if scopeKey != "" {
+		query = scopedHistorySQL
+		args = append(args, scopeKey)
+	}
+	rows, e := s.IAM.Pool.Query(r.Context(), query, args...)
 	if e != nil {
 		return e
 	}
@@ -413,6 +431,13 @@ func (s *Service) listTaskRecords(w http.ResponseWriter, r *http.Request) error 
 	iam.JSON(w, 200, out)
 	return nil
 }
+
+const scopedHistorySQL = `SELECT ` + backgroundRecordSQL + ` FROM fabric.background_task
+ WHERE tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid
+   AND ($4='' OR kind=$4) AND ($5::bigint IS NULL OR workspace_revision=$5)
+   AND ($6::timestamptz IS NULL OR (created_at,task_id,kind::text)<($6,$7,$8))
+   AND (request#>>'{planning,scope_key}'=$10 OR request#>>'{configuration_plan,scope_key}'=$10)
+ ORDER BY created_at DESC,task_id DESC,kind::text DESC LIMIT $9`
 
 const historySQL = `WITH sources AS((SELECT t.task_id task_id,t.kind::text kind,CASE t.kind WHEN 'plan_generation' THEN '网络规划核查' WHEN 'device_review' THEN '实施设备工程核查' WHEN 'configuration_commands' THEN 'AI命令建议' ELSE '交换机配置生成' END::text title,t.state::text state,t.created_at,t.updated_at updated_at,t.workspace_revision workspace_revision,t.message message,t.target_count target_count FROM fabric.background_task t WHERE t.tenant_id=$1 AND t.project_id=$2 AND t.deployment_id IS NOT DISTINCT FROM $3::uuid AND ($4='' OR t.kind=$4) AND ($5::bigint IS NULL OR t.workspace_revision=$5) AND ($6::timestamptz IS NULL OR (t.created_at,t.task_id,t.kind::text)<($6,$7,$8)) ORDER BY t.created_at DESC,t.task_id DESC,t.kind::text DESC LIMIT $9)
 UNION ALL

@@ -129,7 +129,19 @@ export function TargetResult({
     };
     const parts = path.split(".");
     if (parts[0] === "ports") {
-      return `${target.port_names?.[parts[1]] || w("端口", "Port")} · ${labels[parts[2]] || parts[2]}`;
+      const switching: Record<string, string> = {
+        switchport: w("二层交换", "Layer 2 switching"),
+        bridge_name: w("网桥", "Bridge"),
+        mode: w("接入模式", "Switchport mode"),
+        access_vlan: "Access VLAN",
+        allowed_vlans: w("Tagged VLAN", "Tagged VLANs"),
+        native_vlan: "Native VLAN",
+      };
+      const field =
+        parts[2] === "switchport"
+          ? switching[parts[3] || parts[2]] || switching.switchport
+          : labels[parts[2]] || parts[2];
+      return `${target.port_names?.[parts[1]] || w("端口", "Port")} · ${field}`;
     }
     if (parts[0] === "addressing" && parts.length >= 3) {
       const field = parts.findIndex(
@@ -164,6 +176,7 @@ export function TargetResult({
     port_link: ["物理端口链路", "Physical port link"],
     bgp_session: ["BGP 邻居会话", "BGP sessions"],
     roce_counters: ["RoCE 计数器回采", "RoCE counter collection"],
+    switchport_vlan: ["端口 VLAN 核对", "Switchport VLAN verification"],
   };
   const checks = target.operational_checks || [];
   const heading = (

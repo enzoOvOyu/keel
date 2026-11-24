@@ -73,7 +73,28 @@ export function configurationFields(
   };
   if (p.port_defaults)
     port(p.port_defaults, w("端口策略 · ", "Port policy · "));
-  for (const v of c.ports || []) port(v, w("指定端口 · ", "Explicit port · "));
+  for (const v of c.ports || []) {
+    const prefix = w("指定端口 · ", "Explicit port · ");
+    port(v, prefix);
+    if (v.switchport) {
+      const target = v.switchport;
+      const vlans =
+        target.mode === "access"
+          ? `Access VLAN ${target.access_vlan}`
+          : [
+              `Trunk · VLAN ${target.allowed_vlans?.join(", ")}`,
+              target.native_vlan
+                ? `Native VLAN ${target.native_vlan}`
+                : undefined,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+      add(
+        prefix + w("二层交换", "Layer 2 switching"),
+        [target.bridge_name, vlans].filter(Boolean).join(" · "),
+      );
+    }
+  }
   if (r) {
     add("VRF", r.vrf);
     add(w("本地 ASN", "Local ASN"), r.local_asn);

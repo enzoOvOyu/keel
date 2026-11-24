@@ -42,6 +42,55 @@ tasks:
       def read_evidence(*path):
        try:return show(*path)
        except (OSError,ValueError,RuntimeError,subprocess.SubprocessError):return {}
+      def read_json_rows(argv,key):
+       try:
+        rows=json.loads(run(argv))
+        if isinstance(rows,list) and all(isinstance(row,dict) and isinstance(row.get(key),str) for row in rows):
+         return {row[key]:row for row in rows}
+       except (OSError,ValueError,RuntimeError,subprocess.SubprocessError):pass
+       return None
+      def switchport_state(links,vlans,name,bond):
+       if links is None or vlans is None:return None,None,{}
+       physical=links.get(name)
+       if physical is None:return None,None,{}
+       interface=bond or name
+       link=links.get(interface,{})
+       bridge=link.get('master')
+       membership=vlans.get(interface,{})
+       evidence=dict(interface=interface,link=link,vlans=membership)
+       if bond and physical.get('master')!=bond:return None,False,evidence
+       if not bridge or bridge not in links:return None,False,evidence
+       bridge_info=links[bridge].get('linkinfo',{})
+       evidence['bridge']=links[bridge]
+       if bridge_info.get('info_kind')!='bridge' or bridge_info.get('info_data',{}).get('vlan_filtering')!=1:
+        return None,False,evidence
+       tagged=set()
+       untagged=None
+       entries=membership.get('vlans',[])
+       if not isinstance(entries,list):return None,None,evidence
+       for entry in entries:
+        if not isinstance(entry,dict):return None,None,evidence
+        lo=entry.get('vlan')
+        hi=entry.get('vlanEnd',lo)
+        flags=entry.get('flags',[])
+        if type(lo)is not int or type(hi)is not int or not 1<=lo<=hi<=4094 or not isinstance(flags,list):
+         return None,None,evidence
+        pvid='PVID'in flags
+        untagged_egress='Egress Untagged'in flags
+        if pvid or untagged_egress:
+         if not(pvid and untagged_egress) or lo!=hi or untagged is not None:return None,False,evidence
+         untagged=lo
+        else:
+         tagged.update(range(lo,hi+1))
+       if untagged in tagged:return None,False,evidence
+       if tagged:
+        actual=dict(bridge_name=bridge,mode='trunk',allowed_vlans=sorted(tagged))
+        if untagged is not None:actual['native_vlan']=untagged
+       elif untagged is not None:
+        actual=dict(bridge_name=bridge,mode='access',access_vlan=untagged)
+       else:
+        return None,False,evidence
+       return actual,True,evidence
       def check(code,checked,passed,unknown=0,detail=None):
        state='attention' if checked-unknown>passed else 'not_collected' if unknown or not checked else 'pass'
        report=dict(code=code,checked=checked,passed=passed,status=state)
@@ -114,8 +163,12 @@ tasks:
           if isinstance(servers,dict):b['ntp_servers']=list(servers)
           actual['baseline']=b
          if 'ports'in expected:
-          ports=[];link_states=[]
+          ports=[];link_states=[];vlan_states=[]
           status=read_evidence('interface','status')
+          vlan_links,vlan_memberships=None,None
+          if any('switchport'in port for port in expected['ports']):
+           vlan_links=read_json_rows(['ip','-d','-j','link','show'],'ifname')
+           vlan_memberships=read_json_rows(['bridge','-j','vlan','show'],'ifname')
           for wanted in expected['ports']:
            name=request['port_names'][wanted['port_id']];tree=show('interface',name);native.setdefault('ports',{})[wanted['port_id']]=tree;p={'port_id':wanted['port_id']};link=tree.get('link',{})
            for key,field in [('admin_state','state'),('speed','speed'),('fec','fec'),('mtu','mtu'),('breakout','breakout')]:
@@ -131,10 +184,21 @@ tasks:
            if 'bond_name'in wanted:
             bond=show('interface',wanted['bond_name']);members=path_value(bond,'bond','member')
             if isinstance(members,dict)and name in members:p['bond_name']=wanted['bond_name']
+           if 'switchport'in wanted:
+            measured,known,evidence=switchport_state(vlan_links,vlan_memberships,name,wanted.get('bond_name'))
+            native.setdefault('switchports',{})[wanted['port_id']]=evidence
+            if measured is not None:
+             p['switchport']=measured
+             target=dict(wanted['switchport'])
+             target.setdefault('bridge_name','br_default')
+             if 'allowed_vlans'in target:target['allowed_vlans']=sorted(target['allowed_vlans'])
+             known=measured==target
+            vlan_states.append(known)
            # Missing breakout is absent, never fabricated as 'disabled'.
            ports.append(p)
           actual['ports']=ports
           if link_states:checks.append(check('port_link',len(link_states),link_states.count('up'),link_states.count(None)))
+          if vlan_states:checks.append(check('switchport_vlan',len(vlan_states),vlan_states.count(True),vlan_states.count(None)))
          if 'routing'in expected:
           vrf=expected['routing']['vrf'];tree=show('vrf',vrf,'router','bgp');native['routing']=tree;asn=path_value(tree,'autonomous-system');router=path_value(tree,'router-id')
           if asn is not None and router is not None:

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import type { editor as MonacoEditor } from "monaco-editor";
 import { commandModules, type CommandModule } from "./commandModules";
 import "./configuration.css";
@@ -402,9 +402,7 @@ export function ConfigurationWorkbench(props: Props) {
                   : "manual"
               }
               workspace={props.workspace}
-              planRevision={
-                deliverySource?.change.plan_revision ?? props.planRevision
-              }
+              planRevision={props.planRevision}
               selected={deliverySource?.assetIds ?? props.selected}
               changesetId={deliverySource?.change.changeset_id}
               queryKey={props.queryKey}

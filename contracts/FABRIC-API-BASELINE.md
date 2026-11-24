@@ -462,3 +462,10 @@ HTTP 以原有 OpenAPI 扩展并生成客户端。CMDB `1.10.0` 与 Fabric 同�
 - `implementation_review.checks` 保留问题代码、受影响 CI、适用配置域及可用的精确连接 ID。Leaf 缺 Spine 上联、Spine 缺 Leaf 下联、Leaf 缺已确认计算主机端接由 Go 按固定输入计算。同一事实层的两端配置速率可直接比较。带外管理口保留在端接范围，计算设备的 RoCE 和路由配置按业务端接及已确认意图单独判断。独立的带外路由由明确角色或项目意图驱动。
 - `fabric-network-plan.v7` 使用现有 `fabric.planning` 和已审核 Knowledge Pack。分别检索 GPU 架构、网络用途和兼容 NOS 配置章节。直接对端型号优先，单一 Release 架构可用于没有直连主机的设备组。建议可用 `finding_codes` 关联组内真实缺项。IP、ASN、对端和配置目标继续取自操作员确认的项目数据。AI 输出用于建议及候选，编制、确认、执行各有独立回执。
 - `POST /fabric/plan/review` 使用现有 `FabricPlanWrite` 和 `fabric.blueprint.write`，对当前编辑稿按预期 Workspace／Plan 版本返回 `FabricImplementationReview`。核查只计算结果。正式确认沿 `PUT /fabric/plan`，以最新录入的项目地址和固定事实重新计算并保存版本。旧方案按原版本可读，沿用旧方案更新地址时，新修订中继承的路由与 RoCE 分配收窄至当前固定事实支持的设备。前端按组浏览、定位受影响设备和编辑管理地址、参数或上游规划。既有 CMDB、IPAM 和 Flows 契约与数据库结构沿用。
+
+## Fabric 0.25.0 · 分网络编制与二层端口目标
+
+- 方案编制首页调用 `POST /fabric/plan/scopes`，从当前接受的 Release 和 CMDB Revision 取得真实网络范围及其设备角色。显式平面按稳定 ID 区分，登记用途或平面证据不足的设备可定位到上游核对。工作台可复用实施设备页的 CI 选择。配置域由后端按范围内实际角色、端接、项目意图及适用配置决定。
+- `FabricGeneratePlan.scope_key` 固定编制范围。草稿复核与 `PUT /fabric/plan` 确认同一范围，采用现有 Plan Revision 比对。已确认范围各有成员、端口目标和确认版本，确认为新的项目 Plan Revision 时保留其他范围。先前整网方案中未接替的设备继续保留。后台任务按 `scope_key` 查回，命令入口沿用已确认的网络范围。
+- 命令编译以所选范围的设备为执行目标，按稳定 CI 合并该设备所有已确认适用目标。同一设备的设置合并一次，端口按稳定 ID 区分。共用 Trunk 在网桥和 Native VLAN 相容时合并 Tagged VLAN。冲突仅定位到相应端口或配置模块。分范围版本更新后，交付可以继续使用同一固定输入中目标签名一致的原工件，按当前 Plan 记录交付。
+- `FabricPortConfig.switchport` 在具体端口或其已配置的聚合接口表达 Access VLAN，或 Trunk Tagged VLAN 与可选 Native VLAN。项目 VLAN 和端口模式由用户确认，Cumulus 5.16 生成逐设备 NVUE 命令。Fabric 回采保留实际网桥、VLAN 成员和 PVID，交付核对该设备最新的实测结果及原 CMDB 配置事实。 [NVIDIA Cumulus VLAN-aware Bridge Mode](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-2/Ethernet-Bridging-VLANs/VLAN-aware-Bridge-Mode/)

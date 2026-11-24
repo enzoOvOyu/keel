@@ -3,11 +3,12 @@ package fabric
 import (
 	"encoding/json"
 	"errors"
+	"net/http"
+	"slices"
+
 	"github.com/google/uuid"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
-	"net/http"
-	"slices"
 )
 
 type configurationCompilation struct {
@@ -45,13 +46,21 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 	if err != nil {
 		return
 	}
-	if w.Revision != in.WorkspaceRevision || plan.Revision != in.PlanRevision {
+	if w.Revision != in.WorkspaceRevision || plan.Revision != in.PlanRevision || plan.WorkspaceRevision != w.Revision {
 		return out, iam.Conflict
 	}
 	if plan.Implementation == nil {
 		return out, taskError("CONFIGURATION_PLAN_REQUIRED", "请先确认网络规划，再生成交换机配置")
 	}
 	impl := plan.Implementation
+	targetIDs, implementations, err := configurationPlanScope(plan, w.CmdbRevisionId, in.ScopeKey)
+	if err != nil {
+		return out, err
+	}
+	targets := make(map[uuid.UUID]bool, len(targetIDs))
+	for _, id := range targetIDs {
+		targets[id] = true
+	}
 	compilation := &configurationCompilation{profiles: map[uuid.UUID][]f.FabricConfigProfile{}, names: map[uuid.UUID]bool{}, issues: map[uuid.UUID][]f.FabricConfigurationIssue{}}
 	domains := map[string]bool{}
 	for _, d := range in.Domains {
@@ -64,16 +73,29 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 	if len(domains) == 0 {
 		return out, iam.Invalid
 	}
-	out = f.FabricConfigurationPlanResult{WorkspaceRevision: w.Revision, PlanRevision: plan.Revision, TargetCount: len(impl.TargetAssetIds), Groups: []f.FabricConfigurationGroupResult{}}
-	connected := []uuid.UUID{}
-	for _, a := range impl.Assignments {
-		if domains[string(a.Domain)] && a.PortSelectionSource != nil {
-			connected = append(connected, a.AssetIds...)
+	out = f.FabricConfigurationPlanResult{WorkspaceRevision: w.Revision, PlanRevision: plan.Revision, TargetCount: len(targetIDs), Groups: []f.FabricConfigurationGroupResult{}}
+	legacyIDs := map[uuid.UUID]bool{}
+	for _, implementation := range implementations {
+		if implementation.ScopedPortIds != nil || !domains["port"] {
+			continue
+		}
+		for _, assignment := range implementation.Assignments {
+			if assignment.Domain == "port" && assignment.PortSelectionSource != nil {
+				for _, asset := range assignment.AssetIds {
+					if targets[asset] {
+						legacyIDs[asset] = true
+					}
+				}
+			}
 		}
 	}
-	ports := map[uuid.UUID][]uuid.UUID{}
-	if len(connected) > 0 {
-		ports, err = s.connectedPlanningPorts(r, w, connected)
+	legacyPorts := map[uuid.UUID][]uuid.UUID{}
+	if len(legacyIDs) > 0 {
+		connected := make([]uuid.UUID, 0, len(legacyIDs))
+		for id := range legacyIDs {
+			connected = append(connected, id)
+		}
+		legacyPorts, err = s.connectedPlanningPorts(r, w, connected)
 		if err != nil {
 			return out, err
 		}
@@ -81,74 +103,100 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 	explicitPorts := map[uuid.UUID][]uuid.UUID{}
 	if plan.PortIntents != nil {
 		for _, v := range *plan.PortIntents {
-			if !slices.Contains(explicitPorts[v.AssetId], v.PortId) {
+			if targets[v.AssetId] && !slices.Contains(explicitPorts[v.AssetId], v.PortId) {
 				explicitPorts[v.AssetId] = append(explicitPorts[v.AssetId], v.PortId)
 			}
 		}
 	}
 	for asset, ids := range explicitPorts {
-		ports[asset] = ids
+		legacyPorts[asset] = ids
 	}
-	configs := map[uuid.UUID]f.FabricNetworkConfiguration{}
+	configs := map[uuid.UUID]*scopedDeviceConfiguration{}
 	covered := map[string]map[uuid.UUID]bool{}
-	profiles := map[uuid.UUID]f.FabricConfigProfile{}
+	type profileVersion struct {
+		id       uuid.UUID
+		revision int
+	}
+	profiles := map[profileVersion]f.FabricConfigProfile{}
 	var anchor *f.FabricConfigProfile
-	for _, a := range impl.Assignments {
-		domain := string(a.Domain)
-		if !domains[domain] {
-			continue
-		}
-		if err = r.Context().Err(); err != nil {
-			return out, err
-		}
-		profile, ok := profiles[a.ProfileId]
-		if !ok || profile.Revision != a.ProfileRevision {
-			profile, err = s.configProfile(r.Context(), p, a.ProfileId, a.ProfileRevision)
-			if err != nil {
-				return out, err
-			}
-			profiles[a.ProfileId] = profile
-		}
-		if anchor == nil {
-			copy := profile
-			anchor = &copy
-		}
-		if covered[domain] == nil {
-			covered[domain] = map[uuid.UUID]bool{}
-		}
-		group := f.FabricConfigurationGroupResult{DecisionKey: a.DecisionKey, Domain: f.FabricConfigurationGroupResultDomain(domain), TargetCount: len(a.AssetIds), State: "generated"}
-		missing := 0
-		for _, asset := range a.AssetIds {
-			covered[domain][asset] = true
-			config, name, issue := assignmentDeviceConfiguration(a, profile, asset, ports[asset])
-			if issue == "" && impl.ImplementationReview != nil && config.Routing != nil && len(config.Routing.Peers) == 0 {
-				issue = "缺少已确认的 BGP 邻居。可先实施该设备的其他配置域"
-			}
-			if profile.Adapter != anchor.Adapter || profile.NosVersionPrefix != anchor.NosVersionPrefix {
-				issue = "该设备配置来源的适配器或NOS版本不一致，请调整规划中的配置来源"
-			}
-			if issue != "" {
-				missing++
-				compilation.issues[asset] = append(compilation.issues[asset], f.FabricConfigurationIssue{Domain: f.FabricConfigurationIssueDomain(domain), Code: "CONFIGURATION_INPUT_REQUIRED", Message: issue})
+	for _, implementation := range implementations {
+		for _, a := range implementation.Assignments {
+			domain := string(a.Domain)
+			if !domains[domain] || !slices.ContainsFunc(a.AssetIds, func(id uuid.UUID) bool { return targets[id] }) {
 				continue
 			}
-			configs[asset] = mergeNetworkConfiguration(configs[asset], config)
-			compilation.names[asset] = compilation.names[asset] || name
-			compilation.profiles[asset] = append(compilation.profiles[asset], profile)
+			if err = r.Context().Err(); err != nil {
+				return out, err
+			}
+			key := profileVersion{a.ProfileId, a.ProfileRevision}
+			profile, ok := profiles[key]
+			if !ok {
+				profile, err = s.configProfile(r.Context(), p, a.ProfileId, a.ProfileRevision)
+				if err != nil {
+					return out, err
+				}
+				profiles[key] = profile
+			}
+			if anchor == nil {
+				copy := profile
+				anchor = &copy
+			}
+			if covered[domain] == nil {
+				covered[domain] = map[uuid.UUID]bool{}
+			}
+			group := f.FabricConfigurationGroupResult{DecisionKey: a.DecisionKey, Domain: f.FabricConfigurationGroupResultDomain(domain), State: "generated"}
+			missing := 0
+			for _, asset := range a.AssetIds {
+				if !targets[asset] {
+					continue
+				}
+				group.TargetCount++
+				covered[domain][asset] = true
+				ports := legacyPorts[asset]
+				if implementation.ScopedPortIds != nil {
+					ports = (*implementation.ScopedPortIds)[asset.String()]
+				}
+				config, name, issue := assignmentDeviceConfiguration(a, profile, asset, ports)
+				if issue == "" && implementation.ImplementationReview != nil && config.Routing != nil && len(config.Routing.Peers) == 0 {
+					issue = "缺少已确认的 BGP 邻居。可先实施该设备的其他配置域"
+				}
+				if profile.Adapter != anchor.Adapter || profile.NosVersionPrefix != anchor.NosVersionPrefix {
+					issue = "该设备配置来源的适配器或NOS版本不一致，请调整规划中的配置来源"
+				}
+				if issue != "" {
+					missing++
+					compilation.issues[asset] = append(compilation.issues[asset], f.FabricConfigurationIssue{Domain: f.FabricConfigurationIssueDomain(domain), Code: "CONFIGURATION_INPUT_REQUIRED", Message: issue})
+					continue
+				}
+				if configs[asset] == nil {
+					configs[asset] = &scopedDeviceConfiguration{}
+				}
+				problems := configs[asset].add(domain, config)
+				if len(problems) > 0 {
+					missing++
+				}
+				for _, problem := range problems {
+					compilation.issues[asset] = append(compilation.issues[asset], f.FabricConfigurationIssue{
+						Domain: f.FabricConfigurationIssueDomain(domain), Code: "CONFIGURATION_SCOPE_CONFLICT", Message: problem,
+					})
+				}
+				compilation.names[asset] = compilation.names[asset] || name
+				compilation.profiles[asset] = append(compilation.profiles[asset], profile)
+			}
+			if missing == group.TargetCount {
+				group.State = "missing_information"
+			}
+			attention := missing
+			group.AttentionCount = &attention
+			out.Groups = append(out.Groups, group)
 		}
-		if missing == len(a.AssetIds) {
-			group.State = "missing_information"
-		}
-		attention := missing
-		group.AttentionCount = &attention
-		out.Groups = append(out.Groups, group)
 	}
 	if anchor == nil {
 		return out, taskError("CONFIGURATION_TARGETS_REQUIRED", "当前规划尚无可用的配置来源，请在网络规划中补充实施参数")
 	}
 	for domain := range domains {
 		for _, asset := range planningDomainScope(impl, domain) {
-			if !covered[domain][asset] {
+			if targets[asset] && !covered[domain][asset] {
 				compilation.issues[asset] = append(compilation.issues[asset], f.FabricConfigurationIssue{Domain: f.FabricConfigurationIssueDomain(domain), Code: "CONFIGURATION_TARGET_MISSING", Message: domainMissingMessage(domain)})
 			}
 		}
@@ -163,6 +211,9 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 	}
 	if impl.AddressTargets != nil {
 		for _, target := range *impl.AddressTargets {
+			if !targets[target.AssetId] {
+				continue
+			}
 			for _, address := range target.Addressing {
 				if domains["baseline"] && address.Purpose == "management" ||
 					routingScope[target.AssetId] && address.Purpose == "loopback" ||
@@ -172,8 +223,8 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 			}
 		}
 	}
-	for _, asset := range impl.TargetAssetIds {
-		config := configs[asset]
+	for _, asset := range targetIDs {
+		config := configs[asset].configuration()
 		if values := addresses[asset]; len(values) > 0 {
 			config.Addressing = &values
 		}

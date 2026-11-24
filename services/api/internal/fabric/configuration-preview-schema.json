@@ -311,6 +311,9 @@
               "800G"
             ],
             "type": "string"
+          },
+          "switchport": {
+            "$ref": "#/components/schemas/FabricSwitchportIntent"
           }
         },
         "required": [
@@ -501,6 +504,52 @@
           "local_asn",
           "router_id",
           "peers"
+        ],
+        "type": "object"
+      },
+      "FabricSwitchportIntent": {
+        "additionalProperties": false,
+        "properties": {
+          "access_vlan": {
+            "maximum": 4094,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "allowed_vlans": {
+            "description": "Tagged VLANs carried by this trunk.",
+            "items": {
+              "maximum": 4094,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "maxItems": 4094,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "bridge_name": {
+            "default": "br_default",
+            "maxLength": 15,
+            "minLength": 1,
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "access",
+              "trunk"
+            ],
+            "type": "string"
+          },
+          "native_vlan": {
+            "description": "Optional distinct untagged VLAN on a trunk. Omission means drop untagged frames.",
+            "maximum": 4094,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode"
         ],
         "type": "object"
       },

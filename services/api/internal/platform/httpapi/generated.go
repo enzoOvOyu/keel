@@ -4941,9 +4941,10 @@ func (e FabricLaunchTaskExpectedState) Valid() bool {
 
 // Defines values for FabricOperationalCheckCode.
 const (
-	BgpSession   FabricOperationalCheckCode = "bgp_session"
-	PortLink     FabricOperationalCheckCode = "port_link"
-	RoceCounters FabricOperationalCheckCode = "roce_counters"
+	BgpSession     FabricOperationalCheckCode = "bgp_session"
+	PortLink       FabricOperationalCheckCode = "port_link"
+	RoceCounters   FabricOperationalCheckCode = "roce_counters"
+	SwitchportVlan FabricOperationalCheckCode = "switchport_vlan"
 )
 
 // Valid indicates whether the value is a known member of the FabricOperationalCheckCode enum.
@@ -4954,6 +4955,8 @@ func (e FabricOperationalCheckCode) Valid() bool {
 	case PortLink:
 		return true
 	case RoceCounters:
+		return true
+	case SwitchportVlan:
 		return true
 	default:
 		return false
@@ -5218,6 +5221,36 @@ func (e FabricPlanFindingDomain) Valid() bool {
 	case FabricPlanFindingDomainRoce:
 		return true
 	case FabricPlanFindingDomainRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanScopePurpose.
+const (
+	FabricPlanScopePurposeGpuCompute FabricPlanScopePurpose = "gpu_compute"
+	FabricPlanScopePurposeInband     FabricPlanScopePurpose = "inband"
+	FabricPlanScopePurposeOob        FabricPlanScopePurpose = "oob"
+	FabricPlanScopePurposeOther      FabricPlanScopePurpose = "other"
+	FabricPlanScopePurposeStorage    FabricPlanScopePurpose = "storage"
+	FabricPlanScopePurposeUnknown    FabricPlanScopePurpose = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanScopePurpose enum.
+func (e FabricPlanScopePurpose) Valid() bool {
+	switch e {
+	case FabricPlanScopePurposeGpuCompute:
+		return true
+	case FabricPlanScopePurposeInband:
+		return true
+	case FabricPlanScopePurposeOob:
+		return true
+	case FabricPlanScopePurposeOther:
+		return true
+	case FabricPlanScopePurposeStorage:
+		return true
+	case FabricPlanScopePurposeUnknown:
 		return true
 	default:
 		return false
@@ -5716,6 +5749,24 @@ func (e FabricRoCEConfigMode) Valid() bool {
 	case FabricRoCEConfigModeLosslessSingleIpool:
 		return true
 	case FabricRoCEConfigModeLossy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricSwitchportIntentMode.
+const (
+	Access FabricSwitchportIntentMode = "access"
+	Trunk  FabricSwitchportIntentMode = "trunk"
+)
+
+// Valid indicates whether the value is a known member of the FabricSwitchportIntentMode enum.
+func (e FabricSwitchportIntentMode) Valid() bool {
+	switch e {
+	case Access:
+		return true
+	case Trunk:
 		return true
 	default:
 		return false
@@ -16847,9 +16898,12 @@ type FabricConfigurationIssueDomain string
 
 // FabricConfigurationPlanRequest Generate device configuration from the exact confirmed Fabric Plan. Server resolves all device groups and profile revisions; does not execute commands. Mutually exclusive with configuration on configuration_preview tasks.
 type FabricConfigurationPlanRequest struct {
-	Domains           []FabricConfigurationPlanRequestDomains `json:"domains"`
-	PlanRevision      int64                                   `json:"plan_revision"`
-	WorkspaceRevision int64                                   `json:"workspace_revision"`
+	Domains      []FabricConfigurationPlanRequestDomains `json:"domains"`
+	PlanRevision int64                                   `json:"plan_revision"`
+
+	// ScopeKey Selects a confirmed network scope's devices. Each target incorporates compatible targets already confirmed for that device across scopes.
+	ScopeKey          *string `json:"scope_key,omitempty"`
+	WorkspaceRevision int64   `json:"workspace_revision"`
 }
 
 // FabricConfigurationPlanRequestDomains defines model for FabricConfigurationPlanRequest.Domains.
@@ -16988,9 +17042,12 @@ type FabricGeneratePlan struct {
 	Domains              []FabricGeneratePlanDomains `json:"domains"`
 	ExpectedPlanRevision int64                       `json:"expected_plan_revision"`
 	Language             FabricGeneratePlanLanguage  `json:"language"`
-	TargetAssetIds       []openapi_types.UUID        `json:"target_asset_ids"`
-	UseAi                bool                        `json:"use_ai"`
-	WorkspaceRevision    int64                       `json:"workspace_revision"`
+
+	// ScopeKey Scope from the fixed input. Scoped compilation resolves applicable modules inside this network.
+	ScopeKey          *string              `json:"scope_key,omitempty"`
+	TargetAssetIds    []openapi_types.UUID `json:"target_asset_ids"`
+	UseAi             bool                 `json:"use_ai"`
+	WorkspaceRevision int64                `json:"workspace_revision"`
 }
 
 // FabricGeneratePlanDomains defines model for FabricGeneratePlan.Domains.
@@ -17023,8 +17080,11 @@ type FabricImplementationPlan struct {
 	ImplementationReview *FabricImplementationReview       `json:"implementation_review,omitempty"`
 	NetworkContext       *FabricPlanNetworkContext         `json:"network_context,omitempty"`
 	References           []FabricKnowledgeReference        `json:"references"`
-	Summary              string                            `json:"summary"`
-	TargetAssetIds       []openapi_types.UUID              `json:"target_asset_ids"`
+
+	// ScopedPortIds Server-resolved confirmed physical port IDs per stable device ID in this network scope.
+	ScopedPortIds  *map[string][]openapi_types.UUID `json:"scoped_port_ids,omitempty"`
+	Summary        string                           `json:"summary"`
+	TargetAssetIds []openapi_types.UUID             `json:"target_asset_ids"`
 }
 
 // FabricImplementationPlanAiStatus defines model for FabricImplementationPlan.AiStatus.
@@ -17153,15 +17213,16 @@ type FabricOperationalCheckStatus string
 
 // FabricPlan defines model for FabricPlan.
 type FabricPlan struct {
-	ChangeNote        string                    `json:"change_note"`
-	CreatedAt         time.Time                 `json:"created_at"`
-	Devices           []FabricDeviceIntent      `json:"devices"`
-	Groups            *[]FabricGroup            `json:"groups,omitempty"`
-	Implementation    *FabricImplementationPlan `json:"implementation,omitempty"`
-	Planes            []FabricPlane             `json:"planes"`
-	PortIntents       *[]FabricPortIntent       `json:"port_intents,omitempty"`
-	Revision          int64                     `json:"revision"`
-	WorkspaceRevision int64                     `json:"workspace_revision"`
+	ChangeNote        string                        `json:"change_note"`
+	CreatedAt         time.Time                     `json:"created_at"`
+	Devices           []FabricDeviceIntent          `json:"devices"`
+	Groups            *[]FabricGroup                `json:"groups,omitempty"`
+	Implementation    *FabricImplementationPlan     `json:"implementation,omitempty"`
+	Planes            []FabricPlane                 `json:"planes"`
+	PortIntents       *[]FabricPortIntent           `json:"port_intents,omitempty"`
+	Revision          int64                         `json:"revision"`
+	ScopePlans        *[]FabricScopedImplementation `json:"scope_plans,omitempty"`
+	WorkspaceRevision int64                         `json:"workspace_revision"`
 }
 
 // FabricPlanAdvice defines model for FabricPlanAdvice.
@@ -17323,16 +17384,48 @@ type FabricPlanNetworkGroup struct {
 	Technology              *string  `json:"technology,omitempty"`
 }
 
+// FabricPlanScope defines model for FabricPlanScope.
+type FabricPlanScope struct {
+	AssetIds      []openapi_types.UUID       `json:"asset_ids"`
+	NetworkGroups []FabricReviewNetworkGroup `json:"network_groups"`
+	PlaneId       *openapi_types.UUID        `json:"plane_id,omitempty"`
+	PlaneName     *string                    `json:"plane_name,omitempty"`
+	Purpose       FabricPlanScopePurpose     `json:"purpose"`
+	ScopeKey      string                     `json:"scope_key"`
+}
+
+// FabricPlanScopePurpose defines model for FabricPlanScope.Purpose.
+type FabricPlanScopePurpose string
+
+// FabricPlanScopeQuery defines model for FabricPlanScopeQuery.
+type FabricPlanScopeQuery struct {
+	ExpectedPlanRevision int64 `json:"expected_plan_revision"`
+
+	// TargetAssetIds Optional device selection from the accepted fixed input. Omission reads its entire authorized network device set.
+	TargetAssetIds    *[]openapi_types.UUID `json:"target_asset_ids,omitempty"`
+	WorkspaceRevision int64                 `json:"workspace_revision"`
+}
+
+// FabricPlanScopes defines model for FabricPlanScopes.
+type FabricPlanScopes struct {
+	CmdbRevisionId    openapi_types.UUID `json:"cmdb_revision_id"`
+	Scopes            []FabricPlanScope  `json:"scopes"`
+	WorkspaceRevision int64              `json:"workspace_revision"`
+}
+
 // FabricPlanWrite defines model for FabricPlanWrite.
 type FabricPlanWrite struct {
-	ChangeNote        string                    `json:"change_note"`
-	Devices           []FabricDeviceIntent      `json:"devices"`
-	ExpectedRevision  int64                     `json:"expected_revision"`
-	Groups            *[]FabricGroup            `json:"groups,omitempty"`
-	Implementation    *FabricImplementationPlan `json:"implementation,omitempty"`
-	Planes            []FabricPlane             `json:"planes"`
-	PortIntents       *[]FabricPortIntent       `json:"port_intents,omitempty"`
-	WorkspaceRevision int64                     `json:"workspace_revision"`
+	ChangeNote       string                    `json:"change_note"`
+	Devices          []FabricDeviceIntent      `json:"devices"`
+	ExpectedRevision int64                     `json:"expected_revision"`
+	Groups           *[]FabricGroup            `json:"groups,omitempty"`
+	Implementation   *FabricImplementationPlan `json:"implementation,omitempty"`
+	Planes           []FabricPlane             `json:"planes"`
+	PortIntents      *[]FabricPortIntent       `json:"port_intents,omitempty"`
+
+	// ScopeKey Confirms changes within this network scope and preserves independently confirmed sibling scopes.
+	ScopeKey          *string `json:"scope_key,omitempty"`
+	WorkspaceRevision int64   `json:"workspace_revision"`
 }
 
 // FabricPlane defines model for FabricPlane.
@@ -17359,6 +17452,7 @@ type FabricPortConfig struct {
 	Mtu         *int                        `json:"mtu,omitempty"`
 	PortId      openapi_types.UUID          `json:"port_id"`
 	Speed       *FabricPortConfigSpeed      `json:"speed,omitempty"`
+	Switchport  *FabricSwitchportIntent     `json:"switchport,omitempty"`
 }
 
 // FabricPortConfigAdminState defines model for FabricPortConfig.AdminState.
@@ -17557,6 +17651,30 @@ type FabricRoutingConfig struct {
 	RouterId    string              `json:"router_id"`
 	Vrf         string              `json:"vrf"`
 }
+
+// FabricScopedImplementation defines model for FabricScopedImplementation.
+type FabricScopedImplementation struct {
+	Implementation FabricImplementationPlan `json:"implementation"`
+	PlanRevision   int64                    `json:"plan_revision"`
+	Scope          *FabricPlanScope         `json:"scope,omitempty"`
+	ScopeKey       string                   `json:"scope_key"`
+}
+
+// FabricSwitchportIntent defines model for FabricSwitchportIntent.
+type FabricSwitchportIntent struct {
+	AccessVlan *int `json:"access_vlan,omitempty"`
+
+	// AllowedVlans Tagged VLANs carried by this trunk.
+	AllowedVlans *[]int                     `json:"allowed_vlans,omitempty"`
+	BridgeName   *string                    `json:"bridge_name,omitempty"`
+	Mode         FabricSwitchportIntentMode `json:"mode"`
+
+	// NativeVlan Optional distinct untagged VLAN on a trunk. Omission means drop untagged frames.
+	NativeVlan *int `json:"native_vlan,omitempty"`
+}
+
+// FabricSwitchportIntentMode defines model for FabricSwitchportIntent.Mode.
+type FabricSwitchportIntentMode string
 
 // FabricTask defines model for FabricTask.
 type FabricTask struct {
@@ -24394,8 +24512,11 @@ type FabricApplyPlanImportParams struct {
 type FabricListTaskRecordsParams struct {
 	Kind              *FabricListTaskRecordsParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
 	WorkspaceRevision *int                             `form:"workspace_revision,omitempty" json:"workspace_revision,omitempty"`
-	Cursor            *string                          `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit             *int                             `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// ScopeKey Filter scoped planning and configuration preview tasks.
+	ScopeKey *string `form:"scope_key,omitempty" json:"scope_key,omitempty"`
+	Cursor   *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // FabricListTaskRecordsParamsKind defines parameters for FabricListTaskRecords.
@@ -26618,6 +26739,9 @@ type FabricApplyPlanImportJSONRequestBody = FabricImportMapping
 
 // FabricReviewPlanDraftJSONRequestBody defines body for FabricReviewPlanDraft for application/json ContentType.
 type FabricReviewPlanDraftJSONRequestBody = FabricPlanWrite
+
+// FabricListPlanScopesJSONRequestBody defines body for FabricListPlanScopes for application/json ContentType.
+type FabricListPlanScopesJSONRequestBody = FabricPlanScopeQuery
 
 // FabricPreviewTaskJSONRequestBody defines body for FabricPreviewTask for application/json ContentType.
 type FabricPreviewTaskJSONRequestBody = FabricTaskPreview
@@ -30044,6 +30168,9 @@ type ServerInterface interface {
 	// FabricReviewPlanDraft Review an edited network implementation draft
 	// (POST /fabric/plan/review)
 	FabricReviewPlanDraft(w http.ResponseWriter, r *http.Request)
+	// FabricListPlanScopes Select a fixed input network scope for implementation planning
+	// (POST /fabric/plan/scopes)
+	FabricListPlanScopes(w http.ResponseWriter, r *http.Request)
 	// FabricListTaskRecords Project task history across calculation, discovery, ZTP and configuration
 	// (GET /fabric/task-records)
 	FabricListTaskRecords(w http.ResponseWriter, r *http.Request, params FabricListTaskRecordsParams)
@@ -46036,6 +46163,20 @@ func (siw *ServerInterfaceWrapper) FabricReviewPlanDraft(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// FabricListPlanScopes operation middleware
+func (siw *ServerInterfaceWrapper) FabricListPlanScopes(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricListPlanScopes(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // FabricListTaskRecords operation middleware
 func (siw *ServerInterfaceWrapper) FabricListTaskRecords(w http.ResponseWriter, r *http.Request) {
 
@@ -46067,6 +46208,19 @@ func (siw *ServerInterfaceWrapper) FabricListTaskRecords(w http.ResponseWriter, 
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "workspace_revision"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspace_revision", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "scope_key" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope_key", r.URL.Query(), &params.ScopeKey, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_key"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_key", Err: err})
 		}
 		return
 	}
@@ -63609,6 +63763,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/imports", wrapper.FabricImportPlan)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/imports/{import_id}/apply", wrapper.FabricApplyPlanImport)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/review", wrapper.FabricReviewPlanDraft)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/scopes", wrapper.FabricListPlanScopes)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/task-records", wrapper.FabricListTaskRecords)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/tasks", wrapper.FabricListTasks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/tasks", wrapper.FabricPreviewTask)

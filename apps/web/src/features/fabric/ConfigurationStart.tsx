@@ -1,16 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { useSearchParams } from "@/routing";
 import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
-import { Checkbox } from "@keel/ui/components/checkbox";
 import { Loader2, Terminal, ChevronRight, CircleAlert } from "lucide-react";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
 import { planDomainNames, roleName, type W } from "./planPresentation";
 import type { ConfigurationProps } from "./ConfigurationWorkbench";
+import "./plan-i18n";
 type S = components["schemas"];
 type Domain = S["FabricConfigurationPlanRequest"]["domains"][number];
 
@@ -27,20 +28,51 @@ export function ConfigurationStart({
   w: W;
 }) {
   const [params, setParams] = useSearchParams();
+  const { t } = useTranslation("translation", { keyPrefix: "fabricPlan" });
   const cache = useQueryClient();
   const engineering = useEngineering();
   const canWrite = !!engineering.data?.permissions.includes("fabric.configure");
-  const implementation = props.plan?.implementation;
-  const available = (implementation?.domains || []) as Domain[];
-  const [picked, setPicked] = useState<Domain[] | null>(null);
-  const domains = (picked || available).filter((d) => available.includes(d));
+  const confirmedScopes = (props.plan?.scope_plans || []).filter(
+    (scope) =>
+      scope.implementation.cmdb_revision_id ===
+      props.workspace.cmdb_revision_id,
+  );
+  const requestedScope = params.get("plan_scope");
+  const selectedScope = requestedScope
+    ? confirmedScopes.find((scope) => scope.scope_key === requestedScope)
+    : confirmedScopes.find((scope) => scope.scope) || confirmedScopes[0];
+  const scopeKey = selectedScope?.scope_key;
+  const implementation =
+    selectedScope?.implementation ||
+    (!confirmedScopes.length && (!requestedScope || requestedScope === "legacy")
+      ? props.plan?.implementation
+      : undefined);
+  const domains: Domain[] = props.plan?.implementation?.domains || [];
+  const scopeLabel = (entry: S["FabricScopedImplementation"]) =>
+    entry.scope
+      ? entry.scope.plane_name || t(entry.scope.purpose)
+      : w("先前确认的设备", "Previously confirmed devices");
+  const selectScope = (next: string) =>
+    setParams((current) => {
+      current.set("plan_scope", next);
+      current.set("configuration_view", "generate");
+      for (const key of [
+        "configuration_task",
+        "changeset",
+        "config_asset",
+        "config_tab",
+      ])
+        current.delete(key);
+      return current;
+    });
   const records = useQuery({
     queryKey: [
       ...props.queryKey,
       "configuration-latest-generation",
       props.workspace.revision,
+      scopeKey,
     ],
-    enabled: !params.get("configuration_task"),
+    enabled: !!implementation && !params.get("configuration_task"),
     queryFn: ({ signal }) =>
       api
         .GET("/fabric/task-records", {
@@ -49,6 +81,7 @@ export function ConfigurationStart({
             query: {
               kind: "configuration_preview",
               workspace_revision: props.workspace.revision,
+              scope_key: scopeKey,
               limit: 1,
             },
           },
@@ -72,11 +105,15 @@ export function ConfigurationStart({
       ["queued", "running"].includes(q.state.data?.state || "") ? 1500 : false,
     retry: false,
   });
-  const result = task.data?.configuration_result;
+  const activeTask =
+    !scopeKey || task.data?.request?.configuration_plan?.scope_key === scopeKey
+      ? task.data
+      : undefined;
+  const result = activeTask?.configuration_result;
   const firstChange =
     result?.changeset_id ||
     result?.groups.find((group) => group.changeset_id)?.changeset_id ||
-    task.data?.changeset_id;
+    activeTask?.changeset_id;
   useEffect(() => {
     if (
       !activeId &&
@@ -85,7 +122,7 @@ export function ConfigurationStart({
     )
       onOpen(firstChange);
   }, [view, activeId, firstChange, onOpen, params]);
-  const running = ["queued", "running"].includes(task.data?.state || "");
+  const running = ["queued", "running"].includes(activeTask?.state || "");
   const generate = useMutation({
     mutationFn: () =>
       api
@@ -98,6 +135,7 @@ export function ConfigurationStart({
               workspace_revision: props.workspace.revision,
               plan_revision: props.planRevision,
               domains,
+              scope_key: scopeKey,
             },
           },
         })
@@ -120,9 +158,13 @@ export function ConfigurationStart({
       });
     },
   });
-  const groups = implementation?.network_context?.groups || [];
+  const groups = confirmedScopes.length
+    ? confirmedScopes.flatMap(
+        (entry) => entry.implementation.network_context?.groups || [],
+      )
+    : implementation?.network_context?.groups || [];
   const describe = (key: string) => {
-    const assignment = implementation?.assignments.find(
+    const assignment = props.plan?.implementation?.assignments.find(
       (a) => a.decision_key === key,
     );
     if (!assignment) return "";
@@ -176,53 +218,32 @@ export function ConfigurationStart({
               </Button>
             </div>
           </div>
-          <div className="space-y-5 p-5">
-            <details>
-              <summary className="w-fit cursor-pointer text-sm text-muted-foreground">
-                {w("调整本次生成范围", "Adjust generation scope")}
-              </summary>
-              <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                {available.map((domain) => {
-                  const count = new Set(
-                    implementation?.assignments
-                      .filter((a) => a.domain === domain)
-                      .flatMap((a) => a.asset_ids),
-                  ).size;
-                  return (
-                    <label
-                      key={domain}
-                      className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/30 ${domains.includes(domain) ? "border-primary/40 bg-primary/5" : ""}`}
-                    >
-                      <Checkbox
-                        className="mt-0.5"
-                        checked={domains.includes(domain)}
-                        disabled={running || generate.isPending}
-                        onCheckedChange={(v) =>
-                          setPicked(
-                            v === true
-                              ? [...domains, domain]
-                              : domains.filter((d) => d !== domain),
-                          )
-                        }
-                      />
-                      <div>
-                        <p className="text-sm font-medium">
-                          {w(...planDomainNames[domain])}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {count}
-                          {w(
-                            " 台已确认配置目标",
-                            " devices with confirmed targets",
-                          )}
-                        </p>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            </details>
-          </div>
+          {confirmedScopes.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 px-5 py-4">
+              {confirmedScopes.map((entry) => (
+                <Button
+                  key={entry.scope_key}
+                  variant={entry.scope_key === scopeKey ? "secondary" : "ghost"}
+                  size="sm"
+                  aria-pressed={entry.scope_key === scopeKey}
+                  onClick={() => selectScope(entry.scope_key)}
+                >
+                  {scopeLabel(entry)}
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {entry.implementation.target_asset_ids.length}
+                  </span>
+                </Button>
+              ))}
+              {!selectedScope && (
+                <p className="basis-full text-sm text-muted-foreground">
+                  {w(
+                    "先确认该网络的实施方案",
+                    "Confirm the implementation plan for this network first",
+                  )}
+                </p>
+              )}
+            </div>
+          )}
         </section>
       )}
       <ErrorNotice error={task.error} />
@@ -240,12 +261,12 @@ export function ConfigurationStart({
           </span>
         </div>
       )}
-      {task.data?.state === "failed" && (
+      {activeTask?.state === "failed" && (
         <p
           role="alert"
           className="rounded-lg border border-destructive/30 p-4 text-sm text-destructive"
         >
-          {task.data.message}
+          {activeTask.message}
         </p>
       )}
       {result && (!result.changeset_id || view === "generate") && (

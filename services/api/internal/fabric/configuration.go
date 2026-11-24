@@ -172,6 +172,23 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 	for _, v := range prep {
 		prepValues[v.AssetId] = v
 	}
+	type requestedConfiguration struct {
+		config f.FabricNetworkConfiguration
+		err    error
+	}
+	configurations := make(map[uuid.UUID]requestedConfiguration, len(ids))
+	switchportAssets := []uuid.UUID{}
+	for _, id := range ids {
+		config, err := expandedConfiguration(parameters, selected[id])
+		configurations[id] = requestedConfiguration{config, err}
+		if err == nil && hasSwitchport(config) {
+			switchportAssets = append(switchportAssets, id)
+		}
+	}
+	switchportReadbacks, e := s.latestSwitchportReadbacks(r.Context(), p, switchportAssets)
+	if e != nil {
+		return result, e
+	}
 	currents := map[uuid.UUID]cmdb.NetworkConfigurationState{}
 	if reader, ok := s.CMDB.(interface {
 		ReadNetworkConfigurations(context.Context, iam.Principal, []cmdb.NetworkConfigurationRequest) (map[uuid.UUID]cmdb.NetworkConfigurationState, error)
@@ -179,9 +196,9 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 		for start := 0; start < len(ids); start += 200 {
 			requests := []cmdb.NetworkConfigurationRequest{}
 			for _, id := range ids[start:min(start+200, len(ids))] {
-				config, err := expandedConfiguration(parameters, selected[id])
-				if err == nil {
-					requests = append(requests, cmdb.NetworkConfigurationRequest{AssetID: id, Ports: configurationPorts(config), VRF: configurationVRF(config)})
+				value := configurations[id]
+				if value.err == nil {
+					requests = append(requests, cmdb.NetworkConfigurationRequest{AssetID: id, Ports: configurationPorts(value.config), VRF: configurationVRF(value.config)})
 				}
 			}
 			if len(requests) > 0 {
@@ -221,7 +238,7 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 		target := f.FabricConfigTarget{AssetId: id, DisplayName: device.DisplayName, Status: "ready", Commands: [][]string{}, Diff: []f.FabricConfigDiff{}}
 		names := map[string]string{}
 		serial, mac := "", ""
-		config, cause := expandedConfiguration(parameters, input)
+		config, cause := configurations[id].config, configurations[id].err
 		reason := func(status, message string) {
 			target.Status = f.FabricConfigTargetStatus(status)
 			target.Message = &message
@@ -281,7 +298,11 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 					names[id.String()] = name
 				}
 			}
-			target.Diff = configurationDiff(current.Configuration, config)
+			actual, err := configurationWithSwitchports(current.Configuration, config, switchportReadbacks[id])
+			if err != nil {
+				return result, err
+			}
+			target.Diff = configurationDiff(actual, config)
 			serial, mac = current.SerialNumber, current.ManagementMAC
 			if serial == "" && device.PrimarySerial != nil {
 				serial = *device.PrimarySerial
@@ -298,7 +319,6 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 			} else if !strings.HasPrefix(current.NOSVersion, profile.NosVersionPrefix) {
 				reason("unsupported", "Collected NOS "+current.NOSVersion+" does not match "+profile.NosVersionPrefix)
 			} else {
-				target.Diff = configurationDiff(current.Configuration, config)
 				if compilation == nil {
 					target.Commands, cause = configurationCommands(config, current.PortNames)
 				}
@@ -309,8 +329,10 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 					reason("missing_information", cause.Error())
 				} else if len(target.Diff) == 0 {
 					reason("missing_information", "The selected profile has no concrete device settings")
-				} else if configurationMatches(current.Configuration, config) {
+				} else if configurationMatches(actual, config) {
 					target.Status = "unchanged"
+				} else {
+					target.Commands = append(switchportBridgeMoves(config, current.Configuration, current.PortNames, switchportReadbacks[id]), target.Commands...)
 				}
 			}
 		}

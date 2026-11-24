@@ -5,6 +5,7 @@ import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Label } from "@keel/ui/components/label";
+import { Input } from "@keel/ui/components/input";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import {
   Select,
@@ -18,9 +19,65 @@ import { ConfigurationFields } from "./Configuration";
 import { planningProfile, type W } from "./planPresentation";
 
 type S = components["schemas"];
+type Assignment = S["FabricPlanAssignment"];
+type Switchport = S["FabricSwitchportIntent"];
+type SwitchportForm = {
+  mode: Switchport["mode"] | "keep";
+  bridge: string;
+  access: string;
+  allowed: string;
+  native: string;
+};
+type PortEdits = {
+  ids: string[];
+  physical?: S["FabricPortSettings"];
+  layer2: Record<string, SwitchportForm>;
+};
 
 const hasRoutingInputs = (routing: S["FabricRoutingConfig"] | undefined) =>
   !!routing?.local_asn && !!routing.router_id.trim() && !!routing.vrf.trim();
+
+const vlan = (input: string) => {
+  const value = Number(input.trim());
+  return /^\d{1,4}$/.test(input.trim()) && value >= 1 && value <= 4094
+    ? value
+    : undefined;
+};
+
+function readSwitchport(value?: Switchport): SwitchportForm {
+  return {
+    mode: value?.mode || "keep",
+    bridge: value?.bridge_name || "",
+    access: value?.access_vlan?.toString() || "",
+    allowed: value?.allowed_vlans?.join(", ") || "",
+    native: value?.native_vlan?.toString() || "",
+  };
+}
+
+function writeSwitchport(value: SwitchportForm): Switchport | undefined | null {
+  if (value.mode === "keep") return;
+  const bridge_name = value.bridge.trim() || "br_default";
+  if (!/^[A-Za-z][A-Za-z0-9_.-]{0,14}$/.test(bridge_name)) return null;
+  if (value.mode === "access") {
+    const access_vlan = vlan(value.access);
+    return access_vlan ? { bridge_name, mode: "access", access_vlan } : null;
+  }
+  const tags = value.allowed
+    .trim()
+    .split(/[\s,，]+/)
+    .map(vlan);
+  const allowed_vlans = tags.filter((tag) => tag !== undefined);
+  const native_vlan = vlan(value.native);
+  if (
+    !allowed_vlans.length ||
+    allowed_vlans.length !== tags.length ||
+    new Set(allowed_vlans).size !== allowed_vlans.length ||
+    (value.native.trim() &&
+      (!native_vlan || allowed_vlans.includes(native_vlan)))
+  )
+    return null;
+  return { bridge_name, mode: "trunk", allowed_vlans, native_vlan };
+}
 
 export function PlanTargetEditor({
   assignment,
@@ -28,16 +85,18 @@ export function PlanTargetEditor({
   profile,
   queryKey,
   plan,
+  workspace,
   w,
   onSave,
 }: {
-  assignment: S["FabricPlanAssignment"];
+  assignment: Assignment;
   initialAsset?: string;
   profile: S["FabricConfigProfile"];
   plan: S["FabricPlan"] | S["FabricPlanWrite"];
+  workspace: S["FabricWorkspace"];
   queryKey: unknown[];
   w: W;
-  onSave: (value: S["FabricPlanAssignment"]) => void;
+  onSave: (value: Assignment) => void;
 }) {
   const { t } = useTranslation("translation", { keyPrefix: "fabricPlan" });
   const deviceControl = useId();
@@ -45,7 +104,8 @@ export function PlanTargetEditor({
   const [asset, setAsset] = useState(
     initialAsset && assignment.asset_ids.includes(initialAsset)
       ? initialAsset
-      : assignment.domain === "routing"
+      : assignment.domain === "routing" ||
+          (assignment.domain === "port" && assignment.asset_ids.length === 1)
         ? assignment.asset_ids[0]
         : "group",
   );
@@ -75,76 +135,115 @@ export function PlanTargetEditor({
     planningProfile(profile, assignment, asset === "group" ? undefined : asset)
       .target,
   );
-  const portDefaults = (current: S["FabricPlanAssignment"], id: string) =>
-    current.device_targets?.find((target) => target.asset_id === id)
-      ?.configuration?.ports?.[0] ||
-    current.port_defaults ||
-    (current.inherit_profile_parameters === false
-      ? undefined
-      : profile.port_defaults) ||
-    {};
-  const targetPorts = (current: S["FabricPlanAssignment"], id: string) =>
-    current.device_targets?.find((target) => target.asset_id === id)
-      ?.port_ids ||
-    plan.port_intents
-      ?.filter((port) => port.asset_id === id)
-      .map((port) => port.port_id) ||
-    [];
-  const [defaults, setDefaults] = useState(portDefaults(assignment, asset));
-  const [portIds, setPortIds] = useState(targetPorts(assignment, asset));
   const [dirty, setDirty] = useState(false);
   const [useNames, setUseNames] = useState(
     !!assignment.hostname_from_device_name,
   );
-  const ports = useInfiniteQuery({
-    queryKey: [...queryKey, "plan-target-ports", asset],
-    enabled: assignment.domain === "port" && asset !== "group",
+  const [portEdits, setPortEdits] = useState<Record<string, PortEdits>>({});
+  const [layer2Port, setLayer2Port] = useState("");
+  const scopedPorts = plan.implementation?.scoped_port_ids;
+  const inScope = scopedPorts ? new Set(scopedPorts[asset] || []) : undefined;
+  const isPort = assignment.domain === "port";
+  const isDevice = asset !== "group";
+  const propsPorts = useInfiniteQuery({
+    queryKey: [
+      ...queryKey,
+      "plan-target-ports",
+      workspace.cmdb_revision_id,
+      workspace.kickoff_release_id,
+      !!scopedPorts,
+      asset,
+    ],
+    enabled: isPort && isDevice && (!inScope || inScope.size > 0),
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ signal, pageParam }) =>
-      api
-        .GET("/cmdb/assets/{assetId}/ports", {
+    queryFn: async ({ signal, pageParam }) => {
+      if (scopedPorts) {
+        const result = unwrap(
+          await api.GET("/cmdb/projects/{projectId}/fabric-input", {
+            signal,
+            params: {
+              path: { projectId: workspace.project_id },
+              query: {
+                section: "ports",
+                asset_id: asset,
+                cmdb_revision_id: workspace.cmdb_revision_id,
+                kickoff_release_id: workspace.kickoff_release_id,
+                ip_plan_revision_id: workspace.ip_plan_revision_id || undefined,
+                deployment_id: workspace.deployment_id || undefined,
+                limit: 100,
+                cursor: pageParam,
+              },
+            },
+          }),
+        );
+        return {
+          items: result.section === "ports" ? result.items : [],
+          next: result.has_more ? result.next_cursor || undefined : undefined,
+        };
+      }
+      const result = unwrap(
+        await api.GET("/cmdb/assets/{assetId}/ports", {
           signal,
           params: {
             path: { assetId: asset },
-            query: { fact_state: "observed", limit: 50, cursor: pageParam },
+            query: { fact_state: "observed", limit: 100, cursor: pageParam },
           },
-        })
-        .then(unwrap),
-    getNextPageParam: (p) =>
-      p.has_more ? p.next_cursor || undefined : undefined,
+        }),
+      );
+      return {
+        items: result.items,
+        next: result.has_more ? result.next_cursor || undefined : undefined,
+      };
+    },
+    getNextPageParam: (p) => p.next,
     retry: false,
   });
-  const stage = (): S["FabricPlanAssignment"] => {
-    if (!dirty) return draft;
-    const configuration =
-      assignment.domain !== "port" && target[assignment.domain]
-        ? target
-        : undefined;
-    if (asset === "group")
+  const portsById = new Map(
+    (propsPorts.data?.pages || [])
+      .flatMap((p) => p.items)
+      .flatMap((port) => {
+        const id = inScope?.has(port.port_id) ? port.port_id : port.ci_id;
+        return !inScope || inScope.has(id) ? [[id, port.name] as const] : [];
+      }),
+  );
+  const effectiveForDevice = (current: Assignment, id: string) =>
+    planningProfile(profile, current, id);
+  const deviceTargets = draft.device_targets?.find(
+    (target) => target.asset_id === asset,
+  );
+  const activePortTarget = effectiveForDevice(draft, asset);
+  const inheritedPorts =
+    draft.port_selection_source === "confirmed_connections" && scopedPorts
+      ? scopedPorts[asset] || []
+      : plan.port_intents
+          ?.filter((port) => port.asset_id === asset)
+          .map((port) => port.port_id) || [];
+  const activePorts: PortEdits = portEdits[asset] || {
+    ids: (deviceTargets?.port_ids || inheritedPorts).filter(
+      (id) => !inScope || inScope.has(id),
+    ),
+    layer2: {},
+  };
+  const patchPorts = (value: Partial<PortEdits>) =>
+    setPortEdits((values) => ({
+      ...values,
+      [asset]: { ...activePorts, ...value },
+    }));
+  const stage = (): Assignment => {
+    if (!dirty || isPort) return draft;
+    if (!isDevice)
       return {
         ...draft,
         ...(assignment.domain === "baseline"
           ? { hostname_from_device_name: useNames }
           : {}),
-        ...(assignment.domain === "port"
-          ? { port_defaults: defaults }
-          : { configuration }),
+        configuration: target,
       };
-    const device: S["FabricPlanDeviceTarget"] =
-      assignment.domain === "port"
-        ? {
-            asset_id: asset,
-            port_ids: portIds,
-            configuration: {
-              ports: portIds.map((port_id) => ({ ...defaults, port_id })),
-            },
-          }
-        : { asset_id: asset, configuration };
     return {
       ...draft,
       device_targets: [
         ...(draft.device_targets || []).filter((t) => t.asset_id !== asset),
-        device,
+        { asset_id: asset, configuration: target },
       ],
     };
   };
@@ -153,12 +252,11 @@ export function PlanTargetEditor({
     setDraft(next);
     setAsset(id);
     setDirty(false);
+    setLayer2Port("");
     setUseNames(!!next.hostname_from_device_name);
     setTarget(
       planningProfile(profile, next, id === "group" ? undefined : id).target,
     );
-    setDefaults(portDefaults(next, id));
-    setPortIds(targetPorts(next, id));
   };
   const invalidRoute =
     assignment.domain === "routing" && !hasRoutingInputs(target.routing);
@@ -170,8 +268,61 @@ export function PlanTargetEditor({
         !!device.configuration?.routing &&
         !hasRoutingInputs(device.configuration?.routing),
     );
-  const listedPorts = ports.data?.pages.flatMap((p) => p.items) || [];
+  const invalidLayer2 = Object.values(portEdits).some((edit) =>
+    edit.ids.some(
+      (id) => edit.layer2[id] && writeSwitchport(edit.layer2[id]) === null,
+    ),
+  );
+  const apply = () => {
+    const next = stage();
+    if (!isPort || !Object.keys(portEdits).length) {
+      onSave(next);
+      return;
+    }
+    const device_targets = new Map(
+      (next.device_targets || []).map((target) => [target.asset_id, target]),
+    );
+    for (const [assetId, edits] of Object.entries(portEdits)) {
+      const effective = effectiveForDevice(next, assetId);
+      const existing = new Map(
+        (effective.target.ports || []).map((port) => [port.port_id, port]),
+      );
+      const ports = edits.ids.map((port_id) => {
+        const current = existing.get(port_id);
+        const fields = edits.physical || {
+          ...effective.port_defaults,
+          ...current,
+        };
+        const form = edits.layer2[port_id];
+        return {
+          ...fields,
+          port_id,
+          switchport: form
+            ? writeSwitchport(form) || undefined
+            : current?.switchport,
+        };
+      });
+      device_targets.set(assetId, {
+        asset_id: assetId,
+        port_ids: edits.ids,
+        configuration: { ...device_targets.get(assetId)?.configuration, ports },
+      });
+    }
+    onSave({ ...next, device_targets: [...device_targets.values()] });
+  };
   const devicePages = Math.ceil(assignment.asset_ids.length / pageSize);
+  const layer2Choices = [...portsById].filter(([id]) =>
+    activePorts.ids.includes(id),
+  );
+  const layer2Current =
+    layer2Port && activePorts.ids.includes(layer2Port)
+      ? activePorts.layer2[layer2Port] ||
+        readSwitchport(
+          activePortTarget.target.ports?.find(
+            (port) => port.port_id === layer2Port,
+          )?.switchport,
+        )
+      : undefined;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
@@ -185,7 +336,7 @@ export function PlanTargetEditor({
               {assignment.domain !== "routing" && (
                 <SelectItem value="group">{t("sharedSettings")}</SelectItem>
               )}
-              {asset !== "group" &&
+              {isDevice &&
                 !devices.data?.items.some(
                   (device) => device.ci_id === asset,
                 ) && (
@@ -200,6 +351,11 @@ export function PlanTargetEditor({
               ))}
             </SelectContent>
           </Select>
+          {isPort && !isDevice && (
+            <p className="text-xs text-muted-foreground">
+              {t("selectDeviceForLayer2")}
+            </p>
+          )}
           {devicePages > 1 && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
               <Button
@@ -226,7 +382,7 @@ export function PlanTargetEditor({
           error={devices.error}
           retry={() => void devices.refetch()}
         />
-        {asset === "group" && assignment.domain === "baseline" && (
+        {!isDevice && assignment.domain === "baseline" && (
           <label className="flex items-center gap-3 text-sm">
             <Checkbox
               checked={useNames}
@@ -245,81 +401,217 @@ export function PlanTargetEditor({
             setTarget(value);
             setDirty(true);
           }}
-          defaults={defaults}
+          defaults={
+            isDevice
+              ? activePorts.physical ||
+                activePortTarget.target.ports?.[0] ||
+                activePortTarget.port_defaults
+              : activePortTarget.port_defaults
+          }
           setDefaults={(value) => {
-            setDefaults(value);
-            setDirty(true);
+            if (isDevice) patchPorts({ physical: value });
+            else
+              setDraft((previous) => ({ ...previous, port_defaults: value }));
           }}
-          hideHostname={asset === "group" && assignment.asset_ids.length > 1}
+          hideHostname={!isDevice && assignment.asset_ids.length > 1}
           w={w}
         />
-        {assignment.domain === "port" && asset !== "group" && (
+        {isPort && isDevice && (
           <section className="space-y-2 rounded-lg border px-3 py-2.5">
             <h4 className="text-sm font-medium">
-              {t("targetPorts")} · {portIds.length}
+              {t("targetPorts")} · {activePorts.ids.length}
             </h4>
             <ErrorNotice
-              error={ports.error}
-              retry={() => void ports.refetch()}
+              error={propsPorts.error}
+              retry={() => void propsPorts.refetch()}
             />
-            {ports.isLoading ? (
+            {propsPorts.isLoading ? (
               <p role="status" className="text-sm text-muted-foreground">
                 {t("loadingPorts")}
               </p>
-            ) : !!ports.data && !listedPorts.length ? (
+            ) : !portsById.size &&
+              !propsPorts.hasNextPage &&
+              !propsPorts.error ? (
               <p className="text-sm text-muted-foreground">
-                {t("noTargetPorts")}
+                {t(inScope ? "noScopedPorts" : "noTargetPorts")}
               </p>
             ) : (
-              <div className="grid max-h-64 grid-cols-2 gap-1 overflow-auto">
-                {listedPorts.map((port) => (
+              <div className="grid max-h-52 grid-cols-2 gap-1 overflow-auto">
+                {[...portsById].map(([id, name]) => (
                   <label
-                    key={port.ci_id}
+                    key={id}
                     className="flex items-center gap-2 rounded px-1.5 py-2 text-sm hover:bg-muted/30"
                   >
                     <Checkbox
-                      checked={portIds.includes(port.ci_id)}
+                      checked={activePorts.ids.includes(id)}
                       onCheckedChange={(value) => {
-                        setPortIds((ids) =>
+                        const ids =
                           value === true
-                            ? [...new Set([...ids, port.ci_id])]
-                            : ids.filter((id) => id !== port.ci_id),
-                        );
-                        setDirty(true);
+                            ? [...new Set([...activePorts.ids, id])]
+                            : activePorts.ids.filter(
+                                (existing) => existing !== id,
+                              );
+                        patchPorts({ ids });
+                        if (value !== true && id === layer2Port)
+                          setLayer2Port("");
                       }}
                     />
-                    {port.name}
+                    {name}
                   </label>
                 ))}
               </div>
             )}
-            {ports.hasNextPage && (
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={ports.isFetchingNextPage}
-                onClick={() => void ports.fetchNextPage()}
-              >
-                {t("morePorts")}
-              </Button>
+            {propsPorts.hasNextPage &&
+              (!inScope || portsById.size < inScope.size) && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={propsPorts.isFetchingNextPage}
+                  onClick={() => void propsPorts.fetchNextPage()}
+                >
+                  {t("morePorts")}
+                </Button>
+              )}
+          </section>
+        )}
+        {isPort && isDevice && layer2Choices.length > 0 && (
+          <section className="space-y-3 rounded-lg border px-3 py-2.5">
+            <div className="space-y-2">
+              <Label htmlFor={`${deviceControl}-port`}>{t("layer2Port")}</Label>
+              <Select value={layer2Port} onValueChange={setLayer2Port}>
+                <SelectTrigger
+                  id={`${deviceControl}-port`}
+                  className="w-full sm:max-w-sm"
+                >
+                  <SelectValue placeholder={t("chooseLayer2Port")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {layer2Choices.map(([id, name]) => (
+                    <SelectItem key={id} value={id}>
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {layer2Current && (
+              <SwitchportFields
+                value={layer2Current}
+                onChange={(value) =>
+                  patchPorts({
+                    layer2: { ...activePorts.layer2, [layer2Port]: value },
+                  })
+                }
+              />
             )}
           </section>
         )}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-3 border-t px-5 py-4">
-        {(invalidRoute || invalidOtherRoute) && (
+        {(invalidRoute || invalidOtherRoute || invalidLayer2) && (
           <p role="status" className="mr-auto text-xs text-muted-foreground">
-            {t(invalidRoute ? "routeRequired" : "otherRouteRequired")}
+            {t(
+              invalidLayer2
+                ? "layer2Invalid"
+                : invalidRoute
+                  ? "routeRequired"
+                  : "otherRouteRequired",
+            )}
           </p>
         )}
         <Button
           size="sm"
-          disabled={invalidRoute || invalidOtherRoute}
-          onClick={() => onSave(stage())}
+          disabled={
+            invalidRoute ||
+            invalidOtherRoute ||
+            invalidLayer2 ||
+            (!dirty && draft === assignment && !Object.keys(portEdits).length)
+          }
+          onClick={apply}
         >
           {t("applyParameters")}
         </Button>
       </div>
+    </div>
+  );
+}
+
+function SwitchportFields({
+  value,
+  onChange,
+}: {
+  value: SwitchportForm;
+  onChange: (value: SwitchportForm) => void;
+}) {
+  const { t } = useTranslation("translation", { keyPrefix: "fabricPlan" });
+  const id = useId();
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="space-y-2">
+        <Label htmlFor={`${id}-mode`}>{t("layer2Mode")}</Label>
+        <Select
+          value={value.mode}
+          onValueChange={(mode: SwitchportForm["mode"]) =>
+            onChange({ ...value, mode })
+          }
+        >
+          <SelectTrigger id={`${id}-mode`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="keep">{t("layer2Keep")}</SelectItem>
+            <SelectItem value="access">Access</SelectItem>
+            <SelectItem value="trunk">Trunk</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      {value.mode !== "keep" && (
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-bridge`}>{t("layer2Bridge")}</Label>
+          <Input
+            id={`${id}-bridge`}
+            placeholder="br_default"
+            maxLength={15}
+            value={value.bridge}
+            onChange={(e) => onChange({ ...value, bridge: e.target.value })}
+          />
+        </div>
+      )}
+      {value.mode === "access" && (
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-access`}>Access VLAN</Label>
+          <Input
+            id={`${id}-access`}
+            inputMode="numeric"
+            value={value.access}
+            required
+            onChange={(e) => onChange({ ...value, access: e.target.value })}
+          />
+        </div>
+      )}
+      {value.mode === "trunk" && (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-tagged`}>{t("layer2Tagged")}</Label>
+            <Input
+              id={`${id}-tagged`}
+              value={value.allowed}
+              required
+              onChange={(e) => onChange({ ...value, allowed: e.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-native`}>{t("layer2Native")}</Label>
+            <Input
+              id={`${id}-native`}
+              inputMode="numeric"
+              placeholder={t("layer2NativePlaceholder")}
+              value={value.native}
+              onChange={(e) => onChange({ ...value, native: e.target.value })}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }

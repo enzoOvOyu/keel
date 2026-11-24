@@ -301,7 +301,7 @@ func (s *Service) recordConfigurationReadback(ctx context.Context, p iam.Princip
 		}
 	}
 	status := "ready"
-	if configurationMatches(result.Configuration, expected) {
+	if configurationMatches(result.Configuration, expected) && switchportsVerified(result, expected) {
 		status = "unchanged"
 	}
 	eligible := strings.HasPrefix(result.NosVersion, "5.16") && (configurationString(result.SerialNumber) != "" || configurationString(result.ManagementMac) != "")
@@ -309,15 +309,23 @@ func (s *Service) recordConfigurationReadback(ctx context.Context, p iam.Princip
 	if result.OperationalChecks != nil {
 		operational = jsonBytes(result.OperationalChecks)
 	}
+	var switchports []byte
+	if observed := observedSwitchports(result, expected); observed != nil {
+		switchports = jsonBytes(observed)
+	}
 	_, err := s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET diff=$3,expected_serial=coalesce(nullif($4,''),expected_serial),
 		expected_management_mac=coalesce(nullif($5,''),expected_management_mac),eligible=CASE WHEN status='unsupported' THEN eligible ELSE $6 END,
 		status=CASE WHEN status IN('ready','unchanged','missing_information') AND $6 THEN $7 ELSE status END,
 		message=CASE WHEN $6 THEN NULL ELSE message END,
-		raw_result=CASE WHEN $8::jsonb IS NOT NULL AND (
+		raw_result=nullif((CASE WHEN $8::jsonb IS NOT NULL AND (
 			coalesce(raw_result->>'operational_observed_at',raw_result->>'observed_at') IS NULL OR
 			coalesce(raw_result->>'operational_observed_at',raw_result->>'observed_at')::timestamptz <= $9::timestamptz)
 			THEN coalesce(raw_result,'{}'::jsonb)||jsonb_build_object('operational_checks',$8::jsonb,'operational_observed_at',$9::timestamptz)
-			ELSE raw_result END WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, configurationDiff(result.Configuration, expected),
-		configurationString(result.SerialNumber), configurationString(result.ManagementMac), eligible, status, operational, result.ObservedAt)
+			ELSE coalesce(raw_result,'{}'::jsonb) END) ||
+			CASE WHEN $10::jsonb IS NOT NULL AND (raw_result->'switchport_readback' IS NULL OR
+				(raw_result->'switchport_readback'->>'observed_at')::timestamptz <= $9::timestamptz)
+			THEN jsonb_build_object('switchport_readback',$10::jsonb) ELSE '{}'::jsonb END,'{}'::jsonb)
+		WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, configurationDiff(result.Configuration, expected),
+		configurationString(result.SerialNumber), configurationString(result.ManagementMac), eligible, status, operational, result.ObservedAt, switchports)
 	return err == nil
 }

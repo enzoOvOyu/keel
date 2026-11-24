@@ -3,10 +3,11 @@ package fabric
 import (
 	"context"
 	"encoding/json"
+	"sort"
+
 	"github.com/google/uuid"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
-	"sort"
 )
 
 type targetInputs interface {
@@ -35,7 +36,7 @@ func planTargetSignatures(plan f.FabricPlan) map[uuid.UUID]string {
 				list = append(list, string(jsonBytes([]any{"group", g.GroupId, g.PlaneId, g.FailureDomain})))
 			}
 		}
-		parts[d.AssetId] = list
+		parts[d.AssetId] = append(parts[d.AssetId], list...)
 	}
 	if plan.PortIntents != nil {
 		for _, p := range *plan.PortIntents {
@@ -54,6 +55,22 @@ func planTargetSignatures(plan f.FabricPlan) map[uuid.UUID]string {
 				for _, target := range *assignment.DeviceTargets {
 					parts[target.AssetId] = append(parts[target.AssetId], string(jsonBytes([]any{"device_target", assignment.Domain, target})))
 				}
+			}
+		}
+		if plan.Implementation.AddressTargets != nil {
+			for _, target := range *plan.Implementation.AddressTargets {
+				parts[target.AssetId] = append(parts[target.AssetId], string(jsonBytes([]any{"device_addressing", target.Addressing})))
+			}
+		}
+	}
+	if plan.ScopePlans != nil {
+		for _, scope := range *plan.ScopePlans {
+			if scope.Implementation.ScopedPortIds == nil {
+				continue
+			}
+			for _, id := range scope.Implementation.TargetAssetIds {
+				ports := (*scope.Implementation.ScopedPortIds)[id.String()]
+				parts[id] = append(parts[id], string(jsonBytes([]any{"scope_ports", scope.ScopeKey, ports})))
 			}
 		}
 	}

@@ -103,11 +103,13 @@ type GroupRow = {
 };
 
 function networkGroups(
-  implementation: S["FabricImplementationPlan"],
+  implementation: S["FabricImplementationPlan"] | undefined,
   review: S["FabricImplementationReview"] | undefined,
+  scope: S["FabricPlanScope"] | undefined,
 ): GroupRow[] {
-  const groups = (review || implementation.implementation_review)
-    ?.network_groups;
+  const groups = implementation
+    ? (review || implementation.implementation_review)?.network_groups
+    : scope?.network_groups;
   if (groups)
     return groups.map((group) => ({
       key: group.group_key,
@@ -117,7 +119,7 @@ function networkGroups(
       ids: group.asset_ids,
       connections: group.connection_count,
     }));
-  return (implementation.network_context?.groups || []).map((group) => ({
+  return (implementation?.network_context?.groups || []).map((group) => ({
     key: group.group_ref,
     purpose: legacyPurposes[group.plane_purpose || ""] || "unknown",
     role: group.roles.join(" / ") || undefined,
@@ -181,35 +183,35 @@ function summarizeChecks(checks: Finding[], group: GroupRow | undefined) {
 
 export function PlanReview({
   implementation,
+  scope,
   workspace,
   queryKey,
   review,
-  pending,
+  pending = false,
   error,
   retry,
-  can,
-  isDraft,
+  can = false,
   w,
   parameterAction,
   relatedAdvice,
   onAddressSaved,
 }: {
-  implementation: S["FabricImplementationPlan"];
+  implementation?: S["FabricImplementationPlan"];
+  scope?: S["FabricPlanScope"];
   workspace: S["FabricWorkspace"];
   queryKey: unknown[];
   review?: S["FabricImplementationReview"];
-  pending: boolean;
-  error: unknown;
-  retry: () => void;
-  can: boolean;
-  isDraft: boolean;
+  pending?: boolean;
+  error?: unknown;
+  retry?: () => void;
+  can?: boolean;
   w: W;
-  parameterAction: (
+  parameterAction?: (
     domain: Domain,
     finding: Finding,
   ) => ParameterAction | undefined;
-  relatedAdvice: (finding: Finding) => S["FabricPlanAdvice"][];
-  onAddressSaved: () => void;
+  relatedAdvice?: (finding: Finding) => S["FabricPlanAdvice"][];
+  onAddressSaved?: () => void;
 }) {
   const { t } = useTranslation("translation", { keyPrefix: "fabricPlan" });
   const [params, setParams] = useSearchParams();
@@ -218,7 +220,7 @@ export function PlanReview({
   const [inspector, setInspector] = useState<Inspector | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const groupHeading = useRef<HTMLHeadingElement>(null);
-  const groups = networkGroups(implementation, review);
+  const groups = networkGroups(implementation, review, scope);
   const selected = groups.find(
     (group) => group.key === params.get("plan_group"),
   );
@@ -236,13 +238,14 @@ export function PlanReview({
     returnFocus.current = element;
     setInspector(value);
   };
-  const linksTotal = (review || implementation.implementation_review)
+  const linksTotal = (review || implementation?.implementation_review)
     ?.connections;
-  const usesLegacyEndpoints = !(review || implementation.implementation_review)
-    ?.network_groups;
+  const usesLegacyEndpoints =
+    !!implementation &&
+    !(review || implementation.implementation_review)?.network_groups;
   const groupLabel = (group: GroupRow) =>
     [
-      group.plane !== t(group.purpose) ? group.plane : undefined,
+      !scope && group.plane !== t(group.purpose) ? group.plane : undefined,
       group.role ? roleName(group.role, w) : undefined,
       group.model,
     ]
@@ -251,303 +254,332 @@ export function PlanReview({
   const findingLabel = (code: Finding["code"]) =>
     findingOrder.includes(code) ? t(code) : t("unknownFinding");
   const inspectorFinding = inspector?.finding;
-  const related = inspectorFinding ? relatedAdvice(inspectorFinding) : [];
+  const related = inspectorFinding
+    ? relatedAdvice?.(inspectorFinding) || []
+    : [];
   const isSourceFinding =
     !!inspectorFinding &&
     (linksFindings.has(inspectorFinding.code) ||
       inspectorFinding.code === "network_plane_unknown" ||
       inspectorFinding.code === "missing_confirmed_ports");
   const historical =
+    !!implementation &&
     implementation.cmdb_revision_id !== workspace.cmdb_revision_id;
 
   return (
     <>
-      <div className="grid overflow-hidden rounded-xl border bg-card lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <section
-          className="min-w-0 border-b lg:border-r lg:border-b-0"
-          aria-labelledby="fabric-plan-network-groups"
+      <div className="@container">
+        <div
+          className={`grid overflow-hidden rounded-xl border bg-card ${implementation ? "@3xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]" : ""}`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5">
-            <h3
-              id="fabric-plan-network-groups"
-              ref={groupHeading}
-              tabIndex={-1}
-              className="text-sm font-semibold"
-            >
-              {t("groups")}
-            </h3>
-            {linksTotal !== undefined && (
-              <span className="text-xs tabular-nums text-muted-foreground">
-                {t("links", { count: linksTotal })}
-              </span>
-            )}
-          </div>
-          {groups.length ? (
-            <>
-              <div
-                className="grid grid-cols-[minmax(0,1fr)_3.25rem_3.5rem] gap-1.5 border-b bg-muted/25 px-4 py-2 text-xs font-medium text-muted-foreground sm:px-5"
-                aria-hidden="true"
+          <section
+            className={`min-w-0 ${implementation ? "border-b @3xl:border-r @3xl:border-b-0" : ""}`}
+            aria-labelledby="fabric-plan-network-groups"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5">
+              <h3
+                id="fabric-plan-network-groups"
+                ref={groupHeading}
+                tabIndex={-1}
+                className="text-sm font-semibold"
               >
-                <span>{t("purposeAndRole")}</span>
-                <span className="text-right">{t("groupDevices")}</span>
-                <span className="text-right">
-                  {t(usesLegacyEndpoints ? "groupEndpoints" : "groupLinks")}
+                {t(scope ? "roleGroups" : "groups")}
+              </h3>
+              {linksTotal !== undefined && (
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {t("links", { count: linksTotal })}
                 </span>
-              </div>
-              <div className="divide-y">
-                {purposeOrder.map((purpose) => {
-                  const entries = groups.filter(
-                    (group) => group.purpose === purpose,
-                  );
-                  if (!entries.length) return null;
-                  return (
-                    <div key={purpose} className="py-0.5">
-                      {entries.length > 1 && (
-                        <h4 className="px-4 pt-2.5 pb-0.5 text-xs font-medium text-muted-foreground sm:px-5">
-                          {t(purpose)}
-                        </h4>
-                      )}
-                      {entries.map((group) => {
-                        const context = groupLabel(group);
-                        const countTitle = t(
-                          usesLegacyEndpoints ? "groupEndpoints" : "groupLinks",
-                        );
-                        return (
-                          <Button
-                            variant="ghost"
-                            key={group.key}
-                            type="button"
-                            aria-pressed={selected?.key === group.key}
-                            aria-label={[
-                              t(purpose),
-                              context,
-                              t("devices", { count: group.ids.length }),
-                              `${countTitle} ${group.connections}`,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                            className="grid h-auto min-h-10 w-full grid-cols-[minmax(0,1fr)_3.25rem_3.5rem] justify-start gap-1.5 rounded-none px-4 py-2 text-left whitespace-normal aria-pressed:bg-primary/8 aria-pressed:text-primary focus-visible:ring-inset sm:px-5"
-                            onClick={() =>
-                              selectGroup(
-                                selected?.key === group.key
-                                  ? undefined
-                                  : group.key,
-                              )
-                            }
-                          >
-                            <span className="min-w-0">
-                              {entries.length === 1 && (
-                                <span>{t(purpose)}</span>
-                              )}
-                              {context && (
-                                <span
-                                  className={
-                                    entries.length === 1
-                                      ? "mt-0.5 block break-words text-xs text-muted-foreground"
-                                      : "block break-words"
-                                  }
-                                >
-                                  {context}
-                                </span>
-                              )}
-                              {entries.length > 1 && !context && (
-                                <span>{t(purpose)}</span>
-                              )}
-                            </span>
-                            <span className="text-right text-xs tabular-nums">
-                              {group.ids.length.toLocaleString()}
-                            </span>
-                            <span className="text-right text-xs tabular-nums text-muted-foreground">
-                              {group.connections.toLocaleString()}
-                            </span>
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
-              {selected && (
-                <div className="flex items-center justify-between gap-2 border-t px-3 py-1.5 sm:px-4">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={(event) =>
-                      open(
-                        {
-                          title: [t(selected.purpose), groupLabel(selected)]
-                            .filter(Boolean)
-                            .join(" · "),
-                          ids: selected.ids,
-                        },
-                        event.currentTarget,
-                      )
-                    }
-                  >
-                    {t("groupMembers")}
-                    <ChevronRight className="size-3" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => selectGroup()}
-                  >
-                    {t("clearGroup")}
-                  </Button>
-                </div>
               )}
-            </>
-          ) : (
-            <p className="px-4 py-4 text-sm text-muted-foreground sm:px-5">
-              {t("noGroups")}
-            </p>
-          )}
-        </section>
-        <section className="min-w-0" aria-labelledby="fabric-plan-findings">
-          <div className="flex items-center gap-2 border-b px-4 py-3 sm:px-5">
-            <h3 id="fabric-plan-findings" className="text-sm font-semibold">
-              {t("findings")}
-            </h3>
-            {!pending && !error && checkRows.length > 0 && (
-              <span className="rounded bg-warning/10 px-1.5 py-0.5 text-xs leading-none font-medium text-warning tabular-nums">
-                {checkRows.length}
-              </span>
-            )}
-          </div>
-          {pending ? (
-            <p
-              role="status"
-              className="flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground sm:px-5"
-            >
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              {t("reviewing")}
-            </p>
-          ) : error ? (
-            <div className="px-4 py-3 sm:px-5">
-              <ErrorNotice error={error} />
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-2"
-                onClick={retry}
-              >
-                {t("retryReview")}
-              </Button>
             </div>
-          ) : !review ? (
-            <p className="px-4 py-4 text-sm text-muted-foreground sm:px-5">
-              {t("noReview")}
-            </p>
-          ) : checkRows.length ? (
-            <ul className="divide-y">
-              {checkRows.map(({ finding, groups: groupKeys }) => {
-                const label = findingLabel(finding.code);
-                const group =
-                  groupKeys.size === 1
-                    ? groups.find((group) => groupKeys.has(group.key))
-                    : undefined;
-                const domain = finding.domain || legacyDomains[finding.code];
-                const action =
-                  domain && !linksFindings.has(finding.code)
-                    ? parameterAction(domain, finding)
-                    : undefined;
-                const canEnterAddresses =
-                  can && finding.code === "missing_management_address";
-                const inspect = (element: HTMLElement, editAddresses = false) =>
-                  open(
-                    {
-                      title: label,
-                      ids: finding.asset_ids,
-                      finding,
-                      editAddresses,
-                    },
-                    element,
-                  );
-                return (
-                  <li
-                    key={finding.code}
-                    className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2 sm:px-5"
-                  >
-                    <div className="flex min-w-36 flex-1 items-start gap-2 text-sm">
-                      <CircleAlert
-                        className="mt-0.5 size-4 shrink-0 text-warning"
-                        aria-hidden="true"
-                      />
-                      <div>
-                        <p className="font-medium">{label}</p>
-                        {!selected && !!groupKeys.size && (
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {group
-                              ? [t(group.purpose), groupLabel(group)]
-                                  .filter(Boolean)
-                                  .join(" · ")
-                              : t("affectedGroups", { count: groupKeys.size })}
-                          </p>
+            {groups.length ? (
+              <>
+                <div
+                  className="grid grid-cols-[minmax(0,1fr)_3.25rem_3.5rem] gap-1.5 border-b bg-muted/25 px-4 py-2 text-xs font-medium text-muted-foreground sm:px-5"
+                  aria-hidden="true"
+                >
+                  <span>{t(scope ? "role" : "purposeAndRole")}</span>
+                  <span className="text-right">{t("groupDevices")}</span>
+                  <span className="text-right">
+                    {t(usesLegacyEndpoints ? "groupEndpoints" : "groupLinks")}
+                  </span>
+                </div>
+                <div className="divide-y">
+                  {purposeOrder.map((purpose) => {
+                    const entries = groups.filter(
+                      (group) => group.purpose === purpose,
+                    );
+                    if (!entries.length) return null;
+                    return (
+                      <div key={purpose} className="py-0.5">
+                        {!scope && entries.length > 1 && (
+                          <h4 className="px-4 pt-2.5 pb-0.5 text-xs font-medium text-muted-foreground sm:px-5">
+                            {t(purpose)}
+                          </h4>
                         )}
+                        {entries.map((group) => {
+                          const context = groupLabel(group);
+                          const countTitle = t(
+                            usesLegacyEndpoints
+                              ? "groupEndpoints"
+                              : "groupLinks",
+                          );
+                          return (
+                            <Button
+                              variant="ghost"
+                              key={group.key}
+                              type="button"
+                              aria-pressed={selected?.key === group.key}
+                              aria-label={[
+                                t(purpose),
+                                context,
+                                t("devices", { count: group.ids.length }),
+                                `${countTitle} ${group.connections}`,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                              className="grid h-auto min-h-10 w-full grid-cols-[minmax(0,1fr)_3.25rem_3.5rem] justify-start gap-1.5 rounded-none px-4 py-2 text-left whitespace-normal aria-pressed:bg-primary/8 aria-pressed:text-primary focus-visible:ring-inset sm:px-5"
+                              onClick={() =>
+                                selectGroup(
+                                  selected?.key === group.key
+                                    ? undefined
+                                    : group.key,
+                                )
+                              }
+                            >
+                              <span className="min-w-0">
+                                {!scope && entries.length === 1 && (
+                                  <span>{t(purpose)}</span>
+                                )}
+                                {context && (
+                                  <span
+                                    className={
+                                      !scope && entries.length === 1
+                                        ? "mt-0.5 block break-words text-xs text-muted-foreground"
+                                        : "block break-words"
+                                    }
+                                  >
+                                    {context}
+                                  </span>
+                                )}
+                                {(scope || entries.length > 1) && !context && (
+                                  <span>
+                                    {t(scope ? "roleUnknown" : purpose)}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="text-right text-xs tabular-nums">
+                                {group.ids.length.toLocaleString()}
+                              </span>
+                              <span className="text-right text-xs tabular-nums text-muted-foreground">
+                                {group.connections.toLocaleString()}
+                              </span>
+                            </Button>
+                          );
+                        })}
                       </div>
-                    </div>
-                    <div className="ml-auto flex items-center gap-1">
-                      {action || canEnterAddresses ? (
-                        <Button
-                          variant="link"
-                          size="sm"
-                          className="px-1.5 text-xs tabular-nums"
-                          aria-label={t("affectedDevices", {
-                            count: finding.asset_ids.length,
-                          })}
-                          onClick={(event) => inspect(event.currentTarget)}
-                        >
-                          {t("devices", { count: finding.asset_ids.length })}
-                        </Button>
-                      ) : (
-                        <span className="px-1.5 text-xs text-muted-foreground tabular-nums">
-                          {t("devices", { count: finding.asset_ids.length })}
-                        </span>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-primary"
-                        onClick={(event) =>
-                          action
-                            ? action.run()
-                            : inspect(event.currentTarget, canEnterAddresses)
-                        }
-                      >
-                        {action?.label ||
-                          t(
-                            canEnterAddresses
-                              ? "enterAddresses"
-                              : linksFindings.has(finding.code)
-                                ? "inspectLinks"
-                                : "viewDevices",
-                          )}
-                        <ChevronRight className="size-3" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground sm:px-5">
-              <CheckCircle2
-                className="size-4 text-success"
-                aria-hidden="true"
-              />
-              {t(selected ? "noGroupFindings" : "noFindings")}
-            </p>
-          )}
-          {implementation.ai_status === "unavailable" &&
-            implementation.ai_message && (
-              <p
-                role="status"
-                className="border-t px-4 py-2.5 text-xs text-muted-foreground sm:px-5"
-              >
-                {implementation.ai_message}
+                    );
+                  })}
+                </div>
+                {selected && (
+                  <div className="flex items-center justify-between gap-2 border-t px-3 py-1.5 sm:px-4">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(event) =>
+                        open(
+                          {
+                            title: [t(selected.purpose), groupLabel(selected)]
+                              .filter(Boolean)
+                              .join(" · "),
+                            ids: selected.ids,
+                          },
+                          event.currentTarget,
+                        )
+                      }
+                    >
+                      {t("groupMembers")}
+                      <ChevronRight className="size-3" aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => selectGroup()}
+                    >
+                      {t("clearGroup")}
+                    </Button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="px-4 py-4 text-sm text-muted-foreground sm:px-5">
+                {t("noGroups")}
               </p>
             )}
-        </section>
+          </section>
+          {implementation && (
+            <section className="min-w-0" aria-labelledby="fabric-plan-findings">
+              <div className="flex items-center gap-2 border-b px-4 py-3 sm:px-5">
+                <h3 id="fabric-plan-findings" className="text-sm font-semibold">
+                  {t("findings")}
+                </h3>
+                {!pending && !error && checkRows.length > 0 && (
+                  <span className="rounded bg-warning/10 px-1.5 py-0.5 text-xs leading-none font-medium text-warning tabular-nums">
+                    {checkRows.length}
+                  </span>
+                )}
+              </div>
+              {pending ? (
+                <p
+                  role="status"
+                  className="flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground sm:px-5"
+                >
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  {t("reviewing")}
+                </p>
+              ) : error ? (
+                <div className="px-4 py-3 sm:px-5">
+                  <ErrorNotice error={error} />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={retry}
+                  >
+                    {t("retryReview")}
+                  </Button>
+                </div>
+              ) : !review ? (
+                <p className="px-4 py-4 text-sm text-muted-foreground sm:px-5">
+                  {t("noReview")}
+                </p>
+              ) : checkRows.length ? (
+                <ul className="divide-y">
+                  {checkRows.map(({ finding, groups: groupKeys }) => {
+                    const label = findingLabel(finding.code);
+                    const group =
+                      groupKeys.size === 1
+                        ? groups.find((group) => groupKeys.has(group.key))
+                        : undefined;
+                    const domain =
+                      finding.domain || legacyDomains[finding.code];
+                    const action =
+                      domain && !linksFindings.has(finding.code)
+                        ? parameterAction?.(domain, finding)
+                        : undefined;
+                    const canEnterAddresses =
+                      can && finding.code === "missing_management_address";
+                    const inspect = (
+                      element: HTMLElement,
+                      editAddresses = false,
+                    ) =>
+                      open(
+                        {
+                          title: label,
+                          ids: finding.asset_ids,
+                          finding,
+                          editAddresses,
+                        },
+                        element,
+                      );
+                    return (
+                      <li
+                        key={finding.code}
+                        className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2 sm:px-5"
+                      >
+                        <div className="flex min-w-36 flex-1 items-start gap-2 text-sm">
+                          <CircleAlert
+                            className="mt-0.5 size-4 shrink-0 text-warning"
+                            aria-hidden="true"
+                          />
+                          <div>
+                            <p className="font-medium">{label}</p>
+                            {!selected && !!groupKeys.size && (
+                              <p className="mt-0.5 text-xs text-muted-foreground">
+                                {group
+                                  ? [t(group.purpose), groupLabel(group)]
+                                      .filter(Boolean)
+                                      .join(" · ")
+                                  : t("affectedGroups", {
+                                      count: groupKeys.size,
+                                    })}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="ml-auto flex items-center gap-1">
+                          {action || canEnterAddresses ? (
+                            <Button
+                              variant="link"
+                              size="sm"
+                              className="px-1.5 text-xs tabular-nums"
+                              aria-label={t("affectedDevices", {
+                                count: finding.asset_ids.length,
+                              })}
+                              onClick={(event) => inspect(event.currentTarget)}
+                            >
+                              {t("devices", {
+                                count: finding.asset_ids.length,
+                              })}
+                            </Button>
+                          ) : (
+                            <span className="px-1.5 text-xs text-muted-foreground tabular-nums">
+                              {t("devices", {
+                                count: finding.asset_ids.length,
+                              })}
+                            </span>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-primary"
+                            onClick={(event) =>
+                              action
+                                ? action.run()
+                                : inspect(
+                                    event.currentTarget,
+                                    canEnterAddresses,
+                                  )
+                            }
+                          >
+                            {action?.label ||
+                              t(
+                                canEnterAddresses
+                                  ? "enterAddresses"
+                                  : linksFindings.has(finding.code)
+                                    ? "inspectLinks"
+                                    : "viewDevices",
+                              )}
+                            <ChevronRight
+                              className="size-3"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground sm:px-5">
+                  <CheckCircle2
+                    className="size-4 text-success"
+                    aria-hidden="true"
+                  />
+                  {t(selected ? "noGroupFindings" : "noFindings")}
+                </p>
+              )}
+              {implementation.ai_status === "unavailable" &&
+                implementation.ai_message && (
+                  <p
+                    role="status"
+                    className="border-t px-4 py-2.5 text-xs text-muted-foreground sm:px-5"
+                  >
+                    {implementation.ai_message}
+                  </p>
+                )}
+            </section>
+          )}
+        </div>
       </div>
       <Sheet
         open={!!inspector}
@@ -582,10 +614,10 @@ export function PlanReview({
                     focusAddress="management"
                     workspace={workspace}
                     queryKey={queryKey}
-                    syncPlan={!isDraft}
+                    syncPlan={false}
                     onSaved={() => {
                       setInspector(null);
-                      onAddressSaved();
+                      onAddressSaved?.();
                     }}
                     onCancel={() => setInspector(null)}
                   />
@@ -644,7 +676,7 @@ export function PlanReview({
                     )}
                     <PlanAdviceDetails
                       advice={related}
-                      references={implementation.references}
+                      references={implementation?.references || []}
                     />
                   </>
                 )}

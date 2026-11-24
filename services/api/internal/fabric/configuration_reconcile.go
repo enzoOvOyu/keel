@@ -263,6 +263,7 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 				continue
 			}
 			status, message := "applied", ""
+			var switchports []byte
 			if result.Status != "success" {
 				status = "failed"
 				if result.Error != nil {
@@ -293,19 +294,33 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 						message = fail.Message
 					} else {
 						pending = true
-						_, _ = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET raw_result=$3,message=$4 WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, result, e.Error())
+						_, _ = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET
+							raw_result=$3::jsonb||jsonb_strip_nulls(jsonb_build_object('switchport_readback',raw_result->'switchport_readback')),
+							message=$4 WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, result, e.Error())
 						continue
 					}
 				} else if applied.Historical {
 					status = "conflict"
 					message = "A newer canonical network observation exists; prepare a fresh readback before confirming this target"
-				} else if !configurationMatches(result.Configuration, target.Configuration) {
-					status = "failed"
-					message = "Actual readback does not match the approved target; inspect field differences"
+				} else {
+					if evidence := observedSwitchports(result, target.Configuration); evidence != nil {
+						switchports = jsonBytes(evidence)
+					}
+					if !configurationMatches(result.Configuration, target.Configuration) || !switchportsVerified(result, target.Configuration) {
+						status = "failed"
+						message = "Actual readback does not match the approved target; inspect field differences"
+					}
 				}
 			}
 			diff := configurationDiff(result.Configuration, target.Configuration)
-			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET status=$3,message=nullif($4,''),raw_result=$5,diff=$6 WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, status, message, result, diff); e != nil {
+			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET status=$3,message=nullif($4,''),
+				raw_result=$5::jsonb||CASE
+					WHEN raw_result->'switchport_readback' IS NOT NULL AND ($7::jsonb IS NULL OR
+						(raw_result->'switchport_readback'->>'observed_at')::timestamptz > $8::timestamptz)
+					THEN jsonb_build_object('switchport_readback',raw_result->'switchport_readback')
+					WHEN $7::jsonb IS NOT NULL THEN jsonb_build_object('switchport_readback',$7::jsonb)
+					ELSE '{}'::jsonb END,diff=$6 WHERE changeset_id=$1 AND asset_id=$2`,
+				id, result.AssetId, status, message, result, diff, switchports, result.ObservedAt); e != nil {
 				return e
 			}
 		}

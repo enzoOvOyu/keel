@@ -168,12 +168,13 @@ func (d *planningDeviceNetwork) active(role string) bool {
 type planningWireEnd struct {
 	device                   *planningDeviceNetwork
 	portIntent               f.FabricPortIntent
+	portID                   uuid.UUID
 	purpose, declaredPurpose string
 	roce, computeHost        bool
 }
 
 func wireEnd(endpoint cmdb.FabricPlanningEndpoint, device *planningDeviceNetwork, intent f.FabricPortIntent, planes map[uuid.UUID]f.FabricPlane) planningWireEnd {
-	end := planningWireEnd{device: device, declaredPurpose: device.primaryPurpose()}
+	end := planningWireEnd{device: device, portID: endpoint.PortID, declaredPurpose: device.primaryPurpose()}
 	if intent.AssetId == endpoint.AssetID {
 		if plane, exists := planes[intent.PlaneId]; exists {
 			end.portIntent = intent
@@ -297,8 +298,16 @@ func (d *planningDeviceNetwork) hasPlane(id uuid.UUID) bool {
 
 type planningCoverage struct {
 	connections, mismatches, uncertainHosts []uuid.UUID
+	ports                                   []planningCoveredPort
 	uplink, downlink, computeHost           bool
 	ethernet, infiniband, roce              bool
+}
+
+type planningCoveredPort struct{ linkID, portID uuid.UUID }
+
+type planningScopedMembership struct {
+	ports         []planningCoveredPort
+	routing, roce bool
 }
 
 type planningScopedWire struct {
@@ -465,17 +474,21 @@ func (wire planningScopedWire) speedMismatch() bool {
 }
 
 func (c *planningCoverage) record(m planningNetworkMembership, wire planningScopedWire, local, peer planningWireEnd) {
-	c.connections = append(c.connections, wire.link.ID)
-	c.ethernet = c.ethernet || wire.link.Technology == "ethernet"
-	c.infiniband = c.infiniband || wire.link.Technology == "infiniband"
+	samePlane := samePlanningPlane(m, peer)
+	if samePlane || m.planeID != uuid.Nil && local.portIntent.PlaneId == m.planeID {
+		c.connections = append(c.connections, wire.link.ID)
+		c.ports = append(c.ports, planningCoveredPort{wire.link.ID, local.portID})
+		c.ethernet = c.ethernet || wire.link.Technology == "ethernet"
+		c.infiniband = c.infiniband || wire.link.Technology == "infiniband"
+	}
 	if (m.purpose == planningStorage || m.purpose == planningCompute && local.onComputeSide() && peer.onComputeSide()) &&
-		wire.link.Technology == "ethernet" && (local.roce || peer.roce) && samePlanningPlane(m, peer) {
+		wire.link.Technology == "ethernet" && (local.roce || peer.roce) && samePlane {
 		c.roce = true
 	}
 	if wire.speedMismatch() {
 		c.mismatches = append(c.mismatches, wire.link.ID)
 	}
-	if m.purpose != planningCompute || !samePlanningPlane(m, peer) {
+	if m.purpose != planningCompute || !samePlane {
 		return
 	}
 	switch planningComputeTier(m.role) {
@@ -530,6 +543,7 @@ func (t *planningTopology) finishNetworkScope(workspace uuid.UUID, plan f.Fabric
 		assets, wires map[uuid.UUID]bool
 	}
 	groups := map[string]*networkGroup{}
+	t.groupMemberships = map[string]map[uuid.UUID]planningScopedMembership{}
 	findings := map[findingKey]*findingMembers{}
 	add := func(code f.FabricPlanFindingCode, group string, id uuid.UUID, wires []uuid.UUID) {
 		key := findingKey{code: code, group: group}
@@ -558,6 +572,7 @@ func (t *planningTopology) finishNetworkScope(workspace uuid.UUID, plan f.Fabric
 				}
 				g = &networkGroup{group: group, wires: map[uuid.UUID]bool{}}
 				groups[key] = g
+				t.groupMemberships[key] = map[uuid.UUID]planningScopedMembership{}
 			}
 			g.group.AssetIds = append(g.group.AssetIds, id)
 			d.groupKeys = append(d.groupKeys, key)
@@ -565,6 +580,12 @@ func (t *planningTopology) finishNetworkScope(workspace uuid.UUID, plan f.Fabric
 			if c == nil {
 				c = &planningCoverage{}
 			}
+			membership := planningScopedMembership{ports: c.ports}
+			if d.active(m.role) {
+				membership.roce = c.roce
+				membership.routing = networkRoutingApplies(d, m, c)
+			}
+			t.groupMemberships[key][id] = membership
 			for _, wire := range c.connections {
 				g.wires[wire] = true
 			}
@@ -574,8 +595,8 @@ func (t *planningTopology) finishNetworkScope(workspace uuid.UUID, plan f.Fabric
 			if !d.active(m.role) {
 				continue
 			}
-			d.roce = d.roce || c.roce
-			d.routing = d.routing || networkRoutingApplies(d, m, c)
+			d.roce = d.roce || membership.roce
+			d.routing = d.routing || membership.routing
 			if m.purpose != planningCompute {
 				continue
 			}
@@ -595,25 +616,9 @@ func (t *planningTopology) finishNetworkScope(workspace uuid.UUID, plan f.Fabric
 		}
 		slices.Sort(d.groupKeys)
 	}
-	if plan.Implementation != nil {
-		for _, assignment := range plan.Implementation.Assignments {
-			if assignment.Domain != "routing" {
-				continue
-			}
-			if assignment.Configuration != nil && assignment.Configuration.Routing != nil {
-				for _, id := range assignment.AssetIds {
-					if d := t.networkByDevice[id]; d != nil && d.active(d.fact.Role) {
-						d.routing = true
-					}
-				}
-			}
-			if assignment.DeviceTargets != nil {
-				for _, target := range *assignment.DeviceTargets {
-					if d := t.networkByDevice[target.AssetId]; d != nil && d.active(d.fact.Role) && target.Configuration != nil && target.Configuration.Routing != nil {
-						d.routing = true
-					}
-				}
-			}
+	for id := range routingIntentAssets(plan.Implementation) {
+		if d := t.networkByDevice[id]; d != nil && d.active(d.fact.Role) {
+			d.routing = true
 		}
 	}
 	t.NetworkGroups = make([]f.FabricReviewNetworkGroup, 0, len(groups))

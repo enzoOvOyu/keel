@@ -91,19 +91,51 @@ func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 			selected[asset] = true
 		}
 		valid := time.Now().UTC()
+		var currentSignatures map[uuid.UUID]string
+		artifactSignatures := map[int]map[uuid.UUID]string{}
 		for _, changeID := range in.ChangesetIds {
 			change, e := s.changeSet(r.Context(), p, changeID)
 			if e != nil {
 				return e
 			}
-			if change.WorkspaceRevision != in.WorkspaceRevision || change.PlanRevision != in.PlanRevision {
+			if change.WorkspaceRevision != in.WorkspaceRevision {
 				return taskError("DELIVERY_INPUT_CHANGED", "Selected configuration belongs to another input or plan revision")
 			}
+			if change.PlanRevision != in.PlanRevision {
+				if plan.ScopePlans == nil {
+					return taskError("DELIVERY_INPUT_CHANGED", "Selected configuration belongs to another input or plan revision")
+				}
+				if currentSignatures == nil {
+					currentSignatures = planTargetSignatures(plan)
+				}
+				if _, loaded := artifactSignatures[change.PlanRevision]; !loaded {
+					var prior f.FabricPlan
+					err := tx.QueryRow(r.Context(), `SELECT payload FROM fabric.plan_revision WHERE workspace_id=$1 AND workspace_revision=$2 AND revision=$3`,
+						workspace.WorkspaceId, workspace.Revision, change.PlanRevision).Scan(&raw)
+					if err == pgx.ErrNoRows {
+						return taskError("DELIVERY_INPUT_CHANGED", "The artifact's confirmed plan is unavailable")
+					}
+					if err != nil {
+						return err
+					}
+					if err = json.Unmarshal(raw, &prior); err != nil {
+						return err
+					}
+					artifactSignatures[change.PlanRevision] = planTargetSignatures(prior)
+				}
+			}
 			requests := []cmdb.NetworkConfigurationRequest{}
+			switchportAssets := []uuid.UUID{}
 			targets := map[uuid.UUID]f.FabricConfigTarget{}
 			for _, target := range change.Targets {
 				if !selected[target.AssetId] {
 					continue
+				}
+				if change.PlanRevision != in.PlanRevision {
+					before := artifactSignatures[change.PlanRevision][target.AssetId]
+					if before == "" || before != currentSignatures[target.AssetId] {
+						return taskError("DELIVERY_INPUT_CHANGED", target.DisplayName+": 已确认的配置目标发生变化，请重新核对该设备")
+					}
 				}
 				if target.ModuleIssues != nil && len(*target.ModuleIssues) > 0 {
 					return taskError("DELIVERY_MODULES_INCOMPLETE", target.DisplayName+": 本次配置仍有未包含的模块，请完成相关规划和实施后再标记设备交付完成")
@@ -120,6 +152,13 @@ func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 				}
 				requests = append(requests, cmdb.NetworkConfigurationRequest{AssetID: target.AssetId, Ports: configurationPorts(target.Configuration), VRF: configurationVRF(target.Configuration)})
 				targets[target.AssetId] = target
+				if hasSwitchport(target.Configuration) {
+					switchportAssets = append(switchportAssets, target.AssetId)
+				}
+			}
+			switchportReadbacks, e := s.latestSwitchportReadbacks(r.Context(), p, switchportAssets)
+			if e != nil {
+				return e
 			}
 			// 以同一次批量读取的实际配置复核，避免逐台查询和用旧执行回执替代当前事实。
 			for start := 0; start < len(requests); start += 200 {
@@ -131,8 +170,8 @@ func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 				for _, request := range batch {
 					target := targets[request.AssetID]
 					state, exists := states[request.AssetID]
-					var actual f.FabricNetworkConfiguration
-					if !exists || json.Unmarshal(jsonBytes(state.Configuration), &actual) != nil || !configurationMatches(actual, target.Configuration) {
+					actual, err := configurationWithSwitchports(state.Configuration, target.Configuration, switchportReadbacks[request.AssetID])
+					if !exists || err != nil || !configurationMatches(actual, target.Configuration) {
 						return taskError("DELIVERY_ACTUAL_CHANGED", target.DisplayName+": actual values differ from the completed target")
 					}
 					covered[request.AssetID] = true

@@ -7,9 +7,16 @@ export function useFabricBackgroundTask(
   workspace: S["FabricWorkspace"],
   queryKey: unknown[],
   matches?: (task: S["FabricBackgroundTask"]) => boolean,
+  scopeKey?: string,
 ) {
   const cache = useQueryClient();
-  const key = [...queryKey, "background-latest", workspace.revision, kind];
+  const key = [
+    ...queryKey,
+    "background-latest",
+    workspace.revision,
+    kind,
+    scopeKey,
+  ];
   const latest = useQuery({
     queryKey: key,
     queryFn: ({ signal }) =>
@@ -17,7 +24,12 @@ export function useFabricBackgroundTask(
         .GET("/fabric/task-records", {
           signal,
           params: {
-            query: { kind, workspace_revision: workspace.revision, limit: 1 },
+            query: {
+              kind,
+              workspace_revision: workspace.revision,
+              scope_key: scopeKey,
+              limit: 1,
+            },
           },
         })
         .then(unwrap),

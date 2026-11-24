@@ -3,44 +3,60 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
+  ArrowUpRight,
   Check,
+  ChevronRight,
+  Ellipsis,
   Layers3,
   Loader2,
-  SlidersHorizontal,
 } from "lucide-react";
-import { api, unwrap } from "@keel/api-client/index";
+import { api, APIError, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Link, useSearchParams } from "@/routing";
 import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
-import { Checkbox } from "@keel/ui/components/checkbox";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@keel/ui/components/sheet";
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@keel/ui/components/dropdown-menu";
+import { Skeleton } from "@keel/ui/components/skeleton";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
 import { useFabricBackgroundTask } from "./background";
 import { fabricDestination } from "./navigation";
 import { PlanResult } from "./PlanResult";
+import { PlanReview } from "./PlanReview";
 import { planDomainNames, type W } from "./planPresentation";
 import "./plan-i18n";
 
 type S = components["schemas"];
 type Candidate = S["FabricPlanCandidate"];
+type Scope = S["FabricPlanScope"];
+type Workspace = S["FabricWorkspace"];
+type Plan = S["FabricPlan"];
+type Write = S["FabricPlanWrite"];
+type SavedScope = NonNullable<Plan["scope_plans"]>[number];
 type Domain = S["FabricGeneratePlan"]["domains"][number];
-type PlanOptions = { domains: Domain[]; useAI: boolean };
+
 const allDomains = Object.keys(planDomainNames) as Domain[];
 
 function sameScope(a: string[], b: string[]) {
   if (a.length !== b.length) return false;
   const ids = new Set(b);
   return a.every((id) => ids.has(id));
+}
+
+function sameIntent(a: Write, b: Plan) {
+  const fields = (p: Write | Plan) => [
+    p.planes,
+    p.devices,
+    p.groups ?? [],
+    p.port_intents ?? [],
+  ];
+  return JSON.stringify(fields(a)) === JSON.stringify(fields(b));
 }
 
 function assignmentForProfile(
@@ -67,30 +83,394 @@ function assignmentForProfile(
   };
 }
 
+function commandDestination(params: URLSearchParams, scopeKey?: string) {
+  const next = new URLSearchParams(params);
+  for (const key of [
+    "plan_profile",
+    "plan_group",
+    "plan_domain",
+    "plan_check",
+    "plan_scope",
+    "profile_revision",
+    "changeset",
+    "config_asset",
+    "configuration_task",
+  ])
+    next.delete(key);
+  if (scopeKey) next.set("plan_scope", scopeKey);
+  next.set("configuration_view", "generate");
+  return fabricDestination("configuration", next);
+}
+
+function scopeDestination(params: URLSearchParams, scopeKey: string) {
+  const next = new URLSearchParams(params);
+  for (const key of ["plan_group", "plan_domain", "plan_check"])
+    next.delete(key);
+  next.set("plan_scope", scopeKey);
+  return fabricDestination("plan", next);
+}
+
 export function NetworkPlan({
   workspace,
   selected,
   plan,
   queryKey,
 }: {
-  workspace: S["FabricWorkspace"];
+  workspace: Workspace;
   selected: string[];
-  plan?: S["FabricPlan"];
+  plan?: Plan;
   queryKey: unknown[];
 }) {
   const { t, i18n } = useTranslation("translation", {
     keyPrefix: "fabricPlan",
   });
   const w: W = (z, e) => (i18n.language.startsWith("en") ? e : z);
+  const [params] = useSearchParams();
+  const cache = useQueryClient();
+  const scopeKey = params.get("plan_scope");
+  const revision = plan?.revision || 0;
+  const selectedIds = [...new Set(selected)].sort();
+  const read = useQuery({
+    queryKey: [
+      ...queryKey,
+      "plan-scopes",
+      workspace.revision,
+      revision,
+      selectedIds,
+    ],
+    queryFn: ({ signal }) =>
+      api
+        .POST("/fabric/plan/scopes", {
+          signal,
+          body: {
+            workspace_revision: workspace.revision,
+            expected_plan_revision: revision,
+            target_asset_ids: selectedIds.length ? selectedIds : undefined,
+          },
+        })
+        .then(unwrap),
+    retry: false,
+    staleTime: Infinity,
+  });
+  const scopes = read.data?.scopes || [];
+  const confirmed = plan?.scope_plans || [];
+  const savedByKey = new Map(
+    confirmed.map((entry) => [entry.scope_key, entry]),
+  );
+  const activeScope = scopes.find((s) => s.scope_key === scopeKey);
+  const savedScope = scopeKey ? savedByKey.get(scopeKey) : undefined;
+  const archived = confirmed.filter(
+    (entry) => !scopes.some((scope) => scope.scope_key === entry.scope_key),
+  );
+  const legacy =
+    plan?.implementation && !confirmed.length ? plan.implementation : undefined;
+  const showLegacy = scopeKey === "legacy" && !!legacy && !savedScope;
+  const fixedRevision =
+    read.data?.cmdb_revision_id || workspace.cmdb_revision_id;
+  const label = (scope: Scope) =>
+    [t(scope.purpose), scope.plane_name]
+      .filter((part, index, list) => !!part && list.indexOf(part) === index)
+      .join(" · ");
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="hidden size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary sm:grid">
+            <Layers3 className="size-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-base font-semibold">{t("title")}</h2>
+            <div
+              className="text-xs text-muted-foreground"
+              title={fixedRevision}
+            >
+              {t("input")} <code>{fixedRevision.slice(0, 8)}</code>
+            </div>
+          </div>
+        </div>
+        <Button variant="outline" size="sm" asChild>
+          <Link to={fabricDestination("devices", new URLSearchParams())}>
+            {t("selectDevices")}
+          </Link>
+        </Button>
+      </div>
+
+      {read.isPending ? (
+        <Skeleton className="h-48" />
+      ) : read.error ? (
+        <ErrorNotice
+          error={read.error}
+          retry={() => {
+            if (read.error instanceof APIError && read.error.status === 409) {
+              void cache.invalidateQueries({ queryKey });
+            } else void read.refetch();
+          }}
+        />
+      ) : (
+        <div className="grid items-start gap-4 md:grid-cols-[13rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]">
+          <nav
+            aria-label={t("networkScopes")}
+            className="overflow-hidden rounded-xl border bg-card"
+          >
+            <h3 className="border-b px-3.5 py-3 text-sm font-semibold">
+              {t("networkScopes")}
+            </h3>
+            {scopes.map((scope) => {
+              const saved = savedByKey.get(scope.scope_key);
+              const pinned =
+                saved &&
+                plan?.workspace_revision === workspace.revision &&
+                saved.implementation.cmdb_revision_id === fixedRevision &&
+                sameScope(
+                  scope.asset_ids,
+                  saved.implementation.target_asset_ids,
+                );
+              return (
+                <ScopeLink
+                  key={scope.scope_key}
+                  to={scopeDestination(params, scope.scope_key)}
+                  active={scopeKey === scope.scope_key}
+                  title={t(scope.purpose)}
+                  description={[
+                    scope.plane_name !== t(scope.purpose)
+                      ? scope.plane_name
+                      : undefined,
+                    t("devices", { count: scope.asset_ids.length }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  status={
+                    pinned
+                      ? t("confirmed", { revision: saved.plan_revision })
+                      : undefined
+                  }
+                />
+              );
+            })}
+            {archived.map((entry) => (
+              <ScopeLink
+                key={entry.scope_key}
+                to={scopeDestination(params, entry.scope_key)}
+                active={scopeKey === entry.scope_key}
+                title={entry.scope ? label(entry.scope) : t("legacyPlan")}
+                description={t("confirmed", { revision: entry.plan_revision })}
+              />
+            ))}
+            {legacy && (
+              <ScopeLink
+                to={scopeDestination(params, "legacy")}
+                active={showLegacy}
+                title={t("legacyPlan")}
+                description={t("devices", {
+                  count: legacy.target_asset_ids.length,
+                })}
+              />
+            )}
+            {!scopes.length && !archived.length && !legacy && (
+              <p className="px-3.5 py-3 text-sm text-muted-foreground">
+                {t("noScopes")}
+              </p>
+            )}
+          </nav>
+          {activeScope ? (
+            <ScopedPlan
+              key={activeScope.scope_key}
+              scope={activeScope}
+              workspace={workspace}
+              queryKey={queryKey}
+              plan={plan}
+              confirmed={savedScope}
+              title={label(activeScope)}
+              w={w}
+            />
+          ) : savedScope || showLegacy ? (
+            <SavedPlan
+              key={scopeKey}
+              workspace={workspace}
+              plan={plan!}
+              implementation={savedScope?.implementation || legacy!}
+              scopeKey={savedScope?.scope_key}
+              savedRevision={savedScope?.plan_revision || revision}
+              title={
+                savedScope?.scope ? label(savedScope.scope) : t("legacyPlan")
+              }
+              selectedIds={selectedIds}
+              queryKey={queryKey}
+              w={w}
+            />
+          ) : (
+            <p className="rounded-xl border border-dashed px-5 py-5 text-sm text-muted-foreground">
+              {scopeKey
+                ? t("scopeUnavailable")
+                : scopes.length
+                  ? t("chooseNetworkScope")
+                  : t("empty")}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ScopeLink({
+  active,
+  title,
+  description,
+  status,
+  to,
+}: {
+  active: boolean;
+  title: string;
+  description: string;
+  status?: string;
+  to: string;
+}) {
+  return (
+    <Link
+      to={to}
+      aria-current={active ? "page" : undefined}
+      className="flex items-center justify-between gap-2 border-b px-3.5 py-2.5 text-sm last:border-b-0 hover:bg-muted/40 focus-visible:outline-ring focus-visible:-outline-offset-2 aria-[current=page]:bg-primary/8 aria-[current=page]:text-primary"
+    >
+      <div className="min-w-0">
+        <div className="font-medium break-words">{title}</div>
+        <p className="mt-0.5 break-words text-xs text-muted-foreground tabular-nums">
+          {description}
+        </p>
+      </div>
+      {status ? (
+        <Check className="size-4 shrink-0 text-success" aria-label={status} />
+      ) : (
+        <ChevronRight
+          className="size-4 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
+      )}
+    </Link>
+  );
+}
+
+function SavedPlan({
+  workspace,
+  plan,
+  implementation,
+  scopeKey,
+  savedRevision,
+  title,
+  selectedIds,
+  queryKey,
+  w,
+}: {
+  workspace: Workspace;
+  plan: Plan;
+  implementation: S["FabricImplementationPlan"];
+  scopeKey?: string;
+  savedRevision: number;
+  title: string;
+  selectedIds: string[];
+  queryKey: unknown[];
+  w: W;
+}) {
+  const { t } = useTranslation("translation", { keyPrefix: "fabricPlan" });
+  const [params] = useSearchParams();
+  const matchesInput =
+    plan.workspace_revision === workspace.revision &&
+    implementation.cmdb_revision_id === workspace.cmdb_revision_id;
+  const matchesSelection =
+    !selectedIds.length ||
+    implementation.target_asset_ids.every((id) => selectedIds.includes(id));
+  return (
+    <div className="min-w-0 space-y-4">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-semibold">{title}</h3>
+          <Badge variant="outline">
+            {t("confirmed", { revision: savedRevision })}
+          </Badge>
+        </div>
+        {matchesInput && matchesSelection && (
+          <Button size="sm" asChild>
+            <Link to={commandDestination(params, scopeKey)}>
+              {t("commands")}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </Button>
+        )}
+      </section>
+      {!matchesInput && (
+        <p
+          role="status"
+          className="border-l-2 border-warning px-3 py-1 text-sm text-muted-foreground"
+        >
+          {t("earlierInput", {
+            input: implementation.cmdb_revision_id.slice(0, 8),
+          })}
+        </p>
+      )}
+      {matchesInput && !matchesSelection && (
+        <p
+          role="status"
+          className="border-l-2 border-warning px-3 py-1 text-sm text-muted-foreground"
+        >
+          {t("earlierScope", {
+            revision: savedRevision,
+            count: implementation.target_asset_ids.length,
+          })}
+        </p>
+      )}
+      <PlanResult
+        workspace={workspace}
+        candidate={null}
+        plan={{ ...plan, implementation }}
+        queryKey={queryKey}
+        w={w}
+        can={false}
+        choose={() => {}}
+        updateAssignment={() => {}}
+        review={implementation.implementation_review}
+        reviewPending={false}
+        reviewError={null}
+        retryReview={() => {}}
+        onAddressSaved={() => {}}
+      />
+    </div>
+  );
+}
+
+function ScopedPlan({
+  scope,
+  workspace,
+  plan,
+  confirmed,
+  title,
+  queryKey,
+  w,
+}: {
+  scope: Scope;
+  workspace: Workspace;
+  plan?: Plan;
+  confirmed?: SavedScope;
+  title: string;
+  queryKey: unknown[];
+  w: W;
+}) {
+  const { t, i18n } = useTranslation("translation", {
+    keyPrefix: "fabricPlan",
+  });
   const engineering = useEngineering();
   const can = !!engineering.data?.permissions.includes(
     "fabric.blueprint.write",
   );
+  const canReadKickoff = engineering.data?.permissions.includes(
+    "kickoff.import.read",
+  );
   const cache = useQueryClient();
   const [params] = useSearchParams();
-  const saved = plan?.implementation;
   const revision = plan?.revision || 0;
-  const draftKey = `fabric-plan-draft:${queryKey.join(":")}:${workspace.revision}`;
+  const saved = confirmed?.implementation;
+  const scopeKey = scope.scope_key;
+  const draftKey = `fabric-plan-draft:${queryKey.join(":")}:${workspace.revision}:${scopeKey}`;
   const reviewSequence = useRef(0);
   const [edited, setEdited] = useState<{
     candidate: Candidate;
@@ -117,7 +497,6 @@ export function NetworkPlan({
     }
   }, [draftKey, edited]);
 
-  const selectedIds = [...new Set(selected)];
   const background = useFabricBackgroundTask(
     "plan_generation",
     workspace,
@@ -125,82 +504,66 @@ export function NetworkPlan({
     (task) => {
       const input = task.request?.planning;
       const result = task.planning_result?.plan;
-      const taskScope =
-        input?.target_asset_ids || result?.implementation?.target_asset_ids;
       return (
-        (input?.expected_plan_revision ?? result?.expected_revision) ===
-          revision &&
-        (!selectedIds.length ||
-          (!!taskScope && sameScope(selectedIds, taskScope)))
+        (input?.scope_key || result?.scope_key) === scopeKey &&
+        sameScope(
+          input?.target_asset_ids ||
+            result?.implementation?.target_asset_ids ||
+            [],
+          scope.asset_ids,
+        ) &&
+        (confirmed?.plan_revision || 0) <=
+          (input?.expected_plan_revision ?? result?.expected_revision ?? -1)
       );
     },
+    scopeKey,
   );
-  const request = background.task?.request?.planning;
-  const generated = background.task?.planning_result;
-  const generatedScope = generated?.plan.implementation;
-  const editedScope = edited?.candidate.plan.implementation;
-  const scope = selectedIds.length
-    ? selectedIds
-    : editedScope?.target_asset_ids ||
-      request?.target_asset_ids ||
-      generatedScope?.target_asset_ids ||
-      saved?.target_asset_ids ||
-      [];
-  const [override, setOverride] = useState<PlanOptions | null>(null);
-  const options = override || {
-    domains:
-      (editedScope &&
-        sameScope(scope, editedScope.target_asset_ids) &&
-        editedScope.domains) ||
-      request?.domains ||
-      generatedScope?.domains ||
-      (saved &&
-        plan?.workspace_revision === workspace.revision &&
-        sameScope(scope, saved.target_asset_ids) &&
-        saved.domains) ||
-      allDomains,
-    useAI: request?.use_ai ?? true,
-  };
-  const [scopeEditor, setScopeEditor] = useState<PlanOptions | null>(null);
-  const matchesCurrentScope = (candidate: Candidate | undefined) => {
-    const impl = candidate?.plan.implementation;
-    return (
-      !!impl &&
-      candidate.plan.expected_revision === revision &&
-      candidate.plan.workspace_revision === workspace.revision &&
-      sameScope(impl.target_asset_ids, scope) &&
-      sameScope(impl.domains, options.domains)
-    );
-  };
-  const currentEdit =
-    !background.running && matchesCurrentScope(edited?.candidate)
-      ? edited
-      : null;
-  const candidate = background.running
-    ? null
-    : currentEdit?.candidate ||
-      (matchesCurrentScope(generated) ? generated! : null);
-  const requiresBuild =
-    !saved ||
-    !sameScope(saved.target_asset_ids, scope) ||
-    !sameScope(saved.domains, options.domains) ||
-    plan.workspace_revision !== workspace.revision ||
-    (!!edited && !currentEdit && !candidate);
 
+  // 其他网络范围的确认会推进外层CAS。当前范围和工程意图确实相同才沿用草稿。
+  const currentCandidate = (value?: Candidate) => {
+    const body = value?.plan;
+    const impl = body?.implementation;
+    if (
+      !value ||
+      !body ||
+      !impl ||
+      body.scope_key !== scopeKey ||
+      body.workspace_revision !== workspace.revision ||
+      !sameScope(impl.target_asset_ids, scope.asset_ids) ||
+      body.expected_revision > revision ||
+      (confirmed?.plan_revision || 0) > body.expected_revision
+    )
+      return;
+    if (body.expected_revision === revision) return value;
+    if (plan && sameIntent(body, plan)) {
+      return { ...value, plan: { ...body, expected_revision: revision } };
+    }
+  };
+  const currentEdit = !background.running
+    ? currentCandidate(edited?.candidate)
+    : undefined;
+  const candidate = background.running
+    ? undefined
+    : currentEdit || currentCandidate(background.task?.planning_result);
+  const [useAI, setUseAI] = useState<boolean | null>(null);
+  const useReferences =
+    useAI ?? background.task?.request?.planning?.use_ai ?? true;
+  const canBuild = can && scope.purpose !== "unknown";
   const review = useQuery({
     queryKey: [
       ...queryKey,
       "draft-plan-review",
       workspace.revision,
+      scopeKey,
       revision,
-      currentEdit?.reviewKey,
+      edited?.reviewKey,
     ],
-    enabled: !!currentEdit && can,
+    enabled: !!currentEdit && canBuild,
     queryFn: ({ signal }) =>
       api
         .POST("/fabric/plan/review", {
           signal,
-          body: currentEdit!.candidate.plan,
+          body: currentEdit!.plan,
         })
         .then(unwrap),
     staleTime: Infinity,
@@ -208,11 +571,19 @@ export function NetworkPlan({
     retry: false,
   });
   const save = useMutation({
-    mutationFn: (body: S["FabricPlanWrite"]) =>
-      api.PUT("/fabric/plan", { body }).then(unwrap),
+    mutationFn: (body: Write) => api.PUT("/fabric/plan", { body }).then(unwrap),
+    onError: (error) => {
+      if (error instanceof APIError && error.status === 409)
+        void cache.invalidateQueries({ queryKey });
+    },
     onSuccess: async (value) => {
-      cache.setQueryData([...queryKey, "plan", workspace.revision], value);
+      try {
+        sessionStorage.removeItem(draftKey);
+      } catch {
+        /* 内存草稿仍按保存结果清除。 */
+      }
       setEdited(null);
+      cache.setQueryData([...queryKey, "plan", workspace.revision], value);
       await cache.invalidateQueries({ queryKey });
     },
   });
@@ -221,10 +592,9 @@ export function NetworkPlan({
     setEdited({ candidate: value, reviewKey: reviewSequence.current });
     save.reset();
   };
-  const start = (next: PlanOptions) => {
+  const start = () => {
     const choices =
       candidate?.decisions.flatMap((d) =>
-        next.domains.includes(d.domain) &&
         d.selection_source === "user" &&
         d.selected_profile_id &&
         d.selected_profile_revision
@@ -237,46 +607,52 @@ export function NetworkPlan({
             ]
           : [],
       ) || [];
-    setOverride(next);
     setEdited(null);
     save.reset();
     background.start({
       planning: {
+        scope_key: scopeKey,
         workspace_revision: workspace.revision,
         expected_plan_revision: revision,
-        target_asset_ids: scope,
-        domains: next.domains,
+        target_asset_ids: scope.asset_ids,
+        domains: allDomains,
         choices,
-        use_ai: next.useAI,
+        use_ai: useReferences,
         language: i18n.language.startsWith("en") ? "en" : "zh-CN",
       },
     });
   };
-  const updateAssignment = (value: S["FabricPlanAssignment"]) => {
-    const impl = candidate?.plan.implementation || saved;
-    const current: S["FabricPlanWrite"] | undefined =
-      candidate?.plan ||
-      (plan
-        ? {
-            expected_revision: plan.revision,
-            workspace_revision: plan.workspace_revision,
-            planes: plan.planes,
-            devices: plan.devices,
-            groups: plan.groups,
-            port_intents: plan.port_intents,
-            change_note: "更新网络实施参数",
-          }
-        : undefined);
-    if (!impl || !current) return;
-    stage({
-      decisions: candidate?.decisions || [],
-      device_count: impl.target_asset_ids.length,
+  const baseDraft = (): Candidate | undefined => {
+    if (candidate) return candidate;
+    if (!saved || !plan) return;
+    return {
+      decisions: [],
+      device_count: saved.target_asset_ids.length,
       plan: {
-        ...current,
+        scope_key: scopeKey,
+        expected_revision: revision,
+        workspace_revision: workspace.revision,
+        planes: plan.planes,
+        devices: plan.devices,
+        groups: plan.groups,
+        port_intents: plan.port_intents,
+        implementation: saved,
+        change_note: "更新网络实施参数",
+      },
+    };
+  };
+  const updateAssignment = (value: S["FabricPlanAssignment"]) => {
+    const base = baseDraft();
+    const impl = base?.plan.implementation;
+    if (!base || !impl) return;
+    stage({
+      ...base,
+      plan: {
+        ...base.plan,
         implementation: {
           ...impl,
-          assignments: impl.assignments.map((a) =>
-            a.decision_key === value.decision_key ? value : a,
+          assignments: impl.assignments.map((assignment) =>
+            assignment.decision_key === value.decision_key ? value : assignment,
           ),
         },
       },
@@ -321,190 +697,80 @@ export function NetworkPlan({
       },
     });
   };
-  const configurationParams = new URLSearchParams(params);
-  for (const key of [
-    "plan_profile",
-    "plan_group",
-    "plan_domain",
-    "plan_check",
-    "profile_revision",
-    "changeset",
-    "config_asset",
-    "configuration_task",
-  ])
-    configurationParams.delete(key);
-  configurationParams.set("configuration_view", "generate");
-
-  const fixedRevision =
-    candidate?.plan.implementation?.cmdb_revision_id ||
-    (requiresBuild ? workspace.cmdb_revision_id : saved?.cmdb_revision_id) ||
-    workspace.cmdb_revision_id;
   const pending = save.isPending || background.running;
-  const scopeChanged = !!saved && !sameScope(scope, saved.target_asset_ids);
-  const domainsChanged = !!saved && !sameScope(options.domains, saved.domains);
-  const inputChanged =
-    !!plan?.implementation && plan.workspace_revision !== workspace.revision;
-  const olderDraft =
-    !!edited && edited.candidate.plan.expected_revision !== revision;
+  const savedCurrent =
+    !!saved &&
+    plan?.workspace_revision === workspace.revision &&
+    saved.cmdb_revision_id === workspace.cmdb_revision_id &&
+    sameScope(saved.target_asset_ids, scope.asset_ids);
+  const outdatedDraft =
+    !!edited && !currentEdit && !background.running && !candidate;
   const currentReview = candidate
     ? candidate.plan.implementation?.implementation_review
     : saved?.implementation_review;
+
   return (
-    <div className="space-y-4">
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="hidden size-9 shrink-0 place-items-center rounded-lg bg-primary/8 text-primary sm:grid">
-            <Layers3 className="size-4" aria-hidden="true" />
-          </span>
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h2 className="text-base font-semibold">{t("title")}</h2>
-              {candidate ? (
-                <Badge
-                  variant="outline"
-                  className="border-primary/30 bg-primary/5 text-primary"
-                >
-                  {t("draft")}
-                </Badge>
-              ) : saved && !requiresBuild ? (
-                <Badge variant="outline">{t("confirmed", { revision })}</Badge>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
-              {!!scope.length && (
-                <>
-                  <span className="tabular-nums">
-                    {t("devices", { count: scope.length })}
-                  </span>
-                  <span aria-hidden="true" className="text-border">
-                    /
-                  </span>
-                </>
-              )}
-              <span title={fixedRevision}>
-                {t("input")}{" "}
-                <code className="font-mono">{fixedRevision.slice(0, 8)}</code>
-              </span>
-            </div>
-          </div>
+    <div className="min-w-0 space-y-4">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-semibold">{title}</h3>
+          {candidate ? (
+            <Badge
+              variant="outline"
+              className="border-primary/30 bg-primary/5 text-primary"
+            >
+              {t("draft")}
+            </Badge>
+          ) : (
+            savedCurrent && (
+              <Badge variant="outline">
+                {t("confirmed", { revision: confirmed?.plan_revision })}
+              </Badge>
+            )
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!!scope.length && can && (
-            <Sheet
-              open={!!scopeEditor}
-              onOpenChange={(open) => setScopeEditor(open ? options : null)}
-            >
-              <SheetTrigger asChild>
-                <Button variant="outline" size="sm" disabled={pending}>
-                  <SlidersHorizontal className="size-4" aria-hidden="true" />
-                  {t("adjustScope")}
+          {canBuild && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={pending}
+                  aria-label={t("generationOptions")}
+                  title={t("generationOptions")}
+                >
+                  <Ellipsis className="size-4" aria-hidden="true" />
                 </Button>
-              </SheetTrigger>
-              <SheetContent className="w-full sm:max-w-md">
-                <SheetHeader className="border-b px-5 py-4">
-                  <SheetTitle>{t("adjustScope")}</SheetTitle>
-                  <SheetDescription>
-                    {t("devices", { count: scope.length })}
-                  </SheetDescription>
-                </SheetHeader>
-                {scopeEditor && (
-                  <>
-                    <div className="space-y-5 px-5">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link to={fabricDestination("devices", params)}>
-                          {t("selectDevices")}
-                          <ArrowRight className="size-4" aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <fieldset className="space-y-3">
-                        <legend className="pb-3 text-sm font-medium">
-                          {t("configurationScope")}
-                        </legend>
-                        {allDomains.map((domain) => (
-                          <label
-                            key={domain}
-                            className="flex items-center gap-3 text-sm"
-                          >
-                            <Checkbox
-                              checked={scopeEditor.domains.includes(domain)}
-                              onCheckedChange={(checked) =>
-                                setScopeEditor({
-                                  ...scopeEditor,
-                                  domains:
-                                    checked === true
-                                      ? [...scopeEditor.domains, domain]
-                                      : scopeEditor.domains.filter(
-                                          (d) => d !== domain,
-                                        ),
-                                })
-                              }
-                            />
-                            {w(...planDomainNames[domain])}
-                          </label>
-                        ))}
-                      </fieldset>
-                      <label className="flex items-center gap-3 border-t pt-4 text-sm">
-                        <Checkbox
-                          checked={scopeEditor.useAI}
-                          onCheckedChange={(checked) =>
-                            setScopeEditor({
-                              ...scopeEditor,
-                              useAI: checked === true,
-                            })
-                          }
-                        />
-                        {t("aiReview")}
-                      </label>
-                    </div>
-                    <SheetFooter className="flex-row justify-end border-t px-5">
-                      {(candidate || saved) && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={!scopeEditor.domains.length}
-                          onClick={() => {
-                            start(scopeEditor);
-                            setScopeEditor(null);
-                          }}
-                        >
-                          {t("regenerate")}
-                        </Button>
-                      )}
-                      <Button
-                        size="sm"
-                        disabled={!scopeEditor.domains.length}
-                        onClick={() => {
-                          if (
-                            !sameScope(scopeEditor.domains, options.domains)
-                          ) {
-                            setEdited(null);
-                            save.reset();
-                          }
-                          setOverride(scopeEditor);
-                          setScopeEditor(null);
-                        }}
-                      >
-                        {t("applyScope")}
-                      </Button>
-                    </SheetFooter>
-                  </>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuCheckboxItem
+                  checked={useReferences}
+                  onCheckedChange={(value) => setUseAI(value === true)}
+                >
+                  {t("aiReview")}
+                </DropdownMenuCheckboxItem>
+                {(candidate || savedCurrent) && (
+                  <DropdownMenuItem onSelect={start}>
+                    {t("regenerate")}
+                  </DropdownMenuItem>
                 )}
-              </SheetContent>
-            </Sheet>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
           {background.running ? (
             <Button size="sm" disabled>
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               {t("generating")}
             </Button>
-          ) : !scope.length ? (
+          ) : scope.purpose === "unknown" && canReadKickoff ? (
             <Button size="sm" asChild>
-              <Link to={fabricDestination("devices", params)}>
-                {t("selectDevices")}
-                <ArrowRight className="size-4" aria-hidden="true" />
+              <Link to="/kickoff/scenarios?scenario=fabric">
+                {t("reviewScopePurpose")}
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>
             </Button>
-          ) : candidate && can ? (
+          ) : candidate && canBuild ? (
             <Button
               size="sm"
               disabled={save.isPending || (!!currentEdit && review.isFetching)}
@@ -528,28 +794,24 @@ export function NetworkPlan({
               )}
               {t("confirm")}
             </Button>
-          ) : !candidate && !requiresBuild ? (
+          ) : savedCurrent && !outdatedDraft ? (
             <Button size="sm" asChild>
-              <Link
-                to={fabricDestination("configuration", configurationParams)}
-              >
+              <Link to={commandDestination(params, scopeKey)}>
                 {t("commands")}
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </Button>
-          ) : can ? (
-            <Button
-              size="sm"
-              disabled={!options.domains.length}
-              onClick={() => start(options)}
-            >
+          ) : canBuild ? (
+            <Button size="sm" onClick={start}>
               {t("generate")}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
           ) : (
-            <span className="text-xs text-muted-foreground">
-              {t("noWrite")}
-            </span>
+            !can && (
+              <span className="text-xs text-muted-foreground">
+                {t("noWrite")}
+              </span>
+            )
           )}
         </div>
       </section>
@@ -576,49 +838,62 @@ export function NetworkPlan({
             </Button>
           </div>
         )}
-      {!scope.length && (
-        <p className="rounded-xl border border-dashed px-5 py-6 text-sm text-muted-foreground">
-          {t("empty")}
-        </p>
-      )}
       {!candidate &&
         !background.running &&
-        (inputChanged || scopeChanged || domainsChanged || olderDraft) && (
+        (outdatedDraft || (saved && !savedCurrent)) && (
           <p
             role="status"
             className="border-l-2 border-warning px-3 py-1 text-sm text-muted-foreground"
           >
-            {olderDraft
+            {outdatedDraft
               ? t("earlierDraft")
-              : inputChanged
+              : saved?.cmdb_revision_id !== workspace.cmdb_revision_id
                 ? t("earlierInput", {
                     input: saved?.cmdb_revision_id.slice(0, 8),
                   })
-                : scopeChanged
-                  ? t("earlierScope", {
-                      revision,
-                      count: saved?.target_asset_ids.length,
-                    })
-                  : t("earlierDomains")}
+                : t("earlierScope", {
+                    revision: confirmed?.plan_revision,
+                    count: saved.target_asset_ids.length,
+                  })}
           </p>
         )}
-      {(candidate || saved) && (
+      {candidate || saved ? (
         <PlanResult
           workspace={workspace}
-          candidate={candidate}
-          plan={plan}
+          candidate={candidate || null}
+          plan={plan && { ...plan, implementation: saved }}
+          scope={scope}
           queryKey={queryKey}
           w={w}
-          can={can && !pending && (!!candidate || !requiresBuild)}
+          can={
+            canBuild &&
+            !pending &&
+            (!!candidate || (savedCurrent && !outdatedDraft))
+          }
           choose={choose}
           updateAssignment={updateAssignment}
           review={currentEdit ? review.data : currentReview}
           reviewPending={!!currentEdit && review.isFetching}
           reviewError={currentEdit ? review.error : null}
-          retryReview={() => void review.refetch()}
-          onAddressSaved={() => {
-            if (candidate && !currentEdit) stage(candidate);
+          retryReview={() => {
+            if (
+              review.error instanceof APIError &&
+              review.error.status === 409
+            ) {
+              void cache.invalidateQueries({ queryKey });
+            } else void review.refetch();
           }}
+          onAddressSaved={() => {
+            const base = baseDraft();
+            if (base && !currentEdit) stage(base);
+          }}
+        />
+      ) : (
+        <PlanReview
+          workspace={workspace}
+          scope={scope}
+          queryKey={queryKey}
+          w={w}
         />
       )}
     </div>

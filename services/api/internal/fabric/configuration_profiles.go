@@ -251,6 +251,13 @@ func validateConfigurationDomain(domain string, c f.FabricNetworkConfiguration) 
 		if domain != "port" {
 			return iam.Invalid
 		}
+		for _, port := range *c.Ports {
+			if port.Switchport != nil {
+				if _, err := normalizedSwitchport(*port.Switchport); err != nil {
+					return err
+				}
+			}
+		}
 	}
 	if c.Routing != nil {
 		sections++

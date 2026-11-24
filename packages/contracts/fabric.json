@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.24.0",
+    "version": "0.25.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -1762,6 +1762,16 @@
             }
           },
           {
+            "name": "scope_key",
+            "in": "query",
+            "description": "Filter scoped planning and configuration preview tasks.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "schema": {
@@ -2691,6 +2701,104 @@
           }
         },
         "x-csrf-required": true
+      }
+    },
+    "/fabric/plan/scopes": {
+      "post": {
+        "operationId": "fabricListPlanScopes",
+        "summary": "Select a fixed input network scope for implementation planning",
+        "tags": ["Fabric"],
+        "x-permission-code": "fabric.read",
+        "x-additional-permission-codes": ["cmdb.assets.read"],
+        "x-scope": "project",
+        "x-csrf-required": true,
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FabricPlanScopeQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authorized network scopes of the accepted input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricPlanScopes"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/fabric/plan/review": {
@@ -8070,6 +8178,12 @@
             "format": "int64",
             "minimum": 1
           },
+          "scope_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Selects a confirmed network scope's devices. Each target incorporates compatible targets already confirmed for that device across scopes."
+          },
           "domains": {
             "type": "array",
             "minItems": 1,
@@ -8735,6 +8849,18 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "scoped_port_ids": {
+            "type": "object",
+            "description": "Server-resolved confirmed physical port IDs per stable device ID in this network scope.",
+            "additionalProperties": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
           "address_targets": {
             "type": "array",
             "items": {
@@ -8919,6 +9045,122 @@
         },
         "required": ["group_key", "purpose", "asset_ids", "connection_count"]
       },
+      "FabricPlanScopeQuery": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "expected_plan_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "target_asset_ids": {
+            "type": "array",
+            "maxItems": 20000,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional device selection from the accepted fixed input. Omission reads its entire authorized network device set."
+          }
+        },
+        "required": ["workspace_revision", "expected_plan_revision"]
+      },
+      "FabricPlanScopes": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlanScope"
+            }
+          }
+        },
+        "required": ["cmdb_revision_id", "workspace_revision", "scopes"]
+      },
+      "FabricPlanScope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "scope_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "gpu_compute",
+              "inband",
+              "storage",
+              "oob",
+              "other",
+              "unknown"
+            ]
+          },
+          "plane_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plane_name": {
+            "type": "string"
+          },
+          "asset_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "network_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricReviewNetworkGroup"
+            }
+          }
+        },
+        "required": ["scope_key", "purpose", "asset_ids", "network_groups"]
+      },
+      "FabricScopedImplementation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "scope_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "plan_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "scope": {
+            "$ref": "#/components/schemas/FabricPlanScope"
+          },
+          "implementation": {
+            "$ref": "#/components/schemas/FabricImplementationPlan"
+          }
+        },
+        "required": ["scope_key", "plan_revision", "implementation"]
+      },
       "FabricPlanFinding": {
         "type": "object",
         "additionalProperties": false,
@@ -9041,6 +9283,12 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "scope_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Scope from the fixed input. Scoped compilation resolves applicable modules inside this network."
+          },
           "workspace_revision": {
             "type": "integer",
             "format": "int64"
@@ -9271,6 +9519,12 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "scope_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Confirms changes within this network scope and preserves independently confirmed sibling scopes."
+          },
           "implementation": {
             "$ref": "#/components/schemas/FabricImplementationPlan"
           },
@@ -9329,6 +9583,12 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "scope_plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricScopedImplementation"
+            }
+          },
           "implementation": {
             "$ref": "#/components/schemas/FabricImplementationPlan"
           },
@@ -11374,7 +11634,12 @@
         "properties": {
           "code": {
             "type": "string",
-            "enum": ["port_link", "bgp_session", "roce_counters"]
+            "enum": [
+              "port_link",
+              "bgp_session",
+              "roce_counters",
+              "switchport_vlan"
+            ]
           },
           "status": {
             "type": "string",
@@ -12212,9 +12477,53 @@
           },
           "bond_name": {
             "type": "string"
+          },
+          "switchport": {
+            "$ref": "#/components/schemas/FabricSwitchportIntent"
           }
         },
         "required": ["port_id"]
+      },
+      "FabricSwitchportIntent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "bridge_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15,
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+            "default": "br_default"
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["access", "trunk"]
+          },
+          "access_vlan": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4094
+          },
+          "allowed_vlans": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4094,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4094
+            },
+            "description": "Tagged VLANs carried by this trunk."
+          },
+          "native_vlan": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4094,
+            "description": "Optional distinct untagged VLAN on a trunk. Omission means drop untagged frames."
+          }
+        },
+        "required": ["mode"]
       },
       "FabricBaselineConfig": {
         "type": "object",

@@ -84,6 +84,11 @@ func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]s
 				set([]string{"interface", *p.BondName, "bond", "member"}, name)
 			}
 		}
+		lines, err := switchportCommands(*c.Ports, names)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, lines...)
 	}
 	if r := c.Routing; r != nil {
 		if r.Vrf == "" || r.LocalAsn == 0 || r.RouterId == "" {
@@ -142,7 +147,10 @@ func configurationDiff(current any, target f.FabricNetworkConfiguration) []f.Fab
 		if b == nil {
 			return
 		}
-		if m, ok := b.(map[string]any); ok {
+		// 二层目标一次表达精确端口成员关系。未指定 native VLAN 表示丢弃未打标帧。
+		if strings.HasPrefix(path, "ports.") && strings.HasSuffix(path, ".switchport") {
+			a, b = normalizeSwitchportDiff(a), normalizeSwitchportDiff(b)
+		} else if m, ok := b.(map[string]any); ok {
 			left, _ := a.(map[string]any)
 			keys := []string{}
 			for k := range m {

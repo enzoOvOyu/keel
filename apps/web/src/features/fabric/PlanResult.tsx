@@ -40,11 +40,20 @@ type S = components["schemas"];
 type Domain = S["FabricPlanDecision"]["domain"];
 type Finding = S["FabricPlanFinding"];
 type Assignment = S["FabricPlanAssignment"];
+type Decision = S["FabricPlanDecision"];
+type ParameterRow = {
+  assignment?: Assignment;
+  decision?: Decision;
+  domain: Domain;
+  ids: string[];
+};
 
 const profileKey = (id: string, revision: number) => `${id}:${revision}`;
+const domainOrder = Object.keys(planDomainNames) as Domain[];
 
 export function PlanResult({
   workspace,
+  scope,
   candidate,
   plan,
   queryKey,
@@ -59,6 +68,7 @@ export function PlanResult({
   onAddressSaved,
 }: {
   workspace: S["FabricWorkspace"];
+  scope?: S["FabricPlanScope"];
   candidate: S["FabricPlanCandidate"] | null;
   plan?: S["FabricPlan"];
   queryKey: unknown[];
@@ -73,7 +83,7 @@ export function PlanResult({
   onAddressSaved: () => void;
 }) {
   const { t } = useTranslation("translation", { keyPrefix: "fabricPlan" });
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const active = candidate?.plan || plan;
   const impl = active?.implementation;
   const parametersHeading = useRef<HTMLHeadingElement>(null);
@@ -82,6 +92,7 @@ export function PlanResult({
     key: string;
     assetId?: string;
   } | null>(null);
+  const [openRole, setOpenRole] = useState<string | null>(null);
   const [findingFocus, setFindingFocus] = useState<{
     domain: Domain;
     assets: Set<string>;
@@ -152,16 +163,6 @@ export function PlanResult({
       );
     });
   };
-  const openDomain = (domain?: Domain) =>
-    setParams(
-      (p) => {
-        if (domain) p.set("plan_domain", domain);
-        else p.delete("plan_domain");
-        p.delete("plan_check");
-        return p;
-      },
-      { replace: true },
-    );
   const edit = (key: string, assetId?: string) => {
     previousFocus.current =
       document.activeElement instanceof HTMLElement
@@ -204,7 +205,6 @@ export function PlanResult({
           return;
         }
         setFindingFocus({ domain, assets: ids });
-        openDomain(domain);
         parametersHeading.current?.focus();
       },
     };
@@ -214,10 +214,74 @@ export function PlanResult({
     ? profileOf(editingAssignment)
     : undefined;
 
+  const reviewGroups = (review || impl.implementation_review)?.network_groups;
+  const isGroupMatch = (ids: string[], group: { ids: Set<string> }) =>
+    ids.some((id) => group.ids.has(id));
+  const sourceGroups =
+    reviewGroups?.map((g) => ({
+      key: g.group_key,
+      role: g.role || "",
+      ids: new Set(g.asset_ids),
+    })) ||
+    (impl.network_context?.groups || []).map((g) => ({
+      key: g.group_ref,
+      role: g.roles.join(" / "),
+      ids: new Set(g.asset_ids),
+    }));
+  const selectedGroup = sourceGroups.find(
+    (group) => group.key === params.get("plan_group"),
+  );
+  const combinedRows: ParameterRow[] = [
+    ...impl.assignments.map((a) => ({
+      assignment: a,
+      decision: decisions.get(a.decision_key),
+      domain: a.domain,
+      ids: a.asset_ids,
+    })),
+    ...[...decisions.values()]
+      .filter(
+        (d) =>
+          d.applicability !== "not_applicable" &&
+          !assignments.has(d.decision_key),
+      )
+      .map((d) => ({ decision: d, domain: d.domain, ids: d.asset_ids })),
+  ];
+  const roles = new Map<
+    string,
+    { title: string; ids: Set<string>; rows: ParameterRow[] }
+  >();
+  for (const row of combinedRows) {
+    if (
+      findingFocus &&
+      (row.domain !== findingFocus.domain ||
+        !row.ids.some((id) => findingFocus.assets.has(id)))
+    )
+      continue;
+    if (!findingFocus && selectedGroup && !isGroupMatch(row.ids, selectedGroup))
+      continue;
+    const belonging = sourceGroups.filter((group) =>
+      isGroupMatch(row.ids, group),
+    );
+    const role =
+      row.decision?.role ||
+      [...new Set(belonging.map((g) => g.role).filter(Boolean))]
+        .sort()
+        .join(" / ");
+    const group = roles.get(role) || {
+      title: role ? roleName(role, w) : t("roleUnknown"),
+      ids: new Set(),
+      rows: [],
+    };
+    for (const id of row.ids) group.ids.add(id);
+    group.rows.push(row);
+    roles.set(role, group);
+  }
+
   return (
     <div className="space-y-4">
       <PlanReview
         implementation={impl}
+        scope={scope}
         workspace={workspace}
         queryKey={queryKey}
         review={review}
@@ -226,7 +290,6 @@ export function PlanResult({
         retry={retryReview}
         w={w}
         can={can}
-        isDraft={!!candidate}
         parameterAction={parameterAction}
         relatedAdvice={relatedAdvice}
         onAddressSaved={onAddressSaved}
@@ -236,90 +299,42 @@ export function PlanResult({
         className="overflow-hidden rounded-xl border bg-card"
         aria-labelledby="fabric-plan-parameters"
       >
-        <h3
-          id="fabric-plan-parameters"
-          ref={parametersHeading}
-          tabIndex={-1}
-          className="border-b px-4 py-3 text-sm font-semibold sm:px-5"
-        >
-          {t("parameters")}
-        </h3>
+        <div className="flex items-center justify-between gap-2 border-b px-4 py-3 sm:px-5">
+          <h3
+            id="fabric-plan-parameters"
+            ref={parametersHeading}
+            tabIndex={-1}
+            className="text-sm font-semibold"
+          >
+            {t("parameters")}
+          </h3>
+          {findingFocus && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setFindingFocus(null)}
+            >
+              {t("clearGroup")}
+            </Button>
+          )}
+        </div>
         <div className="divide-y">
-          {impl.domains.map((domain) => {
-            const open = params.get("plan_domain") === domain;
-            const narrowed =
-              findingFocus?.domain === domain ? findingFocus.assets : undefined;
-            const includes = (ids: string[]) =>
-              !narrowed || ids.some((id) => narrowed.has(id));
-            const allAssigned = impl.assignments.filter(
-              (a) => a.domain === domain,
-            );
-            const applicable =
-              impl.domain_scopes?.[domain] || impl.target_asset_ids;
-            const domainAssignments = allAssigned.filter((a) =>
-              includes(a.asset_ids),
-            );
-            const unassigned = [...decisions.values()].filter(
-              (d) =>
-                d.domain === domain &&
-                d.applicability !== "not_applicable" &&
-                !assignments.has(d.decision_key) &&
-                includes(d.asset_ids),
-            );
-            const findableSettings = allAssigned.map((a) => {
-              const profile = profileOf(a);
-              return profile
-                ? configurationFields(planningProfile(profile, a), w)
-                : [];
-            });
-            const shared =
-              findableSettings[0]
-                ?.filter((field) =>
-                  findableSettings.every((fields) =>
-                    fields.some(
-                      (other) =>
-                        other.label === field.label &&
-                        other.value === field.value,
-                    ),
-                  ),
-                )
-                .slice(0, 2) || [];
-            const summary =
-              allAssigned.length > 0 &&
-              allAssigned.every((a) => a.hostname_from_device_name)
-                ? t("namesAsHostnames")
-                : allAssigned.length > 0 &&
-                    allAssigned.every(
-                      (a) =>
-                        a.port_selection_source === "confirmed_connections",
-                    )
-                  ? t("confirmedPorts")
-                  : shared
-                      .map(({ label, value }) => `${label} ${value}`)
-                      .join(" · ");
-
+          {[...roles].map(([role, section]) => {
+            const open = !!findingFocus || openRole === role;
             return (
-              <Collapsible open={open} key={domain}>
+              <Collapsible open={open} key={role}>
                 <CollapsibleTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="grid min-h-12 w-full grid-cols-[minmax(0,1fr)_auto] items-center justify-items-start gap-x-3 rounded-none px-4 text-left whitespace-normal data-[state=open]:bg-muted/25 focus-visible:ring-inset sm:grid-cols-[minmax(11rem,1fr)_minmax(0,1.4fr)_auto] sm:px-5"
+                    className="flex min-h-12 w-full justify-between gap-2 rounded-none px-4 text-left whitespace-normal data-[state=open]:bg-muted/25 focus-visible:ring-inset sm:px-5"
                     onClick={() => {
                       setFindingFocus(null);
-                      openDomain(open ? undefined : domain);
+                      setOpenRole(open ? null : role);
                     }}
                   >
-                    <span>{w(...planDomainNames[domain])}</span>
-                    <span
-                      className="hidden min-w-0 max-w-full truncate text-xs font-normal text-muted-foreground sm:inline"
-                      title={summary}
-                    >
-                      {summary}
-                    </span>
-                    <span className="flex items-center gap-2 justify-self-end text-xs font-normal text-muted-foreground tabular-nums">
-                      {applicable.length
-                        ? t("applicableDevices", { count: applicable.length })
-                        : t("parametersNotApplicable")}
+                    <span className="min-w-0 break-words">{section.title}</span>
+                    <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground tabular-nums">
+                      {t("devices", { count: section.ids.size })}
                       <ChevronDown
                         className={`size-4 transition-transform ${open ? "rotate-180" : ""}`}
                         aria-hidden="true"
@@ -327,28 +342,18 @@ export function PlanResult({
                     </span>
                   </Button>
                 </CollapsibleTrigger>
-                <CollapsibleContent className="border-t">
-                  {narrowed && (
-                    <div className="flex justify-end bg-primary/5 px-4 py-1 sm:px-5">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setFindingFocus(null)}
-                      >
-                        {t("clearGroup")}
-                      </Button>
-                    </div>
-                  )}
-                  <div className="divide-y">
-                    {domainAssignments.map((a) => {
-                      const source = profileOf(a);
-                      const decision = decisions.get(a.decision_key);
-                      const legacyGroups = decision
-                        ? []
-                        : impl.network_context?.groups.filter((g) =>
-                            g.asset_ids.some((id) => a.asset_ids.includes(id)),
-                          ) || [];
-                      const title = assignmentLabel(decision, legacyGroups, w);
+                <CollapsibleContent className="divide-y border-t">
+                  {[...section.rows]
+                    .sort(
+                      (a, b) =>
+                        domainOrder.indexOf(a.domain) -
+                        domainOrder.indexOf(b.domain),
+                    )
+                    .map((row) => {
+                      const a = row.assignment;
+                      const decision = row.decision;
+                      const key = a?.decision_key || decision!.decision_key;
+                      const source = a ? profileOf(a) : undefined;
                       const effective = source
                         ? planningProfile(source, a)
                         : undefined;
@@ -357,58 +362,88 @@ export function PlanResult({
                         : [];
                       const advisory = impl.advice.filter(
                         (item) =>
-                          item.decision_key === a.decision_key &&
+                          item.decision_key === key &&
                           !item.finding_codes?.length,
                       );
+                      const switchports =
+                        a?.device_targets
+                          ?.flatMap(
+                            (target) => target.configuration?.ports || [],
+                          )
+                          .filter((port) => !!port.switchport).length || 0;
                       const settings = [
-                        ...(a.hostname_from_device_name
+                        ...(a?.hostname_from_device_name
                           ? [t("namesAsHostnames")]
                           : []),
-                        ...(a.port_selection_source === "confirmed_connections"
+                        ...(a?.port_selection_source === "confirmed_connections"
                           ? [t("confirmedPorts")]
                           : []),
-                        ...(a.device_targets?.length
+                        ...(a?.device_targets?.length
                           ? [
                               t("deviceParameters", {
                                 count: a.device_targets.length,
                               }),
                             ]
                           : []),
+                        ...(switchports
+                          ? [t("layer2PortCount", { count: switchports })]
+                          : []),
                       ];
+                      const narrowed =
+                        findingFocus?.assets || selectedGroup?.ids;
+                      const name = [
+                        w(...planDomainNames[row.domain]),
+                        decision?.model_name,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ");
                       return (
                         <article
-                          key={a.decision_key}
+                          key={key}
                           className="space-y-2.5 px-4 py-3 sm:px-5"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-                              <p className="font-medium">
-                                {title || t("groupParameters")}
-                              </p>
-                              <p className="text-xs text-muted-foreground tabular-nums">
-                                {t("devices", { count: a.asset_ids.length })}
-                              </p>
+                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                              <p className="text-sm font-medium">{name}</p>
+                              {row.ids.length !== section.ids.size && (
+                                <span className="text-xs text-muted-foreground tabular-nums">
+                                  {t("devices", { count: row.ids.length })}
+                                </span>
+                              )}
                             </div>
-                            {can && source && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                  edit(
-                                    a.decision_key,
-                                    a.asset_ids.find((id) => narrowed?.has(id)),
-                                  )
-                                }
-                              >
-                                <Settings2
-                                  className="size-3.5"
-                                  aria-hidden="true"
-                                />
-                                {t("settings")}
-                              </Button>
+                            {a ? (
+                              can &&
+                              source && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() =>
+                                    edit(
+                                      key,
+                                      row.ids.find((id) => narrowed?.has(id)),
+                                    )
+                                  }
+                                >
+                                  <Settings2
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  {t("settings")}
+                                </Button>
+                              )
+                            ) : decision && decision.options.length > 0 ? (
+                              <ProfileSelector
+                                decision={decision}
+                                disabled={!can}
+                                onChoose={choose}
+                              />
+                            ) : (
+                              <p className="text-xs text-warning">
+                                {t("noProfile")}
+                              </p>
                             )}
                           </div>
-                          {settings.length > 0 && (
+                          {!!settings.length && (
                             <p className="text-xs leading-relaxed text-muted-foreground">
                               {settings.join(" · ")}
                             </p>
@@ -419,37 +454,40 @@ export function PlanResult({
                               {t("noParameters")}
                             </p>
                           )}
-                          <details className="text-xs text-muted-foreground">
-                            <summary className="w-fit cursor-pointer rounded focus-visible:outline-ring">
-                              {t(
-                                values.length > 4
-                                  ? "moreParameters"
-                                  : "profileSource",
-                              )}
-                            </summary>
-                            <div className="mt-2 flex flex-wrap items-center gap-2">
-                              {can &&
-                              candidate &&
-                              (decision?.options.length || 0) > 1 ? (
-                                <ProfileSelector
-                                  decision={decision!}
-                                  selected={profileKey(
-                                    a.profile_id,
-                                    a.profile_revision,
-                                  )}
-                                  onChoose={choose}
-                                />
-                              ) : (
-                                <span>
-                                  {source?.name || a.profile_name} · r
-                                  {a.profile_revision}
-                                </span>
-                              )}
-                            </div>
-                            <div className="mt-2">
-                              <ParameterFields fields={values.slice(4)} />
-                            </div>
-                          </details>
+                          {a && (
+                            <details className="text-xs text-muted-foreground">
+                              <summary className="w-fit cursor-pointer rounded focus-visible:outline-ring">
+                                {t(
+                                  values.length > 4
+                                    ? "moreParameters"
+                                    : "profileSource",
+                                )}
+                              </summary>
+                              <div className="mt-2 flex flex-wrap items-center gap-2">
+                                {can &&
+                                candidate &&
+                                decision &&
+                                decision.options.length > 1 ? (
+                                  <ProfileSelector
+                                    decision={decision}
+                                    selected={profileKey(
+                                      a.profile_id,
+                                      a.profile_revision,
+                                    )}
+                                    onChoose={choose}
+                                  />
+                                ) : (
+                                  <span>
+                                    {source?.name || a.profile_name} · r
+                                    {a.profile_revision}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-2">
+                                <ParameterFields fields={values.slice(4)} />
+                              </div>
+                            </details>
+                          )}
                           <PlanAdviceDetails
                             advice={advisory}
                             references={impl.references}
@@ -457,59 +495,15 @@ export function PlanResult({
                         </article>
                       );
                     })}
-                    {unassigned.map((decision) => (
-                      <article
-                        key={decision.decision_key}
-                        className="space-y-2.5 px-4 py-3 sm:px-5"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-                            <p className="font-medium">
-                              {assignmentLabel(decision, [], w) ||
-                                t("groupParameters")}
-                            </p>
-                            <p className="text-xs text-muted-foreground tabular-nums">
-                              {t("devices", {
-                                count: decision.asset_ids.length,
-                              })}
-                            </p>
-                          </div>
-                          {decision.options.length ? (
-                            <ProfileSelector
-                              decision={decision}
-                              disabled={!can}
-                              onChoose={choose}
-                            />
-                          ) : (
-                            <p className="text-xs text-warning">
-                              {t("noProfile")}
-                            </p>
-                          )}
-                        </div>
-                        <PlanAdviceDetails
-                          advice={impl.advice.filter(
-                            (item) =>
-                              item.decision_key === decision.decision_key &&
-                              !item.finding_codes?.length,
-                          )}
-                          references={impl.references}
-                        />
-                      </article>
-                    ))}
-                    {!domainAssignments.length && !unassigned.length && (
-                      <p className="px-4 py-3 text-sm text-muted-foreground sm:px-5">
-                        {t(
-                          applicable.length
-                            ? "pendingProfile"
-                            : "parametersNotApplicable",
-                        )}
-                      </p>
-                    )}
-                  </div>
                 </CollapsibleContent>
               </Collapsible>
             );
           })}
+          {!roles.size && (
+            <p className="px-4 py-3 text-sm text-muted-foreground sm:px-5">
+              {t("pendingProfile")}
+            </p>
+          )}
         </div>
       </section>
       <Sheet
@@ -546,6 +540,7 @@ export function PlanResult({
               initialAsset={editing?.assetId}
               profile={editingProfile}
               plan={active}
+              workspace={workspace}
               queryKey={[...queryKey, workspace.revision]}
               w={w}
               onSave={(value) => {
@@ -560,31 +555,13 @@ export function PlanResult({
   );
 }
 
-function assignmentLabel(
-  decision: S["FabricPlanDecision"] | undefined,
-  legacyGroups: S["FabricPlanNetworkGroup"][],
-  w: W,
-) {
-  const unique = (items: (string | null | undefined)[]) =>
-    [...new Set(items.filter(Boolean))].join(" / ");
-  const model =
-    decision?.model_name || unique(legacyGroups.map((g) => g.model_name));
-  const plane = unique(
-    decision?.plane_names || legacyGroups.map((g) => g.plane_name),
-  );
-  const role = decision?.role || unique(legacyGroups.flatMap((g) => g.roles));
-  return [plane, role ? roleName(role, w) : undefined, model]
-    .filter(Boolean)
-    .join(" · ");
-}
-
 function ProfileSelector({
   decision,
   disabled,
   selected,
   onChoose,
 }: {
-  decision: S["FabricPlanDecision"];
+  decision: Decision;
   disabled?: boolean;
   selected?: string;
   onChoose: (key: string, value: string) => void;
