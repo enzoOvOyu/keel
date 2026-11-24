@@ -50,6 +50,46 @@ tags:
       CMDB-owned immutable fact projections consumed by Topology, Fabric
       and Provision; Kickoff releases remain Kickoff-owned.
 paths:
+  /provision/hardware-inspections:
+    $ref: ./provision.yaml#/paths/~1provision~1hardware-inspections
+  /fabric/devices/{asset_id}/history:
+    $ref: ./fabric.yaml#/paths/~1fabric~1devices~1{asset_id}~1history
+  /provision/assets/{asset_id}/oob:
+    $ref: ./provision.yaml#/paths/~1provision~1assets~1{asset_id}~1oob
+  /provision/assets/{asset_id}/oob/binding:
+    $ref: ./provision.yaml#/paths/~1provision~1assets~1{asset_id}~1oob~1binding
+  /provision/assets/{asset_id}/oob/credential:
+    $ref: ./provision.yaml#/paths/~1provision~1assets~1{asset_id}~1oob~1credential
+  /provision/assets/{asset_id}/oob/credential/rotate:
+    $ref: ./provision.yaml#/paths/~1provision~1assets~1{asset_id}~1oob~1credential~1rotate
+  /provision/assets/{asset_id}/oob/refresh:
+    $ref: ./provision.yaml#/paths/~1provision~1assets~1{asset_id}~1oob~1refresh
+  /provision/assets/{asset_id}/bios:
+    $ref: ./provision.yaml#/paths/~1provision~1assets~1{asset_id}~1bios
+  /provision/firmware-packages:
+    $ref: ./provision.yaml#/paths/~1provision~1firmware-packages
+  /provision/firmware-packages/{package_id}/approve:
+    $ref: ./provision.yaml#/paths/~1provision~1firmware-packages~1{package_id}~1approve
+  /provision/firmware-packages/{package_id}/retire:
+    $ref: ./provision.yaml#/paths/~1provision~1firmware-packages~1{package_id}~1retire
+  /provision/hardware-operations:
+    $ref: ./provision.yaml#/paths/~1provision~1hardware-operations
+  /provision/hardware-operations/{operation_id}:
+    $ref: ./provision.yaml#/paths/~1provision~1hardware-operations~1{operation_id}
+  /provision/hardware-operations/{operation_id}/approve:
+    $ref: ./provision.yaml#/paths/~1provision~1hardware-operations~1{operation_id}~1approve
+  /provision/hardware-operations/{operation_id}/execute:
+    $ref: ./provision.yaml#/paths/~1provision~1hardware-operations~1{operation_id}~1execute
+  /provision/hardware-operations/{operation_id}/reconcile:
+    $ref: ./provision.yaml#/paths/~1provision~1hardware-operations~1{operation_id}~1reconcile
+  /provision/hardware-operations/{operation_id}/reboot:
+    $ref: ./provision.yaml#/paths/~1provision~1hardware-operations~1{operation_id}~1reboot
+  /provision/hardware-operations/{operation_id}/cancel:
+    $ref: ./provision.yaml#/paths/~1provision~1hardware-operations~1{operation_id}~1cancel
+  /fleet/scopes:
+    $ref: ./cmdb.yaml#/paths/~1fleet~1scopes
+  /fleet/inventory:
+    $ref: ./cmdb.yaml#/paths/~1fleet~1inventory
   /fabric/ztp/discoveries:
     $ref: ./fabric.yaml#/paths/~1fabric~1ztp~1discoveries
   /fabric/ztp/batches/{batch_id}/management-check:

@@ -186,25 +186,20 @@ func (s *Service) Authenticate(r *http.Request) (*Principal, error) {
 		if err = s.Pool.QueryRow(r.Context(), `SELECT tenant_id FROM project.project WHERE project_id=$1`, id).Scan(&tenant); err != nil {
 			return nil, Missing
 		}
-		if !s.Allowed(r.Context(), p.UserID, "project.read", &tenant, &id, nil) {
+		var deployment *uuid.UUID
+		if raw := r.Header.Get("X-Deployment-ID"); raw != "" {
+			dep, err := uuid.Parse(raw)
+			if err != nil {
+				return nil, Invalid
+			}
+			deployment = &dep
+		}
+		if !s.Allowed(r.Context(), p.UserID, "project.read", &tenant, &id, deployment) {
 			return nil, Denied
 		}
 		p.ProjectID = &id
 		p.TenantID = &tenant
-		if rawDep := r.Header.Get("X-Deployment-ID"); rawDep != "" {
-			dep, err := uuid.Parse(rawDep)
-			if err != nil {
-				return nil, Invalid
-			}
-			var exists bool
-			if err = s.Pool.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM project.deployment WHERE deployment_id=$1 AND project_id=$2)`, dep, id).Scan(&exists); err != nil {
-				return nil, err
-			}
-			if !exists {
-				return nil, Missing
-			}
-			p.DeploymentID = &dep
-		}
+		p.DeploymentID = deployment
 	}
 	return p, nil
 }

@@ -1476,6 +1476,25 @@ type FlowsFileProvenance struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type FlowsFirmwareDispatch struct {
+	DispatchID        uuid.UUID
+	OperationID       uuid.UUID
+	TenantID          uuid.UUID
+	ProjectID         uuid.UUID
+	DeploymentID      pgtype.UUID
+	InitiatedBy       uuid.UUID
+	Phase             string
+	Namespace         string
+	FlowID            string
+	FlowRevision      int32
+	DispatchState     string
+	NativeState       pgtype.Text
+	NativeExecutionID pgtype.Text
+	InitialAt         pgtype.Timestamptz
+	BusinessState     pgtype.Text
+	CreatedAt         pgtype.Timestamptz
+}
+
 type FlowsJobDefinition struct {
 	TaskKey    string
 	Domain     string
@@ -2423,6 +2442,63 @@ type ProvisionDeliveryMember struct {
 	DeliveryID uuid.UUID
 }
 
+type ProvisionFirmwarePackage struct {
+	PackageID    uuid.UUID
+	TenantID     uuid.UUID
+	ProjectID    uuid.UUID
+	DeploymentID pgtype.UUID
+	ObjectKey    string
+	RequestHash  string
+	Metadata     []byte
+	State        string
+	CreatedBy    uuid.UUID
+	CreatedAt    pgtype.Timestamptz
+}
+
+type ProvisionHardwareLock struct {
+	LockKey     string
+	OperationID uuid.UUID
+	AssetID     uuid.UUID
+	RefreshedAt pgtype.Timestamptz
+}
+
+type ProvisionHardwareOperation struct {
+	OperationID           uuid.UUID
+	TenantID              uuid.UUID
+	ProjectID             uuid.UUID
+	DeploymentID          pgtype.UUID
+	RequestID             string
+	RequestHash           string
+	Kind                  string
+	State                 string
+	Parameters            []byte
+	PackageID             pgtype.UUID
+	CandidateCredentialID pgtype.UUID
+	CreatedBy             uuid.UUID
+	CreatedAt             pgtype.Timestamptz
+	UpdatedAt             pgtype.Timestamptz
+	ApprovedAt            pgtype.Timestamptz
+	ApprovedBy            pgtype.UUID
+}
+
+type ProvisionHardwareTarget struct {
+	OperationID  uuid.UUID
+	AssetID      uuid.UUID
+	BindingID    pgtype.UUID
+	CredentialID pgtype.UUID
+	Wave         int32
+	State        string
+	Stage        string
+	TaskUri      string
+	TaskState    string
+	Message      string
+	Preflight    []byte
+	Verified     []byte
+	Observations []byte
+	DispatchedAt pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
 type ProvisionInstallBatch struct {
 	BatchID     uuid.UUID
 	ManifestID  uuid.UUID
@@ -2483,4 +2559,37 @@ type ProvisionManifestRequest struct {
 	DeploymentID pgtype.UUID
 	ActorID      uuid.UUID
 	RequestKey   string
+}
+
+type ProvisionOobBinding struct {
+	BindingID          uuid.UUID
+	TenantID           uuid.UUID
+	ProjectID          uuid.UUID
+	DeploymentID       pgtype.UUID
+	AssetID            uuid.UUID
+	Endpoint           string
+	SystemUuid         uuid.UUID
+	Serial             string
+	Simulation         bool
+	Discovered         []byte
+	ObservedAt         pgtype.Timestamptz
+	IdentityObservedAt pgtype.Timestamptz
+	IdentityRecordedAt pgtype.Timestamptz
+	AccessState        string
+	CreatedBy          uuid.UUID
+	CreatedAt          pgtype.Timestamptz
+	EndedAt            pgtype.Timestamptz
+	EndedBy            pgtype.UUID
+}
+
+type ProvisionOobCredential struct {
+	CredentialID uuid.UUID
+	BindingID    uuid.UUID
+	SecretRef    uuid.UUID
+	Username     string
+	Version      int64
+	Status       string
+	CreatedBy    uuid.UUID
+	CreatedAt    pgtype.Timestamptz
+	VerifiedAt   pgtype.Timestamptz
 }

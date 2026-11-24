@@ -4,6 +4,359 @@
  */
 
 export interface paths {
+    "/provision/hardware-inspections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 批量读取带外设备状态 / Inspect scoped out-of-band devices
+         * @description 对现有绑定执行有界只读回查，逐台返回状态。不会更改设备、凭据或 CMDB 事实。 / Bounded, audited reads of existing bindings with an independent result per device.
+         */
+        post: operations["provisionInspectHardwareBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/devices/{asset_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paginated implementation history for one authorized Fabric device
+         * @description Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
+         */
+        get: operations["fabricGetDeviceHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/assets/{asset_id}/oob": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取带外绑定与最后发现 / Read out-of-band binding and last discovery */
+        get: operations["provisionGetOob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/assets/{asset_id}/oob/binding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 保存管理端点和预期设备身份 / Save management endpoint and expected identity */
+        put: operations["provisionPutOobBinding"];
+        post?: never;
+        /** 解除带外绑定 / Remove out-of-band binding */
+        delete: operations["provisionDeleteOobBinding"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/assets/{asset_id}/oob/credential": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 验证并保存新凭据引用 / Verify and save the replacement credential reference */
+        put: operations["provisionPutOobCredential"];
+        post?: never;
+        /** 解除带外凭据引用 / Remove out-of-band credential reference */
+        delete: operations["provisionDeleteOobCredential"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/assets/{asset_id}/oob/credential/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 生成远端 BMC 账户轮换计划 / Plan remote BMC password rotation */
+        post: operations["provisionPlanOobPasswordRotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/assets/{asset_id}/oob/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 验证连接并发现设备资源 / Verify connectivity and discover device resources */
+        post: operations["provisionRefreshOob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/assets/{asset_id}/bios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取已发现的 BIOS 属性 / Read discovered BIOS attributes */
+        get: operations["provisionGetBios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/firmware-packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 分页读取固件包 / List firmware packages */
+        get: operations["provisionListFirmwarePackages"];
+        put?: never;
+        /** 上传固定摘要的固件对象 / Upload an immutable firmware object */
+        post: operations["provisionUploadFirmwarePackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/firmware-packages/{package_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批准固件来源及不可变内容 / Approve firmware source and immutable content */
+        post: operations["provisionApproveFirmwarePackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/firmware-packages/{package_id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 淡出固件包 / Retire firmware package */
+        post: operations["provisionRetireFirmwarePackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/hardware-operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 分页读取硬件维护操作 / List hardware maintenance operations */
+        get: operations["provisionListHardwareOperations"];
+        put?: never;
+        /** 生成固定硬件计划和逐目标预检 / Create pinned hardware plan and target preflight */
+        post: operations["provisionCreateHardwareOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/hardware-operations/{operation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取硬件计划、执行和回读结果 / Read hardware plan, execution and verification */
+        get: operations["provisionGetHardwareOperation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/hardware-operations/{operation_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 审批固定计划 / Approve pinned plan */
+        post: operations["provisionApproveHardwareOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/hardware-operations/{operation_id}/execute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 派发已批准计划 / Dispatch approved plan */
+        post: operations["provisionExecuteHardwareOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/hardware-operations/{operation_id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 复核原设备任务、恢复结果和推进波次 / Reconcile original tasks, recover results and progress waves */
+        post: operations["provisionReconcileHardwareOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/hardware-operations/{operation_id}/reboot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 从原计划执行已批准的 BIOS 重启 / Execute BIOS restart covered by the approved plan */
+        post: operations["provisionRebootHardwareOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/hardware-operations/{operation_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 取消未派发的目标 / Cancel undispatched targets */
+        post: operations["provisionCancelHardwareOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fleet/scopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取 Fleet 授权范围 / List authorized Fleet scopes */
+        get: operations["listFleetScopes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fleet/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 读取授权服务器、GPU、异常或概览 / Read authorized fleet inventory
+         * @description Counts and all objects in a response share one read snapshot. A cursor binds the effective authorization, scope, filters, sort order and observed time. This is a live inventory rather than an engineering release. Time is used for history-compatible projections; changes to grants expire a cursor and force a new read.
+         */
+        get: operations["listFleetInventory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fabric/ztp/discoveries": {
         parameters: {
             query?: never;
@@ -7254,21 +7607,107 @@ export interface components {
             /** @description The same complete step array is in the scoped stdout artifact when it exceeds the structured result budget. */
             steps_in_stdout?: boolean;
         };
-        FabricZTPLease: {
-            management_mac: string;
-            address: string;
-            hostname: string;
-            /** Format: date-time */
-            leased_at: string;
-            /** Format: date-time */
-            expires_at: string;
-            /** Format: uuid */
-            asset_id?: string | null;
+        /** @enum {string} */
+        ProvisionHardwareInspectionKind: "verify" | "inventory" | "bios";
+        ProvisionHardwareInspectionRequest: {
+            kind: components["schemas"]["ProvisionHardwareInspectionKind"];
+            asset_ids: string[];
         };
-        FabricZTPDiscoveries: {
-            items: components["schemas"]["FabricZTPLease"][];
+        ProvisionFirmwareComponent: {
+            uri: string;
+            name: string;
+            software_id?: string;
+            version: string;
+            health: string;
+            updateable: boolean;
+        };
+        ProvisionOobCredential: {
+            /** Format: uuid */
+            credential_ref: string;
+            username: string;
+            version: number;
             /** Format: date-time */
-            checked_at: string;
+            verified_at: string;
+        };
+        ProvisionOobDevice: {
+            /** Format: uuid */
+            asset_id: string;
+            /** @enum {string} */
+            binding_state: "unbound" | "identity_pending" | "bound";
+            /** @enum {string} */
+            access_state: "not_checked" | "reachable" | "unavailable" | "auth_failed" | "permission_denied" | "unsupported" | "tls_error";
+            /** @enum {string} */
+            environment?: "simulator" | "hardware";
+            /** Format: uuid */
+            binding_id?: string;
+            /** Format: uri */
+            endpoint?: string;
+            /** Format: uuid */
+            system_uuid?: string;
+            system_uri?: string;
+            serial?: string;
+            manager_uri?: string;
+            manufacturer?: string;
+            model?: string;
+            hardware_revision?: string;
+            bmc_version?: string;
+            power_state?: string;
+            boot_target?: string;
+            boot_enabled?: string;
+            reset_modes: string[];
+            boot_targets: string[];
+            boot_modes: string[];
+            firmware: components["schemas"]["ProvisionFirmwareComponent"][];
+            capabilities: {
+                [key: string]: "supported" | "unsupported" | "needs_discovery" | "pending_field_validation";
+            };
+            credential?: components["schemas"]["ProvisionOobCredential"];
+            /** Format: date-time */
+            observed_at?: string;
+        };
+        ProvisionBiosAttribute: {
+            type: string;
+            read_only: boolean;
+            allowed: string[];
+            reset_required: boolean;
+        };
+        ProvisionBiosSnapshot: {
+            /** Format: uuid */
+            asset_id: string;
+            /** @enum {string} */
+            state: "not_checked" | "available" | "unavailable" | "unsupported";
+            registry?: string;
+            version?: string;
+            etag?: string;
+            current: {
+                [key: string]: unknown;
+            };
+            pending: {
+                [key: string]: unknown;
+            };
+            attributes: {
+                [key: string]: components["schemas"]["ProvisionBiosAttribute"];
+            };
+            /** Format: date-time */
+            observed_at?: string;
+        };
+        ProvisionHardwareInspectionItem: {
+            /** Format: uuid */
+            asset_id: string;
+            /** @enum {string} */
+            status: "succeeded" | "failed" | "unavailable" | "unknown" | "unsupported" | "not_configured";
+            /** Format: date-time */
+            observed_at?: string;
+            code?: string;
+            message?: string;
+            system?: components["schemas"]["ProvisionOobDevice"];
+            bios?: components["schemas"]["ProvisionBiosSnapshot"];
+        };
+        ProvisionHardwareInspectionResponse: {
+            kind: components["schemas"]["ProvisionHardwareInspectionKind"];
+            /** @enum {string} */
+            status: "succeeded" | "partial" | "failed";
+            items: components["schemas"]["ProvisionHardwareInspectionItem"][];
         };
         /**
          * @example {
@@ -7285,6 +7724,299 @@ export interface components {
                 [key: string]: unknown;
             };
             request_id: string;
+        };
+        FabricDeviceHistoryRecord: {
+            record_key: string;
+            /** @enum {string} */
+            kind: "discovery" | "ztp" | "configuration" | "readback";
+            /** Format: uuid */
+            reference_id: string;
+            status: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            observed_at?: string;
+            /** Format: int64 */
+            workspace_revision: number;
+            /** Format: int64 */
+            plan_revision?: number;
+            /** Format: uuid */
+            created_by?: string;
+            /** Format: uuid */
+            approved_by?: string;
+            /** Format: uuid */
+            execution_id?: string;
+            /** Format: uuid */
+            flows_batch_id?: string;
+            evidence_ref?: string;
+            message?: string;
+        };
+        FabricDeviceHistoryPage: {
+            /**
+             * Format: uuid
+             * @description Latest device ChangeSet from the current workspace and plan. Independent of history filters and cursor.
+             */
+            latest_changeset_id?: string;
+            items: components["schemas"]["FabricDeviceHistoryRecord"][];
+            has_more: boolean;
+            next_cursor?: string;
+        };
+        ProvisionOobBindingWrite: {
+            /** Format: uri */
+            endpoint: string;
+            /** Format: uuid */
+            expected_system_uuid: string;
+            expected_serial: string;
+        };
+        ProvisionOobCredentialWrite: {
+            username: string;
+            /** Format: password */
+            password: string;
+        };
+        ProvisionOobRotateWrite: {
+            /** Format: password */
+            password: string;
+            recovery_evidence: string;
+        };
+        /** @enum {string} */
+        ProvisionHardwareState: "blocked" | "awaiting_approval" | "approved" | "queued" | "running" | "waiting_device" | "reboot_required" | "verifying" | "succeeded" | "partial" | "failed" | "cancelled" | "unknown";
+        ProvisionHardwareObservation: {
+            /** Format: uuid */
+            observation_id: string;
+            status: string;
+        };
+        ProvisionHardwareTarget: {
+            /** Format: uuid */
+            asset_id: string;
+            wave: number;
+            state: components["schemas"]["ProvisionHardwareState"];
+            message?: string;
+            task_uri?: string;
+            task_state?: string;
+            before?: {
+                [key: string]: unknown;
+            };
+            verified?: {
+                [key: string]: unknown;
+            };
+            observations?: components["schemas"]["ProvisionHardwareObservation"][];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ProvisionHardwareFlowReference: {
+            /** Format: uuid */
+            dispatch_id: string;
+            phase: string;
+            dispatch_state: string;
+            kestra_execution_id?: string;
+            native_state?: string;
+        };
+        ProvisionHardwareOperation: {
+            /** Format: uuid */
+            operation_id: string;
+            /** @enum {string} */
+            kind: "power" | "boot" | "bios" | "firmware" | "credential_rotate";
+            state: components["schemas"]["ProvisionHardwareState"];
+            request_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            approved_at?: string;
+            /** Format: uuid */
+            created_by?: string;
+            /** Format: uuid */
+            approved_by?: string;
+            power_action?: string;
+            boot_target?: string;
+            boot_enabled?: string;
+            bios_attributes?: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            firmware_package_id?: string;
+            canary?: number;
+            max_parallel?: number;
+            stop_on_failure?: boolean;
+            targets: components["schemas"]["ProvisionHardwareTarget"][];
+            firmware_executions?: components["schemas"]["ProvisionHardwareFlowReference"][];
+        };
+        ProvisionFirmwarePackage: {
+            /** Format: uuid */
+            package_id: string;
+            vendor: string;
+            model: string;
+            hardware_revision: string;
+            component: string;
+            version: string;
+            source: string;
+            sha256: string;
+            supported_from: string[];
+            minimum_bmc_version?: string;
+            release_notes?: string;
+            /** @enum {string} */
+            signature_state?: "unsigned" | "verified";
+            signature_method?: string;
+            signer_fingerprint?: string;
+            /** Format: int64 */
+            byte_size: number;
+            /** @enum {string} */
+            state: "awaiting_approval" | "approved" | "retired";
+            /** Format: date-time */
+            created_at: string;
+        };
+        ProvisionFirmwarePackagePage: {
+            items: components["schemas"]["ProvisionFirmwarePackage"][];
+            next_cursor?: string;
+        };
+        ProvisionFirmwareUpload: {
+            /** Format: binary */
+            file: string;
+            vendor: string;
+            model: string;
+            hardware_revision: string;
+            /** @description Exact inventoried firmware component name or software ID */
+            component: string;
+            version: string;
+            /** @description Source evidence retained on the package. This value is never fetched. */
+            source: string;
+            sha256: string;
+            /** @description Comma-separated version allowlist */
+            supported_from: string;
+            minimum_bmc_version?: string;
+            release_notes?: string;
+            /**
+             * Format: binary
+             * @description Detached RSA PKCS#1 v1.5 or ASN.1 ECDSA signature over the SHA-256 digest
+             */
+            signature?: string;
+            /**
+             * Format: binary
+             * @description PEM leaf code-signing certificate followed by optional intermediate certificates
+             */
+            signing_certificate?: string;
+        };
+        ProvisionHardwareOperationPage: {
+            items: components["schemas"]["ProvisionHardwareOperation"][];
+            next_cursor?: string;
+        };
+        ProvisionHardwarePlan: {
+            /** @enum {string} */
+            kind: "power" | "boot" | "bios" | "firmware";
+            asset_ids: string[];
+            power_action?: string;
+            boot_target?: string;
+            /** @enum {string} */
+            boot_enabled?: "Once" | "Continuous" | "Disabled";
+            bios_attributes?: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            firmware_package_id?: string;
+            canary?: number;
+            max_parallel?: number;
+            stop_on_failure?: boolean;
+        };
+        FleetScope: {
+            /** Format: uuid */
+            project_id: string;
+            project_name: string;
+            project_wide: boolean;
+            deployments: {
+                /** Format: uuid */
+                deployment_id: string;
+                name: string;
+            }[];
+        };
+        FleetSummary: {
+            servers: number;
+            actual_servers: number;
+            physical_gpus: number;
+            with_software: number;
+            unlocated: number;
+            identity_conflicts: number;
+            models: {
+                name: string;
+                count: number;
+            }[];
+        };
+        FleetServer: {
+            /** Format: uuid */
+            asset_id: string;
+            display_name: string;
+            asset_type: string;
+            /** Format: uuid */
+            project_id: string;
+            project_name: string;
+            /** Format: uuid */
+            deployment_id?: string;
+            deployment_name?: string;
+            fact_state: string;
+            model_name?: string;
+            serial?: string;
+            /** Format: uuid */
+            rack_id?: string;
+            rack_name?: string;
+            /** Format: double */
+            u_start?: number;
+            placement_fact_state?: string;
+            gpu_count: number;
+            cpu_count: number;
+            memory_count: number;
+            nic_count: number;
+            identity_conflict: boolean;
+            permissions: {
+                provision: boolean;
+                project_wide: boolean;
+            };
+            software?: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            observed_at?: string;
+        };
+        FleetGpu: {
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            display_name: string;
+            server_name: string;
+            /** Format: uuid */
+            project_id: string;
+            project_name: string;
+            /** Format: uuid */
+            deployment_id?: string;
+            model_name?: string;
+            gpu_uuid?: string;
+            pci_bdf?: string;
+            fact_state: string;
+        };
+        FleetInventory: {
+            /** Format: date-time */
+            as_of: string;
+            has_more: boolean;
+            next_cursor?: string;
+            summary?: components["schemas"]["FleetSummary"];
+            items: components["schemas"]["FleetServer"][];
+            gpus: components["schemas"]["FleetGpu"][];
+        };
+        FabricZTPLease: {
+            management_mac: string;
+            address: string;
+            hostname: string;
+            /** Format: date-time */
+            leased_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: uuid */
+            asset_id?: string | null;
+        };
+        FabricZTPDiscoveries: {
+            items: components["schemas"]["FabricZTPLease"][];
+            /** Format: date-time */
+            checked_at: string;
         };
         FabricZTPTargetAction: {
             asset_ids: string[];
@@ -7447,43 +8179,6 @@ export interface components {
              */
             ended_at?: string;
         };
-        FabricCommandExecution: {
-            /** @enum {string} */
-            status: "pending" | "running" | "success" | "failed" | "warning" | "cancelled" | "unknown";
-            command_count: number;
-            /** Format: date-time */
-            started_at?: string;
-            /**
-             * Format: date-time
-             * @description Actual Flows device execution end, independent of Fabric verification and delivery.
-             */
-            ended_at?: string;
-            exit_code?: number;
-            failed_command?: string;
-            error?: string;
-        };
-        FabricConfigurationIssue: {
-            /** @enum {string} */
-            domain: "baseline" | "port" | "routing" | "roce";
-            code: string;
-            message: string;
-        };
-        FabricOperationalCheck: {
-            /** @enum {string} */
-            code: "port_link" | "bgp_session" | "roce_counters" | "switchport_vlan";
-            /** @enum {string} */
-            status: "pass" | "attention" | "not_collected";
-            checked: number;
-            passed: number;
-            detail?: string;
-        };
-        FabricConfigDiff: {
-            path: string;
-            current: unknown;
-            target: unknown;
-            /** @enum {string} */
-            status: "unchanged" | "change" | "not_collected";
-        };
         FabricInterfaceAddressTarget: {
             /** @enum {string} */
             purpose: "management" | "loopback" | "interface";
@@ -7586,7 +8281,51 @@ export interface components {
             routing?: components["schemas"]["FabricRoutingConfig"];
             roce?: components["schemas"]["FabricRoCEConfig"];
         };
+        FabricCommandExecution: {
+            /** @enum {string} */
+            status: "pending" | "running" | "success" | "failed" | "warning" | "cancelled" | "unknown";
+            command_count: number;
+            /** Format: date-time */
+            started_at?: string;
+            /**
+             * Format: date-time
+             * @description Actual Flows device execution end, independent of Fabric verification and delivery.
+             */
+            ended_at?: string;
+            exit_code?: number;
+            failed_command?: string;
+            error?: string;
+        };
+        FabricConfigurationIssue: {
+            /** @enum {string} */
+            domain: "baseline" | "port" | "routing" | "roce";
+            code: string;
+            message: string;
+        };
+        FabricOperationalCheck: {
+            /** @enum {string} */
+            code: "port_link" | "bgp_session" | "roce_counters" | "switchport_vlan";
+            /** @enum {string} */
+            status: "pass" | "attention" | "not_collected";
+            checked: number;
+            passed: number;
+            detail?: string;
+        };
+        FabricConfigDiff: {
+            path: string;
+            current: unknown;
+            target: unknown;
+            /** @enum {string} */
+            status: "unchanged" | "change" | "not_collected";
+        };
         FabricConfigTarget: {
+            /** @description Normalized device readback when a collector reported configuration. */
+            observed_configuration?: components["schemas"]["FabricNetworkConfiguration"];
+            /** Format: date-time */
+            observed_at?: string;
+            readback_evidence_ref?: string;
+            /** Format: date-time */
+            operational_observed_at?: string;
             command_execution?: components["schemas"]["FabricCommandExecution"];
             /**
              * Format: uuid
@@ -8399,6 +9138,7 @@ export interface components {
         FabricCollectedNeighbor: {
             local_interface: string;
             remote_chassis_id: string;
+            remote_system_name?: string;
             remote_port_name: string;
             /** @enum {string} */
             protocol: "lldp" | "ib_discovery";
@@ -8410,7 +9150,14 @@ export interface components {
             field_observed_at?: {
                 [key: string]: string;
             };
-            /** @description Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts. */
+            /**
+             * @description State of the latest known neighbor collection attempt. Absence means coverage is unknown. A failed attempt can coexist with earlier retained observations.
+             * @enum {string}
+             */
+            neighbor_collection?: "collected" | "failed" | "unsupported";
+            /** Format: date-time */
+            neighbor_attempt_at?: string;
+            /** @description Addresses returned by the collection. This evidence does not allocate IPAM addresses. */
             addressing?: components["schemas"]["FabricInterfaceAddressTarget"][];
             /** Format: uuid */
             asset_id: string;
@@ -13636,7 +14383,7 @@ export interface components {
             assertion: components["schemas"]["CmdbObservationItem"];
             provenance: components["schemas"]["CmdbProvenanceRef"];
             /** @enum {string} */
-            status: "candidate" | "historical" | "rejected" | "conflict";
+            status: "candidate" | "accepted" | "historical" | "rejected" | "conflict";
             error_code: string | null;
             /** @enum {string} */
             resolution: "pending" | "resolved" | "rejected";
@@ -16418,6 +17165,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description 服务错误 / Service error */
+        Error: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Forbidden */
         Error403: {
             headers: {
@@ -16472,15 +17228,6 @@ export interface components {
                 "application/json": components["schemas"]["CmdbErrorEnvelope"];
             };
         };
-        /** @description 服务错误 / Service error */
-        Error: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
         /** @description Domain validation failed */
         Error422: {
             headers: {
@@ -16510,15 +17257,20 @@ export interface components {
         };
     };
     parameters: {
+        /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+        CSRF: string;
+        ProvisionAssetID: string;
+        IdempotencyKey: string;
+        ProvisionCursor: string;
+        ProvisionLimit: number;
+        ProvisionFirmwarePackageID: string;
+        ProvisionOperationID: string;
         /** @description Correlation/request ID; server generates one if omitted. */
         XRequestId: string;
         /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
         TopologyProvisionDeliveryID: string;
         Cursor: string;
         Limit: number;
-        IdempotencyKey: string;
-        /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
-        CSRF: string;
         /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
         IfMatch: string;
         WorkbenchProject: string;
@@ -16531,8 +17283,6 @@ export interface components {
         WorkbenchIfMatch: string;
         ProvisionReleaseID: string;
         ProvisionRevisionID: string;
-        ProvisionCursor: string;
-        ProvisionLimit: number;
         ProvisionBatchID: string;
         ProvisionTargetID: string;
         ProvisionBootToken: string;
@@ -16543,6 +17293,807 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    provisionInspectHardwareBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionHardwareInspectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Scoped batch and device inspection results in request order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionHardwareInspectionResponse"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    fabricGetDeviceHistory: {
+        parameters: {
+            query?: {
+                kind?: "discovery" | "ztp" | "configuration" | "readback";
+                from?: string;
+                to?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped live history ordered by creation time and stable record key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricDeviceHistoryPage"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    provisionGetOob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: components["parameters"]["ProvisionAssetID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionOobDevice"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionPutOobBinding: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                asset_id: components["parameters"]["ProvisionAssetID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionOobBindingWrite"];
+            };
+        };
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionOobDevice"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionDeleteOobBinding: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                asset_id: components["parameters"]["ProvisionAssetID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionOobDevice"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionPutOobCredential: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                asset_id: components["parameters"]["ProvisionAssetID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionOobCredentialWrite"];
+            };
+        };
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionOobDevice"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionDeleteOobCredential: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                asset_id: components["parameters"]["ProvisionAssetID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionOobDevice"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionPlanOobPasswordRotation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                asset_id: components["parameters"]["ProvisionAssetID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionOobRotateWrite"];
+            };
+        };
+        responses: {
+            /** @description Scoped Provision hardware result */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionHardwareOperation"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionRefreshOob: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                asset_id: components["parameters"]["ProvisionAssetID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionOobDevice"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionGetBios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: components["parameters"]["ProvisionAssetID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionBiosSnapshot"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionListFirmwarePackages: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["ProvisionCursor"];
+                limit?: components["parameters"]["ProvisionLimit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionFirmwarePackagePage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionUploadFirmwarePackage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ProvisionFirmwareUpload"];
+            };
+        };
+        responses: {
+            /** @description Scoped Provision hardware result */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionFirmwarePackage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionApproveFirmwarePackage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                package_id: components["parameters"]["ProvisionFirmwarePackageID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionFirmwarePackage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionRetireFirmwarePackage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                package_id: components["parameters"]["ProvisionFirmwarePackageID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionFirmwarePackage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionListHardwareOperations: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["ProvisionCursor"];
+                limit?: components["parameters"]["ProvisionLimit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionHardwareOperationPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionCreateHardwareOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionHardwarePlan"];
+            };
+        };
+        responses: {
+            /** @description Scoped Provision hardware result */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionHardwareOperation"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionGetHardwareOperation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                operation_id: components["parameters"]["ProvisionOperationID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionHardwareOperation"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionApproveHardwareOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                operation_id: components["parameters"]["ProvisionOperationID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionHardwareOperation"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionExecuteHardwareOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                operation_id: components["parameters"]["ProvisionOperationID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionHardwareOperation"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionReconcileHardwareOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                operation_id: components["parameters"]["ProvisionOperationID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionHardwareOperation"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionRebootHardwareOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                operation_id: components["parameters"]["ProvisionOperationID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionHardwareOperation"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionCancelHardwareOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                operation_id: components["parameters"]["ProvisionOperationID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Provision hardware result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionHardwareOperation"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listFleetScopes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized project and deployment choices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["FleetScope"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    listFleetInventory: {
+        parameters: {
+            query: {
+                scope: "authorized" | "project" | "deployment";
+                project_id?: string;
+                deployment_id?: string;
+                view: "overview" | "servers" | "gpus" | "exceptions";
+                q?: string;
+                asset_id?: string;
+                asset_type?: "server" | "management_server" | "compute_tray";
+                fact_state?: "planned" | "observed" | "verified";
+                filter?: "actual" | "software" | "unlocated" | "identity_conflict";
+                cursor?: string;
+                limit?: number;
+                /** @description Fleet result timestamp retained on drill-down; current authorization is always rechecked. */
+                read_at?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped Fleet data and coverage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetInventory"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
     fabricDiscoverZTPDevices: {
         parameters: {
             query?: never;
@@ -17633,6 +19184,8 @@ export interface operations {
     fabricListConfigurationTargets: {
         parameters: {
             query?: {
+                /** @description Exact device filter. */
+                asset_id?: string;
                 status?: string;
                 q?: string;
                 cursor?: string;
@@ -18624,6 +20177,10 @@ export interface operations {
                 role?: string;
                 tier?: string;
                 group_id?: string;
+                /** @description Rack identifier or partial name in the pinned CMDB input. */
+                rack?: string;
+                /** @description Sort by case-insensitive pinned device name with a stable tie breaker. */
+                name_order?: "asc" | "desc";
                 cursor?: string;
                 stage?: "planning" | "network_implementing" | "network_complete";
                 /** @description Exact authorized IDs for selected-device name hydration; at most 200, comma-separated. */

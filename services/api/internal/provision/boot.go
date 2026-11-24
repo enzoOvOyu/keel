@@ -192,6 +192,12 @@ func (s *Service) armTarget(w http.ResponseWriter, r *http.Request) error {
 		if err != nil || already {
 			return err
 		}
+		if err := hardwareLockAsset(r.Context(), tx, row.Target.AssetId); err != nil {
+			return err
+		}
+		if err := hardwareAssetBusy(r.Context(), tx, row.Target.AssetId); err != nil {
+			return err
+		}
 		bootID := uuid.New()
 		expiry := now.Add(bootLifetime)
 		_, err = tx.Exec(r.Context(), `UPDATE provision.install_target SET state='armed',attempt=attempt+1,boot_mac=$2,boot_id=$3,expires_at=$4,arm_key=$5,arm_hash=$6,updated_at=$7,message=NULL,installed_serial=NULL WHERE target_id=$1`, id, mac, bootID, expiry, key, hash, now)

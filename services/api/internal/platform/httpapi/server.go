@@ -43,15 +43,15 @@ func (s *Server) GetReadiness(w http.ResponseWriter, r *http.Request) {
 		errorResponse(w, r, 503, "DEPENDENCY_UNAVAILABLE", "Service unavailable")
 		return
 	}
-	caps := map[string]ReadinessCapabilities{"database": Available, "storage": Unavailable, "secrets": Unavailable, "logs": Unavailable}
+	caps := map[string]ReadinessCapabilities{"database": ReadinessCapabilities("available"), "storage": ReadinessCapabilities("unavailable"), "secrets": ReadinessCapabilities("unavailable"), "logs": ReadinessCapabilities("unavailable")}
 	if probe(ctx, s.Storage) {
-		caps["storage"] = Available
+		caps["storage"] = ReadinessCapabilities("available")
 	}
 	if s.Secrets {
-		caps["secrets"] = Available
+		caps["secrets"] = ReadinessCapabilities("available")
 	}
 	if probe(ctx, s.Logs) {
-		caps["logs"] = Available
+		caps["logs"] = ReadinessCapabilities("available")
 	}
 	write(w, 200, Readiness{Status: ReadinessStatusReady, RequestId: requestID(r), Capabilities: caps})
 }

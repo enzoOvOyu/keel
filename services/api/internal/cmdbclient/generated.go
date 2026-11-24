@@ -270,6 +270,7 @@ func (e CmdbAssetObservationResolution) Valid() bool {
 
 // Defines values for CmdbAssetObservationStatus.
 const (
+	CmdbAssetObservationStatusAccepted   CmdbAssetObservationStatus = "accepted"
 	CmdbAssetObservationStatusCandidate  CmdbAssetObservationStatus = "candidate"
 	CmdbAssetObservationStatusConflict   CmdbAssetObservationStatus = "conflict"
 	CmdbAssetObservationStatusHistorical CmdbAssetObservationStatus = "historical"
@@ -279,6 +280,8 @@ const (
 // Valid indicates whether the value is a known member of the CmdbAssetObservationStatus enum.
 func (e CmdbAssetObservationStatus) Valid() bool {
 	switch e {
+	case CmdbAssetObservationStatusAccepted:
+		return true
 	case CmdbAssetObservationStatusCandidate:
 		return true
 	case CmdbAssetObservationStatusConflict:
@@ -2661,16 +2664,16 @@ func (e CmdbPlanningRuleResultEntityType) Valid() bool {
 
 // Defines values for CmdbPlanningRuleResultSeverity.
 const (
-	Error CmdbPlanningRuleResultSeverity = "error"
-	Info  CmdbPlanningRuleResultSeverity = "info"
+	CmdbPlanningRuleResultSeverityError CmdbPlanningRuleResultSeverity = "error"
+	CmdbPlanningRuleResultSeverityInfo  CmdbPlanningRuleResultSeverity = "info"
 )
 
 // Valid indicates whether the value is a known member of the CmdbPlanningRuleResultSeverity enum.
 func (e CmdbPlanningRuleResultSeverity) Valid() bool {
 	switch e {
-	case Error:
+	case CmdbPlanningRuleResultSeverityError:
 		return true
-	case Info:
+	case CmdbPlanningRuleResultSeverityInfo:
 		return true
 	default:
 		return false
@@ -4567,6 +4570,117 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 	case CmdbGetRevisionEngineeringParamsSectionRelationships:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionSlots:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFleetInventoryParamsScope.
+const (
+	ListFleetInventoryParamsScopeAuthorized ListFleetInventoryParamsScope = "authorized"
+	ListFleetInventoryParamsScopeDeployment ListFleetInventoryParamsScope = "deployment"
+	ListFleetInventoryParamsScopeProject    ListFleetInventoryParamsScope = "project"
+)
+
+// Valid indicates whether the value is a known member of the ListFleetInventoryParamsScope enum.
+func (e ListFleetInventoryParamsScope) Valid() bool {
+	switch e {
+	case ListFleetInventoryParamsScopeAuthorized:
+		return true
+	case ListFleetInventoryParamsScopeDeployment:
+		return true
+	case ListFleetInventoryParamsScopeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFleetInventoryParamsView.
+const (
+	ListFleetInventoryParamsViewExceptions ListFleetInventoryParamsView = "exceptions"
+	ListFleetInventoryParamsViewGpus       ListFleetInventoryParamsView = "gpus"
+	ListFleetInventoryParamsViewOverview   ListFleetInventoryParamsView = "overview"
+	ListFleetInventoryParamsViewServers    ListFleetInventoryParamsView = "servers"
+)
+
+// Valid indicates whether the value is a known member of the ListFleetInventoryParamsView enum.
+func (e ListFleetInventoryParamsView) Valid() bool {
+	switch e {
+	case ListFleetInventoryParamsViewExceptions:
+		return true
+	case ListFleetInventoryParamsViewGpus:
+		return true
+	case ListFleetInventoryParamsViewOverview:
+		return true
+	case ListFleetInventoryParamsViewServers:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFleetInventoryParamsAssetType.
+const (
+	ListFleetInventoryParamsAssetTypeComputeTray      ListFleetInventoryParamsAssetType = "compute_tray"
+	ListFleetInventoryParamsAssetTypeManagementServer ListFleetInventoryParamsAssetType = "management_server"
+	ListFleetInventoryParamsAssetTypeServer           ListFleetInventoryParamsAssetType = "server"
+)
+
+// Valid indicates whether the value is a known member of the ListFleetInventoryParamsAssetType enum.
+func (e ListFleetInventoryParamsAssetType) Valid() bool {
+	switch e {
+	case ListFleetInventoryParamsAssetTypeComputeTray:
+		return true
+	case ListFleetInventoryParamsAssetTypeManagementServer:
+		return true
+	case ListFleetInventoryParamsAssetTypeServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFleetInventoryParamsFactState.
+const (
+	ListFleetInventoryParamsFactStateObserved ListFleetInventoryParamsFactState = "observed"
+	ListFleetInventoryParamsFactStatePlanned  ListFleetInventoryParamsFactState = "planned"
+	ListFleetInventoryParamsFactStateVerified ListFleetInventoryParamsFactState = "verified"
+)
+
+// Valid indicates whether the value is a known member of the ListFleetInventoryParamsFactState enum.
+func (e ListFleetInventoryParamsFactState) Valid() bool {
+	switch e {
+	case ListFleetInventoryParamsFactStateObserved:
+		return true
+	case ListFleetInventoryParamsFactStatePlanned:
+		return true
+	case ListFleetInventoryParamsFactStateVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFleetInventoryParamsFilter.
+const (
+	Actual           ListFleetInventoryParamsFilter = "actual"
+	IdentityConflict ListFleetInventoryParamsFilter = "identity_conflict"
+	Software         ListFleetInventoryParamsFilter = "software"
+	Unlocated        ListFleetInventoryParamsFilter = "unlocated"
+)
+
+// Valid indicates whether the value is a known member of the ListFleetInventoryParamsFilter enum.
+func (e ListFleetInventoryParamsFilter) Valid() bool {
+	switch e {
+	case Actual:
+		return true
+	case IdentityConflict:
+		return true
+	case Software:
+		return true
+	case Unlocated:
 		return true
 	default:
 		return false
@@ -8353,6 +8467,93 @@ type CmdbUnavailableSectionState string
 // CmdbValueState defines model for CmdbValueState.
 type CmdbValueState string
 
+// Error defines model for Error.
+type Error struct {
+	Code      string                 `json:"code"`
+	Details   map[string]interface{} `json:"details"`
+	Message   string                 `json:"message"`
+	RequestId string                 `json:"request_id"`
+}
+
+// FleetGpu defines model for FleetGpu.
+type FleetGpu struct {
+	AssetId      openapi_types.UUID  `json:"asset_id"`
+	CiId         openapi_types.UUID  `json:"ci_id"`
+	DeploymentId *openapi_types.UUID `json:"deployment_id,omitempty"`
+	DisplayName  string              `json:"display_name"`
+	FactState    string              `json:"fact_state"`
+	GpuUuid      *string             `json:"gpu_uuid,omitempty"`
+	ModelName    *string             `json:"model_name,omitempty"`
+	PciBdf       *string             `json:"pci_bdf,omitempty"`
+	ProjectId    openapi_types.UUID  `json:"project_id"`
+	ProjectName  string              `json:"project_name"`
+	ServerName   string              `json:"server_name"`
+}
+
+// FleetInventory defines model for FleetInventory.
+type FleetInventory struct {
+	AsOf       time.Time     `json:"as_of"`
+	Gpus       []FleetGpu    `json:"gpus"`
+	HasMore    bool          `json:"has_more"`
+	Items      []FleetServer `json:"items"`
+	NextCursor *string       `json:"next_cursor,omitempty"`
+	Summary    *FleetSummary `json:"summary,omitempty"`
+}
+
+// FleetScope defines model for FleetScope.
+type FleetScope struct {
+	Deployments []struct {
+		DeploymentId openapi_types.UUID `json:"deployment_id"`
+		Name         string             `json:"name"`
+	} `json:"deployments"`
+	ProjectId   openapi_types.UUID `json:"project_id"`
+	ProjectName string             `json:"project_name"`
+	ProjectWide bool               `json:"project_wide"`
+}
+
+// FleetServer defines model for FleetServer.
+type FleetServer struct {
+	AssetId          openapi_types.UUID  `json:"asset_id"`
+	AssetType        string              `json:"asset_type"`
+	CpuCount         int                 `json:"cpu_count"`
+	DeploymentId     *openapi_types.UUID `json:"deployment_id,omitempty"`
+	DeploymentName   *string             `json:"deployment_name,omitempty"`
+	DisplayName      string              `json:"display_name"`
+	FactState        string              `json:"fact_state"`
+	GpuCount         int                 `json:"gpu_count"`
+	IdentityConflict bool                `json:"identity_conflict"`
+	MemoryCount      int                 `json:"memory_count"`
+	ModelName        *string             `json:"model_name,omitempty"`
+	NicCount         int                 `json:"nic_count"`
+	ObservedAt       *time.Time          `json:"observed_at,omitempty"`
+	Permissions      struct {
+		ProjectWide bool `json:"project_wide"`
+		Provision   bool `json:"provision"`
+	} `json:"permissions"`
+	PlacementFactState *string             `json:"placement_fact_state,omitempty"`
+	ProjectId          openapi_types.UUID  `json:"project_id"`
+	ProjectName        string              `json:"project_name"`
+	RackId             *openapi_types.UUID `json:"rack_id,omitempty"`
+	RackName           *string             `json:"rack_name,omitempty"`
+	Serial             *string             `json:"serial,omitempty"`
+	Software           *map[string]string  `json:"software,omitempty"`
+	UStart             *float64            `json:"u_start,omitempty"`
+}
+
+// FleetSummary defines model for FleetSummary.
+type FleetSummary struct {
+	ActualServers     int `json:"actual_servers"`
+	IdentityConflicts int `json:"identity_conflicts"`
+	Models            []struct {
+		Count int    `json:"count"`
+		Name  string `json:"name"`
+	} `json:"models"`
+	PhysicalGpus int `json:"physical_gpus"`
+	Servers      int `json:"servers"`
+	Unlocated    int `json:"unlocated"`
+	WithSoftware int `json:"with_software"`
+}
+
 // CSRF defines model for CSRF.
 type CSRF = string
 
@@ -9365,6 +9566,39 @@ type CmdbListTerminationPointConnectionsParams struct {
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
+
+// ListFleetInventoryParams defines parameters for ListFleetInventory.
+type ListFleetInventoryParams struct {
+	Scope        ListFleetInventoryParamsScope      `form:"scope" json:"scope"`
+	ProjectId    *openapi_types.UUID                `form:"project_id,omitempty" json:"project_id,omitempty"`
+	DeploymentId *openapi_types.UUID                `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	View         ListFleetInventoryParamsView       `form:"view" json:"view"`
+	Q            *string                            `form:"q,omitempty" json:"q,omitempty"`
+	AssetId      *openapi_types.UUID                `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+	AssetType    *ListFleetInventoryParamsAssetType `form:"asset_type,omitempty" json:"asset_type,omitempty"`
+	FactState    *ListFleetInventoryParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	Filter       *ListFleetInventoryParamsFilter    `form:"filter,omitempty" json:"filter,omitempty"`
+	Cursor       *string                            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                               `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// ReadAt Fleet result timestamp retained on drill-down; current authorization is always rechecked.
+	ReadAt *time.Time `form:"read_at,omitempty" json:"read_at,omitempty"`
+}
+
+// ListFleetInventoryParamsScope defines parameters for ListFleetInventory.
+type ListFleetInventoryParamsScope string
+
+// ListFleetInventoryParamsView defines parameters for ListFleetInventory.
+type ListFleetInventoryParamsView string
+
+// ListFleetInventoryParamsAssetType defines parameters for ListFleetInventory.
+type ListFleetInventoryParamsAssetType string
+
+// ListFleetInventoryParamsFactState defines parameters for ListFleetInventory.
+type ListFleetInventoryParamsFactState string
+
+// ListFleetInventoryParamsFilter defines parameters for ListFleetInventory.
+type ListFleetInventoryParamsFilter string
 
 // CmdbListAddressDomainsParams defines parameters for CmdbListAddressDomains.
 type CmdbListAddressDomainsParams struct {
@@ -12607,6 +12841,18 @@ type ClientInterface interface {
 	// Corresponds with GET /cmdb/termination-points/{id}/connections (the `CmdbListTerminationPointConnections` operationId).
 	CmdbListTerminationPointConnections(ctx context.Context, id openapi_types.UUID, params *CmdbListTerminationPointConnectionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListFleetInventory 读取授权服务器、GPU、异常或概览 / Read authorized fleet inventory
+	//
+	// Counts and all objects in a response share one read snapshot. A cursor binds the effective authorization, scope, filters, sort order and observed time. This is a live inventory rather than an engineering release. Time is used for history-compatible projections; changes to grants expire a cursor and force a new read.
+	//
+	// Corresponds with GET /fleet/inventory (the `ListFleetInventory` operationId).
+	ListFleetInventory(ctx context.Context, params *ListFleetInventoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListFleetScopes 读取 Fleet 授权范围 / List authorized Fleet scopes
+	//
+	// Corresponds with GET /fleet/scopes (the `ListFleetScopes` operationId).
+	ListFleetScopes(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbListAddressDomains 地址域列表 / List address domains
 	//
 	// Corresponds with GET /ipam/address-domains (the `CmdbListAddressDomains` operationId).
@@ -15043,6 +15289,38 @@ func (c *Client) CmdbSearchCMDB(ctx context.Context, params *CmdbSearchCMDBParam
 // Corresponds with GET /cmdb/termination-points/{id}/connections (the `CmdbListTerminationPointConnections` operationId).
 func (c *Client) CmdbListTerminationPointConnections(ctx context.Context, id openapi_types.UUID, params *CmdbListTerminationPointConnectionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbListTerminationPointConnectionsRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListFleetInventory 读取授权服务器、GPU、异常或概览 / Read authorized fleet inventory
+//
+// Counts and all objects in a response share one read snapshot. A cursor binds the effective authorization, scope, filters, sort order and observed time. This is a live inventory rather than an engineering release. Time is used for history-compatible projections; changes to grants expire a cursor and force a new read.
+//
+// Corresponds with GET /fleet/inventory (the `ListFleetInventory` operationId).
+func (c *Client) ListFleetInventory(ctx context.Context, params *ListFleetInventoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListFleetInventoryRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListFleetScopes 读取 Fleet 授权范围 / List authorized Fleet scopes
+//
+// Corresponds with GET /fleet/scopes (the `ListFleetScopes` operationId).
+func (c *Client) ListFleetScopes(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListFleetScopesRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -23631,6 +23909,211 @@ func NewCmdbListTerminationPointConnectionsRequest(server string, id openapi_typ
 	return req, nil
 }
 
+// NewListFleetInventoryRequest constructs an http.Request for the ListFleetInventory method
+func NewListFleetInventoryRequest(server string, params *ListFleetInventoryParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fleet/inventory")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "scope", params.Scope, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.ProjectId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", *params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "view", params.View, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.AssetId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "asset_id", *params.AssetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.AssetType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "asset_type", *params.AssetType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FactState != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "fact_state", *params.FactState, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Filter != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "filter", *params.Filter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ReadAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "read_at", *params.ReadAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListFleetScopesRequest constructs an http.Request for the ListFleetScopes method
+func NewListFleetScopesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fleet/scopes")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewCmdbListAddressDomainsRequest constructs an http.Request for the CmdbListAddressDomains method
 func NewCmdbListAddressDomainsRequest(server string, params *CmdbListAddressDomainsParams) (*http.Request, error) {
 	var err error
@@ -26231,6 +26714,22 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /cmdb/termination-points/{id}/connections (the `CmdbListTerminationPointConnections` operationId).
 	CmdbListTerminationPointConnectionsWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbListTerminationPointConnectionsParams, reqEditors ...RequestEditorFn) (*CmdbListTerminationPointConnectionsResponse, error)
+
+	// ListFleetInventoryWithResponse 读取授权服务器、GPU、异常或概览 / Read authorized fleet inventory
+	//
+	// Counts and all objects in a response share one read snapshot. A cursor binds the effective authorization, scope, filters, sort order and observed time. This is a live inventory rather than an engineering release. Time is used for history-compatible projections; changes to grants expire a cursor and force a new read.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /fleet/inventory (the `ListFleetInventory` operationId).
+	ListFleetInventoryWithResponse(ctx context.Context, params *ListFleetInventoryParams, reqEditors ...RequestEditorFn) (*ListFleetInventoryResponse, error)
+
+	// ListFleetScopesWithResponse 读取 Fleet 授权范围 / List authorized Fleet scopes
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /fleet/scopes (the `ListFleetScopes` operationId).
+	ListFleetScopesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListFleetScopesResponse, error)
 
 	// CmdbListAddressDomainsWithResponse 地址域列表 / List address domains
 	//
@@ -35430,6 +35929,134 @@ func (r CmdbListTerminationPointConnectionsResponse) ContentType() string {
 	return ""
 }
 
+type ListFleetInventoryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FleetInventory
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListFleetInventoryResponse) GetJSON200() *FleetInventory {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListFleetInventoryResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListFleetInventoryResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListFleetInventoryResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListFleetInventoryResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r ListFleetInventoryResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListFleetInventoryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListFleetInventoryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListFleetInventoryResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListFleetScopesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Items []FleetScope `json:"items"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListFleetScopesResponse) GetJSON200() *struct {
+	Items []FleetScope `json:"items"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListFleetScopesResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListFleetScopesResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListFleetScopesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListFleetScopesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListFleetScopesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListFleetScopesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbListAddressDomainsResponse200Headers the declared response headers of an HTTP 200 response for CmdbListAddressDomains
 type CmdbListAddressDomainsResponse200Headers struct {
 	ETag       *string
@@ -39153,6 +39780,34 @@ func (c *ClientWithResponses) CmdbListTerminationPointConnectionsWithResponse(ct
 		return nil, err
 	}
 	return ParseCmdbListTerminationPointConnectionsResponse(rsp)
+}
+
+// ListFleetInventoryWithResponse 读取授权服务器、GPU、异常或概览 / Read authorized fleet inventory
+//
+// Counts and all objects in a response share one read snapshot. A cursor binds the effective authorization, scope, filters, sort order and observed time. This is a live inventory rather than an engineering release. Time is used for history-compatible projections; changes to grants expire a cursor and force a new read.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /fleet/inventory (the `ListFleetInventory` operationId).
+func (c *ClientWithResponses) ListFleetInventoryWithResponse(ctx context.Context, params *ListFleetInventoryParams, reqEditors ...RequestEditorFn) (*ListFleetInventoryResponse, error) {
+	rsp, err := c.ListFleetInventory(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListFleetInventoryResponse(rsp)
+}
+
+// ListFleetScopesWithResponse 读取 Fleet 授权范围 / List authorized Fleet scopes
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /fleet/scopes (the `ListFleetScopes` operationId).
+func (c *ClientWithResponses) ListFleetScopesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListFleetScopesResponse, error) {
+	rsp, err := c.ListFleetScopes(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListFleetScopesResponse(rsp)
 }
 
 // CmdbListAddressDomainsWithResponse 地址域列表 / List address domains
@@ -47819,6 +48474,102 @@ func ParseCmdbListTerminationPointConnectionsResponse(rsp *http.Response) (*Cmdb
 			headers.XRequestID = &value
 		}
 		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListFleetInventoryResponse parses an HTTP response from a ListFleetInventoryWithResponse call
+func ParseListFleetInventoryResponse(rsp *http.Response) (*ListFleetInventoryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListFleetInventoryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FleetInventory
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListFleetScopesResponse parses an HTTP response from a ListFleetScopesWithResponse call
+func ParseListFleetScopesResponse(rsp *http.Response) (*ListFleetScopesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListFleetScopesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []FleetScope `json:"items"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	}
 
 	return response, nil

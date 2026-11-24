@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.27.0",
+    "version": "0.28.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -1398,6 +1398,15 @@
             }
           },
           {
+            "name": "asset_id",
+            "in": "query",
+            "description": "Exact device filter.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "status",
             "in": "query",
             "schema": {
@@ -1923,6 +1932,24 @@
             }
           },
           {
+            "name": "rack",
+            "in": "query",
+            "description": "Rack identifier or partial name in the pinned CMDB input.",
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "name_order",
+            "in": "query",
+            "description": "Sort by case-insensitive pinned device name with a stable tie breaker.",
+            "schema": {
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "schema": {
@@ -2018,6 +2045,146 @@
             }
           },
           "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fabric/devices/{asset_id}/history": {
+      "get": {
+        "operationId": "fabricGetDeviceHistory",
+        "summary": "Paginated implementation history for one authorized Fabric device",
+        "description": "Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.",
+        "tags": ["Fabric"],
+        "x-permission-code": "fabric.read",
+        "x-additional-permission-codes": ["cmdb.assets.read"],
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string",
+              "enum": ["discovery", "ztp", "configuration", "readback"]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped live history ordered by creation time and stable record key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricDeviceHistoryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -8327,6 +8494,96 @@
           }
         }
       },
+      "FabricDeviceHistoryPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "has_more"],
+        "properties": {
+          "latest_changeset_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Latest device ChangeSet from the current workspace and plan. Independent of history filters and cursor."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricDeviceHistoryRecord"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "FabricDeviceHistoryRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record_key",
+          "kind",
+          "reference_id",
+          "status",
+          "created_at",
+          "workspace_revision"
+        ],
+        "properties": {
+          "record_key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["discovery", "ztp", "configuration", "readback"]
+          },
+          "reference_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "plan_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "execution_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flows_batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidence_ref": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
       "FabricDeviceActivity": {
         "type": "object",
         "additionalProperties": false,
@@ -10056,6 +10313,9 @@
           "remote_chassis_id": {
             "type": "string"
           },
+          "remote_system_name": {
+            "type": "string"
+          },
           "remote_port_name": {
             "type": "string"
           },
@@ -10090,7 +10350,8 @@
                 "nos_name",
                 "nos_version",
                 "interfaces",
-                "addressing"
+                "addressing",
+                "neighbors"
               ]
             },
             "additionalProperties": {
@@ -10099,13 +10360,22 @@
             },
             "description": "Per-field retained observation time for progressive enrichment; a partial configuration readback cannot erase earlier hardware/interface evidence."
           },
+          "neighbor_collection": {
+            "type": "string",
+            "enum": ["collected", "failed", "unsupported"],
+            "description": "State of the latest known neighbor collection attempt. Absence means coverage is unknown. A failed attempt can coexist with earlier retained observations."
+          },
+          "neighbor_attempt_at": {
+            "type": "string",
+            "format": "date-time"
+          },
           "addressing": {
             "type": "array",
             "maxItems": 256,
             "items": {
               "$ref": "#/components/schemas/FabricInterfaceAddressTarget"
             },
-            "description": "Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts."
+            "description": "Addresses returned by the collection. This evidence does not allocate IPAM addresses."
           },
           "asset_id": {
             "type": "string",
@@ -12043,6 +12313,25 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "observed_configuration": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FabricNetworkConfiguration"
+              }
+            ],
+            "description": "Normalized device readback when a collector reported configuration."
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readback_evidence_ref": {
+            "type": "string"
+          },
+          "operational_observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
           "command_execution": {
             "$ref": "#/components/schemas/FabricCommandExecution"
           },

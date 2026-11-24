@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.11.0
+  version: 1.12.0
   description:
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
     owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
@@ -37,6 +37,89 @@ tags:
 security:
   - sessionCookie: []
 paths:
+  /fleet/scopes:
+    get:
+      operationId: listFleetScopes
+      summary: 读取 Fleet 授权范围 / List authorized Fleet scopes
+      tags: [Queries]
+      security: [{sessionCookie: []}]
+      x-permission-code: fleet.read
+      responses:
+        '200':
+          description: Authorized project and deployment choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/FleetScope'}
+        '401': {$ref: './platform.yaml#/components/responses/Error'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+  /fleet/inventory:
+    get:
+      operationId: listFleetInventory
+      summary: 读取授权服务器、GPU、异常或概览 / Read authorized fleet inventory
+      description: >-
+        Counts and all objects in a response share one read snapshot. A cursor binds the
+        effective authorization, scope, filters, sort order and observed time. This is a
+        live inventory rather than an engineering release. Time is used for history-compatible
+        projections; changes to grants expire a cursor and force a new read.
+      tags: [Queries]
+      security: [{sessionCookie: []}]
+      x-permission-code: fleet.read
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          schema: {type: string, enum: [authorized, project, deployment]}
+        - name: project_id
+          in: query
+          schema: {type: string, format: uuid}
+        - name: deployment_id
+          in: query
+          schema: {type: string, format: uuid}
+        - name: view
+          in: query
+          required: true
+          schema: {type: string, enum: [overview, servers, gpus, exceptions]}
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 200}
+        - name: asset_id
+          in: query
+          schema: {type: string, format: uuid}
+        - name: asset_type
+          in: query
+          schema: {type: string, enum: [server, management_server, compute_tray]}
+        - name: fact_state
+          in: query
+          schema: {type: string, enum: [planned, observed, verified]}
+        - name: filter
+          in: query
+          schema: {type: string, enum: [actual, software, unlocated, identity_conflict]}
+        - name: cursor
+          in: query
+          schema: {type: string}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 30}
+        - name: read_at
+          in: query
+          schema: {type: string, format: date-time}
+          description: Fleet result timestamp retained on drill-down; current authorization is always rechecked.
+      responses:
+        '200':
+          description: Scoped Fleet data and coverage
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FleetInventory'}
+        '400': {$ref: './platform.yaml#/components/responses/Error'}
+        '401': {$ref: './platform.yaml#/components/responses/Error'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        '409': {$ref: './platform.yaml#/components/responses/Error'}
   /cmdb/projects/{projectId}/delivery-progress:
     get:
       operationId: cmdbGetProjectDeliveryProgress
@@ -6598,6 +6681,102 @@ components:
         type: string
       description: 会话 CSRF token / Required for cookie-authenticated writes.
   schemas:
+    FleetScope:
+      type: object
+      required: [project_id, project_name, project_wide, deployments]
+      properties:
+        project_id: {type: string, format: uuid}
+        project_name: {type: string}
+        project_wide: {type: boolean}
+        deployments:
+          type: array
+          items:
+            type: object
+            required: [deployment_id, name]
+            properties:
+              deployment_id: {type: string, format: uuid}
+              name: {type: string}
+    FleetInventory:
+      type: object
+      required: [as_of, items, gpus, has_more]
+      properties:
+        as_of: {type: string, format: date-time}
+        has_more: {type: boolean}
+        next_cursor: {type: string}
+        summary: {$ref: '#/components/schemas/FleetSummary'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/FleetServer'}
+        gpus:
+          type: array
+          items: {$ref: '#/components/schemas/FleetGpu'}
+    FleetSummary:
+      type: object
+      required: [servers, actual_servers, physical_gpus, with_software, unlocated, identity_conflicts, models]
+      properties:
+        servers: {type: integer}
+        actual_servers: {type: integer}
+        physical_gpus: {type: integer}
+        with_software: {type: integer}
+        unlocated: {type: integer}
+        identity_conflicts: {type: integer}
+        models:
+          type: array
+          items:
+            type: object
+            required: [name, count]
+            properties:
+              name: {type: string}
+              count: {type: integer}
+    FleetServer:
+      type: object
+      required: [asset_id, display_name, asset_type, project_id, project_name, fact_state, gpu_count, cpu_count, memory_count, nic_count, identity_conflict, permissions]
+      properties:
+        asset_id: {type: string, format: uuid}
+        display_name: {type: string}
+        asset_type: {type: string}
+        project_id: {type: string, format: uuid}
+        project_name: {type: string}
+        deployment_id: {type: string, format: uuid}
+        deployment_name: {type: string}
+        fact_state: {type: string}
+        model_name: {type: string}
+        serial: {type: string}
+        rack_id: {type: string, format: uuid}
+        rack_name: {type: string}
+        u_start: {type: number, format: double}
+        placement_fact_state: {type: string}
+        gpu_count: {type: integer}
+        cpu_count: {type: integer}
+        memory_count: {type: integer}
+        nic_count: {type: integer}
+        identity_conflict: {type: boolean}
+        permissions:
+          type: object
+          required: [provision, project_wide]
+          properties:
+            provision: {type: boolean}
+            project_wide: {type: boolean}
+        software:
+          type: object
+          additionalProperties:
+            type: string
+        observed_at: {type: string, format: date-time}
+    FleetGpu:
+      type: object
+      required: [ci_id, asset_id, display_name, server_name, project_id, project_name, fact_state]
+      properties:
+        ci_id: {type: string, format: uuid}
+        asset_id: {type: string, format: uuid}
+        display_name: {type: string}
+        server_name: {type: string}
+        project_id: {type: string, format: uuid}
+        project_name: {type: string}
+        deployment_id: {type: string, format: uuid}
+        model_name: {type: string}
+        gpu_uuid: {type: string}
+        pci_bdf: {type: string}
+        fact_state: {type: string}
     CmdbProjectOverview:
       type: object
       additionalProperties: false
@@ -7361,6 +7540,7 @@ components:
           type: string
           enum:
           - candidate
+          - accepted
           - historical
           - rejected
           - conflict

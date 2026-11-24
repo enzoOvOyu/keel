@@ -7,7 +7,7 @@
         "additionalProperties": false,
         "properties": {
           "addressing": {
-            "description": "Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.",
+            "description": "Addresses returned by the collection. This evidence does not allocate IPAM addresses.",
             "items": {
               "$ref": "#/components/schemas/FabricInterfaceAddressTarget"
             },
@@ -44,7 +44,8 @@
                 "nos_name",
                 "nos_version",
                 "interfaces",
-                "addressing"
+                "addressing",
+                "neighbors"
               ]
             },
             "type": "object"
@@ -75,6 +76,19 @@
               "string",
               "null"
             ]
+          },
+          "neighbor_attempt_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "neighbor_collection": {
+            "description": "State of the latest known neighbor collection attempt. Absence means coverage is unknown. A failed attempt can coexist with earlier retained observations.",
+            "enum": [
+              "collected",
+              "failed",
+              "unsupported"
+            ],
+            "type": "string"
           },
           "neighbors": {
             "items": {
@@ -219,6 +233,9 @@
             "type": "string"
           },
           "remote_port_name": {
+            "type": "string"
+          },
+          "remote_system_name": {
             "type": "string"
           }
         },

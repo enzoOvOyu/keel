@@ -1,7 +1,13 @@
 import "./i18n";
 import { Link, useLocation } from "@/routing";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, Cpu, HardDriveDownload, ListChecks } from "lucide-react";
+import {
+  ChevronRight,
+  CircuitBoard,
+  Cpu,
+  HardDriveDownload,
+  ListChecks,
+} from "lucide-react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -26,10 +32,11 @@ import { useEngineering } from "../project/context";
 export const provisionPages = [
   ["pxe", ListChecks],
   ["os-gpu", Cpu],
+  ["hardware", CircuitBoard],
 ] as const;
 
 export function ProvisionNavigation() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const { state, isMobile, setOpenMobile } = useSidebar();
   const context = useEngineering();
@@ -39,8 +46,20 @@ export function ProvisionNavigation() {
   const title = t("provisionUI.title");
   const selected = (page: string) =>
     pathname === "/provision/" + page ||
+    pathname.startsWith("/provision/" + page + "/") ||
     (page === "pxe" && pathname === "/provision");
   const close = () => setOpenMobile(false);
+  const pages = provisionPages.filter(
+    ([page]) =>
+      page !== "hardware" ||
+      context.data?.permissions.includes("provision.oob.read"),
+  );
+  const label = (page: string) =>
+    page === "hardware"
+      ? i18n.language.startsWith("zh")
+        ? "硬件管理"
+        : "Hardware management"
+      : t("provisionUI." + page);
   if (state === "collapsed" && !isMobile) {
     return (
       <SidebarMenuItem>
@@ -56,7 +75,7 @@ export function ProvisionNavigation() {
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="right" align="start">
-            {provisionPages.map(([page, Icon]) => (
+            {pages.map(([page, Icon]) => (
               <DropdownMenuItem key={page} asChild>
                 <Link
                   to={"/provision/" + page}
@@ -64,7 +83,7 @@ export function ProvisionNavigation() {
                   aria-current={selected(page) ? "page" : undefined}
                 >
                   <Icon />
-                  {t("provisionUI." + page)}
+                  {label(page)}
                 </Link>
               </DropdownMenuItem>
             ))}
@@ -90,7 +109,7 @@ export function ProvisionNavigation() {
         </CollapsibleTrigger>
         <CollapsibleContent>
           <SidebarMenuSub>
-            {provisionPages.map(([page, Icon]) => (
+            {pages.map(([page, Icon]) => (
               <SidebarMenuSubItem key={page}>
                 <SidebarMenuSubButton asChild isActive={selected(page)}>
                   <Link
@@ -99,7 +118,7 @@ export function ProvisionNavigation() {
                     aria-current={selected(page) ? "page" : undefined}
                   >
                     <Icon />
-                    <span>{t("provisionUI." + page)}</span>
+                    <span>{label(page)}</span>
                   </Link>
                 </SidebarMenuSubButton>
               </SidebarMenuSubItem>

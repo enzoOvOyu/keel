@@ -288,6 +288,31 @@ func run() error {
 		},
 	}
 
+	provisionService.Hardware, err = provisionHardware(cmdbService, secrets, configuration.ObjectStorage)
+	if err != nil {
+		return err
+	}
+
+	flowService.Firmware = &flows.FirmwareOrchestration{
+		CallbackURL: os.Getenv("KEEL_FIRMWARE_CALLBACK_URL"), CallbackToken: os.Getenv("KEEL_FIRMWARE_CALLBACK_TOKEN"),
+		AllowHTTP: os.Getenv("KEEL_ENVIRONMENT") == "development", Process: provisionService.ProcessFirmware,
+	}
+	provisionService.Hardware.ScheduleFirmware = flowService.ScheduleFirmware
+	provisionService.Hardware.FirmwareReferences = func(ctx context.Context, actor iam.Principal, id uuid.UUID) ([]httpapi.ProvisionHardwareFlowReference, error) {
+		refs, err := flowService.FirmwareReferences(ctx, actor, id)
+		if err != nil {
+			return nil, err
+		}
+		out := make([]httpapi.ProvisionHardwareFlowReference, 0, len(refs))
+		for _, ref := range refs {
+			out = append(out, httpapi.ProvisionHardwareFlowReference{
+				DispatchId: ref.DispatchID, DispatchState: ref.DispatchState, Phase: ref.Phase,
+				KestraExecutionId: ref.KestraExecutionID, NativeState: ref.NativeState,
+			})
+		}
+		return out, nil
+	}
+
 	cmdbService.ProvisionTopologyDelivery = provisionService.ReadTopologyInstallDelivery
 	identity.RegisterExtra = func(mux *http.ServeMux) {
 		provisionService.Register(mux)

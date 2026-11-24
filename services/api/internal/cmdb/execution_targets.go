@@ -48,3 +48,21 @@ func (s *Service) ValidateFabricLaunchTargets(ctx context.Context, tx pgx.Tx, p 
 	}
 	return nil
 }
+
+// ResolveProvisionHardwareDeployment returns the current authorized assignment's
+// deployment even when the request came from a project-wide device list.
+func (s *Service) ResolveProvisionHardwareDeployment(ctx context.Context, p iam.Principal, asset uuid.UUID) (*uuid.UUID, error) {
+	if p.ProjectID == nil || p.TenantID == nil {
+		return nil, iam.Invalid
+	}
+	if err := s.ValidateExecutionTargets(ctx, p, *p.ProjectID, p.DeploymentID, []uuid.UUID{asset},
+		[]string{"server", "management_server", "storage", "storage_appliance", "compute_tray"}); err != nil {
+		return nil, err
+	}
+	var dep *uuid.UUID
+	err := s.IAM.Pool.QueryRow(ctx, `SELECT deployment_id FROM cmdb.project_ci_assignment
+	 WHERE tenant_id=$1 AND project_id=$2 AND ci_id=$3 AND ($4::uuid IS NULL OR deployment_id=$4)
+	  AND recorded_to IS NULL AND tstzrange(valid_from,valid_to,'[)') @> now()`,
+		p.TenantID, p.ProjectID, asset, p.DeploymentID).Scan(&dep)
+	return dep, err
+}

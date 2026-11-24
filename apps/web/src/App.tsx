@@ -1,3 +1,13 @@
+const FleetWorkspace = lazy(() =>
+  import("./features/fleet/Workspace").then((m) => ({
+    default: m.FleetWorkspace,
+  })),
+);
+const HardwareWorkspace = lazy(() =>
+  import("./features/provision/HardwareWorkspace").then((m) => ({
+    default: m.HardwareWorkspace,
+  })),
+);
 const ProvisionWorkspace = lazy(() =>
   import("./features/provision/Workspace").then((m) => ({
     default: m.ProvisionWorkspace,
@@ -289,6 +299,21 @@ export function App() {
           <Route
             path="/projects/:workspaceProjectId/flows/*"
             element={<FlowsWorkspace />}
+          />
+          <Route path="/fleet" element={<FleetWorkspace />} />
+          <Route path="/fleet/:view" element={<FleetWorkspace />} />
+          <Route path="/fleet/servers/:assetId" element={<FleetWorkspace />} />
+          <Route
+            path="/projects/:workspaceProjectId/provision/hardware"
+            element={<HardwareWorkspace />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/provision/hardware/:assetId"
+            element={<HardwareWorkspace />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/provision/hardware/operations/:operationId"
+            element={<HardwareWorkspace />}
           />
           <Route path="/projects" element={<Projects />} />
           <Route path="/projects/:projectId" element={<ProjectLanding />} />

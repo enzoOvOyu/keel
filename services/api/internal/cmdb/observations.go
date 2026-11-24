@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -27,6 +28,13 @@ func (s *Service) authorizeObservation(r *http.Request, tx pgx.Tx, in contract.C
 	permission := networkWritePermission(r)
 	if r.Context().Value(provisionSoftwareReview{}) != nil {
 		permission = "provision.approve"
+	}
+	if in.CollectorId == "provision.hardware" || strings.HasPrefix(in.CollectorId, "provision.hardware.") {
+		authorized, ok := r.Context().Value(provisionHardwareWrite{}).(string)
+		if !ok {
+			return p, iam.Denied
+		}
+		permission = authorized
 	}
 	if e := s.Projects.CheckEngineeringScope(r.Context(), tx, actor, in.ProjectId, in.DeploymentId, permission, true); e != nil {
 		return p, e
@@ -277,7 +285,7 @@ func (s *Service) applyObservationBatch(r *http.Request, tx pgx.Tx, in contract.
 			status = "accepted"
 			message = "Applied by the authorized Fabric discovery domain service"
 		}
-		if status == "candidate" && r.Context().Value(provisionSoftwareReview{}) != nil &&
+		if status == "candidate" && (r.Context().Value(provisionSoftwareReview{}) != nil || r.Context().Value(provisionHardwareWrite{}) != nil) &&
 			item.FieldPath == "software.installed" && item.ValueState == "VALUE" {
 			status, code, message, err = installedSoftwareDisposition(r.Context(), tx, *iam.Current(r), item)
 			if err != nil {

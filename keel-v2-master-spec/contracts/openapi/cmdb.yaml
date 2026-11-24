@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.11.0
+  version: 1.12.0
   description: >-
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering
     facts and IPAM. Kickoff owns import/review/scenario readiness/releases;
@@ -41,6 +41,10 @@ tags:
 security:
   - sessionCookie: []
 paths:
+  /fleet/scopes:
+    $ref: ../../../contracts/openapi/cmdb-facts.yaml#/paths/~1fleet~1scopes
+  /fleet/inventory:
+    $ref: ../../../contracts/openapi/cmdb-facts.yaml#/paths/~1fleet~1inventory
   /cmdb/projects/{projectId}/delivery-progress:
     $ref: >-
       ../../../contracts/openapi/cmdb-facts.yaml#/paths/~1cmdb~1projects~1{projectId}~1delivery-progress
@@ -308,6 +312,20 @@ components:
     CSRF:
       $ref: ../../../contracts/openapi/cmdb-facts.yaml#/components/parameters/CSRF
   schemas:
+    FleetScope:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/FleetScope
+    FleetInventory:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/FleetInventory
+    FleetSummary:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/FleetSummary
+    FleetServer:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/FleetServer
+    FleetGpu:
+      $ref: ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/FleetGpu
     CmdbProjectOverview:
       $ref: >-
         ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbProjectOverview

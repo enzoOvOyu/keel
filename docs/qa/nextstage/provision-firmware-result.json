@@ -1,0 +1,57 @@
+{
+  "status": "succeeded",
+  "operation_id": "1ad8cf8d-2ef2-546a-beb6-2e8c9d3acc14",
+  "targets": [
+    {
+      "asset_id": "30e4da09-ed2b-4f97-8065-6faf9f77a78c",
+      "state": "succeeded",
+      "wave": 0,
+      "firmware": {
+        "bios": "2.0.0"
+      },
+      "observations": [
+        {
+          "observation_id": "a71da3a4-5fa9-4ae3-a9e1-c1b3e979411f",
+          "status": "accepted"
+        }
+      ]
+    },
+    {
+      "asset_id": "a7851a5b-c153-4c05-ba56-026fa796118d",
+      "state": "succeeded",
+      "wave": 1,
+      "firmware": {
+        "bios": "2.0.0"
+      },
+      "observations": [
+        {
+          "observation_id": "f11ef715-429d-42cd-97a8-f0e2c5a4cac4",
+          "status": "accepted"
+        }
+      ]
+    },
+    {
+      "asset_id": "a93e0e66-9714-48a2-880a-9b45e663b8f2",
+      "state": "succeeded",
+      "wave": 1,
+      "firmware": {
+        "bios": "2.0.0"
+      },
+      "observations": [
+        {
+          "observation_id": "867f33c7-a852-4bea-978c-aa5e3b142606",
+          "status": "accepted"
+        }
+      ]
+    }
+  ],
+  "kestra": [
+    {
+      "dispatch_id": "33dc9eb2-61f9-4741-baa9-9e824661c4b0",
+      "dispatch_state": "dispatched",
+      "kestra_execution_id": "6M7cDxyMBPYB3wSdis0mXd",
+      "native_state": "SUCCESS",
+      "phase": "execute"
+    }
+  ]
+}

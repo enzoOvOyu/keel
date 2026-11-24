@@ -71,6 +71,13 @@
 - 项目装机入口为 `/projects/:projectId/provision/pxe` 与 `/projects/:projectId/provision/os-gpu`。固定输入可建批、准备 PXE/iPXE 镜像及工件、处理逐目标回报、重试和异常。NVL72 计算托盘以独立 CI 为目标，沿同版装配路径解析其型号配置。
 - Flows 回采实际 OS、Kernel、BIOS、GPU 软件及身份，与所选基线比对。CMDB 审核后的软件事实与设备／GPU 身份用于正式交付。Delivery 绑定确切实际 Revision，供 Topology Installed 和已交付命令目标消费。隔离验收覆盖启动工件、设备回报、受控 Flows 回采和部分交付，现场串联仍待验收。 [任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md) · [装机 HTTP](contracts/openapi/provision.yaml) · [消费契约](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#22-provision-实际装机交付消费)
 
+## 实施后设备工作区与 Provision 硬件维护
+
+- Fabric 0.28.0 延续设备路由，设备详情接入实际接口、LLDP 覆盖、精确配置及核查、执行和资产历史。列表使用固定输入的服务器端机柜筛选、稳定排序和分页。规划 Cable 与已观测邻接保持独立。 [设备详情验收](docs/qa/nextstage/fabric/)
+- Fleet 使用 `/fleet` 下四个查询视图与稳定资产详情。CMDB 1.12.0 持有服务器、GPU、覆盖与异常投影，按账户对授权项目和部署求交集。下钻保留范围和读取时点，设备历史、实物、GPU 身份及 MIG 复用 CMDB 正式接口。 [Fleet 验收](docs/qa/nextstage/)
+- Provision 0.4.0 在项目下新增「硬件管理」，支持 BMC 与原 CI 的部署级绑定、SecretStore 凭据、带外电源和启动、BIOS 生效值、固件包及批次。设备查询可批量读连接、库存及 BIOS。变更须按批准计划执行，按设备回读，既有装机交付保持固定 Revision。 [HTTP 契约](contracts/openapi/provision.yaml) · [SIM 和启动配置](infra/dev/provision-redfish/README.md)
+- 固件批次经真实 Kestra 受控编排，保留独立设备结论和 CMDB 回执。隔离验收完成三台 SIM 的 Canary 和后续波次、独立审批、真实 S3 上传、任务恢复及浏览器下钻。现场启用仍要求已验证的机型／BMC 版本和适用动作。 [执行回执](docs/qa/nextstage/provision-firmware-result.json) · [边界与验收](docs/qa/nextstage/README.md)
+
 ## 当前缺口与验收边界
 
 - **预期与实物关联**。CMDB 手动关联及双时态记录已交付，Provision 的审核回采尚未连接自动关联命令。单独登记实物时只增加实物清单的计数，显式关联进入新实际快照后才增加 Topology 的「已关联」计数。历史 Planning 快照按当时状态显示。 [CMDB 关联服务](services/api/internal/cmdb/realization.go) · [Provision 回写入口](services/api/cmd/server/main.go)

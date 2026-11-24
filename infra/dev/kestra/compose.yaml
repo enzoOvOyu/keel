@@ -17,6 +17,7 @@ services:
       # OSS secret() reads base64 SECRET_* values; supplied by the deployment, never Flow YAML.
       SECRET_KEEL_SSH_PRIVATE_KEY: ${SECRET_KEEL_SSH_PRIVATE_KEY:-}
       SECRET_KEEL_SSH_KNOWN_HOSTS: ${SECRET_KEEL_SSH_KNOWN_HOSTS:-}
+      SECRET_KEEL_PROVISION_FIRMWARE_CALLBACK: ${SECRET_KEEL_PROVISION_FIRMWARE_CALLBACK:-}
       KESTRA_CONFIGURATION: |
         datasources:
           postgres:

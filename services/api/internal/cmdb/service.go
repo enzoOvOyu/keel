@@ -30,6 +30,7 @@ type Service struct {
 }
 
 func (s *Service) Register(m *http.ServeMux) {
+	s.registerFleet(m)
 	routes := map[string]iam.Handler{
 		"GET /cmdb/projects/{projectId}/delivery-progress":                           s.projectDeliveryProgress,
 		"GET /cmdb/projects/{projectId}/provision-input":                             s.provisionInput,

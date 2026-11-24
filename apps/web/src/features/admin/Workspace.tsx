@@ -1,3 +1,4 @@
+import { useFleetScopes } from "../fleet/query";
 import { ProvisionNavigation } from "../provision/Navigation";
 import { FabricNavigation } from "../fabric/Navigation";
 import { FlowsNavigation } from "../flows/Navigation";
@@ -10,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import {
   Gauge,
+  Server,
   Users,
   ShieldCheck,
   KeyRound,
@@ -113,6 +115,10 @@ function Navigation() {
     ? "工程驾驶舱"
     : "Engineering cockpit";
   const links = adminPages.filter((x) => can(x[2]));
+  const canReadFleet = !!useFleetScopes().data?.items.length;
+  const fleetLabel = i18n.language.startsWith("zh")
+    ? "服务器舰队"
+    : "Server Fleet";
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-16 justify-center border-b border-sidebar-border px-5 group-data-[collapsible=icon]:px-3">
@@ -140,6 +146,23 @@ function Navigation() {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            {canReadFleet && (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname.startsWith("/fleet")}
+                  tooltip={fleetLabel}
+                >
+                  <Link
+                    to="/fleet/overview"
+                    onClick={() => setOpenMobile(false)}
+                  >
+                    <Server />
+                    <span>{fleetLabel}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
             {planned
               .filter(([key]) => !!projectId && key !== "projects")
               .map(([key, path, Icon]) =>

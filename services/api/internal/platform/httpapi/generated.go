@@ -267,6 +267,7 @@ func (e CmdbAssetObservationResolution) Valid() bool {
 
 // Defines values for CmdbAssetObservationStatus.
 const (
+	CmdbAssetObservationStatusAccepted   CmdbAssetObservationStatus = "accepted"
 	CmdbAssetObservationStatusCandidate  CmdbAssetObservationStatus = "candidate"
 	CmdbAssetObservationStatusConflict   CmdbAssetObservationStatus = "conflict"
 	CmdbAssetObservationStatusHistorical CmdbAssetObservationStatus = "historical"
@@ -276,6 +277,8 @@ const (
 // Valid indicates whether the value is a known member of the CmdbAssetObservationStatus enum.
 func (e CmdbAssetObservationStatus) Valid() bool {
 	switch e {
+	case CmdbAssetObservationStatusAccepted:
+		return true
 	case CmdbAssetObservationStatusCandidate:
 		return true
 	case CmdbAssetObservationStatusConflict:
@@ -4381,6 +4384,27 @@ func (e FabricChangeSetTransitionExpectedState) Valid() bool {
 	}
 }
 
+// Defines values for FabricCollectedDeviceNeighborCollection.
+const (
+	FabricCollectedDeviceNeighborCollectionCollected   FabricCollectedDeviceNeighborCollection = "collected"
+	FabricCollectedDeviceNeighborCollectionFailed      FabricCollectedDeviceNeighborCollection = "failed"
+	FabricCollectedDeviceNeighborCollectionUnsupported FabricCollectedDeviceNeighborCollection = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the FabricCollectedDeviceNeighborCollection enum.
+func (e FabricCollectedDeviceNeighborCollection) Valid() bool {
+	switch e {
+	case FabricCollectedDeviceNeighborCollectionCollected:
+		return true
+	case FabricCollectedDeviceNeighborCollectionFailed:
+		return true
+	case FabricCollectedDeviceNeighborCollectionUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricCollectedDeviceStatus.
 const (
 	FabricCollectedDeviceStatusFailed      FabricCollectedDeviceStatus = "failed"
@@ -4819,6 +4843,30 @@ func (e FabricDeviceActivityKind) Valid() bool {
 	case FabricDeviceActivityKindConfiguration:
 		return true
 	case FabricDeviceActivityKindDiscovery:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricDeviceHistoryRecordKind.
+const (
+	FabricDeviceHistoryRecordKindConfiguration FabricDeviceHistoryRecordKind = "configuration"
+	FabricDeviceHistoryRecordKindDiscovery     FabricDeviceHistoryRecordKind = "discovery"
+	FabricDeviceHistoryRecordKindReadback      FabricDeviceHistoryRecordKind = "readback"
+	FabricDeviceHistoryRecordKindZtp           FabricDeviceHistoryRecordKind = "ztp"
+)
+
+// Valid indicates whether the value is a known member of the FabricDeviceHistoryRecordKind enum.
+func (e FabricDeviceHistoryRecordKind) Valid() bool {
+	switch e {
+	case FabricDeviceHistoryRecordKindConfiguration:
+		return true
+	case FabricDeviceHistoryRecordKindDiscovery:
+		return true
+	case FabricDeviceHistoryRecordKindReadback:
+		return true
+	case FabricDeviceHistoryRecordKindZtp:
 		return true
 	default:
 		return false
@@ -8953,6 +9001,264 @@ func (e ProvisionBaselineRecordState) Valid() bool {
 	}
 }
 
+// Defines values for ProvisionBiosSnapshotState.
+const (
+	ProvisionBiosSnapshotStateAvailable   ProvisionBiosSnapshotState = "available"
+	ProvisionBiosSnapshotStateNotChecked  ProvisionBiosSnapshotState = "not_checked"
+	ProvisionBiosSnapshotStateUnavailable ProvisionBiosSnapshotState = "unavailable"
+	ProvisionBiosSnapshotStateUnsupported ProvisionBiosSnapshotState = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionBiosSnapshotState enum.
+func (e ProvisionBiosSnapshotState) Valid() bool {
+	switch e {
+	case ProvisionBiosSnapshotStateAvailable:
+		return true
+	case ProvisionBiosSnapshotStateNotChecked:
+		return true
+	case ProvisionBiosSnapshotStateUnavailable:
+		return true
+	case ProvisionBiosSnapshotStateUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionFirmwarePackageSignatureState.
+const (
+	ProvisionFirmwareSignatureUnsigned ProvisionFirmwarePackageSignatureState = "unsigned"
+	ProvisionFirmwareSignatureVerified ProvisionFirmwarePackageSignatureState = "verified"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionFirmwarePackageSignatureState enum.
+func (e ProvisionFirmwarePackageSignatureState) Valid() bool {
+	switch e {
+	case ProvisionFirmwareSignatureUnsigned:
+		return true
+	case ProvisionFirmwareSignatureVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionFirmwarePackageState.
+const (
+	ProvisionFirmwarePackageStateApproved         ProvisionFirmwarePackageState = "approved"
+	ProvisionFirmwarePackageStateAwaitingApproval ProvisionFirmwarePackageState = "awaiting_approval"
+	ProvisionFirmwarePackageStateRetired          ProvisionFirmwarePackageState = "retired"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionFirmwarePackageState enum.
+func (e ProvisionFirmwarePackageState) Valid() bool {
+	switch e {
+	case ProvisionFirmwarePackageStateApproved:
+		return true
+	case ProvisionFirmwarePackageStateAwaitingApproval:
+		return true
+	case ProvisionFirmwarePackageStateRetired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionHardwareInspectionItemStatus.
+const (
+	ProvisionHardwareInspectionItemStatusFailed        ProvisionHardwareInspectionItemStatus = "failed"
+	ProvisionHardwareInspectionItemStatusNotConfigured ProvisionHardwareInspectionItemStatus = "not_configured"
+	ProvisionHardwareInspectionItemStatusSucceeded     ProvisionHardwareInspectionItemStatus = "succeeded"
+	ProvisionHardwareInspectionItemStatusUnavailable   ProvisionHardwareInspectionItemStatus = "unavailable"
+	ProvisionHardwareInspectionItemStatusUnknown       ProvisionHardwareInspectionItemStatus = "unknown"
+	ProvisionHardwareInspectionItemStatusUnsupported   ProvisionHardwareInspectionItemStatus = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionHardwareInspectionItemStatus enum.
+func (e ProvisionHardwareInspectionItemStatus) Valid() bool {
+	switch e {
+	case ProvisionHardwareInspectionItemStatusFailed:
+		return true
+	case ProvisionHardwareInspectionItemStatusNotConfigured:
+		return true
+	case ProvisionHardwareInspectionItemStatusSucceeded:
+		return true
+	case ProvisionHardwareInspectionItemStatusUnavailable:
+		return true
+	case ProvisionHardwareInspectionItemStatusUnknown:
+		return true
+	case ProvisionHardwareInspectionItemStatusUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionHardwareInspectionKind.
+const (
+	ProvisionHardwareInspectionKindBios      ProvisionHardwareInspectionKind = "bios"
+	ProvisionHardwareInspectionKindInventory ProvisionHardwareInspectionKind = "inventory"
+	ProvisionHardwareInspectionKindVerify    ProvisionHardwareInspectionKind = "verify"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionHardwareInspectionKind enum.
+func (e ProvisionHardwareInspectionKind) Valid() bool {
+	switch e {
+	case ProvisionHardwareInspectionKindBios:
+		return true
+	case ProvisionHardwareInspectionKindInventory:
+		return true
+	case ProvisionHardwareInspectionKindVerify:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionHardwareInspectionResponseStatus.
+const (
+	ProvisionHardwareInspectionResponseStatusFailed    ProvisionHardwareInspectionResponseStatus = "failed"
+	ProvisionHardwareInspectionResponseStatusPartial   ProvisionHardwareInspectionResponseStatus = "partial"
+	ProvisionHardwareInspectionResponseStatusSucceeded ProvisionHardwareInspectionResponseStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionHardwareInspectionResponseStatus enum.
+func (e ProvisionHardwareInspectionResponseStatus) Valid() bool {
+	switch e {
+	case ProvisionHardwareInspectionResponseStatusFailed:
+		return true
+	case ProvisionHardwareInspectionResponseStatusPartial:
+		return true
+	case ProvisionHardwareInspectionResponseStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionHardwareOperationKind.
+const (
+	ProvisionHardwareOperationKindBios             ProvisionHardwareOperationKind = "bios"
+	ProvisionHardwareOperationKindBoot             ProvisionHardwareOperationKind = "boot"
+	ProvisionHardwareOperationKindCredentialRotate ProvisionHardwareOperationKind = "credential_rotate"
+	ProvisionHardwareOperationKindFirmware         ProvisionHardwareOperationKind = "firmware"
+	ProvisionHardwareOperationKindPower            ProvisionHardwareOperationKind = "power"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionHardwareOperationKind enum.
+func (e ProvisionHardwareOperationKind) Valid() bool {
+	switch e {
+	case ProvisionHardwareOperationKindBios:
+		return true
+	case ProvisionHardwareOperationKindBoot:
+		return true
+	case ProvisionHardwareOperationKindCredentialRotate:
+		return true
+	case ProvisionHardwareOperationKindFirmware:
+		return true
+	case ProvisionHardwareOperationKindPower:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionHardwarePlanBootEnabled.
+const (
+	ProvisionHardwarePlanBootEnabledContinuous ProvisionHardwarePlanBootEnabled = "Continuous"
+	ProvisionHardwarePlanBootEnabledDisabled   ProvisionHardwarePlanBootEnabled = "Disabled"
+	ProvisionHardwarePlanBootEnabledOnce       ProvisionHardwarePlanBootEnabled = "Once"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionHardwarePlanBootEnabled enum.
+func (e ProvisionHardwarePlanBootEnabled) Valid() bool {
+	switch e {
+	case ProvisionHardwarePlanBootEnabledContinuous:
+		return true
+	case ProvisionHardwarePlanBootEnabledDisabled:
+		return true
+	case ProvisionHardwarePlanBootEnabledOnce:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionHardwarePlanKind.
+const (
+	ProvisionHardwarePlanKindBios     ProvisionHardwarePlanKind = "bios"
+	ProvisionHardwarePlanKindBoot     ProvisionHardwarePlanKind = "boot"
+	ProvisionHardwarePlanKindFirmware ProvisionHardwarePlanKind = "firmware"
+	ProvisionHardwarePlanKindPower    ProvisionHardwarePlanKind = "power"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionHardwarePlanKind enum.
+func (e ProvisionHardwarePlanKind) Valid() bool {
+	switch e {
+	case ProvisionHardwarePlanKindBios:
+		return true
+	case ProvisionHardwarePlanKindBoot:
+		return true
+	case ProvisionHardwarePlanKindFirmware:
+		return true
+	case ProvisionHardwarePlanKindPower:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionHardwareState.
+const (
+	ProvisionHardwareStateApproved         ProvisionHardwareState = "approved"
+	ProvisionHardwareStateAwaitingApproval ProvisionHardwareState = "awaiting_approval"
+	ProvisionHardwareStateBlocked          ProvisionHardwareState = "blocked"
+	ProvisionHardwareStateCancelled        ProvisionHardwareState = "cancelled"
+	ProvisionHardwareStateFailed           ProvisionHardwareState = "failed"
+	ProvisionHardwareStatePartial          ProvisionHardwareState = "partial"
+	ProvisionHardwareStateQueued           ProvisionHardwareState = "queued"
+	ProvisionHardwareStateRebootRequired   ProvisionHardwareState = "reboot_required"
+	ProvisionHardwareStateRunning          ProvisionHardwareState = "running"
+	ProvisionHardwareStateSucceeded        ProvisionHardwareState = "succeeded"
+	ProvisionHardwareStateUnknown          ProvisionHardwareState = "unknown"
+	ProvisionHardwareStateVerifying        ProvisionHardwareState = "verifying"
+	ProvisionHardwareStateWaitingDevice    ProvisionHardwareState = "waiting_device"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionHardwareState enum.
+func (e ProvisionHardwareState) Valid() bool {
+	switch e {
+	case ProvisionHardwareStateApproved:
+		return true
+	case ProvisionHardwareStateAwaitingApproval:
+		return true
+	case ProvisionHardwareStateBlocked:
+		return true
+	case ProvisionHardwareStateCancelled:
+		return true
+	case ProvisionHardwareStateFailed:
+		return true
+	case ProvisionHardwareStatePartial:
+		return true
+	case ProvisionHardwareStateQueued:
+		return true
+	case ProvisionHardwareStateRebootRequired:
+		return true
+	case ProvisionHardwareStateRunning:
+		return true
+	case ProvisionHardwareStateSucceeded:
+		return true
+	case ProvisionHardwareStateUnknown:
+		return true
+	case ProvisionHardwareStateVerifying:
+		return true
+	case ProvisionHardwareStateWaitingDevice:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisionInstallTargetState.
 const (
 	ProvisionInstallTargetStateArmed      ProvisionInstallTargetState = "armed"
@@ -8998,6 +9304,102 @@ func (e ProvisionInstallerReportStage) Valid() bool {
 	case ProvisionInstallerReportStageInstalled:
 		return true
 	case ProvisionInstallerReportStageInstalling:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionOobDeviceAccessState.
+const (
+	ProvisionOobDeviceAccessStateAuthFailed       ProvisionOobDeviceAccessState = "auth_failed"
+	ProvisionOobDeviceAccessStateNotChecked       ProvisionOobDeviceAccessState = "not_checked"
+	ProvisionOobDeviceAccessStatePermissionDenied ProvisionOobDeviceAccessState = "permission_denied"
+	ProvisionOobDeviceAccessStateReachable        ProvisionOobDeviceAccessState = "reachable"
+	ProvisionOobDeviceAccessStateTlsError         ProvisionOobDeviceAccessState = "tls_error"
+	ProvisionOobDeviceAccessStateUnavailable      ProvisionOobDeviceAccessState = "unavailable"
+	ProvisionOobDeviceAccessStateUnsupported      ProvisionOobDeviceAccessState = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionOobDeviceAccessState enum.
+func (e ProvisionOobDeviceAccessState) Valid() bool {
+	switch e {
+	case ProvisionOobDeviceAccessStateAuthFailed:
+		return true
+	case ProvisionOobDeviceAccessStateNotChecked:
+		return true
+	case ProvisionOobDeviceAccessStatePermissionDenied:
+		return true
+	case ProvisionOobDeviceAccessStateReachable:
+		return true
+	case ProvisionOobDeviceAccessStateTlsError:
+		return true
+	case ProvisionOobDeviceAccessStateUnavailable:
+		return true
+	case ProvisionOobDeviceAccessStateUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionOobDeviceBindingState.
+const (
+	ProvisionOobDeviceBindingStateBound           ProvisionOobDeviceBindingState = "bound"
+	ProvisionOobDeviceBindingStateIdentityPending ProvisionOobDeviceBindingState = "identity_pending"
+	ProvisionOobDeviceBindingStateUnbound         ProvisionOobDeviceBindingState = "unbound"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionOobDeviceBindingState enum.
+func (e ProvisionOobDeviceBindingState) Valid() bool {
+	switch e {
+	case ProvisionOobDeviceBindingStateBound:
+		return true
+	case ProvisionOobDeviceBindingStateIdentityPending:
+		return true
+	case ProvisionOobDeviceBindingStateUnbound:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionOobDeviceCapabilities.
+const (
+	ProvisionOobDeviceCapabilitiesNeedsDiscovery         ProvisionOobDeviceCapabilities = "needs_discovery"
+	ProvisionOobDeviceCapabilitiesPendingFieldValidation ProvisionOobDeviceCapabilities = "pending_field_validation"
+	ProvisionOobDeviceCapabilitiesSupported              ProvisionOobDeviceCapabilities = "supported"
+	ProvisionOobDeviceCapabilitiesUnsupported            ProvisionOobDeviceCapabilities = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionOobDeviceCapabilities enum.
+func (e ProvisionOobDeviceCapabilities) Valid() bool {
+	switch e {
+	case ProvisionOobDeviceCapabilitiesNeedsDiscovery:
+		return true
+	case ProvisionOobDeviceCapabilitiesPendingFieldValidation:
+		return true
+	case ProvisionOobDeviceCapabilitiesSupported:
+		return true
+	case ProvisionOobDeviceCapabilitiesUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionOobDeviceEnvironment.
+const (
+	ProvisionOobDeviceEnvironmentHardware  ProvisionOobDeviceEnvironment = "hardware"
+	ProvisionOobDeviceEnvironmentSimulator ProvisionOobDeviceEnvironment = "simulator"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionOobDeviceEnvironment enum.
+func (e ProvisionOobDeviceEnvironment) Valid() bool {
+	switch e {
+	case ProvisionOobDeviceEnvironmentHardware:
+		return true
+	case ProvisionOobDeviceEnvironmentSimulator:
 		return true
 	default:
 		return false
@@ -11170,6 +11572,24 @@ func (e FabricListConfigProfilesParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for FabricListDevicesParamsNameOrder.
+const (
+	FabricListDevicesParamsNameOrderAsc  FabricListDevicesParamsNameOrder = "asc"
+	FabricListDevicesParamsNameOrderDesc FabricListDevicesParamsNameOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the FabricListDevicesParamsNameOrder enum.
+func (e FabricListDevicesParamsNameOrder) Valid() bool {
+	switch e {
+	case FabricListDevicesParamsNameOrderAsc:
+		return true
+	case FabricListDevicesParamsNameOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricListDevicesParamsStage.
 const (
 	FabricListDevicesParamsStageNetworkComplete     FabricListDevicesParamsStage = "network_complete"
@@ -11185,6 +11605,30 @@ func (e FabricListDevicesParamsStage) Valid() bool {
 	case FabricListDevicesParamsStageNetworkImplementing:
 		return true
 	case FabricListDevicesParamsStagePlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricGetDeviceHistoryParamsKind.
+const (
+	FabricGetDeviceHistoryParamsKindConfiguration FabricGetDeviceHistoryParamsKind = "configuration"
+	FabricGetDeviceHistoryParamsKindDiscovery     FabricGetDeviceHistoryParamsKind = "discovery"
+	FabricGetDeviceHistoryParamsKindReadback      FabricGetDeviceHistoryParamsKind = "readback"
+	FabricGetDeviceHistoryParamsKindZtp           FabricGetDeviceHistoryParamsKind = "ztp"
+)
+
+// Valid indicates whether the value is a known member of the FabricGetDeviceHistoryParamsKind enum.
+func (e FabricGetDeviceHistoryParamsKind) Valid() bool {
+	switch e {
+	case FabricGetDeviceHistoryParamsKindConfiguration:
+		return true
+	case FabricGetDeviceHistoryParamsKindDiscovery:
+		return true
+	case FabricGetDeviceHistoryParamsKindReadback:
+		return true
+	case FabricGetDeviceHistoryParamsKindZtp:
 		return true
 	default:
 		return false
@@ -11224,6 +11668,117 @@ func (e FabricListTaskRecordsParamsKind) Valid() bool {
 	case FabricListTaskRecordsParamsKindPlanImport:
 		return true
 	case FabricListTaskRecordsParamsKindZtp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFleetInventoryParamsScope.
+const (
+	ListFleetInventoryParamsScopeAuthorized ListFleetInventoryParamsScope = "authorized"
+	ListFleetInventoryParamsScopeDeployment ListFleetInventoryParamsScope = "deployment"
+	ListFleetInventoryParamsScopeProject    ListFleetInventoryParamsScope = "project"
+)
+
+// Valid indicates whether the value is a known member of the ListFleetInventoryParamsScope enum.
+func (e ListFleetInventoryParamsScope) Valid() bool {
+	switch e {
+	case ListFleetInventoryParamsScopeAuthorized:
+		return true
+	case ListFleetInventoryParamsScopeDeployment:
+		return true
+	case ListFleetInventoryParamsScopeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFleetInventoryParamsView.
+const (
+	ListFleetInventoryParamsViewExceptions ListFleetInventoryParamsView = "exceptions"
+	ListFleetInventoryParamsViewGpus       ListFleetInventoryParamsView = "gpus"
+	ListFleetInventoryParamsViewOverview   ListFleetInventoryParamsView = "overview"
+	ListFleetInventoryParamsViewServers    ListFleetInventoryParamsView = "servers"
+)
+
+// Valid indicates whether the value is a known member of the ListFleetInventoryParamsView enum.
+func (e ListFleetInventoryParamsView) Valid() bool {
+	switch e {
+	case ListFleetInventoryParamsViewExceptions:
+		return true
+	case ListFleetInventoryParamsViewGpus:
+		return true
+	case ListFleetInventoryParamsViewOverview:
+		return true
+	case ListFleetInventoryParamsViewServers:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFleetInventoryParamsAssetType.
+const (
+	ListFleetInventoryParamsAssetTypeComputeTray      ListFleetInventoryParamsAssetType = "compute_tray"
+	ListFleetInventoryParamsAssetTypeManagementServer ListFleetInventoryParamsAssetType = "management_server"
+	ListFleetInventoryParamsAssetTypeServer           ListFleetInventoryParamsAssetType = "server"
+)
+
+// Valid indicates whether the value is a known member of the ListFleetInventoryParamsAssetType enum.
+func (e ListFleetInventoryParamsAssetType) Valid() bool {
+	switch e {
+	case ListFleetInventoryParamsAssetTypeComputeTray:
+		return true
+	case ListFleetInventoryParamsAssetTypeManagementServer:
+		return true
+	case ListFleetInventoryParamsAssetTypeServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFleetInventoryParamsFactState.
+const (
+	ListFleetInventoryParamsFactStateObserved ListFleetInventoryParamsFactState = "observed"
+	ListFleetInventoryParamsFactStatePlanned  ListFleetInventoryParamsFactState = "planned"
+	ListFleetInventoryParamsFactStateVerified ListFleetInventoryParamsFactState = "verified"
+)
+
+// Valid indicates whether the value is a known member of the ListFleetInventoryParamsFactState enum.
+func (e ListFleetInventoryParamsFactState) Valid() bool {
+	switch e {
+	case ListFleetInventoryParamsFactStateObserved:
+		return true
+	case ListFleetInventoryParamsFactStatePlanned:
+		return true
+	case ListFleetInventoryParamsFactStateVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFleetInventoryParamsFilter.
+const (
+	ListFleetInventoryParamsFilterActual           ListFleetInventoryParamsFilter = "actual"
+	ListFleetInventoryParamsFilterIdentityConflict ListFleetInventoryParamsFilter = "identity_conflict"
+	ListFleetInventoryParamsFilterSoftware         ListFleetInventoryParamsFilter = "software"
+	ListFleetInventoryParamsFilterUnlocated        ListFleetInventoryParamsFilter = "unlocated"
+)
+
+// Valid indicates whether the value is a known member of the ListFleetInventoryParamsFilter enum.
+func (e ListFleetInventoryParamsFilter) Valid() bool {
+	switch e {
+	case ListFleetInventoryParamsFilterActual:
+		return true
+	case ListFleetInventoryParamsFilterIdentityConflict:
+		return true
+	case ListFleetInventoryParamsFilterSoftware:
+		return true
+	case ListFleetInventoryParamsFilterUnlocated:
 		return true
 	default:
 		return false
@@ -16660,7 +17215,7 @@ type FabricChangeSetTransitionExpectedState string
 
 // FabricCollectedDevice defines model for FabricCollectedDevice.
 type FabricCollectedDevice struct {
-	// Addressing Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.
+	// Addressing Addresses returned by the collection. This evidence does not allocate IPAM addresses.
 	Addressing *[]FabricInterfaceAddressTarget `json:"addressing,omitempty"`
 	AssetId    openapi_types.UUID              `json:"asset_id"`
 
@@ -16681,8 +17236,12 @@ type FabricCollectedDevice struct {
 	Manufacturer *string `json:"manufacturer,omitempty"`
 
 	// Model Absent or null means not reported by the collector; never clears an existing confirmed fact.
-	Model     *string                   `json:"model,omitempty"`
-	Neighbors []FabricCollectedNeighbor `json:"neighbors"`
+	Model             *string    `json:"model,omitempty"`
+	NeighborAttemptAt *time.Time `json:"neighbor_attempt_at,omitempty"`
+
+	// NeighborCollection State of the latest known neighbor collection attempt. Absence means coverage is unknown. A failed attempt can coexist with earlier retained observations.
+	NeighborCollection *FabricCollectedDeviceNeighborCollection `json:"neighbor_collection,omitempty"`
+	Neighbors          []FabricCollectedNeighbor                `json:"neighbors"`
 
 	// NosName Absent or null means not reported by the collector; never clears an existing confirmed fact.
 	NosName *string `json:"nos_name,omitempty"`
@@ -16696,6 +17255,9 @@ type FabricCollectedDevice struct {
 	Status       FabricCollectedDeviceStatus `json:"status"`
 	Warnings     []string                    `json:"warnings"`
 }
+
+// FabricCollectedDeviceNeighborCollection State of the latest known neighbor collection attempt. Absence means coverage is unknown. A failed attempt can coexist with earlier retained observations.
+type FabricCollectedDeviceNeighborCollection string
 
 // FabricCollectedDeviceStatus defines model for FabricCollectedDevice.Status.
 type FabricCollectedDeviceStatus string
@@ -16727,10 +17289,11 @@ type FabricCollectedInterfaceOperState string
 
 // FabricCollectedNeighbor defines model for FabricCollectedNeighbor.
 type FabricCollectedNeighbor struct {
-	LocalInterface  string                          `json:"local_interface"`
-	Protocol        FabricCollectedNeighborProtocol `json:"protocol"`
-	RemoteChassisId string                          `json:"remote_chassis_id"`
-	RemotePortName  string                          `json:"remote_port_name"`
+	LocalInterface   string                          `json:"local_interface"`
+	Protocol         FabricCollectedNeighborProtocol `json:"protocol"`
+	RemoteChassisId  string                          `json:"remote_chassis_id"`
+	RemotePortName   string                          `json:"remote_port_name"`
+	RemoteSystemName *string                         `json:"remote_system_name,omitempty"`
 }
 
 // FabricCollectedNeighborProtocol defines model for FabricCollectedNeighbor.Protocol.
@@ -16911,10 +17474,16 @@ type FabricConfigTarget struct {
 	Message      *string             `json:"message"`
 
 	// ModuleIssues Omitted module parameters; do not block other valid device configuration.
-	ModuleIssues      *[]FabricConfigurationIssue `json:"module_issues,omitempty"`
-	OperationalChecks *[]FabricOperationalCheck   `json:"operational_checks,omitempty"`
-	PortNames         *map[string]string          `json:"port_names,omitempty"`
-	Status            FabricConfigTargetStatus    `json:"status"`
+	ModuleIssues *[]FabricConfigurationIssue `json:"module_issues,omitempty"`
+	ObservedAt   *time.Time                  `json:"observed_at,omitempty"`
+
+	// ObservedConfiguration Normalized device readback when a collector reported configuration.
+	ObservedConfiguration *FabricNetworkConfiguration `json:"observed_configuration,omitempty"`
+	OperationalChecks     *[]FabricOperationalCheck   `json:"operational_checks,omitempty"`
+	OperationalObservedAt *time.Time                  `json:"operational_observed_at,omitempty"`
+	PortNames             *map[string]string          `json:"port_names,omitempty"`
+	ReadbackEvidenceRef   *string                     `json:"readback_evidence_ref,omitempty"`
+	Status                FabricConfigTargetStatus    `json:"status"`
 }
 
 // FabricConfigTargetStatus defines model for FabricConfigTarget.Status.
@@ -17056,6 +17625,37 @@ type FabricDeviceAddressTarget struct {
 	AssetId             openapi_types.UUID             `json:"asset_id"`
 	PreparationRevision int64                          `json:"preparation_revision"`
 }
+
+// FabricDeviceHistoryPage defines model for FabricDeviceHistoryPage.
+type FabricDeviceHistoryPage struct {
+	HasMore bool                        `json:"has_more"`
+	Items   []FabricDeviceHistoryRecord `json:"items"`
+
+	// LatestChangesetId Latest device ChangeSet from the current workspace and plan. Independent of history filters and cursor.
+	LatestChangesetId *openapi_types.UUID `json:"latest_changeset_id,omitempty"`
+	NextCursor        *string             `json:"next_cursor,omitempty"`
+}
+
+// FabricDeviceHistoryRecord defines model for FabricDeviceHistoryRecord.
+type FabricDeviceHistoryRecord struct {
+	ApprovedBy        *openapi_types.UUID           `json:"approved_by,omitempty"`
+	CreatedAt         time.Time                     `json:"created_at"`
+	CreatedBy         *openapi_types.UUID           `json:"created_by,omitempty"`
+	EvidenceRef       *string                       `json:"evidence_ref,omitempty"`
+	ExecutionId       *openapi_types.UUID           `json:"execution_id,omitempty"`
+	FlowsBatchId      *openapi_types.UUID           `json:"flows_batch_id,omitempty"`
+	Kind              FabricDeviceHistoryRecordKind `json:"kind"`
+	Message           *string                       `json:"message,omitempty"`
+	ObservedAt        *time.Time                    `json:"observed_at,omitempty"`
+	PlanRevision      *int64                        `json:"plan_revision,omitempty"`
+	RecordKey         string                        `json:"record_key"`
+	ReferenceId       openapi_types.UUID            `json:"reference_id"`
+	Status            string                        `json:"status"`
+	WorkspaceRevision int64                         `json:"workspace_revision"`
+}
+
+// FabricDeviceHistoryRecordKind defines model for FabricDeviceHistoryRecord.Kind.
+type FabricDeviceHistoryRecordKind string
 
 // FabricDeviceIntent defines model for FabricDeviceIntent.
 type FabricDeviceIntent struct {
@@ -18120,6 +18720,85 @@ type FabricZTPTargetStatus string
 // FabricZTPTargetAction defines model for FabricZTPTargetAction.
 type FabricZTPTargetAction struct {
 	AssetIds []openapi_types.UUID `json:"asset_ids"`
+}
+
+// FleetGpu defines model for FleetGpu.
+type FleetGpu struct {
+	AssetId      openapi_types.UUID  `json:"asset_id"`
+	CiId         openapi_types.UUID  `json:"ci_id"`
+	DeploymentId *openapi_types.UUID `json:"deployment_id,omitempty"`
+	DisplayName  string              `json:"display_name"`
+	FactState    string              `json:"fact_state"`
+	GpuUuid      *string             `json:"gpu_uuid,omitempty"`
+	ModelName    *string             `json:"model_name,omitempty"`
+	PciBdf       *string             `json:"pci_bdf,omitempty"`
+	ProjectId    openapi_types.UUID  `json:"project_id"`
+	ProjectName  string              `json:"project_name"`
+	ServerName   string              `json:"server_name"`
+}
+
+// FleetInventory defines model for FleetInventory.
+type FleetInventory struct {
+	AsOf       time.Time     `json:"as_of"`
+	Gpus       []FleetGpu    `json:"gpus"`
+	HasMore    bool          `json:"has_more"`
+	Items      []FleetServer `json:"items"`
+	NextCursor *string       `json:"next_cursor,omitempty"`
+	Summary    *FleetSummary `json:"summary,omitempty"`
+}
+
+// FleetScope defines model for FleetScope.
+type FleetScope struct {
+	Deployments []struct {
+		DeploymentId openapi_types.UUID `json:"deployment_id"`
+		Name         string             `json:"name"`
+	} `json:"deployments"`
+	ProjectId   openapi_types.UUID `json:"project_id"`
+	ProjectName string             `json:"project_name"`
+	ProjectWide bool               `json:"project_wide"`
+}
+
+// FleetServer defines model for FleetServer.
+type FleetServer struct {
+	AssetId          openapi_types.UUID  `json:"asset_id"`
+	AssetType        string              `json:"asset_type"`
+	CpuCount         int                 `json:"cpu_count"`
+	DeploymentId     *openapi_types.UUID `json:"deployment_id,omitempty"`
+	DeploymentName   *string             `json:"deployment_name,omitempty"`
+	DisplayName      string              `json:"display_name"`
+	FactState        string              `json:"fact_state"`
+	GpuCount         int                 `json:"gpu_count"`
+	IdentityConflict bool                `json:"identity_conflict"`
+	MemoryCount      int                 `json:"memory_count"`
+	ModelName        *string             `json:"model_name,omitempty"`
+	NicCount         int                 `json:"nic_count"`
+	ObservedAt       *time.Time          `json:"observed_at,omitempty"`
+	Permissions      struct {
+		ProjectWide bool `json:"project_wide"`
+		Provision   bool `json:"provision"`
+	} `json:"permissions"`
+	PlacementFactState *string             `json:"placement_fact_state,omitempty"`
+	ProjectId          openapi_types.UUID  `json:"project_id"`
+	ProjectName        string              `json:"project_name"`
+	RackId             *openapi_types.UUID `json:"rack_id,omitempty"`
+	RackName           *string             `json:"rack_name,omitempty"`
+	Serial             *string             `json:"serial,omitempty"`
+	Software           *map[string]string  `json:"software,omitempty"`
+	UStart             *float64            `json:"u_start,omitempty"`
+}
+
+// FleetSummary defines model for FleetSummary.
+type FleetSummary struct {
+	ActualServers     int `json:"actual_servers"`
+	IdentityConflicts int `json:"identity_conflicts"`
+	Models            []struct {
+		Count int    `json:"count"`
+		Name  string `json:"name"`
+	} `json:"models"`
+	PhysicalGpus int `json:"physical_gpus"`
+	Servers      int `json:"servers"`
+	Unlocated    int `json:"unlocated"`
+	WithSoftware int `json:"with_software"`
 }
 
 // FlowAssistantRequest defines model for FlowAssistantRequest.
@@ -20981,6 +21660,30 @@ type ProvisionBatchPage struct {
 	NextCursor *string          `json:"next_cursor"`
 }
 
+// ProvisionBiosAttribute defines model for ProvisionBiosAttribute.
+type ProvisionBiosAttribute struct {
+	Allowed       []string `json:"allowed"`
+	ReadOnly      bool     `json:"read_only"`
+	ResetRequired bool     `json:"reset_required"`
+	Type          string   `json:"type"`
+}
+
+// ProvisionBiosSnapshot defines model for ProvisionBiosSnapshot.
+type ProvisionBiosSnapshot struct {
+	AssetId    openapi_types.UUID                `json:"asset_id"`
+	Attributes map[string]ProvisionBiosAttribute `json:"attributes"`
+	Current    map[string]interface{}            `json:"current"`
+	Etag       *string                           `json:"etag,omitempty"`
+	ObservedAt *time.Time                        `json:"observed_at,omitempty"`
+	Pending    map[string]interface{}            `json:"pending"`
+	Registry   *string                           `json:"registry,omitempty"`
+	State      ProvisionBiosSnapshotState        `json:"state"`
+	Version    *string                           `json:"version,omitempty"`
+}
+
+// ProvisionBiosSnapshotState defines model for ProvisionBiosSnapshot.State.
+type ProvisionBiosSnapshotState string
+
 // ProvisionBootPlan defines model for ProvisionBootPlan.
 type ProvisionBootPlan struct {
 	Architecture string             `json:"architecture"`
@@ -21056,6 +21759,192 @@ type ProvisionDeliveryPage struct {
 	NextCursor *string             `json:"next_cursor"`
 }
 
+// ProvisionFirmwareComponent defines model for ProvisionFirmwareComponent.
+type ProvisionFirmwareComponent struct {
+	Health     string  `json:"health"`
+	Name       string  `json:"name"`
+	SoftwareId *string `json:"software_id,omitempty"`
+	Updateable bool    `json:"updateable"`
+	Uri        string  `json:"uri"`
+	Version    string  `json:"version"`
+}
+
+// ProvisionFirmwarePackage defines model for ProvisionFirmwarePackage.
+type ProvisionFirmwarePackage struct {
+	ByteSize          int64                                   `json:"byte_size"`
+	Component         string                                  `json:"component"`
+	CreatedAt         time.Time                               `json:"created_at"`
+	HardwareRevision  string                                  `json:"hardware_revision"`
+	MinimumBmcVersion *string                                 `json:"minimum_bmc_version,omitempty"`
+	Model             string                                  `json:"model"`
+	PackageId         openapi_types.UUID                      `json:"package_id"`
+	ReleaseNotes      *string                                 `json:"release_notes,omitempty"`
+	Sha256            string                                  `json:"sha256"`
+	SignatureMethod   *string                                 `json:"signature_method,omitempty"`
+	SignatureState    *ProvisionFirmwarePackageSignatureState `json:"signature_state,omitempty"`
+	SignerFingerprint *string                                 `json:"signer_fingerprint,omitempty"`
+	Source            string                                  `json:"source"`
+	State             ProvisionFirmwarePackageState           `json:"state"`
+	SupportedFrom     []string                                `json:"supported_from"`
+	Vendor            string                                  `json:"vendor"`
+	Version           string                                  `json:"version"`
+}
+
+// ProvisionFirmwarePackageSignatureState defines model for ProvisionFirmwarePackage.SignatureState.
+type ProvisionFirmwarePackageSignatureState string
+
+// ProvisionFirmwarePackageState defines model for ProvisionFirmwarePackage.State.
+type ProvisionFirmwarePackageState string
+
+// ProvisionFirmwarePackagePage defines model for ProvisionFirmwarePackagePage.
+type ProvisionFirmwarePackagePage struct {
+	Items      []ProvisionFirmwarePackage `json:"items"`
+	NextCursor *string                    `json:"next_cursor,omitempty"`
+}
+
+// ProvisionFirmwareUpload defines model for ProvisionFirmwareUpload.
+type ProvisionFirmwareUpload struct {
+	// Component Exact inventoried firmware component name or software ID
+	Component         string             `json:"component"`
+	File              openapi_types.File `json:"file"`
+	HardwareRevision  string             `json:"hardware_revision"`
+	MinimumBmcVersion *string            `json:"minimum_bmc_version,omitempty"`
+	Model             string             `json:"model"`
+	ReleaseNotes      *string            `json:"release_notes,omitempty"`
+	Sha256            string             `json:"sha256"`
+
+	// Signature Detached RSA PKCS#1 v1.5 or ASN.1 ECDSA signature over the SHA-256 digest
+	Signature *openapi_types.File `json:"signature,omitempty"`
+
+	// SigningCertificate PEM leaf code-signing certificate followed by optional intermediate certificates
+	SigningCertificate *openapi_types.File `json:"signing_certificate,omitempty"`
+
+	// Source Source evidence retained on the package. This value is never fetched.
+	Source string `json:"source"`
+
+	// SupportedFrom Comma-separated version allowlist
+	SupportedFrom string `json:"supported_from"`
+	Vendor        string `json:"vendor"`
+	Version       string `json:"version"`
+}
+
+// ProvisionHardwareFlowReference defines model for ProvisionHardwareFlowReference.
+type ProvisionHardwareFlowReference struct {
+	DispatchId        openapi_types.UUID `json:"dispatch_id"`
+	DispatchState     string             `json:"dispatch_state"`
+	KestraExecutionId *string            `json:"kestra_execution_id,omitempty"`
+	NativeState       *string            `json:"native_state,omitempty"`
+	Phase             string             `json:"phase"`
+}
+
+// ProvisionHardwareInspectionItem defines model for ProvisionHardwareInspectionItem.
+type ProvisionHardwareInspectionItem struct {
+	AssetId    openapi_types.UUID                    `json:"asset_id"`
+	Bios       *ProvisionBiosSnapshot                `json:"bios,omitempty"`
+	Code       *string                               `json:"code,omitempty"`
+	Message    *string                               `json:"message,omitempty"`
+	ObservedAt *time.Time                            `json:"observed_at,omitempty"`
+	Status     ProvisionHardwareInspectionItemStatus `json:"status"`
+	System     *ProvisionOobDevice                   `json:"system,omitempty"`
+}
+
+// ProvisionHardwareInspectionItemStatus defines model for ProvisionHardwareInspectionItem.Status.
+type ProvisionHardwareInspectionItemStatus string
+
+// ProvisionHardwareInspectionKind defines model for ProvisionHardwareInspectionKind.
+type ProvisionHardwareInspectionKind string
+
+// ProvisionHardwareInspectionRequest defines model for ProvisionHardwareInspectionRequest.
+type ProvisionHardwareInspectionRequest struct {
+	AssetIds []openapi_types.UUID            `json:"asset_ids"`
+	Kind     ProvisionHardwareInspectionKind `json:"kind"`
+}
+
+// ProvisionHardwareInspectionResponse defines model for ProvisionHardwareInspectionResponse.
+type ProvisionHardwareInspectionResponse struct {
+	Items  []ProvisionHardwareInspectionItem         `json:"items"`
+	Kind   ProvisionHardwareInspectionKind           `json:"kind"`
+	Status ProvisionHardwareInspectionResponseStatus `json:"status"`
+}
+
+// ProvisionHardwareInspectionResponseStatus defines model for ProvisionHardwareInspectionResponse.Status.
+type ProvisionHardwareInspectionResponseStatus string
+
+// ProvisionHardwareObservation defines model for ProvisionHardwareObservation.
+type ProvisionHardwareObservation struct {
+	ObservationId openapi_types.UUID `json:"observation_id"`
+	Status        string             `json:"status"`
+}
+
+// ProvisionHardwareOperation defines model for ProvisionHardwareOperation.
+type ProvisionHardwareOperation struct {
+	ApprovedAt         *time.Time                        `json:"approved_at,omitempty"`
+	ApprovedBy         *openapi_types.UUID               `json:"approved_by,omitempty"`
+	BiosAttributes     *map[string]interface{}           `json:"bios_attributes,omitempty"`
+	BootEnabled        *string                           `json:"boot_enabled,omitempty"`
+	BootTarget         *string                           `json:"boot_target,omitempty"`
+	Canary             *int                              `json:"canary,omitempty"`
+	CreatedAt          time.Time                         `json:"created_at"`
+	CreatedBy          *openapi_types.UUID               `json:"created_by,omitempty"`
+	FirmwareExecutions *[]ProvisionHardwareFlowReference `json:"firmware_executions,omitempty"`
+	FirmwarePackageId  *openapi_types.UUID               `json:"firmware_package_id,omitempty"`
+	Kind               ProvisionHardwareOperationKind    `json:"kind"`
+	MaxParallel        *int                              `json:"max_parallel,omitempty"`
+	OperationId        openapi_types.UUID                `json:"operation_id"`
+	PowerAction        *string                           `json:"power_action,omitempty"`
+	RequestId          string                            `json:"request_id"`
+	State              ProvisionHardwareState            `json:"state"`
+	StopOnFailure      *bool                             `json:"stop_on_failure,omitempty"`
+	Targets            []ProvisionHardwareTarget         `json:"targets"`
+	UpdatedAt          time.Time                         `json:"updated_at"`
+}
+
+// ProvisionHardwareOperationKind defines model for ProvisionHardwareOperation.Kind.
+type ProvisionHardwareOperationKind string
+
+// ProvisionHardwareOperationPage defines model for ProvisionHardwareOperationPage.
+type ProvisionHardwareOperationPage struct {
+	Items      []ProvisionHardwareOperation `json:"items"`
+	NextCursor *string                      `json:"next_cursor,omitempty"`
+}
+
+// ProvisionHardwarePlan defines model for ProvisionHardwarePlan.
+type ProvisionHardwarePlan struct {
+	AssetIds          []openapi_types.UUID              `json:"asset_ids"`
+	BiosAttributes    *map[string]interface{}           `json:"bios_attributes,omitempty"`
+	BootEnabled       *ProvisionHardwarePlanBootEnabled `json:"boot_enabled,omitempty"`
+	BootTarget        *string                           `json:"boot_target,omitempty"`
+	Canary            *int                              `json:"canary,omitempty"`
+	FirmwarePackageId *openapi_types.UUID               `json:"firmware_package_id,omitempty"`
+	Kind              ProvisionHardwarePlanKind         `json:"kind"`
+	MaxParallel       *int                              `json:"max_parallel,omitempty"`
+	PowerAction       *string                           `json:"power_action,omitempty"`
+	StopOnFailure     *bool                             `json:"stop_on_failure,omitempty"`
+}
+
+// ProvisionHardwarePlanBootEnabled defines model for ProvisionHardwarePlan.BootEnabled.
+type ProvisionHardwarePlanBootEnabled string
+
+// ProvisionHardwarePlanKind defines model for ProvisionHardwarePlan.Kind.
+type ProvisionHardwarePlanKind string
+
+// ProvisionHardwareState defines model for ProvisionHardwareState.
+type ProvisionHardwareState string
+
+// ProvisionHardwareTarget defines model for ProvisionHardwareTarget.
+type ProvisionHardwareTarget struct {
+	AssetId      openapi_types.UUID              `json:"asset_id"`
+	Before       *map[string]interface{}         `json:"before,omitempty"`
+	Message      *string                         `json:"message,omitempty"`
+	Observations *[]ProvisionHardwareObservation `json:"observations,omitempty"`
+	State        ProvisionHardwareState          `json:"state"`
+	TaskState    *string                         `json:"task_state,omitempty"`
+	TaskUri      *string                         `json:"task_uri,omitempty"`
+	UpdatedAt    time.Time                       `json:"updated_at"`
+	Verified     *map[string]interface{}         `json:"verified,omitempty"`
+	Wave         int                             `json:"wave"`
+}
+
 // ProvisionInstallTarget defines model for ProvisionInstallTarget.
 type ProvisionInstallTarget struct {
 	AssetId             openapi_types.UUID          `json:"asset_id"`
@@ -21113,6 +22002,73 @@ type ProvisionObservationDisposition struct {
 	Message       string              `json:"message"`
 	ObservationId *openapi_types.UUID `json:"observation_id"`
 	Status        string              `json:"status"`
+}
+
+// ProvisionOobBindingWrite defines model for ProvisionOobBindingWrite.
+type ProvisionOobBindingWrite struct {
+	Endpoint           string             `json:"endpoint"`
+	ExpectedSerial     string             `json:"expected_serial"`
+	ExpectedSystemUuid openapi_types.UUID `json:"expected_system_uuid"`
+}
+
+// ProvisionOobCredential defines model for ProvisionOobCredential.
+type ProvisionOobCredential struct {
+	CredentialRef openapi_types.UUID `json:"credential_ref"`
+	Username      string             `json:"username"`
+	VerifiedAt    time.Time          `json:"verified_at"`
+	Version       int                `json:"version"`
+}
+
+// ProvisionOobCredentialWrite defines model for ProvisionOobCredentialWrite.
+type ProvisionOobCredentialWrite struct {
+	Password *string `json:"password,omitempty"`
+	Username string  `json:"username"`
+}
+
+// ProvisionOobDevice defines model for ProvisionOobDevice.
+type ProvisionOobDevice struct {
+	AccessState      ProvisionOobDeviceAccessState             `json:"access_state"`
+	AssetId          openapi_types.UUID                        `json:"asset_id"`
+	BindingId        *openapi_types.UUID                       `json:"binding_id,omitempty"`
+	BindingState     ProvisionOobDeviceBindingState            `json:"binding_state"`
+	BmcVersion       *string                                   `json:"bmc_version,omitempty"`
+	BootEnabled      *string                                   `json:"boot_enabled,omitempty"`
+	BootModes        []string                                  `json:"boot_modes"`
+	BootTarget       *string                                   `json:"boot_target,omitempty"`
+	BootTargets      []string                                  `json:"boot_targets"`
+	Capabilities     map[string]ProvisionOobDeviceCapabilities `json:"capabilities"`
+	Credential       *ProvisionOobCredential                   `json:"credential,omitempty"`
+	Endpoint         *string                                   `json:"endpoint,omitempty"`
+	Environment      *ProvisionOobDeviceEnvironment            `json:"environment,omitempty"`
+	Firmware         []ProvisionFirmwareComponent              `json:"firmware"`
+	HardwareRevision *string                                   `json:"hardware_revision,omitempty"`
+	ManagerUri       *string                                   `json:"manager_uri,omitempty"`
+	Manufacturer     *string                                   `json:"manufacturer,omitempty"`
+	Model            *string                                   `json:"model,omitempty"`
+	ObservedAt       *time.Time                                `json:"observed_at,omitempty"`
+	PowerState       *string                                   `json:"power_state,omitempty"`
+	ResetModes       []string                                  `json:"reset_modes"`
+	Serial           *string                                   `json:"serial,omitempty"`
+	SystemUri        *string                                   `json:"system_uri,omitempty"`
+	SystemUuid       *openapi_types.UUID                       `json:"system_uuid,omitempty"`
+}
+
+// ProvisionOobDeviceAccessState defines model for ProvisionOobDevice.AccessState.
+type ProvisionOobDeviceAccessState string
+
+// ProvisionOobDeviceBindingState defines model for ProvisionOobDevice.BindingState.
+type ProvisionOobDeviceBindingState string
+
+// ProvisionOobDeviceCapabilities defines model for ProvisionOobDevice.Capabilities.
+type ProvisionOobDeviceCapabilities string
+
+// ProvisionOobDeviceEnvironment defines model for ProvisionOobDevice.Environment.
+type ProvisionOobDeviceEnvironment string
+
+// ProvisionOobRotateWrite defines model for ProvisionOobRotateWrite.
+type ProvisionOobRotateWrite struct {
+	Password         *string `json:"password,omitempty"`
+	RecoveryEvidence string  `json:"recovery_evidence"`
 }
 
 // ProvisionPreflight defines model for ProvisionPreflight.
@@ -22906,6 +23862,9 @@ type IfMatch = string
 // Limit defines model for Limit.
 type Limit = int
 
+// ProvisionAssetID defines model for ProvisionAssetID.
+type ProvisionAssetID = openapi_types.UUID
+
 // ProvisionBatchID defines model for ProvisionBatchID.
 type ProvisionBatchID = openapi_types.UUID
 
@@ -22915,8 +23874,14 @@ type ProvisionBootToken = string
 // ProvisionCursor defines model for ProvisionCursor.
 type ProvisionCursor = string
 
+// ProvisionFirmwarePackageID defines model for ProvisionFirmwarePackageID.
+type ProvisionFirmwarePackageID = openapi_types.UUID
+
 // ProvisionLimit defines model for ProvisionLimit.
 type ProvisionLimit = int
+
+// ProvisionOperationID defines model for ProvisionOperationID.
+type ProvisionOperationID = openapi_types.UUID
 
 // ProvisionReleaseID defines model for ProvisionReleaseID.
 type ProvisionReleaseID = openapi_types.UUID
@@ -24502,10 +25467,12 @@ type ReconcileFabricConfigurationResultsParams struct {
 
 // FabricListConfigurationTargetsParams defines parameters for FabricListConfigurationTargets.
 type FabricListConfigurationTargetsParams struct {
-	Status *string `form:"status,omitempty" json:"status,omitempty"`
-	Q      *string `form:"q,omitempty" json:"q,omitempty"`
-	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	// AssetId Exact device filter.
+	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+	Status  *string             `form:"status,omitempty" json:"status,omitempty"`
+	Q       *string             `form:"q,omitempty" json:"q,omitempty"`
+	Cursor  *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *int                `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // FabricListConfigProfilesParams defines parameters for FabricListConfigProfiles.
@@ -24552,19 +25519,28 @@ type CreateFabricDeliveryParams struct {
 // FabricListDevicesParams defines parameters for FabricListDevices.
 type FabricListDevicesParams struct {
 	// IncludeObservedDetails List defaults to observed identity/NOS summary; true loads exact selected-device interfaces/addresses. Deferred collections are not an empty hardware inventory.
-	IncludeObservedDetails *bool                         `form:"include_observed_details,omitempty" json:"include_observed_details,omitempty"`
-	Q                      *string                       `form:"q,omitempty" json:"q,omitempty"`
-	PlaneId                *string                       `form:"plane_id,omitempty" json:"plane_id,omitempty"`
-	Role                   *string                       `form:"role,omitempty" json:"role,omitempty"`
-	Tier                   *string                       `form:"tier,omitempty" json:"tier,omitempty"`
-	GroupId                *string                       `form:"group_id,omitempty" json:"group_id,omitempty"`
-	Cursor                 *string                       `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Stage                  *FabricListDevicesParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+	IncludeObservedDetails *bool   `form:"include_observed_details,omitempty" json:"include_observed_details,omitempty"`
+	Q                      *string `form:"q,omitempty" json:"q,omitempty"`
+	PlaneId                *string `form:"plane_id,omitempty" json:"plane_id,omitempty"`
+	Role                   *string `form:"role,omitempty" json:"role,omitempty"`
+	Tier                   *string `form:"tier,omitempty" json:"tier,omitempty"`
+	GroupId                *string `form:"group_id,omitempty" json:"group_id,omitempty"`
+
+	// Rack Rack identifier or partial name in the pinned CMDB input.
+	Rack *string `form:"rack,omitempty" json:"rack,omitempty"`
+
+	// NameOrder Sort by case-insensitive pinned device name with a stable tie breaker.
+	NameOrder *FabricListDevicesParamsNameOrder `form:"name_order,omitempty" json:"name_order,omitempty"`
+	Cursor    *string                           `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Stage     *FabricListDevicesParamsStage     `form:"stage,omitempty" json:"stage,omitempty"`
 
 	// AssetIds Exact authorized IDs for selected-device name hydration; at most 200, comma-separated.
 	AssetIds *string `form:"asset_ids,omitempty" json:"asset_ids,omitempty"`
 	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// FabricListDevicesParamsNameOrder defines parameters for FabricListDevices.
+type FabricListDevicesParamsNameOrder string
 
 // FabricListDevicesParamsStage defines parameters for FabricListDevices.
 type FabricListDevicesParamsStage string
@@ -24589,6 +25565,18 @@ type FabricPreviewDevicePreparationImportMultipartBody struct {
 type FabricPreviewDevicePreparationImportParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
+
+// FabricGetDeviceHistoryParams defines parameters for FabricGetDeviceHistory.
+type FabricGetDeviceHistoryParams struct {
+	Kind   *FabricGetDeviceHistoryParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+	From   *time.Time                        `form:"from,omitempty" json:"from,omitempty"`
+	To     *time.Time                        `form:"to,omitempty" json:"to,omitempty"`
+	Cursor *string                           `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int                              `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// FabricGetDeviceHistoryParamsKind defines parameters for FabricGetDeviceHistory.
+type FabricGetDeviceHistoryParamsKind string
 
 // FabricDiffPlanParams defines parameters for FabricDiffPlan.
 type FabricDiffPlanParams struct {
@@ -24709,6 +25697,39 @@ type FabricCreateZTPProfileParams struct {
 type FabricReviseZTPProfileParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
+
+// ListFleetInventoryParams defines parameters for ListFleetInventory.
+type ListFleetInventoryParams struct {
+	Scope        ListFleetInventoryParamsScope      `form:"scope" json:"scope"`
+	ProjectId    *openapi_types.UUID                `form:"project_id,omitempty" json:"project_id,omitempty"`
+	DeploymentId *openapi_types.UUID                `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	View         ListFleetInventoryParamsView       `form:"view" json:"view"`
+	Q            *string                            `form:"q,omitempty" json:"q,omitempty"`
+	AssetId      *openapi_types.UUID                `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+	AssetType    *ListFleetInventoryParamsAssetType `form:"asset_type,omitempty" json:"asset_type,omitempty"`
+	FactState    *ListFleetInventoryParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	Filter       *ListFleetInventoryParamsFilter    `form:"filter,omitempty" json:"filter,omitempty"`
+	Cursor       *string                            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                               `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// ReadAt Fleet result timestamp retained on drill-down; current authorization is always rechecked.
+	ReadAt *time.Time `form:"read_at,omitempty" json:"read_at,omitempty"`
+}
+
+// ListFleetInventoryParamsScope defines parameters for ListFleetInventory.
+type ListFleetInventoryParamsScope string
+
+// ListFleetInventoryParamsView defines parameters for ListFleetInventory.
+type ListFleetInventoryParamsView string
+
+// ListFleetInventoryParamsAssetType defines parameters for ListFleetInventory.
+type ListFleetInventoryParamsAssetType string
+
+// ListFleetInventoryParamsFactState defines parameters for ListFleetInventory.
+type ListFleetInventoryParamsFactState string
+
+// ListFleetInventoryParamsFilter defines parameters for ListFleetInventory.
+type ListFleetInventoryParamsFilter string
 
 // ListFlowBindingsParams defines parameters for ListFlowBindings.
 type ListFlowBindingsParams struct {
@@ -25938,6 +26959,43 @@ type ListProjectRolesParams struct {
 	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ProvisionDeleteOobBindingParams defines parameters for ProvisionDeleteOobBinding.
+type ProvisionDeleteOobBindingParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionPutOobBindingParams defines parameters for ProvisionPutOobBinding.
+type ProvisionPutOobBindingParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionDeleteOobCredentialParams defines parameters for ProvisionDeleteOobCredential.
+type ProvisionDeleteOobCredentialParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionPutOobCredentialParams defines parameters for ProvisionPutOobCredential.
+type ProvisionPutOobCredentialParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionPlanOobPasswordRotationParams defines parameters for ProvisionPlanOobPasswordRotation.
+type ProvisionPlanOobPasswordRotationParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken     CSRF           `json:"X-CSRF-Token"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ProvisionRefreshOobParams defines parameters for ProvisionRefreshOob.
+type ProvisionRefreshOobParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
 // ProvisionReconcileBaselineParams defines parameters for ProvisionReconcileBaseline.
 type ProvisionReconcileBaselineParams struct {
 	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
@@ -25991,6 +27049,80 @@ type ProvisionPublishDeliveryParams struct {
 	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
 	XCSRFToken     CSRF           `json:"X-CSRF-Token"`
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ProvisionListFirmwarePackagesParams defines parameters for ProvisionListFirmwarePackages.
+type ProvisionListFirmwarePackagesParams struct {
+	Cursor *ProvisionCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *ProvisionLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ProvisionUploadFirmwarePackageParams defines parameters for ProvisionUploadFirmwarePackage.
+type ProvisionUploadFirmwarePackageParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken     CSRF           `json:"X-CSRF-Token"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ProvisionApproveFirmwarePackageParams defines parameters for ProvisionApproveFirmwarePackage.
+type ProvisionApproveFirmwarePackageParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionRetireFirmwarePackageParams defines parameters for ProvisionRetireFirmwarePackage.
+type ProvisionRetireFirmwarePackageParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionInspectHardwareBatchParams defines parameters for ProvisionInspectHardwareBatch.
+type ProvisionInspectHardwareBatchParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionListHardwareOperationsParams defines parameters for ProvisionListHardwareOperations.
+type ProvisionListHardwareOperationsParams struct {
+	Cursor *ProvisionCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *ProvisionLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ProvisionCreateHardwareOperationParams defines parameters for ProvisionCreateHardwareOperation.
+type ProvisionCreateHardwareOperationParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken     CSRF           `json:"X-CSRF-Token"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ProvisionApproveHardwareOperationParams defines parameters for ProvisionApproveHardwareOperation.
+type ProvisionApproveHardwareOperationParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionCancelHardwareOperationParams defines parameters for ProvisionCancelHardwareOperation.
+type ProvisionCancelHardwareOperationParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionExecuteHardwareOperationParams defines parameters for ProvisionExecuteHardwareOperation.
+type ProvisionExecuteHardwareOperationParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionRebootHardwareOperationParams defines parameters for ProvisionRebootHardwareOperation.
+type ProvisionRebootHardwareOperationParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionReconcileHardwareOperationParams defines parameters for ProvisionReconcileHardwareOperation.
+type ProvisionReconcileHardwareOperationParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
 // ProvisionFreezeManifestParams defines parameters for ProvisionFreezeManifest.
@@ -27108,6 +28240,15 @@ type AddProjectMemberJSONRequestBody = ProjectMemberWrite
 // UpdateProjectMemberJSONRequestBody defines body for UpdateProjectMember for application/json ContentType.
 type UpdateProjectMemberJSONRequestBody = ProjectMemberWrite
 
+// ProvisionPutOobBindingJSONRequestBody defines body for ProvisionPutOobBinding for application/json ContentType.
+type ProvisionPutOobBindingJSONRequestBody = ProvisionOobBindingWrite
+
+// ProvisionPutOobCredentialJSONRequestBody defines body for ProvisionPutOobCredential for application/json ContentType.
+type ProvisionPutOobCredentialJSONRequestBody = ProvisionOobCredentialWrite
+
+// ProvisionPlanOobPasswordRotationJSONRequestBody defines body for ProvisionPlanOobPasswordRotation for application/json ContentType.
+type ProvisionPlanOobPasswordRotationJSONRequestBody = ProvisionOobRotateWrite
+
 // ProvisionCreateInstallBatchJSONRequestBody defines body for ProvisionCreateInstallBatch for application/json ContentType.
 type ProvisionCreateInstallBatchJSONRequestBody = ProvisionBatchCreate
 
@@ -27119,6 +28260,15 @@ type ProvisionSubmitCommandBatchJSONRequestBody = ProvisionCommandBatchCreate
 
 // ProvisionPublishDeliveryJSONRequestBody defines body for ProvisionPublishDelivery for application/json ContentType.
 type ProvisionPublishDeliveryJSONRequestBody = ProvisionDeliveryCreate
+
+// ProvisionUploadFirmwarePackageMultipartRequestBody defines body for ProvisionUploadFirmwarePackage for multipart/form-data ContentType.
+type ProvisionUploadFirmwarePackageMultipartRequestBody = ProvisionFirmwareUpload
+
+// ProvisionInspectHardwareBatchJSONRequestBody defines body for ProvisionInspectHardwareBatch for application/json ContentType.
+type ProvisionInspectHardwareBatchJSONRequestBody = ProvisionHardwareInspectionRequest
+
+// ProvisionCreateHardwareOperationJSONRequestBody defines body for ProvisionCreateHardwareOperation for application/json ContentType.
+type ProvisionCreateHardwareOperationJSONRequestBody = ProvisionHardwarePlan
 
 // ProvisionFreezeManifestJSONRequestBody defines body for ProvisionFreezeManifest for application/json ContentType.
 type ProvisionFreezeManifestJSONRequestBody = ProvisionManifestCreate
@@ -30266,6 +31416,9 @@ type ServerInterface interface {
 	// FabricPreviewDevicePreparationImport fabricPreviewDevicePreparationImport
 	// (POST /fabric/devices/preparation/import)
 	FabricPreviewDevicePreparationImport(w http.ResponseWriter, r *http.Request, params FabricPreviewDevicePreparationImportParams)
+	// FabricGetDeviceHistory Paginated implementation history for one authorized Fabric device
+	// (GET /fabric/devices/{asset_id}/history)
+	FabricGetDeviceHistory(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, params FabricGetDeviceHistoryParams)
 	// FabricGetPlan fabricGetPlan
 	// (GET /fabric/plan)
 	FabricGetPlan(w http.ResponseWriter, r *http.Request)
@@ -30356,6 +31509,12 @@ type ServerInterface interface {
 	// FabricReviseZTPProfile fabricReviseZTPProfile
 	// (PUT /fabric/ztp/profiles/{profile_id})
 	FabricReviseZTPProfile(w http.ResponseWriter, r *http.Request, profileId openapi_types.UUID, params FabricReviseZTPProfileParams)
+	// ListFleetInventory 读取授权服务器、GPU、异常或概览 / Read authorized fleet inventory
+	// (GET /fleet/inventory)
+	ListFleetInventory(w http.ResponseWriter, r *http.Request, params ListFleetInventoryParams)
+	// ListFleetScopes 读取 Fleet 授权范围 / List authorized Fleet scopes
+	// (GET /fleet/scopes)
+	ListFleetScopes(w http.ResponseWriter, r *http.Request)
 	// AssistFlowAuthoring Draft or explain a Flow through the configured Keel AI Gateway
 	// (POST /flows/assistant)
 	AssistFlowAuthoring(w http.ResponseWriter, r *http.Request)
@@ -30845,6 +32004,30 @@ type ServerInterface interface {
 	// ListProjectRoles listProjectRoles
 	// (GET /projects/{project_id}/roles)
 	ListProjectRoles(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params ListProjectRolesParams)
+	// ProvisionGetBios 读取已发现的 BIOS 属性 / Read discovered BIOS attributes
+	// (GET /provision/assets/{asset_id}/bios)
+	ProvisionGetBios(w http.ResponseWriter, r *http.Request, assetId ProvisionAssetID)
+	// ProvisionGetOob 读取带外绑定与最后发现 / Read out-of-band binding and last discovery
+	// (GET /provision/assets/{asset_id}/oob)
+	ProvisionGetOob(w http.ResponseWriter, r *http.Request, assetId ProvisionAssetID)
+	// ProvisionDeleteOobBinding 解除带外绑定 / Remove out-of-band binding
+	// (DELETE /provision/assets/{asset_id}/oob/binding)
+	ProvisionDeleteOobBinding(w http.ResponseWriter, r *http.Request, assetId ProvisionAssetID, params ProvisionDeleteOobBindingParams)
+	// ProvisionPutOobBinding 保存管理端点和预期设备身份 / Save management endpoint and expected identity
+	// (PUT /provision/assets/{asset_id}/oob/binding)
+	ProvisionPutOobBinding(w http.ResponseWriter, r *http.Request, assetId ProvisionAssetID, params ProvisionPutOobBindingParams)
+	// ProvisionDeleteOobCredential 解除带外凭据引用 / Remove out-of-band credential reference
+	// (DELETE /provision/assets/{asset_id}/oob/credential)
+	ProvisionDeleteOobCredential(w http.ResponseWriter, r *http.Request, assetId ProvisionAssetID, params ProvisionDeleteOobCredentialParams)
+	// ProvisionPutOobCredential 验证并保存新凭据引用 / Verify and save the replacement credential reference
+	// (PUT /provision/assets/{asset_id}/oob/credential)
+	ProvisionPutOobCredential(w http.ResponseWriter, r *http.Request, assetId ProvisionAssetID, params ProvisionPutOobCredentialParams)
+	// ProvisionPlanOobPasswordRotation 生成远端 BMC 账户轮换计划 / Plan remote BMC password rotation
+	// (POST /provision/assets/{asset_id}/oob/credential/rotate)
+	ProvisionPlanOobPasswordRotation(w http.ResponseWriter, r *http.Request, assetId ProvisionAssetID, params ProvisionPlanOobPasswordRotationParams)
+	// ProvisionRefreshOob 验证连接并发现设备资源 / Verify connectivity and discover device resources
+	// (POST /provision/assets/{asset_id}/oob/refresh)
+	ProvisionRefreshOob(w http.ResponseWriter, r *http.Request, assetId ProvisionAssetID, params ProvisionRefreshOobParams)
 	// ProvisionReconcileBaseline 应用真实工程任务输出并比较目标基线 / Reconcile actual engineering output against the target baseline
 	// (POST /provision/baselines/{baseline_id}/reconcile)
 	ProvisionReconcileBaseline(w http.ResponseWriter, r *http.Request, baselineId openapi_types.UUID, params ProvisionReconcileBaselineParams)
@@ -30878,6 +32061,45 @@ type ServerInterface interface {
 	// ProvisionPublishDelivery 发布经核验的装机目标 / Publish verified installation targets
 	// (POST /provision/deliveries)
 	ProvisionPublishDelivery(w http.ResponseWriter, r *http.Request, params ProvisionPublishDeliveryParams)
+	// ProvisionListFirmwarePackages 分页读取固件包 / List firmware packages
+	// (GET /provision/firmware-packages)
+	ProvisionListFirmwarePackages(w http.ResponseWriter, r *http.Request, params ProvisionListFirmwarePackagesParams)
+	// ProvisionUploadFirmwarePackage 上传固定摘要的固件对象 / Upload an immutable firmware object
+	// (POST /provision/firmware-packages)
+	ProvisionUploadFirmwarePackage(w http.ResponseWriter, r *http.Request, params ProvisionUploadFirmwarePackageParams)
+	// ProvisionApproveFirmwarePackage 批准固件来源及不可变内容 / Approve firmware source and immutable content
+	// (POST /provision/firmware-packages/{package_id}/approve)
+	ProvisionApproveFirmwarePackage(w http.ResponseWriter, r *http.Request, packageId ProvisionFirmwarePackageID, params ProvisionApproveFirmwarePackageParams)
+	// ProvisionRetireFirmwarePackage 淡出固件包 / Retire firmware package
+	// (POST /provision/firmware-packages/{package_id}/retire)
+	ProvisionRetireFirmwarePackage(w http.ResponseWriter, r *http.Request, packageId ProvisionFirmwarePackageID, params ProvisionRetireFirmwarePackageParams)
+	// ProvisionInspectHardwareBatch 批量读取带外设备状态 / Inspect scoped out-of-band devices
+	// (POST /provision/hardware-inspections)
+	ProvisionInspectHardwareBatch(w http.ResponseWriter, r *http.Request, params ProvisionInspectHardwareBatchParams)
+	// ProvisionListHardwareOperations 分页读取硬件维护操作 / List hardware maintenance operations
+	// (GET /provision/hardware-operations)
+	ProvisionListHardwareOperations(w http.ResponseWriter, r *http.Request, params ProvisionListHardwareOperationsParams)
+	// ProvisionCreateHardwareOperation 生成固定硬件计划和逐目标预检 / Create pinned hardware plan and target preflight
+	// (POST /provision/hardware-operations)
+	ProvisionCreateHardwareOperation(w http.ResponseWriter, r *http.Request, params ProvisionCreateHardwareOperationParams)
+	// ProvisionGetHardwareOperation 读取硬件计划、执行和回读结果 / Read hardware plan, execution and verification
+	// (GET /provision/hardware-operations/{operation_id})
+	ProvisionGetHardwareOperation(w http.ResponseWriter, r *http.Request, operationId ProvisionOperationID)
+	// ProvisionApproveHardwareOperation 审批固定计划 / Approve pinned plan
+	// (POST /provision/hardware-operations/{operation_id}/approve)
+	ProvisionApproveHardwareOperation(w http.ResponseWriter, r *http.Request, operationId ProvisionOperationID, params ProvisionApproveHardwareOperationParams)
+	// ProvisionCancelHardwareOperation 取消未派发的目标 / Cancel undispatched targets
+	// (POST /provision/hardware-operations/{operation_id}/cancel)
+	ProvisionCancelHardwareOperation(w http.ResponseWriter, r *http.Request, operationId ProvisionOperationID, params ProvisionCancelHardwareOperationParams)
+	// ProvisionExecuteHardwareOperation 派发已批准计划 / Dispatch approved plan
+	// (POST /provision/hardware-operations/{operation_id}/execute)
+	ProvisionExecuteHardwareOperation(w http.ResponseWriter, r *http.Request, operationId ProvisionOperationID, params ProvisionExecuteHardwareOperationParams)
+	// ProvisionRebootHardwareOperation 从原计划执行已批准的 BIOS 重启 / Execute BIOS restart covered by the approved plan
+	// (POST /provision/hardware-operations/{operation_id}/reboot)
+	ProvisionRebootHardwareOperation(w http.ResponseWriter, r *http.Request, operationId ProvisionOperationID, params ProvisionRebootHardwareOperationParams)
+	// ProvisionReconcileHardwareOperation 复核原设备任务、恢复结果和推进波次 / Reconcile original tasks, recover results and progress waves
+	// (POST /provision/hardware-operations/{operation_id}/reconcile)
+	ProvisionReconcileHardwareOperation(w http.ResponseWriter, r *http.Request, operationId ProvisionOperationID, params ProvisionReconcileHardwareOperationParams)
 	// ProvisionFreezeManifest 冻结装机清单 / Freeze installation manifest
 	// (POST /provision/manifests)
 	ProvisionFreezeManifest(w http.ResponseWriter, r *http.Request, params ProvisionFreezeManifestParams)
@@ -45398,6 +46620,19 @@ func (siw *ServerInterfaceWrapper) FabricListConfigurationTargets(w http.Respons
 	// Parameter object where we will unmarshal all parameters from the context
 	var params FabricListConfigurationTargetsParams
 
+	// ------------- Optional query parameter "asset_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_id", r.URL.Query(), &params.AssetId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "status" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -45893,6 +47128,32 @@ func (siw *ServerInterfaceWrapper) FabricListDevices(w http.ResponseWriter, r *h
 		return
 	}
 
+	// ------------- Optional query parameter "rack" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "rack", r.URL.Query(), &params.Rack, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "rack"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rack", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "name_order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "name_order", r.URL.Query(), &params.NameOrder, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "name_order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name_order", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "cursor" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -46070,6 +47331,100 @@ func (siw *ServerInterfaceWrapper) FabricPreviewDevicePreparationImport(w http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FabricPreviewDevicePreparationImport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricGetDeviceHistory operation middleware
+func (siw *ServerInterfaceWrapper) FabricGetDeviceHistory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricGetDeviceHistoryParams
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricGetDeviceHistory(w, r, assetId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -47287,6 +48642,196 @@ func (siw *ServerInterfaceWrapper) FabricReviseZTPProfile(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FabricReviseZTPProfile(w, r, profileId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFleetInventory operation middleware
+func (siw *ServerInterfaceWrapper) ListFleetInventory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListFleetInventoryParams
+
+	// ------------- Required query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "view" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "view", r.URL.Query(), &params.View, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "view"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "view", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_id", r.URL.Query(), &params.AssetId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_type", r.URL.Query(), &params.AssetType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fact_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fact_state", r.URL.Query(), &params.FactState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fact_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fact_state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "filter" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "filter", r.URL.Query(), &params.Filter, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "filter"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "filter", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "read_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "read_at", r.URL.Query(), &params.ReadAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "read_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "read_at", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFleetInventory(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFleetScopes operation middleware
+func (siw *ServerInterfaceWrapper) ListFleetScopes(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFleetScopes(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -59627,6 +61172,405 @@ func (siw *ServerInterfaceWrapper) ListProjectRoles(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// ProvisionGetBios operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionGetBios(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId ProvisionAssetID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionGetBios(w, r, assetId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionGetOob operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionGetOob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId ProvisionAssetID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionGetOob(w, r, assetId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionDeleteOobBinding operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionDeleteOobBinding(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId ProvisionAssetID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionDeleteOobBindingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionDeleteOobBinding(w, r, assetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionPutOobBinding operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionPutOobBinding(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId ProvisionAssetID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionPutOobBindingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionPutOobBinding(w, r, assetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionDeleteOobCredential operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionDeleteOobCredential(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId ProvisionAssetID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionDeleteOobCredentialParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionDeleteOobCredential(w, r, assetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionPutOobCredential operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionPutOobCredential(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId ProvisionAssetID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionPutOobCredentialParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionPutOobCredential(w, r, assetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionPlanOobPasswordRotation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionPlanOobPasswordRotation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId ProvisionAssetID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionPlanOobPasswordRotationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionPlanOobPasswordRotation(w, r, assetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionRefreshOob operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionRefreshOob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId ProvisionAssetID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionRefreshOobParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionRefreshOob(w, r, assetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProvisionReconcileBaseline operation middleware
 func (siw *ServerInterfaceWrapper) ProvisionReconcileBaseline(w http.ResponseWriter, r *http.Request) {
 
@@ -60168,6 +62112,683 @@ func (siw *ServerInterfaceWrapper) ProvisionPublishDelivery(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ProvisionPublishDelivery(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionListFirmwarePackages operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionListFirmwarePackages(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionListFirmwarePackagesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionListFirmwarePackages(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionUploadFirmwarePackage operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionUploadFirmwarePackage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionUploadFirmwarePackageParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionUploadFirmwarePackage(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionApproveFirmwarePackage operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionApproveFirmwarePackage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "package_id" -------------
+	var packageId ProvisionFirmwarePackageID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "package_id", r.PathValue("package_id"), &packageId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "package_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionApproveFirmwarePackageParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionApproveFirmwarePackage(w, r, packageId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionRetireFirmwarePackage operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionRetireFirmwarePackage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "package_id" -------------
+	var packageId ProvisionFirmwarePackageID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "package_id", r.PathValue("package_id"), &packageId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "package_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionRetireFirmwarePackageParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionRetireFirmwarePackage(w, r, packageId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionInspectHardwareBatch operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionInspectHardwareBatch(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionInspectHardwareBatchParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionInspectHardwareBatch(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionListHardwareOperations operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionListHardwareOperations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionListHardwareOperationsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionListHardwareOperations(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionCreateHardwareOperation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionCreateHardwareOperation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionCreateHardwareOperationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionCreateHardwareOperation(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionGetHardwareOperation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionGetHardwareOperation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "operation_id" -------------
+	var operationId ProvisionOperationID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "operation_id", r.PathValue("operation_id"), &operationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "operation_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionGetHardwareOperation(w, r, operationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionApproveHardwareOperation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionApproveHardwareOperation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "operation_id" -------------
+	var operationId ProvisionOperationID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "operation_id", r.PathValue("operation_id"), &operationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "operation_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionApproveHardwareOperationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionApproveHardwareOperation(w, r, operationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionCancelHardwareOperation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionCancelHardwareOperation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "operation_id" -------------
+	var operationId ProvisionOperationID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "operation_id", r.PathValue("operation_id"), &operationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "operation_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionCancelHardwareOperationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionCancelHardwareOperation(w, r, operationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionExecuteHardwareOperation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionExecuteHardwareOperation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "operation_id" -------------
+	var operationId ProvisionOperationID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "operation_id", r.PathValue("operation_id"), &operationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "operation_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionExecuteHardwareOperationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionExecuteHardwareOperation(w, r, operationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionRebootHardwareOperation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionRebootHardwareOperation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "operation_id" -------------
+	var operationId ProvisionOperationID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "operation_id", r.PathValue("operation_id"), &operationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "operation_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionRebootHardwareOperationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionRebootHardwareOperation(w, r, operationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionReconcileHardwareOperation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionReconcileHardwareOperation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "operation_id" -------------
+	var operationId ProvisionOperationID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "operation_id", r.PathValue("operation_id"), &operationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "operation_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionReconcileHardwareOperationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionReconcileHardwareOperation(w, r, operationId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -63998,6 +66619,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/devices/preparation", wrapper.FabricUpdateDevicePreparation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/devices/preparation/export", wrapper.FabricExportDevicePreparation)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/devices/preparation/import", wrapper.FabricPreviewDevicePreparationImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/devices/{asset_id}/history", wrapper.FabricGetDeviceHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan", wrapper.FabricGetPlan)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/plan", wrapper.FabricSavePlan)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan/diff", wrapper.FabricDiffPlan)
@@ -64028,6 +66650,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/ztp/profiles", wrapper.FabricListZTPProfiles)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/profiles", wrapper.FabricCreateZTPProfile)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/ztp/profiles/{profile_id}", wrapper.FabricReviseZTPProfile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fleet/inventory", wrapper.ListFleetInventory)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fleet/scopes", wrapper.ListFleetScopes)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/assistant", wrapper.AssistFlowAuthoring)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/bindings", wrapper.ListFlowBindings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/flows/bindings", wrapper.SaveFlowBinding)
@@ -64191,6 +66815,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/projects/{project_id}/members/{member_id}", wrapper.RemoveProjectMember)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/projects/{project_id}/members/{member_id}", wrapper.UpdateProjectMember)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/roles", wrapper.ListProjectRoles)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/assets/{asset_id}/bios", wrapper.ProvisionGetBios)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/assets/{asset_id}/oob", wrapper.ProvisionGetOob)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/provision/assets/{asset_id}/oob/binding", wrapper.ProvisionDeleteOobBinding)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/provision/assets/{asset_id}/oob/binding", wrapper.ProvisionPutOobBinding)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/provision/assets/{asset_id}/oob/credential", wrapper.ProvisionDeleteOobCredential)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/provision/assets/{asset_id}/oob/credential", wrapper.ProvisionPutOobCredential)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/assets/{asset_id}/oob/credential/rotate", wrapper.ProvisionPlanOobPasswordRotation)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/assets/{asset_id}/oob/refresh", wrapper.ProvisionRefreshOob)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/baselines/{baseline_id}/reconcile", wrapper.ProvisionReconcileBaseline)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/baselines/{baseline_id}/record-facts", wrapper.ProvisionRecordBaselineFacts)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches", wrapper.ProvisionListInstallBatches)
@@ -64202,6 +66834,19 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/command-targets", wrapper.ProvisionListCommandTargets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/deliveries", wrapper.ProvisionListDeliveries)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/deliveries", wrapper.ProvisionPublishDelivery)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/firmware-packages", wrapper.ProvisionListFirmwarePackages)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/firmware-packages", wrapper.ProvisionUploadFirmwarePackage)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/firmware-packages/{package_id}/approve", wrapper.ProvisionApproveFirmwarePackage)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/firmware-packages/{package_id}/retire", wrapper.ProvisionRetireFirmwarePackage)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/hardware-inspections", wrapper.ProvisionInspectHardwareBatch)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/hardware-operations", wrapper.ProvisionListHardwareOperations)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/hardware-operations", wrapper.ProvisionCreateHardwareOperation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/hardware-operations/{operation_id}", wrapper.ProvisionGetHardwareOperation)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/hardware-operations/{operation_id}/approve", wrapper.ProvisionApproveHardwareOperation)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/hardware-operations/{operation_id}/cancel", wrapper.ProvisionCancelHardwareOperation)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/hardware-operations/{operation_id}/execute", wrapper.ProvisionExecuteHardwareOperation)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/hardware-operations/{operation_id}/reboot", wrapper.ProvisionRebootHardwareOperation)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/hardware-operations/{operation_id}/reconcile", wrapper.ProvisionReconcileHardwareOperation)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/manifests", wrapper.ProvisionFreezeManifest)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/manifests/{manifest_id}/confirm", wrapper.ProvisionConfirmManifest)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/preflight", wrapper.ProvisionGetPreflight)

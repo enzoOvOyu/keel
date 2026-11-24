@@ -26,6 +26,7 @@ type Service struct {
 	Projects               *project.Service
 	Catalog                *Catalog
 	Boot                   *BootArtifacts
+	Hardware               *HardwareService
 	Flows                  executionFlows
 	CommitBaselineFacts    func(context.Context, iam.Principal, BaselineFacts) (cm.CmdbObservationBulkResponse, error)
 	InstallInput           func(context.Context, iam.Principal, ports.ReleaseBinding) (k.ProvisionInput, []InstallConfig, error)
@@ -38,6 +39,7 @@ type Service struct {
 }
 
 func (s *Service) Register(mux *http.ServeMux) {
+	s.registerHardware(mux)
 	s.IAM.Route(mux, "GET /api/v1/provision/batches", "", s.listBatches)
 	s.IAM.Route(mux, "POST /api/v1/provision/batches", "", s.createBatch)
 	s.IAM.Route(mux, "GET /api/v1/provision/batches/{batch_id}", "", s.getBatch)

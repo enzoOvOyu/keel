@@ -70,6 +70,1409 @@
     }
   ],
   "paths": {
+    "/provision/hardware-inspections": {
+      "post": {
+        "operationId": "provisionInspectHardwareBatch",
+        "summary": "批量读取带外设备状态 / Inspect scoped out-of-band devices",
+        "description": "对现有绑定执行有界只读回查，逐台返回状态。不会更改设备、凭据或 CMDB 事实。 / Bounded, audited reads of existing bindings with an independent result per device.",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.oob.read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionHardwareInspectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Scoped batch and device inspection results in request order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionHardwareInspectionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/fabric/devices/{asset_id}/history": {
+      "get": {
+        "operationId": "fabricGetDeviceHistory",
+        "summary": "Paginated implementation history for one authorized Fabric device",
+        "description": "Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.read",
+        "x-additional-permission-codes": [
+          "cmdb.assets.read"
+        ],
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "discovery",
+                "ztp",
+                "configuration",
+                "readback"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped live history ordered by creation time and stable record key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricDeviceHistoryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/provision/assets/{asset_id}/oob": {
+      "get": {
+        "operationId": "provisionGetOob",
+        "summary": "读取带外绑定与最后发现 / Read out-of-band binding and last discovery",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.oob.read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionAssetID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionOobDevice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/assets/{asset_id}/oob/binding": {
+      "put": {
+        "operationId": "provisionPutOobBinding",
+        "summary": "保存管理端点和预期设备身份 / Save management endpoint and expected identity",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.oob.manage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionAssetID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionOobBindingWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionOobDevice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "provisionDeleteOobBinding",
+        "summary": "解除带外绑定 / Remove out-of-band binding",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.oob.manage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionAssetID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionOobDevice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/assets/{asset_id}/oob/credential": {
+      "put": {
+        "operationId": "provisionPutOobCredential",
+        "summary": "验证并保存新凭据引用 / Verify and save the replacement credential reference",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.oob.manage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionAssetID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionOobCredentialWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionOobDevice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "provisionDeleteOobCredential",
+        "summary": "解除带外凭据引用 / Remove out-of-band credential reference",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.oob.manage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionAssetID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionOobDevice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/assets/{asset_id}/oob/credential/rotate": {
+      "post": {
+        "operationId": "provisionPlanOobPasswordRotation",
+        "summary": "生成远端 BMC 账户轮换计划 / Plan remote BMC password rotation",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.oob.manage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionAssetID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionOobRotateWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionHardwareOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/assets/{asset_id}/oob/refresh": {
+      "post": {
+        "operationId": "provisionRefreshOob",
+        "summary": "验证连接并发现设备资源 / Verify connectivity and discover device resources",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.oob.manage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionAssetID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionOobDevice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/assets/{asset_id}/bios": {
+      "get": {
+        "operationId": "provisionGetBios",
+        "summary": "读取已发现的 BIOS 属性 / Read discovered BIOS attributes",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.oob.read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionAssetID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionBiosSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/firmware-packages": {
+      "get": {
+        "operationId": "provisionListFirmwarePackages",
+        "summary": "分页读取固件包 / List firmware packages",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.oob.read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionCursor"
+          },
+          {
+            "$ref": "#/components/parameters/ProvisionLimit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionFirmwarePackagePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "provisionUploadFirmwarePackage",
+        "summary": "上传固定摘要的固件对象 / Upload an immutable firmware object",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.hardware.plan",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionFirmwareUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionFirmwarePackage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/firmware-packages/{package_id}/approve": {
+      "post": {
+        "operationId": "provisionApproveFirmwarePackage",
+        "summary": "批准固件来源及不可变内容 / Approve firmware source and immutable content",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.hardware.approve",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionFirmwarePackageID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionFirmwarePackage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/firmware-packages/{package_id}/retire": {
+      "post": {
+        "operationId": "provisionRetireFirmwarePackage",
+        "summary": "淡出固件包 / Retire firmware package",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.hardware.approve",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionFirmwarePackageID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionFirmwarePackage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/hardware-operations": {
+      "get": {
+        "operationId": "provisionListHardwareOperations",
+        "summary": "分页读取硬件维护操作 / List hardware maintenance operations",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.oob.read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionCursor"
+          },
+          {
+            "$ref": "#/components/parameters/ProvisionLimit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionHardwareOperationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "provisionCreateHardwareOperation",
+        "summary": "生成固定硬件计划和逐目标预检 / Create pinned hardware plan and target preflight",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.hardware.plan",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionHardwarePlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionHardwareOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/hardware-operations/{operation_id}": {
+      "get": {
+        "operationId": "provisionGetHardwareOperation",
+        "summary": "读取硬件计划、执行和回读结果 / Read hardware plan, execution and verification",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.oob.read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionOperationID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionHardwareOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/hardware-operations/{operation_id}/approve": {
+      "post": {
+        "operationId": "provisionApproveHardwareOperation",
+        "summary": "审批固定计划 / Approve pinned plan",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.hardware.approve",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionOperationID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionHardwareOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/hardware-operations/{operation_id}/execute": {
+      "post": {
+        "operationId": "provisionExecuteHardwareOperation",
+        "summary": "派发已批准计划 / Dispatch approved plan",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.hardware.execute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionOperationID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionHardwareOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/hardware-operations/{operation_id}/reconcile": {
+      "post": {
+        "operationId": "provisionReconcileHardwareOperation",
+        "summary": "复核原设备任务、恢复结果和推进波次 / Reconcile original tasks, recover results and progress waves",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.hardware.execute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionOperationID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionHardwareOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/hardware-operations/{operation_id}/reboot": {
+      "post": {
+        "operationId": "provisionRebootHardwareOperation",
+        "summary": "从原计划执行已批准的 BIOS 重启 / Execute BIOS restart covered by the approved plan",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.hardware.execute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionOperationID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionHardwareOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/hardware-operations/{operation_id}/cancel": {
+      "post": {
+        "operationId": "provisionCancelHardwareOperation",
+        "summary": "取消未派发的目标 / Cancel undispatched targets",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.hardware.execute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionOperationID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Provision hardware result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionHardwareOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/fleet/scopes": {
+      "get": {
+        "operationId": "listFleetScopes",
+        "summary": "读取 Fleet 授权范围 / List authorized Fleet scopes",
+        "tags": [
+          "Queries"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission-code": "fleet.read",
+        "responses": {
+          "200": {
+            "description": "Authorized project and deployment choices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FleetScope"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/fleet/inventory": {
+      "get": {
+        "operationId": "listFleetInventory",
+        "summary": "读取授权服务器、GPU、异常或概览 / Read authorized fleet inventory",
+        "description": "Counts and all objects in a response share one read snapshot. A cursor binds the effective authorization, scope, filters, sort order and observed time. This is a live inventory rather than an engineering release. Time is used for history-compatible projections; changes to grants expire a cursor and force a new read.",
+        "tags": [
+          "Queries"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission-code": "fleet.read",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "authorized",
+                "project",
+                "deployment"
+              ]
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "overview",
+                "servers",
+                "gpus",
+                "exceptions"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "asset_type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "server",
+                "management_server",
+                "compute_tray"
+              ]
+            }
+          },
+          {
+            "name": "fact_state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "planned",
+                "observed",
+                "verified"
+              ]
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "actual",
+                "software",
+                "unlocated",
+                "identity_conflict"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            }
+          },
+          {
+            "name": "read_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Fleet result timestamp retained on drill-down; current authorization is always rechecked."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped Fleet data and coverage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetInventory"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/fabric/ztp/discoveries": {
       "get": {
         "operationId": "fabricDiscoverZTPDevices",
@@ -1464,6 +2867,15 @@
             "name": "changeset_id",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "description": "Exact device filter.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -2939,6 +4351,27 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "rack",
+            "in": "query",
+            "description": "Rack identifier or partial name in the pinned CMDB input.",
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "name_order",
+            "in": "query",
+            "description": "Sort by case-insensitive pinned device name with a stable tie breaker.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
             }
           },
           {
@@ -41989,6 +43422,1374 @@
           }
         }
       },
+      "ProvisionHardwareInspectionKind": {
+        "type": "string",
+        "enum": [
+          "verify",
+          "inventory",
+          "bios"
+        ],
+        "x-enum-varnames": [
+          "ProvisionHardwareInspectionKindVerify",
+          "ProvisionHardwareInspectionKindInventory",
+          "ProvisionHardwareInspectionKindBios"
+        ]
+      },
+      "ProvisionHardwareInspectionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "asset_ids"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ProvisionHardwareInspectionKind"
+          },
+          "asset_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "ProvisionFirmwareComponent": {
+        "type": "object",
+        "required": [
+          "uri",
+          "name",
+          "version",
+          "health",
+          "updateable"
+        ],
+        "properties": {
+          "uri": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "software_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "health": {
+            "type": "string"
+          },
+          "updateable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProvisionOobCredential": {
+        "type": "object",
+        "required": [
+          "credential_ref",
+          "username",
+          "version",
+          "verified_at"
+        ],
+        "properties": {
+          "credential_ref": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProvisionOobDevice": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "binding_state",
+          "access_state",
+          "reset_modes",
+          "boot_targets",
+          "boot_modes",
+          "firmware",
+          "capabilities"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_state": {
+            "type": "string",
+            "enum": [
+              "unbound",
+              "identity_pending",
+              "bound"
+            ],
+            "x-enum-varnames": [
+              "ProvisionOobDeviceBindingStateUnbound",
+              "ProvisionOobDeviceBindingStateIdentityPending",
+              "ProvisionOobDeviceBindingStateBound"
+            ]
+          },
+          "access_state": {
+            "type": "string",
+            "enum": [
+              "not_checked",
+              "reachable",
+              "unavailable",
+              "auth_failed",
+              "permission_denied",
+              "unsupported",
+              "tls_error"
+            ],
+            "x-enum-varnames": [
+              "ProvisionOobDeviceAccessStateNotChecked",
+              "ProvisionOobDeviceAccessStateReachable",
+              "ProvisionOobDeviceAccessStateUnavailable",
+              "ProvisionOobDeviceAccessStateAuthFailed",
+              "ProvisionOobDeviceAccessStatePermissionDenied",
+              "ProvisionOobDeviceAccessStateUnsupported",
+              "ProvisionOobDeviceAccessStateTlsError"
+            ]
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "simulator",
+              "hardware"
+            ],
+            "x-enum-varnames": [
+              "ProvisionOobDeviceEnvironmentSimulator",
+              "ProvisionOobDeviceEnvironmentHardware"
+            ]
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "system_uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "system_uri": {
+            "type": "string"
+          },
+          "serial": {
+            "type": "string"
+          },
+          "manager_uri": {
+            "type": "string"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "hardware_revision": {
+            "type": "string"
+          },
+          "bmc_version": {
+            "type": "string"
+          },
+          "power_state": {
+            "type": "string"
+          },
+          "boot_target": {
+            "type": "string"
+          },
+          "boot_enabled": {
+            "type": "string"
+          },
+          "reset_modes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "boot_targets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "boot_modes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "firmware": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionFirmwareComponent"
+            }
+          },
+          "capabilities": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "supported",
+                "unsupported",
+                "needs_discovery",
+                "pending_field_validation"
+              ]
+            }
+          },
+          "credential": {
+            "$ref": "#/components/schemas/ProvisionOobCredential"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProvisionBiosAttribute": {
+        "type": "object",
+        "required": [
+          "type",
+          "read_only",
+          "allowed",
+          "reset_required"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "read_only": {
+            "type": "boolean"
+          },
+          "allowed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reset_required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProvisionBiosSnapshot": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "state",
+          "current",
+          "pending",
+          "attributes"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "not_checked",
+              "available",
+              "unavailable",
+              "unsupported"
+            ],
+            "x-enum-varnames": [
+              "ProvisionBiosSnapshotStateNotChecked",
+              "ProvisionBiosSnapshotStateAvailable",
+              "ProvisionBiosSnapshotStateUnavailable",
+              "ProvisionBiosSnapshotStateUnsupported"
+            ]
+          },
+          "registry": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "etag": {
+            "type": "string"
+          },
+          "current": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "pending": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ProvisionBiosAttribute"
+            }
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProvisionHardwareInspectionItem": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "status"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "unavailable",
+              "unknown",
+              "unsupported",
+              "not_configured"
+            ],
+            "x-enum-varnames": [
+              "ProvisionHardwareInspectionItemStatusSucceeded",
+              "ProvisionHardwareInspectionItemStatusFailed",
+              "ProvisionHardwareInspectionItemStatusUnavailable",
+              "ProvisionHardwareInspectionItemStatusUnknown",
+              "ProvisionHardwareInspectionItemStatusUnsupported",
+              "ProvisionHardwareInspectionItemStatusNotConfigured"
+            ]
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "system": {
+            "$ref": "#/components/schemas/ProvisionOobDevice"
+          },
+          "bios": {
+            "$ref": "#/components/schemas/ProvisionBiosSnapshot"
+          }
+        }
+      },
+      "ProvisionHardwareInspectionResponse": {
+        "type": "object",
+        "required": [
+          "kind",
+          "status",
+          "items"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ProvisionHardwareInspectionKind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "partial",
+              "failed"
+            ],
+            "x-enum-varnames": [
+              "ProvisionHardwareInspectionResponseStatusSucceeded",
+              "ProvisionHardwareInspectionResponseStatusPartial",
+              "ProvisionHardwareInspectionResponseStatusFailed"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionHardwareInspectionItem"
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Service unavailable",
+          "details": {},
+          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+        }
+      },
+      "FabricDeviceHistoryRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record_key",
+          "kind",
+          "reference_id",
+          "status",
+          "created_at",
+          "workspace_revision"
+        ],
+        "properties": {
+          "record_key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "discovery",
+              "ztp",
+              "configuration",
+              "readback"
+            ]
+          },
+          "reference_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "plan_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "execution_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flows_batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidence_ref": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "FabricDeviceHistoryPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "properties": {
+          "latest_changeset_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Latest device ChangeSet from the current workspace and plan. Independent of history filters and cursor."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricDeviceHistoryRecord"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "ProvisionOobBindingWrite": {
+        "type": "object",
+        "required": [
+          "endpoint",
+          "expected_system_uuid",
+          "expected_serial"
+        ],
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 512
+          },
+          "expected_system_uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_serial": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "ProvisionOobCredentialWrite": {
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 512
+          }
+        }
+      },
+      "ProvisionOobRotateWrite": {
+        "type": "object",
+        "required": [
+          "password",
+          "recovery_evidence"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "format": "password",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "recovery_evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      },
+      "ProvisionHardwareState": {
+        "type": "string",
+        "enum": [
+          "blocked",
+          "awaiting_approval",
+          "approved",
+          "queued",
+          "running",
+          "waiting_device",
+          "reboot_required",
+          "verifying",
+          "succeeded",
+          "partial",
+          "failed",
+          "cancelled",
+          "unknown"
+        ],
+        "x-enum-varnames": [
+          "ProvisionHardwareStateBlocked",
+          "ProvisionHardwareStateAwaitingApproval",
+          "ProvisionHardwareStateApproved",
+          "ProvisionHardwareStateQueued",
+          "ProvisionHardwareStateRunning",
+          "ProvisionHardwareStateWaitingDevice",
+          "ProvisionHardwareStateRebootRequired",
+          "ProvisionHardwareStateVerifying",
+          "ProvisionHardwareStateSucceeded",
+          "ProvisionHardwareStatePartial",
+          "ProvisionHardwareStateFailed",
+          "ProvisionHardwareStateCancelled",
+          "ProvisionHardwareStateUnknown"
+        ]
+      },
+      "ProvisionHardwareObservation": {
+        "type": "object",
+        "required": [
+          "observation_id",
+          "status"
+        ],
+        "properties": {
+          "observation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "ProvisionHardwareTarget": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "wave",
+          "state",
+          "updated_at"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "wave": {
+            "type": "integer"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProvisionHardwareState"
+          },
+          "message": {
+            "type": "string"
+          },
+          "task_uri": {
+            "type": "string"
+          },
+          "task_state": {
+            "type": "string"
+          },
+          "before": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "verified": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "observations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionHardwareObservation"
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProvisionHardwareFlowReference": {
+        "type": "object",
+        "required": [
+          "dispatch_id",
+          "phase",
+          "dispatch_state"
+        ],
+        "properties": {
+          "dispatch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "dispatch_state": {
+            "type": "string"
+          },
+          "kestra_execution_id": {
+            "type": "string"
+          },
+          "native_state": {
+            "type": "string"
+          }
+        }
+      },
+      "ProvisionHardwareOperation": {
+        "type": "object",
+        "required": [
+          "operation_id",
+          "kind",
+          "state",
+          "targets",
+          "request_id",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "power",
+              "boot",
+              "bios",
+              "firmware",
+              "credential_rotate"
+            ],
+            "x-enum-varnames": [
+              "ProvisionHardwareOperationKindPower",
+              "ProvisionHardwareOperationKindBoot",
+              "ProvisionHardwareOperationKindBios",
+              "ProvisionHardwareOperationKindFirmware",
+              "ProvisionHardwareOperationKindCredentialRotate"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProvisionHardwareState"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "power_action": {
+            "type": "string"
+          },
+          "boot_target": {
+            "type": "string"
+          },
+          "boot_enabled": {
+            "type": "string"
+          },
+          "bios_attributes": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "firmware_package_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "canary": {
+            "type": "integer"
+          },
+          "max_parallel": {
+            "type": "integer"
+          },
+          "stop_on_failure": {
+            "type": "boolean"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionHardwareTarget"
+            }
+          },
+          "firmware_executions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionHardwareFlowReference"
+            }
+          }
+        }
+      },
+      "ProvisionFirmwarePackage": {
+        "type": "object",
+        "required": [
+          "package_id",
+          "vendor",
+          "model",
+          "hardware_revision",
+          "component",
+          "version",
+          "source",
+          "sha256",
+          "supported_from",
+          "byte_size",
+          "state",
+          "created_at"
+        ],
+        "properties": {
+          "package_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "hardware_revision": {
+            "type": "string"
+          },
+          "component": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "supported_from": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minimum_bmc_version": {
+            "type": "string"
+          },
+          "release_notes": {
+            "type": "string"
+          },
+          "signature_state": {
+            "type": "string",
+            "enum": [
+              "unsigned",
+              "verified"
+            ],
+            "x-enum-varnames": [
+              "ProvisionFirmwareSignatureUnsigned",
+              "ProvisionFirmwareSignatureVerified"
+            ]
+          },
+          "signature_method": {
+            "type": "string"
+          },
+          "signer_fingerprint": {
+            "type": "string"
+          },
+          "byte_size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "awaiting_approval",
+              "approved",
+              "retired"
+            ],
+            "x-enum-varnames": [
+              "ProvisionFirmwarePackageStateAwaitingApproval",
+              "ProvisionFirmwarePackageStateApproved",
+              "ProvisionFirmwarePackageStateRetired"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProvisionFirmwarePackagePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionFirmwarePackage"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "ProvisionFirmwareUpload": {
+        "type": "object",
+        "required": [
+          "file",
+          "vendor",
+          "model",
+          "hardware_revision",
+          "component",
+          "version",
+          "source",
+          "sha256",
+          "supported_from"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "hardware_revision": {
+            "type": "string"
+          },
+          "component": {
+            "type": "string",
+            "description": "Exact inventoried firmware component name or software ID"
+          },
+          "version": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "description": "Source evidence retained on the package. This value is never fetched."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "supported_from": {
+            "type": "string",
+            "description": "Comma-separated version allowlist"
+          },
+          "minimum_bmc_version": {
+            "type": "string"
+          },
+          "release_notes": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string",
+            "format": "binary",
+            "description": "Detached RSA PKCS#1 v1.5 or ASN.1 ECDSA signature over the SHA-256 digest"
+          },
+          "signing_certificate": {
+            "type": "string",
+            "format": "binary",
+            "description": "PEM leaf code-signing certificate followed by optional intermediate certificates"
+          }
+        }
+      },
+      "ProvisionHardwareOperationPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionHardwareOperation"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "ProvisionHardwarePlan": {
+        "type": "object",
+        "required": [
+          "kind",
+          "asset_ids"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "power",
+              "boot",
+              "bios",
+              "firmware"
+            ],
+            "x-enum-varnames": [
+              "ProvisionHardwarePlanKindPower",
+              "ProvisionHardwarePlanKindBoot",
+              "ProvisionHardwarePlanKindBios",
+              "ProvisionHardwarePlanKindFirmware"
+            ]
+          },
+          "asset_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "power_action": {
+            "type": "string"
+          },
+          "boot_target": {
+            "type": "string"
+          },
+          "boot_enabled": {
+            "type": "string",
+            "enum": [
+              "Once",
+              "Continuous",
+              "Disabled"
+            ],
+            "x-enum-varnames": [
+              "ProvisionHardwarePlanBootEnabledOnce",
+              "ProvisionHardwarePlanBootEnabledContinuous",
+              "ProvisionHardwarePlanBootEnabledDisabled"
+            ]
+          },
+          "bios_attributes": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "firmware_package_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "canary": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "max_parallel": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "stop_on_failure": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FleetScope": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "project_name",
+          "project_wide",
+          "deployments"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_name": {
+            "type": "string"
+          },
+          "project_wide": {
+            "type": "boolean"
+          },
+          "deployments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "deployment_id",
+                "name"
+              ],
+              "properties": {
+                "deployment_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "FleetSummary": {
+        "type": "object",
+        "required": [
+          "servers",
+          "actual_servers",
+          "physical_gpus",
+          "with_software",
+          "unlocated",
+          "identity_conflicts",
+          "models"
+        ],
+        "properties": {
+          "servers": {
+            "type": "integer"
+          },
+          "actual_servers": {
+            "type": "integer"
+          },
+          "physical_gpus": {
+            "type": "integer"
+          },
+          "with_software": {
+            "type": "integer"
+          },
+          "unlocated": {
+            "type": "integer"
+          },
+          "identity_conflicts": {
+            "type": "integer"
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "count"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "FleetServer": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "display_name",
+          "asset_type",
+          "project_id",
+          "project_name",
+          "fact_state",
+          "gpu_count",
+          "cpu_count",
+          "memory_count",
+          "nic_count",
+          "identity_conflict",
+          "permissions"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "asset_type": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_name": {
+            "type": "string"
+          },
+          "deployment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_name": {
+            "type": "string"
+          },
+          "fact_state": {
+            "type": "string"
+          },
+          "model_name": {
+            "type": "string"
+          },
+          "serial": {
+            "type": "string"
+          },
+          "rack_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rack_name": {
+            "type": "string"
+          },
+          "u_start": {
+            "type": "number",
+            "format": "double"
+          },
+          "placement_fact_state": {
+            "type": "string"
+          },
+          "gpu_count": {
+            "type": "integer"
+          },
+          "cpu_count": {
+            "type": "integer"
+          },
+          "memory_count": {
+            "type": "integer"
+          },
+          "nic_count": {
+            "type": "integer"
+          },
+          "identity_conflict": {
+            "type": "boolean"
+          },
+          "permissions": {
+            "type": "object",
+            "required": [
+              "provision",
+              "project_wide"
+            ],
+            "properties": {
+              "provision": {
+                "type": "boolean"
+              },
+              "project_wide": {
+                "type": "boolean"
+              }
+            }
+          },
+          "software": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FleetGpu": {
+        "type": "object",
+        "required": [
+          "ci_id",
+          "asset_id",
+          "display_name",
+          "server_name",
+          "project_id",
+          "project_name",
+          "fact_state"
+        ],
+        "properties": {
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "server_name": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_name": {
+            "type": "string"
+          },
+          "deployment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_name": {
+            "type": "string"
+          },
+          "gpu_uuid": {
+            "type": "string"
+          },
+          "pci_bdf": {
+            "type": "string"
+          },
+          "fact_state": {
+            "type": "string"
+          }
+        }
+      },
+      "FleetInventory": {
+        "type": "object",
+        "required": [
+          "as_of",
+          "items",
+          "gpus",
+          "has_more"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/FleetSummary"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetServer"
+            }
+          },
+          "gpus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetGpu"
+            }
+          }
+        }
+      },
       "FabricZTPLease": {
         "type": "object",
         "additionalProperties": false,
@@ -42045,36 +44846,6 @@
           "items",
           "checked_at"
         ]
-      },
-      "Error": {
-        "type": "object",
-        "required": [
-          "code",
-          "message",
-          "details",
-          "request_id"
-        ],
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "example": {
-          "code": "DEPENDENCY_UNAVAILABLE",
-          "message": "Service unavailable",
-          "details": {},
-          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
-        }
       },
       "FabricZTPTargetAction": {
         "type": "object",
@@ -42681,142 +45452,6 @@
           }
         }
       },
-      "FabricCommandExecution": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "status",
-          "command_count"
-        ],
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "running",
-              "success",
-              "failed",
-              "warning",
-              "cancelled",
-              "unknown"
-            ]
-          },
-          "command_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "started_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "ended_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Actual Flows device execution end, independent of Fabric verification and delivery."
-          },
-          "exit_code": {
-            "type": "integer"
-          },
-          "failed_command": {
-            "type": "string"
-          },
-          "error": {
-            "type": "string"
-          }
-        }
-      },
-      "FabricConfigurationIssue": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "domain",
-          "code",
-          "message"
-        ],
-        "properties": {
-          "domain": {
-            "type": "string",
-            "enum": [
-              "baseline",
-              "port",
-              "routing",
-              "roce"
-            ]
-          },
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          }
-        }
-      },
-      "FabricOperationalCheck": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "port_link",
-              "bgp_session",
-              "roce_counters",
-              "switchport_vlan"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pass",
-              "attention",
-              "not_collected"
-            ]
-          },
-          "checked": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "passed": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "detail": {
-            "type": "string",
-            "maxLength": 1000
-          }
-        },
-        "required": [
-          "code",
-          "status",
-          "checked",
-          "passed"
-        ]
-      },
-      "FabricConfigDiff": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "path": {
-            "type": "string"
-          },
-          "current": {},
-          "target": {},
-          "status": {
-            "type": "string",
-            "enum": [
-              "unchanged",
-              "change",
-              "not_collected"
-            ]
-          }
-        },
-        "required": [
-          "path",
-          "current",
-          "target",
-          "status"
-        ]
-      },
       "FabricInterfaceAddressTarget": {
         "type": "object",
         "additionalProperties": false,
@@ -43311,10 +45946,165 @@
         },
         "required": []
       },
+      "FabricCommandExecution": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "command_count"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "success",
+              "failed",
+              "warning",
+              "cancelled",
+              "unknown"
+            ]
+          },
+          "command_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Actual Flows device execution end, independent of Fabric verification and delivery."
+          },
+          "exit_code": {
+            "type": "integer"
+          },
+          "failed_command": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "FabricConfigurationIssue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "domain",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "domain": {
+            "type": "string",
+            "enum": [
+              "baseline",
+              "port",
+              "routing",
+              "roce"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "FabricOperationalCheck": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "port_link",
+              "bgp_session",
+              "roce_counters",
+              "switchport_vlan"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "attention",
+              "not_collected"
+            ]
+          },
+          "checked": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "passed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "code",
+          "status",
+          "checked",
+          "passed"
+        ]
+      },
+      "FabricConfigDiff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "current": {},
+          "target": {},
+          "status": {
+            "type": "string",
+            "enum": [
+              "unchanged",
+              "change",
+              "not_collected"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "current",
+          "target",
+          "status"
+        ]
+      },
       "FabricConfigTarget": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "observed_configuration": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FabricNetworkConfiguration"
+              }
+            ],
+            "description": "Normalized device readback when a collector reported configuration."
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readback_evidence_ref": {
+            "type": "string"
+          },
+          "operational_observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
           "command_execution": {
             "$ref": "#/components/schemas/FabricCommandExecution"
           },
@@ -46694,6 +49484,9 @@
           "remote_chassis_id": {
             "type": "string"
           },
+          "remote_system_name": {
+            "type": "string"
+          },
           "remote_port_name": {
             "type": "string"
           },
@@ -46731,7 +49524,8 @@
                 "nos_name",
                 "nos_version",
                 "interfaces",
-                "addressing"
+                "addressing",
+                "neighbors"
               ]
             },
             "additionalProperties": {
@@ -46740,13 +49534,26 @@
             },
             "description": "Per-field retained observation time for progressive enrichment; a partial configuration readback cannot erase earlier hardware/interface evidence."
           },
+          "neighbor_collection": {
+            "type": "string",
+            "enum": [
+              "collected",
+              "failed",
+              "unsupported"
+            ],
+            "description": "State of the latest known neighbor collection attempt. Absence means coverage is unknown. A failed attempt can coexist with earlier retained observations."
+          },
+          "neighbor_attempt_at": {
+            "type": "string",
+            "format": "date-time"
+          },
           "addressing": {
             "type": "array",
             "maxItems": 256,
             "items": {
               "$ref": "#/components/schemas/FabricInterfaceAddressTarget"
             },
-            "description": "Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts."
+            "description": "Addresses returned by the collection. This evidence does not allocate IPAM addresses."
           },
           "asset_id": {
             "type": "string",
@@ -69543,6 +72350,7 @@
             "type": "string",
             "enum": [
               "candidate",
+              "accepted",
               "historical",
               "rejected",
               "conflict"
@@ -82268,109 +85076,70 @@
         "name": "keel_session"
       }
     },
-    "responses": {
-      "Error403": {
-        "description": "Forbidden",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error400": {
-        "description": "Invalid request",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error401": {
-        "description": "Unauthenticated",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error404": {
-        "description": "Resource not found",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error409": {
-        "description": "Revision or domain conflict",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error500": {
-        "description": "Internal server error",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error": {
-        "description": "服务错误 / Service error",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Error"
-            }
-          }
-        }
-      },
-      "Error422": {
-        "description": "Domain validation failed",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error412": {
-        "description": "Precondition failed",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "WorkbenchError": {
-        "description": "错误 / Error; code, message, request_id and structured details.",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/FlowError"
-            }
-          }
-        }
-      }
-    },
     "parameters": {
+      "CSRF": {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "会话 CSRF token / Required for cookie-authenticated writes."
+      },
+      "ProvisionAssetID": {
+        "name": "asset_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        }
+      },
+      "ProvisionCursor": {
+        "name": "cursor",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ProvisionLimit": {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      },
+      "ProvisionFirmwarePackageID": {
+        "name": "package_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "ProvisionOperationID": {
+        "name": "operation_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
       "XRequestId": {
         "name": "X-Request-ID",
         "in": "header",
@@ -82407,25 +85176,6 @@
           "maximum": 200,
           "default": 50
         }
-      },
-      "IdempotencyKey": {
-        "name": "Idempotency-Key",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 128
-        }
-      },
-      "CSRF": {
-        "name": "X-CSRF-Token",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string"
-        },
-        "description": "会话 CSRF token / Required for cookie-authenticated writes."
       },
       "IfMatch": {
         "name": "If-Match",
@@ -82523,23 +85273,6 @@
           "format": "uuid"
         }
       },
-      "ProvisionCursor": {
-        "name": "cursor",
-        "in": "query",
-        "schema": {
-          "type": "string"
-        }
-      },
-      "ProvisionLimit": {
-        "name": "limit",
-        "in": "query",
-        "schema": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 200,
-          "default": 50
-        }
-      },
       "ProvisionBatchID": {
         "name": "batch_id",
         "in": "path",
@@ -82564,6 +85297,108 @@
         "required": true,
         "schema": {
           "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "服务错误 / Service error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error403": {
+        "description": "Forbidden",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error400": {
+        "description": "Invalid request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "Unauthenticated",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Resource not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "Revision or domain conflict",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "Internal server error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error422": {
+        "description": "Domain validation failed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error412": {
+        "description": "Precondition failed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "WorkbenchError": {
+        "description": "错误 / Error; code, message, request_id and structured details.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/FlowError"
+            }
+          }
         }
       }
     }

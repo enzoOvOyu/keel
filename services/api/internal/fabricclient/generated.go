@@ -423,6 +423,27 @@ func (e FabricChangeSetTransitionExpectedState) Valid() bool {
 	}
 }
 
+// Defines values for FabricCollectedDeviceNeighborCollection.
+const (
+	FabricCollectedDeviceNeighborCollectionCollected   FabricCollectedDeviceNeighborCollection = "collected"
+	FabricCollectedDeviceNeighborCollectionFailed      FabricCollectedDeviceNeighborCollection = "failed"
+	FabricCollectedDeviceNeighborCollectionUnsupported FabricCollectedDeviceNeighborCollection = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the FabricCollectedDeviceNeighborCollection enum.
+func (e FabricCollectedDeviceNeighborCollection) Valid() bool {
+	switch e {
+	case FabricCollectedDeviceNeighborCollectionCollected:
+		return true
+	case FabricCollectedDeviceNeighborCollectionFailed:
+		return true
+	case FabricCollectedDeviceNeighborCollectionUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricCollectedDeviceStatus.
 const (
 	FabricCollectedDeviceStatusFailed      FabricCollectedDeviceStatus = "failed"
@@ -893,22 +914,22 @@ func (e FabricConfigurationPlanRequestDomains) Valid() bool {
 
 // Defines values for FabricConfiguredTargetCurrentStep.
 const (
-	Applying         FabricConfiguredTargetCurrentStep = "applying"
-	Completed        FabricConfiguredTargetCurrentStep = "completed"
-	IdentityPrecheck FabricConfiguredTargetCurrentStep = "identity_precheck"
-	Readback         FabricConfiguredTargetCurrentStep = "readback"
+	FabricConfiguredTargetCurrentStepApplying         FabricConfiguredTargetCurrentStep = "applying"
+	FabricConfiguredTargetCurrentStepCompleted        FabricConfiguredTargetCurrentStep = "completed"
+	FabricConfiguredTargetCurrentStepIdentityPrecheck FabricConfiguredTargetCurrentStep = "identity_precheck"
+	FabricConfiguredTargetCurrentStepReadback         FabricConfiguredTargetCurrentStep = "readback"
 )
 
 // Valid indicates whether the value is a known member of the FabricConfiguredTargetCurrentStep enum.
 func (e FabricConfiguredTargetCurrentStep) Valid() bool {
 	switch e {
-	case Applying:
+	case FabricConfiguredTargetCurrentStepApplying:
 		return true
-	case Completed:
+	case FabricConfiguredTargetCurrentStepCompleted:
 		return true
-	case IdentityPrecheck:
+	case FabricConfiguredTargetCurrentStepIdentityPrecheck:
 		return true
-	case Readback:
+	case FabricConfiguredTargetCurrentStepReadback:
 		return true
 	default:
 		return false
@@ -969,6 +990,30 @@ func (e FabricDeviceActivityKind) Valid() bool {
 	case FabricDeviceActivityKindConfiguration:
 		return true
 	case FabricDeviceActivityKindDiscovery:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricDeviceHistoryRecordKind.
+const (
+	FabricDeviceHistoryRecordKindConfiguration FabricDeviceHistoryRecordKind = "configuration"
+	FabricDeviceHistoryRecordKindDiscovery     FabricDeviceHistoryRecordKind = "discovery"
+	FabricDeviceHistoryRecordKindReadback      FabricDeviceHistoryRecordKind = "readback"
+	FabricDeviceHistoryRecordKindZtp           FabricDeviceHistoryRecordKind = "ztp"
+)
+
+// Valid indicates whether the value is a known member of the FabricDeviceHistoryRecordKind enum.
+func (e FabricDeviceHistoryRecordKind) Valid() bool {
+	switch e {
+	case FabricDeviceHistoryRecordKindConfiguration:
+		return true
+	case FabricDeviceHistoryRecordKindDiscovery:
+		return true
+	case FabricDeviceHistoryRecordKindReadback:
+		return true
+	case FabricDeviceHistoryRecordKindZtp:
 		return true
 	default:
 		return false
@@ -2334,6 +2379,24 @@ func (e FabricListConfigProfilesParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for FabricListDevicesParamsNameOrder.
+const (
+	Asc  FabricListDevicesParamsNameOrder = "asc"
+	Desc FabricListDevicesParamsNameOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the FabricListDevicesParamsNameOrder enum.
+func (e FabricListDevicesParamsNameOrder) Valid() bool {
+	switch e {
+	case Asc:
+		return true
+	case Desc:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricListDevicesParamsStage.
 const (
 	FabricListDevicesParamsStageNetworkComplete     FabricListDevicesParamsStage = "network_complete"
@@ -2349,6 +2412,30 @@ func (e FabricListDevicesParamsStage) Valid() bool {
 	case FabricListDevicesParamsStageNetworkImplementing:
 		return true
 	case FabricListDevicesParamsStagePlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricGetDeviceHistoryParamsKind.
+const (
+	FabricGetDeviceHistoryParamsKindConfiguration FabricGetDeviceHistoryParamsKind = "configuration"
+	FabricGetDeviceHistoryParamsKindDiscovery     FabricGetDeviceHistoryParamsKind = "discovery"
+	FabricGetDeviceHistoryParamsKindReadback      FabricGetDeviceHistoryParamsKind = "readback"
+	FabricGetDeviceHistoryParamsKindZtp           FabricGetDeviceHistoryParamsKind = "ztp"
+)
+
+// Valid indicates whether the value is a known member of the FabricGetDeviceHistoryParamsKind enum.
+func (e FabricGetDeviceHistoryParamsKind) Valid() bool {
+	switch e {
+	case FabricGetDeviceHistoryParamsKindConfiguration:
+		return true
+	case FabricGetDeviceHistoryParamsKindDiscovery:
+		return true
+	case FabricGetDeviceHistoryParamsKindReadback:
+		return true
+	case FabricGetDeviceHistoryParamsKindZtp:
 		return true
 	default:
 		return false
@@ -2745,7 +2832,7 @@ type FabricCollectParameters struct {
 
 // FabricCollectedDevice defines model for FabricCollectedDevice.
 type FabricCollectedDevice struct {
-	// Addressing Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.
+	// Addressing Addresses returned by the collection. This evidence does not allocate IPAM addresses.
 	Addressing *[]FabricInterfaceAddressTarget `json:"addressing,omitempty"`
 	AssetId    openapi_types.UUID              `json:"asset_id"`
 
@@ -2766,8 +2853,12 @@ type FabricCollectedDevice struct {
 	Manufacturer *string `json:"manufacturer,omitempty"`
 
 	// Model Absent or null means not reported by the collector; never clears an existing confirmed fact.
-	Model     *string                   `json:"model,omitempty"`
-	Neighbors []FabricCollectedNeighbor `json:"neighbors"`
+	Model             *string    `json:"model,omitempty"`
+	NeighborAttemptAt *time.Time `json:"neighbor_attempt_at,omitempty"`
+
+	// NeighborCollection State of the latest known neighbor collection attempt. Absence means coverage is unknown. A failed attempt can coexist with earlier retained observations.
+	NeighborCollection *FabricCollectedDeviceNeighborCollection `json:"neighbor_collection,omitempty"`
+	Neighbors          []FabricCollectedNeighbor                `json:"neighbors"`
 
 	// NosName Absent or null means not reported by the collector; never clears an existing confirmed fact.
 	NosName *string `json:"nos_name,omitempty"`
@@ -2781,6 +2872,9 @@ type FabricCollectedDevice struct {
 	Status       FabricCollectedDeviceStatus `json:"status"`
 	Warnings     []string                    `json:"warnings"`
 }
+
+// FabricCollectedDeviceNeighborCollection State of the latest known neighbor collection attempt. Absence means coverage is unknown. A failed attempt can coexist with earlier retained observations.
+type FabricCollectedDeviceNeighborCollection string
 
 // FabricCollectedDeviceStatus defines model for FabricCollectedDevice.Status.
 type FabricCollectedDeviceStatus string
@@ -2812,10 +2906,11 @@ type FabricCollectedInterfaceOperState string
 
 // FabricCollectedNeighbor defines model for FabricCollectedNeighbor.
 type FabricCollectedNeighbor struct {
-	LocalInterface  string                          `json:"local_interface"`
-	Protocol        FabricCollectedNeighborProtocol `json:"protocol"`
-	RemoteChassisId string                          `json:"remote_chassis_id"`
-	RemotePortName  string                          `json:"remote_port_name"`
+	LocalInterface   string                          `json:"local_interface"`
+	Protocol         FabricCollectedNeighborProtocol `json:"protocol"`
+	RemoteChassisId  string                          `json:"remote_chassis_id"`
+	RemotePortName   string                          `json:"remote_port_name"`
+	RemoteSystemName *string                         `json:"remote_system_name,omitempty"`
 }
 
 // FabricCollectedNeighborProtocol defines model for FabricCollectedNeighbor.Protocol.
@@ -3048,10 +3143,16 @@ type FabricConfigTarget struct {
 	Message      *string             `json:"message"`
 
 	// ModuleIssues Omitted module parameters; do not block other valid device configuration.
-	ModuleIssues      *[]FabricConfigurationIssue `json:"module_issues,omitempty"`
-	OperationalChecks *[]FabricOperationalCheck   `json:"operational_checks,omitempty"`
-	PortNames         *map[string]string          `json:"port_names,omitempty"`
-	Status            FabricConfigTargetStatus    `json:"status"`
+	ModuleIssues *[]FabricConfigurationIssue `json:"module_issues,omitempty"`
+	ObservedAt   *time.Time                  `json:"observed_at,omitempty"`
+
+	// ObservedConfiguration Normalized device readback when a collector reported configuration.
+	ObservedConfiguration *FabricNetworkConfiguration `json:"observed_configuration,omitempty"`
+	OperationalChecks     *[]FabricOperationalCheck   `json:"operational_checks,omitempty"`
+	OperationalObservedAt *time.Time                  `json:"operational_observed_at,omitempty"`
+	PortNames             *map[string]string          `json:"port_names,omitempty"`
+	ReadbackEvidenceRef   *string                     `json:"readback_evidence_ref,omitempty"`
+	Status                FabricConfigTargetStatus    `json:"status"`
 }
 
 // FabricConfigTargetStatus defines model for FabricConfigTarget.Status.
@@ -3229,6 +3330,37 @@ type FabricDeviceAddressTarget struct {
 	AssetId             openapi_types.UUID             `json:"asset_id"`
 	PreparationRevision int64                          `json:"preparation_revision"`
 }
+
+// FabricDeviceHistoryPage defines model for FabricDeviceHistoryPage.
+type FabricDeviceHistoryPage struct {
+	HasMore bool                        `json:"has_more"`
+	Items   []FabricDeviceHistoryRecord `json:"items"`
+
+	// LatestChangesetId Latest device ChangeSet from the current workspace and plan. Independent of history filters and cursor.
+	LatestChangesetId *openapi_types.UUID `json:"latest_changeset_id,omitempty"`
+	NextCursor        *string             `json:"next_cursor,omitempty"`
+}
+
+// FabricDeviceHistoryRecord defines model for FabricDeviceHistoryRecord.
+type FabricDeviceHistoryRecord struct {
+	ApprovedBy        *openapi_types.UUID           `json:"approved_by,omitempty"`
+	CreatedAt         time.Time                     `json:"created_at"`
+	CreatedBy         *openapi_types.UUID           `json:"created_by,omitempty"`
+	EvidenceRef       *string                       `json:"evidence_ref,omitempty"`
+	ExecutionId       *openapi_types.UUID           `json:"execution_id,omitempty"`
+	FlowsBatchId      *openapi_types.UUID           `json:"flows_batch_id,omitempty"`
+	Kind              FabricDeviceHistoryRecordKind `json:"kind"`
+	Message           *string                       `json:"message,omitempty"`
+	ObservedAt        *time.Time                    `json:"observed_at,omitempty"`
+	PlanRevision      *int64                        `json:"plan_revision,omitempty"`
+	RecordKey         string                        `json:"record_key"`
+	ReferenceId       openapi_types.UUID            `json:"reference_id"`
+	Status            string                        `json:"status"`
+	WorkspaceRevision int64                         `json:"workspace_revision"`
+}
+
+// FabricDeviceHistoryRecordKind defines model for FabricDeviceHistoryRecord.Kind.
+type FabricDeviceHistoryRecordKind string
 
 // FabricDeviceIntent defines model for FabricDeviceIntent.
 type FabricDeviceIntent struct {
@@ -4361,10 +4493,12 @@ type ReconcileFabricConfigurationResultsParams struct {
 
 // FabricListConfigurationTargetsParams defines parameters for FabricListConfigurationTargets.
 type FabricListConfigurationTargetsParams struct {
-	Status *string `form:"status,omitempty" json:"status,omitempty"`
-	Q      *string `form:"q,omitempty" json:"q,omitempty"`
-	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	// AssetId Exact device filter.
+	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+	Status  *string             `form:"status,omitempty" json:"status,omitempty"`
+	Q       *string             `form:"q,omitempty" json:"q,omitempty"`
+	Cursor  *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *int                `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // FabricListConfigProfilesParams defines parameters for FabricListConfigProfiles.
@@ -4411,19 +4545,28 @@ type CreateFabricDeliveryParams struct {
 // FabricListDevicesParams defines parameters for FabricListDevices.
 type FabricListDevicesParams struct {
 	// IncludeObservedDetails List defaults to observed identity/NOS summary; true loads exact selected-device interfaces/addresses. Deferred collections are not an empty hardware inventory.
-	IncludeObservedDetails *bool                         `form:"include_observed_details,omitempty" json:"include_observed_details,omitempty"`
-	Q                      *string                       `form:"q,omitempty" json:"q,omitempty"`
-	PlaneId                *string                       `form:"plane_id,omitempty" json:"plane_id,omitempty"`
-	Role                   *string                       `form:"role,omitempty" json:"role,omitempty"`
-	Tier                   *string                       `form:"tier,omitempty" json:"tier,omitempty"`
-	GroupId                *string                       `form:"group_id,omitempty" json:"group_id,omitempty"`
-	Cursor                 *string                       `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Stage                  *FabricListDevicesParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+	IncludeObservedDetails *bool   `form:"include_observed_details,omitempty" json:"include_observed_details,omitempty"`
+	Q                      *string `form:"q,omitempty" json:"q,omitempty"`
+	PlaneId                *string `form:"plane_id,omitempty" json:"plane_id,omitempty"`
+	Role                   *string `form:"role,omitempty" json:"role,omitempty"`
+	Tier                   *string `form:"tier,omitempty" json:"tier,omitempty"`
+	GroupId                *string `form:"group_id,omitempty" json:"group_id,omitempty"`
+
+	// Rack Rack identifier or partial name in the pinned CMDB input.
+	Rack *string `form:"rack,omitempty" json:"rack,omitempty"`
+
+	// NameOrder Sort by case-insensitive pinned device name with a stable tie breaker.
+	NameOrder *FabricListDevicesParamsNameOrder `form:"name_order,omitempty" json:"name_order,omitempty"`
+	Cursor    *string                           `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Stage     *FabricListDevicesParamsStage     `form:"stage,omitempty" json:"stage,omitempty"`
 
 	// AssetIds Exact authorized IDs for selected-device name hydration; at most 200, comma-separated.
 	AssetIds *string `form:"asset_ids,omitempty" json:"asset_ids,omitempty"`
 	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// FabricListDevicesParamsNameOrder defines parameters for FabricListDevices.
+type FabricListDevicesParamsNameOrder string
 
 // FabricListDevicesParamsStage defines parameters for FabricListDevices.
 type FabricListDevicesParamsStage string
@@ -4448,6 +4591,18 @@ type FabricPreviewDevicePreparationImportMultipartBody struct {
 type FabricPreviewDevicePreparationImportParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
+
+// FabricGetDeviceHistoryParams defines parameters for FabricGetDeviceHistory.
+type FabricGetDeviceHistoryParams struct {
+	Kind   *FabricGetDeviceHistoryParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+	From   *time.Time                        `form:"from,omitempty" json:"from,omitempty"`
+	To     *time.Time                        `form:"to,omitempty" json:"to,omitempty"`
+	Cursor *string                           `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int                              `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// FabricGetDeviceHistoryParamsKind defines parameters for FabricGetDeviceHistory.
+type FabricGetDeviceHistoryParamsKind string
 
 // FabricDiffPlanParams defines parameters for FabricDiffPlan.
 type FabricDiffPlanParams struct {
@@ -5107,6 +5262,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /fabric/devices/preparation/import (the `FabricPreviewDevicePreparationImport` operationId).
 	FabricPreviewDevicePreparationImportWithBody(ctx context.Context, params *FabricPreviewDevicePreparationImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricGetDeviceHistory Paginated implementation history for one authorized Fabric device
+	//
+	// Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
+	//
+	// Corresponds with GET /fabric/devices/{asset_id}/history (the `FabricGetDeviceHistory` operationId).
+	FabricGetDeviceHistory(ctx context.Context, assetId openapi_types.UUID, params *FabricGetDeviceHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// FabricGetPlan fabricGetPlan
 	//
@@ -6150,6 +6312,23 @@ func (c *Client) FabricExportDevicePreparation(ctx context.Context, params *Fabr
 // Corresponds with POST /fabric/devices/preparation/import (the `FabricPreviewDevicePreparationImport` operationId).
 func (c *Client) FabricPreviewDevicePreparationImportWithBody(ctx context.Context, params *FabricPreviewDevicePreparationImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewFabricPreviewDevicePreparationImportRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricGetDeviceHistory Paginated implementation history for one authorized Fabric device
+//
+// Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
+//
+// Corresponds with GET /fabric/devices/{asset_id}/history (the `FabricGetDeviceHistory` operationId).
+func (c *Client) FabricGetDeviceHistory(ctx context.Context, assetId openapi_types.UUID, params *FabricGetDeviceHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricGetDeviceHistoryRequest(c.Server, assetId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -7891,6 +8070,18 @@ func NewFabricListConfigurationTargetsRequest(server string, changesetId openapi
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
+		if params.AssetId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "asset_id", *params.AssetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Status != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -8480,6 +8671,30 @@ func NewFabricListDevicesRequest(server string, params *FabricListDevicesParams)
 
 		}
 
+		if params.Rack != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "rack", *params.Rack, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.NameOrder != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "name_order", *params.NameOrder, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Cursor != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -8686,6 +8901,115 @@ func NewFabricPreviewDevicePreparationImportRequestWithBody(server string, param
 
 		req.Header.Set("X-CSRF-Token", headerParam0)
 
+	}
+
+	return req, nil
+}
+
+// NewFabricGetDeviceHistoryRequest constructs an http.Request for the FabricGetDeviceHistory method
+func NewFabricGetDeviceHistoryRequest(server string, assetId openapi_types.UUID, params *FabricGetDeviceHistoryParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "asset_id", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/devices/%s/history", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", *params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -10582,6 +10906,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /fabric/devices/preparation/import (the `FabricPreviewDevicePreparationImport` operationId).
 	FabricPreviewDevicePreparationImportWithBodyWithResponse(ctx context.Context, params *FabricPreviewDevicePreparationImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricPreviewDevicePreparationImportResponse, error)
+
+	// FabricGetDeviceHistoryWithResponse Paginated implementation history for one authorized Fabric device
+	//
+	// Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /fabric/devices/{asset_id}/history (the `FabricGetDeviceHistory` operationId).
+	FabricGetDeviceHistoryWithResponse(ctx context.Context, assetId openapi_types.UUID, params *FabricGetDeviceHistoryParams, reqEditors ...RequestEditorFn) (*FabricGetDeviceHistoryResponse, error)
 
 	// FabricGetPlanWithResponse fabricGetPlan
 	//
@@ -14041,6 +14374,89 @@ func (r FabricPreviewDevicePreparationImportResponse) ContentType() string {
 	return ""
 }
 
+type FabricGetDeviceHistoryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricDeviceHistoryPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricGetDeviceHistoryResponse) GetJSON200() *FabricDeviceHistoryPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricGetDeviceHistoryResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricGetDeviceHistoryResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricGetDeviceHistoryResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricGetDeviceHistoryResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricGetDeviceHistoryResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricGetDeviceHistoryResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricGetDeviceHistoryResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricGetDeviceHistoryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricGetDeviceHistoryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricGetDeviceHistoryResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type FabricGetPlanResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -17315,6 +17731,21 @@ func (c *ClientWithResponses) FabricPreviewDevicePreparationImportWithBodyWithRe
 	return ParseFabricPreviewDevicePreparationImportResponse(rsp)
 }
 
+// FabricGetDeviceHistoryWithResponse Paginated implementation history for one authorized Fabric device
+//
+// Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /fabric/devices/{asset_id}/history (the `FabricGetDeviceHistory` operationId).
+func (c *ClientWithResponses) FabricGetDeviceHistoryWithResponse(ctx context.Context, assetId openapi_types.UUID, params *FabricGetDeviceHistoryParams, reqEditors ...RequestEditorFn) (*FabricGetDeviceHistoryResponse, error) {
+	rsp, err := c.FabricGetDeviceHistory(ctx, assetId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricGetDeviceHistoryResponse(rsp)
+}
+
 // FabricGetPlanWithResponse fabricGetPlan
 //
 // Returns a wrapper object for the known response body format(s).
@@ -20293,6 +20724,74 @@ func ParseFabricPreviewDevicePreparationImportResponse(rsp *http.Response) (*Fab
 			return nil, err
 		}
 		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricGetDeviceHistoryResponse parses an HTTP response from a FabricGetDeviceHistoryWithResponse call
+func ParseFabricGetDeviceHistoryResponse(rsp *http.Response) (*FabricGetDeviceHistoryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricGetDeviceHistoryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricDeviceHistoryPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
 		var dest Error
