@@ -1,0 +1,22 @@
+name: keel-provision-redfish-sim
+
+services:
+  provision-redfish-sim:
+    build: .
+    env_file: .env.sim
+    ports:
+      - "127.0.0.1:${KEEL_PROVISION_SIM_PORT:-9445}:8443"
+    volumes:
+      - ./.keys/server.pem:/tls/server.pem:ro
+      - ./.keys/server.key:/tls/server.key:ro
+      - state:/state
+    read_only: true
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 96m
+    cpus: 0.5
+
+volumes:
+  state:
