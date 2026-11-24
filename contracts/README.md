@@ -12,8 +12,8 @@
 | 平台基础 | 0.1.0 | [openapi/platform.yaml](openapi/platform.yaml) |
 | 身份与 AI Provider | 0.2.0 | [openapi/identity.yaml](openapi/identity.yaml) |
 | 项目 | 0.3.0 | [openapi/project.yaml](openapi/project.yaml) |
-| CMDB / IPAM / 型号库 | 1.10.0 | [cmdb.yaml](openapi/cmdb.yaml) 为原有引用入口；[cmdb-facts.yaml](openapi/cmdb-facts.yaml) 为唯一字段/操作正文，禁止两边重复定义 |
-| Kickoff | 1.27.1 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
+| CMDB / IPAM / 型号库 | 1.11.0 | [cmdb.yaml](openapi/cmdb.yaml) 为原有引用入口；[cmdb-facts.yaml](openapi/cmdb-facts.yaml) 为唯一字段/操作正文，禁止两边重复定义 |
+| Kickoff | 1.28.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
 | Fabric | 0.25.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
 | Topology | 1.10.1 | [openapi/topology.yaml](openapi/topology.yaml)，含实际装机交付固定 Revision 读取 |
 | Provision | 0.3.1 | [openapi/provision.yaml](openapi/provision.yaml)；冻结清单、装机批次、PXE 工件和设备回报、回采核验与固定实际交付 |

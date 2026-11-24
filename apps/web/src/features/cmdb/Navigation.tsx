@@ -6,6 +6,7 @@ import {
   ChevronRight,
   ChartPie,
   Boxes,
+  Warehouse,
   LibraryBig,
 } from "lucide-react";
 import {
@@ -32,6 +33,7 @@ import {
 export const cmdbPages = [
   ["overview", "/cmdb/overview", ChartPie],
   ["assets", "/cmdb/assets", Boxes],
+  ["spares", "/cmdb/spares", Warehouse],
   ["models", "/cmdb/models", LibraryBig],
 ] as const;
 export function CMDBNavigation() {

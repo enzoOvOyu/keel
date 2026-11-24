@@ -3,6 +3,7 @@ const words: Record<string, [string, string]> = {
   moduleStage: ["CMDB · 分阶段实施中", "CMDB · Phased implementation"],
   overview: ["资产总览", "Asset overview"],
   assets: ["资产清单", "Asset inventory"],
+  spares: ["备件库", "Spare inventory"],
   models: ["型号目录", "Model catalog"],
   relationships: ["关系与位置", "Relationships & placement"],
   intro: [

@@ -287,7 +287,7 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 	if e != nil {
 		return result, e
 	}
-	previous, e := s.plan(r.Context(), workspace)
+	previous, e := s.planForInput(r, workspace)
 	if e != nil {
 		return result, e
 	}

@@ -329,12 +329,28 @@ func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 	if path := r.PathValue("projectId"); path != "" {
 		project = path
 	}
+	role := q.Get("assignment_role")
+	var deployment *uuid.UUID
+	if raw := q.Get("deployment_id"); raw != "" {
+		id, err := uuid.Parse(raw)
+		if err != nil || id == uuid.Nil || role != "spare" {
+			return iam.Invalid
+		}
+		deployment = &id
+	}
+	if role != "" && (role != "spare" || project == "") {
+		return iam.Invalid
+	}
 	if project != "" {
 		id, e := uuid.Parse(project)
 		if e != nil || id == uuid.Nil {
 			return iam.Invalid
 		}
-		if !s.IAM.Allowed(r.Context(), scope.Actor, "cmdb.assets.read", &scope.Tenant, &id, nil) {
+		if role == "spare" {
+			if e := s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, iam.Current(r), id, deployment, "cmdb.assets.read", false); e != nil {
+				return e
+			}
+		} else if !s.IAM.Allowed(r.Context(), scope.Actor, "cmdb.assets.read", &scope.Tenant, &id, nil) {
 			return iam.Denied
 		}
 	}
@@ -348,7 +364,7 @@ func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	fingerprint, _ := json.Marshal([]any{scope.Tenant, scope.Actor, json.RawMessage(scope.Grants), json.RawMessage(scope.Pending), scope.TenantGrant, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), sort, order, limit, q.Get("model_id"), q.Get("manufacturer_id"), rackID})
+	fingerprint, _ := json.Marshal([]any{scope.Tenant, scope.Actor, json.RawMessage(scope.Grants), json.RawMessage(scope.Pending), scope.TenantGrant, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), sort, order, limit, q.Get("model_id"), q.Get("manufacturer_id"), rackID, role, deployment})
 	binding := base64.RawURLEncoding.EncodeToString(iam.Digest(string(fingerprint)))
 	cursor := listCursor{}
 	if raw := q.Get("cursor"); raw != "" {
@@ -383,8 +399,12 @@ func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
  AND ($17='' OR EXISTS(SELECT 1 FROM cmdb.rack_placement_period rp WHERE rp.tenant_id=c.tenant_id AND rp.asset_id=c.ci_id AND rp.rack_id::text=$17 AND rp.recorded_to IS NULL AND tstzrange(rp.valid_from,rp.valid_to,'[)') @> now()))
  AND ($15='' OR pm.model_id::text=$15) AND ($16='' OR pm.manufacturer_id::text=$16)
  AND ($8='' OR a.asset_type=$8) AND ($9='' OR c.lifecycle_state=$9) AND ($10='' OR a.fact_state=$10)
+ AND ($18='' OR EXISTS(SELECT 1 FROM cmdb.project_ci_assignment pa
+   WHERE pa.tenant_id=c.tenant_id AND pa.ci_id=c.ci_id AND pa.project_id=nullif($6,'')::uuid
+   AND ($19::uuid IS NULL OR pa.deployment_id=$19) AND pa.assignment_role=$18
+   AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()))
  AND ($11='' OR (` + column + `,c.ci_id) ` + compare + ` (` + cursorColumn + `,$13::uuid)) ORDER BY ` + column + ` ` + order + `,c.ci_id ` + order + ` LIMIT $14`
-	rows, e := s.IAM.Pool.Query(r.Context(), sql, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, project, searchTerm(q.Get("q")), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), q.Get("cursor"), cursor.Key, cursor.ID, limit+1, q.Get("model_id"), q.Get("manufacturer_id"), rackID)
+	rows, e := s.IAM.Pool.Query(r.Context(), sql, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, project, searchTerm(q.Get("q")), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), q.Get("cursor"), cursor.Key, cursor.ID, limit+1, q.Get("model_id"), q.Get("manufacturer_id"), rackID, role, deployment)
 	if e != nil {
 		return e
 	}

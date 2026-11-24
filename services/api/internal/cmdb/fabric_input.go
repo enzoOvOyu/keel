@@ -34,23 +34,34 @@ const fabricImplementationDevice = `v.asset_type IN ` + fabricNetworkTypes + `
    ))`
 
 // NetworkDeviceIDs resolves immutable instance members, never model templates or live latest.
-// Selection is optional: an empty selection means all registered devices in this revision.
+// Selection is optional. The captured project role excludes spares while
+// preserving registered non-switch peers as connection evidence.
 func (s *Service) NetworkDeviceIDs(ctx context.Context, p iam.Principal, revision uuid.UUID, selected []uuid.UUID) ([]uuid.UUID, error) {
 	if _, err := s.ReadRevision(ctx, p, revision); err != nil {
 		return nil, err
 	}
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT v.ci_id FROM cmdb.revision_member rm JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets' AND v.asset_type NOT IN ('rack','cable') AND (coalesce(cardinality($3::uuid[]),0)=0 OR v.ci_id=ANY($3)) ORDER BY v.ci_id`, p.TenantID, revision, selected)
+	rows, err := s.IAM.Pool.Query(ctx, `WITH spares AS (`+fabricSnapshotSpareIDs+`)
+SELECT v.ci_id,v.ci_id IN (SELECT object_id FROM spares)
+FROM cmdb.revision_member rm
+JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
+WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets' AND v.asset_type NOT IN ('rack','cable')
+  AND (coalesce(cardinality($3::uuid[]),0)=0 OR v.ci_id=ANY($3)) ORDER BY v.ci_id`, p.TenantID, revision, selected)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	ids := []uuid.UUID{}
+	found := 0
 	for rows.Next() {
 		var id uuid.UUID
-		if err = rows.Scan(&id); err != nil {
+		var spare bool
+		if err = rows.Scan(&id, &spare); err != nil {
 			return nil, err
 		}
-		ids = append(ids, id)
+		found++
+		if !spare {
+			ids = append(ids, id)
+		}
 	}
 	if err = rows.Err(); err != nil {
 		return nil, err
@@ -60,7 +71,7 @@ func (s *Service) NetworkDeviceIDs(ctx context.Context, p iam.Principal, revisio
 		for _, id := range selected {
 			unique[id] = true
 		}
-		if len(unique) != len(ids) {
+		if len(unique) != found {
 			return nil, failure(422, "NETWORK_DEVICE_NOT_IN_REVISION", "A selected device is not a registered device in this fixed project revision")
 		}
 	}

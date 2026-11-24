@@ -87,7 +87,7 @@ function ProjectWorkspace() {
   const can = useFabricCan();
   const { session } = useSession();
   const project = projectFromURL()!;
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const section = fabricSection(location.pathname, params);
@@ -97,7 +97,16 @@ function ProjectWorkspace() {
       navigate(destination, { replace: true });
   }, [section, params, location.pathname, location.search, navigate]);
   const deployment = params.get("deployment_id") || undefined;
+  const preparedRevision = params.get("input_revision") || undefined;
   const [inputOpen, setInputOpen] = useState(false);
+  const closeInput = () => {
+    setInputOpen(false);
+    if (preparedRevision) {
+      const next = new URLSearchParams(params);
+      next.delete("input_revision");
+      setParams(next, { replace: true });
+    }
+  };
   const selectionKey = `fabric-selection:${session?.user.user_id}:${project}:${deployment || ""}`;
   const [selected, setSelected] = useState<string[]>(() => {
     try {
@@ -223,7 +232,12 @@ function ProjectWorkspace() {
           )}
         </div>
       )}
-      <Sheet open={inputOpen} onOpenChange={setInputOpen}>
+      <Sheet
+        open={
+          inputOpen || (!!preparedRevision && can("fabric.blueprint.write"))
+        }
+        onOpenChange={(open) => (open ? setInputOpen(true) : closeInput())}
+      >
         <SheetContent className="overflow-y-auto sm:max-w-xl">
           <SheetHeader>
             <SheetTitle>{t("fabricUI.confirmInput")}</SheetTitle>
@@ -233,10 +247,12 @@ function ProjectWorkspace() {
           </SheetHeader>
           <div className="px-6 pb-6">
             <InputAcceptance
+              key={preparedRevision}
               current={workspace.data}
+              preparedRevision={preparedRevision}
               queryKey={key}
               done={() => {
-                setInputOpen(false);
+                closeInput();
                 setSelected([]);
               }}
             />
@@ -248,10 +264,12 @@ function ProjectWorkspace() {
 }
 function InputAcceptance({
   current,
+  preparedRevision,
   queryKey,
   done,
 }: {
   current?: Workspace;
+  preparedRevision?: string;
   queryKey: unknown[];
   done: () => void;
 }) {
@@ -264,7 +282,7 @@ function InputAcceptance({
   const [revision, setRevision] = useState("");
   const [release, setRelease] = useState("");
   const releases = useInfiniteQuery({
-    queryKey: [...queryKey, "network-releases"],
+    queryKey: [...queryKey, "network-releases", preparedRevision],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }) =>
       api
@@ -275,6 +293,7 @@ function InputAcceptance({
             query: {
               project_id: project,
               deployment_id: deployment,
+              cmdb_revision_id: preparedRevision,
               limit: 50,
               cursor: pageParam,
             },
@@ -286,7 +305,7 @@ function InputAcceptance({
     retry: false,
   });
   const snapshots = useInfiniteQuery({
-    enabled: canPublish,
+    enabled: canPublish && !preparedRevision,
     queryKey: [...queryKey, "snapshots"],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }) =>
@@ -316,9 +335,13 @@ function InputAcceptance({
       .filter(
         (r): r is S["network_input"] => r.release_type === "network_input",
       ) || [];
+  const matched = preparedRevision
+    ? options.find((item) => item.cmdb_revision_id === preparedRevision)
+    : options.find((item) => item.release_id === release);
+  const targetRevision = preparedRevision || revision;
   const accept = useMutation({
     mutationFn: async () => {
-      let chosen = options.find((r) => r.release_id === release);
+      let chosen = matched;
       if (!chosen) {
         const draft = unwrap(
           await api.GET("/kickoff/scenarios/{scenarioKey}", {
@@ -340,7 +363,7 @@ function InputAcceptance({
             },
             body: {
               expected_revision: draft.revision,
-              cmdb_revision_id: revision,
+              cmdb_revision_id: targetRevision,
             },
           }),
         );
@@ -358,7 +381,7 @@ function InputAcceptance({
               expected_revision: draft.revision,
               readiness_id: check.readiness_id,
               scenario_revision_id: check.scenario_revision_id,
-              cmdb_revision_id: revision,
+              cmdb_revision_id: targetRevision,
               ip_plan_revision_id: null,
               acknowledged_warning_ids: [],
               reason: "Accept confirmed engineering inputs for Fabric",
@@ -388,41 +411,48 @@ function InputAcceptance({
   });
   return (
     <div className="space-y-5">
-      <div className="space-y-2">
-        <Label>{t("fabricUI.input")}</Label>
-        <Select
-          value={release || "snapshot"}
-          onValueChange={(v) => {
-            setRelease(v === "snapshot" ? "" : v);
-            setRevision("");
-          }}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem disabled={!canPublish} value="snapshot">
-              {t("fabricUI.chooseInput")}
-            </SelectItem>
-            {options.map((r) => (
-              <SelectItem value={r.release_id} key={r.release_id}>
-                {new Date(r.created_at).toLocaleString()} ·{" "}
-                {r.cmdb_revision_id.slice(0, 8)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {releases.hasNextPage && (
-          <Button
-            variant="ghost"
-            disabled={releases.isFetchingNextPage}
-            onClick={() => releases.fetchNextPage()}
+      {preparedRevision ? (
+        <div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-4 text-sm font-medium">
+          <Layers3 className="size-4 text-primary" />
+          {t("fabricUI.preparedInput")}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <Label>{t("fabricUI.input")}</Label>
+          <Select
+            value={release || "snapshot"}
+            onValueChange={(v) => {
+              setRelease(v === "snapshot" ? "" : v);
+              setRevision("");
+            }}
           >
-            {t("fabricUI.next")}
-          </Button>
-        )}
-      </div>
-      {!release && canPublish && (
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem disabled={!canPublish} value="snapshot">
+                {t("fabricUI.chooseInput")}
+              </SelectItem>
+              {options.map((r) => (
+                <SelectItem value={r.release_id} key={r.release_id}>
+                  {new Date(r.created_at).toLocaleString()} ·{" "}
+                  {r.cmdb_revision_id.slice(0, 8)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {releases.hasNextPage && (
+            <Button
+              variant="ghost"
+              disabled={releases.isFetchingNextPage}
+              onClick={() => releases.fetchNextPage()}
+            >
+              {t("fabricUI.next")}
+            </Button>
+          )}
+        </div>
+      )}
+      {!preparedRevision && !release && canPublish && (
         <div className="space-y-3">
           <Label>{t("fabricUI.snapshot")}</Label>
           {snapshots.isPending ? (
@@ -469,7 +499,7 @@ function InputAcceptance({
           )}
         </div>
       )}
-      {!canPublish && !release && (
+      {!canPublish && !matched && (
         <p className="text-sm text-muted-foreground">
           {t("fabricUI.publishedInputOnly")}
         </p>
@@ -479,7 +509,11 @@ function InputAcceptance({
       {accept.error && <ErrorNotice error={accept.error} />}
       <Button
         className="w-full"
-        disabled={accept.isPending || (!release && (!revision || !canPublish))}
+        disabled={
+          accept.isPending ||
+          (!!preparedRevision && releases.isPending) ||
+          (!matched && (!targetRevision || !canPublish))
+        }
         onClick={() => accept.mutate()}
       >
         {accept.isPending ? (
@@ -487,7 +521,7 @@ function InputAcceptance({
         ) : (
           <ArrowRight className="size-4" />
         )}
-        {t(release ? "fabricUI.confirmInput" : "fabricUI.publish")}
+        {t(matched ? "fabricUI.confirmInput" : "fabricUI.publish")}
       </Button>
     </div>
   );

@@ -17,6 +17,7 @@
 - 已交付资产总览、资产清单、Asset 360 和型号库。列表与详情消费授权项目事实，按固定快照查询身份、位置、端口、连接、组件和证据。工程交付进度与运维生命周期分别显示。Fabric 发现并关联原 CI 后进入网络实施中，目标核验及显式完成后进入网络实施完成。 [CMDB API 设计](contracts/design/cmdb/API-CONTRACTS.md) · [数据库契约](contracts/data/cmdb/CMDB-DATABASE-IMPLEMENTATION-CONTRACT.md) · [界面验收](docs/qa/cmdb-frontend-closure/)
 - 型号库按 `model_type` 分类，线缆、光模块和转接器分别录入。支持平台和租户目录、候选审核、类型化规格与模板、不可变发布配置。复用精确 Model Revision 补齐预期，保留已确认的实例值。新选型仅列可用发布配置，历史绑定仍精确可读。界面显示「配置名 · 第 N 版」，`publication_number` 表示配置内发布顺序。48U／52U 通用容量模板与 Eaton 精确型号供选择。 [目录核查](docs/qa/cmdb-catalog/catalog-audit-2026-11-24.md)
 - 型号绑定展开预期组件、槽位、接口和端口模板。实际硬件按实物 CI 记录，「已关联」统计固定版本中显式的实物对应关系。CMDB 硬件页支持关联实际组件，关系保存生效及记录时间、证据与结束历史。Provision 回采后的自动关联缺口见文末。 [Rack 对象与字段契约](contracts/consumption/RACK-CONSUMPTION-CONTRACT.md) · [关联服务](services/api/internal/cmdb/realization.go)
+- 项目下新增 CMDB「备件库」`/cmdb/spares`。CMDB 1.11.0 沿用时态项目归属的 `assignment_role=spare`，可搜索并打开原 CI。 [备件契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#15-项目备件与网络实施范围)
 
 ## Kickoff
 
@@ -39,6 +40,7 @@
 
 - Topology 差额按视图能力和固定范围计算。机柜型号／U 容量和落位支持批量补录，保留已确认值及逐项结果。保存后刷新同一检查成员范围，更新场景默认 Planning 快照，原入库回执保留原 Revision。NVL72 装配或缺端沿原批次核对。 [验收](docs/qa/kickoff-topology-preparation/)
 - Fabric 依网络输入契约消费明确端口、接口、端接及角色，地址缺口在实施设备录入，正式 IPAM 按发布依赖处理。Provision 从两种开局接受固定 `provision_input`。 [Fabric 输入](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#13-当前-fabric-消费冻结2026-11-18) · [Provision HTTP](contracts/openapi/provision.yaml)
+- Kickoff 1.28.0 的「场景准备 → 网络实施准备」支持核对并批量确认未纳管、无业务端接的交换机为备件。确认后生成独立 Fabric 输入快照，原入库版本可继续读取。「交接到 Fabric」将新快照传入现有接收流程，备件及关联端接不进入新版实施范围。 [交接契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#15-项目备件与网络实施范围) · [验收](docs/qa/fabric-spare-handoff/)
 
 ## Topology
 

@@ -74,6 +74,11 @@ const ModelDetail = lazy(() =>
 const Assets = lazy(() =>
   import("./features/cmdb/Assets").then((m) => ({ default: m.Assets })),
 );
+const SpareInventory = lazy(() =>
+  import("./features/cmdb/SpareInventory").then((m) => ({
+    default: m.SpareInventory,
+  })),
+);
 const AssetDetail = lazy(() =>
   import("./features/cmdb/Detail").then((m) => ({ default: m.AssetDetail })),
 );
@@ -182,6 +187,10 @@ export function App() {
           <Route
             path="/projects/:workspaceProjectId/cmdb/assets"
             element={<Assets />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/cmdb/spares"
+            element={<SpareInventory />}
           />
           <Route
             path="/projects/:workspaceProjectId/cmdb/assets/:assetId"

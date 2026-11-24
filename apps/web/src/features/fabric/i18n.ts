@@ -23,6 +23,7 @@ const zh = {
   ai: "工程建议",
   input: "开局输入",
   chooseInput: "选择工程快照",
+  preparedInput: "Kickoff 已补录的网络实施输入",
   publish: "发布网络输入并进入工作区",
   empty: "尚未接收网络实施输入",
   emptyHint:
@@ -133,6 +134,7 @@ const en: Record<keyof typeof zh, string> = {
   ai: "Engineering advice",
   input: "Kickoff input",
   chooseInput: "Choose engineering snapshot",
+  preparedInput: "Network input prepared in Kickoff",
   publish: "Publish network input and open workspace",
   empty: "No network input accepted",
   emptyHint:

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -221,6 +222,28 @@ func (s *Service) getPlan(w http.ResponseWriter, r *http.Request) error {
 	iam.JSON(w, 200, out)
 	return nil
 }
+
+func (s *Service) planForInput(r *http.Request, workspace f.FabricWorkspace) (f.FabricPlan, error) {
+	plan, err := s.plan(r.Context(), workspace)
+	if err != nil || plan.WorkspaceRevision == workspace.Revision ||
+		len(plan.Devices) == 0 && (plan.PortIntents == nil || len(*plan.PortIntents) == 0) {
+		return plan, err
+	}
+	// 保留新输入仍包含的设备意图，原 Plan 修订按原输入独立读取。
+	ids, err := s.CMDB.FabricDeviceIDs(r.Context(), *iam.Current(r), workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId)
+	if err != nil {
+		return plan, err
+	}
+	allowed := make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		allowed[id] = true
+	}
+	plan.Devices = slices.DeleteFunc(plan.Devices, func(device f.FabricDeviceIntent) bool { return !allowed[device.AssetId] })
+	if plan.PortIntents != nil {
+		*plan.PortIntents = slices.DeleteFunc(*plan.PortIntents, func(port f.FabricPortIntent) bool { return !allowed[port.AssetId] })
+	}
+	return plan, nil
+}
 func validateIntent(in f.FabricPlanWrite, ids []uuid.UUID) error {
 	if in.WorkspaceRevision < 1 || in.ExpectedRevision < 0 || (strings.TrimSpace(in.ChangeNote) == "" || len([]rune(in.ChangeNote)) > 1000) || len(in.Planes) > 200 {
 		return iam.Invalid
@@ -310,7 +333,7 @@ func (s *Service) reviewPlanDraft(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	previous, err := s.plan(r.Context(), workspace)
+	previous, err := s.planForInput(r, workspace)
 	if err != nil {
 		return err
 	}
@@ -389,7 +412,7 @@ func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.Fabric
 	if err != nil {
 		return out, err
 	}
-	previous, err := s.plan(r.Context(), workspace)
+	previous, err := s.planForInput(r, workspace)
 	if err != nil {
 		return out, err
 	}
@@ -401,7 +424,7 @@ func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.Fabric
 	keepBranches := currentBranches && in.ScopeKey == nil && (in.Implementation == nil || refreshScopedAddresses)
 	if keepBranches {
 		in.Implementation = nil
-	} else if in.ScopeKey == nil && in.Implementation == nil && previous.ScopePlans == nil {
+	} else if in.ScopeKey == nil && in.Implementation == nil && previous.ScopePlans == nil && previous.WorkspaceRevision == workspace.Revision {
 		in.Implementation = previous.Implementation
 	}
 	if currentBranches && !keepBranches && in.ScopeKey == nil && overlapsPlanScopes(*previous.ScopePlans, in.Implementation) {

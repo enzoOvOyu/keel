@@ -6919,6 +6919,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/scenarios/fabric/spares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 确认项目备件 / Confirm project spare switches
+         * @description Record explicitly selected eligible switches as CMDB project spares and capture a new fixed Fabric input. Existing releases and the original commit snapshot remain readable.
+         */
+        post: operations["kickoffConfirmFabricSpares"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/provision/workspace": {
         parameters: {
             query?: never;
@@ -10821,12 +10841,23 @@ export interface components {
             code: "network_devices" | "management_address" | "loopback_address" | "device_role" | "model_revision" | "ports" | "interfaces" | "interface_purpose" | "connections" | "connection_endpoints";
             count: number;
         };
+        KickoffFabricSpareCandidate: {
+            /** Format: uuid */
+            asset_id: string;
+            display_name: string;
+            model_name: string;
+            device_role: string;
+            management_connections: number;
+        };
         KickoffFabricGapReport: {
             /** Format: uuid */
             cmdb_revision_id: string;
             /** Format: date-time */
             calculated_at: string;
             items: components["schemas"]["KickoffFabricGapItem"][];
+            spare_candidates?: components["schemas"]["KickoffFabricSpareCandidate"][];
+            spare_candidate_count?: number;
+            confirmed_spare_count?: number;
         };
         KickoffVersions: {
             /**
@@ -13800,6 +13831,7 @@ export interface components {
             /** Format: uuid */
             project_id: string;
             deployment_id: string | null;
+            /** @description Engineering participation in this project. A spare retains its asset identity, network role and lifecycle state. */
             assignment_role: string;
             /** Format: date-time */
             valid_from: string;
@@ -16118,6 +16150,15 @@ export interface components {
         KickoffDeviceDemandCheck: {
             checks: string[];
             advice?: string;
+        };
+        KickoffFabricSpareConfirmation: {
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            /** Format: uuid */
+            generation_id?: string;
+            /** Format: uuid */
+            import_id?: string;
+            asset_ids: string[];
         };
         ProvisionProfileOption: {
             /** Format: uuid */
@@ -28017,6 +28058,10 @@ export interface operations {
                 model_id?: string;
                 lifecycle_state?: string;
                 project_id?: string;
+                /** @description Filter by current project assignment. Spare inventory requires an explicit project_id. */
+                assignment_role?: "spare";
+                /** @description Narrow the project spare inventory to this deployment when supplied. */
+                deployment_id?: string;
                 rack_id?: string;
                 fact_state?: components["schemas"]["CmdbFactState"];
                 sort?: "display_name" | "created_at" | "updated_at" | "lifecycle_state";
@@ -35966,7 +36011,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Counts by missing input, without device rows */
+            /** @description Missing input counts and a bounded selection of spare candidates from the same snapshot */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -35977,6 +36022,39 @@ export interface operations {
             };
             403: components["responses"]["Error"];
             409: components["responses"]["Error"];
+        };
+    };
+    kickoffConfirmFabricSpares: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+            };
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffFabricSpareConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Updated preparation report at the new fixed revision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffFabricGapReport"];
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     provisionGetWorkspace: {

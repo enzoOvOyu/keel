@@ -10639,6 +10639,21 @@ func (e ListKeelExecutionLogsParamsDomain) Valid() bool {
 	}
 }
 
+// Defines values for CmdbListAssetsParamsAssignmentRole.
+const (
+	Spare CmdbListAssetsParamsAssignmentRole = "spare"
+)
+
+// Valid indicates whether the value is a known member of the CmdbListAssetsParamsAssignmentRole enum.
+func (e CmdbListAssetsParamsAssignmentRole) Valid() bool {
+	switch e {
+	case Spare:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbListAssetsParamsSort.
 const (
 	CmdbListAssetsParamsSortCreatedAt      CmdbListAssetsParamsSort = "created_at"
@@ -15061,7 +15076,9 @@ type CmdbPrefixResponse struct {
 
 // CmdbProjectCIAssignment defines model for CmdbProjectCIAssignment.
 type CmdbProjectCIAssignment struct {
-	AssignmentId   openapi_types.UUID  `json:"assignment_id"`
+	AssignmentId openapi_types.UUID `json:"assignment_id"`
+
+	// AssignmentRole Engineering participation in this project. A spare retains its asset identity, network role and lifecycle state.
 	AssignmentRole string              `json:"assignment_role"`
 	CiId           openapi_types.UUID  `json:"ci_id"`
 	DeploymentId   *openapi_types.UUID `json:"deployment_id"`
@@ -18789,9 +18806,12 @@ type KickoffFabricGapItemCode string
 
 // KickoffFabricGapReport defines model for KickoffFabricGapReport.
 type KickoffFabricGapReport struct {
-	CalculatedAt   time.Time              `json:"calculated_at"`
-	CmdbRevisionId openapi_types.UUID     `json:"cmdb_revision_id"`
-	Items          []KickoffFabricGapItem `json:"items"`
+	CalculatedAt        time.Time                      `json:"calculated_at"`
+	CmdbRevisionId      openapi_types.UUID             `json:"cmdb_revision_id"`
+	ConfirmedSpareCount *int                           `json:"confirmed_spare_count,omitempty"`
+	Items               []KickoffFabricGapItem         `json:"items"`
+	SpareCandidateCount *int                           `json:"spare_candidate_count,omitempty"`
+	SpareCandidates     *[]KickoffFabricSpareCandidate `json:"spare_candidates,omitempty"`
 }
 
 // KickoffFabricPreparation defines model for KickoffFabricPreparation.
@@ -18806,6 +18826,23 @@ type KickoffFabricPreparation struct {
 
 // KickoffFabricPreparationScenarioKey defines model for KickoffFabricPreparation.ScenarioKey.
 type KickoffFabricPreparationScenarioKey string
+
+// KickoffFabricSpareCandidate defines model for KickoffFabricSpareCandidate.
+type KickoffFabricSpareCandidate struct {
+	AssetId               openapi_types.UUID `json:"asset_id"`
+	DeviceRole            string             `json:"device_role"`
+	DisplayName           string             `json:"display_name"`
+	ManagementConnections int                `json:"management_connections"`
+	ModelName             string             `json:"model_name"`
+}
+
+// KickoffFabricSpareConfirmation defines model for KickoffFabricSpareConfirmation.
+type KickoffFabricSpareConfirmation struct {
+	AssetIds       []openapi_types.UUID `json:"asset_ids"`
+	CmdbRevisionId openapi_types.UUID   `json:"cmdb_revision_id"`
+	GenerationId   *openapi_types.UUID  `json:"generation_id,omitempty"`
+	ImportId       *openapi_types.UUID  `json:"import_id,omitempty"`
+}
 
 // KickoffFailure defines model for KickoffFailure.
 type KickoffFailure struct {
@@ -23357,22 +23394,31 @@ type ListKeelExecutionLogsParamsDomain string
 
 // CmdbListAssetsParams defines parameters for CmdbListAssets.
 type CmdbListAssetsParams struct {
-	Cursor         *Cursor                    `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit          *Limit                     `form:"limit,omitempty" json:"limit,omitempty"`
-	Q              *string                    `form:"q,omitempty" json:"q,omitempty"`
-	AssetType      *string                    `form:"asset_type,omitempty" json:"asset_type,omitempty"`
-	ManufacturerId *openapi_types.UUID        `form:"manufacturer_id,omitempty" json:"manufacturer_id,omitempty"`
-	ModelId        *openapi_types.UUID        `form:"model_id,omitempty" json:"model_id,omitempty"`
-	LifecycleState *string                    `form:"lifecycle_state,omitempty" json:"lifecycle_state,omitempty"`
-	ProjectId      *openapi_types.UUID        `form:"project_id,omitempty" json:"project_id,omitempty"`
-	RackId         *openapi_types.UUID        `form:"rack_id,omitempty" json:"rack_id,omitempty"`
-	FactState      *CmdbFactState             `form:"fact_state,omitempty" json:"fact_state,omitempty"`
-	Sort           *CmdbListAssetsParamsSort  `form:"sort,omitempty" json:"sort,omitempty"`
-	Order          *CmdbListAssetsParamsOrder `form:"order,omitempty" json:"order,omitempty"`
+	Cursor         *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit          *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
+	Q              *string             `form:"q,omitempty" json:"q,omitempty"`
+	AssetType      *string             `form:"asset_type,omitempty" json:"asset_type,omitempty"`
+	ManufacturerId *openapi_types.UUID `form:"manufacturer_id,omitempty" json:"manufacturer_id,omitempty"`
+	ModelId        *openapi_types.UUID `form:"model_id,omitempty" json:"model_id,omitempty"`
+	LifecycleState *string             `form:"lifecycle_state,omitempty" json:"lifecycle_state,omitempty"`
+	ProjectId      *openapi_types.UUID `form:"project_id,omitempty" json:"project_id,omitempty"`
+
+	// AssignmentRole Filter by current project assignment. Spare inventory requires an explicit project_id.
+	AssignmentRole *CmdbListAssetsParamsAssignmentRole `form:"assignment_role,omitempty" json:"assignment_role,omitempty"`
+
+	// DeploymentId Narrow the project spare inventory to this deployment when supplied.
+	DeploymentId *openapi_types.UUID        `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	RackId       *openapi_types.UUID        `form:"rack_id,omitempty" json:"rack_id,omitempty"`
+	FactState    *CmdbFactState             `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	Sort         *CmdbListAssetsParamsSort  `form:"sort,omitempty" json:"sort,omitempty"`
+	Order        *CmdbListAssetsParamsOrder `form:"order,omitempty" json:"order,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
+
+// CmdbListAssetsParamsAssignmentRole defines parameters for CmdbListAssets.
+type CmdbListAssetsParamsAssignmentRole string
 
 // CmdbListAssetsParamsSort defines parameters for CmdbListAssets.
 type CmdbListAssetsParamsSort string
@@ -25617,6 +25663,14 @@ type KickoffCalculateFabricGapsParams struct {
 	XCSRFToken   string              `json:"X-CSRF-Token"`
 }
 
+// KickoffConfirmFabricSparesParams defines parameters for KickoffConfirmFabricSpares.
+type KickoffConfirmFabricSparesParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	IdempotencyKey string              `json:"Idempotency-Key"`
+}
+
 // KickoffGetScenarioParams defines parameters for KickoffGetScenario.
 type KickoffGetScenarioParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -26961,6 +27015,9 @@ type KickoffPrepareScenarioInputJSONRequestBody KickoffPrepareScenarioInputJSONB
 
 // KickoffCalculateFabricGapsJSONRequestBody defines body for KickoffCalculateFabricGaps for application/json ContentType.
 type KickoffCalculateFabricGapsJSONRequestBody KickoffCalculateFabricGapsJSONBody
+
+// KickoffConfirmFabricSparesJSONRequestBody defines body for KickoffConfirmFabricSpares for application/json ContentType.
+type KickoffConfirmFabricSparesJSONRequestBody = KickoffFabricSpareConfirmation
 
 // KickoffUpdateScenarioJSONRequestBody defines body for KickoffUpdateScenario for application/json ContentType.
 type KickoffUpdateScenarioJSONRequestBody = KickoffScenarioPatch
@@ -30639,6 +30696,9 @@ type ServerInterface interface {
 	// KickoffCalculateFabricGaps 计算网络实施缺项 / Calculate Fabric preparation gaps
 	// (POST /kickoff/scenarios/fabric/gaps)
 	KickoffCalculateFabricGaps(w http.ResponseWriter, r *http.Request, params KickoffCalculateFabricGapsParams)
+	// KickoffConfirmFabricSpares 确认项目备件 / Confirm project spare switches
+	// (POST /kickoff/scenarios/fabric/spares)
+	KickoffConfirmFabricSpares(w http.ResponseWriter, r *http.Request, params KickoffConfirmFabricSparesParams)
 	// KickoffGetScenario kickoffGetScenario / 查询
 	// (GET /kickoff/scenarios/{scenarioKey})
 	KickoffGetScenario(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffGetScenarioParams)
@@ -36092,6 +36152,32 @@ func (siw *ServerInterfaceWrapper) CmdbListAssets(w http.ResponseWriter, r *http
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "assignment_role" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "assignment_role", r.URL.Query(), &params.AssignmentRole, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "assignment_role"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assignment_role", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
 		}
 		return
 	}
@@ -57365,6 +57451,100 @@ func (siw *ServerInterfaceWrapper) KickoffCalculateFabricGaps(w http.ResponseWri
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffConfirmFabricSpares operation middleware
+func (siw *ServerInterfaceWrapper) KickoffConfirmFabricSpares(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffConfirmFabricSparesParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffConfirmFabricSpares(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffGetScenario operation middleware
 func (siw *ServerInterfaceWrapper) KickoffGetScenario(w http.ResponseWriter, r *http.Request) {
 
@@ -63920,6 +64100,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-resolve-model", wrapper.KickoffBulkResolveModel)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenario-input", wrapper.KickoffPrepareScenarioInput)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenarios/fabric/gaps", wrapper.KickoffCalculateFabricGaps)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenarios/fabric/spares", wrapper.KickoffConfirmFabricSpares)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffGetScenario)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffUpdateScenario)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/preparation", wrapper.KickoffListPreparation)

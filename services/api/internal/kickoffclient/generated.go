@@ -3928,9 +3928,12 @@ type KickoffFabricGapItemCode string
 
 // KickoffFabricGapReport defines model for KickoffFabricGapReport.
 type KickoffFabricGapReport struct {
-	CalculatedAt   time.Time              `json:"calculated_at"`
-	CmdbRevisionId openapi_types.UUID     `json:"cmdb_revision_id"`
-	Items          []KickoffFabricGapItem `json:"items"`
+	CalculatedAt        time.Time                      `json:"calculated_at"`
+	CmdbRevisionId      openapi_types.UUID             `json:"cmdb_revision_id"`
+	ConfirmedSpareCount *int                           `json:"confirmed_spare_count,omitempty"`
+	Items               []KickoffFabricGapItem         `json:"items"`
+	SpareCandidateCount *int                           `json:"spare_candidate_count,omitempty"`
+	SpareCandidates     *[]KickoffFabricSpareCandidate `json:"spare_candidates,omitempty"`
 }
 
 // KickoffFabricPreparation defines model for KickoffFabricPreparation.
@@ -3945,6 +3948,23 @@ type KickoffFabricPreparation struct {
 
 // KickoffFabricPreparationScenarioKey defines model for KickoffFabricPreparation.ScenarioKey.
 type KickoffFabricPreparationScenarioKey string
+
+// KickoffFabricSpareCandidate defines model for KickoffFabricSpareCandidate.
+type KickoffFabricSpareCandidate struct {
+	AssetId               openapi_types.UUID `json:"asset_id"`
+	DeviceRole            string             `json:"device_role"`
+	DisplayName           string             `json:"display_name"`
+	ManagementConnections int                `json:"management_connections"`
+	ModelName             string             `json:"model_name"`
+}
+
+// KickoffFabricSpareConfirmation defines model for KickoffFabricSpareConfirmation.
+type KickoffFabricSpareConfirmation struct {
+	AssetIds       []openapi_types.UUID `json:"asset_ids"`
+	CmdbRevisionId openapi_types.UUID   `json:"cmdb_revision_id"`
+	GenerationId   *openapi_types.UUID  `json:"generation_id,omitempty"`
+	ImportId       *openapi_types.UUID  `json:"import_id,omitempty"`
+}
 
 // KickoffFailure defines model for KickoffFailure.
 type KickoffFailure struct {
@@ -6375,6 +6395,14 @@ type KickoffCalculateFabricGapsParams struct {
 	XCSRFToken   string              `json:"X-CSRF-Token"`
 }
 
+// KickoffConfirmFabricSparesParams defines parameters for KickoffConfirmFabricSpares.
+type KickoffConfirmFabricSparesParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	IdempotencyKey string              `json:"Idempotency-Key"`
+}
+
 // KickoffGetScenarioParams defines parameters for KickoffGetScenario.
 type KickoffGetScenarioParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -6593,6 +6621,9 @@ type KickoffPrepareScenarioInputJSONRequestBody KickoffPrepareScenarioInputJSONB
 
 // KickoffCalculateFabricGapsJSONRequestBody defines body for KickoffCalculateFabricGaps for application/json ContentType.
 type KickoffCalculateFabricGapsJSONRequestBody KickoffCalculateFabricGapsJSONBody
+
+// KickoffConfirmFabricSparesJSONRequestBody defines body for KickoffConfirmFabricSpares for application/json ContentType.
+type KickoffConfirmFabricSparesJSONRequestBody = KickoffFabricSpareConfirmation
 
 // KickoffUpdateScenarioJSONRequestBody defines body for KickoffUpdateScenario for application/json ContentType.
 type KickoffUpdateScenarioJSONRequestBody = KickoffScenarioPatch
@@ -8017,6 +8048,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/scenarios/fabric/gaps (the `KickoffCalculateFabricGaps` operationId).
 	KickoffCalculateFabricGaps(ctx context.Context, params *KickoffCalculateFabricGapsParams, body KickoffCalculateFabricGapsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffConfirmFabricSparesWithBody 确认项目备件 / Confirm project spare switches
+	//
+	// Record explicitly selected eligible switches as CMDB project spares and capture a new fixed Fabric input. Existing releases and the original commit snapshot remain readable.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/scenarios/fabric/spares (the `KickoffConfirmFabricSpares` operationId).
+	KickoffConfirmFabricSparesWithBody(ctx context.Context, params *KickoffConfirmFabricSparesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffConfirmFabricSpares 确认项目备件 / Confirm project spare switches
+	//
+	// Record explicitly selected eligible switches as CMDB project spares and capture a new fixed Fabric input. Existing releases and the original commit snapshot remain readable.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/scenarios/fabric/spares (the `KickoffConfirmFabricSpares` operationId).
+	KickoffConfirmFabricSpares(ctx context.Context, params *KickoffConfirmFabricSparesParams, body KickoffConfirmFabricSparesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffGetScenario kickoffGetScenario / 查询
 	//
@@ -10211,6 +10260,44 @@ func (c *Client) KickoffCalculateFabricGapsWithBody(ctx context.Context, params 
 // Corresponds with POST /kickoff/scenarios/fabric/gaps (the `KickoffCalculateFabricGaps` operationId).
 func (c *Client) KickoffCalculateFabricGaps(ctx context.Context, params *KickoffCalculateFabricGapsParams, body KickoffCalculateFabricGapsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffCalculateFabricGapsRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffConfirmFabricSparesWithBody 确认项目备件 / Confirm project spare switches
+//
+// Record explicitly selected eligible switches as CMDB project spares and capture a new fixed Fabric input. Existing releases and the original commit snapshot remain readable.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/scenarios/fabric/spares (the `KickoffConfirmFabricSpares` operationId).
+func (c *Client) KickoffConfirmFabricSparesWithBody(ctx context.Context, params *KickoffConfirmFabricSparesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffConfirmFabricSparesRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffConfirmFabricSpares 确认项目备件 / Confirm project spare switches
+//
+// Record explicitly selected eligible switches as CMDB project spares and capture a new fixed Fabric input. Existing releases and the original commit snapshot remain readable.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/scenarios/fabric/spares (the `KickoffConfirmFabricSpares` operationId).
+func (c *Client) KickoffConfirmFabricSpares(ctx context.Context, params *KickoffConfirmFabricSparesParams, body KickoffConfirmFabricSparesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffConfirmFabricSparesRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -15747,6 +15834,103 @@ func NewKickoffCalculateFabricGapsRequestWithBody(server string, params *Kickoff
 	return req, nil
 }
 
+// NewKickoffConfirmFabricSparesRequest calls the generic KickoffConfirmFabricSpares builder with application/json body
+func NewKickoffConfirmFabricSparesRequest(server string, params *KickoffConfirmFabricSparesParams, body KickoffConfirmFabricSparesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffConfirmFabricSparesRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewKickoffConfirmFabricSparesRequestWithBody constructs an http.Request for the KickoffConfirmFabricSpares method, with any body, and a specified content type
+func NewKickoffConfirmFabricSparesRequestWithBody(server string, params *KickoffConfirmFabricSparesParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/scenarios/fabric/spares")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffGetScenarioRequest constructs an http.Request for the KickoffGetScenario method
 func NewKickoffGetScenarioRequest(server string, scenarioKey KickoffScenarioKey, params *KickoffGetScenarioParams) (*http.Request, error) {
 	var err error
@@ -17762,6 +17946,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /kickoff/scenarios/fabric/gaps (the `KickoffCalculateFabricGaps` operationId).
 	KickoffCalculateFabricGapsWithResponse(ctx context.Context, params *KickoffCalculateFabricGapsParams, body KickoffCalculateFabricGapsJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffCalculateFabricGapsResponse, error)
+
+	// KickoffConfirmFabricSparesWithBodyWithResponse 确认项目备件 / Confirm project spare switches
+	//
+	// Record explicitly selected eligible switches as CMDB project spares and capture a new fixed Fabric input. Existing releases and the original commit snapshot remain readable.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/scenarios/fabric/spares (the `KickoffConfirmFabricSpares` operationId).
+	KickoffConfirmFabricSparesWithBodyWithResponse(ctx context.Context, params *KickoffConfirmFabricSparesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffConfirmFabricSparesResponse, error)
+
+	// KickoffConfirmFabricSparesWithResponse 确认项目备件 / Confirm project spare switches
+	//
+	// Record explicitly selected eligible switches as CMDB project spares and capture a new fixed Fabric input. Existing releases and the original commit snapshot remain readable.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/scenarios/fabric/spares (the `KickoffConfirmFabricSpares` operationId).
+	KickoffConfirmFabricSparesWithResponse(ctx context.Context, params *KickoffConfirmFabricSparesParams, body KickoffConfirmFabricSparesJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffConfirmFabricSparesResponse, error)
 
 	// KickoffGetScenarioWithResponse kickoffGetScenario / 查询
 	//
@@ -24573,6 +24775,68 @@ func (r KickoffCalculateFabricGapsResponse) ContentType() string {
 	return ""
 }
 
+type KickoffConfirmFabricSparesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffFabricGapReport
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffConfirmFabricSparesResponse) GetJSON200() *KickoffFabricGapReport {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffConfirmFabricSparesResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffConfirmFabricSparesResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffConfirmFabricSparesResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffConfirmFabricSparesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffConfirmFabricSparesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffConfirmFabricSparesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffConfirmFabricSparesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffGetScenarioResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -27171,6 +27435,36 @@ func (c *ClientWithResponses) KickoffCalculateFabricGapsWithResponse(ctx context
 		return nil, err
 	}
 	return ParseKickoffCalculateFabricGapsResponse(rsp)
+}
+
+// KickoffConfirmFabricSparesWithBodyWithResponse 确认项目备件 / Confirm project spare switches
+//
+// Record explicitly selected eligible switches as CMDB project spares and capture a new fixed Fabric input. Existing releases and the original commit snapshot remain readable.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/scenarios/fabric/spares (the `KickoffConfirmFabricSpares` operationId).
+func (c *ClientWithResponses) KickoffConfirmFabricSparesWithBodyWithResponse(ctx context.Context, params *KickoffConfirmFabricSparesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffConfirmFabricSparesResponse, error) {
+	rsp, err := c.KickoffConfirmFabricSparesWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffConfirmFabricSparesResponse(rsp)
+}
+
+// KickoffConfirmFabricSparesWithResponse 确认项目备件 / Confirm project spare switches
+//
+// Record explicitly selected eligible switches as CMDB project spares and capture a new fixed Fabric input. Existing releases and the original commit snapshot remain readable.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/scenarios/fabric/spares (the `KickoffConfirmFabricSpares` operationId).
+func (c *ClientWithResponses) KickoffConfirmFabricSparesWithResponse(ctx context.Context, params *KickoffConfirmFabricSparesParams, body KickoffConfirmFabricSparesJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffConfirmFabricSparesResponse, error) {
+	rsp, err := c.KickoffConfirmFabricSpares(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffConfirmFabricSparesResponse(rsp)
 }
 
 // KickoffGetScenarioWithResponse kickoffGetScenario / 查询
@@ -32872,6 +33166,53 @@ func ParseKickoffCalculateFabricGapsResponse(rsp *http.Response) (*KickoffCalcul
 			return nil, err
 		}
 		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffConfirmFabricSparesResponse parses an HTTP response from a KickoffConfirmFabricSparesWithResponse call
+func ParseKickoffConfirmFabricSparesResponse(rsp *http.Response) (*KickoffConfirmFabricSparesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffConfirmFabricSparesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffFabricGapReport
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 

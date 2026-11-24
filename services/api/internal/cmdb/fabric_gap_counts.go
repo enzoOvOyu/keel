@@ -8,17 +8,20 @@ import (
 
 	"github.com/google/uuid"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/platform/database"
 )
 
 // FabricInputGapCounts reads authorized immutable members before a Release exists.
 // It returns issue totals only. Interface and port observations aren't required.
-func (s *Service) FabricInputGapCounts(ctx context.Context, p iam.Principal, revision uuid.UUID) (map[string]int, error) {
-	if _, err := s.ReadRevision(ctx, p, revision); err != nil {
+func (s *Service) FabricInputGapCounts(ctx context.Context, db database.DBTX, p iam.Principal, revision uuid.UUID) (map[string]int, error) {
+	if _, err := s.revisionAccess(importContext(ctx, &p), db, revision, false); err != nil {
 		return nil, err
 	}
-	rows, err := s.IAM.Pool.Query(ctx, `
+	rows, err := db.Query(ctx, `
 WITH members AS MATERIALIZED(
  SELECT * FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2
+), spares AS MATERIALIZED (
+ `+fabricSnapshotSpareIDs+`
 ), devices AS (
  SELECT v.ci_id,v.asset_type,
    coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,device_role}','') AS role,
@@ -28,7 +31,7 @@ WITH members AS MATERIALIZED(
      JOIN members m ON m.section='models' AND m.models_ref=mb.model_revision_id
      WHERE b.section='bindings' AND b.object_id=v.ci_id) AS has_model
  FROM members a JOIN cmdb.asset_version v ON v.tenant_id=a.tenant_id AND v.ci_id=a.assets_ref AND v.revision=a.version_number
- WHERE a.section='assets' AND `+fabricImplementationDevice+`
+ WHERE a.section='assets' AND v.ci_id NOT IN (SELECT object_id FROM spares) AND `+fabricImplementationDevice+`
 ), endpoints AS MATERIALIZED(
  SELECT p.ci_id,p.owner_asset_id,true AS physical,false AS missing_purpose FROM members m
  JOIN cmdb.network_port_period p ON p.tenant_id=m.tenant_id AND p.period_id=m.ports_ref WHERE m.section='ports'
@@ -46,7 +49,8 @@ WITH members AS MATERIALIZED(
  JOIN cmdb.physical_connection c ON c.tenant_id=cp.tenant_id AND c.ci_id=cp.connection_id
  LEFT JOIN endpoints ea ON ea.ci_id=c.endpoint_a_id AND ea.owner_asset_id=cp.owner_asset_a_id
  LEFT JOIN endpoints eb ON eb.ci_id=c.endpoint_b_id AND eb.owner_asset_id=cp.owner_asset_b_id
- WHERE m.section='connections'
+ WHERE m.section='connections' AND cp.owner_asset_a_id NOT IN (SELECT object_id FROM spares)
+   AND cp.owner_asset_b_id NOT IN (SELECT object_id FROM spares)
 ), connected AS (
  SELECT owner_a AS id FROM links UNION SELECT owner_b FROM links
 ), broken AS (

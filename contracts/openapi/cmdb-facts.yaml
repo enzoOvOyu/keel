@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.10.0
+  version: 1.11.0
   description:
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
     owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
@@ -545,6 +545,18 @@ paths:
             type: string
         - name: project_id
           in: query
+          schema:
+            type: string
+            format: uuid
+        - name: assignment_role
+          in: query
+          description: Filter by current project assignment. Spare inventory requires an explicit project_id.
+          schema:
+            type: string
+            enum: [spare]
+        - name: deployment_id
+          in: query
+          description: Narrow the project spare inventory to this deployment when supplied.
           schema:
             type: string
             format: uuid
@@ -14809,6 +14821,7 @@ components:
             - type: "null"
         assignment_role:
           type: string
+          description: Engineering participation in this project. A spare retains its asset identity, network role and lifecycle state.
         valid_from:
           type: string
           format: date-time

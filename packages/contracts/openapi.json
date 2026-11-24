@@ -23822,6 +23822,26 @@
             }
           },
           {
+            "name": "assignment_role",
+            "in": "query",
+            "description": "Filter by current project assignment. Spare inventory requires an explicit project_id.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "spare"
+              ]
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "description": "Narrow the project spare inventory to this deployment when supplied.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "rack_id",
             "in": "query",
             "schema": {
@@ -40966,7 +40986,7 @@
         },
         "responses": {
           "200": {
-            "description": "Counts by missing input, without device rows",
+            "description": "Missing input counts and a bounded selection of spare candidates from the same snapshot",
             "content": {
               "application/json": {
                 "schema": {
@@ -40979,6 +40999,89 @@
             "$ref": "#/components/responses/Error"
           },
           "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/kickoff/scenarios/fabric/spares": {
+      "post": {
+        "operationId": "kickoffConfirmFabricSpares",
+        "summary": "确认项目备件 / Confirm project spare switches",
+        "description": "Record explicitly selected eligible switches as CMDB project spares and capture a new fixed Fabric input. Existing releases and the original commit snapshot remain readable.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission-code": "kickoff.scenario.prepare",
+        "x-implementation-status": "implemented",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffFabricSpareConfirmation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated preparation report at the new fixed revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffFabricGapReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
             "$ref": "#/components/responses/Error"
           }
         }
@@ -56950,6 +57053,35 @@
           }
         }
       },
+      "KickoffFabricSpareCandidate": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "display_name",
+          "model_name",
+          "device_role",
+          "management_connections"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "model_name": {
+            "type": "string"
+          },
+          "device_role": {
+            "type": "string"
+          },
+          "management_connections": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
       "KickoffFabricGapReport": {
         "type": "object",
         "required": [
@@ -56971,6 +57103,21 @@
             "items": {
               "$ref": "#/components/schemas/KickoffFabricGapItem"
             }
+          },
+          "spare_candidates": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/KickoffFabricSpareCandidate"
+            }
+          },
+          "spare_candidate_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "confirmed_spare_count": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },
@@ -70888,7 +71035,8 @@
             ]
           },
           "assignment_role": {
-            "type": "string"
+            "type": "string",
+            "description": "Engineering participation in this project. A spare retains its asset identity, network role and lifecycle state."
           },
           "valid_from": {
             "type": "string",
@@ -81122,6 +81270,38 @@
           "advice": {
             "type": "string",
             "maxLength": 180
+          }
+        }
+      },
+      "KickoffFabricSpareConfirmation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision_id",
+          "asset_ids"
+        ],
+        "properties": {
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "generation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "import_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },

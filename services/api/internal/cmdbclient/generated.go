@@ -4096,6 +4096,21 @@ func (e CmdbValueState) Valid() bool {
 	}
 }
 
+// Defines values for CmdbListAssetsParamsAssignmentRole.
+const (
+	Spare CmdbListAssetsParamsAssignmentRole = "spare"
+)
+
+// Valid indicates whether the value is a known member of the CmdbListAssetsParamsAssignmentRole enum.
+func (e CmdbListAssetsParamsAssignmentRole) Valid() bool {
+	switch e {
+	case Spare:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbListAssetsParamsSort.
 const (
 	CreatedAt      CmdbListAssetsParamsSort = "created_at"
@@ -7157,7 +7172,9 @@ type CmdbPrefixResponse struct {
 
 // CmdbProjectCIAssignment defines model for CmdbProjectCIAssignment.
 type CmdbProjectCIAssignment struct {
-	AssignmentId   openapi_types.UUID  `json:"assignment_id"`
+	AssignmentId openapi_types.UUID `json:"assignment_id"`
+
+	// AssignmentRole Engineering participation in this project. A spare retains its asset identity, network role and lifecycle state.
 	AssignmentRole string              `json:"assignment_role"`
 	CiId           openapi_types.UUID  `json:"ci_id"`
 	DeploymentId   *openapi_types.UUID `json:"deployment_id"`
@@ -8380,22 +8397,31 @@ type Error500 = CmdbErrorEnvelope
 
 // CmdbListAssetsParams defines parameters for CmdbListAssets.
 type CmdbListAssetsParams struct {
-	Cursor         *Cursor                    `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit          *Limit                     `form:"limit,omitempty" json:"limit,omitempty"`
-	Q              *string                    `form:"q,omitempty" json:"q,omitempty"`
-	AssetType      *string                    `form:"asset_type,omitempty" json:"asset_type,omitempty"`
-	ManufacturerId *openapi_types.UUID        `form:"manufacturer_id,omitempty" json:"manufacturer_id,omitempty"`
-	ModelId        *openapi_types.UUID        `form:"model_id,omitempty" json:"model_id,omitempty"`
-	LifecycleState *string                    `form:"lifecycle_state,omitempty" json:"lifecycle_state,omitempty"`
-	ProjectId      *openapi_types.UUID        `form:"project_id,omitempty" json:"project_id,omitempty"`
-	RackId         *openapi_types.UUID        `form:"rack_id,omitempty" json:"rack_id,omitempty"`
-	FactState      *CmdbFactState             `form:"fact_state,omitempty" json:"fact_state,omitempty"`
-	Sort           *CmdbListAssetsParamsSort  `form:"sort,omitempty" json:"sort,omitempty"`
-	Order          *CmdbListAssetsParamsOrder `form:"order,omitempty" json:"order,omitempty"`
+	Cursor         *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit          *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
+	Q              *string             `form:"q,omitempty" json:"q,omitempty"`
+	AssetType      *string             `form:"asset_type,omitempty" json:"asset_type,omitempty"`
+	ManufacturerId *openapi_types.UUID `form:"manufacturer_id,omitempty" json:"manufacturer_id,omitempty"`
+	ModelId        *openapi_types.UUID `form:"model_id,omitempty" json:"model_id,omitempty"`
+	LifecycleState *string             `form:"lifecycle_state,omitempty" json:"lifecycle_state,omitempty"`
+	ProjectId      *openapi_types.UUID `form:"project_id,omitempty" json:"project_id,omitempty"`
+
+	// AssignmentRole Filter by current project assignment. Spare inventory requires an explicit project_id.
+	AssignmentRole *CmdbListAssetsParamsAssignmentRole `form:"assignment_role,omitempty" json:"assignment_role,omitempty"`
+
+	// DeploymentId Narrow the project spare inventory to this deployment when supplied.
+	DeploymentId *openapi_types.UUID        `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	RackId       *openapi_types.UUID        `form:"rack_id,omitempty" json:"rack_id,omitempty"`
+	FactState    *CmdbFactState             `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	Sort         *CmdbListAssetsParamsSort  `form:"sort,omitempty" json:"sort,omitempty"`
+	Order        *CmdbListAssetsParamsOrder `form:"order,omitempty" json:"order,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
+
+// CmdbListAssetsParamsAssignmentRole defines parameters for CmdbListAssets.
+type CmdbListAssetsParamsAssignmentRole string
 
 // CmdbListAssetsParamsSort defines parameters for CmdbListAssets.
 type CmdbListAssetsParamsSort string
@@ -15618,6 +15644,30 @@ func NewCmdbListAssetsRequest(server string, params *CmdbListAssetsParams) (*htt
 		if params.ProjectId != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", *params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.AssignmentRole != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "assignment_role", *params.AssignmentRole, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

@@ -13,6 +13,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
+import { FabricSpareReview } from "./FabricSpareReview";
 
 type GapCode = components["schemas"]["KickoffFabricGapItem"]["code"];
 
@@ -167,6 +168,7 @@ function FabricGapCheck({
     importId,
     generation,
   ];
+  const scopeQuery = { project_id: project!, deployment_id: deployment };
   const saved = useQuery({
     queryKey: snapshotKey,
     enabled: !!project && canPrepare,
@@ -176,7 +178,7 @@ function FabricGapCheck({
         await api.POST("/kickoff/scenario-input", {
           signal,
           params: {
-            query: { project_id: project!, deployment_id: deployment },
+            query: scopeQuery,
             header: csrfHeaders(),
           },
           body: { generation_id: generation, import_id: importId },
@@ -188,13 +190,48 @@ function FabricGapCheck({
       unwrap(
         await api.POST("/kickoff/scenarios/fabric/gaps", {
           params: {
-            query: { project_id: project!, deployment_id: deployment },
+            query: scopeQuery,
             header: csrfHeaders(),
           },
           body: { generation_id: generation, import_id: importId },
         }),
       ),
     onSuccess: () => cache.invalidateQueries({ queryKey: snapshotKey }),
+  });
+  const confirm = useMutation({
+    mutationFn: async ({
+      revision,
+      ids,
+    }: {
+      revision: string;
+      ids: string[];
+    }) =>
+      unwrap(
+        await api.POST("/kickoff/scenarios/fabric/spares", {
+          params: {
+            query: scopeQuery,
+            header: {
+              ...csrfHeaders(),
+              "Idempotency-Key": crypto.randomUUID(),
+            },
+          },
+          body: {
+            generation_id: generation,
+            import_id: importId,
+            cmdb_revision_id: revision,
+            asset_ids: ids,
+          },
+        }),
+      ),
+    onSuccess: (report) => {
+      check.reset();
+      cache.setQueryData<typeof saved.data>(snapshotKey, (before) => ({
+        cmdb_revision_id: before?.cmdb_revision_id ?? report.cmdb_revision_id,
+        fabric_gap_report: report,
+      }));
+      void cache.invalidateQueries({ queryKey: snapshotKey });
+      void cache.invalidateQueries({ queryKey: ["cmdb"] });
+    },
   });
   const report = check.data ?? saved.data?.fabric_gap_report;
   const items = (report?.items ?? []).flatMap(({ code, count }) =>
@@ -229,7 +266,8 @@ function FabricGapCheck({
             !canPrepare ||
             saved.isPending ||
             commitRequired ||
-            check.isPending
+            check.isPending ||
+            confirm.isPending
           }
         >
           {check.isPending ? (
@@ -245,6 +283,19 @@ function FabricGapCheck({
         </Button>
       </div>
       <div aria-live="polite">
+        {!gapError && report && (
+          <FabricSpareReview
+            key={report.cmdb_revision_id}
+            report={report}
+            deployment={deployment}
+            canPrepare={canPrepare}
+            busy={confirm.isPending || check.isPending}
+            error={confirm.error}
+            confirm={(ids) =>
+              confirm.mutate({ revision: report.cmdb_revision_id, ids })
+            }
+          />
+        )}
         {commitRequired ? (
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-5">
             <p className="text-sm">
