@@ -95,14 +95,19 @@ func (s *Service) ensureFirmwareFlow(ctx context.Context, namespace, id string, 
 	endpoint := "/api/v1/main/flows/" + namespace + "/" + id + "?source=true&revision=1"
 	b, status, err := s.Adapter.Do(ctx, http.MethodGet, endpoint, "", nil)
 	if status == http.StatusNotFound {
-		_, status, err = s.Adapter.Do(ctx, http.MethodPost, "/api/v1/main/flows", "application/x-yaml", content)
-		if err == nil {
+		_, createStatus, createErr := s.Adapter.Do(ctx, http.MethodPost, "/api/v1/main/flows", "application/x-yaml", content)
+		if createErr == nil {
 			return nil
 		}
-		if status != http.StatusConflict && status != http.StatusUnprocessableEntity {
-			return dependency(err)
+		if createStatus != http.StatusConflict && createStatus != http.StatusUnprocessableEntity {
+			return dependency(createErr)
 		}
-		b, _, err = s.Adapter.Do(ctx, http.MethodGet, endpoint, "", nil)
+		// Some engine versions report a duplicate definition as 422.
+		// Preserve the original rejection when there is no existing Flow.
+		b, status, err = s.Adapter.Do(ctx, http.MethodGet, endpoint, "", nil)
+		if status == http.StatusNotFound {
+			return dependency(createErr)
+		}
 	}
 	if err != nil {
 		return dependency(err)
