@@ -419,7 +419,7 @@ export function PxeWorkspace({
                           className={cn("size-2 rounded-full", group.color)}
                           aria-hidden="true"
                         />
-                        {w(...statusText[group.state])}
+                        {w(statusText[group.state][0], statusText[group.state][1])}
                         <span className="tabular-nums text-muted-foreground">
                           {group.members.length}
                         </span>

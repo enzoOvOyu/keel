@@ -36,7 +36,7 @@ func (s *Service) materializeNetworkObservation(r *http.Request, tx pgx.Tx, item
 		if json.Unmarshal(raw, &value) != nil {
 			return iam.Invalid
 		}
-		return s.materializeNetworkConfiguration(r, tx, item.CiId, value.Configuration, item.ObservedAt, known, provenance)
+		return s.materializeNetworkConfiguration(r, tx, item.CiId, value.Configuration, item.ObservedAt, known, item.EvidenceRef, provenance)
 
 	case "identity.external_ref":
 		var key c.CmdbIdentityKey

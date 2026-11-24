@@ -202,21 +202,43 @@ func (s *Service) saveZTPEnvironment(w http.ResponseWriter, r *http.Request) err
 func keaNetworkTag(v f.FabricZTPEnvironment) string {
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join([]string{v.Interface, v.Subnet, v.PoolStart, v.PoolEnd, v.Router}, "|"))))
 }
+
+func keaInterfaceReady(status map[string]any, configured []string, iface string) bool {
+	dhcp, _ := status["dhcp-state"].(map[string]any)
+	if dhcp["globally-disabled"] == true {
+		return false
+	}
+	names := map[string]bool{}
+	for _, entry := range configured {
+		name, _, _ := strings.Cut(entry, "/")
+		names[name] = true
+	}
+	if !names[iface] && !names["*"] {
+		return false
+	}
+	sockets, _ := status["sockets"].(map[string]any)
+	if sockets["status"] == "ready" {
+		return true
+	}
+	errs, _ := sockets["errors"].([]any)
+	if len(errs) == 0 {
+		return false
+	}
+	// Kea 2.6 reports an error for the entire server even when only an unrelated interface failed.
+	// Ignore only errors positively identified with another configured interface.
+	for _, entry := range errs {
+		message, _ := entry.(string)
+		_, suffix, ok := strings.Cut(message, "interface ")
+		name := strings.FieldsFunc(suffix, func(r rune) bool { return r == ' ' || r == ':' || r == '/' || r == ',' })
+		if !ok || len(name) == 0 || name[0] == iface || !names[name[0]] {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Service) keaProbe(r *http.Request) (out f.FabricKeaProbe) {
 	out = f.FabricKeaProbe{CheckedAt: time.Now().UTC(), Interfaces: []string{}, Subnets: []string{}}
-	defer func() {
-		if s.Kea != nil {
-			server := s.Kea.URL
-			if env, e := s.ztpEnvironment(r); e == nil && env.BootstrapBaseUrl != "" {
-				server = env.BootstrapBaseUrl
-			}
-			if endpoint, e := url.Parse(server); e == nil && endpoint.Hostname() != "" {
-				ready, message := probeTFTP(endpoint.Hostname())
-				out.TftpReady = &ready
-				out.TftpMessage = &message
-			}
-		}
-	}()
 	if s.Kea == nil {
 		out.Message = "Kea Control Agent is not configured"
 		return out
@@ -230,7 +252,6 @@ func (s *Service) keaProbe(r *http.Request) (out f.FabricKeaProbe) {
 	out.Reachable = true
 	sockets, _ := status["sockets"].(map[string]any)
 	dhcpState, _ := status["dhcp-state"].(map[string]any)
-	serviceReady := sockets["status"] == "ready" && dhcpState["globally-disabled"] != true
 	if v, e := s.Kea.command(r.Context(), "version-get", nil); e == nil {
 		out.Version, _ = v["_text"].(string)
 	}
@@ -252,12 +273,24 @@ func (s *Service) keaProbe(r *http.Request) (out f.FabricKeaProbe) {
 		out.Message = e.Error()
 		return out
 	}
+	if env.BootTransport != nil && *env.BootTransport == "tftp" {
+		server := env.BootstrapBaseUrl
+		if server == "" {
+			server = s.Kea.URL
+		}
+		if endpoint, err := url.Parse(server); err == nil && endpoint.Hostname() != "" {
+			ready, message := probeTFTP(endpoint.Hostname())
+			out.TftpReady, out.TftpMessage = &ready, &message
+		}
+	}
 	ws, e := s.workspace(r.Context(), *iam.Current(r))
 	if e != nil {
 		out.Message = e.Error()
 		return out
 	}
 	subs, _ := dhcp["subnet4"].([]any)
+	configured := false
+	interfaceReady := keaInterfaceReady(status, out.Interfaces, env.Interface)
 	for _, x := range subs {
 		v, _ := x.(map[string]any)
 		owner, _ := v["user-context"].(map[string]any)
@@ -266,20 +299,19 @@ func (s *Service) keaProbe(r *http.Request) (out f.FabricKeaProbe) {
 		}
 		name, _ := v["subnet"].(string)
 		out.Subnets = append(out.Subnets, name)
-		if env.Revision > 0 && owner["keel_network_tag"] == keaNetworkTag(env) && name == env.Subnet && len(out.Interfaces) > 0 && serviceReady {
-			out.Ready = true
+		if env.Revision > 0 && owner["keel_network_tag"] == keaNetworkTag(env) && name == env.Subnet && v["interface"] == env.Interface {
+			configured = true
 		}
 	}
-	if !serviceReady {
-		out.Message = fmt.Sprintf("DHCPv4 is not listening: %v", sockets["errors"])
-		if dhcpState["globally-disabled"] == true {
-			out.Message = "DHCPv4 service is disabled in Kea"
-		}
-		return out
-	}
-	if out.Ready {
+	out.Ready = configured && interfaceReady
+	switch {
+	case dhcpState["globally-disabled"] == true:
+		out.Message = "DHCPv4 service is disabled in Kea"
+	case out.Ready:
 		out.Message = "DHCPv4 is running with this project's management subnet; switch reachability still depends on the site VLAN or DHCP Relay"
-	} else {
+	case configured:
+		out.Message = fmt.Sprintf("DHCPv4 is not listening on %s: %v", env.Interface, sockets["errors"])
+	default:
 		out.Message = "Kea is reachable; apply this project's management network to enable DHCP"
 	}
 	return out
@@ -334,6 +366,7 @@ func (s *Service) applyKea(w http.ResponseWriter, r *http.Request) error {
 	if !ok {
 		return taskError("KEA_CONFIG_INVALID", "Kea returned no DHCPv4 configuration")
 	}
+	current := json.RawMessage(jsonBytes(map[string]any{"Dhcp4": dhcp}))
 	subnetID := binary.BigEndian.Uint32(ws.WorkspaceId[:4]) & 0x7fffffff
 	if subnetID == 0 {
 		subnetID = 1
@@ -346,7 +379,9 @@ func (s *Service) applyKea(w http.ResponseWriter, r *http.Request) error {
 		v, _ := x.(map[string]any)
 		owner, _ := v["user-context"].(map[string]any)
 		if owner["keel_workspace_id"] == ws.WorkspaceId.String() {
-			reservations = v["reservations"]
+			if v["subnet"] == in.Subnet && v["interface"] == in.Interface {
+				reservations = v["reservations"]
+			}
 			if id, ok := v["id"].(float64); ok {
 				subnetID = uint32(id)
 			}
@@ -387,7 +422,20 @@ func (s *Service) applyKea(w http.ResponseWriter, r *http.Request) error {
 	interfaces["interfaces"] = names
 	dhcp["interfaces-config"] = interfaces
 	args := map[string]any{"Dhcp4": dhcp}
-	for _, command := range []string{"config-test", "config-set", "config-write"} {
+	if _, e = s.Kea.command(r.Context(), "config-test", args); e != nil {
+		// Kea 2.6 parses subnet/interface bindings before its refresh of the NIC inventory.
+		// Reapply only the current configuration to refresh it, then test the new network again.
+		if !strings.Contains(e.Error(), "interface name "+in.Interface+" for subnet "+in.Subnet+" is not present") {
+			return taskError("KEA_APPLY_FAILED", e.Error())
+		}
+		if _, e = s.Kea.command(r.Context(), "config-set", current); e != nil {
+			return taskError("KEA_APPLY_FAILED", e.Error())
+		}
+		if _, e = s.Kea.command(r.Context(), "config-test", args); e != nil {
+			return taskError("KEA_APPLY_FAILED", e.Error())
+		}
+	}
+	for _, command := range []string{"config-set", "config-write"} {
 		if _, e = s.Kea.command(r.Context(), command, argsForKea(command, args)); e != nil {
 			return taskError("KEA_APPLY_FAILED", e.Error())
 		}

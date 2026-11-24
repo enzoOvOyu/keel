@@ -53,6 +53,29 @@ func TestKeaManagementNetwork(t *testing.T) {
 	}
 }
 
+func TestKeaReadinessUsesTheSelectedManagementInterface(t *testing.T) {
+	configured := []string{"eno1", "eno10", "unused"}
+	for _, test := range []struct {
+		name    string
+		errors  []any
+		disable bool
+		want    bool
+	}{
+		{"other interface stopped", []any{"the interface eno10 is not running"}, false, true},
+		{"selected stopped", []any{"the interface eno1 is not running"}, false, false},
+		{"service-wide failure", []any{"failed to open service sockets"}, false, false},
+		{"globally disabled", []any{"the interface unused is not running"}, true, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			status := map[string]any{"sockets": map[string]any{"status": "failed", "errors": test.errors},
+				"dhcp-state": map[string]any{"globally-disabled": test.disable}}
+			if got := keaInterfaceReady(status, configured, "eno1"); got != test.want {
+				t.Fatalf("selected management interface readiness = %t, want %t", got, test.want)
+			}
+		})
+	}
+}
+
 func TestKeaNativeBootReservations(t *testing.T) {
 	mode := f.FabricZTPBatchBootMode("onie")
 	batch := f.FabricZTPBatch{Environment: &f.FabricZTPEnvironment{Subnet: "192.0.2.0/24", NosImageUrl: "http://images.example/nos.bin"}, BootMode: &mode, Targets: []f.FabricZTPTarget{{ManagementMac: "02:00:00:00:00:01", ManagementAddress: textPointer("192.0.2.10"), BootstrapUrl: "http://keel.example/bootstrap/fixed"}}}

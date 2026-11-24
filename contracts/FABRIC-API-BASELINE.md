@@ -437,3 +437,13 @@ Official script references were downloaded into git-ignored `var/ztp-sources/nvi
 - Fabric 的结果入口使用目标 `flows_batch_id` 与稳定 `asset_id`，在同项目及部署范围打开 Flows 工程任务的指定设备。一个工程任务可承载不同设备的不同命令和参数。
 - 设备命令或回采失败时，设备程序返回失败退出码，同时保留结构化错误。Flows 记录失败及原始错误，Fabric 从同一回执识别设备身份冲突等领域结果。成功设备仍可完成回采并写入 CMDB；正式交付状态由 Fabric 核对后确定。
 - 双设备真实 Kestra 联调覆盖冻结输入、逐设备命令执行与回采、部分失败、重复提交及跨项目读取。沿用已发布的 Fabric 0.21.0、Flows 2.10.1 和迁移 00081。现场设备与独立只读 Dry Run 的现场验收保留原边界。
+
+## Fabric 0.22.0 / CMDB 1.9.0 · 地址回采和交付
+
+- NVUE 同一设备程序负责正式下发与只读回采。接口配置以设备返回的 CIDR、VRF 和网关核对已确认目标，CIDR 保留主机位。只读回采不执行命令队列。配置目标为增量，已存在的额外地址不会造成目标比较失败。 [Cumulus Linux 5.16 接口配置](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/)
+- `POST /fabric/configuration/changesets/{id}/dry-run` 与正式下发使用相同项目 `credential_ref`。回采回执的可选 `flows_batch_id` 指向工程任务，旧 `execution_id` 回执继续可读。预览连接设置省略旧 Secret 名称时保留原引用。
+- `network.device_configuration` 的实际地址经 CMDB Observation 落入按接口保存的时态配置表。交付复核从 CMDB 读取该事实。固定快照新增 `network_addressing` 分区，Topology 在实际配置栏按需读取。IPAM 分配与规划仍沿各自契约。
+- 默认 NE 的 `fabric.deploy` 允许创建已核验范围的 Fabric Delivery。CMDB 仅捕获该项目内可读事实，通用资产编辑及通用 Revision 写入继续使用原权限。
+- Kea 就绪状态按工作区子网和管理接口判断。遇到新建接口时，Kea 2.6 先刷新现有配置的接口清单，再应用候选。设备列表按同一固定快照对端点等值汇总，分页范围与数量口径保持一致。 [Kea 2.6.3 接口及重新检测](https://kea.readthedocs.io/en/kea-2.6.3/arm/dhcp4-srv.html#interface-configuration)
+
+三台设备与下游输入的实测见 [DZ 第二轮验收](../docs/qa/fabric-dz-sim/retest.md)。

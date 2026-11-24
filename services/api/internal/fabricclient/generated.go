@@ -2453,7 +2453,7 @@ type FabricChangeSetTransition struct {
 	CommandDigest   *string `json:"command_digest,omitempty"`
 	CommandRevision *int    `json:"command_revision,omitempty"`
 
-	// CredentialRef Project Flows execution profile for formal launch. Dry run uses its existing read-only connection configuration.
+	// CredentialRef Project Flows execution profile for formal launch and read-only collection.
 	CredentialRef  *string                                `json:"credential_ref,omitempty"`
 	ExpectedState  FabricChangeSetTransitionExpectedState `json:"expected_state"`
 	TargetAssetIds *[]openapi_types.UUID                  `json:"target_asset_ids,omitempty"`
@@ -2756,7 +2756,8 @@ type FabricConfigTargetPage struct {
 
 // FabricConfigurationConnectionWrite defines model for FabricConfigurationConnectionWrite.
 type FabricConfigurationConnectionWrite struct {
-	SshPrivateKeySecret string                  `json:"ssh_private_key_secret"`
+	// SshPrivateKeySecret Legacy binding credential name. When omitted, keep the legacy reference unchanged.
+	SshPrivateKeySecret *string                 `json:"ssh_private_key_secret,omitempty"`
 	Targets             []FabricTaskTargetInput `json:"targets"`
 }
 
@@ -2947,11 +2948,14 @@ type FabricDevicePreparation struct {
 
 // FabricDryRunBatch defines model for FabricDryRunBatch.
 type FabricDryRunBatch struct {
-	BatchIndex  int                    `json:"batch_index"`
-	ExecutionId *openapi_types.UUID    `json:"execution_id"`
-	Message     *string                `json:"message"`
-	Round       *int                   `json:"round,omitempty"`
-	State       FabricDryRunBatchState `json:"state"`
+	BatchIndex  int                 `json:"batch_index"`
+	ExecutionId *openapi_types.UUID `json:"execution_id"`
+
+	// FlowsBatchId The project Flows engineering batch for this read-only collection.
+	FlowsBatchId *openapi_types.UUID    `json:"flows_batch_id,omitempty"`
+	Message      *string                `json:"message"`
+	Round        *int                   `json:"round,omitempty"`
+	State        FabricDryRunBatchState `json:"state"`
 }
 
 // FabricDryRunBatchState defines model for FabricDryRunBatch.State.

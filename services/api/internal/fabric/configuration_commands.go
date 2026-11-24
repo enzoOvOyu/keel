@@ -420,7 +420,7 @@ func (s *Service) updateConfigurationConnection(w http.ResponseWriter, r *http.R
 				return iam.Missing
 			}
 		}
-		_, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET ssh_private_key_secret=$2,state='preview',approved_by=NULL WHERE changeset_id=$1`, id, in.SshPrivateKeySecret)
+		_, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET ssh_private_key_secret=coalesce($2,ssh_private_key_secret),state='preview',approved_by=NULL WHERE changeset_id=$1`, id, in.SshPrivateKeySecret)
 		return e
 	})
 	if e != nil {

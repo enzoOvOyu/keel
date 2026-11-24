@@ -33,6 +33,7 @@ func (s *Service) ReadNetworkConfiguration(ctx context.Context, p iam.Principal,
 	}
 	var raw []byte
 	err = s.IAM.Pool.QueryRow(ctx, `SELECT jsonb_strip_nulls(jsonb_build_object(
+ 'addressing',(SELECT jsonb_agg(`+networkAddressJSON+` ORDER BY p.interface_name) FROM cmdb.network_address_configuration_period p WHERE p.tenant_id=$1 AND p.asset_id=$2 AND p.recorded_to IS NULL AND p.valid_to IS NULL),
  'baseline',(SELECT to_jsonb(b) FROM cmdb.network_baseline_period b WHERE tenant_id=$1 AND asset_id=$2 AND recorded_to IS NULL AND valid_to IS NULL),
  'ports',(SELECT jsonb_agg(to_jsonb(b) ORDER BY port_id) FROM cmdb.network_port_configuration_period b WHERE tenant_id=$1 AND asset_id=$2 AND port_id=ANY($3::uuid[]) AND recorded_to IS NULL AND valid_to IS NULL),
  'routing',(SELECT to_jsonb(b)||jsonb_build_object('peers',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY peer)FROM cmdb.network_bgp_peer_configuration p WHERE routing_period_id=b.period_id),'[]'::jsonb),'bfd_profiles',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY name)FROM cmdb.network_bfd_profile_configuration p WHERE routing_period_id=b.period_id),'[]'::jsonb)) FROM cmdb.network_routing_configuration_period b WHERE tenant_id=$1 AND asset_id=$2 AND vrf=$4 AND recorded_to IS NULL AND valid_to IS NULL),
@@ -67,8 +68,13 @@ func (s *Service) ReadNetworkConfiguration(ctx context.Context, p iam.Principal,
 	return out, rows.Err()
 }
 
-func (s *Service) materializeNetworkConfiguration(r *http.Request, tx pgx.Tx, asset uuid.UUID, value c.CmdbNetworkConfiguration, at, known time.Time, provenance []byte) error {
+func (s *Service) materializeNetworkConfiguration(r *http.Request, tx pgx.Tx, asset uuid.UUID, value c.CmdbNetworkConfiguration, at, known time.Time, evidence string, provenance []byte) error {
 	tenant := *iam.Current(r).TenantID
+	if value.Addressing != nil {
+		if err := s.materializeNetworkAddresses(r, tx, asset, *value.Addressing, at, known, evidence, provenance); err != nil {
+			return err
+		}
+	}
 	close := func(table, key string, id uuid.UUID, extra string, param any) error {
 		return closeNetworkPeriod(r, tx, table, key, id, at, known, extra, param)
 	}

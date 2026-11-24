@@ -21,7 +21,12 @@ type configurationFacts interface {
 	ReadNetworkConfiguration(context.Context, iam.Principal, uuid.UUID, []uuid.UUID, string) (cmdb.NetworkConfigurationState, error)
 }
 
-const changesetJSON = `(to_jsonb(c)-ARRAY['tenant_id','deployment_id','workspace_id','ssh_private_key_secret','next_poll_at','launched_by','dry_run_actor_id','dry_run_next_poll_at'])||jsonb_build_object('credential_reference',c.ssh_private_key_secret,'profile_name',CASE WHEN cardinality(c.configuration_domains)>0 THEN '设备完整配置' ELSE (SELECT name FROM fabric.config_profile_revision p WHERE p.profile_id=c.profile_id AND p.revision=c.profile_revision) END,'flows_batch_ids',ARRAY(SELECT d.flows_batch_id FROM fabric.engineering_dispatch d WHERE d.changeset_id=c.changeset_id AND d.flows_batch_id IS NOT NULL ORDER BY d.dispatch_id))`
+const changesetJSON = `(to_jsonb(c)-ARRAY['tenant_id','deployment_id','workspace_id','ssh_private_key_secret','next_poll_at','launched_by','dry_run_actor_id','dry_run_next_poll_at'])||jsonb_build_object('credential_reference',c.ssh_private_key_secret,'profile_name',CASE WHEN cardinality(c.configuration_domains)>0 THEN '设备完整配置' ELSE (SELECT name FROM fabric.config_profile_revision p WHERE p.profile_id=c.profile_id AND p.revision=c.profile_revision) END,'flows_batch_ids',ARRAY(SELECT d.flows_batch_id FROM fabric.engineering_dispatch d WHERE d.changeset_id=c.changeset_id AND d.flows_batch_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM fabric.configuration_dry_run r WHERE r.engineering_dispatch_id=d.dispatch_id) ORDER BY d.dispatch_id))`
+
+const dryRunBatchesJSON = `coalesce((SELECT jsonb_agg((to_jsonb(b)-ARRAY['changeset_id','engineering_dispatch_id']) ||
+	jsonb_strip_nulls(jsonb_build_object('flows_batch_id',d.flows_batch_id)) ORDER BY b.round,b.batch_index)
+	FROM fabric.configuration_dry_run b LEFT JOIN fabric.engineering_dispatch d ON d.dispatch_id=b.engineering_dispatch_id
+	WHERE b.changeset_id=c.changeset_id),'[]'::jsonb)`
 const configurationTargetJSON = `(to_jsonb(t)-ARRAY['changeset_id','host','port','username','raw_result','expected_serial','expected_management_mac','eligible'])||jsonb_build_object('connection',jsonb_build_object('asset_id',t.asset_id,'host',t.host,'port',t.port,'username',t.username))`
 
 func (s *Service) changeSet(ctx context.Context, p iam.Principal, id uuid.UUID) (f.FabricChangeSet, error) {
@@ -32,7 +37,7 @@ func (s *Service) changeSetSummary(ctx context.Context, p iam.Principal, id uuid
 }
 func (s *Service) readChangeSet(ctx context.Context, p iam.Principal, id uuid.UUID, include bool) (out f.FabricChangeSet, e error) {
 	var raw []byte
-	e = s.IAM.Pool.QueryRow(ctx, `SELECT (`+changesetJSON+`)||jsonb_build_object('dry_run_batches',coalesce((SELECT jsonb_agg(to_jsonb(b)-'changeset_id' ORDER BY round,batch_index) FROM fabric.configuration_dry_run b WHERE b.changeset_id=c.changeset_id),'[]'::jsonb),'targets',CASE WHEN $5 THEN coalesce((SELECT jsonb_agg(`+configurationTargetJSON+` ORDER BY asset_id) FROM fabric.configuration_target t WHERE t.changeset_id=c.changeset_id),'[]'::jsonb) ELSE '[]'::jsonb END,'target_count',(SELECT count(*)FROM fabric.configuration_target WHERE changeset_id=c.changeset_id),'target_counts',(SELECT coalesce(jsonb_object_agg(status,n),'{}'::jsonb)FROM(SELECT status,count(*)n FROM fabric.configuration_target WHERE changeset_id=c.changeset_id GROUP BY status)counts)) FROM fabric.configuration_changeset c WHERE c.tenant_id=$1 AND c.project_id=$2 AND c.deployment_id IS NOT DISTINCT FROM $3::uuid AND c.changeset_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, id, include).Scan(&raw)
+	e = s.IAM.Pool.QueryRow(ctx, `SELECT (`+changesetJSON+`)||jsonb_build_object('dry_run_batches',`+dryRunBatchesJSON+`,'targets',CASE WHEN $5 THEN coalesce((SELECT jsonb_agg(`+configurationTargetJSON+` ORDER BY asset_id) FROM fabric.configuration_target t WHERE t.changeset_id=c.changeset_id),'[]'::jsonb) ELSE '[]'::jsonb END,'target_count',(SELECT count(*)FROM fabric.configuration_target WHERE changeset_id=c.changeset_id),'target_counts',(SELECT coalesce(jsonb_object_agg(status,n),'{}'::jsonb)FROM(SELECT status,count(*)n FROM fabric.configuration_target WHERE changeset_id=c.changeset_id GROUP BY status)counts)) FROM fabric.configuration_changeset c WHERE c.tenant_id=$1 AND c.project_id=$2 AND c.deployment_id IS NOT DISTINCT FROM $3::uuid AND c.changeset_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, id, include).Scan(&raw)
 	if e == pgx.ErrNoRows {
 		return out, iam.Missing
 	}
@@ -498,7 +503,7 @@ func (s *Service) launchChangeSet(w http.ResponseWriter, r *http.Request) error 
 			return taskError("READBACK_IN_PROGRESS", "只读回采正在执行，请在完成后提交本次命令")
 		}
 	}
-	requests, e := s.configurationEngineeringRequests(r.Context(), p, v, review, targets, in.CredentialRef)
+	requests, e := s.configurationEngineeringRequests(r.Context(), p, v, review.Revision, targets, in.CredentialRef, false)
 	if e != nil {
 		return e
 	}

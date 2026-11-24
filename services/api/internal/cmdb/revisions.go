@@ -185,9 +185,13 @@ func (s *Service) captureCMDBRevision(w http.ResponseWriter, r *http.Request) er
 }
 
 func (s *Service) applyRevisionCapture(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate) (commandResult, error) {
+	return s.captureRevision(r, tx, in, "cmdb.assets.update", "cmdb.assets.update")
+}
+
+func (s *Service) captureRevision(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate, permission, visibility string) (commandResult, error) {
 	var result commandResult
 	p := iam.Current(r)
-	if e := s.Projects.CheckEngineeringScope(r.Context(), tx, p, in.ProjectId, in.DeploymentId, "cmdb.assets.update", true); e != nil {
+	if e := s.Projects.CheckEngineeringScope(r.Context(), tx, p, in.ProjectId, in.DeploymentId, permission, true); e != nil {
 		return result, e
 	}
 	iam.EngineeringAudit(r, &in.ProjectId, in.DeploymentId)
@@ -198,7 +202,7 @@ func (s *Service) applyRevisionCapture(r *http.Request, tx pgx.Tx, in contract.C
 	id := uuid.New()
 	valid := in.ValidAt.UTC().Truncate(time.Microsecond)
 	// The project membership is evaluated at the requested engineering time; visibility remains current.
-	scope, e := s.scopeWithDB(r, tx, "cmdb.assets.update")
+	scope, e := s.scopeWithDB(r, tx, visibility)
 	if e != nil {
 		return result, e
 	}

@@ -7351,7 +7351,8 @@ export interface components {
             username: string;
         };
         FabricConfigurationConnectionWrite: {
-            ssh_private_key_secret: string;
+            /** @description Legacy binding credential name. When omitted, keep the legacy reference unchanged. */
+            ssh_private_key_secret?: string;
             targets: components["schemas"]["FabricTaskTargetInput"][];
         };
         FabricConfigurationIssue: {
@@ -7486,6 +7487,11 @@ export interface components {
             batch_index: number;
             /** Format: uuid */
             execution_id: string | null;
+            /**
+             * Format: uuid
+             * @description The project Flows engineering batch for this read-only collection.
+             */
+            flows_batch_id?: string;
             /** @enum {string} */
             state: "queued" | "running" | "success" | "failed";
             message: string | null;
@@ -11808,6 +11814,15 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
         };
+        /** @description Observed interface address configuration. These are device facts, not IPAM allocations or planning. */
+        CmdbNetworkAddressConfig: {
+            interface_name: string;
+            /** @enum {string} */
+            purpose: "management" | "loopback" | "interface";
+            addresses: string[];
+            vrf?: string;
+            gateway?: string;
+        };
         CmdbNetworkBaselineConfig: {
             hostname?: string;
             dns_servers?: (string)[];
@@ -11882,6 +11897,7 @@ export interface components {
             pfc_tx_enabled?: boolean;
         };
         CmdbNetworkConfiguration: {
+            addressing?: components["schemas"]["CmdbNetworkAddressConfig"][];
             baseline?: components["schemas"]["CmdbNetworkBaselineConfig"];
             ports?: components["schemas"]["CmdbNetworkPortConfig"][];
             routing?: components["schemas"]["CmdbNetworkRoutingConfig"];
@@ -11893,7 +11909,7 @@ export interface components {
             /** Format: uuid */
             period_id: string;
             /** @enum {string} */
-            kind: "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce";
+            kind: "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce" | "network_addressing";
             /** @constant */
             fact_state: "observed";
             /** Format: date-time */
@@ -11922,7 +11938,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            section: "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce";
+            section: "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce" | "network_addressing";
             items: components["schemas"]["CmdbPinnedNetworkRecord"][];
             has_more: boolean;
             next_cursor: string | null;
@@ -15697,7 +15713,7 @@ export interface components {
             reason: string;
         };
         FabricChangeSetTransition: {
-            /** @description Project Flows execution profile for formal launch. Dry run uses its existing read-only connection configuration. */
+            /** @description Project Flows execution profile for formal launch and read-only collection. */
             credential_ref?: string;
             command_revision?: number;
             command_digest?: string;
@@ -23817,7 +23833,7 @@ export interface operations {
     cmdbGetRevisionEngineering: {
         parameters: {
             query: {
-                section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots" | "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce";
+                section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots" | "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce" | "network_addressing";
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };

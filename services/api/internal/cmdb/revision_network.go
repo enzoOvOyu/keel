@@ -22,6 +22,7 @@ var networkRevisionSections = []struct{ name, table, ref, owner string }{
 	{"network_port_configurations", "network_port_configuration_period", "port_config_ref", "p.asset_id"},
 	{"network_routing", "network_routing_configuration_period", "routing_ref", "p.asset_id"},
 	{"network_roce", "network_roce_configuration_period", "roce_ref", "p.asset_id"},
+	{"network_addressing", "network_address_configuration_period", "address_config_ref", "p.asset_id"},
 }
 
 func captureNetworkMembers(r *http.Request, tx pgx.Tx, tenant, id uuid.UUID, valid, known time.Time) (map[string][]revisionTuple, error) {
@@ -71,16 +72,33 @@ func captureNetworkMembers(r *http.Request, tx pgx.Tx, tenant, id uuid.UUID, val
 	return out, nil
 }
 
-// Fabric invokes the owning CMDB snapshot command. Its durable key recovers a
-// capture after a delivery write failure without repeating switch execution.
+// 交付快照是 Fabric 的业务动作，NE 可捕获其项目内可见的事实，无需获得资产编辑权限。
+func (s *Service) CaptureFabricDeliveryRevision(ctx context.Context, p iam.Principal, delivery, release uuid.UUID, valid time.Time) (c.CmdbRevisionManifest, error) {
+	if p.ProjectID == nil || delivery == uuid.Nil || release == uuid.Nil {
+		return c.CmdbRevisionManifest{}, iam.Invalid
+	}
+	if e := s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, &p, *p.ProjectID, p.DeploymentID, "fabric.deploy", true); e != nil {
+		return c.CmdbRevisionManifest{}, e
+	}
+	key := "fabric-delivery:" + delivery.String()
+	in := c.CmdbRevisionCreate{ProjectId: *p.ProjectID, DeploymentId: p.DeploymentID, ValidAt: valid,
+		SourceRevisionIds: []string{key, "kickoff:" + release.String()}}
+	return s.captureEngineeringRevision(ctx, p, key, in, "fabric.deploy", "cmdb.assets.read")
+}
+
+// CaptureEngineeringRevision preserves the existing installation delivery path.
 func (s *Service) CaptureEngineeringRevision(ctx context.Context, p iam.Principal, key string, in c.CmdbRevisionCreate) (c.CmdbRevisionManifest, error) {
+	return s.captureEngineeringRevision(ctx, p, key, in, "cmdb.assets.update", "cmdb.assets.update")
+}
+
+func (s *Service) captureEngineeringRevision(ctx context.Context, p iam.Principal, key string, in c.CmdbRevisionCreate, permission, visibility string) (c.CmdbRevisionManifest, error) {
 	r := importContext(ctx, &p)
 	// This internal delivery command captures now on its first call. Reusing the
 	// durable business key returns that exact first snapshot after a Fabric retry;
 	// the public revision HTTP command retains its strict request-hash semantics.
 	if in.AssetIds == nil {
 		var raw []byte
-		e := s.IAM.Pool.QueryRow(ctx, `SELECT response FROM cmdb.command_receipt WHERE tenant_id=$1 AND actor_id=$2 AND operation='cmdb.revision.capture'AND idempotency_key=$3`, p.TenantID, p.UserID, key).Scan(&raw)
+		e := s.IAM.Pool.QueryRow(ctx, `SELECT response FROM cmdb.command_receipt WHERE tenant_id=$1 AND actor_id=$2 AND operation='cmdb.revision.capture' AND idempotency_key=$3`, p.TenantID, p.UserID, key).Scan(&raw)
 		if e == nil {
 			var saved c.CmdbRevisionResponse
 			if e = json.Unmarshal(raw, &saved); e != nil {
@@ -97,7 +115,12 @@ func (s *Service) CaptureEngineeringRevision(ctx context.Context, p iam.Principa
 		}
 	}
 	r.Header.Set("Idempotency-Key", key)
-	result, e := s.commandTransaction(r, p.TenantID, "cmdb.revision.capture", in, func(tx pgx.Tx, id uuid.UUID) error { _, e := s.revisionAccess(r, tx, id, true); return e }, func(tx pgx.Tx) (commandResult, error) { return s.applyRevisionCapture(r, tx, in) }, true)
+	result, e := s.commandTransaction(r, p.TenantID, "cmdb.revision.capture", in, func(tx pgx.Tx, id uuid.UUID) error {
+		_, err := s.revisionAccess(r, tx, id, visibility == "cmdb.assets.update")
+		return err
+	}, func(tx pgx.Tx) (commandResult, error) {
+		return s.captureRevision(r, tx, in, permission, visibility)
+	}, true)
 	var response c.CmdbRevisionResponse
 	if e == nil {
 		e = json.Unmarshal(result.Body, &response)

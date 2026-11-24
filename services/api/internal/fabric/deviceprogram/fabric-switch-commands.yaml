@@ -25,7 +25,7 @@ tasks:
     - |
       python3 - <<'KEEL_NVUE'
       # Device-side Cumulus 5.16/NVUE adapter, executed only by native Kestra SSH.
-      import base64,datetime,fcntl,json,pathlib,subprocess
+      import base64,datetime,fcntl,ipaddress,json,pathlib,subprocess
       request=json.loads(base64.b64decode('{{ item.value | base64encode }}'))
       dry_run=json.loads(base64.b64decode('{{ (inputs.keel_request.dry_run ?? false) | toJson | base64encode }}'))
       native={}
@@ -50,6 +50,14 @@ tasks:
       def optional(out,key,value,convert=None):
        if value is not None:
         out[key]=convert(value)if convert else value
+      def address_values(value,parse):
+       entries=value.keys() if isinstance(value,dict) else value if isinstance(value,list) else [value] if isinstance(value,str) else []
+       result=set()
+       for entry in entries:
+        if parse is ipaddress.ip_interface and (not isinstance(entry,str) or '/' not in entry):continue
+        try:result.add(str(parse(entry)))
+        except (ValueError,TypeError):pass
+       return sorted(result)
       try:
        release={}
        for line in pathlib.Path('/etc/os-release').read_text().splitlines():
@@ -162,6 +170,29 @@ tasks:
             if cnp_tc is not None:r['cnp_queue']=int(cnp_tc)
            if pools:r['buffer_pools']=pools
            actual['roce']=r
+         if expected.get('addressing'):
+          addresses=[]
+          for wanted in expected['addressing']:
+           name=wanted['interface_name'];tree=show('interface',name)
+           native.setdefault('addressing',{})[name]=tree
+           found=[]
+           for family in ('ipv4','ipv6'):
+            found.extend(address_values(path_value(tree,family,'address'),ipaddress.ip_interface))
+           if not found:continue
+           address=dict(purpose=wanted['purpose'],interface_name=name,addresses=sorted(set(found)))
+           vrf=path_value(tree,'ip','vrf')
+           if not isinstance(vrf,str) or not vrf:
+            links=json.loads(run(['ip','-d','-j','link','show','dev',name]) or '[]')
+            vrf=next((link.get('master','default') for link in links if link.get('ifname')==name),None)
+           if isinstance(vrf,str) and vrf:address['vrf']=vrf
+           families=('ipv4','ipv6')
+           if wanted.get('gateway'):
+            families=('ipv6',) if ':' in wanted['gateway'] else ('ipv4',)
+           gateways=[g for family in families for g in address_values(path_value(tree,family,'gateway'),ipaddress.ip_address)]
+           if wanted.get('gateway') in gateways:address['gateway']=wanted['gateway']
+           elif len(gateways)==1:address['gateway']=gateways[0]
+           addresses.append(address)
+          if addresses:actual['addressing']=addresses
          result.update(status='success',current_step='completed',configuration=actual,native_readback=native,observed_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
       except Exception as error:
        result['error']=str(error);result['error_code']='IDENTITY_CONFLICT'if str(error).startswith('IDENTITY_CONFLICT')else 'READBACK_FAILED'if result['current_step']=='readback'else 'COMMAND_FAILED'

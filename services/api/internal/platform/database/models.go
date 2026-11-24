@@ -605,6 +605,24 @@ type CmdbModelVariant struct {
 	OwnerScope       pgtype.UUID
 }
 
+type CmdbNetworkAddressConfigurationPeriod struct {
+	PeriodID      uuid.UUID
+	TenantID      uuid.UUID
+	AssetID       uuid.UUID
+	InterfaceID   uuid.UUID
+	InterfaceName string
+	Purpose       string
+	Addresses     []netip.Addr
+	Vrf           pgtype.Text
+	Gateway       *netip.Addr
+	FactState     string
+	ValidFrom     pgtype.Timestamptz
+	ValidTo       pgtype.Timestamptz
+	RecordedFrom  pgtype.Timestamptz
+	RecordedTo    pgtype.Timestamptz
+	Provenance    []byte
+}
+
 type CmdbNetworkAdjacencyPeriod struct {
 	PeriodID     uuid.UUID
 	TenantID     uuid.UUID
@@ -1026,6 +1044,7 @@ type CmdbRevisionNetworkMember struct {
 	PortConfigRef     pgtype.UUID
 	RoutingRef        pgtype.UUID
 	RoceRef           pgtype.UUID
+	AddressConfigRef  pgtype.UUID
 }
 
 type CmdbSlotTemplate struct {
@@ -1146,12 +1165,13 @@ type FabricConfigurationCommandTarget struct {
 }
 
 type FabricConfigurationDryRun struct {
-	ChangesetID uuid.UUID
-	BatchIndex  int32
-	ExecutionID pgtype.UUID
-	State       string
-	Message     pgtype.Text
-	Round       int32
+	ChangesetID           uuid.UUID
+	BatchIndex            int32
+	ExecutionID           pgtype.UUID
+	State                 string
+	Message               pgtype.Text
+	Round                 int32
+	EngineeringDispatchID pgtype.UUID
 }
 
 type FabricConfigurationTarget struct {

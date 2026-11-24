@@ -1939,6 +1939,27 @@ func (e CmdbModelType) Valid() bool {
 	}
 }
 
+// Defines values for CmdbNetworkAddressConfigPurpose.
+const (
+	CmdbNetworkAddressConfigPurposeInterface  CmdbNetworkAddressConfigPurpose = "interface"
+	CmdbNetworkAddressConfigPurposeLoopback   CmdbNetworkAddressConfigPurpose = "loopback"
+	CmdbNetworkAddressConfigPurposeManagement CmdbNetworkAddressConfigPurpose = "management"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkAddressConfigPurpose enum.
+func (e CmdbNetworkAddressConfigPurpose) Valid() bool {
+	switch e {
+	case CmdbNetworkAddressConfigPurposeInterface:
+		return true
+	case CmdbNetworkAddressConfigPurposeLoopback:
+		return true
+	case CmdbNetworkAddressConfigPurposeManagement:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbNetworkPortConfigAdminState.
 const (
 	CmdbNetworkPortConfigAdminStateDown CmdbNetworkPortConfigAdminState = "down"
@@ -2364,6 +2385,7 @@ func (e CmdbPinnedNetworkRecordFactState) Valid() bool {
 
 // Defines values for CmdbPinnedNetworkRecordKind.
 const (
+	CmdbPinnedNetworkRecordKindNetworkAddressing         CmdbPinnedNetworkRecordKind = "network_addressing"
 	CmdbPinnedNetworkRecordKindNetworkAdjacencies        CmdbPinnedNetworkRecordKind = "network_adjacencies"
 	CmdbPinnedNetworkRecordKindNetworkBaselines          CmdbPinnedNetworkRecordKind = "network_baselines"
 	CmdbPinnedNetworkRecordKindNetworkInterfaceStates    CmdbPinnedNetworkRecordKind = "network_interface_states"
@@ -2376,6 +2398,8 @@ const (
 // Valid indicates whether the value is a known member of the CmdbPinnedNetworkRecordKind enum.
 func (e CmdbPinnedNetworkRecordKind) Valid() bool {
 	switch e {
+	case CmdbPinnedNetworkRecordKindNetworkAddressing:
+		return true
 	case CmdbPinnedNetworkRecordKindNetworkAdjacencies:
 		return true
 	case CmdbPinnedNetworkRecordKindNetworkBaselines:
@@ -3249,6 +3273,7 @@ func (e CmdbRevisionInterfacesPageSection) Valid() bool {
 
 // Defines values for CmdbRevisionNetworkFactsPageSection.
 const (
+	CmdbRevisionNetworkFactsPageSectionNetworkAddressing         CmdbRevisionNetworkFactsPageSection = "network_addressing"
 	CmdbRevisionNetworkFactsPageSectionNetworkAdjacencies        CmdbRevisionNetworkFactsPageSection = "network_adjacencies"
 	CmdbRevisionNetworkFactsPageSectionNetworkBaselines          CmdbRevisionNetworkFactsPageSection = "network_baselines"
 	CmdbRevisionNetworkFactsPageSectionNetworkInterfaceStates    CmdbRevisionNetworkFactsPageSection = "network_interface_states"
@@ -3261,6 +3286,8 @@ const (
 // Valid indicates whether the value is a known member of the CmdbRevisionNetworkFactsPageSection enum.
 func (e CmdbRevisionNetworkFactsPageSection) Valid() bool {
 	switch e {
+	case CmdbRevisionNetworkFactsPageSectionNetworkAddressing:
+		return true
 	case CmdbRevisionNetworkFactsPageSectionNetworkAdjacencies:
 		return true
 	case CmdbRevisionNetworkFactsPageSectionNetworkBaselines:
@@ -10790,6 +10817,7 @@ const (
 	CmdbGetRevisionEngineeringParamsSectionConnections               CmdbGetRevisionEngineeringParamsSection = "connections"
 	CmdbGetRevisionEngineeringParamsSectionExpectedComponents        CmdbGetRevisionEngineeringParamsSection = "expected_components"
 	CmdbGetRevisionEngineeringParamsSectionInterfaces                CmdbGetRevisionEngineeringParamsSection = "interfaces"
+	CmdbGetRevisionEngineeringParamsSectionNetworkAddressing         CmdbGetRevisionEngineeringParamsSection = "network_addressing"
 	CmdbGetRevisionEngineeringParamsSectionNetworkAdjacencies        CmdbGetRevisionEngineeringParamsSection = "network_adjacencies"
 	CmdbGetRevisionEngineeringParamsSectionNetworkBaselines          CmdbGetRevisionEngineeringParamsSection = "network_baselines"
 	CmdbGetRevisionEngineeringParamsSectionNetworkInterfaceStates    CmdbGetRevisionEngineeringParamsSection = "network_interface_states"
@@ -10816,6 +10844,8 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 	case CmdbGetRevisionEngineeringParamsSectionExpectedComponents:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionInterfaces:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkAddressing:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionNetworkAdjacencies:
 		return true
@@ -14196,6 +14226,18 @@ type CmdbModelVariantResponse struct {
 	Data CmdbModelVariant `json:"data"`
 }
 
+// CmdbNetworkAddressConfig Observed interface address configuration. These are device facts, not IPAM allocations or planning.
+type CmdbNetworkAddressConfig struct {
+	Addresses     []string                        `json:"addresses"`
+	Gateway       *string                         `json:"gateway,omitempty"`
+	InterfaceName string                          `json:"interface_name"`
+	Purpose       CmdbNetworkAddressConfigPurpose `json:"purpose"`
+	Vrf           *string                         `json:"vrf,omitempty"`
+}
+
+// CmdbNetworkAddressConfigPurpose defines model for CmdbNetworkAddressConfig.Purpose.
+type CmdbNetworkAddressConfigPurpose string
+
 // CmdbNetworkBFDProfile defines model for CmdbNetworkBFDProfile.
 type CmdbNetworkBFDProfile struct {
 	DetectMultiplier int    `json:"detect_multiplier"`
@@ -14235,10 +14277,11 @@ type CmdbNetworkBaselineConfig_DnsServers_Item struct {
 
 // CmdbNetworkConfiguration defines model for CmdbNetworkConfiguration.
 type CmdbNetworkConfiguration struct {
-	Baseline *CmdbNetworkBaselineConfig `json:"baseline,omitempty"`
-	Ports    *[]CmdbNetworkPortConfig   `json:"ports,omitempty"`
-	Roce     *CmdbNetworkRoCEConfig     `json:"roce,omitempty"`
-	Routing  *CmdbNetworkRoutingConfig  `json:"routing,omitempty"`
+	Addressing *[]CmdbNetworkAddressConfig `json:"addressing,omitempty"`
+	Baseline   *CmdbNetworkBaselineConfig  `json:"baseline,omitempty"`
+	Ports      *[]CmdbNetworkPortConfig    `json:"ports,omitempty"`
+	Roce       *CmdbNetworkRoCEConfig      `json:"roce,omitempty"`
+	Routing    *CmdbNetworkRoutingConfig   `json:"routing,omitempty"`
 }
 
 // CmdbNetworkPortConfig defines model for CmdbNetworkPortConfig.
@@ -16330,7 +16373,7 @@ type FabricChangeSetTransition struct {
 	CommandDigest   *string `json:"command_digest,omitempty"`
 	CommandRevision *int    `json:"command_revision,omitempty"`
 
-	// CredentialRef Project Flows execution profile for formal launch. Dry run uses its existing read-only connection configuration.
+	// CredentialRef Project Flows execution profile for formal launch and read-only collection.
 	CredentialRef  *string                                `json:"credential_ref,omitempty"`
 	ExpectedState  FabricChangeSetTransitionExpectedState `json:"expected_state"`
 	TargetAssetIds *[]openapi_types.UUID                  `json:"target_asset_ids,omitempty"`
@@ -16593,7 +16636,8 @@ type FabricConfigTargetPage struct {
 
 // FabricConfigurationConnectionWrite defines model for FabricConfigurationConnectionWrite.
 type FabricConfigurationConnectionWrite struct {
-	SshPrivateKeySecret string                  `json:"ssh_private_key_secret"`
+	// SshPrivateKeySecret Legacy binding credential name. When omitted, keep the legacy reference unchanged.
+	SshPrivateKeySecret *string                 `json:"ssh_private_key_secret,omitempty"`
 	Targets             []FabricTaskTargetInput `json:"targets"`
 }
 
@@ -16750,11 +16794,14 @@ type FabricDevicePreparation struct {
 
 // FabricDryRunBatch defines model for FabricDryRunBatch.
 type FabricDryRunBatch struct {
-	BatchIndex  int                    `json:"batch_index"`
-	ExecutionId *openapi_types.UUID    `json:"execution_id"`
-	Message     *string                `json:"message"`
-	Round       *int                   `json:"round,omitempty"`
-	State       FabricDryRunBatchState `json:"state"`
+	BatchIndex  int                 `json:"batch_index"`
+	ExecutionId *openapi_types.UUID `json:"execution_id"`
+
+	// FlowsBatchId The project Flows engineering batch for this read-only collection.
+	FlowsBatchId *openapi_types.UUID    `json:"flows_batch_id,omitempty"`
+	Message      *string                `json:"message"`
+	Round        *int                   `json:"round,omitempty"`
+	State        FabricDryRunBatchState `json:"state"`
 }
 
 // FabricDryRunBatchState defines model for FabricDryRunBatch.State.
@@ -27896,6 +27943,8 @@ func (t CmdbRevisionEngineeringPage) ValueByDiscriminator() (interface{}, error)
 		return t.AsCmdbRevisionExpectedComponentsPage()
 	case "interfaces":
 		return t.AsCmdbRevisionInterfacesPage()
+	case "network_addressing":
+		return t.AsCmdbRevisionNetworkFactsPage()
 	case "network_adjacencies":
 		return t.AsCmdbRevisionNetworkFactsPage()
 	case "network_baselines":

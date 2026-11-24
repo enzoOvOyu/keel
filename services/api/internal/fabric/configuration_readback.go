@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"strings"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"keel/services/api/internal/cmdb"
@@ -11,8 +14,6 @@ import (
 	f "keel/services/api/internal/fabricclient"
 	fl "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
-	"net/http"
-	"strings"
 )
 
 func (s *Service) readbackChangeSet(w http.ResponseWriter, r *http.Request) error {
@@ -35,30 +36,51 @@ func (s *Service) readbackChangeSet(w http.ResponseWriter, r *http.Request) erro
 	if string(in.ExpectedState) != string(v.State) || (v.State != "preview" && v.State != "approved" && v.State != "verified" && v.State != "needs_attention") {
 		return iam.Conflict
 	}
-	binding, e := s.resolveConfigurationBinding(r, id, configurationTask)
-	if e != nil {
-		return e
-	}
 	round := 0
 	if v.ReadbackRound != nil {
 		round = *v.ReadbackRound
 	}
-	batches, _, e := s.configurationBatches(r.Context(), p, id, true)
+	var requests []fl.ScriptBatchSubmit
+	var legacy []configurationBatch
+	bindingRevision := 0
+	if s.Engineering != nil {
+		var selected []uuid.UUID
+		if in.TargetAssetIds != nil {
+			selected = *in.TargetAssetIds
+		}
+		requests, e = s.configurationEngineeringRequests(r.Context(), p, v, 0, selected, in.CredentialRef, true)
+	} else {
+		var binding fl.FlowBinding
+		binding, e = s.resolveConfigurationBinding(r, id, configurationTask)
+		if e == nil {
+			bindingRevision = binding.BindingRevision
+			legacy, _, e = s.configurationBatches(r.Context(), p, id, true)
+		}
+	}
 	if e != nil {
 		return e
 	}
-	if len(batches) == 0 {
+	if len(requests)+len(legacy) == 0 {
 		return taskError("NO_APPLICABLE_TARGETS", "No applicable targets for this readback")
 	}
 	e = s.IAM.Transaction(r, "fabric.configuration.readback.request", id.String(), func(tx pgx.Tx) error {
-		result, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET dry_run_actor_id=$2,dry_run_next_poll_at=now(),readback_round=readback_round+1,readback_binding_revision=$5 WHERE changeset_id=$1 AND state=$3 AND readback_round=$4 AND NOT EXISTS(SELECT 1 FROM fabric.configuration_dry_run d WHERE d.changeset_id=$1 AND d.round=$4 AND d.state IN('queued','running'))`, id, p.UserID, in.ExpectedState, round, binding.BindingRevision)
+		result, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET dry_run_actor_id=$2,dry_run_next_poll_at=now(),readback_round=readback_round+1,readback_binding_revision=$5 WHERE changeset_id=$1 AND state=$3 AND readback_round=$4 AND NOT EXISTS(SELECT 1 FROM fabric.configuration_dry_run d WHERE d.changeset_id=$1 AND d.round=$4 AND d.state IN('queued','running'))`, id, p.UserID, in.ExpectedState, round, bindingRevision)
 		if e != nil {
 			return e
 		}
 		if result.RowsAffected() != 1 {
 			return iam.Conflict
 		}
-		for _, b := range batches {
+		for i, request := range requests {
+			dispatch, e := storeEngineeringDispatch(r.Context(), tx, p.UserID, id, request)
+			if e != nil {
+				return e
+			}
+			if _, e = tx.Exec(r.Context(), `INSERT INTO fabric.configuration_dry_run(changeset_id,round,batch_index,engineering_dispatch_id) VALUES($1,$2,$3,$4)`, id, round+1, i, dispatch); e != nil {
+				return e
+			}
+		}
+		for _, b := range legacy {
 			if _, e = tx.Exec(r.Context(), `INSERT INTO fabric.configuration_dry_run(changeset_id,round,batch_index)VALUES($1,$2,$3)`, id, round+1, b.Index); e != nil {
 				return e
 			}
@@ -113,6 +135,9 @@ func (s *Service) reconcileConfigurationReadback(ctx context.Context, p iam.Prin
 	if e != nil {
 		return e
 	}
+	if handled, err := s.reconcileEngineeringReadback(ctx, p, change); handled || err != nil {
+		return err
+	}
 	batches, release, e := s.configurationBatches(ctx, p, id, true)
 	if e != nil {
 		return e
@@ -166,35 +191,8 @@ func (s *Service) reconcileConfigurationReadback(ctx context.Context, p iam.Prin
 		}
 		failed := len(issues) > 0
 		for _, result := range results {
-			if result.Status != "success" {
-				failed = true
-				continue
-			}
-			// This is a read-only preflight. Keep the original command artifact fixed;
-			// update presentation differences only, never mark configuration as applied.
-			diff := configurationDiff(result.Configuration, expected[result.AssetId])
-			// Actual read-only evidence is accepted by the existing CMDB owner.
-			// A failed readback does not pretend the device matches the target.
-			var actual cm.CmdbNetworkConfiguration
-			if e = json.Unmarshal(jsonBytes(result.Configuration), &actual); e != nil {
-				return e
-			}
-			if facts, ok := s.CMDB.(discoveryFacts); ok {
-				_, e = facts.ApplyNetworkDiscovery(ctx, p, "preflight:"+id.String()+":"+execution.KeelExecutionId.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{AssetID: result.AssetId, ExecutionID: execution.KeelExecutionId, ObservedAt: result.ObservedAt, CollectorVersion: "cumulus-nvue-5.16.v1", NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual, Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: execution.KeelExecutionId.String(), CollectorId: networkString(configurationTask), CollectorVersion: networkString("cumulus-nvue-5.16.v1"), EvidenceRef: "keel://flows/executions/" + execution.KeelExecutionId.String() + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt}})
-				if e != nil {
-					failed = true
-					_, _ = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET message=$3 WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, e.Error())
-					continue
-				}
-			}
-			status := "ready"
-			if configurationMatches(result.Configuration, expected[result.AssetId]) {
-				status = "unchanged"
-			}
-			eligible := strings.HasPrefix(result.NosVersion, "5.16") && (configurationString(result.SerialNumber) != "" || configurationString(result.ManagementMac) != "")
-			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET diff=$3,expected_serial=coalesce(nullif($4,''),expected_serial),expected_management_mac=coalesce(nullif($5,''),expected_management_mac),eligible=CASE WHEN status='unsupported' THEN eligible ELSE $6 END,status=CASE WHEN status IN('ready','unchanged','missing_information')AND $6 THEN $7 ELSE status END,message=CASE WHEN $6 THEN NULL ELSE message END WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, diff, configurationString(result.SerialNumber), configurationString(result.ManagementMac), eligible, status); e != nil {
-				return e
-			}
+			receipt := configurationReceipt{id: execution.KeelExecutionId, task: configurationTask, evidence: "keel://flows/executions/" + execution.KeelExecutionId.String()}
+			failed = !s.recordConfigurationReadback(ctx, p, id, receipt, result, expected[result.AssetId]) || failed
 		}
 		state = "success"
 		message := ""
@@ -207,4 +205,110 @@ func (s *Service) reconcileConfigurationReadback(ctx context.Context, p iam.Prin
 		}
 	}
 	return nil
+}
+
+func (s *Service) reconcileEngineeringReadback(ctx context.Context, p iam.Principal, change f.FabricChangeSet) (bool, error) {
+	if change.ReadbackRound == nil {
+		return false, nil
+	}
+	round := *change.ReadbackRound
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT b.batch_index,b.state,d.dispatch_id,d.actor_id,d.flows_batch_id,d.payload
+		FROM fabric.configuration_dry_run b JOIN fabric.engineering_dispatch d ON d.dispatch_id=b.engineering_dispatch_id
+		WHERE b.changeset_id=$1 AND b.round=$2 ORDER BY b.batch_index`, change.ChangesetId, round)
+	if err != nil {
+		return false, err
+	}
+	type batch struct {
+		index    int
+		state    string
+		dispatch engineeringDispatch
+	}
+	var batches []batch
+	for rows.Next() {
+		var b batch
+		if err = rows.Scan(&b.index, &b.state, &b.dispatch.id, &b.dispatch.actor, &b.dispatch.flow, &b.dispatch.request); err != nil {
+			rows.Close()
+			return true, err
+		}
+		batches = append(batches, b)
+	}
+	rows.Close()
+	if err = rows.Err(); err != nil {
+		return true, err
+	}
+	expected := map[uuid.UUID]f.FabricNetworkConfiguration{}
+	for _, target := range change.Targets {
+		expected[target.AssetId] = target.Configuration
+	}
+	for _, b := range batches {
+		if b.state == "success" || b.state == "failed" {
+			continue
+		}
+		d := b.dispatch
+		nodes, ready, message, err := s.engineeringResults(ctx, p, &d)
+		if err != nil {
+			return true, err
+		}
+		state := "running"
+		if ready {
+			state = "success"
+			results, issues := configurationDispatchResults(d, nodes, message)
+			if len(issues) > 0 {
+				state = "failed"
+				for _, issue := range issues {
+					message = issue
+					break
+				}
+			}
+			if d.flow != nil {
+				receipt := configurationReceipt{id: *d.flow, task: reviewedConfigurationTask, evidence: "keel://flows/script-batches/" + d.flow.String()}
+				for _, result := range results {
+					if !s.recordConfigurationReadback(ctx, p, change.ChangesetId, receipt, result, expected[result.AssetId]) {
+						state = "failed"
+						message = "One or more devices failed read-only collection; inspect the target and execution"
+					}
+				}
+			}
+		}
+		if _, err = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_dry_run SET state=$4,message=nullif($5,'')
+			WHERE changeset_id=$1 AND round=$2 AND batch_index=$3 AND state IN('queued','running')`, change.ChangesetId, round, b.index, state, message); err != nil {
+			return true, err
+		}
+	}
+	return len(batches) > 0, nil
+}
+
+// 只读回采更新事实和差异，不改变冻结的命令，也不会将配置标记为已实施。
+func (s *Service) recordConfigurationReadback(ctx context.Context, p iam.Principal, id uuid.UUID, receipt configurationReceipt, result f.FabricConfiguredTarget, expected f.FabricNetworkConfiguration) bool {
+	if result.Status != "success" {
+		return false
+	}
+	var actual cm.CmdbNetworkConfiguration
+	if err := json.Unmarshal(jsonBytes(result.Configuration), &actual); err != nil {
+		return false
+	}
+	if facts, ok := s.CMDB.(discoveryFacts); ok {
+		const version = "cumulus-nvue-5.16.v1"
+		_, err := facts.ApplyNetworkDiscovery(ctx, p, "preflight:"+id.String()+":"+receipt.id.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{
+			AssetID: result.AssetId, ExecutionID: receipt.id, ObservedAt: result.ObservedAt, CollectorVersion: version,
+			NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual,
+			Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: receipt.id.String(), CollectorId: networkString(receipt.task),
+				CollectorVersion: networkString(version), EvidenceRef: receipt.evidence + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt},
+		})
+		if err != nil {
+			_, _ = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET message=$3 WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, err.Error())
+			return false
+		}
+	}
+	status := "ready"
+	if configurationMatches(result.Configuration, expected) {
+		status = "unchanged"
+	}
+	eligible := strings.HasPrefix(result.NosVersion, "5.16") && (configurationString(result.SerialNumber) != "" || configurationString(result.ManagementMac) != "")
+	_, err := s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET diff=$3,expected_serial=coalesce(nullif($4,''),expected_serial),
+		expected_management_mac=coalesce(nullif($5,''),expected_management_mac),eligible=CASE WHEN status='unsupported' THEN eligible ELSE $6 END,
+		status=CASE WHEN status IN('ready','unchanged','missing_information') AND $6 THEN $7 ELSE status END,
+		message=CASE WHEN $6 THEN NULL ELSE message END WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, configurationDiff(result.Configuration, expected),
+		configurationString(result.SerialNumber), configurationString(result.ManagementMac), eligible, status)
+	return err == nil
 }

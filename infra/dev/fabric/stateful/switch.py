@@ -1,6 +1,84 @@
 #!/usr/bin/env python3
 """Explicit stateful Docker NVUE command subset, never hardware or production facts."""
-import copy,fcntl,json,os,pathlib,sys,time
+import copy, fcntl, ipaddress, json, os, pathlib, socket, sys, time
+
+
+def address_keys(value):
+    if isinstance(value, dict):
+        return list(value)
+    return [value] if isinstance(value, str) else []
+
+
+def ip_links(state, args):
+    applied = state["applied"].get("interface", {})
+    names = state["interfaces"].keys() | applied.keys()
+    if "dev" in args:
+        names &= {args[args.index("dev") + 1]}
+    links = []
+    for name in sorted(names):
+        config = applied.get(name, {})
+        info = dict(state["interfaces"].get(name, {}))
+        info.update(ifname=name, link_type=config.get("type", "ether"))
+        if name.startswith("swp"):
+            info["phys_port_name"] = name[3:]
+        master = config.get("ip", {}).get("vrf")
+        if master:
+            info["master"] = master
+        info["addr_info"] = []
+        for family, kind in (("ipv4", "inet"), ("ipv6", "inet6")):
+            if "-4" in args and family == "ipv6":
+                continue
+            for raw in address_keys(config.get(family, {}).get("address")):
+                prefix = ipaddress.ip_interface(raw)
+                info["addr_info"].append(dict(family=kind, local=str(prefix.ip), prefixlen=prefix.network.prefixlen, scope="global"))
+        links.append(info)
+    return links
+
+
+def change_config(pending, args):
+    """Use named objects for VRFs, prefixes and gateways, like NVUE show."""
+    verb = args[0]
+    if args[:2] == ["set", "vrf"] and len(args) == 3:
+        vrfs = pending.get("vrf", {})
+        if isinstance(vrfs, str):
+            vrfs = {vrfs: {}}
+        vrfs.setdefault(args[2], {})
+        pending["vrf"] = vrfs
+        return
+
+    keys = args[1:-1] if verb == "set" else args[1:]
+    node = pending
+    for key in keys[:-1]:
+        old = node.get(key)
+        if verb == "unset" and not isinstance(old, dict):
+            return
+        if not isinstance(old, dict):
+            old = {old: {}} if isinstance(old, str) else {}
+            node[key] = old
+        node = old
+    if verb == "unset":
+        node.pop(keys[-1], None)
+        return
+    value = args[-1]
+    collection = (
+        args[1:4] in [["system", "dns", "server"], ["service", "ntp", "server"]]
+        or keys[-2:] == ["bond", "member"]
+        or (keys[0] == "interface" and keys[-1] in ("address", "gateway"))
+    )
+    if collection:
+        node[keys[-1]] = dict.fromkeys(address_keys(node.get(keys[-1])) + [value], {})
+    else:
+        node[keys[-1]] = value
+
+
+if pathlib.Path(sys.argv[0]).name == "systemctl":
+    if sys.argv[1:] != ["enable", "--now", "ssh"]:
+        raise SystemExit("Unsupported fixture service operation")
+    with socket.create_connection(("127.0.0.1", 22), timeout=2) as ssh:
+        if not ssh.recv(120).startswith(b"SSH-2.0-"):
+            raise SystemExit("The fixture's SSH service is unavailable")
+    raise SystemExit(0)
+
 root=pathlib.Path('/var/lib/keel-mock');root.mkdir(parents=True,exist_ok=True)
 with (root/'lock').open('w') as lock:
  fcntl.flock(lock,fcntl.LOCK_EX)
@@ -17,7 +95,7 @@ with (root/'lock').open('w') as lock:
   if path.exists():sys.exit(0)
  elif cmd=='decode-syseeprom':print(json.dumps({'tlv':[{'name':'Product Name','value':'Keel stateful Docker NVUE fixture'},{'name':'Manufacturer','value':'NVIDIA'},{'name':'Serial Number','value':state['serial']}]}))
  elif cmd=='lldpctl':print(json.dumps({'lldp':{'interface':state['lldp']}}))
- elif cmd=='ip':print(json.dumps([dict(ifname=n,link_type='ether',**v,**({'phys_port_name':n[3:]}if n.startswith('swp')else{}))for n,v in state['interfaces'].items()]))
+ elif cmd=='ip':print(json.dumps(ip_links(state,args)))
  elif cmd=='nv':
   if state['faults'].get('timeout')=='true':time.sleep(90)
   if state['faults'].get('command_failure')=='true':print('Injected command failure',file=sys.stderr);sys.exit(1)
@@ -33,13 +111,11 @@ with (root/'lock').open('w') as lock:
     roce['pool']=[{'name':'fixture-lossy-ingress','size':'50%'},{'name':'fixture-roce-egress','size':'inf'}]
    state['applied']=copy.deepcopy(state['pending'])
    state['history'].append({'at':time.time(),'operation':'apply','config':copy.deepcopy(state['applied'])});print('Applied')
+  elif args[:2]==['config','save']:
+   state['startup']=copy.deepcopy(state['applied'])
+   state['history'].append({'at':time.time(),'operation':'save'});print('Saved')
   elif args and args[0] in ['set','unset']:
-   node=state['pending'];keys=args[1:-1];value=args[-1]
-   for k in keys[:-1]:node=node.setdefault(k,{})
-   if args[0]=='set':
-    if args[1:4] in [['system','dns','server'],['service','ntp','server']]or (len(args)>4 and args[-3:-1]==['bond','member']):node.setdefault(keys[-1],{})[value]={}
-    else:node[keys[-1]]=value
-   else:node.pop(keys[-1],None)
+   change_config(state['pending'],args)
    state['history'].append({'at':time.time(),'operation':args[0],'args':args[1:]})
   elif args and args[0]=='show':
    node=state['applied']

@@ -155,13 +155,16 @@ func configurationDiff(current any, target f.FabricNetworkConfiguration) []f.Fab
 			return
 		}
 
-		if list, ok := b.([]any); ok && (path == "routing.peers" || path == "roce.traffic_mapping" || path == "routing.bfd_profiles" || path == "roce.buffer_pools") {
+		if list, ok := b.([]any); ok && (path == "routing.peers" || path == "roce.traffic_mapping" || path == "routing.bfd_profiles" || path == "roce.buffer_pools" || path == "addressing") {
 			key := "peer"
 			if path == "routing.bfd_profiles" || path == "roce.buffer_pools" {
 				key = "name"
 			}
 			if path == "roce.traffic_mapping" {
 				key = "priority"
+			}
+			if path == "addressing" {
+				key = "interface_name"
 			}
 			old := map[string]map[string]any{}
 			left, _ := a.([]any)
@@ -178,7 +181,7 @@ func configurationDiff(current any, target f.FabricNetworkConfiguration) []f.Fab
 			}
 			return
 		}
-		if list, ok := b.([]any); ok && (path == "baseline.dns_servers" || path == "baseline.ntp_servers") {
+		if list, ok := b.([]any); ok && (path == "baseline.dns_servers" || path == "baseline.ntp_servers" || strings.HasPrefix(path, "addressing.") && strings.HasSuffix(path, ".addresses")) {
 			left, _ := a.([]any)
 			for _, v := range list {
 				var found any

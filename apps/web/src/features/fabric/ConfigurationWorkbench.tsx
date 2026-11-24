@@ -11,13 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
-import {
-  Link,
-  useSearchParams,
-  projectFromURL,
-  useNavigate,
-  useLocation,
-} from "@/routing";
+import { Link, useSearchParams, useNavigate, useLocation } from "@/routing";
 import { useEngineering } from "../project/context";
 import { useSession } from "../auth/session";
 import { ErrorNotice, DateValue } from "../admin/common";
@@ -88,7 +82,6 @@ export type ConfigurationProps = {
   queryKey: unknown[];
 };
 type Props = ConfigurationProps;
-const readbackTask = "fabric.switch_configure.v1";
 const targetLabels: Record<string, [string, string]> = {
   ready: ["待配置", "Needs configuration"],
   unchanged: ["与目标一致", "Matches target"],
@@ -632,7 +625,7 @@ function ChangeWorkbench({
   const [launchCredential, setLaunchCredential] = useState("");
   const launchOptions = useQuery({
     queryKey: [...key, "launch-execution-profiles"],
-    enabled: reviewOpen && may("fabric.deploy"),
+    enabled: (reviewOpen || setup) && may("fabric.deploy"),
     queryFn: ({ signal }) =>
       api
         .GET("/flows/script-batches/options", {
@@ -668,9 +661,16 @@ function ChangeWorkbench({
         expected_state: change!.state,
         command_revision: review.data?.revision,
         command_digest: review.data?.digest,
-        target_asset_ids: action === "launch" ? reviewedTargets : undefined,
+        target_asset_ids:
+          action === "launch"
+            ? reviewedTargets
+            : action === "dry-run" && batchIds.length
+              ? batchIds
+              : undefined,
         credential_ref:
-          action === "launch" ? launchProfile?.credential_ref : undefined,
+          action === "launch" || action === "dry-run"
+            ? launchProfile?.credential_ref
+            : undefined,
       };
       const options = {
         params: { path: { changeset_id: id }, header: csrfHeaders() },
@@ -888,16 +888,22 @@ function ChangeWorkbench({
         }
       />
       {setup && change && (
-        <div className="space-y-3">
-          <ReadbackSetup
-            key={`${id}:${target?.asset_id || ""}`}
-            id={id}
-            target={target}
-            change={change}
-            queryKey={key}
+        <section className="space-y-4 rounded-xl border bg-card p-4">
+          <ExecutionProfilePicker
+            options={launchOptions}
+            profile={launchProfile}
+            onChange={setLaunchCredential}
             w={w}
-            onSaved={refresh}
           />
+          {target && mutable && may("fabric.configure") && (
+            <ReadbackConnection
+              key={`${id}:${target.asset_id}`}
+              id={id}
+              target={target}
+              w={w}
+              onSaved={refresh}
+            />
+          )}
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={() => setSetup(false)}>
               {w("取消", "Cancel")}
@@ -906,7 +912,7 @@ function ChangeWorkbench({
               size="sm"
               disabled={
                 transition.isPending ||
-                !change.credential_reference?.trim() ||
+                !launchProfile ||
                 change.state === "submitted" ||
                 change.dry_run_batches.some((b) =>
                   ["queued", "running"].includes(b.state),
@@ -922,7 +928,7 @@ function ChangeWorkbench({
               {w("确认只读回采", "Confirm read-only collection")}
             </Button>
           </div>
-        </div>
+        </section>
       )}
       <div className="grid min-h-[580px] overflow-hidden rounded-xl border bg-card lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="border-b bg-muted/15 lg:border-r lg:border-b-0">
@@ -1181,60 +1187,12 @@ function ChangeWorkbench({
             {reviewOpen &&
               may("fabric.deploy") &&
               (change?.risk === "low" || change?.state === "approved") && (
-                <div className="space-y-2">
-                  <ErrorNotice error={launchOptions.error} />
-                  {launchOptions.isPending && (
-                    <p className="text-muted-foreground">
-                      {w("正在读取项目执行配置", "Loading execution profiles")}
-                    </p>
-                  )}
-                  {launchOptions.data && availableProfiles.length === 0 && (
-                    <p className="text-destructive">
-                      {w(
-                        "当前项目尚无可用的 Flows 执行配置",
-                        "No Flows execution profile is available for this project",
-                      )}
-                    </p>
-                  )}
-                  {availableProfiles.length === 1 && launchProfile && (
-                    <p>
-                      <span className="text-muted-foreground">
-                        {w("执行配置", "Execution profile")}
-                      </span>{" "}
-                      · {launchProfile.name}
-                    </p>
-                  )}
-                  {availableProfiles.length > 1 && (
-                    <>
-                      <Label htmlFor="fabric-launch-profile">
-                        {w("执行配置", "Execution profile")}
-                      </Label>
-                      <Select
-                        value={launchProfile?.credential_ref}
-                        onValueChange={setLaunchCredential}
-                      >
-                        <SelectTrigger id="fabric-launch-profile">
-                          <SelectValue
-                            placeholder={w(
-                              "选择执行配置",
-                              "Select an execution profile",
-                            )}
-                          />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {availableProfiles.map((p) => (
-                            <SelectItem
-                              key={p.credential_ref}
-                              value={p.credential_ref}
-                            >
-                              {p.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </>
-                  )}
-                </div>
+                <ExecutionProfilePicker
+                  options={launchOptions}
+                  profile={launchProfile}
+                  onChange={setLaunchCredential}
+                  w={w}
+                />
               )}
             <label className="flex items-start gap-3 rounded-lg border p-4">
               <Checkbox
@@ -1741,7 +1699,9 @@ export function ExecutionResults({
         </span>
         {target?.flows_batch_id ? (
           <Button asChild variant="outline" size="sm" className="ml-auto">
-            <Link to={`/flows/jobs/${target.flows_batch_id}?device=${target.asset_id}`}>
+            <Link
+              to={`/flows/jobs/${target.flows_batch_id}?device=${target.asset_id}`}
+            >
               {w("查看执行日志", "Execution logs")}
             </Link>
           </Button>
@@ -1847,18 +1807,32 @@ function LegacyExecutionResults({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
-        {change.dry_run_batches.map((b) => (
-          <Button
-            key={`${b.round || 0}:${b.batch_index}`}
-            size="sm"
-            variant={id === b.execution_id ? "secondary" : "outline"}
-            onClick={() => b.execution_id && setPicked(b.execution_id)}
-            disabled={!b.execution_id}
-          >
-            {w("回采", "Readback")} {b.round || 0} · {b.batch_index + 1}{" "}
-            <TaskState state={b.state === "success" ? "succeeded" : b.state} />
-          </Button>
-        ))}
+        {change.dry_run_batches.map((b) => {
+          const key = `${b.round || 0}:${b.batch_index}`;
+          const content = (
+            <>
+              {w("回采", "Readback")} {b.round || 0} · {b.batch_index + 1}
+              <TaskState
+                state={b.state === "success" ? "succeeded" : b.state}
+              />
+            </>
+          );
+          return b.flows_batch_id ? (
+            <Button asChild key={key} size="sm" variant="outline">
+              <Link to={`/flows/jobs/${b.flows_batch_id}`}>{content}</Link>
+            </Button>
+          ) : (
+            <Button
+              key={key}
+              size="sm"
+              variant={id === b.execution_id ? "secondary" : "outline"}
+              onClick={() => b.execution_id && setPicked(b.execution_id)}
+              disabled={!b.execution_id}
+            >
+              {content}
+            </Button>
+          );
+        })}
         {target?.execution_id && (
           <Button
             size="sm"
@@ -1869,7 +1843,19 @@ function LegacyExecutionResults({
           </Button>
         )}
       </div>
-      {!id ? (
+      {change.dry_run_batches
+        .filter((batch) => batch.state === "failed" && batch.message)
+        .slice(-1)
+        .map((batch) => (
+          <p
+            key={`${batch.round}:${batch.batch_index}`}
+            role="alert"
+            className="text-sm text-destructive"
+          >
+            {batch.message}
+          </p>
+        ))}
+      {!id && change.dry_run_batches.length === 0 ? (
         <div className="rounded-lg border border-dashed p-8 text-center">
           <Terminal className="mx-auto mb-3 size-6 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">
@@ -1879,7 +1865,7 @@ function LegacyExecutionResults({
             )}
           </p>
         </div>
-      ) : (
+      ) : id ? (
         <>
           <ErrorNotice error={execution.error || logs.error} />
           {execution.data && (
@@ -1952,224 +1938,153 @@ function LegacyExecutionResults({
             />
           )}
         </>
+      ) : null}
+    </div>
+  );
+}
+function ExecutionProfilePicker({
+  options,
+  profile,
+  onChange,
+  w,
+}: {
+  options: {
+    data?: S["ScriptBatchOptions"];
+    error: unknown;
+    isPending: boolean;
+  };
+  profile?: S["ScriptBatchOptions"]["profiles"][number];
+  onChange: (profile: string) => void;
+  w: W;
+}) {
+  const profiles = options.data?.profiles ?? [];
+  return (
+    <div className="space-y-2 text-sm">
+      <ErrorNotice error={options.error} />
+      {options.isPending && (
+        <p role="status" className="text-muted-foreground">
+          {w("正在读取项目执行配置", "Loading execution profiles")}
+        </p>
+      )}
+      {options.data && profiles.length === 0 && (
+        <p role="alert" className="text-destructive">
+          {w(
+            "当前项目尚无可用的 Flows 执行配置",
+            "No Flows execution profile is available for this project",
+          )}
+        </p>
+      )}
+      {profiles.length === 1 && (
+        <p>
+          <span className="text-muted-foreground">
+            {w("执行配置", "Execution profile")}
+          </span>{" "}
+          · {profiles[0].name}
+        </p>
+      )}
+      {profiles.length > 1 && (
+        <>
+          <Label htmlFor="fabric-execution-profile">
+            {w("执行配置", "Execution profile")}
+          </Label>
+          <Select value={profile?.credential_ref} onValueChange={onChange}>
+            <SelectTrigger id="fabric-execution-profile">
+              <SelectValue
+                placeholder={w("选择执行配置", "Select an execution profile")}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {profiles.map((item) => (
+                <SelectItem
+                  key={item.credential_ref}
+                  value={item.credential_ref}
+                >
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </>
       )}
     </div>
   );
 }
-function ReadbackSetup({
+
+function ReadbackConnection({
   id,
   target,
-  change,
-  queryKey,
   w,
   onSaved,
 }: {
   id: string;
-  target?: S["FabricConfigTarget"];
-  change: S["FabricChangeSet"];
-  queryKey: unknown[];
+  target: S["FabricConfigTarget"];
   w: W;
   onSaved: () => void;
 }) {
-  const cache = useQueryClient();
-  const engineering = useEngineering();
-  const may = (p: string) => !!engineering.data?.permissions.includes(p);
-  const [secret, setSecret] = useState(change.credential_reference || "");
   const [connection, setConnection] = useState({
-    host: target?.connection?.host || "",
-    username: target?.connection?.username || "",
-    port: target?.connection?.port || 22,
-  });
-  const bindings = useQuery({
-    queryKey: [...queryKey, "bindings"],
-    queryFn: ({ signal }) =>
-      api
-        .GET("/flows/bindings", {
-          signal,
-          params: { query: { domain: "fabric" } },
-        })
-        .then(unwrap),
-    retry: false,
-  });
-  const install = useMutation({
-    mutationFn: async () => {
-      const blueprint = unwrap(
-        await api.GET("/flows/workbench/blueprints/{blueprint_id}", {
-          params: {
-            header: { "X-Project-ID": projectFromURL()! },
-            path: {
-              blueprint_id: "keel_fabric_switch_configure_v1",
-            },
-          },
-        }),
-      );
-      const flow = unwrap(
-        await api.POST("/flows/workbench/flows", {
-          params: {
-            header: {
-              ...csrfHeaders(),
-              "Idempotency-Key": crypto.randomUUID(),
-              "X-Project-ID": projectFromURL()!,
-            },
-          },
-          body: {
-            source: blueprint.source,
-            change_note: "Install official Fabric executor from Configuration",
-          },
-        }),
-      );
-      if (flow.revision === null)
-        throw new Error(w("Flow 尚未保存版本", "Flow has no saved revision"));
-      const current = bindings.data?.items.find(
-        (b) => b.task_key === readbackTask,
-      );
-      return unwrap(
-        await api.PUT("/flows/bindings", {
-          params: {
-            header: {
-              ...csrfHeaders(),
-              "If-Match": String(current?.binding_revision || 0),
-            },
-          },
-          body: {
-            task_key: readbackTask,
-            flow_id: flow.flow_id,
-            flow_revision: flow.revision,
-          },
-        }),
-      );
-    },
-    onSuccess: () =>
-      cache.invalidateQueries({ queryKey: [...queryKey, "bindings"] }),
+    host: target.connection?.host ?? "",
+    username: target.connection?.username ?? "",
+    port: target.connection?.port ?? 22,
   });
   const save = useMutation({
     mutationFn: () =>
       api
         .PUT("/fabric/configuration/changesets/{changeset_id}/connection", {
           params: { path: { changeset_id: id }, header: csrfHeaders() },
-          body: {
-            ssh_private_key_secret: secret,
-            targets: target
-              ? [
-                  {
-                    asset_id: target.asset_id,
-                    host: connection.host,
-                    username: connection.username,
-                    port: connection.port,
-                  },
-                ]
-              : [],
-          },
+          body: { targets: [{ asset_id: target.asset_id, ...connection }] },
         })
         .then(unwrap),
-    onSuccess: () => onSaved(),
+    onSuccess: onSaved,
   });
-  const mutable = change.state === "preview" || change.state === "approved";
+  const modified =
+    connection.host !== (target.connection?.host ?? "") ||
+    connection.username !== (target.connection?.username ?? "") ||
+    connection.port !== (target.connection?.port ?? 22);
   return (
-    <section className="rounded-xl border bg-card p-5">
-      <div className="grid gap-6 xl:grid-cols-2">
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold">
-            {w("Flows 执行环境", "Flows execution environment")}
-          </h3>
-          <ErrorNotice error={bindings.error || install.error} />
-          {(() => {
-            const binding = bindings.data?.items.find(
-              (b) => b.task_key === readbackTask,
-            );
-            return binding ? (
-              <p className="text-sm text-muted-foreground">
-                {w("只读回采", "Read-only collection")} · {binding.flow_id} · r
-                {binding.flow_revision}
-              </p>
-            ) : bindings.data && may("flows.manage") ? (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={install.isPending}
-                onClick={() => install.mutate()}
-              >
-                {install.isPending && (
-                  <Loader2 className="size-3 animate-spin" />
-                )}
-                {w("绑定只读回采", "Bind read-only collection")}
-              </Button>
-            ) : null;
-          })()}
-        </div>
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold">
-            {w("连接信息", "Connection settings")}
-            {target && (
-              <span className="ml-2 font-normal text-muted-foreground">
-                {target.display_name}
-              </span>
-            )}
-          </h3>
-          <Label htmlFor="fabric-credential">
-            {w("SSH 私钥 Secret 名称", "SSH private-key Secret name")}
-          </Label>
-          <Input
-            id="fabric-credential"
-            placeholder="KEEL_SSH_PRIVATE_KEY"
-            value={secret}
-            onChange={(e) => setSecret(e.target.value)}
-            disabled={!mutable}
-          />
-          {target && (
-            <div
-              key={target.asset_id}
-              className="grid gap-2 sm:grid-cols-[1fr_120px_90px]"
-            >
-              <Input
-                aria-label={w("管理地址", "Management host")}
-                value={connection.host}
-                onChange={(e) =>
-                  setConnection((p) => ({ ...p, host: e.target.value }))
-                }
-                disabled={!mutable}
-              />
-              <Input
-                aria-label="SSH username"
-                value={connection.username}
-                onChange={(e) =>
-                  setConnection((p) => ({ ...p, username: e.target.value }))
-                }
-                disabled={!mutable}
-              />
-              <Input
-                aria-label="SSH port"
-                type="number"
-                value={connection.port}
-                onChange={(e) =>
-                  setConnection((p) => ({ ...p, port: Number(e.target.value) }))
-                }
-                disabled={!mutable}
-              />
-            </div>
-          )}
-          <ErrorNotice error={save.error} />
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={
-              !mutable ||
-              !may("fabric.configure") ||
-              !secret.trim() ||
-              save.isPending
-            }
-            onClick={() => save.mutate()}
-          >
-            {w("保存连接设置", "Save connection settings")}
-          </Button>
-          {save.isSuccess && (
-            <p role="status" className="text-xs text-primary">
-              {w("连接设置已保存", "Connection settings saved")}
-            </p>
-          )}
-        </div>
+    <details className="border-t pt-3">
+      <summary className="w-fit cursor-pointer text-sm">
+        {w("编辑连接", "Edit connection")} · {target.display_name}
+      </summary>
+      <div className="mt-3 grid max-w-2xl gap-2 sm:grid-cols-[1fr_120px_90px]">
+        <Input
+          aria-label={w("管理地址", "Management host")}
+          value={connection.host}
+          onChange={(event) =>
+            setConnection({ ...connection, host: event.target.value })
+          }
+        />
+        <Input
+          aria-label={w("SSH 用户名", "SSH username")}
+          value={connection.username}
+          onChange={(event) =>
+            setConnection({ ...connection, username: event.target.value })
+          }
+        />
+        <Input
+          aria-label={w("SSH 端口", "SSH port")}
+          type="number"
+          value={connection.port}
+          onChange={(event) =>
+            setConnection({ ...connection, port: Number(event.target.value) })
+          }
+        />
       </div>
-    </section>
+      <ErrorNotice error={save.error} />
+      <Button
+        className="mt-3"
+        size="sm"
+        variant="outline"
+        disabled={
+          !modified ||
+          !connection.host.trim() ||
+          !connection.username.trim() ||
+          save.isPending
+        }
+        onClick={() => save.mutate()}
+      >
+        {w("保存连接设置", "Save connection settings")}
+      </Button>
+    </details>
   );
 }
 

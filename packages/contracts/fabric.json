@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.21.0",
+    "version": "0.22.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -7520,10 +7520,11 @@
       "FabricConfigurationConnectionWrite": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["ssh_private_key_secret", "targets"],
+        "required": ["targets"],
         "properties": {
           "ssh_private_key_secret": {
-            "type": "string"
+            "type": "string",
+            "description": "Legacy binding credential name. When omitted, keep the legacy reference unchanged."
           },
           "targets": {
             "type": "array",
@@ -10706,6 +10707,11 @@
             "type": ["string", "null"],
             "format": "uuid"
           },
+          "flows_batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The project Flows engineering batch for this read-only collection."
+          },
           "state": {
             "type": "string",
             "enum": ["queued", "running", "success", "failed"]
@@ -10967,7 +10973,7 @@
           "credential_ref": {
             "type": "string",
             "minLength": 1,
-            "description": "Project Flows execution profile for formal launch. Dry run uses its existing read-only connection configuration."
+            "description": "Project Flows execution profile for formal launch and read-only collection."
           },
           "command_revision": {
             "type": "integer",

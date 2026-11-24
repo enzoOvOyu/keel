@@ -1,5 +1,7 @@
 # DZ 入库项目 Fabric Docker 验收
 
+本页保留首轮结果，修复与验证结果见 [第二轮验收](retest.md)。
+
 2026-11-24 UTC · 项目 **DZ 验证独立入库 QA · 64×B300** · `00189435-b02b-45fa-aa12-2c3a0f58fc01`
 
 用该项目的正式 Planning Revision 做网络补录和 Fabric 接入。Luna 启动并整理本地测试目标，主验收只使用三台模拟交换机，分别绑定原规划中的 Leaf、Spine 和 OOB。Kea、SSH 和 Kestra 使用本地运行实例，NVUE 配置及 RoCE 观测来自 Docker 模拟设备。现场 NOS 安装、实际连线和交换芯片无损行为留给真机验收。

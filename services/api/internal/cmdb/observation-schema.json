@@ -674,6 +674,48 @@
         ],
         "type": "object"
       },
+      "CmdbNetworkAddressConfig": {
+        "additionalProperties": false,
+        "description": "Observed interface address configuration. These are device facts, not IPAM allocations or planning.",
+        "properties": {
+          "addresses": {
+            "items": {
+              "description": "IPv4 or IPv6 prefix including device host bits.",
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "gateway": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "interface_name": {
+            "pattern": "^[a-zA-Z0-9_.:-]{1,64}$",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "management",
+              "loopback",
+              "interface"
+            ],
+            "type": "string"
+          },
+          "vrf": {
+            "pattern": "^[a-zA-Z0-9_.:-]{1,64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "interface_name",
+          "purpose",
+          "addresses"
+        ],
+        "type": "object"
+      },
       "CmdbNetworkBFDProfile": {
         "additionalProperties": false,
         "properties": {
@@ -774,6 +816,13 @@
       "CmdbNetworkConfiguration": {
         "additionalProperties": false,
         "properties": {
+          "addressing": {
+            "items": {
+              "$ref": "#/components/schemas/CmdbNetworkAddressConfig"
+            },
+            "maxItems": 256,
+            "type": "array"
+          },
           "baseline": {
             "$ref": "#/components/schemas/CmdbNetworkBaselineConfig"
           },

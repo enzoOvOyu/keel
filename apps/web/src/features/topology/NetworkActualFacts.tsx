@@ -9,6 +9,7 @@ import { useEngineeringCopy, type QuerySource } from "./CablingTraceShared";
 type S = components["schemas"];
 const sections = [
   "network_baselines",
+  "network_addressing",
   "network_port_configurations",
   "network_routing",
   "network_roce",
@@ -45,6 +46,7 @@ export function NetworkActualFacts({ source }: { source: QuerySource }) {
   const label = (v: string) =>
     ({
       network_baselines: c("基础配置", "Baseline"),
+      network_addressing: c("接口地址", "Interface addresses"),
       network_port_configurations: c("实际端口配置", "Actual ports"),
       network_routing: c("路由与 BFD", "Routing & BFD"),
       network_roce: "RoCE / PFC / ECN",
@@ -53,6 +55,19 @@ export function NetworkActualFacts({ source }: { source: QuerySource }) {
     })[v];
   function summary(v: S["CmdbPinnedNetworkRecord"]) {
     const x = v.configuration;
+    if (x?.addressing)
+      return x.addressing
+        .map((address) =>
+          [
+            address.interface_name,
+            address.addresses.join(", "),
+            address.vrf && `VRF ${address.vrf}`,
+            address.gateway && `${c("网关", "Gateway")} ${address.gateway}`,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        )
+        .join("; ");
     if (x?.baseline)
       return [x.baseline.hostname, x.baseline.timezone]
         .filter(Boolean)

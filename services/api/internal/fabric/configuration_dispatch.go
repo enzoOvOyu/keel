@@ -13,7 +13,7 @@ import (
 
 const configurationOutputVersion = "fabric.configuration.output.v1"
 
-func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Principal, change f.FabricChangeSet, review f.FabricCommandReview, selected []uuid.UUID, credentialRef *string) ([]fl.ScriptBatchSubmit, error) {
+func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Principal, change f.FabricChangeSet, commandRevision int, selected []uuid.UUID, credentialRef *string, readOnly bool) ([]fl.ScriptBatchSubmit, error) {
 	if s.Engineering == nil {
 		return nil, iam.Unavailable
 	}
@@ -24,24 +24,31 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 	if err != nil {
 		return nil, err
 	}
-	program, err := deviceprogram.ReviewedCommands()
+	program, err := deviceprogram.ReviewedCommands(readOnly)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT a.asset_id,a.host,a.port,a.username,m.commands,a.configuration,a.port_names,a.expected_serial,a.expected_management_mac,p.adapter,p.nos_version_prefix
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT a.asset_id,a.host,a.port,a.username,CASE WHEN $4 THEN '[]'::jsonb ELSE m.commands END,a.configuration,a.port_names,a.expected_serial,a.expected_management_mac,p.adapter,p.nos_version_prefix
 		FROM fabric.configuration_target a
-		JOIN fabric.configuration_command_target m ON m.changeset_id=a.changeset_id AND m.asset_id=a.asset_id AND m.revision=$2
+		LEFT JOIN fabric.configuration_command_target m ON m.changeset_id=a.changeset_id AND m.asset_id=a.asset_id AND m.revision=$2
 		JOIN fabric.configuration_changeset c ON c.changeset_id=a.changeset_id
 		JOIN fabric.config_profile_revision p ON p.profile_id=c.profile_id AND p.revision=c.profile_revision
-		WHERE a.changeset_id=$1 AND a.asset_id=ANY($3) AND a.eligible AND a.host<>'' AND a.username<>'' AND jsonb_array_length(m.commands)>0 ORDER BY a.asset_id`, change.ChangesetId, review.Revision, selected)
+		WHERE a.changeset_id=$1 AND ($3::uuid[] IS NULL OR a.asset_id=ANY($3)) AND a.host<>'' AND a.username<>''
+		AND CASE WHEN $4 THEN a.status<>'unsupported' AND a.configuration<>'{}'::jsonb
+			ELSE a.eligible AND jsonb_array_length(m.commands)>0 END ORDER BY a.asset_id`, change.ChangesetId, commandRevision, selected, readOnly)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	version := configurationOutputVersion
 	ref := "fabric:configuration:" + change.ChangesetId.String()
+	name := "Fabric · 配置命令下发"
+	if readOnly {
+		ref = "fabric:readback:" + change.ChangesetId.String()
+		name = "Fabric · 只读配置回采"
+	}
 	request := fl.ScriptBatchSubmit{
-		Name: "Fabric · 配置命令下发", BusinessRef: &ref, CredentialRef: credential,
+		Name: name, BusinessRef: &ref, CredentialRef: credential,
 		Script: fl.ScriptBatchScript{Language: "python", Content: &program}, ResultSchemaVersion: &version,
 	}
 	for rows.Next() {
@@ -70,14 +77,16 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 	if err = rows.Err(); err != nil {
 		return nil, err
 	}
-	if len(request.Targets) != len(selected) {
+	if selected != nil && len(request.Targets) != len(selected) {
 		return nil, taskError("COMMAND_TARGET_NOT_READY", "所选目标仍有设备身份、适配或连接缺项，请先核查对应设备")
 	}
 	return sealEngineeringDispatches(request)
 }
 
 func (s *Service) configurationDispatches(ctx context.Context, change uuid.UUID) ([]engineeringDispatch, error) {
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT dispatch_id,actor_id,flows_batch_id,payload FROM fabric.engineering_dispatch WHERE changeset_id=$1 ORDER BY dispatch_id`, change)
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT dispatch_id,actor_id,flows_batch_id,payload FROM fabric.engineering_dispatch d
+		WHERE changeset_id=$1 AND NOT EXISTS(SELECT 1 FROM fabric.configuration_dry_run r WHERE r.engineering_dispatch_id=d.dispatch_id)
+		ORDER BY dispatch_id`, change)
 	if err != nil {
 		return nil, err
 	}

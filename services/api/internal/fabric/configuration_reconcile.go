@@ -135,7 +135,8 @@ func (s *Service) ValidateConfigurationArtifact(ctx context.Context, p iam.Princ
 	}
 	if !dry {
 		var direct bool
-		if e = s.IAM.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM fabric.engineering_dispatch WHERE changeset_id=$1)`, id).Scan(&direct); e != nil {
+		if e = s.IAM.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM fabric.engineering_dispatch d WHERE changeset_id=$1
+			AND NOT EXISTS(SELECT 1 FROM fabric.configuration_dry_run r WHERE r.engineering_dispatch_id=d.dispatch_id))`, id).Scan(&direct); e != nil {
 			return e
 		}
 		if direct {

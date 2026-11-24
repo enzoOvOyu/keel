@@ -11,9 +11,9 @@ import (
 //go:embed fabric-switch-commands.yaml
 var ReviewedCommandsBlueprint string
 
-// ReviewedCommands adapts the existing NVUE program to the direct script runner.
-// The legacy blueprint stays byte-for-byte compatible with deployed bindings.
-func ReviewedCommands() (string, error) {
+// ReviewedCommands adapts the NVUE program to the direct script runner.
+// Read-only mode is fixed by the server, independently of the submitted target input.
+func ReviewedCommands(readOnly bool) (string, error) {
 	var blueprint struct {
 		Tasks []struct {
 			Tasks []struct {
@@ -37,6 +37,9 @@ func ReviewedCommands() (string, error) {
 	lines[1] += ",os,sys"
 	lines[2] = "request=json.loads(os.environ['KEEL_TARGET_INPUT'])"
 	lines[3] = "dry_run=False"
+	if readOnly {
+		lines[3] = "dry_run=True"
+	}
 	lines[len(lines)-1] = `if 'native_readback' in result:
  print(json.dumps(result.pop('native_readback'),separators=(',',':')))
 print('KEEL_RESULT_JSON='+json.dumps({'schema_version':'fabric.configuration.output.v1','data':result},separators=(',',':')))

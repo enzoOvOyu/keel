@@ -18,7 +18,7 @@ import (
 )
 
 type deliveryFacts interface {
-	CaptureEngineeringRevision(context.Context, iam.Principal, string, c.CmdbRevisionCreate) (c.CmdbRevisionManifest, error)
+	CaptureFabricDeliveryRevision(context.Context, iam.Principal, uuid.UUID, uuid.UUID, time.Time) (c.CmdbRevisionManifest, error)
 }
 
 const deliveryJSON = `to_jsonb(d)-ARRAY['tenant_id','workspace_id','request_key','request_hash']`
@@ -141,7 +141,7 @@ func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 				return taskError("DELIVERY_TARGET_NOT_IMPLEMENTED", "Each selected device needs applicable completed implementation and actual readback: "+asset.String())
 			}
 		}
-		manifest, e := facts.CaptureEngineeringRevision(r.Context(), p, "fabric-delivery:"+id.String(), c.CmdbRevisionCreate{ProjectId: *p.ProjectID, DeploymentId: p.DeploymentID, ValidAt: valid, SourceRevisionIds: []string{"fabric-delivery:" + id.String(), "kickoff:" + workspace.KickoffReleaseId.String()}})
+		manifest, e := facts.CaptureFabricDeliveryRevision(r.Context(), p, id, workspace.KickoffReleaseId, valid)
 		if e != nil {
 			return e
 		}

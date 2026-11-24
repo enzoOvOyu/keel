@@ -58,6 +58,30 @@ func TestAddressCaptureAndCompilationNeverReadsLivePreparation(t *testing.T) {
 	}
 }
 
+func TestAddressReadbackComparesActualInterfaceAndHostPrefix(t *testing.T) {
+	target := f.FabricNetworkConfiguration{Addressing: &[]f.FabricInterfaceAddressTarget{{
+		InterfaceName: "eth0", Purpose: "management", Addresses: []string{"192.0.2.17/24"},
+		Vrf: textPointer("mgmt"), Gateway: textPointer("192.0.2.1"),
+	}}}
+	actual := f.FabricNetworkConfiguration{Addressing: &[]f.FabricInterfaceAddressTarget{
+		{InterfaceName: "lo", Purpose: "loopback", Addresses: []string{"198.51.100.1/32"}},
+		{InterfaceName: "eth0", Purpose: "management", Addresses: []string{"2001:db8::1/64", "192.0.2.17/24"},
+			Vrf: textPointer("mgmt"), Gateway: textPointer("192.0.2.1")},
+	}}
+	if !configurationMatches(actual, target) {
+		t.Fatalf("existing extra addresses are valid for an additive goal: %+v", configurationDiff(actual, target))
+	}
+	(*actual.Addressing)[1].Addresses[1] = "192.0.2.17/32"
+	if configurationMatches(actual, target) {
+		t.Fatal("incorrect host prefix was accepted")
+	}
+	(*actual.Addressing)[1].Addresses[1] = "192.0.2.17/24"
+	(*actual.Addressing)[1].Gateway = nil
+	if configurationMatches(actual, target) {
+		t.Fatal("missing gateway observation was accepted")
+	}
+}
+
 func TestPartialConfigurationRetainsEarlierInterfaceFacts(t *testing.T) {
 	id := uuid.New()
 	first := f.FabricCollectedDevice{AssetId: id, Status: "success", ObservedAt: time.Date(2026, 11, 17, 0, 0, 0, 0, time.UTC), NosVersion: textPointer("5.16.0"), Interfaces: []f.FabricCollectedInterface{{Name: "eth0", MacAddress: textPointer("02:00:00:00:00:01")}}}

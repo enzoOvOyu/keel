@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel CMDB & IPAM Domain API",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "description": "Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network intent/configuration; Provision owns installation plans/execution. This API exposes CMDB facts and consumer-specific read projections, not the other modules’ business resources. Tenant scope is derived from authenticated context.",
     "license": {
       "name": "Proprietary",
@@ -240,7 +240,8 @@
                 "network_baselines",
                 "network_port_configurations",
                 "network_routing",
-                "network_roce"
+                "network_roce",
+                "network_addressing"
               ]
             }
           },
@@ -11933,6 +11934,40 @@
           }
         }
       },
+      "CmdbNetworkAddressConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Observed interface address configuration. These are device facts, not IPAM allocations or planning.",
+        "required": ["interface_name", "purpose", "addresses"],
+        "properties": {
+          "interface_name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.:-]{1,64}$"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": ["management", "loopback", "interface"]
+          },
+          "addresses": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 64,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "description": "IPv4 or IPv6 prefix including device host bits."
+            }
+          },
+          "vrf": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.:-]{1,64}$"
+          },
+          "gateway": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
       "CmdbNetworkBaselineConfig": {
         "type": "object",
         "additionalProperties": false,
@@ -12254,6 +12289,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "addressing": {
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "$ref": "#/components/schemas/CmdbNetworkAddressConfig"
+            }
+          },
           "baseline": {
             "$ref": "#/components/schemas/CmdbNetworkBaselineConfig"
           },
@@ -12293,7 +12335,8 @@
               "network_baselines",
               "network_port_configurations",
               "network_routing",
-              "network_roce"
+              "network_roce",
+              "network_addressing"
             ]
           },
           "fact_state": {
@@ -12381,7 +12424,8 @@
               "network_baselines",
               "network_port_configurations",
               "network_routing",
-              "network_roce"
+              "network_roce",
+              "network_addressing"
             ]
           },
           "items": {
@@ -12453,7 +12497,8 @@
             "network_baselines": "#/components/schemas/CmdbRevisionNetworkFactsPage",
             "network_port_configurations": "#/components/schemas/CmdbRevisionNetworkFactsPage",
             "network_routing": "#/components/schemas/CmdbRevisionNetworkFactsPage",
-            "network_roce": "#/components/schemas/CmdbRevisionNetworkFactsPage"
+            "network_roce": "#/components/schemas/CmdbRevisionNetworkFactsPage",
+            "network_addressing": "#/components/schemas/CmdbRevisionNetworkFactsPage"
           }
         }
       },

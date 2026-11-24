@@ -14876,7 +14876,8 @@
                 "network_baselines",
                 "network_port_configurations",
                 "network_routing",
-                "network_roce"
+                "network_roce",
+                "network_addressing"
               ]
             }
           },
@@ -42230,12 +42231,12 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "ssh_private_key_secret",
           "targets"
         ],
         "properties": {
           "ssh_private_key_secret": {
-            "type": "string"
+            "type": "string",
+            "description": "Legacy binding credential name. When omitted, keep the legacy reference unchanged."
           },
           "targets": {
             "type": "array",
@@ -42844,6 +42845,11 @@
               "null"
             ],
             "format": "uuid"
+          },
+          "flows_batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The project Flows engineering batch for this read-only collection."
           },
           "state": {
             "type": "string",
@@ -61101,6 +61107,48 @@
           }
         }
       },
+      "CmdbNetworkAddressConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Observed interface address configuration. These are device facts, not IPAM allocations or planning.",
+        "required": [
+          "interface_name",
+          "purpose",
+          "addresses"
+        ],
+        "properties": {
+          "interface_name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.:-]{1,64}$"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "management",
+              "loopback",
+              "interface"
+            ]
+          },
+          "addresses": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 64,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "description": "IPv4 or IPv6 prefix including device host bits."
+            }
+          },
+          "vrf": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.:-]{1,64}$"
+          },
+          "gateway": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
       "CmdbNetworkBaselineConfig": {
         "type": "object",
         "additionalProperties": false,
@@ -61472,6 +61520,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "addressing": {
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "$ref": "#/components/schemas/CmdbNetworkAddressConfig"
+            }
+          },
           "baseline": {
             "$ref": "#/components/schemas/CmdbNetworkBaselineConfig"
           },
@@ -61511,7 +61566,8 @@
               "network_baselines",
               "network_port_configurations",
               "network_routing",
-              "network_roce"
+              "network_roce",
+              "network_addressing"
             ]
           },
           "fact_state": {
@@ -61609,7 +61665,8 @@
               "network_baselines",
               "network_port_configurations",
               "network_routing",
-              "network_roce"
+              "network_roce",
+              "network_addressing"
             ]
           },
           "items": {
@@ -61684,7 +61741,8 @@
             "network_baselines": "#/components/schemas/CmdbRevisionNetworkFactsPage",
             "network_port_configurations": "#/components/schemas/CmdbRevisionNetworkFactsPage",
             "network_routing": "#/components/schemas/CmdbRevisionNetworkFactsPage",
-            "network_roce": "#/components/schemas/CmdbRevisionNetworkFactsPage"
+            "network_roce": "#/components/schemas/CmdbRevisionNetworkFactsPage",
+            "network_addressing": "#/components/schemas/CmdbRevisionNetworkFactsPage"
           }
         }
       },
@@ -79293,7 +79351,7 @@
           "credential_ref": {
             "type": "string",
             "minLength": 1,
-            "description": "Project Flows execution profile for formal launch. Dry run uses its existing read-only connection configuration."
+            "description": "Project Flows execution profile for formal launch and read-only collection."
           },
           "command_revision": {
             "type": "integer",

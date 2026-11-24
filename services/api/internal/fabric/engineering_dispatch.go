@@ -88,8 +88,9 @@ func (s *Service) engineeringResults(ctx context.Context, p iam.Principal, d *en
 		for _, node := range d.request.Targets {
 			assets = append(assets, node.AssetId)
 		}
-		if _, e = s.IAM.Pool.Exec(ctx, `WITH linked AS(UPDATE fabric.engineering_dispatch SET flows_batch_id=$2 WHERE dispatch_id=$1 AND flows_batch_id IS NULL RETURNING changeset_id)
-			UPDATE fabric.configuration_target t SET flows_batch_id=$2 FROM linked WHERE linked.changeset_id=t.changeset_id AND t.asset_id=ANY($3)`, d.id, receipt.BatchId, assets); e != nil {
+		if _, e = s.IAM.Pool.Exec(ctx, `WITH linked AS(UPDATE fabric.engineering_dispatch SET flows_batch_id=$2 WHERE dispatch_id=$1 AND flows_batch_id IS NULL RETURNING changeset_id,dispatch_id)
+			UPDATE fabric.configuration_target t SET flows_batch_id=$2 FROM linked WHERE linked.changeset_id=t.changeset_id AND t.asset_id=ANY($3)
+			AND NOT EXISTS(SELECT 1 FROM fabric.configuration_dry_run r WHERE r.engineering_dispatch_id=linked.dispatch_id)`, d.id, receipt.BatchId, assets); e != nil {
 			return nil, false, "", e
 		}
 		d.flow = &receipt.BatchId

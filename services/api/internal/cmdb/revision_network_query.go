@@ -35,6 +35,8 @@ func (s *Service) revisionNetworkEngineering(w http.ResponseWriter, r *http.Requ
 		body += `||jsonb_build_object('configuration',jsonb_build_object('routing',` + value + `||jsonb_build_object('peers',coalesce((SELECT jsonb_agg(to_jsonb(x)-'routing_period_id'ORDER BY peer)FROM cmdb.network_bgp_peer_configuration x WHERE routing_period_id=p.period_id),'[]'::jsonb),'bfd_profiles',coalesce((SELECT jsonb_agg(to_jsonb(x)-'routing_period_id'ORDER BY name)FROM cmdb.network_bfd_profile_configuration x WHERE routing_period_id=p.period_id),'[]'::jsonb))))`
 	case "network_roce":
 		body += `||jsonb_build_object('configuration',jsonb_build_object('roce',` + value + `||jsonb_build_object('traffic_mapping',coalesce((SELECT jsonb_agg(to_jsonb(x)-'roce_period_id'ORDER BY priority)FROM cmdb.network_roce_traffic_mapping x WHERE roce_period_id=p.period_id),'[]'::jsonb),'buffer_pools',coalesce((SELECT jsonb_agg(to_jsonb(x)-'roce_period_id'ORDER BY name)FROM cmdb.network_roce_buffer_pool x WHERE roce_period_id=p.period_id),'[]'::jsonb))))`
+	case "network_addressing":
+		body += `||jsonb_build_object('interface_id',p.interface_id,'configuration',jsonb_build_object('addressing',jsonb_build_array(` + networkAddressJSON + `)))`
 	default:
 		body += `||(` + value + `)`
 	}
