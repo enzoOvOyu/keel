@@ -1,62 +1,72 @@
-import { PlanResult } from "./PlanResult";
-import { planDomainNames } from "./planPresentation";
-import { useFabricBackgroundTask } from "./background";
-import { useState, useEffect } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
-  Layers3,
-  Sparkles,
   ArrowRight,
   Check,
+  Layers3,
   Loader2,
   SlidersHorizontal,
 } from "lucide-react";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Link, useSearchParams } from "@/routing";
+import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
 import { Checkbox } from "@keel/ui/components/checkbox";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@keel/ui/components/sheet";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
+import { useFabricBackgroundTask } from "./background";
 import { fabricDestination } from "./navigation";
+import { PlanResult } from "./PlanResult";
+import { planDomainNames, type W } from "./planPresentation";
+import "./plan-i18n";
+
 type S = components["schemas"];
+type Candidate = S["FabricPlanCandidate"];
 type Domain = S["FabricGeneratePlan"]["domains"][number];
-type W = (z: string, e: string) => string;
-function assignments(
-  decisions: S["FabricPlanDecision"][],
-): S["FabricPlanAssignment"][] {
-  return decisions.flatMap((d) => {
-    if (d.applicability === "not_applicable") return [];
-    const p = d.options.find(
-      (p) =>
-        p.profile_id === d.selected_profile_id &&
-        p.revision === d.selected_profile_revision,
-    );
-    return p
-      ? [
-          {
-            decision_key: d.decision_key,
-            profile_id: p.profile_id,
-            profile_revision: p.revision,
-            profile_name: p.name,
-            domain: d.domain,
-            asset_ids: d.asset_ids,
-            inherit_profile_parameters:
-              d.domain === "baseline" || d.domain === "routing"
-                ? false
-                : undefined,
-            hostname_from_device_name:
-              d.domain === "baseline" ? true : undefined,
-            port_selection_source:
-              d.domain === "port" && p.port_defaults
-                ? "confirmed_connections"
-                : undefined,
-          },
-        ]
-      : [];
-  });
+type PlanOptions = { domains: Domain[]; useAI: boolean };
+const allDomains = Object.keys(planDomainNames) as Domain[];
+
+function sameScope(a: string[], b: string[]) {
+  if (a.length !== b.length) return false;
+  const ids = new Set(b);
+  return a.every((id) => ids.has(id));
 }
+
+function assignmentForProfile(
+  decision: S["FabricPlanDecision"],
+  profile: S["FabricConfigProfile"],
+): S["FabricPlanAssignment"] {
+  return {
+    decision_key: decision.decision_key,
+    profile_id: profile.profile_id,
+    profile_revision: profile.revision,
+    profile_name: profile.name,
+    domain: decision.domain,
+    asset_ids: decision.asset_ids,
+    inherit_profile_parameters:
+      decision.domain === "baseline" || decision.domain === "routing"
+        ? false
+        : undefined,
+    hostname_from_device_name:
+      decision.domain === "baseline" ? true : undefined,
+    port_selection_source:
+      decision.domain === "port" && profile.port_defaults
+        ? "confirmed_connections"
+        : undefined,
+  };
+}
+
 export function NetworkPlan({
   workspace,
   selected,
@@ -68,107 +78,183 @@ export function NetworkPlan({
   plan?: S["FabricPlan"];
   queryKey: unknown[];
 }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation("translation", {
+    keyPrefix: "fabricPlan",
+  });
   const w: W = (z, e) => (i18n.language.startsWith("en") ? e : z);
   const engineering = useEngineering();
-  const can = engineering.data?.permissions.includes("fabric.blueprint.write");
+  const can = !!engineering.data?.permissions.includes(
+    "fabric.blueprint.write",
+  );
   const cache = useQueryClient();
   const [params] = useSearchParams();
   const saved = plan?.implementation;
-  const [domainOverride, setDomains] = useState<Domain[] | null>(null);
-  const [useAI, setUseAI] = useState(true);
-  const background = useFabricBackgroundTask(
-    "plan_generation",
-    workspace,
-    queryKey,
-  );
-  const scope = selected.length
-    ? [...new Set(selected)].sort()
-    : background.task?.request?.planning?.target_asset_ids ||
-      saved?.target_asset_ids ||
-      [];
-  const domains = domainOverride ||
-    background.task?.request?.planning?.domains ||
-    saved?.domains || ["baseline", "port", "routing", "roce"];
+  const revision = plan?.revision || 0;
   const draftKey = `fabric-plan-draft:${queryKey.join(":")}:${workspace.revision}`;
-  const [edited, setCandidate] = useState<S["FabricPlanCandidate"] | null>(
-    () => {
-      try {
-        const value = JSON.parse(sessionStorage.getItem(draftKey) || "null") as
-          S["FabricPlanCandidate"] | null;
-        return value &&
-          value.plan.expected_revision === (plan?.revision || 0) &&
-          JSON.stringify(
-            [...(value.plan.implementation?.target_asset_ids || [])].sort(),
-          ) === JSON.stringify([...scope].sort())
-          ? value
-          : null;
-      } catch {
-        return null;
-      }
-    },
-  );
+  const reviewSequence = useRef(0);
+  const [edited, setEdited] = useState<{
+    candidate: Candidate;
+    reviewKey: number;
+  } | null>(() => {
+    try {
+      const candidate = JSON.parse(
+        sessionStorage.getItem(draftKey) || "null",
+      ) as Candidate | null;
+      return candidate?.plan?.implementation
+        ? { candidate, reviewKey: 0 }
+        : null;
+    } catch {
+      return null;
+    }
+  });
   useEffect(() => {
     try {
-      if (edited) sessionStorage.setItem(draftKey, JSON.stringify(edited));
+      if (edited)
+        sessionStorage.setItem(draftKey, JSON.stringify(edited.candidate));
       else sessionStorage.removeItem(draftKey);
     } catch {
       /* 浏览器存储不可用时保留当前页面草稿。 */
     }
   }, [draftKey, edited]);
-  const restored = background.task?.planning_result;
-  const currentResult =
-    restored?.plan.expected_revision === (plan?.revision || 0) &&
-    JSON.stringify(
-      [...(restored?.plan.implementation?.target_asset_ids || [])].sort(),
-    ) === JSON.stringify([...scope].sort()) &&
-    JSON.stringify(
-      [...(restored?.plan.implementation?.domains || [])].sort(),
-    ) === JSON.stringify([...domains].sort())
-      ? restored
-      : null;
-  const candidate = background.running ? null : edited || currentResult;
-  const generate = {
-    isPending: background.running,
-    error: background.error,
-    mutate: () => {
-      setCandidate(null);
-      save.reset();
-      background.start({
-        planning: {
-          workspace_revision: workspace.revision,
-          expected_plan_revision: plan?.revision || 0,
-          target_asset_ids: scope,
-          domains,
-          choices:
-            candidate?.decisions
-              .filter(
-                (d) =>
-                  d.selection_source === "user" &&
-                  d.selected_profile_id &&
-                  d.selected_profile_revision,
-              )
-              .map((d) => ({
-                decision_key: d.decision_key,
-                profile_id: d.selected_profile_id!,
-                profile_revision: d.selected_profile_revision!,
-              })) || [],
-          use_ai: useAI,
-          language: i18n.language.startsWith("en") ? "en" : "zh-CN",
-        },
-      });
+
+  const selectedIds = [...new Set(selected)];
+  const background = useFabricBackgroundTask(
+    "plan_generation",
+    workspace,
+    queryKey,
+    (task) => {
+      const input = task.request?.planning;
+      const result = task.planning_result?.plan;
+      const taskScope =
+        input?.target_asset_ids || result?.implementation?.target_asset_ids;
+      return (
+        (input?.expected_plan_revision ?? result?.expected_revision) ===
+          revision &&
+        (!selectedIds.length ||
+          (!!taskScope && sameScope(selectedIds, taskScope)))
+      );
     },
+  );
+  const request = background.task?.request?.planning;
+  const generated = background.task?.planning_result;
+  const generatedScope = generated?.plan.implementation;
+  const editedScope = edited?.candidate.plan.implementation;
+  const scope = selectedIds.length
+    ? selectedIds
+    : editedScope?.target_asset_ids ||
+      request?.target_asset_ids ||
+      generatedScope?.target_asset_ids ||
+      saved?.target_asset_ids ||
+      [];
+  const [override, setOverride] = useState<PlanOptions | null>(null);
+  const options = override || {
+    domains:
+      (editedScope &&
+        sameScope(scope, editedScope.target_asset_ids) &&
+        editedScope.domains) ||
+      request?.domains ||
+      generatedScope?.domains ||
+      (saved &&
+        plan?.workspace_revision === workspace.revision &&
+        sameScope(scope, saved.target_asset_ids) &&
+        saved.domains) ||
+      allDomains,
+    useAI: request?.use_ai ?? true,
   };
+  const [scopeEditor, setScopeEditor] = useState<PlanOptions | null>(null);
+  const matchesCurrentScope = (candidate: Candidate | undefined) => {
+    const impl = candidate?.plan.implementation;
+    return (
+      !!impl &&
+      candidate.plan.expected_revision === revision &&
+      candidate.plan.workspace_revision === workspace.revision &&
+      sameScope(impl.target_asset_ids, scope) &&
+      sameScope(impl.domains, options.domains)
+    );
+  };
+  const currentEdit =
+    !background.running && matchesCurrentScope(edited?.candidate)
+      ? edited
+      : null;
+  const candidate = background.running
+    ? null
+    : currentEdit?.candidate ||
+      (matchesCurrentScope(generated) ? generated! : null);
+  const requiresBuild =
+    !saved ||
+    !sameScope(saved.target_asset_ids, scope) ||
+    !sameScope(saved.domains, options.domains) ||
+    plan.workspace_revision !== workspace.revision ||
+    (!!edited && !currentEdit && !candidate);
+
+  const review = useQuery({
+    queryKey: [
+      ...queryKey,
+      "draft-plan-review",
+      workspace.revision,
+      revision,
+      currentEdit?.reviewKey,
+    ],
+    enabled: !!currentEdit && can,
+    queryFn: ({ signal }) =>
+      api
+        .POST("/fabric/plan/review", {
+          signal,
+          body: currentEdit!.candidate.plan,
+        })
+        .then(unwrap),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
   const save = useMutation({
-    mutationFn: () =>
-      api.PUT("/fabric/plan", { body: candidate!.plan }).then(unwrap),
-    onSuccess: async () => {
-      setCandidate(null);
+    mutationFn: (body: S["FabricPlanWrite"]) =>
+      api.PUT("/fabric/plan", { body }).then(unwrap),
+    onSuccess: async (value) => {
+      cache.setQueryData([...queryKey, "plan", workspace.revision], value);
+      setEdited(null);
       await cache.invalidateQueries({ queryKey });
     },
   });
+  const stage = (value: Candidate) => {
+    reviewSequence.current += 1;
+    setEdited({ candidate: value, reviewKey: reviewSequence.current });
+    save.reset();
+  };
+  const start = (next: PlanOptions) => {
+    const choices =
+      candidate?.decisions.flatMap((d) =>
+        next.domains.includes(d.domain) &&
+        d.selection_source === "user" &&
+        d.selected_profile_id &&
+        d.selected_profile_revision
+          ? [
+              {
+                decision_key: d.decision_key,
+                profile_id: d.selected_profile_id,
+                profile_revision: d.selected_profile_revision,
+              },
+            ]
+          : [],
+      ) || [];
+    setOverride(next);
+    setEdited(null);
+    save.reset();
+    background.start({
+      planning: {
+        workspace_revision: workspace.revision,
+        expected_plan_revision: revision,
+        target_asset_ids: scope,
+        domains: next.domains,
+        choices,
+        use_ai: next.useAI,
+        language: i18n.language.startsWith("en") ? "en" : "zh-CN",
+      },
+    });
+  };
   const updateAssignment = (value: S["FabricPlanAssignment"]) => {
-    const current =
+    const impl = candidate?.plan.implementation || saved;
+    const current: S["FabricPlanWrite"] | undefined =
       candidate?.plan ||
       (plan
         ? {
@@ -178,215 +264,303 @@ export function NetworkPlan({
             devices: plan.devices,
             groups: plan.groups,
             port_intents: plan.port_intents,
-            implementation: plan.implementation,
             change_note: "更新网络实施参数",
           }
-        : null);
-    if (!current?.implementation) return;
-    setCandidate({
-      device_count: current.implementation.target_asset_ids.length,
+        : undefined);
+    if (!impl || !current) return;
+    stage({
       decisions: candidate?.decisions || [],
+      device_count: impl.target_asset_ids.length,
       plan: {
         ...current,
         implementation: {
-          ...current.implementation,
-          assignments: current.implementation.assignments.map((a) =>
+          ...impl,
+          assignments: impl.assignments.map((a) =>
             a.decision_key === value.decision_key ? value : a,
           ),
         },
       },
     });
-    save.reset();
   };
-  const choose = (key: string, value: string) => {
-    setCandidate(() => {
-      const c = candidate;
-      if (!c || !c.plan.implementation) return c;
-      const decisions = c.decisions.map((d) => {
-        if (d.decision_key !== key) return d;
-        const profile = d.options.find(
-          (p) => `${p.profile_id}:${p.revision}` === value,
-        );
-        return {
-          ...d,
-          selected_profile_id: profile?.profile_id || null,
-          selected_profile_revision: profile?.revision || null,
-          selection_source: profile
-            ? ("user" as const)
-            : ("unresolved" as const),
-        };
-      });
-      return {
-        ...c,
-        decisions,
-        plan: {
-          ...c.plan,
-          implementation: {
-            ...c.plan.implementation,
-            assignments: assignments(decisions).map((a) => {
-              const old = c.plan.implementation?.assignments.find(
-                (v) => v.decision_key === a.decision_key,
-              );
-              return old &&
-                old.profile_id === a.profile_id &&
-                old.profile_revision === a.profile_revision
-                ? { ...a, ...old }
-                : a;
-            }),
-          },
-        },
-      };
-    });
-    save.reset();
-  };
-  const configurationLink = () => {
-    const p = new URLSearchParams(params);
-    for (const key of [
-      "plan_profile",
-      "plan_group",
-      "profile_revision",
-      "changeset",
-      "config_asset",
-      "configuration_task",
-    ])
-      p.delete(key);
-    p.set("configuration_view", "generate");
-    return fabricDestination("configuration", p);
-  };
-  if (!scope.length)
-    return (
-      <div className="flex min-h-80 flex-col items-center justify-center rounded-xl border bg-card p-8 text-center">
-        <Layers3 className="mb-4 size-8 text-primary" />
-        <h2 className="text-lg font-semibold">
-          {w(
-            "先确定本次网络实施范围",
-            "Choose this implementation scope first",
-          )}
-        </h2>
-        <p className="mt-2 max-w-lg text-sm text-muted-foreground">
-          {w(
-            "在实施设备中选择目标，已有型号、角色和工程版本会自动带入。",
-            "Select target devices in Implementation. Models, roles and the engineering version are carried automatically.",
-          )}
-        </p>
-        <Button className="mt-5" asChild>
-          <Link to={fabricDestination("devices", params)}>
-            {w("选择实施设备", "Select devices")}
-            <ArrowRight className="size-4" />
-          </Link>
-        </Button>
-      </div>
+  const choose = (key: string, selectedProfile: string) => {
+    const impl = candidate?.plan.implementation;
+    const decision = candidate?.decisions.find((d) => d.decision_key === key);
+    const profile = decision?.options.find(
+      (p) => `${p.profile_id}:${p.revision}` === selectedProfile,
     );
-  const result = candidate?.plan.implementation;
+    if (
+      !candidate ||
+      !impl ||
+      !decision ||
+      !profile ||
+      (decision.selected_profile_id === profile.profile_id &&
+        decision.selected_profile_revision === profile.revision)
+    )
+      return;
+    stage({
+      ...candidate,
+      decisions: candidate.decisions.map((d) =>
+        d.decision_key === key
+          ? {
+              ...d,
+              selected_profile_id: profile.profile_id,
+              selected_profile_revision: profile.revision,
+              selection_source: "user",
+            }
+          : d,
+      ),
+      plan: {
+        ...candidate.plan,
+        implementation: {
+          ...impl,
+          assignments: [
+            ...impl.assignments.filter((a) => a.decision_key !== key),
+            assignmentForProfile(decision, profile),
+          ],
+        },
+      },
+    });
+  };
+  const configurationParams = new URLSearchParams(params);
+  for (const key of [
+    "plan_profile",
+    "plan_group",
+    "plan_domain",
+    "plan_check",
+    "profile_revision",
+    "changeset",
+    "config_asset",
+    "configuration_task",
+  ])
+    configurationParams.delete(key);
+  configurationParams.set("configuration_view", "generate");
+
+  const fixedRevision =
+    candidate?.plan.implementation?.cmdb_revision_id ||
+    (requiresBuild ? workspace.cmdb_revision_id : saved?.cmdb_revision_id) ||
+    workspace.cmdb_revision_id;
+  const pending = save.isPending || background.running;
+  const scopeChanged = !!saved && !sameScope(scope, saved.target_asset_ids);
+  const domainsChanged = !!saved && !sameScope(options.domains, saved.domains);
+  const inputChanged =
+    !!plan?.implementation && plan.workspace_revision !== workspace.revision;
+  const olderDraft =
+    !!edited && edited.candidate.plan.expected_revision !== revision;
+  const currentReview = candidate
+    ? candidate.plan.implementation?.implementation_review
+    : saved?.implementation_review;
   return (
-    <div className="space-y-5">
-      <section className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/20 px-5 py-4">
-          <div className="flex items-center gap-3">
-            <Layers3 className="size-5 shrink-0 text-primary" />
-            <div>
-              <h2 className="text-base font-semibold">
-                {w("交换机实施方案", "Switch implementation plan")}
-              </h2>
-              <p
-                className="mt-0.5 text-xs text-muted-foreground"
-                title={workspace.kickoff_release_id}
-              >
-                {w("开局规划已载入", "Kickoff plan loaded")} · {scope.length}
-                {w(" 台设备", " devices")}
-              </p>
-            </div>
-          </div>
-          <Button size="sm" variant="ghost" asChild>
-            <Link to={fabricDestination("devices", params)}>
-              {w("调整范围", "Change scope")}
-            </Link>
-          </Button>
-        </div>
-        <div className="space-y-4 p-5">
-          <div>
-            <div
-              className="flex flex-wrap gap-2"
-              aria-label={w("配置范围", "Configuration scope")}
-            >
-              {(Object.keys(planDomainNames) as Domain[]).map((d) => (
-                <label
-                  key={d}
-                  className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 transition-colors hover:bg-accent/40 focus-within:ring-2 focus-within:ring-ring ${domains.includes(d) ? "border-primary/40 bg-primary/5" : ""}`}
+    <div className="space-y-4">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="hidden size-9 shrink-0 place-items-center rounded-lg bg-primary/8 text-primary sm:grid">
+            <Layers3 className="size-4" aria-hidden="true" />
+          </span>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h2 className="text-base font-semibold">{t("title")}</h2>
+              {candidate ? (
+                <Badge
+                  variant="outline"
+                  className="border-primary/30 bg-primary/5 text-primary"
                 >
-                  <Checkbox
-                    disabled={!can || generate.isPending}
-                    checked={domains.includes(d)}
-                    onCheckedChange={(checked) => {
-                      setDomains(
-                        checked
-                          ? [...domains, d]
-                          : domains.filter((x) => x !== d),
-                      );
-                      setCandidate(null);
-                      save.reset();
-                    }}
-                  />
-                  <span className="text-sm font-medium">
-                    {w(...planDomainNames[d])}
+                  {t("draft")}
+                </Badge>
+              ) : saved && !requiresBuild ? (
+                <Badge variant="outline">{t("confirmed", { revision })}</Badge>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+              {!!scope.length && (
+                <>
+                  <span className="tabular-nums">
+                    {t("devices", { count: scope.length })}
                   </span>
-                </label>
-              ))}
+                  <span aria-hidden="true" className="text-border">
+                    /
+                  </span>
+                </>
+              )}
+              <span title={fixedRevision}>
+                {t("input")}{" "}
+                <code className="font-mono">{fixedRevision.slice(0, 8)}</code>
+              </span>
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-4">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={useAI}
-                disabled={generate.isPending || !can}
-                onCheckedChange={(v) => setUseAI(!!v)}
-              />
-              <Sparkles className="size-4 text-primary" />
-              {w(
-                "AI 按官方资料复核",
-                "Review against official references with AI",
-              )}
-            </label>
-            <Button
-              disabled={
-                !can || !domains.length || generate.isPending || save.isPending
-              }
-              onClick={() => generate.mutate()}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {!!scope.length && can && (
+            <Sheet
+              open={!!scopeEditor}
+              onOpenChange={(open) => setScopeEditor(open ? options : null)}
             >
-              {generate.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <SlidersHorizontal className="size-4" />
-              )}
-              {generate.isPending
-                ? w("正在生成规划", "Generating plan")
-                : candidate || saved
-                  ? w("重新编制", "Regenerate")
-                  : w("编制并核查", "Build and review")}
+              <SheetTrigger asChild>
+                <Button variant="outline" size="sm" disabled={pending}>
+                  <SlidersHorizontal className="size-4" aria-hidden="true" />
+                  {t("adjustScope")}
+                </Button>
+              </SheetTrigger>
+              <SheetContent className="w-full sm:max-w-md">
+                <SheetHeader className="border-b px-5 py-4">
+                  <SheetTitle>{t("adjustScope")}</SheetTitle>
+                  <SheetDescription>
+                    {t("devices", { count: scope.length })}
+                  </SheetDescription>
+                </SheetHeader>
+                {scopeEditor && (
+                  <>
+                    <div className="space-y-5 px-5">
+                      <Button variant="outline" size="sm" asChild>
+                        <Link to={fabricDestination("devices", params)}>
+                          {t("selectDevices")}
+                          <ArrowRight className="size-4" aria-hidden="true" />
+                        </Link>
+                      </Button>
+                      <fieldset className="space-y-3">
+                        <legend className="pb-3 text-sm font-medium">
+                          {t("configurationScope")}
+                        </legend>
+                        {allDomains.map((domain) => (
+                          <label
+                            key={domain}
+                            className="flex items-center gap-3 text-sm"
+                          >
+                            <Checkbox
+                              checked={scopeEditor.domains.includes(domain)}
+                              onCheckedChange={(checked) =>
+                                setScopeEditor({
+                                  ...scopeEditor,
+                                  domains:
+                                    checked === true
+                                      ? [...scopeEditor.domains, domain]
+                                      : scopeEditor.domains.filter(
+                                          (d) => d !== domain,
+                                        ),
+                                })
+                              }
+                            />
+                            {w(...planDomainNames[domain])}
+                          </label>
+                        ))}
+                      </fieldset>
+                      <label className="flex items-center gap-3 border-t pt-4 text-sm">
+                        <Checkbox
+                          checked={scopeEditor.useAI}
+                          onCheckedChange={(checked) =>
+                            setScopeEditor({
+                              ...scopeEditor,
+                              useAI: checked === true,
+                            })
+                          }
+                        />
+                        {t("aiReview")}
+                      </label>
+                    </div>
+                    <SheetFooter className="flex-row justify-end border-t px-5">
+                      {(candidate || saved) && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={!scopeEditor.domains.length}
+                          onClick={() => {
+                            start(scopeEditor);
+                            setScopeEditor(null);
+                          }}
+                        >
+                          {t("regenerate")}
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        disabled={!scopeEditor.domains.length}
+                        onClick={() => {
+                          if (
+                            !sameScope(scopeEditor.domains, options.domains)
+                          ) {
+                            setEdited(null);
+                            save.reset();
+                          }
+                          setOverride(scopeEditor);
+                          setScopeEditor(null);
+                        }}
+                      >
+                        {t("applyScope")}
+                      </Button>
+                    </SheetFooter>
+                  </>
+                )}
+              </SheetContent>
+            </Sheet>
+          )}
+          {background.running ? (
+            <Button size="sm" disabled>
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              {t("generating")}
             </Button>
-          </div>
+          ) : !scope.length ? (
+            <Button size="sm" asChild>
+              <Link to={fabricDestination("devices", params)}>
+                {t("selectDevices")}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </Button>
+          ) : candidate && can ? (
+            <Button
+              size="sm"
+              disabled={save.isPending || (!!currentEdit && review.isFetching)}
+              onClick={() => {
+                const implementation = candidate.plan.implementation;
+                if (implementation)
+                  save.mutate({
+                    ...candidate.plan,
+                    implementation: {
+                      ...implementation,
+                      implementation_review:
+                        review.data || implementation.implementation_review,
+                    },
+                  });
+              }}
+            >
+              {save.isPending ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Check className="size-4" aria-hidden="true" />
+              )}
+              {t("confirm")}
+            </Button>
+          ) : !candidate && !requiresBuild ? (
+            <Button size="sm" asChild>
+              <Link
+                to={fabricDestination("configuration", configurationParams)}
+              >
+                {t("commands")}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </Button>
+          ) : can ? (
+            <Button
+              size="sm"
+              disabled={!options.domains.length}
+              onClick={() => start(options)}
+            >
+              {t("generate")}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Button>
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              {t("noWrite")}
+            </span>
+          )}
         </div>
       </section>
-      <ErrorNotice error={generate.error} />
+      <ErrorNotice error={background.error || save.error} />
       {background.task &&
         (background.running || background.task.state === "failed") && (
           <div
             role="status"
-            className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm"
+            className="flex items-center justify-between gap-3 text-sm text-muted-foreground"
           >
-            <span>
-              {background.running
-                ? w(
-                    "配置核查正在后台执行，切换页面不会中断",
-                    "Configuration review continues in the background",
-                  )
-                : background.task.state === "failed"
-                  ? background.task.message
-                  : w(
-                      "核查任务已完成，结果已保存",
-                      "Review complete; results saved",
-                    )}
-            </span>
+            <span>{background.task.message}</span>
             <Button variant="ghost" size="sm" asChild>
               <Link
                 to={fabricDestination(
@@ -397,64 +571,56 @@ export function NetworkPlan({
                   }),
                 )}
               >
-                {w("任务记录", "Task history")}
+                {t("tasks")}
               </Link>
             </Button>
           </div>
         )}
+      {!scope.length && (
+        <p className="rounded-xl border border-dashed px-5 py-6 text-sm text-muted-foreground">
+          {t("empty")}
+        </p>
+      )}
       {!candidate &&
-        saved &&
-        JSON.stringify([...scope].sort()) !==
-          JSON.stringify([...saved.target_asset_ids].sort()) && (
+        !background.running &&
+        (inputChanged || scopeChanged || domainsChanged || olderDraft) && (
           <p
             role="status"
-            className="rounded-lg border px-4 py-3 text-sm text-muted-foreground"
+            className="border-l-2 border-warning px-3 py-1 text-sm text-muted-foreground"
           >
-            {w(
-              "当前选择与已确认方案的设备范围不同。下方保留上次已确认方案，重新生成并确认后才会替换。",
-              "The selection differs from the confirmed scope. The previous plan remains below until you regenerate and confirm.",
-            )}
+            {olderDraft
+              ? t("earlierDraft")
+              : inputChanged
+                ? t("earlierInput", {
+                    input: saved?.cmdb_revision_id.slice(0, 8),
+                  })
+                : scopeChanged
+                  ? t("earlierScope", {
+                      revision,
+                      count: saved?.target_asset_ids.length,
+                    })
+                  : t("earlierDomains")}
           </p>
         )}
       {(candidate || saved) && (
         <PlanResult
-          key={`${workspace.revision}:${plan?.revision || 0}:${background.task?.task_id || ""}`}
           workspace={workspace}
           candidate={candidate}
           plan={plan}
           queryKey={queryKey}
           w={w}
-          can={!!can}
+          can={can && !pending && (!!candidate || !requiresBuild)}
           choose={choose}
           updateAssignment={updateAssignment}
-          configurationLink={configurationLink}
+          review={currentEdit ? review.data : currentReview}
+          reviewPending={!!currentEdit && review.isFetching}
+          reviewError={currentEdit ? review.error : null}
+          retryReview={() => void review.refetch()}
+          onAddressSaved={() => {
+            if (candidate && !currentEdit) stage(candidate);
+          }}
         />
       )}
-      {candidate && result && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
-          <div>
-            <p className="text-sm font-semibold">
-              {w("确认本次实施方案", "Confirm this implementation plan")}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {result.target_asset_ids.length}
-              {w(" 台设备", " devices")}
-            </p>
-          </div>
-          <Button
-            disabled={save.isPending || !can}
-            onClick={() => save.mutate()}
-          >
-            {save.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Check className="size-4" />
-            )}
-            {w("确认实施方案", "Confirm implementation plan")}
-          </Button>
-        </div>
-      )}
-      <ErrorNotice error={save.error} />
     </div>
   );
 }

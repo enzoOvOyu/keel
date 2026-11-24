@@ -50,7 +50,8 @@
 
 ## Fabric
 
-- Fabric `0.23.0`。ZTP 主流程用固定纳管版本加设备批次，支持原生 Cumulus、ONIE 安装引用与已有固定脚本。实施工作台按 Kickoff 固定 Revision 编制，独立核查端接、配置适用性和现场缺项，AI 建议可引用核准的 NVIDIA 架构和 NOS 文档。保留 Fabric 地址录入及既有 IPAM。逐设备审阅完整命令，回采单列运行证据，交付批量复查当前 CMDB 事实。DZ 确定性编制 51 台、2,160 条端接约 0.62 秒。 [本次契约](contracts/FABRIC-API-BASELINE.md#fabric-0230--cmdb-1100--纳管版本和实施工作台) · [本次验收](docs/qa/fabric-workbench-upgrade/)
+- Fabric `0.24.0`。实施工作台按固定 Kickoff Release 和 CMDB Revision 汇总 GPU 计算、带内、存储、带外及其他网络，逐组核查真实端接、管理地址和适用配置。Skill v7 按计算设备架构及配置域检索已审核的 NVIDIA 资料，AI 建议挂在对应问题和参数下。编辑草稿实时刷新核查，确认后沿固定 Plan 编制逐设备命令。DZ 对账 51 台、2,160 条端接，确定性编制 600 ms，9 台 Leaf 缺计算上联及主机端接。 [编制契约](contracts/FABRIC-API-BASELINE.md#fabric-0240--方案编制和缺项核查) · [实测和截图](docs/qa/fabric-workbench-upgrade/#fabric-0240-方案编制)
+- ZTP 由固定纳管版本驱动设备批次，支持原生 Cumulus、ONIE 安装引用和已有固定脚本。回采单列运行证据，交付批量复查当前 CMDB 事实。 [工作台和纳管验收](docs/qa/fabric-workbench-upgrade/)
 - 项目下有实施设备、ZTP、实施工作台和任务记录。实施设备以已确认规划为上下文，支持规划／实际对照、地址录入、Excel 和当前版本的 AI 缺项建议。NVL72 柜内管理交换机以已登记柜外连接确定实施范围。
 - Cumulus ZTP 使用原生 Kea，按项目管理接口和子网探活，关联租约、引导、设备回报及 SSH 互信。实施工作台的 `workbench/plan`、`workbench/commands`、`workbench/results` 分别承接逐设备配置目标、冻结命令及回采。正式下发和只读回采复用项目 Flows 执行配置，各自保留独立回执。
 - 首族 NVUE 5.16 支持适用的基础、端口、路由／BFD、RoCE 配置及回采。CMDB 根据确认的实际事实记录，适用目标显式完成后捕获 Fabric Delivery 与实际 Revision。Docker 已验证 DHCP、SSH、逐设备执行、回采、局部失败与版本消费，现场的机型及 ASIC 能力另行核验。 [任务书](keel-v2-master-spec/Keel-Fabric-Implementation-Taskbook-v2.1.8-complete.md) · [API 基线](contracts/FABRIC-API-BASELINE.md) · [首族验收](docs/qa/fabric-completion/)

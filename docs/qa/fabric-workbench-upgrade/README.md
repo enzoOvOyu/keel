@@ -13,3 +13,13 @@
 浏览器使用 DZ 的既有模拟数据和账号权限。实际下发仍依赖项目实施权限。真机 ONIE 安装、物理链路、BGP 收敛及端到端无损行为留待现场验收。 [本地第二轮真实 Kea、SSH 及 Kestra 记录](../fabric-dz-sim/retest.md)
 
 [方案编制 1440×900](plan-1440.png) · [命令高亮 1440×900](commands-1440.png) · [实施结果 1920×1080](results-1920.png) · [批量纳管 1920×1080](ztp-1920.png)
+
+## Fabric 0.24.0 方案编制
+
+同一 DZ Release 和 CMDB Revision。关闭 AI 的四配置域编制耗时 600 ms，纳入 51 台交换机、2,160 条唯一端接和 3,232 个关联端口。分组为 32 台 Leaf、16 台 Spine、3 台带外交换机。9 台 Leaf 只有带外端接，逐台列入缺计算上联和缺计算主机端接两项。39 台具备规划 RoCE 端接证据，3 台带外交换机留在独立网组。此项目的固定输入暂无带内和存储交换组，两个用途的混合范围由 Go 测试覆盖。
+
+真实 AI 后台任务 `fb85e250-726f-452e-9cc3-d81b76763f1d` 返回 3 条关联确定性缺项的建议、4 个核准知识片段，覆盖 DGX B300 的 Compute Fabric、Out-of-band Management Network 与 Cumulus 5.16 的 Management interface。 [NVIDIA DGX B300 Network Fabrics](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) · [Cumulus Linux 5.16 Quick Start Guide](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Quick-Start-Guide/)
+
+浏览器核对网络组、9 台实际受影响设备、Escape 关闭和设备登记名草稿编辑。新草稿与旧方案的复核均返回 HTTP 200，固定 CMDB Revision 一致，正式 Plan 仍为 r2。旧方案地址更新复核收窄了一个缺少 RoCE 端接证据的原成员。没有浏览器脚本错误。隔离 PostgreSQL 从空库迁移至 `00089`，完整 Fabric 集成、TS、Go 和契约生成漂移检查通过。
+
+[方案编制 1440×900](planning-groups-1440.png) · [缺上联设备 1920×1080](planning-finding-1920.png)

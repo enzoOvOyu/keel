@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"slices"
 	"sort"
 	"strconv"
@@ -33,36 +34,6 @@ func planningRoles(a cm.CmdbAsset, plan f.FabricPlan) []string {
 	sort.Strings(roles)
 	return roles
 }
-func outOfBandPlanningDevice(a cm.CmdbAsset, plan f.FabricPlan, purposes ...string) bool {
-	roles := planningRoles(a, plan)
-	if slices.ContainsFunc(roles, cmdb.IsFabricOutOfBand) {
-		return true
-	}
-	source := inheritedPreparation(a)
-	if source.InheritedPlane != nil && cmdb.IsFabricOutOfBand(*source.InheritedPlane) {
-		return true
-	}
-	hasOOB, hasOther := false, false
-	for _, device := range plan.Devices {
-		if device.AssetId != a.CiId {
-			continue
-		}
-		for _, plane := range plan.Planes {
-			if plane.PlaneId == device.PlaneId {
-				if cmdb.IsFabricOutOfBand(string(plane.Purpose)) {
-					hasOOB = true
-				} else {
-					hasOther = true
-				}
-			}
-		}
-	}
-	if hasOOB || hasOther || len(roles) > 0 || len(purposes) == 0 {
-		return hasOOB && !hasOther
-	}
-	return !slices.ContainsFunc(purposes, func(purpose string) bool { return !cmdb.IsFabricOutOfBand(purpose) })
-}
-
 func profileApplies(profile f.FabricConfigProfile, a cm.CmdbAsset, plan f.FabricPlan) bool {
 	if (a.AssetType != "switch" && a.AssetType != "router") || profile.Status != "published" {
 		return false
@@ -116,21 +87,30 @@ func (s *Service) publishedPlanningProfiles(ctx context.Context, p iam.Principal
 	}
 	return out, rows.Err()
 }
-func buildPlanDecisions(assets []cm.CmdbAsset, previous f.FabricPlan, domains []f.FabricGeneratePlanDomains, profiles []f.FabricConfigProfile, w f.FabricWorkspace, choices []f.FabricPlanChoice) ([]f.FabricPlanDecision, error) {
-	return buildScopedPlanDecisions(assets, previous, domains, profiles, w, choices, nil)
+func (topology planningTopology) domainApplicable(domain string, id uuid.UUID) bool {
+	switch domain {
+	case "routing":
+		return topology.routingApplicable(id)
+	case "roce":
+		return topology.roceApplicable(id)
+	default:
+		return true
+	}
 }
 
-func buildScopedPlanDecisions(assets []cm.CmdbAsset, previous f.FabricPlan, domains []f.FabricGeneratePlanDomains, profiles []f.FabricConfigProfile, w f.FabricWorkspace, choices []f.FabricPlanChoice, purposes map[uuid.UUID][]string) ([]f.FabricPlanDecision, error) {
+func buildScopedPlanDecisions(assets []cm.CmdbAsset, previous f.FabricPlan, domains []f.FabricGeneratePlanDomains, profiles []f.FabricConfigProfile, w f.FabricWorkspace, choices []f.FabricPlanChoice, topology planningTopology) ([]f.FabricPlanDecision, error) {
 	groups := map[string]*f.FabricPlanDecision{}
 	for _, domain := range domains {
 		for _, a := range assets {
-			if (domain == "routing" || domain == "roce") && outOfBandPlanningDevice(a, previous, purposes[a.CiId]...) {
+			if !topology.domainApplicable(string(domain), a.CiId) {
 				continue
 			}
 			roles := strings.Join(planningRoles(a, previous), " / ")
 			planes := planningPlaneNames(a, previous)
 			keyParts := []any{domain, a.ModelRevisionId, roles}
-			if keys := planningPlaneKeys(a, previous, purposes[a.CiId]); len(keys) > 0 {
+			if keys := topology.PurposeGroupKeys(a.CiId); len(keys) > 0 {
+				keyParts = append(keyParts, keys)
+			} else if keys := planningPlaneKeys(a, previous, topology.Purposes[a.CiId]); len(keys) > 0 {
 				keyParts = append(keyParts, keys)
 			}
 			key := string(domain) + ":" + uuid.NewSHA1(w.WorkspaceId, jsonBytes(keyParts)).String()
@@ -145,7 +125,7 @@ func buildScopedPlanDecisions(assets []cm.CmdbAsset, previous f.FabricPlan, doma
 						d.Options = append(d.Options, profile)
 					}
 				}
-				if reference, ok := referencePlanningProfile(w, a, previous, string(domain), purposes[a.CiId]); ok {
+				if reference, ok := referencePlanningProfile(w, a, string(domain)); ok {
 					pinned := previous.Implementation != nil && slices.ContainsFunc(previous.Implementation.Assignments, func(v f.FabricPlanAssignment) bool {
 						return v.ProfileId == reference.ProfileId && slices.Contains(v.AssetIds, a.CiId)
 					})
@@ -324,7 +304,7 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 	if e != nil {
 		return result, e
 	}
-	decisions, e := buildScopedPlanDecisions(assets, previous, in.Domains, profiles, workspace, in.Choices, topology.Purposes)
+	decisions, e := buildScopedPlanDecisions(assets, previous, in.Domains, profiles, workspace, in.Choices, topology)
 	if e != nil {
 		return result, e
 	}
@@ -335,9 +315,9 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 			}
 		}
 	}
-	implementation := f.FabricImplementationPlan{CmdbRevisionId: workspace.CmdbRevisionId, TargetAssetIds: in.TargetAssetIds, Assignments: planAssignments(decisions), Domains: []f.FabricImplementationPlanDomains{}, Summary: fmt.Sprintf("已组织 %d 台网络设备、%d 个配置域的实施规划", len(assets), len(in.Domains)), Advice: []f.FabricPlanAdvice{}, References: []f.FabricKnowledgeReference{}, AiStatus: "not_requested"}
+	implementation := f.FabricImplementationPlan{CmdbRevisionId: workspace.CmdbRevisionId, TargetAssetIds: in.TargetAssetIds, Domains: []f.FabricImplementationPlanDomains{}, Summary: fmt.Sprintf("已组织 %d 台网络设备的实施规划", len(assets)), Advice: []f.FabricPlanAdvice{}, References: []f.FabricKnowledgeReference{}, AiStatus: "not_requested"}
 	if in.Language == "en" {
-		implementation.Summary = fmt.Sprintf("Prepared implementation scope for %d network devices across %d configuration domains", len(assets), len(in.Domains))
+		implementation.Summary = fmt.Sprintf("Prepared implementation scope for %d network devices", len(assets))
 	}
 	for _, d := range in.Domains {
 		implementation.Domains = append(implementation.Domains, f.FabricImplementationPlanDomains(d))
@@ -349,21 +329,36 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 	captureAddressTargets(&implementation, preps)
 	networkContext := buildNetworkContext(assets, previous, preps, workspace)
 	implementation.NetworkContext = &networkContext
-	if in.UseAi {
-		s.networkPlanAdvice(r, actor, workspace, assets, &decisions, &implementation, string(in.Language), preps, previous, topology)
-	}
-	implementation.Assignments = planAssignments(decisions)
-	scopes := map[string][]uuid.UUID{}
+	scopes := make(map[string][]uuid.UUID, len(in.Domains))
 	for _, domain := range in.Domains {
 		scopes[string(domain)] = []uuid.UUID{}
 	}
 	for _, decision := range decisions {
-		if decision.Applicability == nil || *decision.Applicability != "not_applicable" {
-			domain := string(decision.Domain)
-			scopes[domain] = append(scopes[domain], decision.AssetIds...)
-		}
+		domain := string(decision.Domain)
+		scopes[domain] = append(scopes[domain], decision.AssetIds...)
 	}
 	implementation.DomainScopes = &scopes
+	profileIndex := map[string]f.FabricConfigProfile{}
+	for _, decision := range decisions {
+		for _, profile := range decision.Options {
+			profileIndex[profile.ProfileId.String()+":"+strconv.Itoa(profile.Revision)] = profile
+		}
+	}
+	preparePlanningAssignments(&implementation, decisions, previous)
+	implementation.ImplementationReview = planningImplementationReview(workspace, implementation, assets, preps, profileIndex, topology)
+	if in.UseAi && len(decisions) > 0 {
+		s.networkPlanAdvice(r, actor, workspace, assets, &decisions, &implementation, string(in.Language), preps, topology)
+		if implementation.AiStatus == "applied" {
+			preparePlanningAssignments(&implementation, decisions, previous)
+			implementation.ImplementationReview = planningImplementationReview(workspace, implementation, assets, preps, profileIndex, topology)
+			prunePlanningAdviceFindings(&implementation, decisions)
+		}
+	}
+	return f.FabricPlanCandidate{DeviceCount: len(assets), Decisions: decisions, Plan: f.FabricPlanWrite{ExpectedRevision: previous.Revision, WorkspaceRevision: workspace.Revision, Planes: previous.Planes, Devices: previous.Devices, Groups: previous.Groups, PortIntents: previous.PortIntents, Implementation: &implementation, ChangeNote: "确认网络实施规划"}}, nil
+}
+
+func preparePlanningAssignments(implementation *f.FabricImplementationPlan, decisions []f.FabricPlanDecision, previous f.FabricPlan) {
+	implementation.Assignments = planAssignments(decisions)
 	// 重新组织范围时保留用户确认的工程参数，型号/角色改变的组不近似关联。
 	if previous.Implementation != nil {
 		for i := range implementation.Assignments {
@@ -386,7 +381,7 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 			}
 		}
 	}
-	stagePlanningParameters(&implementation)
+	stagePlanningParameters(implementation)
 	for i := range implementation.Assignments {
 		a := &implementation.Assignments[i]
 		if a.Domain == "port" && a.PortDefaults != nil && a.PortSelectionSource == nil {
@@ -394,17 +389,42 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 			a.PortSelectionSource = &selection
 		}
 	}
-	profileIndex := map[string]f.FabricConfigProfile{}
-	for _, decision := range decisions {
-		for _, profile := range decision.Options {
-			profileIndex[profile.ProfileId.String()+":"+strconv.Itoa(profile.Revision)] = profile
-		}
-	}
-	implementation.ImplementationReview = planningImplementationReview(workspace, implementation, assets, preps, profileIndex, topology)
-	candidate := f.FabricPlanCandidate{DeviceCount: len(assets), Decisions: decisions, Plan: f.FabricPlanWrite{ExpectedRevision: previous.Revision, WorkspaceRevision: workspace.Revision, Planes: previous.Planes, Devices: previous.Devices, Groups: previous.Groups, PortIntents: previous.PortIntents, Implementation: &implementation, ChangeNote: "确认网络实施规划"}}
-
-	return candidate, nil
 }
+
+// 保存仍沿用旧方案的地址时，只收窄原有且未经编辑的配置分配。历史修订保持可读。
+func retainApplicableLegacyAssignments(impl, stored *f.FabricImplementationPlan, topology planningTopology) {
+	if stored == nil || stored.ImplementationReview != nil && stored.ImplementationReview.NetworkGroups != nil {
+		return
+	}
+	pinned := make(map[string]f.FabricPlanAssignment, len(stored.Assignments))
+	for _, assignment := range stored.Assignments {
+		pinned[assignment.DecisionKey] = assignment
+	}
+	active := make([]f.FabricPlanAssignment, 0, len(impl.Assignments))
+	for _, assignment := range impl.Assignments {
+		domain := string(assignment.Domain)
+		if (domain == "routing" || domain == "roce") && reflect.DeepEqual(assignment, pinned[assignment.DecisionKey]) {
+			ids := slices.DeleteFunc(slices.Clone(assignment.AssetIds), func(id uuid.UUID) bool {
+				return !topology.domainApplicable(domain, id)
+			})
+			if len(ids) == 0 {
+				continue
+			}
+			if len(ids) != len(assignment.AssetIds) {
+				assignment.AssetIds = ids
+				if assignment.DeviceTargets != nil {
+					targets := slices.DeleteFunc(slices.Clone(*assignment.DeviceTargets), func(target f.FabricPlanDeviceTarget) bool {
+						return !topology.domainApplicable(domain, target.AssetId)
+					})
+					assignment.DeviceTargets = &targets
+				}
+			}
+		}
+		active = append(active, assignment)
+	}
+	impl.Assignments = active
+}
+
 func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspace, previous f.FabricPlan, impl *f.FabricImplementationPlan, references map[uuid.UUID]f.FabricConfigProfile) error {
 	if impl == nil {
 		return nil
@@ -457,25 +477,47 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 		domains[string(d)] = true
 	}
 	if impl.DomainScopes != nil {
-		for domain, ids := range *impl.DomainScopes {
+		for domain := range *impl.DomainScopes {
 			if !domains[domain] {
 				return iam.Invalid
 			}
-			seen := map[uuid.UUID]bool{}
-			for _, id := range ids {
-				if _, ok := byID[id]; !ok || seen[id] {
-					return iam.Invalid
-				}
-				seen[id] = true
+		}
+	}
+	scopes := make(map[string][]uuid.UUID, len(domains))
+	scopeMembers := make(map[string]map[uuid.UUID]bool, len(domains))
+	for domain := range domains {
+		scopes[domain] = []uuid.UUID{}
+		scopeMembers[domain] = map[uuid.UUID]bool{}
+		seen := map[uuid.UUID]bool{}
+		for _, id := range planningDomainScope(impl, domain) {
+			if _, ok := byID[id]; !ok || seen[id] {
+				return iam.Invalid
+			}
+			seen[id] = true
+			if topology.domainApplicable(domain, id) {
+				scopes[domain] = append(scopes[domain], id)
+				scopeMembers[domain][id] = true
 			}
 		}
 	}
+	impl.DomainScopes = &scopes
+	retainApplicableLegacyAssignments(impl, previous.Implementation, topology)
 	portOwners := map[uuid.UUID]uuid.UUID{}
 	used := map[string]bool{}
 	profiles := map[string]f.FabricConfigProfile{}
 	for index, assignment := range impl.Assignments {
-		if !domains[string(assignment.Domain)] || len(assignment.AssetIds) == 0 {
+		domain := string(assignment.Domain)
+		if !domains[domain] || len(assignment.AssetIds) == 0 {
 			return iam.Invalid
+		}
+		assigned := make(map[uuid.UUID]bool, len(assignment.AssetIds))
+		for _, id := range assignment.AssetIds {
+			key := id.String() + ":" + domain
+			if !scopeMembers[domain][id] || used[key] {
+				return taskError("PLAN_PROFILE_NOT_APPLICABLE", "方案与固定版本中的设备和配置域不相符")
+			}
+			used[key] = true
+			assigned[id] = true
 		}
 		key := assignment.ProfileId.String() + ":" + strconv.Itoa(assignment.ProfileRevision)
 		profile, ok := profiles[key]
@@ -483,7 +525,7 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 			profile, e = s.configProfile(r.Context(), *iam.Current(r), assignment.ProfileId, assignment.ProfileRevision)
 			if errors.Is(e, iam.Missing) && assignment.ProfileRevision == 1 {
 				first := assignment.AssetIds[0]
-				if reference, ok := referencePlanningProfile(w, byID[first], previous, string(assignment.Domain), topology.Purposes[first]); ok && reference.ProfileId == assignment.ProfileId {
+				if reference, ok := referencePlanningProfile(w, byID[first], domain); ok && reference.ProfileId == assignment.ProfileId {
 					profile, e = reference, nil
 					references[reference.ProfileId] = reference
 				}
@@ -525,7 +567,7 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 		if assignment.DeviceTargets != nil {
 			seenTargets := map[uuid.UUID]bool{}
 			for _, t := range *assignment.DeviceTargets {
-				if !slices.Contains(assignment.AssetIds, t.AssetId) || seenTargets[t.AssetId] {
+				if !assigned[t.AssetId] || seenTargets[t.AssetId] {
 					return iam.Invalid
 				}
 				seenTargets[t.AssetId] = true
@@ -559,12 +601,9 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 			}
 		}
 		for _, id := range assignment.AssetIds {
-			a, ok := byID[id]
-			pair := id.String() + ":" + string(assignment.Domain)
-			if !ok || used[pair] || (assignment.Domain == "routing" || assignment.Domain == "roce") && outOfBandPlanningDevice(a, previous, topology.Purposes[id]...) || !slices.Contains(planningDomainScope(impl, string(assignment.Domain)), id) || !profileApplies(profile, a, previous) {
+			if !profileApplies(profile, byID[id], previous) {
 				return taskError("PLAN_PROFILE_NOT_APPLICABLE", "方案与设备范围、角色或精确型号不相符")
 			}
-			used[pair] = true
 		}
 	}
 	if len(portOwners) > 0 {
@@ -596,9 +635,8 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 			}
 		}
 	}
-	if impl.ImplementationReview != nil {
-		impl.ImplementationReview = planningImplementationReview(w, *impl, assets, preps, profiles, topology)
-	}
+	impl.ImplementationReview = planningImplementationReview(w, *impl, assets, preps, profiles, topology)
+	prunePlanningAdviceFindings(impl, nil)
 	return nil
 }
 func (s *Service) getConfigProfileRevision(w http.ResponseWriter, r *http.Request) error {

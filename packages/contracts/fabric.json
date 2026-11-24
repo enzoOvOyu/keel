@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.23.0",
+    "version": "0.24.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -2691,6 +2691,104 @@
           }
         },
         "x-csrf-required": true
+      }
+    },
+    "/fabric/plan/review": {
+      "post": {
+        "operationId": "fabricReviewPlanDraft",
+        "summary": "Review an edited network implementation draft",
+        "description": "Recomputes the scoped deterministic review against the accepted input and expected plan revision. Does not confirm a revision or invoke AI.",
+        "tags": ["Fabric"],
+        "x-permission-code": "fabric.blueprint.write",
+        "x-scope": "project",
+        "x-csrf-required": true,
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FabricPlanWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deterministic review of the edited draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricImplementationReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Project access denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Fixed input or referenced profile unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Workspace or expected plan revision changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Draft target cannot be assigned as supplied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/fabric/plan": {
@@ -8614,6 +8712,15 @@
             "type": "string",
             "maxLength": 300
           },
+          "finding_codes": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 10,
+            "items": {
+              "type": "string"
+            },
+            "description": "Existing deterministic findings within the decision scope that the advice explains."
+          },
           "knowledge_chunk_ids": {
             "type": "array",
             "items": {
@@ -8747,6 +8854,12 @@
             "type": "integer",
             "minimum": 0
           },
+          "network_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricReviewNetworkGroup"
+            }
+          },
           "checks": {
             "type": "array",
             "items": {
@@ -8761,6 +8874,50 @@
           "connected_ports",
           "checks"
         ]
+      },
+      "FabricReviewNetworkGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "gpu_compute",
+              "inband",
+              "storage",
+              "oob",
+              "other",
+              "unknown"
+            ]
+          },
+          "asset_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "role": {
+            "type": "string"
+          },
+          "plane_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plane_name": {
+            "type": "string"
+          },
+          "connection_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["group_key", "purpose", "asset_ids", "connection_count"]
       },
       "FabricPlanFinding": {
         "type": "object",
@@ -8777,11 +8934,30 @@
               "missing_management_address",
               "missing_confirmed_ports",
               "missing_routing_parameters",
-              "missing_routing_peers"
+              "missing_routing_peers",
+              "missing_compute_uplink",
+              "missing_compute_downlink",
+              "missing_compute_host_link",
+              "link_speed_mismatch"
             ]
           },
           "asset_ids": {
             "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "group_key": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string",
+            "enum": ["baseline", "port", "routing", "roce"]
+          },
+          "connection_ids": {
+            "type": "array",
+            "uniqueItems": true,
             "items": {
               "type": "string",
               "format": "uuid"

@@ -81,27 +81,8 @@ func planningPlaneKeys(asset cm.CmdbAsset, plan f.FabricPlan, purposes []string)
 	return keys
 }
 
-func roceReferenceApplies(asset cm.CmdbAsset, plan f.FabricPlan) bool {
-	for _, member := range plan.Devices {
-		if member.AssetId == asset.CiId {
-			for _, plane := range plan.Planes {
-				if plane.PlaneId == member.PlaneId && plane.Technology == "roce" {
-					return true
-				}
-			}
-		}
-	}
-	for _, name := range planningPlaneNames(asset, plan) {
-		normalized := strings.ToLower(strings.TrimSpace(name))
-		if strings.Contains(normalized, "roce") || normalized == "compute" || normalized == "gpu_compute" {
-			return true
-		}
-	}
-	return false
-}
-
-// 候选仅使用确定的型号与项目网络用途。实际 NOS 仍在命令编译及设备回采时确认。
-func referencePlanningProfile(w f.FabricWorkspace, asset cm.CmdbAsset, plan f.FabricPlan, domain string, purposes []string) (f.FabricConfigProfile, bool) {
+// 调用方已按项目端接及用途核对配置域。此处只匹配参考适配器的适用型号。
+func referencePlanningProfile(w f.FabricWorkspace, asset cm.CmdbAsset, domain string) (f.FabricConfigProfile, bool) {
 	if asset.AssetType != "switch" || asset.ModelRevisionId == nil || asset.ModelName == nil {
 		return f.FabricConfigProfile{}, false
 	}
@@ -123,11 +104,9 @@ func referencePlanningProfile(w f.FabricWorkspace, asset cm.CmdbAsset, plan f.Fa
 		state := f.FabricPortSettingsAdminState("up")
 		profile.PortDefaults = &f.FabricPortSettings{AdminState: &state}
 	case "routing":
-		if outOfBandPlanningDevice(asset, plan, purposes...) {
-			return f.FabricConfigProfile{}, false
-		}
+		// ASN、路由邻居及站点参数由实际工程输入提供。
 	case "roce":
-		if match[2] == "2201" || outOfBandPlanningDevice(asset, plan, purposes...) || !slices.Contains(purposes, "roce") && !roceReferenceApplies(asset, plan) {
+		if match[2] == "2201" {
 			return f.FabricConfigProfile{}, false
 		}
 		profile.Target.Roce = &f.FabricRoCEConfig{Mode: "lossless"}

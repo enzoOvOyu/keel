@@ -16,8 +16,11 @@ export function roleName(value: string | undefined | null, w: W) {
     spine: ["Spine 骨干", "Spine"],
     leaf: ["Leaf 接入", "Leaf"],
     oob_management: ["带外管理", "Out-of-band management"],
+    oob_switch: ["带外交换机", "Out-of-band switch"],
     management: ["管理交换", "Management"],
+    management_switch: ["管理交换机", "Management switch"],
     storage: ["存储交换", "Storage"],
+    storage_switch: ["存储交换机", "Storage switch"],
     border: ["边界交换", "Border"],
     super_spine: ["Super Spine", "Super Spine"],
   };

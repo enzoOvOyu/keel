@@ -750,6 +750,11 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		if candidate["device_count"] != float64(1) || call("GET", "/fabric/plan", nil, 200, "")["revision"] != current["revision"] {
 			t.Fatal("generation changed saved state")
 		}
+		draftReview := call("POST", "/fabric/plan/review", candidate["plan"], 200, "")
+		if draftReview["cmdb_revision_id"] != revision || draftReview["kickoff_release_id"] != rid ||
+			draftReview["network_groups"] == nil || call("GET", "/fabric/plan", nil, 200, "")["revision"] != current["revision"] {
+			t.Fatal("draft review changed fixed context or saved state", draftReview)
+		}
 		key := ""
 		for _, raw := range candidate["decisions"].([]any) {
 			d := raw.(map[string]any)
@@ -773,6 +778,7 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 			t.Fatal("fixed profile/scope changed", assignment)
 		}
 		call("POST", "/fabric/plan/generate", generation, 409, "")
+		call("POST", "/fabric/plan/review", candidate["plan"], 409, "")
 		input["expected_revision"] = 1
 		input["change_note"] = "Newer published policy"
 		input["target"] = map[string]any{"baseline": map[string]any{"dns_servers": []string{"192.0.2.54"}}}

@@ -19,32 +19,40 @@ func (s *Service) connectedPlanningPorts(r *http.Request, w f.FabricWorkspace, i
 }
 
 type planningTopology struct {
-	Ports       map[uuid.UUID][]uuid.UUID
-	Connections int
-	Links       map[string]int
-	DeviceLinks map[uuid.UUID]map[string]int
-	Purposes    map[uuid.UUID][]string
-	PeerModels  []string
+	Ports              map[uuid.UUID][]uuid.UUID
+	Connections        int
+	Links              map[string]int
+	DeviceLinks        map[uuid.UUID]map[string]int
+	Purposes           map[uuid.UUID][]string
+	DevicePeerModels   map[uuid.UUID][]string
+	ArchitectureModels []string
+	NetworkGroups      []f.FabricReviewNetworkGroup
+	NetworkFindings    []f.FabricPlanFinding
+	networkByDevice    map[uuid.UUID]*planningDeviceNetwork
 }
 
 // 端口策略只作用于固定输入中已有的端接。AI 使用同一批事实汇总，保留上下联角色和平面。
 func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids []uuid.UUID, assets []cm.CmdbAsset, plan f.FabricPlan) (planningTopology, error) {
-	out := planningTopology{Ports: map[uuid.UUID][]uuid.UUID{}, Links: map[string]int{}, DeviceLinks: map[uuid.UUID]map[string]int{}}
+	out := planningTopology{
+		Ports: map[uuid.UUID][]uuid.UUID{}, Links: map[string]int{},
+		DeviceLinks: map[uuid.UUID]map[string]int{}, DevicePeerModels: map[uuid.UUID][]string{},
+	}
 	if len(ids) == 0 {
 		return out, nil
 	}
 	reader, ok := s.CMDB.(interface {
-		ReadFabricPlanningFacts(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, uuid.UUID, *uuid.UUID, []uuid.UUID) ([]cmdb.FabricPlanningLink, map[uuid.UUID][]string, error)
+		ReadFabricPlanningFacts(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, uuid.UUID, *uuid.UUID, []uuid.UUID, bool) (cmdb.FabricPlanningFacts, error)
 	})
 	if !ok {
 		return out, taskError("FABRIC_INPUT_UNAVAILABLE", "固定版本端接查询暂不可用")
 	}
-	links, purposes, err := reader.ReadFabricPlanningFacts(r.Context(), *iam.Current(r), w.ProjectId, w.DeploymentId, w.CmdbRevisionId, w.KickoffReleaseId, w.IpPlanRevisionId, ids)
+	facts, err := reader.ReadFabricPlanningFacts(r.Context(), *iam.Current(r), w.ProjectId, w.DeploymentId, w.CmdbRevisionId, w.KickoffReleaseId, w.IpPlanRevisionId, ids, len(assets) > 0)
 	if err != nil {
 		return out, err
 	}
-	out.Purposes = purposes
-	out.Connections = len(links)
+	out.Purposes = facts.Purposes
+	out.ArchitectureModels = facts.ArchitectureModels
+	out.Connections = len(facts.Links)
 	members := map[uuid.UUID]bool{}
 	seen := map[uuid.UUID]bool{}
 	type group struct{ planes, roles []string }
@@ -69,10 +77,17 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 		if out.DeviceLinks[local.AssetID] == nil {
 			out.DeviceLinks[local.AssetID] = map[string]int{}
 		}
-		key := string(jsonBytes([]any{technology, local.Purpose, remote.AssetType, remote.Role, remote.Purpose}))
+		key := string(jsonBytes(map[string]any{
+			"technology": technology, "local_purpose": local.Purpose, "peer_asset_type": remote.AssetType, "peer_role": remote.Role, "peer_purpose": remote.Purpose,
+			"local_configured_speed_bps": local.ConfiguredSpeedBPS, "local_port_fact_state": local.PortFactState,
+			"peer_configured_speed_bps": remote.ConfiguredSpeedBPS, "peer_port_fact_state": remote.PortFactState,
+		}))
 		out.DeviceLinks[local.AssetID][key]++
+		if remote.ModelName != "" && !slices.Contains(out.DevicePeerModels[local.AssetID], remote.ModelName) {
+			out.DevicePeerModels[local.AssetID] = append(out.DevicePeerModels[local.AssetID], remote.ModelName)
+		}
 	}
-	for _, link := range links {
+	for _, link := range facts.Links {
 		if len(assets) > 0 {
 			a, b := classify(link.A), classify(link.B)
 			if a > b {
@@ -83,10 +98,7 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 		summarizeEndpoint(link.A, link.B, link.Technology)
 		summarizeEndpoint(link.B, link.A, link.Technology)
 		for _, v := range [...]cmdb.FabricPlanningEndpoint{link.A, link.B} {
-			if len(assets) > 0 && v.ModelName != "" && !members[v.AssetID] && !slices.Contains(out.PeerModels, v.ModelName) {
-				out.PeerModels = append(out.PeerModels, v.ModelName)
-			}
-			if members[v.AssetID] && !seen[v.PortID] {
+			if members[v.AssetID] && v.PortID != uuid.Nil && !seen[v.PortID] {
 				out.Ports[v.AssetID] = append(out.Ports[v.AssetID], v.PortID)
 				seen[v.PortID] = true
 			}
@@ -95,7 +107,12 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 	for _, ports := range out.Ports {
 		sort.Slice(ports, func(i, j int) bool { return ports[i].String() < ports[j].String() })
 	}
-	sort.Strings(out.PeerModels)
+	for _, models := range out.DevicePeerModels {
+		sort.Strings(models)
+	}
+	if len(assets) > 0 {
+		out.populateNetworkScope(w.WorkspaceId, ids, assets, plan, facts)
+	}
 	return out, nil
 }
 func planningDomainScope(impl *f.FabricImplementationPlan, domain string) []uuid.UUID {

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"keel/services/api/internal/cmdb"
 	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
 )
@@ -13,11 +14,13 @@ func TestNetworkPlanGroupsAndApplicability(t *testing.T) {
 	model, profile, plane := uuid.New(), uuid.New(), uuid.New()
 	role := "leaf"
 	assets := []cm.CmdbAsset{}
+	topology := planningTopology{networkByDevice: map[uuid.UUID]*planningDeviceNetwork{}}
 	for range 64 {
 		assets = append(assets, cm.CmdbAsset{CiId: uuid.New(), AssetType: "switch", ModelRevisionId: &model, DeviceRole: &role})
+		topology.networkByDevice[assets[len(assets)-1].CiId] = &planningDeviceNetwork{routing: true}
 	}
 	policies := []f.FabricConfigProfile{{ProfileId: profile, Revision: 2, Status: "published", Domain: "baseline", ModelRevisionIds: []uuid.UUID{model}, Roles: []string{"leaf"}, Name: "Pinned baseline"}, {ProfileId: uuid.New(), Revision: 1, Status: "draft", Domain: "baseline"}}
-	decisions, e := buildPlanDecisions(assets, f.FabricPlan{}, []f.FabricGeneratePlanDomains{"baseline", "routing"}, policies, f.FabricWorkspace{WorkspaceId: plane}, nil)
+	decisions, e := buildScopedPlanDecisions(assets, f.FabricPlan{}, []f.FabricGeneratePlanDomains{"baseline", "routing"}, policies, f.FabricWorkspace{WorkspaceId: plane}, nil, topology)
 	if e != nil || len(decisions) != 2 {
 		t.Fatal(e, decisions)
 	}
@@ -37,7 +40,7 @@ func TestNetworkPlanGroupsAndApplicability(t *testing.T) {
 		t.Fatal("exact members were not retained")
 	}
 	invalid := f.FabricPlanChoice{DecisionKey: decisions[0].DecisionKey, ProfileId: uuid.New(), ProfileRevision: 1}
-	if _, e = buildPlanDecisions(assets, f.FabricPlan{}, []f.FabricGeneratePlanDomains{"baseline", "routing"}, policies, f.FabricWorkspace{WorkspaceId: plane}, []f.FabricPlanChoice{invalid}); e == nil {
+	if _, e = buildScopedPlanDecisions(assets, f.FabricPlan{}, []f.FabricGeneratePlanDomains{"baseline", "routing"}, policies, f.FabricWorkspace{WorkspaceId: plane}, []f.FabricPlanChoice{invalid}, topology); e == nil {
 		t.Fatal("accepted out-of-scope policy")
 	}
 	noRole := assets[0]
@@ -58,17 +61,35 @@ func TestNetworkPlanReferencesUseFixedInterfacePurposeAndPlaneID(t *testing.T) {
 		t.Fatal("separate the exact server and rack-scale official references", terms)
 	}
 	model, planeA, planeB := uuid.New(), uuid.New(), uuid.New()
-	a, b, oob := uuid.New(), uuid.New(), uuid.New()
+	a, b, oob, server := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	assets := []cm.CmdbAsset{
 		{CiId: a, AssetType: "switch", ModelRevisionId: &model, ModelName: textPointer("NVIDIA SN5610"), DeviceRole: textPointer("leaf")},
 		{CiId: b, AssetType: "switch", ModelRevisionId: &model, ModelName: textPointer("NVIDIA SN5610"), DeviceRole: textPointer("leaf")},
 		{CiId: oob, AssetType: "switch", ModelRevisionId: &model, ModelName: textPointer("NVIDIA SN5610")},
 	}
-	plan := f.FabricPlan{Planes: []f.FabricPlane{{PlaneId: planeA, Name: "Compute"}, {PlaneId: planeB, Name: "Compute"}},
+	plan := f.FabricPlan{Planes: []f.FabricPlane{
+		{PlaneId: planeA, Name: "Compute", Purpose: "compute", Technology: "ethernet"},
+		{PlaneId: planeB, Name: "Compute", Purpose: "compute", Technology: "ethernet"},
+	},
 		Devices: []f.FabricDeviceIntent{{AssetId: a, PlaneId: planeA, Role: "leaf"}, {AssetId: b, PlaneId: planeB, Role: "leaf"}}}
-	purposes := map[uuid.UUID][]string{a: {"oob", "roce"}, b: {"roce"}, oob: {"oob"}}
+	devices := map[uuid.UUID]cmdb.FabricPlanningDevice{
+		a:      {AssetID: a, AssetType: "switch", Role: "leaf"},
+		b:      {AssetID: b, AssetType: "switch", Role: "leaf"},
+		oob:    {AssetID: oob, AssetType: "switch", Role: "oob_switch"},
+		server: {AssetID: server, AssetType: "server", Role: "gpu_compute"},
+	}
+	end := func(id uuid.UUID, purpose string) cmdb.FabricPlanningEndpoint {
+		return cmdb.FabricPlanningEndpoint{FabricPlanningDevice: devices[id], PortID: uuid.New(), Purpose: purpose}
+	}
+	facts := cmdb.FabricPlanningFacts{Devices: devices, Links: []cmdb.FabricPlanningLink{
+		{ID: uuid.New(), Technology: "ethernet", A: end(a, "roce"), B: end(server, "roce")},
+		{ID: uuid.New(), Technology: "ethernet", A: end(b, "roce"), B: end(server, "roce")},
+		{ID: uuid.New(), Technology: "ethernet", A: end(a, "oob"), B: end(oob, "oob")},
+	}}
 	w := f.FabricWorkspace{WorkspaceId: uuid.New(), ProjectId: uuid.New()}
-	decisions, err := buildScopedPlanDecisions(assets, plan, []f.FabricGeneratePlanDomains{"port", "routing", "roce"}, nil, w, nil, purposes)
+	topology := planningTopology{}
+	topology.populateNetworkScope(w.WorkspaceId, []uuid.UUID{a, b, oob}, assets, plan, facts)
+	decisions, err := buildScopedPlanDecisions(assets, plan, []f.FabricGeneratePlanDomains{"port", "routing", "roce"}, nil, w, nil, topology)
 	if err != nil || len(decisions) != 7 {
 		t.Fatalf("expected two distinct compute scopes and an OOB port scope, got %d (%v)", len(decisions), err)
 	}
@@ -123,7 +144,8 @@ func TestNetworkPlanReusesPortsWithoutAddingComputeDomainsToOOB(t *testing.T) {
 		{CiId: oob, AssetType: "switch", DeviceRole: textPointer("oob-spine")},
 		{CiId: leaf, AssetType: "switch", DeviceRole: textPointer("leaf"), DisplayName: "oob-in-name-only"},
 	}
-	decisions, err := buildPlanDecisions(assets, f.FabricPlan{}, []f.FabricGeneratePlanDomains{"port", "routing", "roce"}, []f.FabricConfigProfile{portProfile}, f.FabricWorkspace{WorkspaceId: uuid.New()}, nil)
+	topology := planningTopology{networkByDevice: map[uuid.UUID]*planningDeviceNetwork{leaf: {routing: true, roce: true}}}
+	decisions, err := buildScopedPlanDecisions(assets, f.FabricPlan{}, []f.FabricGeneratePlanDomains{"port", "routing", "roce"}, []f.FabricConfigProfile{portProfile}, f.FabricWorkspace{WorkspaceId: uuid.New()}, nil, topology)
 	if err != nil || len(decisions) != 4 {
 		t.Fatalf("unexpected decisions: %v %v", decisions, err)
 	}

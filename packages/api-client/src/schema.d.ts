@@ -472,6 +472,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fabric/plan/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review an edited network implementation draft
+         * @description Recomputes the scoped deterministic review against the accepted input and expected plan revision. Does not confirm a revision or invoke AI.
+         */
+        post: operations["fabricReviewPlanDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fabric/workspace": {
         parameters: {
             query?: never;
@@ -7728,10 +7748,25 @@ export interface components {
             unclassified_role_count: number;
             unclassified_plane_count: number;
         };
+        FabricReviewNetworkGroup: {
+            group_key: string;
+            /** @enum {string} */
+            purpose: "gpu_compute" | "inband" | "storage" | "oob" | "other" | "unknown";
+            asset_ids: string[];
+            role?: string;
+            /** Format: uuid */
+            plane_id?: string;
+            plane_name?: string;
+            connection_count: number;
+        };
         FabricPlanFinding: {
             /** @enum {string} */
-            code: "network_plane_unknown" | "no_baseline_profile" | "no_port_policy" | "no_routing_profile" | "no_roce_profile" | "missing_management_address" | "missing_confirmed_ports" | "missing_routing_parameters" | "missing_routing_peers";
+            code: "network_plane_unknown" | "no_baseline_profile" | "no_port_policy" | "no_routing_profile" | "no_roce_profile" | "missing_management_address" | "missing_confirmed_ports" | "missing_routing_parameters" | "missing_routing_peers" | "missing_compute_uplink" | "missing_compute_downlink" | "missing_compute_host_link" | "link_speed_mismatch";
             asset_ids: string[];
+            group_key?: string;
+            /** @enum {string} */
+            domain?: "baseline" | "port" | "routing" | "roce";
+            connection_ids?: string[];
         };
         FabricImplementationReview: {
             /** Format: uuid */
@@ -7740,6 +7775,7 @@ export interface components {
             cmdb_revision_id: string;
             connections: number;
             connected_ports: number;
+            network_groups?: components["schemas"]["FabricReviewNetworkGroup"][];
             checks: components["schemas"]["FabricPlanFinding"][];
         };
         FabricPortSettings: {
@@ -7797,6 +7833,8 @@ export interface components {
             port_defaults_suggestion?: components["schemas"]["FabricPortSettings"];
             decision_key: string;
             recommendation: string;
+            /** @description Existing deterministic findings within the decision scope that the advice explains. */
+            finding_codes?: string[];
             knowledge_chunk_ids: string[];
         };
         FabricImplementationPlan: {
@@ -18860,6 +18898,84 @@ export interface operations {
             };
             /** @description Error */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricReviewPlanDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricPlanWrite"];
+            };
+        };
+        responses: {
+            /** @description Deterministic review of the edited draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricImplementationReview"];
+                };
+            };
+            /** @description Invalid draft */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Session required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Project access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Fixed input or referenced profile unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Workspace or expected plan revision changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Draft target cannot be assigned as supplied */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

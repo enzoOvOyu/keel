@@ -5151,6 +5151,10 @@ func (e FabricPlanDecisionSelectionSource) Valid() bool {
 
 // Defines values for FabricPlanFindingCode.
 const (
+	LinkSpeedMismatch        FabricPlanFindingCode = "link_speed_mismatch"
+	MissingComputeDownlink   FabricPlanFindingCode = "missing_compute_downlink"
+	MissingComputeHostLink   FabricPlanFindingCode = "missing_compute_host_link"
+	MissingComputeUplink     FabricPlanFindingCode = "missing_compute_uplink"
 	MissingConfirmedPorts    FabricPlanFindingCode = "missing_confirmed_ports"
 	MissingManagementAddress FabricPlanFindingCode = "missing_management_address"
 	MissingRoutingParameters FabricPlanFindingCode = "missing_routing_parameters"
@@ -5165,6 +5169,14 @@ const (
 // Valid indicates whether the value is a known member of the FabricPlanFindingCode enum.
 func (e FabricPlanFindingCode) Valid() bool {
 	switch e {
+	case LinkSpeedMismatch:
+		return true
+	case MissingComputeDownlink:
+		return true
+	case MissingComputeHostLink:
+		return true
+	case MissingComputeUplink:
+		return true
 	case MissingConfirmedPorts:
 		return true
 	case MissingManagementAddress:
@@ -5182,6 +5194,30 @@ func (e FabricPlanFindingCode) Valid() bool {
 	case NoRoceProfile:
 		return true
 	case NoRoutingProfile:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanFindingDomain.
+const (
+	FabricPlanFindingDomainBaseline FabricPlanFindingDomain = "baseline"
+	FabricPlanFindingDomainPort     FabricPlanFindingDomain = "port"
+	FabricPlanFindingDomainRoce     FabricPlanFindingDomain = "roce"
+	FabricPlanFindingDomainRouting  FabricPlanFindingDomain = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanFindingDomain enum.
+func (e FabricPlanFindingDomain) Valid() bool {
+	switch e {
+	case FabricPlanFindingDomainBaseline:
+		return true
+	case FabricPlanFindingDomainPort:
+		return true
+	case FabricPlanFindingDomainRoce:
+		return true
+	case FabricPlanFindingDomainRouting:
 		return true
 	default:
 		return false
@@ -5605,6 +5641,36 @@ func (e FabricPreparationIssueGroupStage) Valid() bool {
 	case FabricPreparationIssueGroupStageDiscovery:
 		return true
 	case FabricPreparationIssueGroupStageRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricReviewNetworkGroupPurpose.
+const (
+	FabricReviewNetworkGroupPurposeGpuCompute FabricReviewNetworkGroupPurpose = "gpu_compute"
+	FabricReviewNetworkGroupPurposeInband     FabricReviewNetworkGroupPurpose = "inband"
+	FabricReviewNetworkGroupPurposeOob        FabricReviewNetworkGroupPurpose = "oob"
+	FabricReviewNetworkGroupPurposeOther      FabricReviewNetworkGroupPurpose = "other"
+	FabricReviewNetworkGroupPurposeStorage    FabricReviewNetworkGroupPurpose = "storage"
+	FabricReviewNetworkGroupPurposeUnknown    FabricReviewNetworkGroupPurpose = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the FabricReviewNetworkGroupPurpose enum.
+func (e FabricReviewNetworkGroupPurpose) Valid() bool {
+	switch e {
+	case FabricReviewNetworkGroupPurposeGpuCompute:
+		return true
+	case FabricReviewNetworkGroupPurposeInband:
+		return true
+	case FabricReviewNetworkGroupPurposeOob:
+		return true
+	case FabricReviewNetworkGroupPurposeOther:
+		return true
+	case FabricReviewNetworkGroupPurposeStorage:
+		return true
+	case FabricReviewNetworkGroupPurposeUnknown:
 		return true
 	default:
 		return false
@@ -16969,11 +17035,12 @@ type FabricImplementationPlanDomains string
 
 // FabricImplementationReview defines model for FabricImplementationReview.
 type FabricImplementationReview struct {
-	Checks           []FabricPlanFinding `json:"checks"`
-	CmdbRevisionId   openapi_types.UUID  `json:"cmdb_revision_id"`
-	ConnectedPorts   int                 `json:"connected_ports"`
-	Connections      int                 `json:"connections"`
-	KickoffReleaseId openapi_types.UUID  `json:"kickoff_release_id"`
+	Checks           []FabricPlanFinding         `json:"checks"`
+	CmdbRevisionId   openapi_types.UUID          `json:"cmdb_revision_id"`
+	ConnectedPorts   int                         `json:"connected_ports"`
+	Connections      int                         `json:"connections"`
+	KickoffReleaseId openapi_types.UUID          `json:"kickoff_release_id"`
+	NetworkGroups    *[]FabricReviewNetworkGroup `json:"network_groups,omitempty"`
 }
 
 // FabricImport defines model for FabricImport.
@@ -17102,8 +17169,11 @@ type FabricPlanAdvice struct {
 	Applicability *FabricPlanAdviceApplicability `json:"applicability,omitempty"`
 
 	// ConfigurationSuggestion AI candidate only; not an applied target until explicitly adopted by the operator.
-	ConfigurationSuggestion          *FabricNetworkConfiguration                    `json:"configuration_suggestion,omitempty"`
-	DecisionKey                      string                                         `json:"decision_key"`
+	ConfigurationSuggestion *FabricNetworkConfiguration `json:"configuration_suggestion,omitempty"`
+	DecisionKey             string                      `json:"decision_key"`
+
+	// FindingCodes Existing deterministic findings within the decision scope that the advice explains.
+	FindingCodes                     *[]string                                      `json:"finding_codes,omitempty"`
 	HostnameFromDeviceNameSuggestion *bool                                          `json:"hostname_from_device_name_suggestion,omitempty"`
 	KnowledgeChunkIds                []openapi_types.UUID                           `json:"knowledge_chunk_ids"`
 	PortDefaultsSuggestion           *FabricPortSettings                            `json:"port_defaults_suggestion,omitempty"`
@@ -17218,12 +17288,18 @@ type FabricPlanDiff struct {
 
 // FabricPlanFinding defines model for FabricPlanFinding.
 type FabricPlanFinding struct {
-	AssetIds []openapi_types.UUID  `json:"asset_ids"`
-	Code     FabricPlanFindingCode `json:"code"`
+	AssetIds      []openapi_types.UUID     `json:"asset_ids"`
+	Code          FabricPlanFindingCode    `json:"code"`
+	ConnectionIds *[]openapi_types.UUID    `json:"connection_ids,omitempty"`
+	Domain        *FabricPlanFindingDomain `json:"domain,omitempty"`
+	GroupKey      *string                  `json:"group_key,omitempty"`
 }
 
 // FabricPlanFindingCode defines model for FabricPlanFinding.Code.
 type FabricPlanFindingCode string
+
+// FabricPlanFindingDomain defines model for FabricPlanFinding.Domain.
+type FabricPlanFindingDomain string
 
 // FabricPlanNetworkContext defines model for FabricPlanNetworkContext.
 type FabricPlanNetworkContext struct {
@@ -17425,6 +17501,20 @@ type FabricRecommendation struct {
 	KnowledgeChunkIds []openapi_types.UUID `json:"knowledge_chunk_ids"`
 	Title             string               `json:"title"`
 }
+
+// FabricReviewNetworkGroup defines model for FabricReviewNetworkGroup.
+type FabricReviewNetworkGroup struct {
+	AssetIds        []openapi_types.UUID            `json:"asset_ids"`
+	ConnectionCount int                             `json:"connection_count"`
+	GroupKey        string                          `json:"group_key"`
+	PlaneId         *openapi_types.UUID             `json:"plane_id,omitempty"`
+	PlaneName       *string                         `json:"plane_name,omitempty"`
+	Purpose         FabricReviewNetworkGroupPurpose `json:"purpose"`
+	Role            *string                         `json:"role,omitempty"`
+}
+
+// FabricReviewNetworkGroupPurpose defines model for FabricReviewNetworkGroup.Purpose.
+type FabricReviewNetworkGroupPurpose string
 
 // FabricRoCEBufferPool defines model for FabricRoCEBufferPool.
 type FabricRoCEBufferPool struct {
@@ -26526,6 +26616,9 @@ type FabricImportPlanMultipartRequestBody FabricImportPlanMultipartBody
 // FabricApplyPlanImportJSONRequestBody defines body for FabricApplyPlanImport for application/json ContentType.
 type FabricApplyPlanImportJSONRequestBody = FabricImportMapping
 
+// FabricReviewPlanDraftJSONRequestBody defines body for FabricReviewPlanDraft for application/json ContentType.
+type FabricReviewPlanDraftJSONRequestBody = FabricPlanWrite
+
 // FabricPreviewTaskJSONRequestBody defines body for FabricPreviewTask for application/json ContentType.
 type FabricPreviewTaskJSONRequestBody = FabricTaskPreview
 
@@ -29948,6 +30041,9 @@ type ServerInterface interface {
 	// FabricApplyPlanImport fabricApplyPlanImport
 	// (POST /fabric/plan/imports/{import_id}/apply)
 	FabricApplyPlanImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params FabricApplyPlanImportParams)
+	// FabricReviewPlanDraft Review an edited network implementation draft
+	// (POST /fabric/plan/review)
+	FabricReviewPlanDraft(w http.ResponseWriter, r *http.Request)
 	// FabricListTaskRecords Project task history across calculation, discovery, ZTP and configuration
 	// (GET /fabric/task-records)
 	FabricListTaskRecords(w http.ResponseWriter, r *http.Request, params FabricListTaskRecordsParams)
@@ -45917,6 +46013,20 @@ func (siw *ServerInterfaceWrapper) FabricApplyPlanImport(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FabricApplyPlanImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricReviewPlanDraft operation middleware
+func (siw *ServerInterfaceWrapper) FabricReviewPlanDraft(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricReviewPlanDraft(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -63498,6 +63608,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/generate", wrapper.FabricGenerateNetworkPlan)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/imports", wrapper.FabricImportPlan)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/imports/{import_id}/apply", wrapper.FabricApplyPlanImport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/review", wrapper.FabricReviewPlanDraft)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/task-records", wrapper.FabricListTaskRecords)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/tasks", wrapper.FabricListTasks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/tasks", wrapper.FabricPreviewTask)

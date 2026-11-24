@@ -1,6 +1,7 @@
 package fabric
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 
@@ -14,6 +15,10 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 		KickoffReleaseId: w.KickoffReleaseId, CmdbRevisionId: w.CmdbRevisionId, Connections: topology.Connections,
 		Checks: []f.FabricPlanFinding{},
 	}
+	if topology.NetworkGroups != nil {
+		review.NetworkGroups = &topology.NetworkGroups
+	}
+	review.Checks = append(review.Checks, topology.NetworkFindings...)
 	findings := map[f.FabricPlanFindingCode][]uuid.UUID{}
 	add := func(code f.FabricPlanFindingCode, id uuid.UUID) { findings[code] = append(findings[code], id) }
 	for _, ports := range topology.Ports {
@@ -29,8 +34,15 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 			}
 		}
 	}
+	for _, group := range topology.NetworkGroups {
+		if group.Purpose != "unknown" {
+			for _, id := range group.AssetIds {
+				planes[id] = true
+			}
+		}
+	}
 	for _, asset := range assets {
-		if !planes[asset.CiId] && len(topology.Purposes[asset.CiId]) == 0 {
+		if !planes[asset.CiId] {
 			add("network_plane_unknown", asset.CiId)
 		}
 	}
@@ -72,6 +84,12 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 		}
 	}
 	codes := map[string]f.FabricPlanFindingCode{"baseline": "no_baseline_profile", "port": "no_port_policy", "routing": "no_routing_profile", "roce": "no_roce_profile"}
+	domains := map[f.FabricPlanFindingCode]f.FabricPlanFindingDomain{
+		"no_baseline_profile": "baseline",
+		"no_port_policy":      "port", "missing_confirmed_ports": "port",
+		"no_routing_profile": "routing", "missing_routing_parameters": "routing", "missing_routing_peers": "routing",
+		"no_roce_profile": "roce",
+	}
 	for _, domain := range impl.Domains {
 		for _, id := range planningDomainScope(&impl, string(domain)) {
 			if !covered[scopeKey{id, string(domain)}] {
@@ -81,8 +99,53 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 	}
 	for code, ids := range findings {
 		sort.Slice(ids, func(i, j int) bool { return ids[i].String() < ids[j].String() })
-		review.Checks = append(review.Checks, f.FabricPlanFinding{Code: code, AssetIds: ids})
+		finding := f.FabricPlanFinding{Code: code, AssetIds: ids}
+		if domain, ok := domains[code]; ok {
+			finding.Domain = &domain
+		}
+		review.Checks = append(review.Checks, finding)
 	}
-	sort.Slice(review.Checks, func(i, j int) bool { return review.Checks[i].Code < review.Checks[j].Code })
+	sort.SliceStable(review.Checks, func(i, j int) bool { return review.Checks[i].Code < review.Checks[j].Code })
 	return review
+}
+
+// 方案参数生效后，解释只关联当前仍存在且属于同一决策范围的缺项。
+func prunePlanningAdviceFindings(impl *f.FabricImplementationPlan, decisions []f.FabricPlanDecision) {
+	if len(impl.Advice) == 0 {
+		return
+	}
+	codesInReview := map[string]bool{}
+	for _, check := range impl.ImplementationReview.Checks {
+		codesInReview[string(check.Code)] = true
+	}
+	scopes := map[string]f.FabricPlanDecision{}
+	for _, assignment := range impl.Assignments {
+		scopes[assignment.DecisionKey] = f.FabricPlanDecision{Domain: f.FabricPlanDecisionDomain(assignment.Domain), AssetIds: assignment.AssetIds}
+	}
+	for _, decision := range decisions {
+		scopes[decision.DecisionKey] = decision
+	}
+	activeAdvice := impl.Advice[:0]
+	for _, advice := range impl.Advice {
+		if advice.FindingCodes == nil {
+			activeAdvice = append(activeAdvice, advice)
+			continue
+		}
+		scope, scoped := scopes[advice.DecisionKey]
+		var current []string
+		if scoped {
+			current = planningReviewScope(scope, impl.ImplementationReview).findingCodes
+		}
+		codes := slices.DeleteFunc(*advice.FindingCodes, func(code string) bool {
+			if scoped {
+				return !slices.Contains(current, code)
+			}
+			return !codesInReview[code]
+		})
+		if len(codes) > 0 {
+			advice.FindingCodes = &codes
+			activeAdvice = append(activeAdvice, advice)
+		}
+	}
+	impl.Advice = activeAdvice
 }

@@ -16,6 +16,7 @@ export function AddressEditor({
   focusAddress,
   workspace,
   queryKey,
+  syncPlan = true,
   onSaved,
   onCancel,
 }: {
@@ -23,6 +24,7 @@ export function AddressEditor({
   focusAddress?: "management" | "loopback";
   workspace: S["FabricWorkspace"];
   queryKey: unknown[];
+  syncPlan?: boolean;
   onSaved: () => void;
   onCancel: () => void;
 }) {
@@ -117,7 +119,7 @@ export function AddressEditor({
       }
       setEdits({});
       // 原确认接口固定新地址目标；不重新调用AI，不修改旧命令工件或执行设备。
-      await syncAddressPlan(workspace.revision);
+      if (syncPlan) await syncAddressPlan(workspace.revision);
     },
     onSuccess: async () => {
       await cache.invalidateQueries({ queryKey });
@@ -156,7 +158,9 @@ export function AddressEditor({
             ) : (
               <Save className="size-4" />
             )}
-            {w("保存并更新规划", "Save & update plan")}
+            {syncPlan
+              ? w("保存并更新规划", "Save & update plan")
+              : w("保存地址", "Save addresses")}
           </Button>
         </div>
       </div>

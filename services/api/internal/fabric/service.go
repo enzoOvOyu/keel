@@ -74,6 +74,7 @@ func (s *Service) Register(m *http.ServeMux) {
 	s.registerZTPWorkflow(m)
 	s.registerKea(m)
 	s.registerConfiguration(m)
+	s.IAM.Route(m, "POST /api/v1/fabric/plan/review", "", s.reviewPlanDraft)
 	s.IAM.Route(m, "GET /api/v1/fabric/deliveries", "", s.listDeliveries)
 	s.IAM.Route(m, "POST /api/v1/fabric/deliveries", "", s.createDelivery)
 	s.IAM.Route(m, "POST /api/v1/fabric/configuration/changesets/{changeset_id}/reconcile", "", s.retryConfigurationResults)
@@ -271,11 +272,9 @@ func (s *Service) savePlan(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.scope(r, "fabric.blueprint.write", true); err != nil {
 		return err
 	}
-	var in f.FabricPlanWrite
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<20))
-	decoder.DisallowUnknownFields()
-	if decoder.Decode(&in) != nil {
-		return iam.Invalid
+	in, err := decodePlanWrite(w, r)
+	if err != nil {
+		return err
 	}
 	out, err := s.writePlan(r, in)
 	if err != nil {
@@ -284,13 +283,94 @@ func (s *Service) savePlan(w http.ResponseWriter, r *http.Request) error {
 	iam.JSON(w, 200, out)
 	return nil
 }
-func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.FabricPlan, err error) {
+func decodePlanWrite(w http.ResponseWriter, r *http.Request) (f.FabricPlanWrite, error) {
+	var in f.FabricPlanWrite
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<20))
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(&in) != nil {
+		return in, iam.Invalid
+	}
+	return in, nil
+}
+
+func (s *Service) reviewPlanDraft(w http.ResponseWriter, r *http.Request) error {
+	if _, err := s.scope(r, "fabric.blueprint.write", false); err != nil {
+		return err
+	}
+	in, err := decodePlanWrite(w, r)
+	if err != nil {
+		return err
+	}
+	if in.Implementation == nil {
+		return iam.Invalid
+	}
 	actor := *iam.Current(r)
 	workspace, err := s.workspace(r.Context(), actor)
 	if err != nil {
-		return out, err
+		return err
 	}
-	ids, err := s.CMDB.FabricDeviceIDs(r.Context(), actor, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId)
+	previous, err := s.plan(r.Context(), workspace)
+	if err != nil {
+		return err
+	}
+	if _, err = s.validatePlanWrite(r, workspace, previous, &in); err != nil {
+		return err
+	}
+	iam.JSON(w, 200, in.Implementation.ImplementationReview)
+	return nil
+}
+
+func (s *Service) validatePlanWrite(r *http.Request, workspace f.FabricWorkspace, previous f.FabricPlan, in *f.FabricPlanWrite) (map[uuid.UUID]f.FabricConfigProfile, error) {
+	if workspace.Revision != in.WorkspaceRevision || previous.Revision != in.ExpectedRevision {
+		return nil, iam.Conflict
+	}
+	// Omitted optional sections preserve previously authored intent for older clients.
+	if in.Groups == nil {
+		in.Groups = previous.Groups
+	}
+	if in.PortIntents == nil {
+		in.PortIntents = previous.PortIntents
+	}
+	actor := *iam.Current(r)
+	var ids []uuid.UUID
+	if len(in.Devices) > 0 || in.PortIntents != nil && len(*in.PortIntents) > 0 {
+		var err error
+		ids, err = s.CMDB.FabricDeviceIDs(r.Context(), actor, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if err := validateIntent(*in, ids); err != nil {
+		return nil, err
+	}
+	if in.PortIntents != nil && len(*in.PortIntents) > 0 {
+		validator, ok := s.CMDB.(interface {
+			ValidateFabricPortIntents(context.Context, iam.Principal, uuid.UUID, uuid.UUID, *uuid.UUID, map[uuid.UUID]uuid.UUID) error
+		})
+		if !ok {
+			return nil, iam.Unavailable
+		}
+		owners := map[uuid.UUID]uuid.UUID{}
+		for _, v := range *in.PortIntents {
+			owners[v.PortId] = v.AssetId
+		}
+		if err := validator.ValidateFabricPortIntents(r.Context(), actor, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId, owners); err != nil {
+			return nil, err
+		}
+	}
+	validationPlan := previous
+	validationPlan.Devices, validationPlan.Planes = in.Devices, in.Planes
+	validationPlan.Groups, validationPlan.PortIntents = in.Groups, in.PortIntents
+	references := map[uuid.UUID]f.FabricConfigProfile{}
+	if err := s.validateImplementationPlan(r, workspace, validationPlan, in.Implementation, references); err != nil {
+		return nil, err
+	}
+	return references, nil
+}
+
+func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.FabricPlan, err error) {
+	actor := *iam.Current(r)
+	workspace, err := s.workspace(r.Context(), actor)
 	if err != nil {
 		return out, err
 	}
@@ -301,37 +381,9 @@ func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.Fabric
 	if in.Implementation == nil {
 		in.Implementation = previous.Implementation
 	}
-	validationPlan := previous
-	validationPlan.Devices = in.Devices
-	validationPlan.Planes = in.Planes
-	references := map[uuid.UUID]f.FabricConfigProfile{}
-	if e := s.validateImplementationPlan(r, workspace, validationPlan, in.Implementation, references); e != nil {
-		return out, e
-	}
-	// Omitted optional sections preserve previously authored intent for older clients.
-	if in.Groups == nil {
-		in.Groups = previous.Groups
-	}
-	if in.PortIntents == nil {
-		in.PortIntents = previous.PortIntents
-	}
-	if err = validateIntent(in, ids); err != nil {
+	references, err := s.validatePlanWrite(r, workspace, previous, &in)
+	if err != nil {
 		return out, err
-	}
-	if in.PortIntents != nil && len(*in.PortIntents) > 0 {
-		validator, ok := s.CMDB.(interface {
-			ValidateFabricPortIntents(context.Context, iam.Principal, uuid.UUID, uuid.UUID, *uuid.UUID, map[uuid.UUID]uuid.UUID) error
-		})
-		if !ok {
-			return out, iam.Unavailable
-		}
-		owners := map[uuid.UUID]uuid.UUID{}
-		for _, v := range *in.PortIntents {
-			owners[v.PortId] = v.AssetId
-		}
-		if err = validator.ValidateFabricPortIntents(r.Context(), actor, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId, owners); err != nil {
-			return out, err
-		}
 	}
 	err = s.IAM.Transaction(r, "fabric.plan.save", workspace.WorkspaceId.String(), func(tx pgx.Tx) error {
 		var revision, latest int64

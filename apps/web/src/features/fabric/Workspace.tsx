@@ -575,7 +575,7 @@ function Workbench({
   };
   return (
     <div className="space-y-4">
-      {!detailId && (
+      {!detailId && section !== "plan" && (
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
           <span>
             {t("fabricUI.snapshot")} · {workspace.cmdb_revision_id.slice(0, 8)}{" "}

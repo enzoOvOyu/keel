@@ -48,32 +48,52 @@ func (s *Service) FabricPreparationCoverage(ctx context.Context, p iam.Principal
 	return out, rows.Err()
 }
 
+type FabricPlanningDevice struct {
+	AssetID               uuid.UUID
+	AssetType             string
+	ModelName             string
+	Role                  string
+	PlaneName             string
+	LifecycleState        string
+	KickoffSourceRevision string
+}
+
 type FabricPlanningEndpoint struct {
-	AssetID   uuid.UUID
-	PortID    uuid.UUID
-	AssetType string
-	ModelName string
-	Role      string
-	Purpose   string
+	FabricPlanningDevice
+	EndpointID         uuid.UUID
+	PortID             uuid.UUID
+	Purpose            string
+	Purposes           []string
+	ConfiguredSpeedBPS int64
+	PortFactState      string
 }
 
 type FabricPlanningLink struct {
+	ID         uuid.UUID
 	A, B       FabricPlanningEndpoint
 	Technology string
 }
 
+type FabricPlanningFacts struct {
+	Links              []FabricPlanningLink
+	Devices            map[uuid.UUID]FabricPlanningDevice
+	Purposes           map[uuid.UUID][]string
+	ArchitectureModels []string
+}
+
 // ReadFabricPlanningFacts reads the fixed release once without per-page totals, display names or evidence blobs.
-func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, project uuid.UUID, deployment *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, selected []uuid.UUID) ([]FabricPlanningLink, map[uuid.UUID][]string, error) {
+func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, project uuid.UUID, deployment *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, selected []uuid.UUID, includeArchitecture bool) (FabricPlanningFacts, error) {
+	var facts FabricPlanningFacts
 	_, allowed, _, err := s.fabricInputMembership(ctx, p, project, deployment, revision, release, ip, selected)
 	if err != nil {
-		return nil, nil, err
+		return facts, err
 	}
 	if _, err = s.scope(importContext(ctx, &p), "cmdb.assets.read"); err != nil {
-		return nil, nil, err
+		return facts, err
 	}
-	// 固定基数的关系、设备和端点分开窄读。这样不会把同一 Revision 的
-	// 数千资产与连接交叉再过滤，也不会为每页重新计算总量。
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON (c.ci_id) c.technology,
+	// 端接保持所选设备范围，架构型号查固定 Release 的全部授权成员。
+	// 分开窄读连接、绑定和端点，避免设备与线缆的宽连接。
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON (c.ci_id) c.ci_id,c.technology,l.fact_state,
 		l.owner_asset_a_id,c.physical_port_a_id,c.endpoint_a_id,l.owner_asset_b_id,c.physical_port_b_id,c.endpoint_b_id
 		FROM cmdb.revision_member m
 		JOIN cmdb.connection_period l ON l.tenant_id=m.tenant_id AND l.period_id=m.connections_ref
@@ -83,11 +103,11 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 		AND (l.owner_asset_a_id=ANY($4) OR l.owner_asset_b_id=ANY($4))
 		ORDER BY c.ci_id,(l.fact_state='planned') DESC,l.valid_from DESC,l.period_id`, p.TenantID, revision, allowed, selected)
 	if err != nil {
-		return nil, nil, err
+		return facts, err
 	}
 	type wire struct {
-		link FabricPlanningLink
-		a, b uuid.UUID
+		id, ownerA, portA, endpointA, ownerB, portB, endpointB uuid.UUID
+		technology, layer                                      string
 	}
 	wires := []wire{}
 	participants := map[uuid.UUID]bool{}
@@ -96,69 +116,117 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 	}
 	for rows.Next() {
 		var w wire
-		if err = rows.Scan(&w.link.Technology, &w.link.A.AssetID, &w.link.A.PortID, &w.a, &w.link.B.AssetID, &w.link.B.PortID, &w.b); err != nil {
+		if err = rows.Scan(&w.id, &w.technology, &w.layer, &w.ownerA, &w.portA, &w.endpointA, &w.ownerB, &w.portB, &w.endpointB); err != nil {
 			rows.Close()
-			return nil, nil, err
+			return facts, err
 		}
 		wires = append(wires, w)
-		participants[w.link.A.AssetID], participants[w.link.B.AssetID] = true, true
+		participants[w.ownerA], participants[w.ownerB] = true, true
 	}
 	rows.Close()
 	if err = rows.Err(); err != nil {
-		return nil, nil, err
+		return facts, err
 	}
 	ids := make([]uuid.UUID, 0, len(participants))
 	for id := range participants {
 		ids = append(ids, id)
 	}
-	devices, err := s.fabricPlanningDevices(ctx, p, revision, ids)
-	if err != nil {
-		return nil, nil, err
+	deviceIDs := ids
+	if includeArchitecture {
+		deviceIDs = allowed
 	}
-	endpoints, uses, purposes, err := s.fabricPlanningEndpoints(ctx, p, revision, ids)
+	facts.Devices, err = s.fabricPlanningDevices(ctx, p, revision, deviceIDs)
 	if err != nil {
-		return nil, nil, err
+		return facts, err
 	}
-	links := make([]FabricPlanningLink, 0, len(wires))
+	if includeArchitecture {
+		modelNames := map[string]bool{}
+		for _, device := range facts.Devices {
+			if device.ModelName != "" {
+				modelNames[device.ModelName] = true
+			}
+		}
+		for name := range modelNames {
+			facts.ArchitectureModels = append(facts.ArchitectureModels, name)
+		}
+		slices.Sort(facts.ArchitectureModels)
+	}
+	endpoints, err := s.fabricPlanningEndpoints(ctx, p, revision, ids)
+	if err != nil {
+		return facts, err
+	}
+	facts.Purposes = map[uuid.UUID][]string{}
+	for key, endpoint := range endpoints {
+		for _, purpose := range endpoint.purposes {
+			if !slices.Contains(facts.Purposes[key.owner], purpose) {
+				facts.Purposes[key.owner] = append(facts.Purposes[key.owner], purpose)
+			}
+		}
+	}
+	for _, purposes := range facts.Purposes {
+		slices.Sort(purposes)
+	}
+
+	readEndpoint := func(owner, port, endpoint uuid.UUID, layer string) (FabricPlanningEndpoint, bool) {
+		device, hasDevice := facts.Devices[owner]
+		termination, hasEndpoint := endpoints[planningEndpointKey{owner, endpoint, layer}]
+		physical, hasPort := endpoints[planningEndpointKey{owner, port, layer}]
+		portLayer := layer
+		// 新规划的线缆也可接入同一快照已经观测的端点。
+		if layer == "planned" {
+			if !hasEndpoint {
+				termination, hasEndpoint = endpoints[planningEndpointKey{owner, endpoint, "observed"}]
+			}
+			if !hasPort {
+				portLayer = "observed"
+				physical, hasPort = endpoints[planningEndpointKey{owner, port, portLayer}]
+			}
+		}
+		if !hasDevice || !hasEndpoint || !hasPort || (port != endpoint && termination.port != port) {
+			return FabricPlanningEndpoint{}, false
+		}
+		value := FabricPlanningEndpoint{FabricPlanningDevice: device, EndpointID: endpoint, PortID: port, ConfiguredSpeedBPS: physical.speed, PortFactState: portLayer, Purposes: termination.purposes}
+		if len(value.Purposes) == 1 {
+			value.Purpose = value.Purposes[0]
+		}
+		return value, true
+	}
+	facts.Links = make([]FabricPlanningLink, 0, len(wires))
 	for _, w := range wires {
-		a, b := w.link.A, w.link.B
-		if !endpoints[planningEndpointKey{a.AssetID, w.a}] || !endpoints[planningEndpointKey{b.AssetID, w.b}] {
-			continue
+		a, okA := readEndpoint(w.ownerA, w.portA, w.endpointA, w.layer)
+		b, okB := readEndpoint(w.ownerB, w.portB, w.endpointB, w.layer)
+		if okA && okB {
+			facts.Links = append(facts.Links, FabricPlanningLink{ID: w.id, A: a, B: b, Technology: w.technology})
 		}
-		deviceA, okA := devices[a.AssetID]
-		deviceB, okB := devices[b.AssetID]
-		if !okA || !okB {
-			continue
-		}
-		deviceA.PortID, deviceB.PortID = a.PortID, b.PortID
-		deviceA.Purpose, deviceB.Purpose = uses[planningEndpointKey{a.AssetID, w.a}], uses[planningEndpointKey{b.AssetID, w.b}]
-		links = append(links, FabricPlanningLink{A: deviceA, B: deviceB, Technology: w.link.Technology})
 	}
-	return links, purposes, nil
+	return facts, nil
 }
 
-func (s *Service) fabricPlanningDevices(ctx context.Context, p iam.Principal, revision uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]FabricPlanningEndpoint, error) {
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON (m.object_id) m.object_id,v.asset_type,coalesce(model.model_name,''),
-		coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,device_role}','')
-		FROM cmdb.revision_member m JOIN cmdb.asset_version v ON v.tenant_id=m.tenant_id AND v.ci_id=m.assets_ref AND v.revision=m.version_number
-		LEFT JOIN LATERAL (
-			SELECT pm.model_name FROM cmdb.revision_member bm
+func (s *Service) fabricPlanningDevices(ctx context.Context, p iam.Principal, revision uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]FabricPlanningDevice, error) {
+	rows, err := s.IAM.Pool.Query(ctx, `WITH models AS (
+			SELECT DISTINCT ON (bm.object_id) bm.object_id,pm.model_name FROM cmdb.revision_member bm
 			JOIN cmdb.model_binding_period b ON b.tenant_id=bm.tenant_id AND b.period_id=bm.bindings_ref
 			JOIN cmdb.model_revision mr ON mr.model_revision_id=b.model_revision_id
 			JOIN cmdb.product_model pm ON pm.model_id=mr.model_id
-			WHERE bm.tenant_id=$1 AND bm.revision_id=$2 AND bm.section='bindings' AND bm.object_id=m.object_id
-			ORDER BY b.valid_from DESC,b.period_id LIMIT 1
-		) model ON true
+			WHERE bm.tenant_id=$1 AND bm.revision_id=$2 AND bm.section='bindings' AND bm.object_id=ANY($3)
+			ORDER BY bm.object_id,b.valid_from DESC,b.period_id
+		)
+		SELECT DISTINCT ON (m.object_id) m.object_id,v.asset_type,coalesce(model.model_name,''),
+		coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,device_role}',''),
+		coalesce(nullif(v.attributes#>>'{reviewed_import,engineering,network_plane}',''),v.attributes#>>'{reviewed_import,engineering,plane}',''),v.lifecycle_state,
+		CASE WHEN v.provenance->0->>'source_system'='kickoff' THEN coalesce(v.provenance->0->>'source_revision_id','') ELSE '' END
+		FROM cmdb.revision_member m JOIN cmdb.asset_version v ON v.tenant_id=m.tenant_id AND v.ci_id=m.assets_ref AND v.revision=m.version_number
+		LEFT JOIN models model ON model.object_id=m.object_id
 		WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='assets' AND m.object_id=ANY($3)
 		ORDER BY m.object_id,(v.fact_state='planned') DESC,v.revision DESC`, p.TenantID, revision, ids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	devices := make(map[uuid.UUID]FabricPlanningEndpoint, len(ids))
+	devices := make(map[uuid.UUID]FabricPlanningDevice, len(ids))
 	for rows.Next() {
-		var device FabricPlanningEndpoint
-		if err = rows.Scan(&device.AssetID, &device.AssetType, &device.ModelName, &device.Role); err != nil {
+		var device FabricPlanningDevice
+		if err = rows.Scan(&device.AssetID, &device.AssetType, &device.ModelName, &device.Role, &device.PlaneName, &device.LifecycleState, &device.KickoffSourceRevision); err != nil {
 			return nil, err
 		}
 		devices[device.AssetID] = device
@@ -166,51 +234,66 @@ func (s *Service) fabricPlanningDevices(ctx context.Context, p iam.Principal, re
 	return devices, rows.Err()
 }
 
-type planningEndpointKey struct{ owner, endpoint uuid.UUID }
+type planningEndpointKey struct {
+	owner, endpoint uuid.UUID
+	layer           string
+}
 
-func (s *Service) fabricPlanningEndpoints(ctx context.Context, p iam.Principal, revision uuid.UUID, ids []uuid.UUID) (map[planningEndpointKey]bool, map[planningEndpointKey]string, map[uuid.UUID][]string, error) {
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT i.owner_asset_id,m.object_id,i.port_id,coalesce(i.network_purpose,'')
+type planningEndpointFact struct {
+	port     uuid.UUID
+	speed    int64
+	purposes []string
+}
+
+func (s *Service) fabricPlanningEndpoints(ctx context.Context, p iam.Principal, revision uuid.UUID, ids []uuid.UUID) (map[planningEndpointKey]planningEndpointFact, error) {
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON (owner,endpoint,layer) owner,endpoint,layer,port,speed,purpose FROM (
+		SELECT i.owner_asset_id AS owner,m.object_id AS endpoint,i.fact_state AS layer,i.port_id AS port,
+		0::bigint AS speed,CASE WHEN i.interface_kind='bmc' THEN 'bmc' ELSE i.network_purpose END AS purpose,i.valid_from,i.period_id
 		FROM cmdb.revision_member m JOIN cmdb.network_interface_period i ON i.tenant_id=m.tenant_id AND i.period_id=m.interfaces_ref
 		WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='interfaces' AND i.owner_asset_id=ANY($3)
 		UNION ALL
-		SELECT p.owner_asset_id,m.object_id,NULL::uuid,''
+		SELECT p.owner_asset_id,m.object_id,p.fact_state,NULL::uuid,coalesce(p.configured_speed_bps,0),'' AS purpose,p.valid_from,p.period_id
 		FROM cmdb.revision_member m JOIN cmdb.network_port_period p ON p.tenant_id=m.tenant_id AND p.period_id=m.ports_ref
-		WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='ports' AND p.owner_asset_id=ANY($3)`, p.TenantID, revision, ids)
+		WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='ports' AND p.owner_asset_id=ANY($3)
+		) endpoints ORDER BY owner,endpoint,layer,valid_from DESC,period_id`, p.TenantID, revision, ids)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, err
 	}
 	defer rows.Close()
-	members := map[planningEndpointKey]bool{}
-	uses := map[planningEndpointKey]string{}
-	purposes := map[uuid.UUID][]string{}
-	setUse := func(key planningEndpointKey, purpose string) {
-		if previous, exists := uses[key]; exists && previous != purpose {
-			uses[key] = ""
-		} else {
-			uses[key] = purpose
-		}
-	}
+	endpoints := map[planningEndpointKey]planningEndpointFact{}
 	for rows.Next() {
 		var key planningEndpointKey
 		var port *uuid.UUID
+		var endpoint planningEndpointFact
 		var purpose string
-		if err = rows.Scan(&key.owner, &key.endpoint, &port, &purpose); err != nil {
-			return nil, nil, nil, err
+		if err = rows.Scan(&key.owner, &key.endpoint, &key.layer, &port, &endpoint.speed, &purpose); err != nil {
+			return nil, err
 		}
-		members[key] = true
-		if purpose == "" || purpose == "unknown" {
+		if port != nil {
+			endpoint.port = *port
+		}
+		if purpose != "" && purpose != "unknown" {
+			endpoint.purposes = []string{purpose}
+		}
+		endpoints[key] = endpoint
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	// 物理端口直接作为端接时，保留同一事实层明确绑定的接口用途。
+	for key, endpoint := range endpoints {
+		if endpoint.port == uuid.Nil || len(endpoint.purposes) == 0 {
 			continue
 		}
-		setUse(key, purpose)
-		if port != nil {
-			setUse(planningEndpointKey{key.owner, *port}, purpose)
-		}
-		if !slices.Contains(purposes[key.owner], purpose) {
-			purposes[key.owner] = append(purposes[key.owner], purpose)
+		physicalKey := planningEndpointKey{key.owner, endpoint.port, key.layer}
+		physical, ok := endpoints[physicalKey]
+		if ok && !slices.Contains(physical.purposes, endpoint.purposes[0]) {
+			physical.purposes = append(physical.purposes, endpoint.purposes[0])
+			endpoints[physicalKey] = physical
 		}
 	}
-	for _, values := range purposes {
-		slices.Sort(values)
+	for _, endpoint := range endpoints {
+		slices.Sort(endpoint.purposes)
 	}
-	return members, uses, purposes, rows.Err()
+	return endpoints, nil
 }

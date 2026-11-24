@@ -1,9 +1,16 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { ChevronDown, Settings2 } from "lucide-react";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
+import { useSearchParams } from "@/routing";
 import { Button } from "@keel/ui/components/button";
-import { Badge } from "@keel/ui/components/badge";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@keel/ui/components/collapsible";
 import {
   Select,
   SelectTrigger,
@@ -18,17 +25,9 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@keel/ui/components/sheet";
-import { Settings2, ChevronRight } from "lucide-react";
-import { Link, useSearchParams } from "@/routing";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@keel/ui/components/tabs";
 import { ErrorNotice } from "../admin/common";
 import { PlanTargetEditor } from "./PlanTargetEditor";
-import { PlanReview } from "./PlanReview";
+import { PlanAdviceDetails, PlanReview } from "./PlanReview";
 import {
   planningProfile,
   configurationFields,
@@ -36,8 +35,16 @@ import {
   roleName,
   type W,
 } from "./planPresentation";
+
 type S = components["schemas"];
+type Domain = S["FabricPlanDecision"]["domain"];
+type Finding = S["FabricPlanFinding"];
+type Assignment = S["FabricPlanAssignment"];
+
+const profileKey = (id: string, revision: number) => `${id}:${revision}`;
+
 export function PlanResult({
+  workspace,
   candidate,
   plan,
   queryKey,
@@ -45,7 +52,11 @@ export function PlanResult({
   can,
   choose,
   updateAssignment,
-  configurationLink,
+  review,
+  reviewPending,
+  reviewError,
+  retryReview,
+  onAddressSaved,
 }: {
   workspace: S["FabricWorkspace"];
   candidate: S["FabricPlanCandidate"] | null;
@@ -54,459 +65,574 @@ export function PlanResult({
   w: W;
   can: boolean;
   choose: (key: string, value: string) => void;
-  updateAssignment: (value: S["FabricPlanAssignment"]) => void;
-  configurationLink: () => string;
+  updateAssignment: (value: Assignment) => void;
+  review?: S["FabricImplementationReview"];
+  reviewPending: boolean;
+  reviewError: unknown;
+  retryReview: () => void;
+  onAddressSaved: () => void;
 }) {
+  const { t } = useTranslation("translation", { keyPrefix: "fabricPlan" });
   const [params, setParams] = useSearchParams();
   const active = candidate?.plan || plan;
   const impl = active?.implementation;
-  const [editing, setEditing] = useState<string | null>(null);
-  const candidateProfiles = new Map(
+  const parametersHeading = useRef<HTMLHeadingElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const [editing, setEditing] = useState<{
+    key: string;
+    assetId?: string;
+  } | null>(null);
+  const [findingFocus, setFindingFocus] = useState<{
+    domain: Domain;
+    assets: Set<string>;
+  } | null>(null);
+
+  const decisions = new Map(
+    candidate?.decisions.map((d) => [d.decision_key, d]),
+  );
+  const assignments = new Map(
+    impl?.assignments.map((a) => [a.decision_key, a]),
+  );
+  const profiles = new Map(
     (candidate?.decisions || []).flatMap((d) =>
-      d.options.map((p) => [`${p.profile_id}:${p.revision}`, p] as const),
+      d.options.map((p) => [profileKey(p.profile_id, p.revision), p] as const),
     ),
   );
-  const refs = [
-    ...new Map(
-      (impl?.assignments || []).map((a) => [
-        `${a.profile_id}:${a.profile_revision}`,
-        a,
-      ]),
-    ).values(),
-  ].filter(
-    (a) => !candidateProfiles.has(`${a.profile_id}:${a.profile_revision}`),
+  const refs = new Map(
+    (impl?.assignments || []).map((a) => [
+      profileKey(a.profile_id, a.profile_revision),
+      a,
+    ]),
   );
-  const queries = useQueries({
-    queries: refs.map((a) => ({
-      queryKey: [
-        ...queryKey,
-        "fixed-plan-profile",
-        a.profile_id,
-        a.profile_revision,
-      ],
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        api
-          .GET("/fabric/configuration/profiles/{profile_id}", {
-            signal,
-            params: {
-              path: { profile_id: a.profile_id },
-              query: { revision: a.profile_revision },
-            },
-          })
-          .then(unwrap),
-      retry: false,
-    })),
+  const profileQueries = useQueries({
+    queries: [...refs]
+      .filter(([key]) => !profiles.has(key))
+      .map(([, a]) => ({
+        queryKey: [
+          ...queryKey,
+          "fixed-plan-profile",
+          a.profile_id,
+          a.profile_revision,
+        ],
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          api
+            .GET("/fabric/configuration/profiles/{profile_id}", {
+              signal,
+              params: {
+                path: { profile_id: a.profile_id },
+                query: { revision: a.profile_revision },
+              },
+            })
+            .then(unwrap),
+        retry: false,
+      })),
   });
-  const profiles = candidateProfiles;
-  for (const q of queries)
-    if (q.data) profiles.set(`${q.data.profile_id}:${q.data.revision}`, q.data);
+  for (const query of profileQueries) {
+    if (query.data)
+      profiles.set(
+        profileKey(query.data.profile_id, query.data.revision),
+        query.data,
+      );
+  }
   if (!active || !impl) return null;
-  const focusedFinding = impl.implementation_review?.checks.find(
-    (v) => v.code === params.get("plan_check"),
-  );
-  const setFinding = (
-    code?: S["FabricPlanFinding"]["code"],
-    domain?: S["FabricPlanDecision"]["domain"],
-  ) => {
+
+  const profileOf = (a: Assignment) =>
+    profiles.get(profileKey(a.profile_id, a.profile_revision));
+  const relatedAdvice = (finding: Finding) => {
+    const affected = new Set(finding.asset_ids);
+    return impl.advice.filter((advice) => {
+      const owner =
+        decisions.get(advice.decision_key) ||
+        assignments.get(advice.decision_key);
+      return (
+        advice.finding_codes?.includes(finding.code) &&
+        owner &&
+        (!finding.domain || owner.domain === finding.domain) &&
+        owner.asset_ids.some((id) => affected.has(id))
+      );
+    });
+  };
+  const openDomain = (domain?: Domain) =>
     setParams(
       (p) => {
-        if (code && code !== p.get("plan_check")) {
-          p.set("plan_check", code);
-          if (domain && impl.domains.includes(domain))
-            p.set("plan_domain", domain);
-        } else {
-          p.delete("plan_check");
-        }
+        if (domain) p.set("plan_domain", domain);
+        else p.delete("plan_domain");
+        p.delete("plan_check");
         return p;
       },
       { replace: true },
     );
+  const edit = (key: string, assetId?: string) => {
+    previousFocus.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setEditing({ key, assetId });
   };
-  const assignment = impl.assignments.find((a) => a.decision_key === editing);
-  const editProfile = assignment
-    ? profiles.get(`${assignment.profile_id}:${assignment.profile_revision}`)
+  const parameterAction = (domain: Domain, finding: Finding) => {
+    if (!can || !impl.domains.includes(domain)) return undefined;
+    const ids = new Set(finding.asset_ids);
+    const applicable = impl.assignments.filter(
+      (a) => a.domain === domain && a.asset_ids.some((id) => ids.has(id)),
+    );
+    const unresolved = [...decisions.values()].some(
+      (d) =>
+        d.domain === domain &&
+        d.applicability !== "not_applicable" &&
+        !assignments.has(d.decision_key) &&
+        d.options.length > 0 &&
+        d.asset_ids.some((id) => ids.has(id)),
+    );
+    if (!unresolved && !applicable.some(profileOf)) return undefined;
+    return {
+      label: t(
+        unresolved
+          ? "chooseProfile"
+          : domain === "routing"
+            ? "editRouting"
+            : domain === "port"
+              ? "editPorts"
+              : "settings",
+      ),
+      run: () => {
+        if (applicable.length === 1 && !unresolved) {
+          const a = applicable[0];
+          edit(
+            a.decision_key,
+            a.asset_ids.find((id) => ids.has(id)),
+          );
+          return;
+        }
+        setFindingFocus({ domain, assets: ids });
+        openDomain(domain);
+        parametersHeading.current?.focus();
+      },
+    };
+  };
+  const editingAssignment = editing ? assignments.get(editing.key) : undefined;
+  const editingProfile = editingAssignment
+    ? profileOf(editingAssignment)
     : undefined;
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">
-          {w("配置方案", "Configuration plan")}
-        </h2>
-        <Badge variant="outline">
-          {candidate ? w("待确认", "Draft") : w("已确认", "Confirmed")} ·{" "}
-          {impl.target_asset_ids.length}
-          {w(" 台设备", " devices")}
-        </Badge>
-      </div>
-      <ErrorNotice error={queries.find((q) => q.error)?.error} />
-      {impl.implementation_review && (
-        <PlanReview
-          implementation={impl}
-          focused={focusedFinding?.code}
-          onFinding={setFinding}
-          w={w}
-        />
-      )}
-      {!impl.implementation_review && impl.ai_status === "unavailable" && (
-        <p role="status" className="text-sm text-warning">
-          {impl.ai_message}
-        </p>
-      )}
-      <Tabs
-        value={
-          impl.domains.find((d) => d === params.get("plan_domain")) ||
-          impl.domains[0]
-        }
-        onValueChange={(v) =>
-          setParams(
-            (p) => {
-              p.set("plan_domain", v);
-              p.delete("plan_check");
-              return p;
-            },
-            { replace: true },
-          )
-        }
+      <PlanReview
+        implementation={impl}
+        workspace={workspace}
+        queryKey={queryKey}
+        review={review}
+        pending={reviewPending}
+        error={reviewError}
+        retry={retryReview}
+        w={w}
+        can={can}
+        isDraft={!!candidate}
+        parameterAction={parameterAction}
+        relatedAdvice={relatedAdvice}
+        onAddressSaved={onAddressSaved}
+      />
+      <ErrorNotice error={profileQueries.find((q) => q.error)?.error} />
+      <section
+        className="overflow-hidden rounded-xl border bg-card"
+        aria-labelledby="fabric-plan-parameters"
       >
-        <TabsList className="mb-3 h-auto flex-wrap justify-start">
-          {impl.domains.map((d) => (
-            <TabsTrigger value={d} key={d}>
-              {w(...planDomainNames[d])}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {impl.domains.map((domain) => {
-          const allGroups = impl.assignments.filter((a) => a.domain === domain);
-          const included = (ids: string[]) =>
-            !focusedFinding ||
-            ids.some((id) => focusedFinding.asset_ids.includes(id));
-          const groups = allGroups.filter((a) => included(a.asset_ids));
-          const applicable =
-            impl.domain_scopes?.[domain] || impl.target_asset_ids;
-          const missing = applicable.filter(
-            (id) =>
-              included([id]) &&
-              !allGroups.some((a) => a.asset_ids.includes(id)),
-          ).length;
-          return (
-            <TabsContent
-              value={domain}
-              key={domain}
-              className="overflow-hidden rounded-xl border bg-card"
-            >
-              <div className="flex items-center justify-between border-b bg-muted/15 px-5 py-4">
-                <h3 className="font-medium">{w(...planDomainNames[domain])}</h3>
-                <span className="text-xs text-muted-foreground">
-                  {applicable.length}
-                  {w(" 台适用设备", " applicable devices")}
-                </span>
-              </div>
-              <div className="divide-y">
-                {groups.map((a) => {
-                  const source = profiles.get(
-                    `${a.profile_id}:${a.profile_revision}`,
-                  );
-                  const effective = source
-                    ? planningProfile(source, a)
-                    : undefined;
-                  const fields = effective
-                    ? configurationFields(effective, w)
-                    : [];
-                  const context =
-                    impl.network_context?.groups.filter((g) =>
-                      g.asset_ids.some((id) => a.asset_ids.includes(id)),
-                    ) || [];
-                  const roles = [...new Set(context.flatMap((g) => g.roles))]
-                    .map((role) => roleName(role, w))
-                    .join(" / ");
-                  const models = [
-                    ...new Set(
-                      context.map((g) => g.model_name).filter(Boolean),
+        <h3
+          id="fabric-plan-parameters"
+          ref={parametersHeading}
+          tabIndex={-1}
+          className="border-b px-4 py-3 text-sm font-semibold sm:px-5"
+        >
+          {t("parameters")}
+        </h3>
+        <div className="divide-y">
+          {impl.domains.map((domain) => {
+            const open = params.get("plan_domain") === domain;
+            const narrowed =
+              findingFocus?.domain === domain ? findingFocus.assets : undefined;
+            const includes = (ids: string[]) =>
+              !narrowed || ids.some((id) => narrowed.has(id));
+            const allAssigned = impl.assignments.filter(
+              (a) => a.domain === domain,
+            );
+            const applicable =
+              impl.domain_scopes?.[domain] || impl.target_asset_ids;
+            const domainAssignments = allAssigned.filter((a) =>
+              includes(a.asset_ids),
+            );
+            const unassigned = [...decisions.values()].filter(
+              (d) =>
+                d.domain === domain &&
+                d.applicability !== "not_applicable" &&
+                !assignments.has(d.decision_key) &&
+                includes(d.asset_ids),
+            );
+            const findableSettings = allAssigned.map((a) => {
+              const profile = profileOf(a);
+              return profile
+                ? configurationFields(planningProfile(profile, a), w)
+                : [];
+            });
+            const shared =
+              findableSettings[0]
+                ?.filter((field) =>
+                  findableSettings.every((fields) =>
+                    fields.some(
+                      (other) =>
+                        other.label === field.label &&
+                        other.value === field.value,
                     ),
-                  ].join(" / ");
-                  const planes = [
-                    ...new Set(
-                      context.map((g) => g.plane_name).filter(Boolean),
-                    ),
-                  ].join(" / ");
-                  const advice = impl.advice.find(
-                    (v) => v.decision_key === a.decision_key,
-                  );
-                  const choices =
-                    candidate?.decisions.find(
-                      (d) => d.decision_key === a.decision_key,
-                    )?.options || [];
-                  const hasTarget =
-                    fields.length > 0 ||
-                    a.hostname_from_device_name ||
-                    a.device_targets?.some((t) => t.configuration);
-                  return (
-                    <article key={a.decision_key} className="p-5">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-medium">
-                            {planes && `${planes} · `}
-                            {roles ||
-                              w("适用设备", "Applicable devices")} ·{" "}
-                            {a.asset_ids.length}
-                            {w(" 台", " devices")}
-                          </p>
-                          {models && (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {models}
+                  ),
+                )
+                .slice(0, 2) || [];
+            const summary =
+              allAssigned.length > 0 &&
+              allAssigned.every((a) => a.hostname_from_device_name)
+                ? t("namesAsHostnames")
+                : allAssigned.length > 0 &&
+                    allAssigned.every(
+                      (a) =>
+                        a.port_selection_source === "confirmed_connections",
+                    )
+                  ? t("confirmedPorts")
+                  : shared
+                      .map(({ label, value }) => `${label} ${value}`)
+                      .join(" · ");
+
+            return (
+              <Collapsible open={open} key={domain}>
+                <CollapsibleTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="grid min-h-12 w-full grid-cols-[minmax(0,1fr)_auto] items-center justify-items-start gap-x-3 rounded-none px-4 text-left whitespace-normal data-[state=open]:bg-muted/25 focus-visible:ring-inset sm:grid-cols-[minmax(11rem,1fr)_minmax(0,1.4fr)_auto] sm:px-5"
+                    onClick={() => {
+                      setFindingFocus(null);
+                      openDomain(open ? undefined : domain);
+                    }}
+                  >
+                    <span>{w(...planDomainNames[domain])}</span>
+                    <span
+                      className="hidden min-w-0 max-w-full truncate text-xs font-normal text-muted-foreground sm:inline"
+                      title={summary}
+                    >
+                      {summary}
+                    </span>
+                    <span className="flex items-center gap-2 justify-self-end text-xs font-normal text-muted-foreground tabular-nums">
+                      {applicable.length
+                        ? t("applicableDevices", { count: applicable.length })
+                        : t("parametersNotApplicable")}
+                      <ChevronDown
+                        className={`size-4 transition-transform ${open ? "rotate-180" : ""}`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="border-t">
+                  {narrowed && (
+                    <div className="flex justify-end bg-primary/5 px-4 py-1 sm:px-5">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setFindingFocus(null)}
+                      >
+                        {t("clearGroup")}
+                      </Button>
+                    </div>
+                  )}
+                  <div className="divide-y">
+                    {domainAssignments.map((a) => {
+                      const source = profileOf(a);
+                      const decision = decisions.get(a.decision_key);
+                      const legacyGroups = decision
+                        ? []
+                        : impl.network_context?.groups.filter((g) =>
+                            g.asset_ids.some((id) => a.asset_ids.includes(id)),
+                          ) || [];
+                      const title = assignmentLabel(decision, legacyGroups, w);
+                      const effective = source
+                        ? planningProfile(source, a)
+                        : undefined;
+                      const values = effective
+                        ? configurationFields(effective, w)
+                        : [];
+                      const advisory = impl.advice.filter(
+                        (item) =>
+                          item.decision_key === a.decision_key &&
+                          !item.finding_codes?.length,
+                      );
+                      const settings = [
+                        ...(a.hostname_from_device_name
+                          ? [t("namesAsHostnames")]
+                          : []),
+                        ...(a.port_selection_source === "confirmed_connections"
+                          ? [t("confirmedPorts")]
+                          : []),
+                        ...(a.device_targets?.length
+                          ? [
+                              t("deviceParameters", {
+                                count: a.device_targets.length,
+                              }),
+                            ]
+                          : []),
+                      ];
+                      return (
+                        <article
+                          key={a.decision_key}
+                          className="space-y-2.5 px-4 py-3 sm:px-5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+                              <p className="font-medium">
+                                {title || t("groupParameters")}
+                              </p>
+                              <p className="text-xs text-muted-foreground tabular-nums">
+                                {t("devices", { count: a.asset_ids.length })}
+                              </p>
+                            </div>
+                            {can && source && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  edit(
+                                    a.decision_key,
+                                    a.asset_ids.find((id) => narrowed?.has(id)),
+                                  )
+                                }
+                              >
+                                <Settings2
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                                {t("settings")}
+                              </Button>
+                            )}
+                          </div>
+                          {settings.length > 0 && (
+                            <p className="text-xs leading-relaxed text-muted-foreground">
+                              {settings.join(" · ")}
+                            </p>
+                          )}
+                          <ParameterFields fields={values.slice(0, 4)} />
+                          {source && !settings.length && !values.length && (
+                            <p className="text-sm text-warning">
+                              {t("noParameters")}
+                            </p>
+                          )}
+                          <details className="text-xs text-muted-foreground">
+                            <summary className="w-fit cursor-pointer rounded focus-visible:outline-ring">
+                              {t(
+                                values.length > 4
+                                  ? "moreParameters"
+                                  : "profileSource",
+                              )}
+                            </summary>
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                              {can &&
+                              candidate &&
+                              (decision?.options.length || 0) > 1 ? (
+                                <ProfileSelector
+                                  decision={decision!}
+                                  selected={profileKey(
+                                    a.profile_id,
+                                    a.profile_revision,
+                                  )}
+                                  onChoose={choose}
+                                />
+                              ) : (
+                                <span>
+                                  {source?.name || a.profile_name} · r
+                                  {a.profile_revision}
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-2">
+                              <ParameterFields fields={values.slice(4)} />
+                            </div>
+                          </details>
+                          <PlanAdviceDetails
+                            advice={advisory}
+                            references={impl.references}
+                          />
+                        </article>
+                      );
+                    })}
+                    {unassigned.map((decision) => (
+                      <article
+                        key={decision.decision_key}
+                        className="space-y-2.5 px-4 py-3 sm:px-5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+                            <p className="font-medium">
+                              {assignmentLabel(decision, [], w) ||
+                                t("groupParameters")}
+                            </p>
+                            <p className="text-xs text-muted-foreground tabular-nums">
+                              {t("devices", {
+                                count: decision.asset_ids.length,
+                              })}
+                            </p>
+                          </div>
+                          {decision.options.length ? (
+                            <ProfileSelector
+                              decision={decision}
+                              disabled={!can}
+                              onChoose={choose}
+                            />
+                          ) : (
+                            <p className="text-xs text-warning">
+                              {t("noProfile")}
                             </p>
                           )}
                         </div>
-                        {can && source && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setEditing(a.decision_key)}
-                          >
-                            <Settings2 className="size-3.5" />
-                            {w("编辑参数", "Edit parameters")}
-                          </Button>
+                        <PlanAdviceDetails
+                          advice={impl.advice.filter(
+                            (item) =>
+                              item.decision_key === decision.decision_key &&
+                              !item.finding_codes?.length,
+                          )}
+                          references={impl.references}
+                        />
+                      </article>
+                    ))}
+                    {!domainAssignments.length && !unassigned.length && (
+                      <p className="px-4 py-3 text-sm text-muted-foreground sm:px-5">
+                        {t(
+                          applicable.length
+                            ? "pendingProfile"
+                            : "parametersNotApplicable",
                         )}
-                      </div>
-                      {hasTarget ? (
-                        <dl className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
-                          {a.hostname_from_device_name && (
-                            <div>
-                              <dt className="text-xs text-muted-foreground">
-                                {w("主机名", "Hostname")}
-                              </dt>
-                              <dd className="mt-1 text-sm">
-                                {w(
-                                  "采用各设备登记名",
-                                  "Use each registered device name",
-                                )}
-                              </dd>
-                            </div>
-                          )}
-                          {fields.map((field, i) => (
-                            <div key={i}>
-                              <dt className="text-xs text-muted-foreground">
-                                {field.label}
-                              </dt>
-                              <dd className="mt-1 break-words text-sm font-medium">
-                                {field.value}
-                              </dd>
-                            </div>
-                          ))}
-                          {!!a.device_targets?.length && (
-                            <div>
-                              <dt className="text-xs text-muted-foreground">
-                                {w("逐设备参数", "Device overrides")}
-                              </dt>
-                              <dd className="mt-1 text-sm">
-                                {a.device_targets.length}
-                                {w(
-                                  " 台已单独设置",
-                                  " devices configured individually",
-                                )}
-                              </dd>
-                            </div>
-                          )}
-                        </dl>
-                      ) : (
-                        <p className="mt-3 text-sm text-warning">
-                          {w(
-                            "待补充本组实施参数",
-                            "Implementation parameters are needed for this group",
-                          )}
-                        </p>
-                      )}
-                      {a.port_selection_source === "confirmed_connections" && (
-                        <p className="mt-3 text-xs text-muted-foreground">
-                          {w(
-                            "应用端口：已登记端接的本地端口",
-                            "Ports: local endpoints of registered connections",
-                          )}
-                        </p>
-                      )}
-                      {advice && (
-                        <details className="mt-4 text-xs text-muted-foreground">
-                          <summary className="w-fit cursor-pointer">
-                            {w("方案建议与依据", "Recommendation & rationale")}
-                          </summary>
-                          <p className="mt-2 max-w-4xl leading-relaxed">
-                            {advice.recommendation}
-                          </p>
-                          {impl.references
-                            .filter((ref) =>
-                              advice.knowledge_chunk_ids.includes(ref.chunk_id),
-                            )
-                            .map((ref) => (
-                              <p key={ref.chunk_id} className="mt-1">
-                                {ref.title}
-                                {ref.section && ` · ${ref.section}`}
-                              </p>
-                            ))}
-                        </details>
-                      )}
-                      <details className="mt-3 text-xs text-muted-foreground">
-                        <summary className="w-fit cursor-pointer">
-                          {w("配置来源", "Configuration source")}
-                        </summary>
-                        <div className="mt-2 flex flex-wrap items-center gap-3">
-                          <span>
-                            {source?.name || a.profile_name} · r
-                            {a.profile_revision}
-                          </span>
-                          {can && candidate && choices.length > 1 && (
-                            <Select
-                              value={`${a.profile_id}:${a.profile_revision}`}
-                              onValueChange={(v) => choose(a.decision_key, v)}
-                            >
-                              <SelectTrigger className="w-72">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {choices.map((p) => (
-                                  <SelectItem
-                                    key={`${p.profile_id}:${p.revision}`}
-                                    value={`${p.profile_id}:${p.revision}`}
-                                  >
-                                    {p.name} · r{p.revision}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          )}
-                        </div>
-                      </details>
-                    </article>
-                  );
-                })}
-                {candidate?.decisions
-                  .filter(
-                    (d) =>
-                      d.domain === domain &&
-                      d.applicability !== "not_applicable" &&
-                      included(d.asset_ids) &&
-                      !allGroups.some((a) => a.decision_key === d.decision_key),
-                  )
-                  .map((d) => (
-                    <article key={d.decision_key} className="space-y-3 p-5">
-                      <p className="text-sm font-medium">
-                        {roleName(d.role, w)} ·{" "}
-                        {d.model_name || w("型号未登记", "Model not recorded")}{" "}
-                        · {d.asset_ids.length}
-                        {w(" 台", " devices")}
                       </p>
-                      {d.options.length > 0 ? (
-                        <Select
-                          disabled={!can}
-                          onValueChange={(v) => choose(d.decision_key, v)}
-                        >
-                          <SelectTrigger
-                            className="max-w-md"
-                            aria-label={w(
-                              "选择配置方案",
-                              "Choose configuration strategy",
-                            )}
-                          >
-                            <SelectValue
-                              placeholder={w(
-                                "选择配置方案",
-                                "Choose configuration strategy",
-                              )}
-                            />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {d.options.map((p) => (
-                              <SelectItem
-                                key={`${p.profile_id}:${p.revision}`}
-                                value={`${p.profile_id}:${p.revision}`}
-                              >
-                                {p.name} · r{p.revision}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <p className="text-sm text-warning">
-                          {w(
-                            "当前没有兼容的配置方案",
-                            "No compatible configuration strategy is available",
-                          )}
-                        </p>
-                      )}
-                      {d.requirements.length > 0 && (
-                        <ul className="space-y-1 text-sm text-muted-foreground">
-                          {d.requirements.map((r, i) => (
-                            <li key={i}>{r}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </article>
-                  ))}
-                {missing > 0 && (
-                  <p className="px-5 py-4 text-sm text-warning">
-                    {missing}
-                    {w(
-                      " 台设备尚未确定本类配置方案",
-                      " devices have no strategy for this module",
                     )}
-                  </p>
-                )}
-                {!applicable.length && (
-                  <p className="p-5 text-sm text-muted-foreground">
-                    {w(
-                      "当前设备范围不适用",
-                      "Not applicable to the current device scope",
-                    )}
-                  </p>
-                )}
-              </div>
-            </TabsContent>
-          );
-        })}
-      </Tabs>
-      {!candidate && (
-        <div className="flex justify-end">
-          <Button asChild>
-            <Link to={configurationLink()}>
-              {w("编制设备命令", "Prepare device commands")}
-              <ChevronRight className="size-4" />
-            </Link>
-          </Button>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+            );
+          })}
         </div>
-      )}
+      </section>
       <Sheet
-        open={!!assignment && !!editProfile}
-        onOpenChange={(v) => {
-          if (!v) setEditing(null);
+        open={!!editingAssignment && !!editingProfile}
+        onOpenChange={(value) => {
+          if (!value) setEditing(null);
         }}
       >
-        <SheetContent className="overflow-y-auto sm:max-w-3xl">
-          <SheetHeader>
+        <SheetContent
+          className="w-full gap-0 sm:max-w-3xl"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (previousFocus.current?.isConnected)
+              previousFocus.current.focus();
+            else parametersHeading.current?.focus();
+          }}
+        >
+          <SheetHeader className="border-b px-5 py-4 pr-11">
             <SheetTitle>
-              {assignment ? w(...planDomainNames[assignment.domain]) : ""}
+              {editingAssignment
+                ? w(...planDomainNames[editingAssignment.domain])
+                : ""}
             </SheetTitle>
             <SheetDescription>
-              {assignment?.asset_ids.length}
-              {w(" 台设备", " devices")}
+              {t("devices", {
+                count: editingAssignment?.asset_ids.length || 0,
+              })}
             </SheetDescription>
           </SheetHeader>
-          {assignment && editProfile && (
-            <div className="p-6">
-              <PlanTargetEditor
-                key={assignment.decision_key}
-                assignment={assignment}
-                profile={editProfile}
-                plan={active as S["FabricPlan"]}
-                queryKey={queryKey}
-                w={w}
-                onSave={(value) => {
-                  updateAssignment(value);
-                  setEditing(null);
-                }}
-              />
-            </div>
+          {editingAssignment && editingProfile && (
+            <PlanTargetEditor
+              key={editingAssignment.decision_key}
+              assignment={editingAssignment}
+              initialAsset={editing?.assetId}
+              profile={editingProfile}
+              plan={active}
+              queryKey={[...queryKey, workspace.revision]}
+              w={w}
+              onSave={(value) => {
+                updateAssignment(value);
+                setEditing(null);
+              }}
+            />
           )}
         </SheetContent>
       </Sheet>
     </div>
+  );
+}
+
+function assignmentLabel(
+  decision: S["FabricPlanDecision"] | undefined,
+  legacyGroups: S["FabricPlanNetworkGroup"][],
+  w: W,
+) {
+  const unique = (items: (string | null | undefined)[]) =>
+    [...new Set(items.filter(Boolean))].join(" / ");
+  const model =
+    decision?.model_name || unique(legacyGroups.map((g) => g.model_name));
+  const plane = unique(
+    decision?.plane_names || legacyGroups.map((g) => g.plane_name),
+  );
+  const role = decision?.role || unique(legacyGroups.flatMap((g) => g.roles));
+  return [plane, role ? roleName(role, w) : undefined, model]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function ProfileSelector({
+  decision,
+  disabled,
+  selected,
+  onChoose,
+}: {
+  decision: S["FabricPlanDecision"];
+  disabled?: boolean;
+  selected?: string;
+  onChoose: (key: string, value: string) => void;
+}) {
+  const { t } = useTranslation("translation", { keyPrefix: "fabricPlan" });
+  return (
+    <Select
+      value={selected || ""}
+      disabled={disabled}
+      onValueChange={(v) => onChoose(decision.decision_key, v)}
+    >
+      <SelectTrigger
+        className="w-full max-w-sm sm:w-64"
+        aria-label={t("chooseProfile")}
+      >
+        <SelectValue placeholder={t("chooseProfile")} />
+      </SelectTrigger>
+      <SelectContent>
+        {decision.options.map((p) => (
+          <SelectItem
+            key={profileKey(p.profile_id, p.revision)}
+            value={profileKey(p.profile_id, p.revision)}
+          >
+            {p.name} · r{p.revision}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function ParameterFields({
+  fields,
+}: {
+  fields: { label: string; value: string }[];
+}) {
+  if (!fields.length) return null;
+  return (
+    <dl className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
+      {fields.map(({ label, value }, index) => (
+        <div
+          key={`${label}:${index}`}
+          className="flex min-w-0 flex-wrap items-baseline gap-x-1.5"
+        >
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="font-medium break-words">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

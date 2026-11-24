@@ -455,3 +455,10 @@ Official script references were downloaded into git-ignored `var/ztp-sources/nvi
 - **命令、实际回采与交付**。逐设备保留完整命令审阅与单目标派发，密集端口载荷可压缩。端口配置枚举增加 `1G`。`operational_checks` 独立记录已采集的端口运行状态、BGP 邻居及 RoCE 计数器覆盖，保留历史结果的兼容读取。确定的运行异常进入目标处理；读取计数器只表示取得证据。交付从已核对目标进入，以 CMDB 批量读取的当前地址、端口、路由和 RoCE 复核后捕获实际 Revision。 [端口状态](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/) · [BGP 邻居状态](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-3/Border-Gateway-Protocol-BGP/Troubleshooting-BGP/) · [RoCE 核查](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/#verify-roce-configuration)
 
 HTTP 以原有 OpenAPI 扩展并生成客户端。CMDB `1.10.0` 与 Fabric 同步扩展 `1G` 实际端口配置枚举，保留原端口身份与字段权威。迁移 `00089` 保存纳管版本。真机 ONIE 安装和交换机 ASIC、链路、收敛、无损运行的验收使用现场数据。
+
+## Fabric 0.24.0 · 方案编制和缺项核查
+
+- 选定网络设备和 Kickoff Network Input Release、CMDB Revision 一起固定。编制读取所选设备的真实双端和发布范围内已绑定的架构型号。报告 `implementation_review.network_groups` 按已确认用途、平面及角色保存组号和 CI 成员。组内端接按连接 ID 去重。一条物理连接可以同时属于两端的分组，整体统计按全范围去重。
+- `implementation_review.checks` 保留问题代码、受影响 CI、适用配置域及可用的精确连接 ID。Leaf 缺 Spine 上联、Spine 缺 Leaf 下联、Leaf 缺已确认计算主机端接由 Go 按固定输入计算。同一事实层的两端配置速率可直接比较。带外管理口保留在端接范围，计算设备的 RoCE 和路由配置按业务端接及已确认意图单独判断。独立的带外路由由明确角色或项目意图驱动。
+- `fabric-network-plan.v7` 使用现有 `fabric.planning` 和已审核 Knowledge Pack。分别检索 GPU 架构、网络用途和兼容 NOS 配置章节。直接对端型号优先，单一 Release 架构可用于没有直连主机的设备组。建议可用 `finding_codes` 关联组内真实缺项。IP、ASN、对端和配置目标继续取自操作员确认的项目数据。AI 输出用于建议及候选，编制、确认、执行各有独立回执。
+- `POST /fabric/plan/review` 使用现有 `FabricPlanWrite` 和 `fabric.blueprint.write`，对当前编辑稿按预期 Workspace／Plan 版本返回 `FabricImplementationReview`。核查只计算结果。正式确认沿 `PUT /fabric/plan`，以最新录入的项目地址和固定事实重新计算并保存版本。旧方案按原版本可读，沿用旧方案更新地址时，新修订中继承的路由与 RoCE 分配收窄至当前固定事实支持的设备。前端按组浏览、定位受影响设备和编辑管理地址、参数或上游规划。既有 CMDB、IPAM 和 Flows 契约与数据库结构沿用。
