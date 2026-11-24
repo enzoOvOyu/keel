@@ -110,3 +110,42 @@ func TestAIAndSharedProfilesCannotSupplySiteAddresses(t *testing.T) {
 		t.Fatal("discarded unrelated valid candidate fields")
 	}
 }
+
+func TestRetainedNeighborEvidenceDistinguishesEmptyFailureAndPartialReadback(t *testing.T) {
+	at := time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC)
+	id := uuid.New()
+	first := f.FabricCollectedDevice{
+		AssetId: id, Status: "success", ObservedAt: at,
+		Neighbors: []f.FabricCollectedNeighbor{{LocalInterface: "swp1", RemoteChassisId: "peer", RemotePortName: "swp7", Protocol: "lldp"}},
+	}
+	markDiscoveryNeighbors(&first)
+	got := mergeObservedDevice(f.FabricCollectedDevice{}, first)
+
+	failed := f.FabricCollectedDevice{
+		AssetId: id, Status: "success", ObservedAt: at.Add(time.Minute),
+		Neighbors: []f.FabricCollectedNeighbor{}, Warnings: []string{"lldpctl: unavailable"},
+	}
+	markDiscoveryNeighbors(&failed)
+	got = mergeObservedDevice(got, failed)
+	if len(got.Neighbors) != 1 || *got.NeighborCollection != "failed" ||
+		!got.NeighborAttemptAt.Equal(failed.ObservedAt) || !(*got.FieldObservedAt)["neighbors"].Equal(at) {
+		t.Fatalf("failed attempt replaced prior observation: %+v", got)
+	}
+	partial := f.FabricCollectedDevice{
+		AssetId: id, Status: "success", ObservedAt: at.Add(2 * time.Minute), NosVersion: textPointer("5.16.1"),
+		Neighbors: []f.FabricCollectedNeighbor{},
+	}
+	got = mergeObservedDevice(got, partial)
+	if len(got.Neighbors) != 1 || *got.NeighborCollection != "failed" {
+		t.Fatal("partial collection changed neighbor coverage")
+	}
+	empty := f.FabricCollectedDevice{
+		AssetId: id, Status: "success", ObservedAt: at.Add(3 * time.Minute), Neighbors: []f.FabricCollectedNeighbor{},
+	}
+	markDiscoveryNeighbors(&empty)
+	got = mergeObservedDevice(got, empty)
+	if len(got.Neighbors) != 0 || *got.NeighborCollection != "collected" ||
+		!(*got.FieldObservedAt)["neighbors"].Equal(empty.ObservedAt) {
+		t.Fatalf("successful empty observation was not retained: %+v", got)
+	}
+}

@@ -1,0 +1,17 @@
+{
+  "project_id": "bbb41215-d57d-4234-bae2-e214cbfb612b",
+  "deployment_id": null,
+  "asset_id": "f51a9bf7-e33f-459e-9135-0b5780a506fd",
+  "changeset_id": "d7c7f303-836c-4f6a-86cc-2c6de432d5d0",
+  "viewport": [
+    1440,
+    900
+  ],
+  "history_items": 3,
+  "observed_neighbor_collection": "collected",
+  "client_errors": [],
+  "writes": [],
+  "source": "installed project data",
+  "collection_asset_id": "5d35a1f0-01b3-4161-a07a-9213bd16287c",
+  "observed_interface_port_identity": true
+}

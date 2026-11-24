@@ -20,7 +20,13 @@ import { Skeleton } from "@keel/ui/components/skeleton";
 import { ErrorNotice, DateValue } from "../admin/common";
 import { CatalogRows } from "./CatalogTables";
 import { useCatalogScope } from "./catalog-api";
-export function AssetHistory({ id }: { id: string }) {
+export function AssetHistory({
+  id,
+  readOnly = false,
+}: {
+  id: string;
+  readOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const scope = useCatalogScope();
   const engineering = useEngineering();
@@ -164,20 +170,33 @@ export function AssetHistory({ id }: { id: string }) {
                     {item.provenance.evidence_ref}
                   </p>
                   <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-                    <span>{item.provenance.source_system}</span>
+                    <span>
+                      {[
+                        item.provenance.source_system,
+                        item.provenance.collector_id,
+                        item.provenance.collector_version,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    <span className="break-all">
+                      {t("activity.sourceRevision")} ·{" "}
+                      {item.provenance.source_revision_id}
+                    </span>
                     <span>
                       {t("activity.observed")}:{" "}
                       <DateValue value={item.provenance.observed_at} />
                     </span>
                     <span>
-                      {t("activity.recorded")}:{" "}
+                      {t("activity.received")}:{" "}
                       <DateValue value={item.provenance.received_at} />
                     </span>
                   </div>
                   {item.review_reason && (
                     <p className="text-sm">{item.review_reason}</p>
                   )}
-                  {item.assertion.field_path === "identity.external_ref" &&
+                  {!readOnly &&
+                    item.assertion.field_path === "identity.external_ref" &&
                     item.conflict_id &&
                     item.resolution === "pending" &&
                     item.status === "candidate" &&

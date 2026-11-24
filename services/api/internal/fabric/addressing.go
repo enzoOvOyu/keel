@@ -207,24 +207,45 @@ func (s *Service) observedDevicePage(ctx context.Context, p iam.Principal, w f.F
 	}
 	rows, e := s.IAM.Pool.Query(ctx, `WITH candidates AS (
  SELECT t.asset_id,'discovery'::text kind,t.observed_at at,t.engineering_result body FROM fabric.task_target t JOIN fabric.implementation_task j USING(task_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND j.deployment_id IS NOT DISTINCT FROM $3::uuid AND t.asset_id=ANY($4) AND t.status='collected' AND t.engineering_result IS NOT NULL
- UNION ALL SELECT t.asset_id,'configuration'::text kind,j.created_at,t.raw_result FROM fabric.configuration_target t JOIN fabric.configuration_changeset j USING(changeset_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND j.deployment_id IS NOT DISTINCT FROM $3::uuid AND t.asset_id=ANY($4) AND t.status='applied' AND t.raw_result IS NOT NULL
+ UNION ALL
+ SELECT t.asset_id,'neighbor_sample'::text kind,t.observed_at,t.engineering_result
+ FROM fabric.task_target t JOIN fabric.implementation_task j USING(task_id)
+ WHERE j.tenant_id=$1 AND j.project_id=$2 AND j.deployment_id IS NOT DISTINCT FROM $3::uuid
+   AND t.asset_id=ANY($4) AND t.status='collected' AND jsonb_typeof(t.engineering_result->'neighbors')='array'
+   AND (t.engineering_result->>'neighbor_collection'='collected' OR
+     (t.engineering_result->>'neighbor_collection' IS NULL AND NOT t.engineering_result @? '$.warnings[*] ? (@ starts with "lldpctl:")'))
+ UNION ALL SELECT t.asset_id,'configuration'::text kind,coalesce((t.raw_result->>'observed_at')::timestamptz,j.created_at),t.raw_result FROM fabric.configuration_target t JOIN fabric.configuration_changeset j USING(changeset_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND j.deployment_id IS NOT DISTINCT FROM $3::uuid AND t.asset_id=ANY($4) AND t.status='applied' AND t.raw_result IS NOT NULL
  UNION ALL SELECT t.asset_id,'ztp'::text kind,(t.callback_payload->>'observed_at')::timestamptz at,jsonb_build_object('asset_id',t.asset_id,'status','success','nos_version',t.callback_payload->>'nos_version','serial_number',nullif(t.callback_payload->>'serial_number',''),'observed_at',t.callback_payload->>'observed_at','neighbors','[]'::jsonb,'warnings','[]'::jsonb) body FROM fabric.ztp_target t JOIN fabric.ztp_batch j USING(batch_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND j.deployment_id IS NOT DISTINCT FROM $3::uuid AND t.asset_id=ANY($4) AND t.status='reconciled')
- SELECT body FROM (SELECT DISTINCT ON(asset_id,kind) asset_id,kind,at,body FROM candidates ORDER BY asset_id,kind,at DESC) latest ORDER BY at`, p.TenantID, w.ProjectId, w.DeploymentId, ids)
+ SELECT kind,body FROM (SELECT DISTINCT ON(asset_id,kind) asset_id,kind,at,body FROM candidates ORDER BY asset_id,kind,at DESC) latest ORDER BY at`, p.TenantID, w.ProjectId, w.DeploymentId, ids)
 	if e != nil {
 		return nil, e
 	}
 	defer rows.Close()
 	merged := map[uuid.UUID]f.FabricCollectedDevice{}
 	for rows.Next() {
+		var kind string
 		var raw []byte
 		var v f.FabricCollectedDevice
-		if e = rows.Scan(&raw); e != nil {
+		if e = rows.Scan(&kind, &raw); e != nil {
 			return nil, e
 		}
 		if e = json.Unmarshal(raw, &v); e != nil {
 			return nil, e
 		}
 		if v.Status == "success" {
+			if kind == "neighbor_sample" {
+				// A newer poll can fail independently of the last complete LLDP snapshot.
+				sample := f.FabricCollectedDevice{
+					AssetId: v.AssetId, Status: v.Status, ObservedAt: v.ObservedAt,
+					Neighbors: v.Neighbors, Warnings: v.Warnings, NeighborCollection: v.NeighborCollection,
+				}
+				markDiscoveryNeighbors(&sample)
+				merged[v.AssetId] = mergeObservedDevice(merged[v.AssetId], sample)
+				continue
+			}
+			if kind == "discovery" {
+				markDiscoveryNeighbors(&v)
+			}
 			var config struct {
 				Configuration f.FabricNetworkConfiguration `json:"configuration"`
 			}
@@ -255,7 +276,8 @@ func (s *Service) retainLegacyCollection(ctx context.Context, p iam.Principal, a
 	for _, v := range observed {
 		known[v.AssetId] = v.FieldObservedAt != nil && !(*v.FieldObservedAt)["interfaces"].IsZero()
 	}
-	refs := map[uuid.UUID]uuid.UUID{}
+	type legacyReference struct{ task, execution uuid.UUID }
+	refs := map[uuid.UUID]legacyReference{}
 	ids := []uuid.UUID{}
 	unique := map[uuid.UUID]bool{}
 	missing := []uuid.UUID{}
@@ -270,7 +292,7 @@ func (s *Service) retainLegacyCollection(ctx context.Context, p iam.Principal, a
 			for rows.Next() {
 				var asset, task, execution uuid.UUID
 				if rows.Scan(&asset, &task, &execution) == nil {
-					refs[asset] = task
+					refs[asset] = legacyReference{task, execution}
 					if !unique[execution] {
 						ids = append(ids, execution)
 						unique[execution] = true
@@ -287,18 +309,19 @@ func (s *Service) retainLegacyCollection(ctx context.Context, p iam.Principal, a
 	if e != nil {
 		return observed
 	}
-	for _, output := range outputs {
+	for execution, output := range outputs {
 		var v f.FabricCollectionOutput
 		if json.Unmarshal(jsonBytes(output), &v) != nil || v.SchemaVersion != "fabric.collection.output.v1" {
 			continue
 		}
 		for _, d := range v.Targets {
-			task, ok := refs[d.AssetId]
-			if !ok || known[d.AssetId] || d.Status != "success" {
+			ref, ok := refs[d.AssetId]
+			if !ok || ref.execution != execution || known[d.AssetId] || d.Status != "success" {
 				continue
 			}
-			_, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.task_target SET engineering_result=$3 WHERE task_id=$1 AND asset_id=$2 AND status='collected' AND engineering_result IS NULL`, task, d.AssetId, jsonBytes(d))
+			_, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.task_target SET engineering_result=$3 WHERE task_id=$1 AND asset_id=$2 AND status='collected' AND engineering_result IS NULL`, ref.task, d.AssetId, jsonBytes(d))
 			if e == nil {
+				markDiscoveryNeighbors(&d)
 				found := false
 				for i, v := range observed {
 					if v.AssetId == d.AssetId {
@@ -315,6 +338,24 @@ func (s *Service) retainLegacyCollection(ctx context.Context, p iam.Principal, a
 		}
 	}
 	return observed
+}
+
+// Legacy Cumulus collectors emitted [] for both an empty result and a failed
+// LLDP command. Keep the command warning as coverage evidence for those rows.
+func markDiscoveryNeighbors(value *f.FabricCollectedDevice) {
+	if value.NeighborCollection == nil && value.Neighbors != nil {
+		state := f.FabricCollectedDeviceNeighborCollection("collected")
+		for _, warning := range value.Warnings {
+			if strings.HasPrefix(warning, "lldpctl:") {
+				state = "failed"
+				break
+			}
+		}
+		value.NeighborCollection = &state
+	}
+	if value.NeighborCollection != nil && value.NeighborAttemptAt == nil {
+		value.NeighborAttemptAt = &value.ObservedAt
+	}
 }
 
 func mergeObservedDevice(current, incoming f.FabricCollectedDevice) f.FabricCollectedDevice {
@@ -349,6 +390,16 @@ func mergeObservedDevice(current, incoming f.FabricCollectedDevice) f.FabricColl
 	}
 	if incoming.Addressing != nil && take("addressing") {
 		current.Addressing = incoming.Addressing
+	}
+	if incoming.NeighborAttemptAt != nil && (current.NeighborAttemptAt == nil ||
+		!incoming.NeighborAttemptAt.Before(*current.NeighborAttemptAt)) {
+		current.NeighborAttemptAt = incoming.NeighborAttemptAt
+		current.NeighborCollection = incoming.NeighborCollection
+		current.Warnings = incoming.Warnings
+	}
+	if incoming.NeighborCollection != nil && *incoming.NeighborCollection == "collected" &&
+		incoming.Neighbors != nil && take("neighbors") {
+		current.Neighbors = incoming.Neighbors
 	}
 	if incoming.ObservedAt.After(current.ObservedAt) {
 		current.ObservedAt = incoming.ObservedAt

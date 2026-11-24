@@ -153,10 +153,15 @@ func (s *Service) readFabricInput(ctx context.Context, p iam.Principal, project 
 	return s.readFabricInputQuery(ctx, p, project, dep, revision, release, ip, section, cursor, limit, selection, "", false, false)
 }
 
+type FabricDeviceListOptions struct {
+	Rack      string
+	NameOrder string
+}
+
 // ReadFabricDevicePage retains CMDB ownership and fixed Release/authorization semantics.
 // nil selection means the entire Release; a non-nil empty selection means no matches.
-func (s *Service) ReadFabricDevicePage(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, selection []uuid.UUID, search, cursor string, limit int) (c.CmdbFabricDevicesPage, error) {
-	page, err := s.readFabricInputQuery(ctx, p, project, dep, revision, release, ip, "devices", cursor, limit, selection, strings.TrimSpace(search), selection != nil, true)
+func (s *Service) ReadFabricDevicePage(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, selection []uuid.UUID, search, cursor string, limit int, options ...FabricDeviceListOptions) (c.CmdbFabricDevicesPage, error) {
+	page, err := s.readFabricInputQuery(ctx, p, project, dep, revision, release, ip, "devices", cursor, limit, selection, strings.TrimSpace(search), selection != nil, true, options...)
 	if err != nil {
 		return c.CmdbFabricDevicesPage{}, err
 	}
@@ -195,7 +200,7 @@ func (s *Service) fabricInputMembership(ctx context.Context, p iam.Principal, pr
 	return m, ids, hash, nil
 }
 
-func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, section, cursor string, limit int, selection []uuid.UUID, search string, restrict bool, networkOnly bool) (c.CmdbFabricInputResponse, error) {
+func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, section, cursor string, limit int, selection []uuid.UUID, search string, restrict bool, networkOnly bool, options ...FabricDeviceListOptions) (c.CmdbFabricInputResponse, error) {
 	var out c.CmdbFabricInputResponse
 	m, ids, hash, err := s.fabricInputMembership(ctx, p, project, dep, revision, release, ip, selection)
 	if err != nil {
@@ -210,6 +215,16 @@ func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, pro
 		return out, e
 	}
 	bindingParts := []any{project, dep, release, revision, ip, section, hash, selection, search, restrict, networkOnly, access.TenantGrant, json.RawMessage(access.Grants), json.RawMessage(access.Pending)}
+	var list FabricDeviceListOptions
+	if len(options) > 0 {
+		list = options[0]
+		if section != "devices" || list.NameOrder != "" && list.NameOrder != "asc" && list.NameOrder != "desc" {
+			return out, iam.Invalid
+		}
+		if list != (FabricDeviceListOptions{}) {
+			bindingParts = append(bindingParts, list)
+		}
+	}
 	b, _ := json.Marshal(bindingParts)
 	q := r.URL.Query()
 	q.Set("limit", strconv.Itoa(limit))
@@ -265,11 +280,37 @@ func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, pro
 		return out, failure(422, "FABRIC_SECTION_UNAVAILABLE", "This fixed-revision section is not implemented: "+section)
 	}
 	predicate += ` AND ($7::text IS NOT NULL)`
-	query := `WITH eligible AS MATERIALIZED(SELECT rm.* FROM cmdb.revision_member rm ` + join + ` WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section=$4 AND ` + predicate + `), page AS(SELECT * FROM eligible WHERE version_ref>$5 ORDER BY version_ref LIMIT $6), enriched AS (SELECT rm.version_ref,` + body + ` AS body FROM page rm ` + join + `) SELECT totals.total,enriched.version_ref,enriched.body FROM (SELECT count(*) AS total FROM eligible) totals LEFT JOIN enriched ON true ORDER BY enriched.version_ref`
 	args := []any{p.TenantID, revision, ids, member, after.ID, limit + 1, search}
 	if section == "connections" && (len(selection) > 0 || restrict) {
 		args = append(args, selection)
 	}
+	if list.Rack != "" {
+		predicate += ` AND EXISTS(SELECT 1 FROM cmdb.revision_member pm
+		 JOIN cmdb.rack_placement_period pl ON pl.tenant_id=pm.tenant_id AND pl.period_id=pm.placements_ref
+		 JOIN cmdb.revision_member rrm ON rrm.tenant_id=pm.tenant_id AND rrm.revision_id=pm.revision_id
+		   AND rrm.section='assets' AND rrm.object_id=pl.rack_id
+		 JOIN cmdb.asset_version rv ON rv.tenant_id=rrm.tenant_id AND rv.ci_id=rrm.assets_ref AND rv.revision=rrm.version_number
+		 WHERE pm.tenant_id=rm.tenant_id AND pm.revision_id=rm.revision_id AND pm.section='placements' AND pl.asset_id=rm.object_id
+		   AND (pl.rack_id::text=lower($8) OR strpos(lower(rv.display_name),lower($8))>0))`
+		args = append(args, list.Rack)
+	}
+	sortKey, sortOrder, afterKey := "''::text", "ASC", "version_ref>$5"
+	if list.NameOrder != "" {
+		sortKey = "lower(v.display_name)"
+		position := "$" + strconv.Itoa(len(args)+1)
+		order := ">"
+		if list.NameOrder == "desc" {
+			sortOrder, order = "DESC", "<"
+		}
+		afterKey = "($5='00000000-0000-0000-0000-000000000000'::uuid OR (sort_key,version_ref)" + order + "(" + position + "::text,$5))"
+		args = append(args, after.Key)
+	}
+	query := `WITH eligible AS MATERIALIZED(SELECT rm.*,` + sortKey + ` AS sort_key FROM cmdb.revision_member rm ` + join +
+		` WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section=$4 AND ` + predicate +
+		`), page AS(SELECT * FROM eligible WHERE ` + afterKey + ` ORDER BY sort_key ` + sortOrder + `,version_ref ` + sortOrder +
+		` LIMIT $6), enriched AS (SELECT rm.version_ref,rm.sort_key,` + body + ` AS body FROM page rm ` + join +
+		`) SELECT totals.total,enriched.version_ref,enriched.sort_key,enriched.body FROM (SELECT count(*) AS total FROM eligible) totals
+		  LEFT JOIN enriched ON true ORDER BY enriched.sort_key ` + sortOrder + `,enriched.version_ref ` + sortOrder
 	rows, err := s.IAM.Pool.Query(ctx, query, args...)
 	if err != nil {
 		return out, err
@@ -277,12 +318,14 @@ func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, pro
 	defer rows.Close()
 	items := []json.RawMessage{}
 	var last uuid.UUID
+	var lastKey string
 	total := 0
 	more := false
 	for rows.Next() {
 		var id *uuid.UUID
 		var raw json.RawMessage
-		if err = rows.Scan(&total, &id, &raw); err != nil {
+		var key *string
+		if err = rows.Scan(&total, &id, &key, &raw); err != nil {
 			return out, err
 		}
 		if id == nil {
@@ -314,13 +357,14 @@ func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, pro
 		}
 		items = append(items, raw)
 		last = *id
+		lastKey = *key
 	}
 	if err = rows.Err(); err != nil {
 		return out, err
 	}
 	var next *string
 	if more {
-		next = nextCatalogCursor(binding, "", last)
+		next = nextCatalogCursor(binding, lastKey, last)
 	}
 	raw, err := json.Marshal(map[string]any{"project_id": project, "deployment_id": dep, "kickoff_release_id": release, "cmdb_revision": m.CmdbRevision, "schema_version": "cmdb.consumer.v1", "generated_at": time.Now().UTC(), "source_snapshot_hash": m.CmdbRevision.SnapshotHash, "device_set_hash": hash, "ip_plan_revision_id": ip, "section": section, "items": items, "total": total, "has_more": more, "next_cursor": next})
 	if err == nil {

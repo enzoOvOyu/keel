@@ -413,10 +413,51 @@ function Workbench({
     ? decodeURIComponent(location.pathname.split("/")[3])
     : null;
   const [operationsOpen, setOperationsOpen] = useState(!!params.get("task"));
-  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  const [, setParams] = useSearchParams();
+  const stage = params.get("devices_stage");
+  const order = params.get("devices_name_order");
+  const deviceFilters: DeviceFilters = {
+    ...emptyDeviceFilters,
+    q: params.get("devices_q") || "",
+    rack: params.get("devices_rack") || "",
+    plane_id: params.get("devices_plane_id") || "",
+    role: params.get("devices_role") || "",
+    tier: params.get("devices_tier") || "",
+    group_id: params.get("devices_group_id") || "",
+    stage:
+      stage === "planning" ||
+      stage === "network_implementing" ||
+      stage === "network_complete"
+        ? stage
+        : "",
+    name_order: order === "asc" || order === "desc" ? order : "",
+  };
+  const filterKey = JSON.stringify(deviceFilters);
+  const [pagination, setPagination] = useState<{
+    scope: string;
+    cursors: (string | undefined)[];
+  }>({ scope: filterKey, cursors: [undefined] });
+  const cursors =
+    pagination.scope === filterKey ? pagination.cursors : [undefined];
   const cursor = cursors[cursors.length - 1];
-  const [deviceFilters, setDeviceFilters] =
-    useState<DeviceFilters>(emptyDeviceFilters);
+  const setCursors = (
+    update: (current: (string | undefined)[]) => (string | undefined)[],
+  ) =>
+    setPagination((previous) => ({
+      scope: filterKey,
+      cursors: update(
+        previous.scope === filterKey ? previous.cursors : [undefined],
+      ),
+    }));
+  const updateDeviceFilters = (filters: DeviceFilters) =>
+    setParams((old) => {
+      const next = new URLSearchParams(old);
+      for (const [key, value] of Object.entries(filters)) {
+        if (value) next.set(`devices_${key}`, value);
+        else next.delete(`devices_${key}`);
+      }
+      return next;
+    });
   const devices = useQuery({
     enabled:
       !detailId &&
@@ -439,6 +480,7 @@ function Workbench({
             query: {
               ...deviceFilters,
               stage: deviceFilters.stage || undefined,
+              name_order: deviceFilters.name_order || undefined,
               cursor,
               limit: 50,
             },
@@ -522,10 +564,7 @@ function Workbench({
             picker={{
               items: data?.items ?? [],
               query: deviceFilters.q ?? "",
-              search: (q) => {
-                setDeviceFilters((value) => ({ ...value, q }));
-                setCursors([undefined]);
-              },
+              search: (q) => updateDeviceFilters({ ...deviceFilters, q }),
               select: selectWithNames,
               previous:
                 cursors.length > 1
@@ -549,14 +588,11 @@ function Workbench({
           loading={devices.isPending}
           error={devices.error}
           retry={() => {
-            if (cursors.length > 1) setCursors([undefined]);
+            if (cursors.length > 1) setCursors(() => [undefined]);
             else void devices.refetch();
           }}
           filters={deviceFilters}
-          filter={(v) => {
-            setDeviceFilters(v);
-            setCursors([undefined]);
-          }}
+          filter={updateDeviceFilters}
           selected={selected}
           select={selectWithNames}
           previous={() => setCursors((v) => v.slice(0, -1))}

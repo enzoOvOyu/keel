@@ -14,6 +14,9 @@ const words: Record<string, [string, string]> = {
   valid: ["事实有效时间", "Fact effective time"],
   recorded: ["记录时间", "Recorded time"],
   observed: ["来源观测时间", "Source observed time"],
+  received: ["入库时间", "Received time"],
+  sourceRevision: ["来源版本", "Source revision"],
+  accepted: ["已接受", "Accepted"],
   unknown: ["未记录", "Not recorded"],
   timeHelp: [
     "展示资产自身的版本变更；未记录的事实有效时间保持未知，位置、连接和组件的双时态详情在对应分区查询。",

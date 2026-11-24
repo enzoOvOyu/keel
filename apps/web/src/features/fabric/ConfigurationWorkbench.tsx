@@ -1885,12 +1885,16 @@ export function ExecutionResults({
   w,
   queryKey,
   loading,
+  showTarget = true,
+  showReadback = true,
 }: {
   change: S["FabricChangeSet"];
   target?: S["FabricConfigTarget"];
   w: W;
   queryKey: unknown[];
   loading?: boolean;
+  showTarget?: boolean;
+  showReadback?: boolean;
 }) {
   const batchIds = change.flows_batch_ids ?? [];
   const direct =
@@ -1942,7 +1946,7 @@ export function ExecutionResults({
           />
         </section>
       )}
-      {target && (
+      {target && showTarget && (
         <TargetResult
           key={target.asset_id}
           target={target}
@@ -1950,7 +1954,7 @@ export function ExecutionResults({
           state={(s) => (targetLabels[s] ? w(...targetLabels[s]) : s)}
         />
       )}
-      {change.dry_run_batches.length ? (
+      {showReadback && change.dry_run_batches.length ? (
         <section className="space-y-3 rounded-xl border bg-card p-4">
           <h3 className="text-sm font-semibold">
             {w("只读回采记录", "Read-only collection history")}

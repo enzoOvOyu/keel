@@ -19,6 +19,7 @@ export function SwitchEngineeringInfo({
   queryKey,
   workspace,
   observed: retained,
+  showInterfaces = true,
 }: {
   device: S["CmdbAsset"];
   preparation?: S["FabricDevicePreparation"];
@@ -27,6 +28,7 @@ export function SwitchEngineeringInfo({
   queryKey: unknown[];
   workspace: S["FabricWorkspace"];
   observed?: S["FabricCollectedDevice"];
+  showInterfaces?: boolean;
 }) {
   const { i18n } = useTranslation();
   const w = (z: string, e: string) => (i18n.language.startsWith("en") ? e : z);
@@ -378,51 +380,53 @@ export function SwitchEngineeringInfo({
           </div>
         </section>
       )}
-      <details className="rounded-lg border bg-card">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-          {w("实际接口详情", "Observed interface details")} ·{" "}
-          {observed?.interfaces.length || 0}
-        </summary>
-        <div className="max-h-80 overflow-auto border-t">
-          <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 bg-muted">
-              <tr>
-                {[w("接口", "Interface"), w("类型", "Type"), "MAC", "IP"].map(
-                  (h) => (
-                    <th key={h} className="px-4 py-2 font-medium">
-                      {h}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {observed?.interfaces.slice(0, visiblePorts).map((p) => (
-                <tr className="border-t hover:bg-muted/30" key={p.name}>
-                  <td className="px-4 py-2 font-mono">{p.name}</td>
-                  <td className="px-4 py-2">{p.kind}</td>
-                  <td className="px-4 py-2 font-mono">
-                    {p.mac_address || "—"}
-                  </td>
-                  <td className="px-4 py-2 font-mono">
-                    {p.ip_addresses?.join("; ") || "—"}
-                  </td>
+      {showInterfaces && (
+        <details className="rounded-lg border bg-card">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+            {w("实际接口详情", "Observed interface details")} ·{" "}
+            {observed?.interfaces.length || 0}
+          </summary>
+          <div className="max-h-80 overflow-auto border-t">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-muted">
+                <tr>
+                  {[w("接口", "Interface"), w("类型", "Type"), "MAC", "IP"].map(
+                    (h) => (
+                      <th key={h} className="px-4 py-2 font-medium">
+                        {h}
+                      </th>
+                    ),
+                  )}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {observed && observed.interfaces.length > visiblePorts && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="m-2"
-              onClick={() => setVisiblePorts((n) => n + 25)}
-            >
-              {w("加载更多接口", "More interfaces")}
-            </Button>
-          )}
-        </div>
-      </details>
+              </thead>
+              <tbody>
+                {observed?.interfaces.slice(0, visiblePorts).map((p) => (
+                  <tr className="border-t hover:bg-muted/30" key={p.name}>
+                    <td className="px-4 py-2 font-mono">{p.name}</td>
+                    <td className="px-4 py-2">{p.kind}</td>
+                    <td className="px-4 py-2 font-mono">
+                      {p.mac_address || "—"}
+                    </td>
+                    <td className="px-4 py-2 font-mono">
+                      {p.ip_addresses?.join("; ") || "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {observed && observed.interfaces.length > visiblePorts && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="m-2"
+                onClick={() => setVisiblePorts((n) => n + 25)}
+              >
+                {w("加载更多接口", "More interfaces")}
+              </Button>
+            )}
+          </div>
+        </details>
+      )}
     </div>
   );
 }

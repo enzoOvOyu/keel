@@ -77,15 +77,20 @@ tasks:
         result['addressing'].append(goal)
         for link in result['interfaces']:
          if link['name']==name:link['ip_addresses']=prefixes
-       lldp=command(['lldpctl','-f','json']) or {}
-       interfaces=lldp.get('lldp',{}).get('interface',[])
+       lldp=command(['lldpctl','-f','json'])
+       result['neighbor_collection']='collected' if isinstance(lldp,dict) else 'failed'
+       interfaces=(lldp or {}).get('lldp',{}).get('interface',[]) if isinstance(lldp,dict) else []
        if isinstance(interfaces,dict):interfaces=[interfaces]
        for item in interfaces:
         for local,data in item.items():
          if not isinstance(data,dict):continue
-         for chassis in data.get('chassis',{}).values():
+         for system,chassis in data.get('chassis',{}).items():
+          if not isinstance(chassis,dict):continue
           identity=chassis.get('id',{}).get('value');port=data.get('port',{}).get('id',{}).get('value')
-          if identity and port:result['neighbors'].append(dict(local_interface=local,remote_chassis_id=identity,remote_port_name=port,protocol='lldp'))
+          if identity and port:
+           neighbor=dict(local_interface=local,remote_chassis_id=identity,remote_port_name=port,protocol='lldp')
+           if system and system!='id':neighbor['remote_system_name']=system
+           result['neighbors'].append(neighbor)
       print('::'+json.dumps({'outputs':{'device':result}},separators=(',',':'))+'::')
       KEEL_READONLY
     allowFailure: true

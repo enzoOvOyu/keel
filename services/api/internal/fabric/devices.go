@@ -9,13 +9,14 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"keel/services/api/internal/cmdb"
 	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
 )
 
 type devicePageReader interface {
-	ReadFabricDevicePage(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, uuid.UUID, *uuid.UUID, []uuid.UUID, string, string, int) (cm.CmdbFabricDevicesPage, error)
+	ReadFabricDevicePage(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, uuid.UUID, *uuid.UUID, []uuid.UUID, string, string, int, ...cmdb.FabricDeviceListOptions) (cm.CmdbFabricDevicesPage, error)
 }
 
 // Device selection belongs to Fabric intent; canonical facts are always resolved by CMDB.
@@ -105,7 +106,15 @@ func (s *Service) listDevices(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 	}
-	binding := base64.RawURLEncoding.EncodeToString(iam.Digest(string(jsonBytes([]any{p.UserID, p.ProjectID, p.DeploymentID, workspace.Revision, plan.Revision, q.Get("q"), q.Get("plane_id"), q.Get("role"), q.Get("tier"), q.Get("group_id"), q.Get("asset_ids"), q.Get("stage"), limit}))))
+	options := cmdb.FabricDeviceListOptions{Rack: strings.TrimSpace(q.Get("rack")), NameOrder: q.Get("name_order")}
+	if len(options.Rack) > 128 || options.NameOrder != "" && options.NameOrder != "asc" && options.NameOrder != "desc" {
+		return iam.Invalid
+	}
+	scope := []any{p.UserID, p.ProjectID, p.DeploymentID, workspace.Revision, plan.Revision, q.Get("q"), q.Get("plane_id"), q.Get("role"), q.Get("tier"), q.Get("group_id"), q.Get("asset_ids"), q.Get("stage"), limit}
+	if options != (cmdb.FabricDeviceListOptions{}) {
+		scope = append(scope, options)
+	}
+	binding := base64.RawURLEncoding.EncodeToString(iam.Digest(string(jsonBytes(scope))))
 	cursor := ""
 	if raw := q.Get("cursor"); raw != "" {
 		parts := strings.SplitN(raw, ".", 2)
@@ -114,7 +123,7 @@ func (s *Service) listDevices(w http.ResponseWriter, r *http.Request) error {
 		}
 		cursor = parts[1]
 	}
-	page, err := facts.ReadFabricDevicePage(r.Context(), p, workspace.ProjectId, workspace.DeploymentId, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId, ids, q.Get("q"), cursor, limit)
+	page, err := facts.ReadFabricDevicePage(r.Context(), p, workspace.ProjectId, workspace.DeploymentId, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId, ids, q.Get("q"), cursor, limit, options)
 	if err != nil {
 		return err
 	}

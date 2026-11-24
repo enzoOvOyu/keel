@@ -310,8 +310,16 @@ func (s *Service) listConfigurationTargets(w http.ResponseWriter, r *http.Reques
 		return e
 	}
 	status, search := r.URL.Query().Get("status"), r.URL.Query().Get("q")
+	var asset *uuid.UUID
+	if raw := r.URL.Query().Get("asset_id"); raw != "" {
+		value, e := uuid.Parse(raw)
+		if e != nil || value == uuid.Nil {
+			return iam.Invalid
+		}
+		asset = &value
+	}
 	out := f.FabricConfigTargetPage{Items: []f.FabricConfigTarget{}, Counts: map[string]int{}}
-	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT status,count(*) FROM fabric.configuration_target WHERE changeset_id=$1 GROUP BY status`, id)
+	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT status,count(*) FROM fabric.configuration_target WHERE changeset_id=$1 AND ($2::uuid IS NULL OR asset_id=$2) GROUP BY status`, id, asset)
 	if e != nil {
 		return e
 	}
@@ -329,11 +337,11 @@ func (s *Service) listConfigurationTargets(w http.ResponseWriter, r *http.Reques
 	if e != nil {
 		return e
 	}
-	const targetFilter = ` WHERE changeset_id=$1 AND ($2='' OR status=$2) AND ($3='' OR asset_id::text=lower($3) OR strpos(lower(display_name),lower($3))>0)`
-	if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT count(*) FROM fabric.configuration_target`+targetFilter, id, status, search).Scan(&out.Total); e != nil {
+	const targetFilter = ` WHERE changeset_id=$1 AND ($2='' OR status=$2) AND ($3='' OR asset_id::text=lower($3) OR strpos(lower(display_name),lower($3))>0) AND ($4::uuid IS NULL OR asset_id=$4)`
+	if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT count(*) FROM fabric.configuration_target`+targetFilter, id, status, search, asset).Scan(&out.Total); e != nil {
 		return e
 	}
-	rows, e = s.IAM.Pool.Query(r.Context(), `SELECT `+configurationTargetJSON+` FROM fabric.configuration_target t`+targetFilter+` AND asset_id>$4 ORDER BY asset_id LIMIT $5`, id, status, search, after, limit+1)
+	rows, e = s.IAM.Pool.Query(r.Context(), `SELECT `+configurationTargetJSON+` FROM fabric.configuration_target t`+targetFilter+` AND asset_id>$5 ORDER BY asset_id LIMIT $6`, id, status, search, asset, after, limit+1)
 	if e != nil {
 		return e
 	}

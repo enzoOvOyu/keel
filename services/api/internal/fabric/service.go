@@ -70,6 +70,7 @@ func (s *Service) Register(m *http.ServeMux) {
 	for path, h := range map[string]iam.Handler{"GET /fabric/devices": s.listDevices, "PUT /fabric/devices/preparation": s.updatePreparation, "GET /fabric/devices/preparation/export": s.exportPreparation, "POST /fabric/devices/preparation/import": s.importPreparation, "GET /fabric/workspace": s.getWorkspace, "PUT /fabric/workspace": s.acceptInput, "GET /fabric/plan": s.getPlan, "POST /fabric/plan/generate": s.generateNetworkPlan, "GET /fabric/configuration/profiles/{profile_id}": s.getConfigProfileRevision, "PUT /fabric/plan": s.savePlan, "POST /fabric/assistant": s.assist} {
 		s.IAM.Route(m, strings.Replace(path, " /", " /api/v1/", 1), "", h)
 	}
+	s.IAM.Route(m, "GET /api/v1/fabric/devices/{asset_id}/history", "", s.deviceHistory)
 	s.registerBackgroundTasks(m)
 	s.registerImplementation(m)
 	s.registerZTP(m)

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -5,6 +6,15 @@ import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Link, useSearchParams, projectFromURL } from "@/routing";
 import { Button } from "@keel/ui/components/button";
+import { Badge } from "@keel/ui/components/badge";
+import {
+  Table,
+  TableHeader,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+} from "@keel/ui/components/table";
 import {
   Tabs,
   TabsList,
@@ -27,6 +37,8 @@ import {
 } from "./planPresentation";
 import { fabricDestination } from "./navigation";
 import { SwitchEngineeringInfo } from "./SwitchEngineeringInfo";
+import { DeviceInterfaces, DeviceNeighbors } from "./DeviceNetworkEvidence";
+import { DeviceHistory } from "./DeviceHistory";
 type S = components["schemas"];
 export function DeviceImplementationDetail({
   id,
@@ -43,7 +55,20 @@ export function DeviceImplementationDetail({
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("en") ? en : zh;
   const [params, setParams] = useSearchParams();
-  const view = params.get("device_view") || "overview";
+  const [showCommands, setShowCommands] = useState(false);
+  const active = params.get("device_view") || "overview";
+  const view = [
+    "overview",
+    "ports",
+    "neighbors",
+    "configuration",
+    "routing",
+    "health",
+    "execution",
+    "history",
+  ].includes(active)
+    ? active
+    : "overview";
   const detail = useQuery({
     queryKey: [
       ...queryKey,
@@ -68,6 +93,10 @@ export function DeviceImplementationDetail({
   const activities =
     detail.data?.activities.filter((v) => v.asset_id === id) || [];
   const intents = plan?.devices.filter((d) => d.asset_id === id) || [];
+  const confirmedScopes =
+    plan?.scope_plans?.filter((scope) =>
+      scope.implementation.target_asset_ids.includes(id),
+    ) || [];
   const role =
     preparation?.inherited_role ||
     [...new Set(intents.map((d) => d.role))].join(" / ");
@@ -122,43 +151,22 @@ export function DeviceImplementationDetail({
   const recent = useQuery({
     queryKey: [
       ...queryKey,
-      "device-detail-latest-generation",
+      "device-history",
+      id,
       workspace.revision,
+      plan?.revision,
     ],
-    enabled: !params.get("changeset"),
     queryFn: ({ signal }) =>
       api
-        .GET("/fabric/task-records", {
+        .GET("/fabric/devices/{asset_id}/history", {
           signal,
-          params: {
-            query: {
-              kind: "configuration_preview",
-              workspace_revision: workspace.revision,
-              limit: 1,
-            },
-          },
+          params: { path: { asset_id: id }, query: { limit: 1 } },
         })
         .then(unwrap),
+    enabled: !!device,
     retry: false,
   });
-  const task = recent.data?.items[0]?.task_id;
-  const generation = useQuery({
-    queryKey: [...queryKey, "background-task", task],
-    enabled: !!task,
-    queryFn: ({ signal }) =>
-      api
-        .GET("/fabric/background-tasks/{task_id}", {
-          signal,
-          params: { path: { task_id: task! } },
-        })
-        .then(unwrap),
-    retry: false,
-  });
-  const changeId =
-    params.get("changeset") ||
-    generation.data?.configuration_result?.changeset_id ||
-    generation.data?.changeset_id ||
-    activities.find((a) => a.kind !== "discovery")?.reference_id;
+  const changeId = params.get("changeset") || recent.data?.latest_changeset_id;
   const change = useQuery({
     queryKey: [...queryKey, "device-artifact", changeId],
     enabled: !!changeId,
@@ -191,7 +199,7 @@ export function DeviceImplementationDetail({
           signal,
           params: {
             path: { changeset_id: changeId! },
-            query: { q: id, limit: 1 },
+            query: { asset_id: id, limit: 1 },
           },
         })
         .then(unwrap),
@@ -199,6 +207,19 @@ export function DeviceImplementationDetail({
     retry: false,
   });
   const target = targets.data?.items.find((t) => t.asset_id === id);
+  const loadingArtifact =
+    (!params.get("changeset") && recent.isPending) ||
+    (!!changeId &&
+      (change.isPending || (change.isSuccess && targets.isPending)));
+  const artifactError =
+    change.error || targets.error || (!params.get("changeset") && recent.error);
+
+  const observed = detail.data?.observed_devices?.find(
+    (item) => item.asset_id === id,
+  );
+  const latest = activities[0];
+  const executionParams = new URLSearchParams(params);
+  executionParams.set("device_view", "execution");
   const commandSubmitted = !!(
     target?.command_execution ||
     target?.flows_batch_id ||
@@ -212,7 +233,7 @@ export function DeviceImplementationDetail({
       id,
       change.data?.command_revision,
     ],
-    enabled: !!changeId && !!target && view === "configuration",
+    enabled: !!changeId && !!target && view === "configuration" && showCommands,
     queryFn: ({ signal }) =>
       api
         .GET("/fabric/configuration/changesets/{changeset_id}/commands", {
@@ -292,15 +313,6 @@ export function DeviceImplementationDetail({
           </Button>
         </div>
       </header>
-      <SwitchEngineeringInfo
-        device={device}
-        preparation={preparation}
-        plan={plan}
-        activities={activities}
-        queryKey={queryKey}
-        workspace={workspace}
-        observed={detail.data?.observed_devices?.find((v) => v.asset_id === id)}
-      />
       <Tabs
         value={view}
         onValueChange={(v) =>
@@ -310,18 +322,135 @@ export function DeviceImplementationDetail({
           })
         }
       >
-        <TabsList>
-          <TabsTrigger value="overview">
-            {w("实施概况", "Implementation")}
-          </TabsTrigger>
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
+          <TabsTrigger value="overview">{w("概况", "Overview")}</TabsTrigger>
           <TabsTrigger value="ports">
-            {w("端口与连接", "Ports & connections")}
+            {w("接口与端接", "Interfaces")}
           </TabsTrigger>
+          <TabsTrigger value="neighbors">{w("邻居", "Neighbors")}</TabsTrigger>
           <TabsTrigger value="configuration">
-            {w("配置与结果", "Commands & results")}
+            {w("配置与核对", "Configuration")}
           </TabsTrigger>
+          <TabsTrigger value="routing">
+            {w("路由与 QoS", "Routing & QoS")}
+          </TabsTrigger>
+          <TabsTrigger value="health">{w("健康", "Health")}</TabsTrigger>
+          <TabsTrigger value="execution">{w("执行", "Execution")}</TabsTrigger>
+          <TabsTrigger value="history">{w("历史", "History")}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="space-y-4">
+          <SwitchEngineeringInfo
+            device={device}
+            preparation={preparation}
+            plan={plan}
+            activities={activities}
+            queryKey={queryKey}
+            workspace={workspace}
+            observed={observed}
+            showInterfaces={false}
+          />
+          <section className="grid gap-3 rounded-xl border bg-card p-5 sm:grid-cols-3">
+            <div>
+              <p className="text-xs text-muted-foreground">
+                {w("设备可达性", "Reachability")}
+              </p>
+              <p className="mt-1 text-sm">
+                {w("无独立探测来源", "No dedicated reachability source")}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">
+                {w("硬件健康", "Hardware health")}
+              </p>
+              <p className="mt-1 text-sm">
+                {w("无已接入的传感器读数", "No connected sensor readings")}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">
+                {w("配置核对", "Configuration verification")}
+              </p>
+              <p className="mt-1 text-sm">
+                {target?.observed_configuration
+                  ? activityLabel(target.status, w)
+                  : w("暂无实际配置回采", "No actual configuration readback")}
+              </p>
+            </div>
+            {latest && (
+              <Link
+                className="text-sm text-primary hover:underline sm:col-span-3"
+                to={`?${executionParams}`}
+              >
+                {w("最近实施记录", "Recent implementation")} ·{" "}
+                {activityLabel(latest.status, w)} ·{" "}
+                <DateValue value={latest.updated_at} />
+              </Link>
+            )}
+          </section>
+          <details className="rounded-xl border bg-card p-4 text-sm">
+            <summary className="cursor-pointer font-medium">
+              {w("工程范围与版本", "Engineering scope and revisions")}
+            </summary>
+            <dl className="mt-3 grid gap-3 text-xs text-muted-foreground sm:grid-cols-2">
+              <div>
+                <dt>Asset CI</dt>
+                <dd className="break-all font-mono">{id}</dd>
+              </div>
+              <div>
+                <dt>{w("序列号", "Serial number")}</dt>
+                <dd>
+                  {observed?.serial_number || device.primary_serial || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>{w("项目", "Project")}</dt>
+                <dd className="break-all font-mono">{workspace.project_id}</dd>
+              </div>
+              <div>
+                <dt>{w("部署", "Deployment")}</dt>
+                <dd className="break-all font-mono">
+                  {workspace.deployment_id ||
+                    w("项目工作区", "Project workspace")}
+                </dd>
+              </div>
+              <div>
+                <dt>{w("输入发布", "Input release")}</dt>
+                <dd className="break-all font-mono">
+                  {workspace.kickoff_release_id}
+                </dd>
+              </div>
+              <div>
+                <dt>CMDB Revision</dt>
+                <dd className="break-all font-mono">
+                  {workspace.cmdb_revision_id}
+                </dd>
+              </div>
+              <div>
+                <dt>Fabric Plan</dt>
+                <dd>{plan ? `r${plan.revision}` : "—"}</dd>
+              </div>
+              {!!confirmedScopes.length && (
+                <div>
+                  <dt>{w("已确认网络范围", "Confirmed network scopes")}</dt>
+                  <dd className="flex flex-wrap gap-x-3 gap-y-1">
+                    {confirmedScopes.map((scope) => (
+                      <Link
+                        key={scope.scope_key}
+                        className="text-primary hover:underline"
+                        to={fabricDestination(
+                          "plan",
+                          new URLSearchParams({ plan_scope: scope.scope_key }),
+                        )}
+                      >
+                        {scope.scope?.plane_name || scope.scope_key} · r
+                        {scope.plan_revision}
+                      </Link>
+                    ))}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </details>
           <ErrorNotice error={profileQueries.find((q) => q.error)?.error} />
           <div className="overflow-hidden rounded-xl border bg-card">
             <h3 className="border-b px-5 py-4 font-medium">
@@ -435,13 +564,20 @@ export function DeviceImplementationDetail({
             </div>
           </details>
         </TabsContent>
-        <TabsContent value="ports">
+        <TabsContent value="ports" className="space-y-4">
+          <DeviceInterfaces
+            id={id}
+            observed={observed}
+            target={target}
+            queryKey={queryKey}
+            w={w}
+          />
           {plan && (
             <section className="rounded-xl border bg-card p-5">
               <PlanDeviceDetails
                 device={device}
                 workspace={workspace}
-                profiles={[]}
+                profiles={[...profiles.values()]}
                 plan={plan}
                 queryKey={queryKey}
                 w={w}
@@ -450,92 +586,334 @@ export function DeviceImplementationDetail({
             </section>
           )}
         </TabsContent>
+        <TabsContent value="neighbors">
+          <DeviceNeighbors
+            id={id}
+            observed={observed}
+            workspace={workspace}
+            plan={plan}
+            queryKey={queryKey}
+            w={w}
+          />
+        </TabsContent>
         <TabsContent value="configuration" className="space-y-4">
           <ErrorNotice
-            error={change.error || targets.error || commands.error}
+            error={
+              recent.error || change.error || targets.error || commands.error
+            }
           />
-          {targets.isPending && changeId ? (
-            <Skeleton className="h-64" />
-          ) : target ? (
+          {loadingArtifact ? (
+            <Skeleton className="h-44" />
+          ) : target && change.data ? (
             <>
-              <section className="rounded-xl border bg-card">
-                <div className="flex items-center justify-between border-b p-4">
-                  <h3 className="font-medium">
-                    {w("设备命令", "Device commands")} · {w("规划", "Plan")} r
-                    {change.data?.plan_revision}
+              <section className="space-y-4 rounded-xl border bg-card p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-semibold">
+                    {w("设备配置证据", "Device configuration evidence")}
                   </h3>
-                  <span className="text-xs text-muted-foreground">
-                    {commands.data?.targets.length
-                      ? w("已保存", "Saved")
-                      : w("生成结果", "Generated")}
-                  </span>
+                  <Badge variant="outline">
+                    {activityLabel(target.status, w)}
+                  </Badge>
                 </div>
-                <div className="h-[440px] overflow-hidden">
-                  <CodeEditor
-                    value={script}
-                    language="shell"
-                    options={{
-                      readOnly: true,
-                      ariaLabel: w("设备命令详情", "Device command details"),
-                    }}
-                  />
-                </div>
-              </section>
-              {change.data && (commandSubmitted || target.execution_id) ? (
-                <ExecutionResults
-                  change={change.data}
-                  target={target}
-                  w={w}
-                  queryKey={queryKey}
-                />
-              ) : (
-                <p className="rounded-lg border p-4 text-sm text-muted-foreground">
-                  {w(
-                    "该设备配置尚未提交实施",
-                    "This device configuration has not been submitted",
-                  )}
+                <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      {w("目标", "Desired")}
+                    </dt>
+                    <dd>Plan r{change.data.plan_revision}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      {w("生成命令", "Rendered")}
+                    </dt>
+                    <dd>
+                      {change.data.command_revision
+                        ? w(
+                            `已保存命令 r${change.data.command_revision}`,
+                            `Saved commands r${change.data.command_revision}`,
+                          )
+                        : w("未保存命令版本", "No saved command revision")}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      {w("应用后回采", "Applied configuration")}
+                    </dt>
+                    <dd>
+                      {target.observed_configuration ? (
+                        <DateValue value={target.observed_at} />
+                      ) : (
+                        w("无应用后回采证据", "No post-apply observation")
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      {w("运行核对", "Operational checks")}
+                    </dt>
+                    <dd>
+                      {target.operational_checks?.length ? (
+                        <DateValue value={target.operational_observed_at} />
+                      ) : (
+                        w("未采集", "Not collected")
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+                {target.message && (
+                  <p className="text-sm text-muted-foreground">
+                    {target.message}
+                  </p>
+                )}
+                <p className="break-all font-mono text-xs text-muted-foreground">
+                  ChangeSet · {changeId} ·{" "}
+                  {change.data.risk === "high"
+                    ? w("高风险", "High risk")
+                    : w("低风险", "Low risk")}
                 </p>
-              )}
+                {target.readback_evidence_ref && (
+                  <p className="break-all font-mono text-xs text-muted-foreground">
+                    {w("回采证据", "Readback evidence")} ·{" "}
+                    {target.readback_evidence_ref}
+                  </p>
+                )}
+              </section>
+              <section className="overflow-hidden rounded-xl border bg-card">
+                <h3 className="border-b p-4 font-medium">
+                  {w("配置字段核对", "Configuration field checks")}
+                </h3>
+                {target.diff.length ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        {[
+                          w("字段", "Field"),
+                          w("回采或已知值", "Observed or known value"),
+                          w("目标", "Target"),
+                          w("结论", "Result"),
+                        ].map((label) => (
+                          <TableHead key={label}>{label}</TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {target.diff.map((item, index) => (
+                        <TableRow key={`${item.path}:${index}`}>
+                          <TableCell className="font-mono text-xs">
+                            {item.path}
+                          </TableCell>
+                          <TableCell className="max-w-80 break-all font-mono text-xs">
+                            {displayValue(item.current)}
+                          </TableCell>
+                          <TableCell className="max-w-80 break-all font-mono text-xs">
+                            {displayValue(item.target)}
+                          </TableCell>
+                          <TableCell>
+                            {item.status === "change"
+                              ? w("有差异", "Different")
+                              : item.status === "not_collected"
+                                ? w("未采集", "Not collected")
+                                : w("一致", "Matches")}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <p className="p-4 text-sm text-muted-foreground">
+                    {w("没有可展示的字段核对。", "No field checks available.")}
+                  </p>
+                )}
+              </section>
+              <details
+                className="overflow-hidden rounded-xl border bg-card"
+                open={showCommands}
+                onToggle={(event) => setShowCommands(event.currentTarget.open)}
+              >
+                <summary className="cursor-pointer p-4 font-medium">
+                  {w("查看原始设备命令", "View device commands")}
+                </summary>
+                {showCommands && (
+                  <div className="h-[360px] overflow-hidden border-t">
+                    {commands.isPending ? (
+                      <Skeleton className="m-4 h-20" />
+                    ) : (
+                      <CodeEditor
+                        value={script}
+                        language="shell"
+                        options={{
+                          readOnly: true,
+                          ariaLabel: w(
+                            "设备命令详情",
+                            "Device command details",
+                          ),
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+              </details>
             </>
           ) : (
             <p className="rounded-xl border p-6 text-sm text-muted-foreground">
               {changeId
                 ? w(
-                    "当前配置批次未包含此设备",
-                    "This device is not included in the current configuration batch",
+                    "所选变更没有该设备的记录。",
+                    "The selected ChangeSet has no record for this device.",
                   )
                 : w(
-                    "尚无该设备的配置工件",
-                    "No configuration artifact is available",
+                    "当前确认方案没有该设备的配置工件。",
+                    "No device configuration artifact exists for the current confirmed plan.",
                   )}
             </p>
           )}
-          {!!activities.length && (
-            <section className="rounded-xl border bg-card p-5">
-              <h3 className="mb-3 font-medium">
-                {w("已有实施记录", "Available implementation records")}
-              </h3>
-              {activities.map((a) => (
-                <div
-                  key={`${a.kind}:${a.reference_id}`}
-                  className="flex flex-wrap justify-between gap-3 border-t py-3 text-sm"
-                >
-                  <span>
-                    {a.kind === "discovery"
-                      ? w("设备发现", "Device discovery")
-                      : w("配置实施", "Configuration")}{" "}
-                    · {activityLabel(a.status, w)}
-                    {a.message && (
-                      <p className="mt-1 text-muted-foreground">{a.message}</p>
-                    )}
-                  </span>
-                  <DateValue value={a.updated_at} />
-                </div>
-              ))}
-            </section>
+        </TabsContent>
+        <TabsContent value="routing" className="space-y-4">
+          <ErrorNotice error={artifactError} />
+          {loadingArtifact ? (
+            <Skeleton className="h-32" />
+          ) : (
+            <OperationalEvidence target={target} w={w} routing />
           )}
+        </TabsContent>
+        <TabsContent value="health" className="space-y-4">
+          <ErrorNotice error={artifactError} />
+          {loadingArtifact ? (
+            <Skeleton className="h-32" />
+          ) : (
+            <OperationalEvidence target={target} w={w} />
+          )}
+        </TabsContent>
+        <TabsContent value="execution" className="space-y-4">
+          <ErrorNotice error={artifactError} />
+          {change.data &&
+            target &&
+            (commandSubmitted || target.execution_id) && (
+              <ExecutionResults
+                change={change.data}
+                target={target}
+                w={w}
+                queryKey={queryKey}
+                showTarget={false}
+                showReadback={false}
+              />
+            )}
+          <DeviceHistory id={id} queryKey={queryKey} execution w={w} />
+        </TabsContent>
+        <TabsContent value="history">
+          <DeviceHistory id={id} queryKey={queryKey} execution={false} w={w} />
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+function displayValue(value: unknown) {
+  if (value == null) return "—";
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+function OperationalEvidence({
+  target,
+  routing = false,
+  w,
+}: {
+  target?: S["FabricConfigTarget"];
+  routing?: boolean;
+  w: (zh: string, en: string) => string;
+}) {
+  const configuration = target?.observed_configuration;
+  const fields =
+    routing && configuration
+      ? configurationFields(
+          {
+            target: {
+              routing: configuration.routing,
+              roce: configuration.roce,
+              ports: configuration.ports?.filter((port) => !!port.switchport),
+            },
+          },
+          w,
+        )
+      : [];
+  const checks =
+    target?.operational_checks?.filter((item) =>
+      routing ? item.code !== "port_link" : item.code === "port_link",
+    ) ?? [];
+  const names: Record<S["FabricOperationalCheck"]["code"], [string, string]> = {
+    port_link: ["端口链路", "Port links"],
+    bgp_session: ["BGP 会话", "BGP sessions"],
+    roce_counters: ["RoCE 计数器覆盖", "RoCE counter coverage"],
+    switchport_vlan: ["端口 VLAN", "Switchport VLAN"],
+  };
+  return (
+    <section className="space-y-4 rounded-xl border bg-card p-5">
+      <h3 className="font-semibold">
+        {routing
+          ? w("路由和 QoS 回采", "Routing and QoS readback")
+          : w("设备健康证据", "Device health evidence")}
+      </h3>
+      {!routing && (
+        <p className="text-sm text-muted-foreground">
+          {w(
+            "当前未接入硬件传感器与光模块 DDM 来源。",
+            "Hardware sensor and optical DDM sources are not connected.",
+          )}
+        </p>
+      )}
+      {!fields.length && !checks.length && (
+        <p className="text-sm text-muted-foreground">
+          {routing
+            ? w(
+                "暂无适用协议的实际回采。",
+                "No readback for applicable protocols.",
+              )
+            : w("暂无端口状态核对。", "No operational port checks available.")}
+        </p>
+      )}
+      {!!checks.length && (
+        <div className="divide-y">
+          {checks.map((item) => (
+            <div className="py-3 text-sm" key={item.code}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{w(...names[item.code])}</span>
+                <Badge variant="outline">
+                  {item.status === "pass"
+                    ? w("通过", "Pass")
+                    : item.status === "attention"
+                      ? w("需关注", "Attention")
+                      : w("未采集", "Not collected")}
+                </Badge>
+                {item.status !== "not_collected" && (
+                  <span className="text-muted-foreground">
+                    {item.passed} / {item.checked}
+                  </span>
+                )}
+              </div>
+              {item.detail && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {item.detail}
+                </p>
+              )}
+            </div>
+          ))}
+          <p className="pt-3 text-xs text-muted-foreground">
+            {w("来源", "Source")} · Fabric ·{" "}
+            {w("运行观测时间", "Operational observation")} ·{" "}
+            <DateValue value={target?.operational_observed_at} />
+          </p>
+        </div>
+      )}
+      {!!fields.length && (
+        <dl className="grid gap-3 border-t pt-3 text-sm sm:grid-cols-3">
+          {fields.map((field, index) => (
+            <div key={`${field.label}:${index}`}>
+              <dt className="text-xs text-muted-foreground">{field.label}</dt>
+              <dd>{field.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
   );
 }

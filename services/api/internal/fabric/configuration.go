@@ -29,7 +29,11 @@ const dryRunBatchesJSON = `coalesce((SELECT jsonb_agg((to_jsonb(b)-ARRAY['change
 	WHERE b.changeset_id=c.changeset_id),'[]'::jsonb)`
 const configurationTargetJSON = `(to_jsonb(t)-ARRAY['changeset_id','host','port','username','raw_result','expected_serial','expected_management_mac','eligible'])
 	||jsonb_build_object('connection',jsonb_build_object('asset_id',t.asset_id,'host',t.host,'port',t.port,'username',t.username))
-	||jsonb_strip_nulls(jsonb_build_object('operational_checks',t.raw_result->'operational_checks','command_execution',t.raw_result->'command_execution_receipt'))`
+	||jsonb_strip_nulls(jsonb_build_object('operational_checks',t.raw_result->'operational_checks','command_execution',t.raw_result->'command_execution_receipt',
+	'observed_configuration',CASE WHEN t.raw_result->>'status'='success' THEN t.raw_result->'configuration' END,
+	'observed_at',CASE WHEN t.raw_result->>'status'='success' THEN t.raw_result->'observed_at' END,
+	'operational_observed_at',coalesce(t.raw_result->'operational_observed_at',t.raw_result->'observed_at'),
+	'readback_evidence_ref',t.raw_result->'raw_evidence_ref'))`
 
 func (s *Service) changeSet(ctx context.Context, p iam.Principal, id uuid.UUID) (f.FabricChangeSet, error) {
 	return s.readChangeSet(ctx, p, id, true)

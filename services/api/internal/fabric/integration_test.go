@@ -264,6 +264,15 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 			t.Fatal("preparation should consume network devices only", devices)
 		}
 		call("GET", "/fabric/devices?asset_ids="+ids[2].(string), nil, 200, "")
+		page := call("GET", "/fabric/devices?name_order=asc&limit=1", nil, 200, "")
+		second := call("GET", "/fabric/devices?name_order=asc&limit=1&cursor="+page["next_cursor"].(string), nil, 200, "")
+		firstName := page["items"].([]any)[0].(map[string]any)["display_name"].(string)
+		secondName := second["items"].([]any)[0].(map[string]any)["display_name"].(string)
+		if strings.ToLower(firstName) >= strings.ToLower(secondName) {
+			t.Fatal("pinned name ordering did not survive paging", firstName, secondName)
+		}
+		call("GET", "/fabric/devices?name_order=desc&limit=1&cursor="+page["next_cursor"].(string), nil, 409, "")
+		call("GET", "/fabric/devices/"+ids[2].(string)+"/history", nil, 404, "")
 		review := call("POST", "/fabric/assistant", map[string]any{"mode": "preparation", "asset_ids": []any{}, "execution_id": nil, "expected_workspace_revision": workspace["revision"]}, 200, "")
 		if review["preparation_review"].(map[string]any)["device_count"] != float64(2) || gateway.request.SkillVersion != "fabric-preparation.v1" {
 			t.Fatal("automatic project scope/skill missing", review)
@@ -382,6 +391,21 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		if done["state"] != "reconciled" {
 			t.Fatal("not reconciled", done)
 		}
+		historyPath := "/fabric/devices/" + target + "/history"
+		history := call("GET", historyPath+"?kind=discovery&limit=1", nil, 200, "")
+		items := history["items"].([]any)
+		if len(items) != 1 || items[0].(map[string]any)["reference_id"] != taskID ||
+			items[0].(map[string]any)["status"] != "collected" || items[0].(map[string]any)["observed_at"] == nil {
+			t.Fatal("device discovery history lost exact scoped receipt", history)
+		}
+		observation := call("GET", "/fabric/devices?asset_ids="+target+"&include_observed_details=true", nil, 200, "")
+		records := observation["observed_devices"].([]any)
+		if len(records) != 1 || records[0].(map[string]any)["neighbor_collection"] != "collected" {
+			t.Fatal("legacy completed discovery lost neighbor coverage", observation)
+		}
+		requestProject = other
+		call("GET", historyPath, nil, 404, "")
+		requestProject = p
 		after := call("GET", "/cmdb/assets/"+target, nil, 200, "")["data"].(map[string]any)
 		if after["ci_id"] != target || after["lifecycle_state"] != original["lifecycle_state"] || after["fact_state"] != original["fact_state"] {
 			t.Fatal("discovery changed original identity/lifecycle/planning", after)
@@ -504,6 +528,14 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		page := call("GET", "/fabric/configuration/changesets/"+cid+"/targets?limit=1", nil, 200, "")
 		if len(page["items"].([]any)) != 1 {
 			t.Fatal("Missing paged configuration target", page)
+		}
+		history := call("GET", "/fabric/devices/"+ids[1].(string)+"/history?kind=configuration", nil, 200, "")
+		if history["latest_changeset_id"] != cid || len(history["items"].([]any)) == 0 {
+			t.Fatal("current device ChangeSet was not selected by exact target", history)
+		}
+		exact := call("GET", "/fabric/configuration/changesets/"+cid+"/targets?limit=1&asset_id="+ids[1].(string), nil, 200, "")
+		if len(exact["items"].([]any)) != 1 || exact["items"].([]any)[0].(map[string]any)["asset_id"] != ids[1] {
+			t.Fatal("exact target lookup returned another device", exact)
 		}
 
 		approver := uuid.New()

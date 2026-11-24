@@ -1,13 +1,24 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import { useTranslation } from "react-i18next";
-import { Search, Server, ArrowRight } from "lucide-react";
+import { Search, Server, ArrowRight, Columns3 } from "lucide-react";
+import {
+  getCoreRowModel,
+  useReactTable,
+  type VisibilityState,
+} from "@tanstack/react-table";
 import type { components } from "@keel/api-client/schema";
 import { Link, useSearchParams, useLocation } from "@/routing";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Checkbox } from "@keel/ui/components/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+} from "@keel/ui/components/dropdown-menu";
 import {
   Table,
   TableHeader,
@@ -31,7 +42,7 @@ import {
   SheetDescription,
 } from "@keel/ui/components/sheet";
 import { Skeleton } from "@keel/ui/components/skeleton";
-import { ErrorNotice } from "../admin/common";
+import { ErrorNotice, DateValue } from "../admin/common";
 import { fabricDeviceDestination, fabricDestination } from "./navigation";
 import { SwitchEngineeringInfo } from "./SwitchEngineeringInfo";
 import { useEngineering } from "../project/context";
@@ -49,6 +60,8 @@ import { PreparationTools, issueName } from "./Preparation";
 type S = components["schemas"];
 export type DeviceFilters = {
   q: string;
+  rack: string;
+  name_order: "" | "asc" | "desc";
   plane_id: string;
   role: string;
   tier: string;
@@ -57,6 +70,8 @@ export type DeviceFilters = {
 };
 export const emptyDeviceFilters: DeviceFilters = {
   q: "",
+  rack: "",
+  name_order: "",
   plane_id: "",
   role: "",
   tier: "",
@@ -102,9 +117,40 @@ export function DeviceWorkbench({
   const engineering = useEngineering();
   const w = (z: string, e: string) => (i18n.language.startsWith("en") ? e : z);
   const [search, setSearch] = useState(filters.q);
+  const [rack, setRack] = useState(filters.rack);
+  const [density, setDensity] = useState(false);
+  const [visibility, setVisibility] = useState<VisibilityState>({});
+  useEffect(() => {
+    setSearch(filters.q);
+    setRack(filters.rack);
+  }, [filters.q, filters.rack]);
   const [params, setParams] = useSearchParams();
   const location = useLocation();
-  const items = data?.items || [];
+  const items = useMemo(() => data?.items || [], [data?.items]);
+  const columns = useMemo(
+    () =>
+      ["management", "loopback", "role", "nos", "rack", "status"].map((id) => ({
+        id,
+        accessorFn: (item: S["CmdbAsset"]) => item.ci_id,
+      })),
+    [],
+  );
+  const table = useReactTable({
+    data: items,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    state: { columnVisibility: visibility },
+    onColumnVisibilityChange: setVisibility,
+  });
+  const displayed = (id: string) => table.getColumn(id)?.getIsVisible() ?? true;
+  const headers: Record<string, string> = {
+    management: w("管理IP / 接入地址", "Management IP / access"),
+    loopback: "Loopback",
+    role: w("角色 / 平面", "Role / plane"),
+    nos: w("当前 → 目标NOS", "Current → target NOS"),
+    rack: w("机柜 / 观测时间", "Rack / observed at"),
+    status: w("实施状态 / 待处理", "Progress / action needed"),
+  };
   const prep = new Map(data?.preparation?.map((v) => [v.asset_id, v]));
   const connectionId = params.get("inspect") || params.get("connection");
   const connection = useQuery({
@@ -225,7 +271,7 @@ export function DeviceWorkbench({
             className="flex min-w-64 flex-1 gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              filter({ ...filters, q: search.trim() });
+              filter({ ...filters, q: search.trim(), rack: rack.trim() });
             }}
           >
             <div className="relative flex-1">
@@ -244,6 +290,14 @@ export function DeviceWorkbench({
                 )}
               />
             </div>
+            <Input
+              className="max-w-40"
+              value={rack}
+              maxLength={128}
+              onChange={(e) => setRack(e.target.value)}
+              aria-label={w("按机柜筛选", "Filter by rack")}
+              placeholder={w("机柜名称或 ID", "Rack name or ID")}
+            />
             <Button variant="outline" type="submit">
               {w("搜索", "Search")}
             </Button>
@@ -278,6 +332,107 @@ export function DeviceWorkbench({
               </SelectItem>
             </SelectContent>
           </Select>
+          {[
+            {
+              key: "role" as const,
+              label: w("全部角色", "All roles"),
+              values: [
+                ...new Set(
+                  plan?.devices.map((item) => item.role).filter(Boolean) ?? [],
+                ),
+              ].map((v) => [v, v]),
+            },
+            {
+              key: "plane_id" as const,
+              label: w("全部平面", "All planes"),
+              values: plan?.planes.map((v) => [v.plane_id, v.name]) ?? [],
+            },
+            {
+              key: "tier" as const,
+              label: w("全部层级", "All tiers"),
+              values: [
+                ...new Set(
+                  plan?.devices.flatMap((item) =>
+                    item.tier ? [item.tier] : [],
+                  ) ?? [],
+                ),
+              ].map((v) => [v, v]),
+            },
+          ]
+            .filter(({ values }) => values.length > 0)
+            .map(({ key, label, values }) => (
+              <Select
+                key={key}
+                value={filters[key] || "all"}
+                onValueChange={(value) =>
+                  filter({ ...filters, [key]: value === "all" ? "" : value })
+                }
+              >
+                <SelectTrigger className="w-auto" aria-label={label}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{label}</SelectItem>
+                  {values.map(([value, text]) => (
+                    <SelectItem value={value} key={value}>
+                      {text}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ))}
+          <Select
+            value={filters.name_order || "default"}
+            onValueChange={(value) =>
+              filter({
+                ...filters,
+                name_order: value === "asc" || value === "desc" ? value : "",
+              })
+            }
+          >
+            <SelectTrigger
+              className="w-auto"
+              aria-label={w("设备排序", "Device order")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="default">
+                {w("固定版本顺序", "Revision order")}
+              </SelectItem>
+              <SelectItem value="asc">
+                {w("名称升序", "Name ascending")}
+              </SelectItem>
+              <SelectItem value="desc">
+                {w("名称降序", "Name descending")}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Columns3 />
+                {w("列和密度", "Columns and density")}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {table.getAllColumns().map((column) => (
+                <DropdownMenuCheckboxItem
+                  key={column.id}
+                  checked={column.getIsVisible()}
+                  onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                >
+                  {headers[column.id]}
+                </DropdownMenuCheckboxItem>
+              ))}
+              <DropdownMenuCheckboxItem
+                checked={density}
+                onCheckedChange={setDensity}
+              >
+                {w("紧凑行距", "Compact rows")}
+              </DropdownMenuCheckboxItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         <div className="flex items-center justify-between px-4 py-3 text-sm">
           <span>
@@ -304,7 +459,7 @@ export function DeviceWorkbench({
         ) : loading ? (
           <Skeleton className="m-4 h-64" />
         ) : (
-          <Table>
+          <Table className={density ? "[&_td]:py-1" : undefined}>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">
@@ -334,17 +489,25 @@ export function DeviceWorkbench({
                     }
                   />
                 </TableHead>
-                {[
-                  w("设备 / 型号", "Device / model"),
-                  w("管理IP / 接入地址", "Management IP / access"),
-                  "Loopback",
-                  w("角色 / 平面", "Role / plane"),
-                  w("当前 → 目标NOS", "Current → target NOS"),
-                  w("实施状态 / 待处理", "Progress / action needed"),
-                  "",
-                ].map((v, i) => (
-                  <TableHead key={i}>{v}</TableHead>
+                <TableHead
+                  aria-sort={
+                    filters.name_order === "asc"
+                      ? "ascending"
+                      : filters.name_order === "desc"
+                        ? "descending"
+                        : "none"
+                  }
+                >
+                  {w("设备 / 型号", "Device / model")}
+                </TableHead>
+                {Object.entries(headers).map(([id, label]) => (
+                  <TableHead hidden={!displayed(id)} key={id}>
+                    {label}
+                  </TableHead>
                 ))}
+                <TableHead>
+                  <span className="sr-only">{w("操作", "Actions")}</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -396,19 +559,32 @@ export function DeviceWorkbench({
                       />
                     </TableCell>
                     <TableCell>
-                      <button
-                        type="button"
-                        onClick={() => open(a.ci_id)}
+                      <Link
+                        to={fabricDeviceDestination(
+                          a.ci_id,
+                          params,
+                          location.pathname + location.search,
+                        )}
                         className="inline-flex items-center gap-2 text-left font-medium hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <Server className="size-4 shrink-0 text-muted-foreground" />
                         {a.display_name}
-                      </button>
+                      </Link>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {a.model_name || w("未关联型号", "No model bound")}
                       </p>
+                      {(observed.get(a.ci_id)?.serial_number ||
+                        a.primary_serial) && (
+                        <p className="mt-1 font-mono text-xs text-muted-foreground">
+                          {observed.get(a.ci_id)?.serial_number ||
+                            a.primary_serial}
+                        </p>
+                      )}
                     </TableCell>
-                    <TableCell className="max-w-48 whitespace-normal">
+                    <TableCell
+                      hidden={!displayed("management")}
+                      className="max-w-48 whitespace-normal"
+                    >
                       {management ? (
                         <span className="font-mono text-xs">{management}</span>
                       ) : v && canEditAddresses ? (
@@ -434,7 +610,10 @@ export function DeviceWorkbench({
                         </p>
                       )}
                     </TableCell>
-                    <TableCell className="max-w-48 whitespace-normal font-mono text-xs">
+                    <TableCell
+                      hidden={!displayed("loopback")}
+                      className="max-w-48 whitespace-normal font-mono text-xs"
+                    >
                       {loopback ||
                         (v && needsLoopback && canEditAddresses ? (
                           <Button
@@ -454,7 +633,7 @@ export function DeviceWorkbench({
                           "—"
                         ))}
                     </TableCell>
-                    <TableCell>
+                    <TableCell hidden={!displayed("role")}>
                       <span>
                         {v?.inherited_role ||
                           a.device_role ||
@@ -474,7 +653,10 @@ export function DeviceWorkbench({
                           "—"}
                       </p>
                     </TableCell>
-                    <TableCell className="max-w-48 whitespace-normal text-xs">
+                    <TableCell
+                      hidden={!displayed("nos")}
+                      className="max-w-48 whitespace-normal text-xs"
+                    >
                       <span>
                         {observed.get(a.ci_id)?.nos_version ||
                           w("待回采", "Not collected")}
@@ -495,7 +677,18 @@ export function DeviceWorkbench({
                         ).name || w("待确定", "Not selected")}
                       </p>
                     </TableCell>
-                    <TableCell className="max-w-56 whitespace-normal">
+                    <TableCell hidden={!displayed("rack")} className="text-xs">
+                      {a.locations
+                        ?.map((item) => `${item.rack_name} · U${item.u_start}`)
+                        .join(" · ") || "—"}
+                      <p className="mt-1 text-muted-foreground">
+                        <DateValue value={observed.get(a.ci_id)?.observed_at} />
+                      </p>
+                    </TableCell>
+                    <TableCell
+                      hidden={!displayed("status")}
+                      className="max-w-56 whitespace-normal"
+                    >
                       <DeliveryBadge
                         progress={a.delivery_progress || undefined}
                       />
@@ -519,7 +712,7 @@ export function DeviceWorkbench({
                         size="sm"
                         onClick={() => open(a.ci_id)}
                       >
-                        {w("查看详情", "View details")}
+                        {w("快速查看", "Quick inspect")}
                         <ArrowRight className="size-3" />
                       </Button>
                     </TableCell>
@@ -529,7 +722,7 @@ export function DeviceWorkbench({
               {!items.length && (
                 <TableRow>
                   <TableCell
-                    colSpan={8}
+                    colSpan={table.getVisibleLeafColumns().length + 3}
                     className="h-36 text-center text-muted-foreground"
                   >
                     {w(
@@ -682,6 +875,16 @@ export function activityLabel(
     conflict: ["存在差异", "Conflict"],
     missing_information: ["参数待补齐", "Missing parameters"],
     ready: ["待执行", "Ready"],
+    queued: ["排队中", "Queued"],
+    running: ["执行中", "Running"],
+    success: ["执行成功", "Succeeded"],
+    waiting_dhcp: ["待发布 DHCP", "Awaiting DHCP"],
+    waiting_download: ["等待下载", "Awaiting download"],
+    downloaded: ["已下载脚本", "Script downloaded"],
+    script_succeeded: ["引导执行成功", "Bootstrap succeeded"],
+    reconciled: ["身份已关联", "Identity linked"],
+    managed: ["已纳管", "Managed"],
+    management_failed: ["互信核查失败", "SSH verification failed"],
   };
   return labels[status] ? w(...labels[status]) : status;
 }
