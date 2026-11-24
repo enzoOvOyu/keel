@@ -27,7 +27,9 @@ const dryRunBatchesJSON = `coalesce((SELECT jsonb_agg((to_jsonb(b)-ARRAY['change
 	jsonb_strip_nulls(jsonb_build_object('flows_batch_id',d.flows_batch_id)) ORDER BY b.round,b.batch_index)
 	FROM fabric.configuration_dry_run b LEFT JOIN fabric.engineering_dispatch d ON d.dispatch_id=b.engineering_dispatch_id
 	WHERE b.changeset_id=c.changeset_id),'[]'::jsonb)`
-const configurationTargetJSON = `(to_jsonb(t)-ARRAY['changeset_id','host','port','username','raw_result','expected_serial','expected_management_mac','eligible'])||jsonb_build_object('connection',jsonb_build_object('asset_id',t.asset_id,'host',t.host,'port',t.port,'username',t.username))`
+const configurationTargetJSON = `(to_jsonb(t)-ARRAY['changeset_id','host','port','username','raw_result','expected_serial','expected_management_mac','eligible'])
+	||jsonb_build_object('connection',jsonb_build_object('asset_id',t.asset_id,'host',t.host,'port',t.port,'username',t.username))
+	||coalesce(jsonb_strip_nulls(jsonb_build_object('operational_checks',t.raw_result->'operational_checks')),'{}'::jsonb)`
 
 func (s *Service) changeSet(ctx context.Context, p iam.Principal, id uuid.UUID) (f.FabricChangeSet, error) {
 	return s.readChangeSet(ctx, p, id, true)

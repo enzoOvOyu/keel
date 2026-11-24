@@ -241,6 +241,7 @@ func (s *Service) ReadNetworkConfigurations(ctx context.Context, p iam.Principal
 		return nil, e
 	}
 	rows, e := s.IAM.Pool.Query(ctx, `SELECT wanted.asset_id,(SELECT jsonb_strip_nulls(jsonb_build_object(
+ 'addressing',(SELECT jsonb_agg(`+networkAddressJSON+` ORDER BY p.interface_name) FROM cmdb.network_address_configuration_period p WHERE p.tenant_id=$1 AND p.asset_id=wanted.asset_id AND p.recorded_to IS NULL AND p.valid_to IS NULL),
  'baseline',(SELECT to_jsonb(b) FROM cmdb.network_baseline_period b WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND recorded_to IS NULL AND valid_to IS NULL),
  'ports',(SELECT jsonb_agg(to_jsonb(b) ORDER BY port_id) FROM cmdb.network_port_configuration_period b WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND port_id=ANY(wanted.ports::uuid[]) AND recorded_to IS NULL AND valid_to IS NULL),
  'routing',(SELECT to_jsonb(b)||jsonb_build_object('peers',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY peer)FROM cmdb.network_bgp_peer_configuration p WHERE routing_period_id=b.period_id),'[]'::jsonb),'bfd_profiles',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY name)FROM cmdb.network_bfd_profile_configuration p WHERE routing_period_id=b.period_id),'[]'::jsonb)) FROM cmdb.network_routing_configuration_period b WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND vrf=wanted.vrf AND recorded_to IS NULL AND valid_to IS NULL),

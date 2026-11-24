@@ -304,7 +304,8 @@ func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.Fabric
 	validationPlan := previous
 	validationPlan.Devices = in.Devices
 	validationPlan.Planes = in.Planes
-	if e := s.validateImplementationPlan(r, workspace, validationPlan, in.Implementation); e != nil {
+	references := map[uuid.UUID]f.FabricConfigProfile{}
+	if e := s.validateImplementationPlan(r, workspace, validationPlan, in.Implementation, references); e != nil {
 		return out, e
 	}
 	// Omitted optional sections preserve previously authored intent for older clients.
@@ -345,6 +346,9 @@ func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.Fabric
 		}
 		if latest != in.ExpectedRevision {
 			return iam.Conflict
+		}
+		if e := storePlanningReferences(r.Context(), tx, actor, references); e != nil {
+			return e
 		}
 		out = f.FabricPlan{Revision: latest + 1, WorkspaceRevision: revision, Planes: in.Planes, Devices: in.Devices, Groups: in.Groups, PortIntents: in.PortIntents, Implementation: in.Implementation, ChangeNote: in.ChangeNote, CreatedAt: time.Now().UTC()}
 		_, e := tx.Exec(r.Context(), `INSERT INTO fabric.plan_revision(workspace_id,revision,workspace_revision,payload,created_by) VALUES($1,$2,$3,$4,$5)`, workspace.WorkspaceId, out.Revision, revision, jsonBytes(out), actor.UserID)

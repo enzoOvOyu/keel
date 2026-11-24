@@ -25,9 +25,11 @@ tasks:
     - |
       python3 - <<'KEEL_NVUE'
       # Device-side Cumulus 5.16/NVUE adapter, executed only by native Kestra SSH.
-      import base64,datetime,fcntl,ipaddress,json,pathlib,subprocess
+      import base64,datetime,fcntl,gzip,ipaddress,json,pathlib,subprocess
       request=json.loads(base64.b64decode('{{ item.value | base64encode }}'))
       dry_run=json.loads(base64.b64decode('{{ (inputs.keel_request.dry_run ?? false) | toJson | base64encode }}'))
+      if 'fabric_input_gzip' in request:
+       request=json.loads(gzip.decompress(base64.b64decode(request['fabric_input_gzip'])))
       native={}
       result=dict(asset_id=request['asset_id'],status='failed',observed_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),nos_version='',configuration={},raw_evidence_ref=None,error=None,error_code=None,current_step='identity_precheck')
       def run(argv,required=True):
@@ -37,6 +39,14 @@ tasks:
 
       def show(*path):
        return json.loads(run(['nv','show',*path,'--output','json']))
+      def read_evidence(*path):
+       try:return show(*path)
+       except (OSError,ValueError,RuntimeError,subprocess.SubprocessError):return {}
+      def check(code,checked,passed,unknown=0,detail=None):
+       state='attention' if checked-unknown>passed else 'not_collected' if unknown or not checked else 'pass'
+       report=dict(code=code,checked=checked,passed=passed,status=state)
+       if detail:report['detail']=detail
+       return report
       def scalar(value):
        if isinstance(value,dict):
         for key in ['operational','applied','value']:
@@ -91,20 +101,32 @@ tasks:
            if len(argv)<2 or argv[0]!='nv'or not(argv[1]in ['set','unset','show']or len(argv)>2 and argv[1]=='config'and argv[2]=='apply'):raise RuntimeError('Unsupported reviewed NVUE command')
            run(argv)
          result['current_step']='readback'
-         expected=request['expected_configuration'];actual={}
+         expected=request['expected_configuration'];actual={};checks=[]
          if 'baseline'in expected:
           system=show('system');native['system']=system;b={}
-          optional(b,'hostname',path_value(system,'hostname'));optional(b,'timezone',path_value(system,'timezone'))
+          optional(b,'hostname',path_value(system,'hostname'))
+          if 'timezone'in expected['baseline']:
+           clock=show('system','date-time');native['date_time']=clock
+           optional(b,'timezone',path_value(clock,'timezone'))
           servers=path_value(system,'dns','server')
           if isinstance(servers,dict):b['dns_servers']=list(servers)
           ntp=show('system','ntp');native['ntp']=ntp;servers=path_value(ntp,'server')
           if isinstance(servers,dict):b['ntp_servers']=list(servers)
           actual['baseline']=b
          if 'ports'in expected:
-          ports=[]
+          ports=[];link_states=[]
+          status=read_evidence('interface','status')
           for wanted in expected['ports']:
            name=request['port_names'][wanted['port_id']];tree=show('interface',name);native.setdefault('ports',{})[wanted['port_id']]=tree;p={'port_id':wanted['port_id']};link=tree.get('link',{})
-           for key,field in [('admin_state','state'),('speed','speed'),('fec','fec'),('mtu','mtu'),('breakout','breakout')]:optional(p,key,path_value(link,field),int if key=='mtu'else None)
+           for key,field in [('admin_state','state'),('speed','speed'),('fec','fec'),('mtu','mtu'),('breakout','breakout')]:
+            value=link.get(field)
+            if isinstance(value,dict)and 'applied'in value:value=value['applied']
+            if key=='admin_state':value=path_value(status,name,'admin-status') or value
+            optional(p,key,scalar(value),int if key=='mtu'else None)
+           if wanted.get('admin_state')=='up':
+            operational=path_value(status,name,'oper-status') or path_value(link,'oper-status') or path_value(link,'oper-state')
+            operational=str(operational).lower() if operational is not None else None
+            link_states.append(operational if operational in ('up','down') else None)
            optional(p,'description',path_value(tree,'description'))
            if 'bond_name'in wanted:
             bond=show('interface',wanted['bond_name']);members=path_value(bond,'bond','member')
@@ -112,6 +134,7 @@ tasks:
            # Missing breakout is absent, never fabricated as 'disabled'.
            ports.append(p)
           actual['ports']=ports
+          if link_states:checks.append(check('port_link',len(link_states),link_states.count('up'),link_states.count(None)))
          if 'routing'in expected:
           vrf=expected['routing']['vrf'];tree=show('vrf',vrf,'router','bgp');native['routing']=tree;asn=path_value(tree,'autonomous-system');router=path_value(tree,'router-id')
           if asn is not None and router is not None:
@@ -122,6 +145,7 @@ tasks:
             if remote is None or not str(remote).isdigit():continue
             peer={'peer':name,'remote_asn':int(remote)};bfd=path_value(n,'bfd','profile')
             if bfd is not None:peer['bfd']=True;peer['bfd_profile']=bfd
+            elif any(p['peer']==name and p.get('bfd') is False for p in expected['routing']['peers']):peer['bfd']=False
             optional(peer,'route_policy_in',path_value(n,'address-family','ipv4-unicast','policy','inbound','route-map'));optional(peer,'route_policy_out',path_value(n,'address-family','ipv4-unicast','policy','outbound','route-map'));r['peers'].append(peer)
            if expected['routing'].get('bfd_profiles'):
             bfd=show('router','bfd','profile');r['bfd_profiles']=[]
@@ -129,6 +153,15 @@ tasks:
              node=bfd.get(wanted['name'],{});mult=path_value(node,'detect-multiplier');tx=path_value(node,'min-tx-interval');rx=path_value(node,'min-rx-interval')
              if all(v is not None for v in [mult,tx,rx]):r['bfd_profiles'].append(dict(name=wanted['name'],detect_multiplier=int(mult),min_tx_interval_ms=int(tx),min_rx_interval_ms=int(rx)))
            actual['routing']=r
+          peers=expected['routing'].get('peers',[])
+          if peers:
+           sessions=read_evidence('vrf',vrf,'router','bgp','neighbor')
+           native['bgp_sessions']=sessions
+           states=[]
+           for peer in peers:
+            state=path_value(sessions,peer['peer'],'state')
+            states.append(str(state).lower() if state is not None else None)
+           checks.append(check('bgp_session',len(states),states.count('established'),states.count(None)))
          if 'roce'in expected:
           q=show('qos','roce');native['roce']=q;mode=path_value(q,'mode')
           if mode is not None:
@@ -170,6 +203,11 @@ tasks:
             if cnp_tc is not None:r['cnp_queue']=int(cnp_tc)
            if pools:r['buffer_pools']=pools
            actual['roce']=r
+          counters=read_evidence('interface','qos-roce-counters')
+          names=set(request['port_names'].values())
+          matching=[name for name in names if isinstance(counters,dict) and counters.get(name)]
+          if matching:native['roce_counters']={name:counters[name] for name in sorted(matching)}
+          checks.append(check('roce_counters',len(names),len(matching),len(names)-len(matching)))
          if expected.get('addressing'):
           addresses=[]
           for wanted in expected['addressing']:
@@ -193,7 +231,7 @@ tasks:
            elif len(gateways)==1:address['gateway']=gateways[0]
            addresses.append(address)
           if addresses:actual['addressing']=addresses
-         result.update(status='success',current_step='completed',configuration=actual,native_readback=native,observed_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+         result.update(status='success',current_step='completed',configuration=actual,operational_checks=checks,native_readback=native,observed_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
       except Exception as error:
        result['error']=str(error);result['error_code']='IDENTITY_CONFLICT'if str(error).startswith('IDENTITY_CONFLICT')else 'READBACK_FAILED'if result['current_step']=='readback'else 'COMMAND_FAILED'
       print('::'+json.dumps({'outputs':{'device':result}},separators=(',',':'))+'::')

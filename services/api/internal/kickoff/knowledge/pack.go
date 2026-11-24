@@ -254,7 +254,7 @@ func (s *Service) SearchBatch(ctx context.Context, revision uuid.UUID, queries [
 }
 
 // Consumers can pin the relevant vendor/NOS documentation without altering other tasks' retrieval.
-func (s *Service) SearchVersionBatch(ctx context.Context, revision uuid.UUID, queries []string, version string) ([]RetrievedChunk, error) {
+func (s *Service) SearchVersionBatch(ctx context.Context, revision uuid.UUID, queries []string, version string, applicability ...string) ([]RetrievedChunk, error) {
 	if len(queries) == 0 || len(queries) > 201 {
 		return nil, iam.Invalid
 	}
@@ -266,12 +266,14 @@ func (s *Service) SearchVersionBatch(ctx context.Context, revision uuid.UUID, qu
  FROM platform.knowledge_chunk c JOIN platform.knowledge_source s USING(source_revision_id) JOIN platform.knowledge_pack p ON c.source_revision_id=ANY(p.source_revision_ids)
  WHERE p.revision_id=$1 AND p.state='passed' AND s.state IN ('approved','superseded')
  AND ($3='' OR strpos(lower(s.document_version),lower($3))>0)
+ AND (coalesce(cardinality($4::text[]),0)=0 OR EXISTS(SELECT 1 FROM unnest($4::text[]) AS terms(term)
+   WHERE strpos(lower(s.applicability),term)>0 OR strpos(lower(s.title),term)>0))
  AND (c.search_vector @@ websearch_to_tsquery('english',q.query) OR c.text % q.query OR c.text ILIKE '%'||q.query||'%')
  ORDER BY score DESC,c.chunk_id LIMIT 3
  ) hit
  ), dedup AS (SELECT DISTINCT ON(chunk_id) * FROM candidates ORDER BY chunk_id,match_rank,ordinal,score DESC)
  SELECT chunk_id,source_revision_id,text,page,section,content_hash,title,publisher,canonical_url,document_version
- FROM dedup ORDER BY match_rank,ordinal,score DESC,chunk_id LIMIT 12`, revision, queries, version)
+ FROM dedup ORDER BY match_rank,ordinal,score DESC,chunk_id LIMIT 12`, revision, queries, version, applicability)
 	if err != nil {
 		return nil, err
 	}

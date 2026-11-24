@@ -1401,6 +1401,7 @@ type FabricZtpProfileRevision struct {
 	CreatedBy    uuid.UUID
 	CreatedAt    pgtype.Timestamptz
 	SourceKind   string
+	BootVersion  []byte
 }
 
 type FabricZtpTarget struct {

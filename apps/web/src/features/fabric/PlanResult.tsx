@@ -28,6 +28,7 @@ import {
 } from "@keel/ui/components/tabs";
 import { ErrorNotice } from "../admin/common";
 import { PlanTargetEditor } from "./PlanTargetEditor";
+import { PlanReview } from "./PlanReview";
 import {
   planningProfile,
   configurationFields,
@@ -60,6 +61,11 @@ export function PlanResult({
   const active = candidate?.plan || plan;
   const impl = active?.implementation;
   const [editing, setEditing] = useState<string | null>(null);
+  const candidateProfiles = new Map(
+    (candidate?.decisions || []).flatMap((d) =>
+      d.options.map((p) => [`${p.profile_id}:${p.revision}`, p] as const),
+    ),
+  );
   const refs = [
     ...new Map(
       (impl?.assignments || []).map((a) => [
@@ -67,7 +73,9 @@ export function PlanResult({
         a,
       ]),
     ).values(),
-  ];
+  ].filter(
+    (a) => !candidateProfiles.has(`${a.profile_id}:${a.profile_revision}`),
+  );
   const queries = useQueries({
     queries: refs.map((a) => ({
       queryKey: [
@@ -89,12 +97,31 @@ export function PlanResult({
       retry: false,
     })),
   });
-  const profiles = new Map<string, S["FabricConfigProfile"]>();
-  for (const d of candidate?.decisions || [])
-    for (const p of d.options) profiles.set(`${p.profile_id}:${p.revision}`, p);
+  const profiles = candidateProfiles;
   for (const q of queries)
     if (q.data) profiles.set(`${q.data.profile_id}:${q.data.revision}`, q.data);
   if (!active || !impl) return null;
+  const focusedFinding = impl.implementation_review?.checks.find(
+    (v) => v.code === params.get("plan_check"),
+  );
+  const setFinding = (
+    code?: S["FabricPlanFinding"]["code"],
+    domain?: S["FabricPlanDecision"]["domain"],
+  ) => {
+    setParams(
+      (p) => {
+        if (code && code !== p.get("plan_check")) {
+          p.set("plan_check", code);
+          if (domain && impl.domains.includes(domain))
+            p.set("plan_domain", domain);
+        } else {
+          p.delete("plan_check");
+        }
+        return p;
+      },
+      { replace: true },
+    );
+  };
   const assignment = impl.assignments.find((a) => a.decision_key === editing);
   const editProfile = assignment
     ? profiles.get(`${assignment.profile_id}:${assignment.profile_revision}`)
@@ -112,7 +139,15 @@ export function PlanResult({
         </Badge>
       </div>
       <ErrorNotice error={queries.find((q) => q.error)?.error} />
-      {impl.ai_status === "unavailable" && (
+      {impl.implementation_review && (
+        <PlanReview
+          implementation={impl}
+          focused={focusedFinding?.code}
+          onFinding={setFinding}
+          w={w}
+        />
+      )}
+      {!impl.implementation_review && impl.ai_status === "unavailable" && (
         <p role="status" className="text-sm text-warning">
           {impl.ai_message}
         </p>
@@ -126,6 +161,7 @@ export function PlanResult({
           setParams(
             (p) => {
               p.set("plan_domain", v);
+              p.delete("plan_check");
               return p;
             },
             { replace: true },
@@ -140,11 +176,17 @@ export function PlanResult({
           ))}
         </TabsList>
         {impl.domains.map((domain) => {
-          const groups = impl.assignments.filter((a) => a.domain === domain);
+          const allGroups = impl.assignments.filter((a) => a.domain === domain);
+          const included = (ids: string[]) =>
+            !focusedFinding ||
+            ids.some((id) => focusedFinding.asset_ids.includes(id));
+          const groups = allGroups.filter((a) => included(a.asset_ids));
           const applicable =
             impl.domain_scopes?.[domain] || impl.target_asset_ids;
           const missing = applicable.filter(
-            (id) => !groups.some((a) => a.asset_ids.includes(id)),
+            (id) =>
+              included([id]) &&
+              !allGroups.some((a) => a.asset_ids.includes(id)),
           ).length;
           return (
             <TabsContent
@@ -182,6 +224,11 @@ export function PlanResult({
                       context.map((g) => g.model_name).filter(Boolean),
                     ),
                   ].join(" / ");
+                  const planes = [
+                    ...new Set(
+                      context.map((g) => g.plane_name).filter(Boolean),
+                    ),
+                  ].join(" / ");
                   const advice = impl.advice.find(
                     (v) => v.decision_key === a.decision_key,
                   );
@@ -198,7 +245,9 @@ export function PlanResult({
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <p className="text-sm font-medium">
-                            {roles || w("适用设备", "Applicable devices")} ·{" "}
+                            {planes && `${planes} · `}
+                            {roles ||
+                              w("适用设备", "Applicable devices")} ·{" "}
                             {a.asset_ids.length}
                             {w(" 台", " devices")}
                           </p>
@@ -283,6 +332,16 @@ export function PlanResult({
                           <p className="mt-2 max-w-4xl leading-relaxed">
                             {advice.recommendation}
                           </p>
+                          {impl.references
+                            .filter((ref) =>
+                              advice.knowledge_chunk_ids.includes(ref.chunk_id),
+                            )
+                            .map((ref) => (
+                              <p key={ref.chunk_id} className="mt-1">
+                                {ref.title}
+                                {ref.section && ` · ${ref.section}`}
+                              </p>
+                            ))}
                         </details>
                       )}
                       <details className="mt-3 text-xs text-muted-foreground">
@@ -324,7 +383,8 @@ export function PlanResult({
                     (d) =>
                       d.domain === domain &&
                       d.applicability !== "not_applicable" &&
-                      !groups.some((a) => a.decision_key === d.decision_key),
+                      included(d.asset_ids) &&
+                      !allGroups.some((a) => a.decision_key === d.decision_key),
                   )
                   .map((d) => (
                     <article key={d.decision_key} className="space-y-3 p-5">

@@ -2079,6 +2079,7 @@ const (
 	CmdbNetworkPortConfigSpeedAuto  CmdbNetworkPortConfigSpeed = "auto"
 	CmdbNetworkPortConfigSpeedN100G CmdbNetworkPortConfigSpeed = "100G"
 	CmdbNetworkPortConfigSpeedN10G  CmdbNetworkPortConfigSpeed = "10G"
+	CmdbNetworkPortConfigSpeedN1G   CmdbNetworkPortConfigSpeed = "1G"
 	CmdbNetworkPortConfigSpeedN200G CmdbNetworkPortConfigSpeed = "200G"
 	CmdbNetworkPortConfigSpeedN25G  CmdbNetworkPortConfigSpeed = "25G"
 	CmdbNetworkPortConfigSpeedN400G CmdbNetworkPortConfigSpeed = "400G"
@@ -2095,6 +2096,8 @@ func (e CmdbNetworkPortConfigSpeed) Valid() bool {
 	case CmdbNetworkPortConfigSpeedN100G:
 		return true
 	case CmdbNetworkPortConfigSpeedN10G:
+		return true
+	case CmdbNetworkPortConfigSpeedN1G:
 		return true
 	case CmdbNetworkPortConfigSpeedN200G:
 		return true

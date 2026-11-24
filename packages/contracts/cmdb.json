@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel CMDB & IPAM Domain API",
-    "version": "1.9.0",
+    "version": "1.10.0",
     "description": "Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network intent/configuration; Provision owns installation plans/execution. This API exposes CMDB facts and consumer-specific read projections, not the other modules’ business resources. Tenant scope is derived from authenticated context.",
     "license": {
       "name": "Proprietary",
@@ -12020,6 +12020,7 @@
             "type": "string",
             "enum": [
               "auto",
+              "1G",
               "10G",
               "25G",
               "40G",

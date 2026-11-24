@@ -5,20 +5,22 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"net/http"
+	"sort"
+	"strings"
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"keel/services/api/internal/cmdb"
 	c "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
-	"net/http"
-	"sort"
-	"strings"
-	"time"
 )
 
 type deliveryFacts interface {
 	CaptureFabricDeliveryRevision(context.Context, iam.Principal, uuid.UUID, uuid.UUID, time.Time) (c.CmdbRevisionManifest, error)
+	ReadNetworkConfigurations(context.Context, iam.Principal, []cmdb.NetworkConfigurationRequest) (map[uuid.UUID]cmdb.NetworkConfigurationState, error)
 }
 
 const deliveryJSON = `to_jsonb(d)-ARRAY['tenant_id','workspace_id','request_key','request_hash']`
@@ -97,6 +99,8 @@ func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 			if change.WorkspaceRevision != in.WorkspaceRevision || change.PlanRevision != in.PlanRevision {
 				return taskError("DELIVERY_INPUT_CHANGED", "Selected configuration belongs to another input or plan revision")
 			}
+			requests := []cmdb.NetworkConfigurationRequest{}
+			targets := map[uuid.UUID]f.FabricConfigTarget{}
 			for _, target := range change.Targets {
 				if !selected[target.AssetId] {
 					continue
@@ -107,33 +111,32 @@ func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 				if target.Status != "applied" {
 					return taskError("DELIVERY_TARGET_NOT_COMPLETE", target.DisplayName+": actual configuration and canonical writeback have not completed")
 				}
-				// A newer actual change cannot be certified against an old successful artifact.
-				var state cmdb.NetworkConfigurationState
-				ports := []uuid.UUID{}
-				if target.PortNames != nil {
-					for port := range *target.PortNames {
-						id, e := uuid.Parse(port)
-						if e != nil {
-							return e
+				if target.OperationalChecks != nil {
+					for _, check := range *target.OperationalChecks {
+						if check.Status == "attention" {
+							return taskError("DELIVERY_OPERATIONAL_CHECK_FAILED", target.DisplayName+": "+string(check.Code)+" reported a runtime mismatch")
 						}
-						ports = append(ports, id)
 					}
 				}
-				vrf := "default"
-				if target.Configuration.Routing != nil {
-					vrf = target.Configuration.Routing.Vrf
-				}
-				state, e = s.CMDB.(configurationFacts).ReadNetworkConfiguration(r.Context(), p, target.AssetId, ports, vrf)
+				requests = append(requests, cmdb.NetworkConfigurationRequest{AssetID: target.AssetId, Ports: configurationPorts(target.Configuration), VRF: configurationVRF(target.Configuration)})
+				targets[target.AssetId] = target
+			}
+			// 以同一次批量读取的实际配置复核，避免逐台查询和用旧执行回执替代当前事实。
+			for start := 0; start < len(requests); start += 200 {
+				batch := requests[start:min(start+200, len(requests))]
+				states, e := facts.ReadNetworkConfigurations(r.Context(), p, batch)
 				if e != nil {
 					return e
 				}
-				var actual f.FabricNetworkConfiguration
-				_ = json.Unmarshal(jsonBytes(state.Configuration), &actual)
-				if !configurationMatches(actual, target.Configuration) {
-					return taskError("DELIVERY_ACTUAL_CHANGED", target.DisplayName+": actual values differ from the completed target")
+				for _, request := range batch {
+					target := targets[request.AssetID]
+					state, exists := states[request.AssetID]
+					var actual f.FabricNetworkConfiguration
+					if !exists || json.Unmarshal(jsonBytes(state.Configuration), &actual) != nil || !configurationMatches(actual, target.Configuration) {
+						return taskError("DELIVERY_ACTUAL_CHANGED", target.DisplayName+": actual values differ from the completed target")
+					}
+					covered[request.AssetID] = true
 				}
-
-				covered[target.AssetId] = true
 			}
 		}
 		for asset := range selected {

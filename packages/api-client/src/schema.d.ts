@@ -7217,6 +7217,13 @@ export interface components {
         FabricZTPTargetAction: {
             asset_ids: string[];
         };
+        FabricZTPBootVersion: {
+            /** @enum {string} */
+            mode: "cumulus" | "onie";
+            nos_version?: string;
+            /** Format: uri */
+            image_url?: string;
+        };
         FabricZTPProfile: {
             /** Format: uuid */
             profile_id: string;
@@ -7232,6 +7239,7 @@ export interface components {
             created_at: string;
             /** @enum {string} */
             source_kind?: "flows" | "builtin";
+            boot_version?: components["schemas"]["FabricZTPBootVersion"];
         };
         FabricZTPManagementCheck: {
             /** @description Authenticated using the provisioned project key and the reported device host key. */
@@ -7361,6 +7369,15 @@ export interface components {
             code: string;
             message: string;
         };
+        FabricOperationalCheck: {
+            /** @enum {string} */
+            code: "port_link" | "bgp_session" | "roce_counters";
+            /** @enum {string} */
+            status: "pass" | "attention" | "not_collected";
+            checked: number;
+            passed: number;
+            detail?: string;
+        };
         FabricConfigDiff: {
             path: string;
             current: unknown;
@@ -7389,7 +7406,7 @@ export interface components {
             /** @enum {string} */
             admin_state?: "up" | "down";
             /** @enum {string} */
-            speed?: "auto" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
+            speed?: "auto" | "1G" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
             /** @enum {string} */
             fec?: "auto" | "off" | "rs" | "baser";
             mtu?: number;
@@ -7466,6 +7483,7 @@ export interface components {
             flows_batch_id?: string;
             /** @description Omitted module parameters; do not block other valid device configuration. */
             module_issues?: components["schemas"]["FabricConfigurationIssue"][];
+            operational_checks?: components["schemas"]["FabricOperationalCheck"][];
             connection?: components["schemas"]["FabricTaskTargetInput"];
             /** Format: uuid */
             asset_id: string;
@@ -7710,11 +7728,25 @@ export interface components {
             unclassified_role_count: number;
             unclassified_plane_count: number;
         };
+        FabricPlanFinding: {
+            /** @enum {string} */
+            code: "network_plane_unknown" | "no_baseline_profile" | "no_port_policy" | "no_routing_profile" | "no_roce_profile" | "missing_management_address" | "missing_confirmed_ports" | "missing_routing_parameters" | "missing_routing_peers";
+            asset_ids: string[];
+        };
+        FabricImplementationReview: {
+            /** Format: uuid */
+            kickoff_release_id: string;
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            connections: number;
+            connected_ports: number;
+            checks: components["schemas"]["FabricPlanFinding"][];
+        };
         FabricPortSettings: {
             /** @enum {string} */
             admin_state?: "up" | "down";
             /** @enum {string} */
-            speed?: "auto" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
+            speed?: "auto" | "1G" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
             /** @enum {string} */
             fec?: "auto" | "off" | "rs" | "baser";
             mtu?: number;
@@ -7775,6 +7807,7 @@ export interface components {
                 [key: string]: string[];
             };
             network_context?: components["schemas"]["FabricPlanNetworkContext"];
+            implementation_review?: components["schemas"]["FabricImplementationReview"];
             /** Format: uuid */
             cmdb_revision_id: string;
             target_asset_ids: string[];
@@ -7868,6 +7901,7 @@ export interface components {
             domain: "baseline" | "port" | "routing" | "roce";
             model_name: string | null;
             role: string | null;
+            plane_names?: string[];
             asset_ids: string[];
             options: components["schemas"]["FabricConfigProfile"][];
             /** Format: uuid */
@@ -11835,7 +11869,7 @@ export interface components {
             /** @enum {string} */
             admin_state?: "up" | "down";
             /** @enum {string} */
-            speed?: "auto" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
+            speed?: "auto" | "1G" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
             /** @enum {string} */
             fec?: "auto" | "off" | "rs" | "baser";
             mtu?: number;
@@ -15644,7 +15678,9 @@ export interface components {
         };
         FabricZTPProfileWrite: {
             name: string;
-            file_ref: string;
+            /** @description Fixed optional project script. Omission selects the native Cumulus bootstrap. */
+            file_ref?: string;
+            boot_version?: components["schemas"]["FabricZTPBootVersion"];
             change_note: string;
             expected_revision: number;
         };

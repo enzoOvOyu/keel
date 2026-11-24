@@ -1,10 +1,12 @@
 package fabric
 
 import (
+	"slices"
+	"testing"
+
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
-	"testing"
 )
 
 func TestNetworkPlanGroupsAndApplicability(t *testing.T) {
@@ -47,6 +49,39 @@ func TestNetworkPlanGroupsAndApplicability(t *testing.T) {
 	noRole.AssetType = "server"
 	if profileApplies(policies[0], noRole, plan) {
 		t.Fatal("Cumulus strategy applied to server")
+	}
+}
+
+func TestNetworkPlanReferencesUseFixedInterfacePurposeAndPlaneID(t *testing.T) {
+	terms := planningArchitectureTerms([]string{"NVIDIA DGX B300 System", "NVIDIA GB300 NVL72 Compute Tray", "NVIDIA SN5610"})
+	if !slices.Equal(terms, []string{"dgx b300", "gb300 nvl72"}) {
+		t.Fatal("separate the exact server and rack-scale official references", terms)
+	}
+	model, planeA, planeB := uuid.New(), uuid.New(), uuid.New()
+	a, b, oob := uuid.New(), uuid.New(), uuid.New()
+	assets := []cm.CmdbAsset{
+		{CiId: a, AssetType: "switch", ModelRevisionId: &model, ModelName: textPointer("NVIDIA SN5610"), DeviceRole: textPointer("leaf")},
+		{CiId: b, AssetType: "switch", ModelRevisionId: &model, ModelName: textPointer("NVIDIA SN5610"), DeviceRole: textPointer("leaf")},
+		{CiId: oob, AssetType: "switch", ModelRevisionId: &model, ModelName: textPointer("NVIDIA SN5610")},
+	}
+	plan := f.FabricPlan{Planes: []f.FabricPlane{{PlaneId: planeA, Name: "Compute"}, {PlaneId: planeB, Name: "Compute"}},
+		Devices: []f.FabricDeviceIntent{{AssetId: a, PlaneId: planeA, Role: "leaf"}, {AssetId: b, PlaneId: planeB, Role: "leaf"}}}
+	purposes := map[uuid.UUID][]string{a: {"oob", "roce"}, b: {"roce"}, oob: {"oob"}}
+	w := f.FabricWorkspace{WorkspaceId: uuid.New(), ProjectId: uuid.New()}
+	decisions, err := buildScopedPlanDecisions(assets, plan, []f.FabricGeneratePlanDomains{"port", "routing", "roce"}, nil, w, nil, purposes)
+	if err != nil || len(decisions) != 7 {
+		t.Fatalf("expected two distinct compute scopes and an OOB port scope, got %d (%v)", len(decisions), err)
+	}
+	for _, decision := range decisions {
+		if len(decision.AssetIds) != 1 || decision.SelectedProfileId == nil {
+			t.Fatal("separate planes must each receive a reference candidate", decision)
+		}
+		if slices.Contains(decision.AssetIds, oob) && decision.Domain != "port" {
+			t.Fatal("confirmed OOB purpose escaped its port scope", decision)
+		}
+		if decision.Domain == "routing" && decision.Options[0].Target.Routing != nil {
+			t.Fatal("reference should leave site ASN and neighbors pending", decision)
+		}
 	}
 }
 

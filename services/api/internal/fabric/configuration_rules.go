@@ -36,7 +36,7 @@ func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]s
 			set([]string{"system", "hostname"}, *b.Hostname)
 		}
 		if b.Timezone != nil {
-			set([]string{"system", "timezone"}, *b.Timezone)
+			set([]string{"system", "date-time", "timezone"}, *b.Timezone)
 		}
 		if b.DnsServers != nil {
 			out = append(out, []string{"nv", "unset", "system", "dns", "server"})

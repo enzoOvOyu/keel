@@ -1,11 +1,48 @@
 package fabric
 
 import (
+	"bytes"
+	"compress/gzip"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"github.com/google/uuid"
+	"io"
 	f "keel/services/api/internal/fabricclient"
 	"testing"
 )
+
+func TestEngineeringDispatchKeepsLargeDeviceCommandsInOneTarget(t *testing.T) {
+	commands := make([][]string, 0, 6*128)
+	for port := 1; port <= 128; port++ {
+		name := fmt.Sprintf("swp%d", port)
+		for _, field := range []string{"state", "speed", "fec", "breakout", "mtu", "description"} {
+			commands = append(commands, []string{"nv", "set", "interface", name, "link", field, "representative-reviewed-value"})
+		}
+	}
+	payload := map[string]any{"commands": commands, "asset_id": uuid.New(), "adapter": "cumulus-nvue-5.16.v1"}
+	raw, err := json.Marshal(payload)
+	if err != nil || len(raw) <= 32768 {
+		t.Fatalf("fixture must exceed the target limit: %d, %v", len(raw), err)
+	}
+	packed, err := packConfigurationInput(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, ok := packed["fabric_input_gzip"].(string)
+	if !ok || len(encoded) >= 32768 {
+		t.Fatal("the exact command set must fit in one target envelope")
+	}
+	reader, err := gzip.NewReader(base64.NewDecoder(base64.StdEncoding, bytes.NewBufferString(encoded)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	decoded, err := io.ReadAll(reader)
+	if err != nil || !bytes.Equal(raw, decoded) {
+		t.Fatal("dispatch changed the frozen payload", err)
+	}
+}
 
 func TestDeviceCompilationKeepsCompleteModulesAndDependencyOrder(t *testing.T) {
 	port := uuid.New()

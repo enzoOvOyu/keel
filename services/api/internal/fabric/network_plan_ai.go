@@ -14,7 +14,7 @@ import (
 	"keel/services/api/internal/platform/aigateway"
 )
 
-func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.FabricWorkspace, assets []cm.CmdbAsset, decisions *[]f.FabricPlanDecision, implementation *f.FabricImplementationPlan, language string, preps []f.FabricDevicePreparation, explicit f.FabricPlan) {
+func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.FabricWorkspace, assets []cm.CmdbAsset, decisions *[]f.FabricPlanDecision, implementation *f.FabricImplementationPlan, language string, preps []f.FabricDevicePreparation, explicit f.FabricPlan, topology planningTopology) {
 	unavailable := func(message string) { implementation.AiStatus = "unavailable"; implementation.AiMessage = &message }
 	if s.Gateway == nil {
 		unavailable("AI 暂不可用，可继续选择现有配置方案并保存规划")
@@ -32,25 +32,21 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 			return
 		}
 		if pack != nil {
-			queries := []string{"hostname NVUE", "MTU FEC", "RoCE lossless", "BGP unnumbered"}
 			seen := map[string]bool{}
-			version := ""
+			versions := map[string]bool{}
 			for _, d := range *decisions {
 				for _, profile := range d.Options {
-					if version == "" {
-						version = profile.NosVersionPrefix
+					if profile.NosVersionPrefix != "" {
+						versions[profile.NosVersionPrefix] = true
 					}
 				}
 			}
-
-			for start := 0; start < len(queries); start += 200 {
-				end := min(start+200, len(queries))
-				found, e := s.Knowledge.SearchVersionBatch(r.Context(), *pack, queries[start:end], version)
+			consume := func(queries []string, version string, limit int, applicability ...string) error {
+				found, e := s.Knowledge.SearchVersionBatch(r.Context(), *pack, queries, version, applicability...)
 				if e != nil {
-					unavailable("知识检索暂不可用，可继续确定性规划")
-					return
+					return e
 				}
-				for _, c := range found {
+				for _, c := range found[:min(len(found), limit)] {
 					key := c.ChunkId.String()
 					if seen[key] {
 						continue
@@ -58,7 +54,23 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 					seen[key] = true
 					chunks = append(chunks, key)
 					references = append(references, f.FabricKnowledgeReference{ChunkId: c.ChunkId, SourceRevisionId: c.SourceRevisionId, Title: c.Title, Section: c.Section, CanonicalUrl: c.CanonicalURL, ContentHash: c.ContentHash})
-					knowledge = append(knowledge, map[string]any{"chunk_id": c.ChunkId, "title": c.Title, "section": c.Section, "text": c.Text})
+					knowledge = append(knowledge, map[string]any{"chunk_id": c.ChunkId, "title": c.Title, "section": c.Section, "document_version": c.DocumentVersion, "text": c.Text})
+				}
+				return nil
+			}
+			// 架构从固定端接对端的已绑定型号判定，避免把 GB300 整柜和独立 DGX B300 的资料混用。
+			if terms := planningArchitectureTerms(topology.PeerModels); len(terms) > 0 {
+				if e = consume([]string{`"compute fabric"`, `"management network"`, `"storage fabric"`, `"logical architecture"`}, "", 6, terms...); e != nil {
+					unavailable("知识检索暂不可用，可继续确定性规划")
+					return
+				}
+			}
+			if len(versions) == 1 {
+				for version := range versions {
+					if e = consume([]string{`"RoCE" PFC`, `"BGP" BFD`, `"switch port" breakout`, `"interface" MTU`, `"management VRF"`, `"ECN" congestion`}, version, 8); e != nil {
+						unavailable("知识检索暂不可用，可继续确定性规划")
+						return
+					}
 				}
 			}
 		}
@@ -77,6 +89,7 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 		}
 		ports, connections := 0, 0
 		planes := map[string]int{}
+		linkBreakdown := map[string]int{}
 		for _, id := range d.AssetIds {
 			v := coverage[id]
 			ports += v.PortCount
@@ -84,12 +97,15 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 			if nonempty(v.InheritedPlane) {
 				planes[*v.InheritedPlane]++
 			}
+			for key, count := range topology.DeviceLinks[id] {
+				linkBreakdown[key] += count
+			}
 		}
 		menu := []map[string]any{}
 		for _, profile := range d.Options {
 			menu = append(menu, map[string]any{"profile_id": profile.ProfileId, "revision": profile.Revision, "domain": profile.Domain, "adapter": profile.Adapter, "nos_version_prefix": profile.NosVersionPrefix})
 		}
-		contextGroups = append(contextGroups, map[string]any{"decision_key": d.DecisionKey, "domain": d.Domain, "model_name": d.ModelName, "roles": d.Role, "device_count": len(d.AssetIds), "registered_port_count": ports, "connection_endpoint_incidence_count": connections, "explicit_input_planes": planes, "published_compatible_profiles": menu, "requirements": d.Requirements, "selection_source": d.SelectionSource, "chosen_profile_id": d.SelectedProfileId, "chosen_profile_revision": d.SelectedProfileRevision})
+		contextGroups = append(contextGroups, map[string]any{"decision_key": d.DecisionKey, "domain": d.Domain, "model_name": d.ModelName, "roles": d.Role, "device_count": len(d.AssetIds), "registered_port_count": ports, "connection_endpoint_incidence_count": connections, "group_link_endpoints_by_technology_local_use_peer_type_role_use": linkBreakdown, "explicit_input_planes": planes, "plane_names": d.PlaneNames, "published_compatible_profiles": menu, "requirements": d.Requirements, "selection_source": d.SelectionSource, "chosen_profile_id": d.SelectedProfileId, "chosen_profile_revision": d.SelectedProfileRevision})
 	}
 	profiles := []string{}
 	for id := range profileSet {
@@ -129,12 +145,7 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 			}
 		}
 	}
-	deviceInputs := []map[string]any{}
-	for _, asset := range assets {
-		prep := coverage[asset.CiId]
-		deviceInputs = append(deviceInputs, map[string]any{"asset_id": asset.CiId, "registered_name": asset.DisplayName, "model_revision_id": asset.ModelRevisionId, "management_host": prep.ManagementHost, "registered_ports": prep.PortCount, "connection_endpoints": prep.ConnectionCount})
-	}
-	context := map[string]any{"project_id": w.ProjectId, "workspace_revision": w.Revision, "cmdb_revision_id": w.CmdbRevisionId, "kickoff_release_id": w.KickoffReleaseId, "ip_plan_revision_id": w.IpPlanRevisionId, "device_count": len(assets), "device_implementation_inputs": deviceInputs, "groups": contextGroups, "explicit_project_parameters": projectTargets, "network_context": implementation.NetworkContext, "model_capabilities": models, "approved_knowledge": knowledge, "response_language": language}
+	context := map[string]any{"project_id": w.ProjectId, "workspace_revision": w.Revision, "cmdb_revision_id": w.CmdbRevisionId, "kickoff_release_id": w.KickoffReleaseId, "ip_plan_revision_id": w.IpPlanRevisionId, "device_count": len(assets), "groups": contextGroups, "explicit_project_parameters": projectTargets, "network_context": implementation.NetworkContext, "fixed_connections": topology.Connections, "fixed_link_role_pairs": topology.Links, "peer_models": topology.PeerModels, "model_capabilities": models, "approved_knowledge": knowledge, "response_language": language}
 	var configSchemas map[string]any
 	if b, err := configurationSchemas.ReadFile("configuration-profile-schema.json"); err == nil {
 		_ = json.Unmarshal(b, &configSchemas)
@@ -196,17 +207,11 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 			unavailable("AI未完整说明配置域适用性")
 			return
 		}
-		// 已确认的项目目标不能由新的AI建议删除；分歧仍由操作者在规划中决定。
-		if v.Applicability == "not_applicable" && explicit.Implementation != nil {
-			for _, a := range explicit.Implementation.Assignments {
-				if a.DecisionKey == d.DecisionKey && (a.Configuration != nil || a.PortDefaults != nil || a.HostnameFromDeviceName != nil || a.DeviceTargets != nil) {
-					v.Applicability = "requires_input"
-					break
-				}
-			}
-		}
 		classification := f.FabricPlanDecisionApplicability(v.Applicability)
-		d.Applicability = &classification
+		// 适用设备集合来自固定项目事实；模型的分歧进入建议。
+		if v.Applicability != "not_applicable" {
+			d.Applicability = &classification
+		}
 		if v.ProfileId != nil {
 			matched := false
 			for _, p := range d.Options {

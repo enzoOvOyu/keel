@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.22.0
+  version: 0.23.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -5695,6 +5695,8 @@ components:
           description: Exact applicable device scope per domain; omission preserves legacy whole-plan scope. Explicit empty scope is not a gap.
         network_context:
           $ref: '#/components/schemas/FabricPlanNetworkContext'
+        implementation_review:
+          $ref: '#/components/schemas/FabricImplementationReview'
 
         cmdb_revision_id:
           type: string
@@ -5750,6 +5752,29 @@ components:
       - references
       - ai_status
       - ai_message
+    FabricImplementationReview:
+      type: object
+      additionalProperties: false
+      properties:
+        kickoff_release_id: {type: string, format: uuid}
+        cmdb_revision_id: {type: string, format: uuid}
+        connections: {type: integer, minimum: 0}
+        connected_ports: {type: integer, minimum: 0}
+        checks:
+          type: array
+          items: {$ref: '#/components/schemas/FabricPlanFinding'}
+      required: [kickoff_release_id, cmdb_revision_id, connections, connected_ports, checks]
+    FabricPlanFinding:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum: [network_plane_unknown, no_baseline_profile, no_port_policy, no_routing_profile, no_roce_profile, missing_management_address, missing_confirmed_ports, missing_routing_parameters, missing_routing_peers]
+        asset_ids:
+          type: array
+          items: {type: string, format: uuid}
+      required: [code, asset_ids]
     FabricPlanDecision:
       type: object
       additionalProperties: false
@@ -5768,6 +5793,9 @@ components:
           type:
           - string
           - 'null'
+        plane_names:
+          type: array
+          items: {type: string}
         asset_ids:
           type: array
           items:
@@ -6931,6 +6959,9 @@ components:
         file_ref:
           type: string
           minLength: 1
+          description: Fixed optional project script. Omission selects the native Cumulus bootstrap.
+        boot_version:
+          $ref: '#/components/schemas/FabricZTPBootVersion'
         change_note:
           type: string
           minLength: 1
@@ -6940,9 +6971,16 @@ components:
           minimum: 0
       required:
       - name
-      - file_ref
       - change_note
       - expected_revision
+    FabricZTPBootVersion:
+      type: object
+      additionalProperties: false
+      properties:
+        mode: {type: string, enum: [cumulus, onie]}
+        nos_version: {type: string, minLength: 1, maxLength: 80}
+        image_url: {type: string, format: uri}
+      required: [mode]
     FabricZTPProfile:
       type: object
       additionalProperties: false
@@ -6974,6 +7012,8 @@ components:
           enum:
           - flows
           - builtin
+        boot_version:
+          $ref: '#/components/schemas/FabricZTPBootVersion'
       required:
       - profile_id
       - revision
@@ -7615,6 +7655,7 @@ components:
           type: string
           enum:
           - auto
+          - 1G
           - 10G
           - 25G
           - 40G
@@ -7720,6 +7761,9 @@ components:
           type: string
         configuration:
           $ref: '#/components/schemas/FabricNetworkConfiguration'
+        operational_checks:
+          type: array
+          items: {$ref: '#/components/schemas/FabricOperationalCheck'}
         raw_evidence_ref:
           type:
           - string
@@ -7754,6 +7798,18 @@ components:
       - observed_at
       - nos_version
       - configuration
+    FabricOperationalCheck:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum: [port_link, bgp_session, roce_counters]
+        status: {type: string, enum: [pass, attention, not_collected]}
+        checked: {type: integer, minimum: 0}
+        passed: {type: integer, minimum: 0}
+        detail: {type: string, maxLength: 1000}
+      required: [code, status, checked, passed]
     FabricConfigJobParameters:
       type: object
       additionalProperties: false
@@ -7963,6 +8019,9 @@ components:
           type: array
           items: {$ref: '#/components/schemas/FabricConfigurationIssue'}
           description: Omitted module parameters; do not block other valid device configuration.
+        operational_checks:
+          type: array
+          items: {$ref: '#/components/schemas/FabricOperationalCheck'}
 
         connection:
           $ref: "#/components/schemas/FabricTaskTargetInput"
@@ -8386,6 +8445,7 @@ components:
           type: string
           enum:
           - auto
+          - 1G
           - 10G
           - 25G
           - 40G

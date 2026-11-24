@@ -19,11 +19,13 @@ export function Delivery({
   workspace,
   planRevision,
   selected,
+  changesetId,
   queryKey,
 }: {
   workspace: S["FabricWorkspace"];
   planRevision: number;
   selected: string[];
+  changesetId?: string;
   queryKey: unknown[];
 }) {
   const { i18n } = useTranslation();
@@ -32,9 +34,12 @@ export function Delivery({
 
   const cache = useQueryClient();
   const engineering = useEngineering();
-  const [chosen, setChosen] = useState<string[]>([]);
+  const [chosen, setChosen] = useState<string[]>(
+    changesetId ? [changesetId] : [],
+  );
   const changes = useInfiniteQuery({
     queryKey: [...queryKey, "delivery-changes"],
+    enabled: !changesetId,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }) =>
       api
@@ -100,13 +105,17 @@ export function Delivery({
       <div className="flex items-center justify-between gap-4">
         <div>
           <h3 className="font-semibold">
-            {w("网络实施交付", "Network implementation delivery")}
+            {changesetId
+              ? w("确认本次交付", "Confirm this delivery")
+              : w("网络实施交付", "Network implementation delivery")}
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {w(
-              "选择已核查的配置记录，完成当前选定设备并保存实际工程快照。",
-              "Select checked changes to complete the selected devices and pin an actual engineering snapshot.",
-            )}
+            {changesetId
+              ? `${selected.length} ${w("台设备", "devices")} · ${w("实施方案", "Plan")} r${planRevision}`
+              : w(
+                  "选择已核查的配置记录，完成当前选定设备并保存实际工程快照。",
+                  "Select checked changes to complete the selected devices and pin an actual engineering snapshot.",
+                )}
           </p>
         </div>
         <Button
@@ -136,30 +145,31 @@ export function Delivery({
         </Button>
       )}
       <div className="flex flex-wrap gap-2">
-        {candidates.map((c) => (
-          <label
-            key={c.changeset_id}
-            className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted/40"
-          >
-            <Checkbox
-              checked={chosen.includes(c.changeset_id)}
-              onCheckedChange={(v) =>
-                setChosen(
-                  v
-                    ? [...chosen, c.changeset_id]
-                    : chosen.filter((id) => id !== c.changeset_id),
-                )
-              }
-            />
-            <span>
-              {c.profile_name} · r{c.profile_revision}
-            </span>
-            <Badge variant="secondary">
-              {c.applied_count}/{c.target_count}
-            </Badge>
-            <DateValue value={c.created_at} />
-          </label>
-        ))}
+        {!changesetId &&
+          candidates.map((c) => (
+            <label
+              key={c.changeset_id}
+              className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted/40"
+            >
+              <Checkbox
+                checked={chosen.includes(c.changeset_id)}
+                onCheckedChange={(v) =>
+                  setChosen(
+                    v
+                      ? [...chosen, c.changeset_id]
+                      : chosen.filter((id) => id !== c.changeset_id),
+                  )
+                }
+              />
+              <span>
+                {c.profile_name} · r{c.profile_revision}
+              </span>
+              <Badge variant="secondary">
+                {c.applied_count}/{c.target_count}
+              </Badge>
+              <DateValue value={c.created_at} />
+            </label>
+          ))}
       </div>
       {changes.hasNextPage && (
         <Button

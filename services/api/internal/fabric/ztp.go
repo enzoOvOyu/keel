@@ -96,7 +96,11 @@ func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
 		return e
 	}
 	bootMode := "cumulus"
-	if in.BootMode != nil {
+	if profile.BootVersion != nil {
+		bootMode = string(profile.BootVersion.Mode)
+		environment.NosVersion = profile.BootVersion.NosVersion
+		environment.NosImageUrl = configurationString(profile.BootVersion.ImageUrl)
+	} else if in.BootMode != nil {
 		bootMode = string(*in.BootMode)
 	}
 	if bootMode != "cumulus" && bootMode != "onie" {

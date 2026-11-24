@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -22,7 +24,7 @@ func (s *Service) registerZTP(m *http.ServeMux) {
 	s.IAM.Public(m, "POST /api/v1/fabric/bootstrap/{token}/callback", s.bootstrapCallback)
 }
 
-const ztpProfileJSON = `to_jsonb(p)-ARRAY['tenant_id','project_id','created_by']`
+const ztpProfileJSON = `jsonb_strip_nulls(to_jsonb(p)-ARRAY['tenant_id','project_id','created_by'])`
 
 func (s *Service) ztpProfile(ctx context.Context, p iam.Principal, id uuid.UUID, rev int) (out f.FabricZTPProfile, err error) {
 	var b []byte
@@ -39,29 +41,38 @@ func (s *Service) saveZTPProfile(w http.ResponseWriter, r *http.Request) error {
 	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return e
 	}
-	if s.Files == nil {
-		return iam.Unavailable
-	}
 	var in f.FabricZTPProfileWrite
 	if iam.Decode(r, &in) != nil || strings.TrimSpace(in.Name) == "" || strings.TrimSpace(in.ChangeNote) == "" || in.ExpectedRevision < 0 {
 		return iam.Invalid
 	}
 	p := *iam.Current(r)
-	file, content, e := s.Files.ReadNamespaceFile(r.Context(), p, in.FileRef)
-	if e != nil {
-		return e
+	if err := validateZTPBootVersion(in.BootVersion); err != nil {
+		return err
 	}
-	if len(content) > 8<<20 || !strings.HasPrefix(string(content), "#!") || !strings.Contains(string(content), "CUMULUS-AUTOPROVISIONING") {
-		return taskError("INVALID_CUMULUS_BOOTSTRAP", "Select a script with a shebang and CUMULUS-AUTOPROVISIONING marker (up to 8 MiB)")
+	out := nativeZTPProfile(p)
+	if in.FileRef != nil {
+		if s.Files == nil {
+			return iam.Unavailable
+		}
+		file, content, err := s.Files.ReadNamespaceFile(r.Context(), p, *in.FileRef)
+		if err != nil {
+			return err
+		}
+		if len(content) > 8<<20 || !strings.HasPrefix(string(content), "#!") || !strings.Contains(string(content), "CUMULUS-AUTOPROVISIONING") || file.Revision == nil || file.Sha256 == nil {
+			return taskError("INVALID_CUMULUS_BOOTSTRAP", "Select a script with a shebang and CUMULUS-AUTOPROVISIONING marker (up to 8 MiB)")
+		}
+		kind := f.FabricZTPProfileSourceKind("flows")
+		out.FileRef, out.FilePath, out.FileRevision, out.Sha256, out.SourceKind = *in.FileRef, file.Path, *file.Revision, *file.Sha256, &kind
 	}
 	id := uuid.New()
+	var e error
 	if r.PathValue("profile_id") != "" {
 		id, e = iam.ID(r, "profile_id")
 		if e != nil {
 			return e
 		}
 	}
-	var out f.FabricZTPProfile
+	out.ProfileId, out.Name, out.ChangeNote, out.BootVersion = id, strings.TrimSpace(in.Name), in.ChangeNote, in.BootVersion
 	e = s.IAM.Transaction(r, "fabric.ztp.profile.save", id.String(), func(tx pgx.Tx) error {
 		if _, e := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, id.String()); e != nil {
 			return e
@@ -77,8 +88,12 @@ func (s *Service) saveZTPProfile(w http.ResponseWriter, r *http.Request) error {
 		if r.Method == "PUT" && latest == 0 {
 			return iam.Missing
 		}
-		out = f.FabricZTPProfile{ProfileId: id, Revision: int64(latest + 1), Name: strings.TrimSpace(in.Name), FileRef: in.FileRef, FilePath: file.Path, FileRevision: *file.Revision, Sha256: *file.Sha256, ChangeNote: in.ChangeNote, CreatedAt: time.Now().UTC()}
-		_, e = tx.Exec(r.Context(), `INSERT INTO fabric.ztp_profile_revision(profile_id,revision,tenant_id,project_id,name,file_ref,file_path,file_revision,sha256,change_note,created_by,created_at)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, id, out.Revision, p.TenantID, p.ProjectID, out.Name, out.FileRef, out.FilePath, out.FileRevision, out.Sha256, out.ChangeNote, p.UserID, out.CreatedAt)
+		out.Revision, out.CreatedAt = int64(latest+1), time.Now().UTC()
+		var boot []byte
+		if out.BootVersion != nil {
+			boot = jsonBytes(out.BootVersion)
+		}
+		_, e = tx.Exec(r.Context(), `INSERT INTO fabric.ztp_profile_revision(profile_id,revision,tenant_id,project_id,name,file_ref,file_path,file_revision,sha256,change_note,created_by,created_at,source_kind,boot_version)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`, id, out.Revision, p.TenantID, p.ProjectID, out.Name, out.FileRef, out.FilePath, out.FileRevision, out.Sha256, out.ChangeNote, p.UserID, out.CreatedAt, *out.SourceKind, boot)
 		iam.Audit(r, nil, map[string]any{"profile_id": id, "revision": out.Revision, "sha256": out.Sha256})
 		return e
 	})
@@ -86,6 +101,38 @@ func (s *Service) saveZTPProfile(w http.ResponseWriter, r *http.Request) error {
 		return e
 	}
 	iam.JSON(w, 200, out)
+	return nil
+}
+
+func nativeZTPProfile(p iam.Principal) f.FabricZTPProfile {
+	sum := fmt.Sprintf("%x", builtinBootstrapDigest())
+	kind := f.FabricZTPProfileSourceKind("builtin")
+	return f.FabricZTPProfile{
+		ProfileId: uuid.NewSHA1(uuid.NameSpaceURL, []byte("keel:ztp:cumulus:"+p.ProjectID.String()+":"+sum)),
+		Revision:  1, Name: "Keel Cumulus 原生接入", FileRef: "keel://fabric/bootstrap/cumulus-v2",
+		FilePath: "builtin/cumulus-bootstrap-v2.py", FileRevision: 1, Sha256: sum,
+		ChangeNote: "Built-in device-local bootstrap", SourceKind: &kind,
+	}
+}
+
+func validateZTPBootVersion(boot *f.FabricZTPBootVersion) error {
+	if boot == nil {
+		return nil
+	}
+	switch boot.Mode {
+	case "cumulus":
+		if boot.ImageUrl != nil {
+			return iam.Invalid
+		}
+	case "onie":
+		u, err := url.Parse(configurationString(boot.ImageUrl))
+		if !nonempty(boot.NosVersion) || err != nil || u.Host == "" || u.User != nil ||
+			(u.Scheme != "http" && u.Scheme != "https" && u.Scheme != "tftp") {
+			return taskError("ZTP_IMAGE_REQUIRED", "Set the target NOS version and a reachable HTTP, HTTPS or TFTP installer URL")
+		}
+	default:
+		return iam.Invalid
+	}
 	return nil
 }
 func ztpPage(r *http.Request) (uuid.UUID, int, error) {

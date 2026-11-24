@@ -170,6 +170,12 @@
             "format": "date-time",
             "type": "string"
           },
+          "operational_checks": {
+            "items": {
+              "$ref": "#/components/schemas/FabricOperationalCheck"
+            },
+            "type": "array"
+          },
           "raw_evidence_ref": {
             "type": [
               "string",
@@ -273,6 +279,46 @@
         "required": [],
         "type": "object"
       },
+      "FabricOperationalCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "checked": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "code": {
+            "enum": [
+              "port_link",
+              "bgp_session",
+              "roce_counters"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "passed": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "attention",
+              "not_collected"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "status",
+          "checked",
+          "passed"
+        ],
+        "type": "object"
+      },
       "FabricPortConfig": {
         "additionalProperties": false,
         "properties": {
@@ -320,6 +366,7 @@
           "speed": {
             "enum": [
               "auto",
+              "1G",
               "10G",
               "25G",
               "40G",

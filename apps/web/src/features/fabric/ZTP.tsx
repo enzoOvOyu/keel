@@ -14,6 +14,8 @@ import {
   ChevronRight,
   ArrowLeft,
   Loader2,
+  RadioTower,
+  Settings2,
 } from "lucide-react";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
@@ -84,15 +86,21 @@ export function ZTP({
   const [params, setParams] = useSearchParams();
   const batchId = params.get("ztp_batch");
   const [open, setOpen] = useState(false);
+  const [environmentOpen, setEnvironmentOpen] = useState(false);
+  const [discoveriesOpen, setDiscoveriesOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(!selected.length);
   const [profileId, setProfileId] = useState("builtin");
   const [bootMode, setBootMode] = useState<"cumulus" | "onie">("cumulus");
+  const [versionMode, setVersionMode] = useState<"cumulus" | "onie">("cumulus");
+  const [nosVersion, setNosVersion] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [customScript, setCustomScript] = useState(false);
   const [focusTarget, setFocusTarget] = useState<string>();
   const [path, setPath] = useState("/");
   const [file, setFile] = useState("");
   const [rev, setRev] = useState("");
   const [name, setName] = useState("");
-  const [note, setNote] = useState("");
+  const [addedVersion, setAddedVersion] = useState<S["FabricZTPProfile"]>();
   const [macs, setMacs] = useState<
     Record<string, { mac: string; serial: string; address?: string }>
   >({});
@@ -124,6 +132,16 @@ export function ZTP({
       p.has_more ? p.next_cursor || undefined : undefined,
     retry: false,
   });
+  const versionOptions = [
+    ...new Map(
+      (profiles.data?.pages.flatMap((p) => p.items) || [])
+        .concat(addedVersion ? [addedVersion] : [])
+        .map((v) => [v.profile_id, v] as const),
+    ).values(),
+  ];
+  const version = versionOptions.find((v) => v.profile_id === profileId);
+  const existingImage =
+    !!environment.data?.nos_image_url && !!environment.data?.nos_version;
   const batches = useInfiniteQuery({
     queryKey: [...queryKey, "ztp-batches"],
     initialPageParam: undefined as string | undefined,
@@ -161,7 +179,7 @@ export function ZTP({
   });
   const files = useInfiniteQuery({
     queryKey: [...queryKey, "ztp-files", path],
-    enabled: open && !!configure,
+    enabled: open && customScript && !!configure,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }) =>
       api
@@ -183,7 +201,7 @@ export function ZTP({
   });
   const revisions = useInfiniteQuery({
     queryKey: [...queryKey, "ztp-file-revisions", file],
-    enabled: !!file && open,
+    enabled: !!file && open && customScript,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }) =>
       api
@@ -206,48 +224,61 @@ export function ZTP({
   const invalidate = () => cache.invalidateQueries({ queryKey });
   const save = useMutation({
     mutationFn: async () => {
-      const response = await api.GET(
-        "/flows/workbench/namespace-files/content",
-        {
-          params: {
-            header: { "X-Project-ID": workspace.project_id },
-            query: {
-              path: file,
-              revision: Number(rev),
+      let ref: string | undefined;
+      if (customScript) {
+        const response = await api.GET(
+          "/flows/workbench/namespace-files/content",
+          {
+            params: {
+              header: { "X-Project-ID": workspace.project_id },
+              query: {
+                path: file,
+                revision: Number(rev),
+              },
             },
+            parseAs: "blob",
           },
-          parseAs: "blob",
-        },
-      );
-      unwrap(response);
-      const ref = response.response.headers.get("X-File-Ref");
-      if (!ref)
-        throw Error(w("文件版本引用缺失", "Missing fixed file reference"));
+        );
+        unwrap(response);
+        ref = response.response.headers.get("X-File-Ref") || undefined;
+        if (!ref)
+          throw Error(w("文件版本引用缺失", "Missing fixed file reference"));
+      }
       return api
         .POST("/fabric/ztp/profiles", {
           params: { header: csrfHeaders() },
           body: {
             name,
             file_ref: ref,
-            change_note: note,
+            boot_version: {
+              mode: versionMode,
+              nos_version: nosVersion.trim() || undefined,
+              image_url: versionMode === "onie" ? imageUrl.trim() : undefined,
+            },
+            change_note: w("新建纳管版本", "Create onboarding version"),
             expected_revision: 0,
           },
         })
         .then(unwrap);
     },
     onSuccess: (p) => {
+      setAddedVersion(p);
       setProfileId(p.profile_id);
+      setName("");
+      setNosVersion("");
+      setImageUrl("");
+      setVersionMode("cumulus");
+      setCustomScript(false);
+      setFile("");
+      setRev("");
       setOpen(false);
       void invalidate();
     },
   });
   const create = useMutation({
     mutationFn: () => {
-      const p = profiles.data?.pages
-        .flatMap((p) => p.items)
-        .find((p) => p.profile_id === profileId);
-      if (!p && profileId !== "builtin")
-        throw Error(w("请选择脚本配置", "Select a profile"));
+      if (!version && profileId !== "builtin" && profileId !== "workspace-onie")
+        throw Error(w("请选择纳管版本", "Select an onboarding version"));
       return api
         .POST("/fabric/ztp/batches", {
           params: {
@@ -257,9 +288,14 @@ export function ZTP({
             },
           },
           body: {
-            profile_id: p?.profile_id,
-            profile_revision: p?.revision,
-            boot_mode: bootMode,
+            profile_id: version?.profile_id,
+            profile_revision: version?.revision,
+            boot_mode: version?.boot_version?.mode
+              ?? (profileId === "workspace-onie"
+                ? "onie"
+                : version
+                  ? bootMode
+                  : "cumulus"),
             workspace_revision: workspace.revision,
             bootstrap_base_url: deviceBase,
             expires_in_minutes: 120,
@@ -363,13 +399,6 @@ export function ZTP({
   };
   return (
     <div className="space-y-5">
-      {!batchId && <KeaEnvironment queryKey={queryKey} />}
-      {!batchId && (
-        <ZTPDiscoveries
-          queryKey={queryKey}
-          names={new Map(devices.map((d) => [d.ci_id, d.display_name]))}
-        />
-      )}
       <datalist id="ztp-discovered-macs">
         {discovery.data?.items.map((l) => (
           <option key={l.management_mac} value={l.management_mac}>
@@ -379,17 +408,49 @@ export function ZTP({
       </datalist>
       <section className="rounded-xl border bg-card p-5">
         <div className="space-y-5">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-semibold">
-                {w("设备接入", "Device onboarding")}
-              </h2>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <RadioTower className="size-5 text-primary" />
+              <div>
+                <h2 className="text-lg font-semibold">
+                  {w("批量纳管", "Batch onboarding")}
+                </h2>
+                {!batchId && (
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {environment.data?.subnet ||
+                      w("管理网待设置", "Management network needs setup")}
+                  </p>
+                )}
+              </div>
             </div>
-            {!batchId && configure && (
-              <Button variant="outline" onClick={() => setOpen(true)}>
-                <Plus className="size-4" />
-                {w("新增脚本配置", "New script profile")}
-              </Button>
+            {!batchId && (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDiscoveriesOpen(true)}
+                >
+                  {w("DHCP 发现", "DHCP discovery")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setEnvironmentOpen(true)}
+                >
+                  <Settings2 className="size-4" />
+                  {w("管理网与 Kea", "Management network & Kea")}
+                </Button>
+                {configure && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setOpen(true)}
+                  >
+                    <Plus className="size-4" />
+                    {w("新建纳管版本", "New onboarding version")}
+                  </Button>
+                )}
+              </div>
             )}
           </div>
           {batchId ? (
@@ -792,14 +853,11 @@ export function ZTP({
             <>
               <div className="rounded-xl border p-5">
                 <h3 className="mb-4 font-medium">
-                  {w(
-                    "为所选设备建立 ZTP 批次",
-                    "Create a ZTP batch for selected devices",
-                  )}
+                  {w("创建批次", "Create batch")}
                 </h3>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label>{w("接入方式", "Bootstrap method")}</Label>
+                    <Label>{w("纳管版本", "Onboarding version")}</Label>
                     <Select
                       value={profileId || undefined}
                       onValueChange={setProfileId}
@@ -815,15 +873,31 @@ export function ZTP({
                       <SelectContent>
                         <SelectItem value="builtin">
                           {w(
-                            "标准接入（自动生成设备参数）",
-                            "Standard onboarding (generated parameters)",
+                            "使用设备现有 Cumulus",
+                            "Use the installed Cumulus",
                           )}
                         </SelectItem>
-                        {profiles.data?.pages
-                          .flatMap((p) => p.items)
+                        {existingImage && (
+                          <SelectItem value="workspace-onie">
+                            {w(
+                              "安装项目当前镜像",
+                              "Install the current project image",
+                            )}{" "}
+                            · {environment.data?.nos_version}
+                          </SelectItem>
+                        )}
+                        {versionOptions
+                          .filter(
+                            (p) =>
+                              p.boot_version || p.source_kind !== "builtin",
+                          )
                           .map((p) => (
                             <SelectItem key={p.profile_id} value={p.profile_id}>
-                              {p.name} · r{p.revision}
+                              {p.name}
+                              {p.boot_version?.nos_version
+                                ? ` · ${p.boot_version.nos_version}`
+                                : ""}{" "}
+                              · r{p.revision}
                             </SelectItem>
                           ))}
                       </SelectContent>
@@ -838,33 +912,35 @@ export function ZTP({
                       </Button>
                     )}
                   </div>
-                  <div className="space-y-2">
-                    <Label>{w("设备启动阶段", "Device boot stage")}</Label>
-                    <Select
-                      value={bootMode}
-                      onValueChange={(v) =>
-                        setBootMode(v as "cumulus" | "onie")
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="cumulus">
-                          {w(
-                            "已有 Cumulus：直接初始化",
-                            "Existing Cumulus: initialize",
-                          )}
-                        </SelectItem>
-                        <SelectItem value="onie">
-                          {w(
-                            "ONIE：安装配置的 NOS 镜像",
-                            "ONIE: install configured NOS image",
-                          )}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  {version && !version.boot_version && existingImage && (
+                    <div className="space-y-2">
+                      <Label>{w("设备启动阶段", "Device boot stage")}</Label>
+                      <Select
+                        value={bootMode}
+                        onValueChange={(v) =>
+                          setBootMode(v as "cumulus" | "onie")
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="cumulus">
+                            {w(
+                              "已有 Cumulus：直接初始化",
+                              "Existing Cumulus: initialize",
+                            )}
+                          </SelectItem>
+                          <SelectItem value="onie">
+                            {w(
+                              "ONIE：安装配置的 NOS 镜像",
+                              "ONIE: install configured NOS image",
+                            )}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                 </div>
                 <ErrorNotice error={profiles.error} />
                 <div className="mt-4 rounded-lg border">
@@ -1023,7 +1099,7 @@ export function ZTP({
                     {create.isPending && (
                       <Loader2 className="size-4 animate-spin" />
                     )}
-                    {w("启动 ZTP 批次", "Start ZTP batch")}
+                    {w("启动批量纳管", "Start batch onboarding")}
                   </Button>
                 </div>
                 <ErrorNotice error={create.error} />
@@ -1097,114 +1173,214 @@ export function ZTP({
           )}
         </div>
       </section>
+      <Sheet open={environmentOpen} onOpenChange={setEnvironmentOpen}>
+        <SheetContent className="overflow-y-auto sm:max-w-3xl">
+          <SheetHeader>
+            <SheetTitle>
+              {w("管理网与 Kea", "Management network & Kea")}
+            </SheetTitle>
+          </SheetHeader>
+          <div className="px-6 pb-6">
+            <KeaEnvironment queryKey={queryKey} />
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Sheet open={discoveriesOpen} onOpenChange={setDiscoveriesOpen}>
+        <SheetContent className="overflow-y-auto sm:max-w-3xl">
+          <SheetHeader>
+            <SheetTitle>{w("DHCP 发现", "DHCP discovery")}</SheetTitle>
+          </SheetHeader>
+          <div className="px-6 pb-6">
+            <ZTPDiscoveries
+              queryKey={queryKey}
+              names={new Map(devices.map((d) => [d.ci_id, d.display_name]))}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="overflow-y-auto sm:max-w-xl">
           <SheetHeader>
             <SheetTitle>
-              {w("新增 ZTP 脚本配置", "New ZTP script profile")}
+              {w("新建纳管版本", "New onboarding version")}
             </SheetTitle>
             <SheetDescription>
               {w(
-                "复用 Flows 文件固定版本，不复制脚本、不上传新的一套文件。",
-                "Use an immutable Flows file revision.",
+                "保存后可直接用于多个设备批次。",
+                "Reuse this version across device batches.",
               )}
             </SheetDescription>
           </SheetHeader>
-          <div className="mt-6 space-y-5">
+          <div className="space-y-5 px-6 pb-6">
             <div className="space-y-2">
-              <Label>{w("配置名称", "Profile name")}</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label>{w("Flows 文件目录", "Flows directory")}</Label>
+              <Label htmlFor="ztp-version-name">
+                {w("版本名称", "Version name")}
+              </Label>
               <Input
-                value={path}
-                onChange={(e) => {
-                  setPath(e.target.value);
-                  setFile("");
-                  setRev("");
-                }}
+                id="ztp-version-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
               />
-              <div className="max-h-44 overflow-auto rounded-md border">
-                {files.data?.pages
-                  .flatMap((p) => p.items)
-                  .map((f) => (
-                    <button
-                      key={f.path}
-                      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted ${file === f.path ? "bg-primary/10 text-primary" : ""}`}
-                      onClick={() => {
-                        if (f.directory) setPath(f.path);
-                        else setFile(f.path);
-                        setRev("");
-                      }}
-                    >
-                      <FileCode2 className="size-4" />
-                      {f.path}
-                      {f.directory && (
-                        <ChevronRight className="ml-auto size-3" />
-                      )}
-                    </button>
-                  ))}
-              </div>
-              {files.hasNextPage && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => void files.fetchNextPage()}
-                >
-                  {w("加载更多", "Load more")}
-                </Button>
-              )}
-              <ErrorNotice error={files.error} />
             </div>
-            {file && (
+            <div className="space-y-2">
+              <Label htmlFor="ztp-version-mode">{w("用途", "Purpose")}</Label>
+              <Select
+                value={versionMode}
+                onValueChange={(value) =>
+                  setVersionMode(value as "cumulus" | "onie")
+                }
+              >
+                <SelectTrigger id="ztp-version-mode">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cumulus">
+                    {w(
+                      "初始化已安装的 Cumulus",
+                      "Initialize installed Cumulus",
+                    )}
+                  </SelectItem>
+                  <SelectItem value="onie">
+                    {w(
+                      "通过 ONIE 安装指定版本",
+                      "Install selected version via ONIE",
+                    )}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="ztp-nos-version">
+                {versionMode === "onie"
+                  ? w("目标 NOS 版本", "Target NOS version")
+                  : w(
+                      "核对 NOS 版本（选填）",
+                      "Expected NOS version (optional)",
+                    )}
+              </Label>
+              <Input
+                id="ztp-nos-version"
+                value={nosVersion}
+                onChange={(e) => setNosVersion(e.target.value)}
+                placeholder="5.16.5"
+              />
+            </div>
+            {versionMode === "onie" && (
               <div className="space-y-2">
-                <Label>
-                  {file} · {w("固定版本", "Fixed revision")}
+                <Label htmlFor="ztp-image-url">
+                  {w("安装镜像地址", "Installer URL")}
                 </Label>
-                <Select value={rev || undefined} onValueChange={setRev}>
-                  <SelectTrigger>
-                    <SelectValue
-                      placeholder={w("选择版本", "Select revision")}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {revisions.data?.pages
-                      .flatMap((p) => p.items)
-                      .map((r) => (
-                        <SelectItem key={r.revision} value={String(r.revision)}>
-                          r{r.revision}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-                {revisions.hasNextPage && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void revisions.fetchNextPage()}
-                  >
-                    {w("加载更多版本", "More revisions")}
-                  </Button>
-                )}
-                <ErrorNotice error={revisions.error} />
+                <Input
+                  id="ztp-image-url"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  placeholder="https://"
+                />
               </div>
             )}
-            <div className="space-y-2">
-              <Label>{w("变更说明", "Change note")}</Label>
-              <Textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={customScript}
+                onCheckedChange={(value) => setCustomScript(value === true)}
               />
-            </div>
+              {w("指定项目引导脚本", "Use a project bootstrap script")}
+            </label>
+            {customScript && (
+              <>
+                <div className="space-y-2">
+                  <Label>{w("Flows 文件目录", "Flows directory")}</Label>
+                  <Input
+                    value={path}
+                    onChange={(e) => {
+                      setPath(e.target.value);
+                      setFile("");
+                      setRev("");
+                    }}
+                  />
+                  <div className="max-h-44 overflow-auto rounded-md border">
+                    {files.data?.pages
+                      .flatMap((p) => p.items)
+                      .map((f) => (
+                        <button
+                          key={f.path}
+                          className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted ${file === f.path ? "bg-primary/10 text-primary" : ""}`}
+                          onClick={() => {
+                            if (f.directory) setPath(f.path);
+                            else setFile(f.path);
+                            setRev("");
+                          }}
+                        >
+                          <FileCode2 className="size-4" />
+                          {f.path}
+                          {f.directory && (
+                            <ChevronRight className="ml-auto size-3" />
+                          )}
+                        </button>
+                      ))}
+                  </div>
+                  {files.hasNextPage && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void files.fetchNextPage()}
+                    >
+                      {w("加载更多", "Load more")}
+                    </Button>
+                  )}
+                  <ErrorNotice error={files.error} />
+                </div>
+                {file && (
+                  <div className="space-y-2">
+                    <Label>
+                      {file} · {w("固定版本", "Fixed revision")}
+                    </Label>
+                    <Select value={rev || undefined} onValueChange={setRev}>
+                      <SelectTrigger>
+                        <SelectValue
+                          placeholder={w("选择版本", "Select revision")}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {revisions.data?.pages
+                          .flatMap((p) => p.items)
+                          .map((r) => (
+                            <SelectItem
+                              key={r.revision}
+                              value={String(r.revision)}
+                            >
+                              r{r.revision}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                    {revisions.hasNextPage && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void revisions.fetchNextPage()}
+                      >
+                        {w("加载更多版本", "More revisions")}
+                      </Button>
+                    )}
+                    <ErrorNotice error={revisions.error} />
+                  </div>
+                )}
+              </>
+            )}
             <ErrorNotice error={save.error} />
             <Button
               className="w-full"
-              disabled={!name.trim() || !rev || !note.trim() || save.isPending}
+              disabled={
+                !name.trim() ||
+                (customScript && !rev) ||
+                (versionMode === "onie" &&
+                  (!nosVersion.trim() || !imageUrl.trim())) ||
+                save.isPending
+              }
               onClick={() => save.mutate()}
             >
               {save.isPending && <Loader2 className="size-4 animate-spin" />}
-              {w("保存固定配置", "Save pinned profile")}
+              {w("保存纳管版本", "Save onboarding version")}
             </Button>
           </div>
         </SheetContent>

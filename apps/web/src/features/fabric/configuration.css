@@ -1,4 +1,8 @@
 .monaco-editor .fabric-command-module-highlight {
-  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.monaco-editor .fabric-command-module-gutter {
+  box-sizing: border-box;
   border-left: 3px solid var(--primary);
 }

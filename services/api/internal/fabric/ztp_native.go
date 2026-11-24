@@ -4,13 +4,11 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/netip"
 	"net/url"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
@@ -26,14 +24,16 @@ if [ -n "${KEEL_ZTP_PARAMETERS_FILE:-}" ]; then
 fi
 `
 
+func builtinBootstrapDigest() [32]byte { return sha256.Sum256([]byte(builtinCumulusBootstrapV2)) }
+
 func (s *Service) builtinZTPProfile(ctx context.Context, p iam.Principal) (f.FabricZTPProfile, error) {
-	sum := fmt.Sprintf("%x", sha256.Sum256([]byte(builtinCumulusBootstrapV2)))
-	id := uuid.NewSHA1(uuid.NameSpaceURL, []byte("keel:ztp:cumulus:"+p.ProjectID.String()+":"+sum))
-	_, e := s.IAM.Pool.Exec(ctx, `INSERT INTO fabric.ztp_profile_revision(profile_id,revision,tenant_id,project_id,name,file_ref,file_path,file_revision,sha256,change_note,created_by,source_kind)VALUES($1,1,$2,$3,'Keel Cumulus 原生接入','keel://fabric/bootstrap/cumulus-v2','builtin/cumulus-bootstrap-v2.py',1,$4,'Built-in device-local bootstrap; no Flows execution',$5,'builtin')ON CONFLICT DO NOTHING`, id, p.TenantID, p.ProjectID, sum, p.UserID)
+	profile := nativeZTPProfile(p)
+	_, e := s.IAM.Pool.Exec(ctx, `INSERT INTO fabric.ztp_profile_revision(profile_id,revision,tenant_id,project_id,name,file_ref,file_path,file_revision,sha256,change_note,created_by,source_kind)
+		VALUES($1,1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'builtin') ON CONFLICT DO NOTHING`, profile.ProfileId, p.TenantID, p.ProjectID, profile.Name, profile.FileRef, profile.FilePath, profile.FileRevision, profile.Sha256, profile.ChangeNote, p.UserID)
 	if e != nil {
 		return f.FabricZTPProfile{}, e
 	}
-	return s.ztpProfile(ctx, p, id, 1)
+	return s.ztpProfile(ctx, p, profile.ProfileId, 1)
 }
 func (s *Service) publishKeaBatch(w http.ResponseWriter, r *http.Request) error {
 	if _, e := s.scope(r, "fabric.deploy", true); e != nil {

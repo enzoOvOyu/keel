@@ -447,3 +447,11 @@ Official script references were downloaded into git-ignored `var/ztp-sources/nvi
 - Kea 就绪状态按工作区子网和管理接口判断。遇到新建接口时，Kea 2.6 先刷新现有配置的接口清单，再应用候选。设备列表按同一固定快照对端点等值汇总，分页范围与数量口径保持一致。 [Kea 2.6.3 接口及重新检测](https://kea.readthedocs.io/en/kea-2.6.3/arm/dhcp4-srv.html#interface-configuration)
 
 三台设备与下游输入的实测见 [DZ 第二轮验收](../docs/qa/fabric-dz-sim/retest.md)。
+
+## Fabric 0.23.0 / CMDB 1.10.0 · 纳管版本和实施工作台
+
+- **纳管版本与批次**。现有 `/fabric/ztp/profiles` 可保存固定版本 `boot_version`。已运行 Cumulus 选择 `cumulus`，可记录版本，默认走 Keel 原生引导。ONIE 安装选择 `onie`，需指定目标 NOS 版本和可达镜像 URL。项目脚本仍可绑定固定文件版本。批次锁定引导版本，沿原生 Kea 发布、租约、引导、互信及设备确认，已有脚本版本和历史批次继续可读。镜像 URL 是工件位置；现场安装行为由设备的 ONIE 执行。 [NVIDIA Cumulus ZTP](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Installation-Management/Zero-Touch-Provisioning-ZTP/) · [ONIE 安装](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Installation-Management/Installing-a-New-Cumulus-Linux-Image-with-ONIE/)
+- **方案编制与实施核查**。Kickoff 发布仍固定原 CMDB Revision。所选稳定设备与端口从该版本读取，端接两端必须属于发布范围。`implementation_review` 提供端接、关联端口和逐项缺口对应的设备 ID。计划按型号、角色和已确认的平面／接口用途组织。版本化的 Cumulus 参考候选可以在缺少项目模板时进入规划，确认后才成为该项目可用的配置版本。AI Gateway 分别检索已审核的参考架构和适用 NOS 文档，给出可追溯的建议。地址、ASN 和邻居等现场值沿同版已确认输入和 Fabric 录入。IPAM 现有编辑与发布语义保持。 [HGX B300 网络架构](https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/network-logical-architecture.html) · [NVL72 网络架构](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html)
+- **命令、实际回采与交付**。逐设备保留完整命令审阅与单目标派发，密集端口载荷可压缩。端口配置枚举增加 `1G`。`operational_checks` 独立记录已采集的端口运行状态、BGP 邻居及 RoCE 计数器覆盖，保留历史结果的兼容读取。确定的运行异常进入目标处理；读取计数器只表示取得证据。交付从已核对目标进入，以 CMDB 批量读取的当前地址、端口、路由和 RoCE 复核后捕获实际 Revision。 [端口状态](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/) · [BGP 邻居状态](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-3/Border-Gateway-Protocol-BGP/Troubleshooting-BGP/) · [RoCE 核查](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/#verify-roce-configuration)
+
+HTTP 以原有 OpenAPI 扩展并生成客户端。CMDB `1.10.0` 与 Fabric 同步扩展 `1G` 实际端口配置枚举，保留原端口身份与字段权威。迁移 `00089` 保存纳管版本。真机 ONIE 安装和交换机 ASIC、链路、收敛、无损运行的验收使用现场数据。

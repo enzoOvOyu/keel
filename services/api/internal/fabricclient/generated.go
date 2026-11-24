@@ -1071,6 +1071,48 @@ func (e FabricLaunchTaskExpectedState) Valid() bool {
 	}
 }
 
+// Defines values for FabricOperationalCheckCode.
+const (
+	BgpSession   FabricOperationalCheckCode = "bgp_session"
+	PortLink     FabricOperationalCheckCode = "port_link"
+	RoceCounters FabricOperationalCheckCode = "roce_counters"
+)
+
+// Valid indicates whether the value is a known member of the FabricOperationalCheckCode enum.
+func (e FabricOperationalCheckCode) Valid() bool {
+	switch e {
+	case BgpSession:
+		return true
+	case PortLink:
+		return true
+	case RoceCounters:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricOperationalCheckStatus.
+const (
+	FabricOperationalCheckStatusAttention    FabricOperationalCheckStatus = "attention"
+	FabricOperationalCheckStatusNotCollected FabricOperationalCheckStatus = "not_collected"
+	FabricOperationalCheckStatusPass         FabricOperationalCheckStatus = "pass"
+)
+
+// Valid indicates whether the value is a known member of the FabricOperationalCheckStatus enum.
+func (e FabricOperationalCheckStatus) Valid() bool {
+	switch e {
+	case FabricOperationalCheckStatusAttention:
+		return true
+	case FabricOperationalCheckStatusNotCollected:
+		return true
+	case FabricOperationalCheckStatusPass:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricPlanAdviceApplicability.
 const (
 	FabricPlanAdviceApplicabilityApplicable    FabricPlanAdviceApplicability = "applicable"
@@ -1239,6 +1281,45 @@ func (e FabricPlanDecisionSelectionSource) Valid() bool {
 	}
 }
 
+// Defines values for FabricPlanFindingCode.
+const (
+	MissingConfirmedPorts    FabricPlanFindingCode = "missing_confirmed_ports"
+	MissingManagementAddress FabricPlanFindingCode = "missing_management_address"
+	MissingRoutingParameters FabricPlanFindingCode = "missing_routing_parameters"
+	MissingRoutingPeers      FabricPlanFindingCode = "missing_routing_peers"
+	NetworkPlaneUnknown      FabricPlanFindingCode = "network_plane_unknown"
+	NoBaselineProfile        FabricPlanFindingCode = "no_baseline_profile"
+	NoPortPolicy             FabricPlanFindingCode = "no_port_policy"
+	NoRoceProfile            FabricPlanFindingCode = "no_roce_profile"
+	NoRoutingProfile         FabricPlanFindingCode = "no_routing_profile"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanFindingCode enum.
+func (e FabricPlanFindingCode) Valid() bool {
+	switch e {
+	case MissingConfirmedPorts:
+		return true
+	case MissingManagementAddress:
+		return true
+	case MissingRoutingParameters:
+		return true
+	case MissingRoutingPeers:
+		return true
+	case NetworkPlaneUnknown:
+		return true
+	case NoBaselineProfile:
+		return true
+	case NoPortPolicy:
+		return true
+	case NoRoceProfile:
+		return true
+	case NoRoutingProfile:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricPlanePurpose.
 const (
 	FabricPlanePurposeClusterInterconnect FabricPlanePurpose = "cluster_interconnect"
@@ -1379,6 +1460,7 @@ const (
 	FabricPortConfigSpeedAuto  FabricPortConfigSpeed = "auto"
 	FabricPortConfigSpeedN100G FabricPortConfigSpeed = "100G"
 	FabricPortConfigSpeedN10G  FabricPortConfigSpeed = "10G"
+	FabricPortConfigSpeedN1G   FabricPortConfigSpeed = "1G"
 	FabricPortConfigSpeedN200G FabricPortConfigSpeed = "200G"
 	FabricPortConfigSpeedN25G  FabricPortConfigSpeed = "25G"
 	FabricPortConfigSpeedN400G FabricPortConfigSpeed = "400G"
@@ -1395,6 +1477,8 @@ func (e FabricPortConfigSpeed) Valid() bool {
 	case FabricPortConfigSpeedN100G:
 		return true
 	case FabricPortConfigSpeedN10G:
+		return true
+	case FabricPortConfigSpeedN1G:
 		return true
 	case FabricPortConfigSpeedN200G:
 		return true
@@ -1514,6 +1598,7 @@ const (
 	FabricPortSettingsSpeedAuto  FabricPortSettingsSpeed = "auto"
 	FabricPortSettingsSpeedN100G FabricPortSettingsSpeed = "100G"
 	FabricPortSettingsSpeedN10G  FabricPortSettingsSpeed = "10G"
+	FabricPortSettingsSpeedN1G   FabricPortSettingsSpeed = "1G"
 	FabricPortSettingsSpeedN200G FabricPortSettingsSpeed = "200G"
 	FabricPortSettingsSpeedN25G  FabricPortSettingsSpeed = "25G"
 	FabricPortSettingsSpeedN400G FabricPortSettingsSpeed = "400G"
@@ -1530,6 +1615,8 @@ func (e FabricPortSettingsSpeed) Valid() bool {
 	case FabricPortSettingsSpeedN100G:
 		return true
 	case FabricPortSettingsSpeedN10G:
+		return true
+	case FabricPortSettingsSpeedN1G:
 		return true
 	case FabricPortSettingsSpeedN200G:
 		return true
@@ -1845,6 +1932,24 @@ func (e FabricZTPBatchCreateBootMode) Valid() bool {
 	case FabricZTPBatchCreateBootModeCumulus:
 		return true
 	case FabricZTPBatchCreateBootModeOnie:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricZTPBootVersionMode.
+const (
+	FabricZTPBootVersionModeCumulus FabricZTPBootVersionMode = "cumulus"
+	FabricZTPBootVersionModeOnie    FabricZTPBootVersionMode = "onie"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPBootVersionMode enum.
+func (e FabricZTPBootVersionMode) Valid() bool {
+	switch e {
+	case FabricZTPBootVersionModeCumulus:
+		return true
+	case FabricZTPBootVersionModeOnie:
 		return true
 	default:
 		return false
@@ -2727,9 +2832,10 @@ type FabricConfigTarget struct {
 	Message      *string             `json:"message"`
 
 	// ModuleIssues Omitted module parameters; do not block other valid device configuration.
-	ModuleIssues *[]FabricConfigurationIssue `json:"module_issues,omitempty"`
-	PortNames    *map[string]string          `json:"port_names,omitempty"`
-	Status       FabricConfigTargetStatus    `json:"status"`
+	ModuleIssues      *[]FabricConfigurationIssue `json:"module_issues,omitempty"`
+	OperationalChecks *[]FabricOperationalCheck   `json:"operational_checks,omitempty"`
+	PortNames         *map[string]string          `json:"port_names,omitempty"`
+	Status            FabricConfigTargetStatus    `json:"status"`
 }
 
 // FabricConfigTargetStatus defines model for FabricConfigTarget.Status.
@@ -2830,12 +2936,13 @@ type FabricConfiguredTarget struct {
 	Manufacturer  *string                            `json:"manufacturer,omitempty"`
 
 	// NativeReadback Uninterpreted native command evidence in the owning execution. May be structured JSON or raw text; it is not a canonical engineering fact.
-	NativeReadback interface{}                  `json:"native_readback,omitempty"`
-	NosVersion     string                       `json:"nos_version"`
-	ObservedAt     time.Time                    `json:"observed_at"`
-	RawEvidenceRef *string                      `json:"raw_evidence_ref,omitempty"`
-	SerialNumber   *string                      `json:"serial_number,omitempty"`
-	Status         FabricConfiguredTargetStatus `json:"status"`
+	NativeReadback    interface{}                  `json:"native_readback,omitempty"`
+	NosVersion        string                       `json:"nos_version"`
+	ObservedAt        time.Time                    `json:"observed_at"`
+	OperationalChecks *[]FabricOperationalCheck    `json:"operational_checks,omitempty"`
+	RawEvidenceRef    *string                      `json:"raw_evidence_ref,omitempty"`
+	SerialNumber      *string                      `json:"serial_number,omitempty"`
+	Status            FabricConfiguredTargetStatus `json:"status"`
 }
 
 // FabricConfiguredTargetCurrentStep defines model for FabricConfiguredTarget.CurrentStep.
@@ -2997,12 +3104,13 @@ type FabricImplementationPlan struct {
 	CmdbRevisionId openapi_types.UUID               `json:"cmdb_revision_id"`
 
 	// DomainScopes Exact applicable device scope per domain; omission preserves legacy whole-plan scope. Explicit empty scope is not a gap.
-	DomainScopes   *map[string][]openapi_types.UUID  `json:"domain_scopes,omitempty"`
-	Domains        []FabricImplementationPlanDomains `json:"domains"`
-	NetworkContext *FabricPlanNetworkContext         `json:"network_context,omitempty"`
-	References     []FabricKnowledgeReference        `json:"references"`
-	Summary        string                            `json:"summary"`
-	TargetAssetIds []openapi_types.UUID              `json:"target_asset_ids"`
+	DomainScopes         *map[string][]openapi_types.UUID  `json:"domain_scopes,omitempty"`
+	Domains              []FabricImplementationPlanDomains `json:"domains"`
+	ImplementationReview *FabricImplementationReview       `json:"implementation_review,omitempty"`
+	NetworkContext       *FabricPlanNetworkContext         `json:"network_context,omitempty"`
+	References           []FabricKnowledgeReference        `json:"references"`
+	Summary              string                            `json:"summary"`
+	TargetAssetIds       []openapi_types.UUID              `json:"target_asset_ids"`
 }
 
 // FabricImplementationPlanAiStatus defines model for FabricImplementationPlan.AiStatus.
@@ -3010,6 +3118,15 @@ type FabricImplementationPlanAiStatus string
 
 // FabricImplementationPlanDomains defines model for FabricImplementationPlan.Domains.
 type FabricImplementationPlanDomains string
+
+// FabricImplementationReview defines model for FabricImplementationReview.
+type FabricImplementationReview struct {
+	Checks           []FabricPlanFinding `json:"checks"`
+	CmdbRevisionId   openapi_types.UUID  `json:"cmdb_revision_id"`
+	ConnectedPorts   int                 `json:"connected_ports"`
+	Connections      int                 `json:"connections"`
+	KickoffReleaseId openapi_types.UUID  `json:"kickoff_release_id"`
+}
 
 // FabricImport defines model for FabricImport.
 type FabricImport struct {
@@ -3103,6 +3220,21 @@ type FabricNetworkConfiguration struct {
 	Roce       *FabricRoCEConfig               `json:"roce,omitempty"`
 	Routing    *FabricRoutingConfig            `json:"routing,omitempty"`
 }
+
+// FabricOperationalCheck defines model for FabricOperationalCheck.
+type FabricOperationalCheck struct {
+	Checked int                          `json:"checked"`
+	Code    FabricOperationalCheckCode   `json:"code"`
+	Detail  *string                      `json:"detail,omitempty"`
+	Passed  int                          `json:"passed"`
+	Status  FabricOperationalCheckStatus `json:"status"`
+}
+
+// FabricOperationalCheckCode defines model for FabricOperationalCheck.Code.
+type FabricOperationalCheckCode string
+
+// FabricOperationalCheckStatus defines model for FabricOperationalCheck.Status.
+type FabricOperationalCheckStatus string
 
 // FabricPlan defines model for FabricPlan.
 type FabricPlan struct {
@@ -3201,6 +3333,7 @@ type FabricPlanDecision struct {
 	Domain                  FabricPlanDecisionDomain          `json:"domain"`
 	ModelName               *string                           `json:"model_name"`
 	Options                 []FabricConfigProfile             `json:"options"`
+	PlaneNames              *[]string                         `json:"plane_names,omitempty"`
 	Requirements            []string                          `json:"requirements"`
 	Role                    *string                           `json:"role"`
 	SelectedProfileId       *openapi_types.UUID               `json:"selected_profile_id"`
@@ -3234,6 +3367,15 @@ type FabricPlanDiff struct {
 	FromRevision int64              `json:"from_revision"`
 	ToRevision   int64              `json:"to_revision"`
 }
+
+// FabricPlanFinding defines model for FabricPlanFinding.
+type FabricPlanFinding struct {
+	AssetIds []openapi_types.UUID  `json:"asset_ids"`
+	Code     FabricPlanFindingCode `json:"code"`
+}
+
+// FabricPlanFindingCode defines model for FabricPlanFinding.Code.
+type FabricPlanFindingCode string
 
 // FabricPlanNetworkContext defines model for FabricPlanNetworkContext.
 type FabricPlanNetworkContext struct {
@@ -3665,6 +3807,16 @@ type FabricZTPBatchPage struct {
 	NextCursor *string `json:"next_cursor"`
 }
 
+// FabricZTPBootVersion defines model for FabricZTPBootVersion.
+type FabricZTPBootVersion struct {
+	ImageUrl   *string                  `json:"image_url,omitempty"`
+	Mode       FabricZTPBootVersionMode `json:"mode"`
+	NosVersion *string                  `json:"nos_version,omitempty"`
+}
+
+// FabricZTPBootVersionMode defines model for FabricZTPBootVersion.Mode.
+type FabricZTPBootVersionMode string
+
 // FabricZTPBootstrapParameters defines model for FabricZTPBootstrapParameters.
 type FabricZTPBootstrapParameters struct {
 	AssetId  openapi_types.UUID                 `json:"asset_id"`
@@ -3762,6 +3914,7 @@ type FabricZTPManagementCheckState string
 
 // FabricZTPProfile defines model for FabricZTPProfile.
 type FabricZTPProfile struct {
+	BootVersion  *FabricZTPBootVersion       `json:"boot_version,omitempty"`
 	ChangeNote   string                      `json:"change_note"`
 	CreatedAt    time.Time                   `json:"created_at"`
 	FilePath     string                      `json:"file_path"`
@@ -3786,10 +3939,13 @@ type FabricZTPProfilePage struct {
 
 // FabricZTPProfileWrite defines model for FabricZTPProfileWrite.
 type FabricZTPProfileWrite struct {
-	ChangeNote       string `json:"change_note"`
-	ExpectedRevision int    `json:"expected_revision"`
-	FileRef          string `json:"file_ref"`
-	Name             string `json:"name"`
+	BootVersion      *FabricZTPBootVersion `json:"boot_version,omitempty"`
+	ChangeNote       string                `json:"change_note"`
+	ExpectedRevision int                   `json:"expected_revision"`
+
+	// FileRef Fixed optional project script. Omission selects the native Cumulus bootstrap.
+	FileRef *string `json:"file_ref,omitempty"`
+	Name    string  `json:"name"`
 }
 
 // FabricZTPProgress defines model for FabricZTPProgress.

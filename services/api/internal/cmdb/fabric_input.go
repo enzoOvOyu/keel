@@ -151,41 +151,49 @@ func (s *Service) ReadFabricDevicePage(ctx context.Context, p iam.Principal, pro
 	}
 	return page.AsCmdbFabricDevicesPage()
 }
-func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, section, cursor string, limit int, selection []uuid.UUID, search string, restrict bool, networkOnly bool) (c.CmdbFabricInputResponse, error) {
-
-	var out c.CmdbFabricInputResponse
+func (s *Service) fabricInputMembership(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, selection []uuid.UUID) (c.CmdbRevisionManifest, []uuid.UUID, string, error) {
 	r := importContext(ctx, &p)
 	m, err := s.revisionAccess(r, s.IAM.Pool, revision, false)
 	if err != nil {
-		return out, err
+		return m, nil, "", err
 	}
 	if m.ProjectId != project || !sameID(m.DeploymentId, dep) {
-		return out, iam.Missing
+		return m, nil, "", iam.Missing
 	}
 	if p.ProjectID != nil && *p.ProjectID != project {
-		return out, iam.Denied
+		return m, nil, "", iam.Denied
 	}
 	if s.FabricRelease == nil {
-		return out, iam.Unavailable
+		return m, nil, "", iam.Unavailable
 	}
 	ids, hash, err := s.FabricRelease(ctx, p, m, release, ip)
 	if err != nil {
-		return out, err
+		return m, nil, "", err
 	}
-	if len(selection) > 0 || restrict {
+	if len(selection) > 0 {
 		allowed := map[uuid.UUID]bool{}
 		for _, id := range ids {
 			allowed[id] = true
 		}
 		for _, id := range selection {
 			if !allowed[id] {
-				return out, iam.Denied
+				return m, nil, "", iam.Denied
 			}
 		}
-		if section != "connections" {
-			ids = selection
-		}
 	}
+	return m, ids, hash, nil
+}
+
+func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, section, cursor string, limit int, selection []uuid.UUID, search string, restrict bool, networkOnly bool) (c.CmdbFabricInputResponse, error) {
+	var out c.CmdbFabricInputResponse
+	m, ids, hash, err := s.fabricInputMembership(ctx, p, project, dep, revision, release, ip, selection)
+	if err != nil {
+		return out, err
+	}
+	if section != "connections" && (len(selection) > 0 || restrict) {
+		ids = selection
+	}
+	r := importContext(ctx, &p)
 	access, e := s.scope(r, "cmdb.assets.read")
 	if e != nil {
 		return out, e

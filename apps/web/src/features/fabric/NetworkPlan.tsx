@@ -42,6 +42,16 @@ function assignments(
             profile_name: p.name,
             domain: d.domain,
             asset_ids: d.asset_ids,
+            inherit_profile_parameters:
+              d.domain === "baseline" || d.domain === "routing"
+                ? false
+                : undefined,
+            hostname_from_device_name:
+              d.domain === "baseline" ? true : undefined,
+            port_selection_source:
+              d.domain === "port" && p.port_defaults
+                ? "confirmed_connections"
+                : undefined,
           },
         ]
       : [];
@@ -79,7 +89,7 @@ export function NetworkPlan({
       [];
   const domains = domainOverride ||
     background.task?.request?.planning?.domains ||
-    saved?.domains || ["baseline", "port"];
+    saved?.domains || ["baseline", "port", "routing", "roce"];
   const draftKey = `fabric-plan-draft:${queryKey.join(":")}:${workspace.revision}`;
   const [edited, setCandidate] = useState<S["FabricPlanCandidate"] | null>(
     () => {
@@ -220,7 +230,7 @@ export function NetworkPlan({
               return old &&
                 old.profile_id === a.profile_id &&
                 old.profile_revision === a.profile_revision
-                ? { ...old, ...a }
+                ? { ...a, ...old }
                 : a;
             }),
           },
@@ -271,11 +281,22 @@ export function NetworkPlan({
   return (
     <div className="space-y-5">
       <section className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex items-center justify-between border-b px-5 py-3 text-sm">
-          <span>
-            {scope.length}
-            {w(" 台实施设备", " implementation devices")}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/20 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <Layers3 className="size-5 shrink-0 text-primary" />
+            <div>
+              <h2 className="text-base font-semibold">
+                {w("交换机实施方案", "Switch implementation plan")}
+              </h2>
+              <p
+                className="mt-0.5 text-xs text-muted-foreground"
+                title={workspace.kickoff_release_id}
+              >
+                {w("开局规划已载入", "Kickoff plan loaded")} · {scope.length}
+                {w(" 台设备", " devices")}
+              </p>
+            </div>
+          </div>
           <Button size="sm" variant="ghost" asChild>
             <Link to={fabricDestination("devices", params)}>
               {w("调整范围", "Change scope")}
@@ -284,14 +305,14 @@ export function NetworkPlan({
         </div>
         <div className="space-y-4 p-5">
           <div>
-            <h3 className="text-sm font-semibold">
-              {w("本次需要规划的配置域", "Configuration domains for this plan")}
-            </h3>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div
+              className="flex flex-wrap gap-2"
+              aria-label={w("配置范围", "Configuration scope")}
+            >
               {(Object.keys(planDomainNames) as Domain[]).map((d) => (
                 <label
                   key={d}
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg border p-4 transition-colors hover:bg-accent/40 focus-within:ring-2 focus-within:ring-ring ${domains.includes(d) ? "border-primary/40 bg-primary/5" : ""}`}
+                  className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 transition-colors hover:bg-accent/40 focus-within:ring-2 focus-within:ring-ring ${domains.includes(d) ? "border-primary/40 bg-primary/5" : ""}`}
                 >
                   <Checkbox
                     disabled={!can || generate.isPending}
@@ -322,8 +343,8 @@ export function NetworkPlan({
               />
               <Sparkles className="size-4 text-primary" />
               {w(
-                "结合官方知识给出方案建议",
-                "Include recommendations from approved official knowledge",
+                "AI 按官方资料复核",
+                "Review against official references with AI",
               )}
             </label>
             <Button
@@ -340,8 +361,8 @@ export function NetworkPlan({
               {generate.isPending
                 ? w("正在生成规划", "Generating plan")
                 : candidate || saved
-                  ? w("重新生成规划", "Generate again")
-                  : w("生成网络规划", "Generate network plan")}
+                  ? w("重新编制", "Regenerate")
+                  : w("编制并核查", "Build and review")}
             </Button>
           </div>
         </div>
@@ -381,18 +402,6 @@ export function NetworkPlan({
             </Button>
           </div>
         )}
-      {generate.isPending && (
-        <div
-          role="status"
-          className="flex items-center gap-3 rounded-xl border bg-card p-5 text-sm"
-        >
-          <Loader2 className="size-4 animate-spin" />
-          {w(
-            "正在匹配设备能力、现有配置方案与必要条件…",
-            "Matching device capabilities, published profiles and prerequisites…",
-          )}
-        </div>
-      )}
       {!candidate &&
         saved &&
         JSON.stringify([...scope].sort()) !==

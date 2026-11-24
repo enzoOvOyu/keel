@@ -132,6 +132,10 @@ export function ConfigurationWorkbench(props: Props) {
     navigate(fabricDestination("configuration", query));
   };
   const [deliveryOpen, setDeliveryOpen] = useState(false);
+  const [deliverySource, setDeliverySource] = useState<{
+    change: S["FabricChangeSet"];
+    assetIds: string[];
+  }>();
   const { session: draftSession } = useSession();
   const draftKey = `fabric-command-drafts:${draftSession?.user.user_id}:${props.workspace.project_id}:${props.workspace.deployment_id || ""}:${props.workspace.revision}`;
   const [draftsByChange, setDraftsByChange] = useState<
@@ -228,7 +232,12 @@ export function ConfigurationWorkbench(props: Props) {
             <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>
               {w("历史配置", "Configuration history")}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setDeliveryOpen(true)}>
+            <DropdownMenuItem
+              onSelect={() => {
+                setDeliverySource(undefined);
+                setDeliveryOpen(true);
+              }}
+            >
               <ShieldCheck className="size-4" />
               {w("完成与交付", "Completion & delivery")}
             </DropdownMenuItem>
@@ -247,6 +256,10 @@ export function ConfigurationWorkbench(props: Props) {
           <ChangeWorkbench
             view={view === "results" ? "results" : "configure"}
             onResults={() => setView("results")}
+            onDelivery={(change, assetIds) => {
+              setDeliverySource({ change, assetIds });
+              setDeliveryOpen(true);
+            }}
             key={id}
             {...props}
             id={id}
@@ -383,9 +396,17 @@ export function ConfigurationWorkbench(props: Props) {
           </SheetHeader>
           <div className="mt-5">
             <Delivery
+              key={
+                deliverySource
+                  ? `${deliverySource.change.changeset_id}:${deliverySource.assetIds.join(",")}`
+                  : "manual"
+              }
               workspace={props.workspace}
-              planRevision={props.planRevision}
-              selected={props.selected}
+              planRevision={
+                deliverySource?.change.plan_revision ?? props.planRevision
+              }
+              selected={deliverySource?.assetIds ?? props.selected}
+              changesetId={deliverySource?.change.changeset_id}
               queryKey={props.queryKey}
             />
           </div>
@@ -511,6 +532,7 @@ function ChangeWorkbench({
   onDraft,
   view,
   onResults,
+  onDelivery,
   ...props
 }: Props & {
   id: string;
@@ -518,6 +540,7 @@ function ChangeWorkbench({
   drafts: Record<string, string>;
   view: "configure" | "results";
   onResults: () => void;
+  onDelivery: (change: S["FabricChangeSet"], assetIds: string[]) => void;
   onDraft: (asset: string, value?: string) => void;
 }) {
   const [params, setParams] = useSearchParams();
@@ -734,6 +757,12 @@ function ChangeWorkbench({
     },
   });
   const mutable = change?.state === "preview" || change?.state === "approved";
+  const checked = change?.target_counts?.applied ?? 0;
+  const submitted = change?.submitted_asset_ids ?? [];
+  const deliverable =
+    target?.status === "applied" &&
+    !target.module_issues?.length &&
+    !target.operational_checks?.some((check) => check.status === "attention");
   const selectTarget = (v: string) =>
     setParams((p) => {
       p.set("config_asset", v);
@@ -764,6 +793,31 @@ function ChangeWorkbench({
           {change && <TaskState state={change.state} />}
         </div>
         <div className="flex flex-wrap gap-2">
+          {view === "results" &&
+            change &&
+            may("fabric.deploy") &&
+            deliverable && (
+              <Button
+                size="sm"
+                onClick={() => onDelivery(change, [target.asset_id])}
+              >
+                <ShieldCheck className="size-4" />
+                {w("交付当前设备", "Deliver this device")}
+              </Button>
+            )}
+          {view === "results" &&
+            change &&
+            may("fabric.deploy") &&
+            checked > 1 &&
+            submitted.length === checked && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onDelivery(change, submitted)}
+              >
+                {w("交付已核对批次", "Deliver the checked batch")}
+              </Button>
+            )}
           {view === "results" &&
             change?.state === "needs_attention" &&
             may("fabric.deploy") && (
@@ -1300,37 +1354,18 @@ function CommandEditor({
   const script =
     draft ?? (saved.data?.targets.length ? persisted : suggestedScript(target));
   const dirty = script !== persisted;
-  const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
-  const decorations = useRef<MonacoEditor.IEditorDecorationsCollection | null>(
-    null,
-  );
+  const [editor, setEditor] =
+    useState<MonacoEditor.IStandaloneCodeEditor | null>(null);
   const [module, setModule] = useState<CommandModule | null>(null);
   const modules = useMemo(() => commandModules(script), [script]);
+  const activeLines = modules.find((m) => m.domain === module)?.lines || [];
   const highlightModule = (domain: CommandModule) => {
-    setModule(domain);
-    const lines = modules.find((m) => m.domain === domain)?.lines || [];
-    decorations.current?.set(
-      lines.map((lineNumber) => ({
-        range: {
-          startLineNumber: lineNumber,
-          startColumn: 1,
-          endLineNumber: lineNumber,
-          endColumn: 1,
-        },
-        options: {
-          isWholeLine: true,
-          className: "fabric-command-module-highlight",
-        },
-      })),
-    );
-    if (lines[0]) {
-      editorRef.current?.revealLineInCenter(lines[0]);
-      editorRef.current?.focus();
-    }
+    setModule((current) => (current === domain ? null : domain));
   };
   useEffect(() => {
+    if (!editor) return;
     const lines = modules.find((m) => m.domain === module)?.lines || [];
-    decorations.current?.set(
+    const decoration = editor.createDecorationsCollection(
       lines.map((lineNumber) => ({
         range: {
           startLineNumber: lineNumber,
@@ -1341,10 +1376,13 @@ function CommandEditor({
         options: {
           isWholeLine: true,
           className: "fabric-command-module-highlight",
+          linesDecorationsClassName: "fabric-command-module-gutter",
         },
       })),
     );
-  }, [modules, module]);
+    if (lines[0]) editor.revealLineNearTop(lines[0]);
+    return () => decoration.clear();
+  }, [editor, modules, module]);
   const moduleNames: Record<CommandModule, [string, string]> = {
     baseline: ["初始化与管理", "Initialization & management"],
     addressing: ["IP / 地址规划", "IP / addressing"],
@@ -1516,10 +1554,7 @@ function CommandEditor({
       <div className="grid min-h-[500px] gap-4 xl:grid-cols-[minmax(0,1fr)_190px]">
         <div className="h-[560px] min-w-0 overflow-hidden rounded-lg border">
           <CodeEditor
-            onMount={(instance) => {
-              editorRef.current = instance;
-              decorations.current = instance.createDecorationsCollection();
-            }}
+            onMount={setEditor}
             language="shell"
             value={script}
             onChange={(v) => setDraft(v || "")}
@@ -1536,7 +1571,7 @@ function CommandEditor({
           />
         </div>
         <aside
-          className="space-y-2 rounded-lg border bg-muted/15 p-3"
+          className="space-y-1.5 rounded-lg border bg-muted/15 p-3"
           aria-label={w("设备命令组成", "Device command modules")}
         >
           <h4 className="mb-3 text-sm font-medium">
@@ -1548,14 +1583,23 @@ function CommandEditor({
               key={m.domain}
               aria-pressed={module === m.domain}
               onClick={() => highlightModule(m.domain)}
-              className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-ring ${module === m.domain ? "bg-primary/10 text-primary" : ""}`}
+              className={`flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-ring ${module === m.domain ? "border-primary/25 bg-primary/10 font-medium text-primary" : "border-transparent"}`}
             >
               <span>{w(...moduleNames[m.domain])}</span>
-              <span className="text-xs tabular-nums text-muted-foreground">
+              <span className="rounded bg-background px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
                 {m.lines.length}
               </span>
             </button>
           ))}
+          {activeLines.length > 0 && (
+            <p
+              className="px-2.5 py-1 text-xs text-muted-foreground"
+              aria-live="polite"
+            >
+              {w("首条命令行", "First line")} {activeLines[0]} ·{" "}
+              {activeLines.length} {w("条", "commands")}
+            </p>
+          )}
           {!modules.length && (
             <p className="text-sm text-muted-foreground">
               {w("尚无生成命令", "No commands generated")}

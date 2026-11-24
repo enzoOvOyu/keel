@@ -83,7 +83,19 @@ export function TargetResult({
   w: W;
 }) {
   const [open, setOpen] = useState(true);
+  const [showAll, setShowAll] = useState(false);
   const changed = target.diff.filter((d) => d.status !== "unchanged").length;
+  const visible =
+    showAll || changed === 0
+      ? target.diff
+      : target.diff.filter((d) => d.status !== "unchanged");
+  const groups = new Map<string, typeof visible>();
+  for (const field of visible) {
+    const section = field.path.split(".", 1)[0];
+    const group = groups.get(section) || [];
+    group.push(field);
+    groups.set(section, group);
+  }
   const fieldLabel = (path: string) => {
     const labels: Record<string, string> = {
       hostname: w("主机名", "Hostname"),
@@ -97,6 +109,11 @@ export function TargetResult({
       breakout: "Breakout",
       description: w("端口描述", "Port description"),
       bond_name: "LAG",
+      addresses: w("接口地址", "Interface address"),
+      gateway: w("网关", "Gateway"),
+      interface_name: w("接口", "Interface"),
+      purpose: w("用途", "Purpose"),
+      vrf: "VRF",
       local_asn: w("本地 ASN", "Local ASN"),
       router_id: "Router ID",
       remote_asn: w("对端 ASN", "Remote ASN"),
@@ -110,9 +127,20 @@ export function TargetResult({
       traffic_mapping: w("流量类别映射", "Traffic class mapping"),
       buffer_pools: w("Buffer Pools", "Buffer pools"),
     };
-    if (path.startsWith("ports.")) {
-      const parts = path.split(".");
+    const parts = path.split(".");
+    if (parts[0] === "ports") {
       return `${target.port_names?.[parts[1]] || w("端口", "Port")} · ${labels[parts[2]] || parts[2]}`;
+    }
+    if (parts[0] === "addressing" && parts.length >= 3) {
+      const field = parts.findIndex(
+        (part, index) =>
+          index > 1 &&
+          ["addresses", "gateway", "interface_name", "purpose", "vrf"].includes(
+            part,
+          ),
+      );
+      if (field > 0)
+        return `${parts.slice(1, field).join(".")} · ${labels[parts[field]]}`;
     }
     if (path.startsWith("baseline.dns_servers."))
       return "DNS · " + path.slice(21);
@@ -129,70 +157,187 @@ export function TargetResult({
         : typeof v === "object"
           ? JSON.stringify(v)
           : String(v);
-  return (
-    <section className="overflow-hidden rounded-xl border bg-card">
-      <button
-        onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-muted/30"
+  const checkLabels: Record<
+    S["FabricOperationalCheck"]["code"],
+    [string, string]
+  > = {
+    port_link: ["物理端口链路", "Physical port link"],
+    bgp_session: ["BGP 邻居会话", "BGP sessions"],
+    roce_counters: ["RoCE 计数器回采", "RoCE counter collection"],
+  };
+  const checks = target.operational_checks || [];
+  const heading = (
+    <>
+      <span
+        className="min-w-0 truncate font-medium"
+        title={target.display_name}
       >
-        <span className="font-medium">{target.display_name}</span>
-        <span className="flex items-center gap-3">
-          <Badge
-            variant={
-              ["failed", "conflict"].includes(target.status)
-                ? "destructive"
-                : "secondary"
-            }
-          >
-            {state(target.status)}
-          </Badge>
-          <span className="text-xs text-muted-foreground">
-            {changed} {w("项差异", "differences")}
-          </span>
+        {target.display_name}
+      </span>
+      <span className="flex shrink-0 items-center gap-3">
+        <Badge
+          variant={
+            ["failed", "conflict"].includes(target.status)
+              ? "destructive"
+              : "secondary"
+          }
+        >
+          {state(target.status)}
+        </Badge>
+        {!embedded && (
           <ChevronRight
             className={`size-4 transition-transform ${open ? "rotate-90" : ""}`}
           />
-        </span>
-      </button>
-      {open && (
+        )}
+      </span>
+    </>
+  );
+  return (
+    <section className="overflow-hidden rounded-xl border bg-card">
+      {embedded ? (
+        <header className="flex items-center justify-between gap-3 bg-muted/20 p-4">
+          {heading}
+        </header>
+      ) : (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="flex w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-muted/30"
+        >
+          {heading}
+        </button>
+      )}
+      {(embedded || open) && (
         <div className="space-y-3 border-t p-4">
           {target.message && (
             <p className="rounded-lg bg-muted/50 p-3 text-sm">
               {target.message}
             </p>
           )}
+          {checks.length > 0 && (
+            <section
+              aria-label={w("运行证据", "Operational evidence")}
+              className="space-y-2"
+            >
+              <h4 className="text-sm font-medium">
+                {w("运行证据", "Operational evidence")}
+              </h4>
+              <ul className="grid gap-2 lg:grid-cols-2">
+                {checks.map((check) => (
+                  <li
+                    key={check.code}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
+                  >
+                    <span>{w(...checkLabels[check.code])}</span>
+                    <Badge
+                      variant={
+                        check.status === "attention" ? "destructive" : "outline"
+                      }
+                    >
+                      {check.status === "not_collected"
+                        ? w("待回采", "Pending collection")
+                        : check.status === "attention"
+                          ? w("需排查", "Needs attention")
+                          : check.code === "roce_counters"
+                            ? w("已读取", "Collected")
+                            : w("正常", "OK")}
+                      {check.checked > 0 &&
+                        ` · ${check.passed}/${check.checked}`}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {target.diff.length > 0 && (
-            <div className="max-h-72 overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{w("配置项", "Setting")}</TableHead>
-                    <TableHead>{w("当前回采", "Current readback")}</TableHead>
-                    <TableHead>{w("目标", "Target")}</TableHead>
-                    <TableHead>{w("差异", "Difference")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {target.diff.map((d) => (
-                    <TableRow key={d.path}>
-                      <TableCell className="font-mono text-xs">
-                        {fieldLabel(d.path)}
-                      </TableCell>
-                      <TableCell>{value(d.current)}</TableCell>
-                      <TableCell>{value(d.target)}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">
-                          {d.status === "unchanged"
-                            ? w("一致", "Matches")
-                            : d.status === "not_collected"
-                              ? w("尚未采集", "Not collected")
-                              : w("需要调整", "Change")}
-                        </Badge>
-                      </TableCell>
+            <div>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-sm font-medium">
+                  {w("配置核对", "Configuration comparison")}
+                  <span className="ml-2 text-xs font-normal text-muted-foreground">
+                    {changed
+                      ? `${changed} ${w("项需核查", "to review")}`
+                      : `${target.diff.length} ${w("项一致", "matched")}`}
+                  </span>
+                </h4>
+                {changed > 0 && changed < target.diff.length && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-pressed={showAll}
+                    onClick={() => setShowAll(!showAll)}
+                  >
+                    {showAll
+                      ? w("只看需核查", "Show changes")
+                      : w("查看全部配置", "Show all settings")}
+                  </Button>
+                )}
+              </div>
+              <div className="max-h-[27rem] overflow-auto rounded-lg border">
+                <Table>
+                  <TableHeader className="sticky top-0 z-10 bg-card">
+                    <TableRow>
+                      <TableHead>{w("配置项", "Setting")}</TableHead>
+                      <TableHead>{w("回采值", "Collected value")}</TableHead>
+                      {changed > 0 && (
+                        <>
+                          <TableHead>{w("目标", "Target")}</TableHead>
+                          <TableHead>
+                            {w("核查结果", "Review result")}
+                          </TableHead>
+                        </>
+                      )}
                     </TableRow>
+                  </TableHeader>
+                  {[...groups].map(([section, fields]) => (
+                    <TableBody key={section}>
+                      <TableRow className="bg-muted/35 hover:bg-muted/35">
+                        <TableCell
+                          className="py-2 text-xs font-semibold"
+                          colSpan={changed > 0 ? 4 : 2}
+                        >
+                          {section === "addressing"
+                            ? w("接口与地址", "Interfaces & addressing")
+                            : section === "ports"
+                              ? w(...domainNames.port)
+                              : section === "baseline" ||
+                                  section === "routing" ||
+                                  section === "roce"
+                                ? w(...domainNames[section])
+                                : w("其他配置", "Other settings")}
+                        </TableCell>
+                      </TableRow>
+                      {fields.map((d) => (
+                        <TableRow key={d.path}>
+                          <TableCell className="py-2 text-sm">
+                            {fieldLabel(d.path)}
+                          </TableCell>
+                          <TableCell className="py-2 font-mono text-xs">
+                            {value(d.current)}
+                          </TableCell>
+                          {changed > 0 && (
+                            <>
+                              <TableCell className="py-2 font-mono text-xs">
+                                {value(d.target)}
+                              </TableCell>
+                              <TableCell className="py-2">
+                                <Badge variant="outline">
+                                  {d.status === "unchanged"
+                                    ? w("一致", "Matches")
+                                    : d.status === "not_collected"
+                                      ? w("尚未采集", "Not collected")
+                                      : w("需要调整", "Change")}
+                                </Badge>
+                              </TableCell>
+                            </>
+                          )}
+                        </TableRow>
+                      ))}
+                    </TableBody>
                   ))}
-                </TableBody>
-              </Table>
+                </Table>
+              </div>
             </div>
           )}
           {!embedded && target.commands.length > 0 && (
@@ -874,7 +1019,18 @@ function PortSettings({
       {pick("admin_state", ["up", "down"], w("管理状态", "Admin state"))}
       {pick(
         "speed",
-        ["auto", "10G", "25G", "40G", "50G", "100G", "200G", "400G", "800G"],
+        [
+          "auto",
+          "1G",
+          "10G",
+          "25G",
+          "40G",
+          "50G",
+          "100G",
+          "200G",
+          "400G",
+          "800G",
+        ],
         w("端口速率", "Port speed"),
       )}
       {pick("fec", ["auto", "off", "rs", "baser"], "FEC")}

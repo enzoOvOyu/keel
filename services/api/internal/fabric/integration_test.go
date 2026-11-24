@@ -693,7 +693,7 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 			return id
 		}
 		at := time.Now().UTC()
-		_, e := facts.ApplyNetworkDiscovery(ctx, principal, "typed-actual-port", cmdb.NetworkDiscovery{AssetID: asset, ExecutionID: execution(), ObservedAt: at, CollectorVersion: "cumulus-readonly.v1", Endpoints: []cmdb.NetworkDiscoveredEndpoint{{Interface: cm.CmdbInterfaceRecord{Name: "swp1", InterfaceKind: "ethernet", NetworkPurpose: "compute"}, PhysicalPort: &cm.CmdbPortRecord{Name: "swp1", PortKind: "ethernet", SupportedSpeedBps: []int{100000000000}}, OperState: "up"}}})
+		_, e := facts.ApplyNetworkDiscovery(ctx, principal, "typed-actual-port", cmdb.NetworkDiscovery{AssetID: asset, ExecutionID: execution(), ObservedAt: at, CollectorVersion: "cumulus-readonly.v1", Endpoints: []cmdb.NetworkDiscoveredEndpoint{{Interface: cm.CmdbInterfaceRecord{Name: "swp1", InterfaceKind: "ethernet", NetworkPurpose: "compute"}, PhysicalPort: &cm.CmdbPortRecord{Name: "swp1", PortKind: "ethernet", SupportedSpeedBps: []int{1000000000, 100000000000}}, OperState: "up"}}})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -701,7 +701,7 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		if e = pool.QueryRow(ctx, `SELECT ci_id FROM cmdb.network_port_period WHERE owner_asset_id=$1 AND name='swp1' AND fact_state='observed' AND recorded_to IS NULL AND valid_to IS NULL`, asset).Scan(&port); e != nil {
 			t.Fatal(e)
 		}
-		raw := fmt.Sprintf(`{"ports":[{"port_id":%q,"admin_state":"up","mtu":9000}],"routing":{"vrf":"default","local_asn":65001,"router_id":"192.0.2.1","peers":[{"peer":"192.0.2.2","remote_asn":65002,"bfd":true,"bfd_profile":"explicit_bfd"}],"bfd_profiles":[{"name":"explicit_bfd","detect_multiplier":3,"min_tx_interval_ms":300,"min_rx_interval_ms":300}]},"roce":{"mode":"lossless","pfc_priorities":[3],"ecn_enabled":true,"traffic_mapping":[{"priority":3,"traffic_class":3}],"buffer_pools":[{"name":"roce-pool","allocation_unit":"percent","allocation_value":50,"switch_priorities":[3]}]}}`, port)
+		raw := fmt.Sprintf(`{"ports":[{"port_id":%q,"admin_state":"up","speed":"1G","mtu":9000}],"routing":{"vrf":"default","local_asn":65001,"router_id":"192.0.2.1","peers":[{"peer":"192.0.2.2","remote_asn":65002,"bfd":true,"bfd_profile":"explicit_bfd"}],"bfd_profiles":[{"name":"explicit_bfd","detect_multiplier":3,"min_tx_interval_ms":300,"min_rx_interval_ms":300}]},"roce":{"mode":"lossless","pfc_priorities":[3],"ecn_enabled":true,"traffic_mapping":[{"priority":3,"traffic_class":3}],"buffer_pools":[{"name":"roce-pool","allocation_unit":"percent","allocation_value":50,"switch_priorities":[3]}]}}`, port)
 		var config cm.CmdbNetworkConfiguration
 		if e = json.Unmarshal([]byte(raw), &config); e != nil {
 			t.Fatal(e)
@@ -722,6 +722,9 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		current, e := facts.ReadNetworkConfiguration(ctx, principal, asset, []uuid.UUID{port}, "default")
 		if e != nil || current.Configuration.Routing == nil || len(current.Configuration.Routing.Peers) != 1 || current.Configuration.Routing.BfdProfiles == nil || current.Configuration.Roce == nil || current.Configuration.Roce.BufferPools == nil {
 			t.Fatal("Typed configuration missing", current, e)
+		}
+		if v := current.Configuration.Ports; v == nil || len(*v) != 1 || (*v)[0].Speed == nil || *(*v)[0].Speed != "1G" {
+			t.Fatal("1G authoritative readback missing", v)
 		}
 		second := time.Now().UTC()
 		apply("typed-configuration-second", second, config)
@@ -893,12 +896,19 @@ func checkZTP(t *testing.T, mux *http.ServeMux, call func(string, string, any, i
 	  ON CONFLICT(workspace_id,workspace_revision,asset_id) DO UPDATE SET ssh_username='cumulus',ssh_port=$4`, workspace["workspace_id"], workspace["revision"], asset, port); err != nil {
 		t.Fatal(err)
 	}
-	profile := call("POST", "/fabric/ztp/profiles", map[string]any{"name": "Cumulus bootstrap", "file_ref": "fixture-fixed-file", "change_note": "Explicit integration script", "expected_revision": 0}, 200, "")
+	native := call("POST", "/fabric/ztp/profiles", map[string]any{"name": "Native Cumulus 5.16", "boot_version": map[string]any{"mode": "cumulus", "nos_version": "5.16"}, "change_note": "Reusable native installer version", "expected_revision": 0}, 200, "")
+	if native["source_kind"] != "builtin" || native["boot_version"].(map[string]any)["nos_version"] != "5.16" {
+		t.Fatal("Native ZTP version is not persisted", native)
+	}
+	profile := call("POST", "/fabric/ztp/profiles", map[string]any{"name": "Cumulus bootstrap", "file_ref": "fixture-fixed-file", "boot_version": map[string]any{"mode": "cumulus", "nos_version": "5.16.0"}, "change_note": "Explicit integration script", "expected_revision": 0}, 200, "")
 	input := map[string]any{"profile_id": profile["profile_id"], "profile_revision": 1, "workspace_revision": workspace["revision"], "bootstrap_base_url": "https://device-facing.example", "targets": []any{map[string]any{"asset_id": asset, "management_mac": "02:00:00:00:10:01", "expected_serial": "ZTP-TEST-01"}}}
 	batch := call("POST", "/fabric/ztp/batches", input, 200, "ztp-batch")
 	replay := call("POST", "/fabric/ztp/batches", input, 200, "ztp-batch")
 	if replay["batch_id"] != batch["batch_id"] {
 		t.Fatal("ZTP replay duplicated")
+	}
+	if batch["boot_mode"] != "cumulus" || batch["environment"].(map[string]any)["nos_version"] != "5.16.0" {
+		t.Fatal("ZTP batch lost the fixed installation version", batch)
 	}
 	id := batch["batch_id"].(string)
 	target := batch["targets"].([]any)[0].(map[string]any)

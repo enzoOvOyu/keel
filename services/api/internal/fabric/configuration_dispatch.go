@@ -1,7 +1,10 @@
 package fabric
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 
 	"github.com/google/uuid"
@@ -71,6 +74,10 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 		if mac != nil {
 			payload["expected_management_mac"] = *mac
 		}
+		payload, err = packConfigurationInput(payload)
+		if err != nil {
+			return nil, err
+		}
 		node.Input = &payload
 		request.Targets = append(request.Targets, node)
 	}
@@ -81,6 +88,24 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 		return nil, taskError("COMMAND_TARGET_NOT_READY", "所选目标仍有设备身份、适配或连接缺项，请先核查对应设备")
 	}
 	return sealEngineeringDispatches(request)
+}
+
+// 相同设备的端口配置同时包含命令和逐端口预期。压缩固定载荷可完整派发高密度交换机，
+// 并复用 Flows 的通用单目标与批次大小约束。
+func packConfigurationInput(payload map[string]any) (map[string]any, error) {
+	raw, err := json.Marshal(payload)
+	if err != nil || len(raw) <= 32768 {
+		return payload, err
+	}
+	var buffer bytes.Buffer
+	writer := gzip.NewWriter(&buffer)
+	if _, err = writer.Write(raw); err != nil {
+		return nil, err
+	}
+	if err = writer.Close(); err != nil {
+		return nil, err
+	}
+	return map[string]any{"fabric_input_gzip": base64.StdEncoding.EncodeToString(buffer.Bytes())}, nil
 }
 
 func (s *Service) configurationDispatches(ctx context.Context, change uuid.UUID) ([]engineeringDispatch, error) {

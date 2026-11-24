@@ -36,7 +36,9 @@ export function commandModules(
       domain = "addressing";
     else if (/^nv\s+(set|unset|show)\s+interface\b/.test(command))
       domain = "port";
-    groups.set(domain, [...(groups.get(domain) || []), index + 1]);
+    const lines = groups.get(domain);
+    if (lines) lines.push(index + 1);
+    else groups.set(domain, [index + 1]);
   });
   const order: CommandModule[] = [
     "baseline",

@@ -2,60 +2,100 @@ package fabric
 
 import (
 	"context"
+	"net/http"
+	"slices"
+	"sort"
+
 	"github.com/google/uuid"
+	"keel/services/api/internal/cmdb"
 	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
-	"net/http"
-	"sort"
 )
 
-// 端口策略只作用于固定输入中已有的端接；型号端口数量不提供实际绑定。
 func (s *Service) connectedPlanningPorts(r *http.Request, w f.FabricWorkspace, ids []uuid.UUID) (map[uuid.UUID][]uuid.UUID, error) {
-	out := map[uuid.UUID][]uuid.UUID{}
+	result, err := s.readPlanningTopology(r, w, ids, nil, f.FabricPlan{})
+	return result.Ports, err
+}
+
+type planningTopology struct {
+	Ports       map[uuid.UUID][]uuid.UUID
+	Connections int
+	Links       map[string]int
+	DeviceLinks map[uuid.UUID]map[string]int
+	Purposes    map[uuid.UUID][]string
+	PeerModels  []string
+}
+
+// 端口策略只作用于固定输入中已有的端接。AI 使用同一批事实汇总，保留上下联角色和平面。
+func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids []uuid.UUID, assets []cm.CmdbAsset, plan f.FabricPlan) (planningTopology, error) {
+	out := planningTopology{Ports: map[uuid.UUID][]uuid.UUID{}, Links: map[string]int{}, DeviceLinks: map[uuid.UUID]map[string]int{}}
 	if len(ids) == 0 {
 		return out, nil
 	}
 	reader, ok := s.CMDB.(interface {
-		ReadFabricInputForDevices(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, uuid.UUID, *uuid.UUID, string, string, int, []uuid.UUID) (cm.CmdbFabricInputResponse, error)
+		ReadFabricPlanningFacts(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, uuid.UUID, *uuid.UUID, []uuid.UUID) ([]cmdb.FabricPlanningLink, map[uuid.UUID][]string, error)
 	})
 	if !ok {
 		return out, taskError("FABRIC_INPUT_UNAVAILABLE", "固定版本端接查询暂不可用")
 	}
+	links, purposes, err := reader.ReadFabricPlanningFacts(r.Context(), *iam.Current(r), w.ProjectId, w.DeploymentId, w.CmdbRevisionId, w.KickoffReleaseId, w.IpPlanRevisionId, ids)
+	if err != nil {
+		return out, err
+	}
+	out.Purposes = purposes
+	out.Connections = len(links)
 	members := map[uuid.UUID]bool{}
 	seen := map[uuid.UUID]bool{}
+	type group struct{ planes, roles []string }
+	classes := map[uuid.UUID]group{}
+	for _, asset := range assets {
+		classes[asset.CiId] = group{planningPlaneNames(asset, plan), planningRoles(asset, plan)}
+	}
 	for _, id := range ids {
 		members[id] = true
 	}
-	cursor := ""
-	for {
-		response, e := reader.ReadFabricInputForDevices(r.Context(), *iam.Current(r), w.ProjectId, w.DeploymentId, w.CmdbRevisionId, w.KickoffReleaseId, w.IpPlanRevisionId, "connections", cursor, 200, ids)
-		if e != nil {
-			return out, e
+	classify := func(v cmdb.FabricPlanningEndpoint) string {
+		g := classes[v.AssetID]
+		if len(g.roles) == 0 && v.Role != "" {
+			g.roles = []string{v.Role}
 		}
-		page, e := response.AsCmdbFabricConnectionsPage()
-		if e != nil {
-			return out, e
+		return string(jsonBytes([]any{v.AssetType, g.planes, g.roles, v.Purpose}))
+	}
+	summarizeEndpoint := func(local, remote cmdb.FabricPlanningEndpoint, technology string) {
+		if !members[local.AssetID] || len(assets) == 0 {
+			return
 		}
-		for _, v := range page.Items {
-			for _, endpoint := range []struct{ asset, port *uuid.UUID }{{v.OwnerAssetAId, v.PhysicalPortAId}, {v.OwnerAssetBId, v.PhysicalPortBId}} {
-				if endpoint.asset != nil && endpoint.port != nil && members[*endpoint.asset] && !seen[*endpoint.port] {
-					out[*endpoint.asset] = append(out[*endpoint.asset], *endpoint.port)
-					seen[*endpoint.port] = true
-				}
+		if out.DeviceLinks[local.AssetID] == nil {
+			out.DeviceLinks[local.AssetID] = map[string]int{}
+		}
+		key := string(jsonBytes([]any{technology, local.Purpose, remote.AssetType, remote.Role, remote.Purpose}))
+		out.DeviceLinks[local.AssetID][key]++
+	}
+	for _, link := range links {
+		if len(assets) > 0 {
+			a, b := classify(link.A), classify(link.B)
+			if a > b {
+				a, b = b, a
+			}
+			out.Links[link.Technology+": "+a+" ↔ "+b]++
+		}
+		summarizeEndpoint(link.A, link.B, link.Technology)
+		summarizeEndpoint(link.B, link.A, link.Technology)
+		for _, v := range [...]cmdb.FabricPlanningEndpoint{link.A, link.B} {
+			if len(assets) > 0 && v.ModelName != "" && !members[v.AssetID] && !slices.Contains(out.PeerModels, v.ModelName) {
+				out.PeerModels = append(out.PeerModels, v.ModelName)
+			}
+			if members[v.AssetID] && !seen[v.PortID] {
+				out.Ports[v.AssetID] = append(out.Ports[v.AssetID], v.PortID)
+				seen[v.PortID] = true
 			}
 		}
-		if !page.HasMore {
-			break
-		}
-		if page.NextCursor == nil || *page.NextCursor == cursor {
-			return out, iam.Conflict
-		}
-		cursor = *page.NextCursor
 	}
-	for _, ports := range out {
+	for _, ports := range out.Ports {
 		sort.Slice(ports, func(i, j int) bool { return ports[i].String() < ports[j].String() })
 	}
+	sort.Strings(out.PeerModels)
 	return out, nil
 }
 func planningDomainScope(impl *f.FabricImplementationPlan, domain string) []uuid.UUID {

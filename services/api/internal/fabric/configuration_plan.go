@@ -121,6 +121,9 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 		for _, asset := range a.AssetIds {
 			covered[domain][asset] = true
 			config, name, issue := assignmentDeviceConfiguration(a, profile, asset, ports[asset])
+			if issue == "" && impl.ImplementationReview != nil && config.Routing != nil && len(config.Routing.Peers) == 0 {
+				issue = "缺少已确认的 BGP 邻居。可先实施该设备的其他配置域"
+			}
 			if profile.Adapter != anchor.Adapter || profile.NosVersionPrefix != anchor.NosVersionPrefix {
 				issue = "该设备配置来源的适配器或NOS版本不一致，请调整规划中的配置来源"
 			}
