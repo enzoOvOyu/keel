@@ -29,7 +29,7 @@ const dryRunBatchesJSON = `coalesce((SELECT jsonb_agg((to_jsonb(b)-ARRAY['change
 	WHERE b.changeset_id=c.changeset_id),'[]'::jsonb)`
 const configurationTargetJSON = `(to_jsonb(t)-ARRAY['changeset_id','host','port','username','raw_result','expected_serial','expected_management_mac','eligible'])
 	||jsonb_build_object('connection',jsonb_build_object('asset_id',t.asset_id,'host',t.host,'port',t.port,'username',t.username))
-	||coalesce(jsonb_strip_nulls(jsonb_build_object('operational_checks',t.raw_result->'operational_checks')),'{}'::jsonb)`
+	||jsonb_strip_nulls(jsonb_build_object('operational_checks',t.raw_result->'operational_checks','command_execution',t.raw_result->'command_execution_receipt'))`
 
 func (s *Service) changeSet(ctx context.Context, p iam.Principal, id uuid.UUID) (f.FabricChangeSet, error) {
 	return s.readChangeSet(ctx, p, id, true)
@@ -39,7 +39,7 @@ func (s *Service) changeSetSummary(ctx context.Context, p iam.Principal, id uuid
 }
 func (s *Service) readChangeSet(ctx context.Context, p iam.Principal, id uuid.UUID, include bool) (out f.FabricChangeSet, e error) {
 	var raw []byte
-	e = s.IAM.Pool.QueryRow(ctx, `SELECT (`+changesetJSON+`)||jsonb_build_object('dry_run_batches',`+dryRunBatchesJSON+`,'targets',CASE WHEN $5 THEN coalesce((SELECT jsonb_agg(`+configurationTargetJSON+` ORDER BY asset_id) FROM fabric.configuration_target t WHERE t.changeset_id=c.changeset_id),'[]'::jsonb) ELSE '[]'::jsonb END,'target_count',(SELECT count(*)FROM fabric.configuration_target WHERE changeset_id=c.changeset_id),'target_counts',(SELECT coalesce(jsonb_object_agg(status,n),'{}'::jsonb)FROM(SELECT status,count(*)n FROM fabric.configuration_target WHERE changeset_id=c.changeset_id GROUP BY status)counts)) FROM fabric.configuration_changeset c WHERE c.tenant_id=$1 AND c.project_id=$2 AND c.deployment_id IS NOT DISTINCT FROM $3::uuid AND c.changeset_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, id, include).Scan(&raw)
+	e = s.IAM.Pool.QueryRow(ctx, `SELECT (`+changesetJSON+`)||jsonb_build_object('dry_run_batches',`+dryRunBatchesJSON+`,'targets',CASE WHEN $5 THEN coalesce((SELECT jsonb_agg(`+configurationTargetJSON+` ORDER BY asset_id) FROM fabric.configuration_target t WHERE t.changeset_id=c.changeset_id),'[]'::jsonb) ELSE '[]'::jsonb END,'target_count',(SELECT count(*)FROM fabric.configuration_target WHERE changeset_id=c.changeset_id),'target_counts',(SELECT coalesce(jsonb_object_agg(status,n),'{}'::jsonb)FROM(SELECT status,count(*)n FROM fabric.configuration_target WHERE changeset_id=c.changeset_id GROUP BY status)counts),'command_execution',`+commandExecutionSummarySQL+`) FROM fabric.configuration_changeset c WHERE c.tenant_id=$1 AND c.project_id=$2 AND c.deployment_id IS NOT DISTINCT FROM $3::uuid AND c.changeset_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, id, include).Scan(&raw)
 	if e == pgx.ErrNoRows {
 		return out, iam.Missing
 	}

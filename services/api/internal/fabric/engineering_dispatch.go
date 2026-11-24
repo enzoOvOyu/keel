@@ -21,6 +21,7 @@ type engineeringDispatch struct {
 	id, actor uuid.UUID
 	flow      *uuid.UUID
 	request   fl.ScriptBatchSubmit
+	endedAt   *time.Time
 }
 
 // Choose chunks before queuing
@@ -111,11 +112,12 @@ func (s *Service) engineeringResults(ctx context.Context, p iam.Principal, d *en
 			return nil, false, "", fmt.Errorf("engineering batch %s exceeds its sealed node range", d.id)
 		}
 		if detail.Progress.Counts.Completed < len(d.request.Targets) && detail.Execution.EndedAt != nil && time.Since(*detail.Execution.EndedAt) < 5*time.Second {
-			return nil, false, "", nil
+			return detail.Progress.Items, false, "", nil
 		}
+		d.endedAt = detail.Execution.EndedAt
 		return detail.Progress.Items, true, "", nil
 	}
-	return nil, false, "", nil
+	return detail.Progress.Items, false, "", nil
 }
 
 func nodeResultMessage(node fl.WorkbenchBatchTarget, batchMessage string) string {

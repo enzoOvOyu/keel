@@ -31,7 +31,7 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT a.asset_id,a.host,a.port,a.username,CASE WHEN $4 THEN '[]'::jsonb ELSE m.commands END,a.configuration,a.port_names,a.expected_serial,a.expected_management_mac,p.adapter,p.nos_version_prefix
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT a.asset_id,left(a.display_name,256),a.host,a.port,a.username,CASE WHEN $4 THEN '[]'::jsonb ELSE m.commands END,a.configuration,a.port_names,a.expected_serial,a.expected_management_mac,p.adapter,p.nos_version_prefix
 		FROM fabric.configuration_target a
 		LEFT JOIN fabric.configuration_command_target m ON m.changeset_id=a.changeset_id AND m.asset_id=a.asset_id AND m.revision=$2
 		JOIN fabric.configuration_changeset c ON c.changeset_id=a.changeset_id
@@ -60,7 +60,7 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 		var commands, configuration, portNames json.RawMessage
 		var serial, mac *string
 		var adapter, nos string
-		if err = rows.Scan(&node.AssetId, &node.Host, &port, &node.Username, &commands, &configuration, &portNames, &serial, &mac, &adapter, &nos); err != nil {
+		if err = rows.Scan(&node.AssetId, &node.DisplayName, &node.Host, &port, &node.Username, &commands, &configuration, &portNames, &serial, &mac, &adapter, &nos); err != nil {
 			return nil, err
 		}
 		node.Port = &port

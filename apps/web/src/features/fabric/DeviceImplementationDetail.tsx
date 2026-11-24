@@ -173,11 +173,19 @@ export function DeviceImplementationDetail({
           },
         })
         .then(unwrap),
+    refetchInterval: (q) =>
+      q.state.data?.state === "submitted" ? 2500 : false,
     retry: false,
   });
   const targets = useQuery({
-    queryKey: [...queryKey, "device-artifact-target", changeId, id],
-    enabled: !!changeId,
+    queryKey: [
+      ...queryKey,
+      "device-artifact-target",
+      changeId,
+      id,
+      change.data?.state,
+    ],
+    enabled: !!changeId && change.isSuccess,
     queryFn: ({ signal }) =>
       api
         .GET("/fabric/configuration/changesets/{changeset_id}/targets", {
@@ -188,9 +196,15 @@ export function DeviceImplementationDetail({
           },
         })
         .then(unwrap),
+    refetchInterval: change.data?.state === "submitted" ? 2500 : false,
     retry: false,
   });
   const target = targets.data?.items.find((t) => t.asset_id === id);
+  const commandSubmitted = !!(
+    target?.command_execution ||
+    target?.flows_batch_id ||
+    change.data?.submitted_asset_ids?.includes(id)
+  );
   const commands = useQuery({
     queryKey: [
       ...queryKey,
@@ -468,7 +482,16 @@ export function DeviceImplementationDetail({
                   />
                 </div>
               </section>
-              {target.execution_id && change.data ? (
+              {commandSubmitted && change.data && !target.execution_id ? (
+                <section className="rounded-xl border bg-card p-5">
+                  <ExecutionResults
+                    change={change.data}
+                    target={target}
+                    w={w}
+                    queryKey={queryKey}
+                  />
+                </section>
+              ) : target.execution_id && change.data ? (
                 <section className="rounded-xl border bg-card p-5">
                   <TargetResult
                     embedded

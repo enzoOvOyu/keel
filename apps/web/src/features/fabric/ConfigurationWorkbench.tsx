@@ -1,6 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
 import type { editor as MonacoEditor } from "monaco-editor";
-import { commandModules, type CommandModule } from "./commandModules";
+import {
+  commandModules,
+  formatCommand,
+  type CommandModule,
+} from "./commandModules";
 import "./configuration.css";
 import {
   useInfiniteQuery,
@@ -72,6 +76,11 @@ import { fabricDestination, fabricDeviceDestination } from "./navigation";
 import { Delivery } from "./Delivery";
 import { ConfigurationStart } from "./ConfigurationStart";
 import { TaskState } from "./TaskRecords";
+import {
+  CommandExecutionDetail,
+  CommandExecutionStatus,
+  CommandExecutionSummary,
+} from "./CommandExecutionResults";
 type S = components["schemas"];
 export type ConfigurationProps = {
   plan?: S["FabricPlan"];
@@ -92,18 +101,27 @@ const targetLabels: Record<string, [string, string]> = {
   failed: ["需处理", "Needs attention"],
   conflict: ["信息冲突", "Conflict"],
 };
-const quote = (value: string) =>
-  /^[a-zA-Z0-9_./:=,@+%-]+$/.test(value)
-    ? value
-    : `'${value.replaceAll("'", "'\\''")}'`;
 function suggestedScript(target: S["FabricConfigTarget"]) {
-  const rows = target.commands.map((c) => c.map(quote).join(" "));
+  const rows = target.commands.map(formatCommand);
   if (
     rows.length &&
     !target.commands.some((c) => c[1] === "config" && c[2] === "apply")
   )
     rows.push("nv config apply --assume-yes");
   return rows.join("\n");
+}
+function commandDispatched(change?: S["FabricChangeSet"]) {
+  return !!(change?.command_execution || change?.flows_batch_ids?.length);
+}
+function commandSubmitted(
+  change: S["FabricChangeSet"],
+  target: S["FabricConfigTarget"],
+) {
+  return !!(
+    target.command_execution ||
+    target.flows_batch_id ||
+    change.submitted_asset_ids?.includes(target.asset_id)
+  );
 }
 export function ConfigurationWorkbench(props: Props) {
   const { i18n } = useTranslation();
@@ -125,10 +143,12 @@ export function ConfigurationWorkbench(props: Props) {
         : id
           ? "configure"
           : "generate";
-  const setView = (value: string) => {
+  const setView = (value: string, asset?: string | null) => {
     const query = new URLSearchParams(params);
     query.set("configuration_view", value);
     query.delete("config_tab");
+    if (asset) query.set("config_asset", asset);
+    else if (asset === null) query.delete("config_asset");
     navigate(fabricDestination("configuration", query));
   };
   const [deliveryOpen, setDeliveryOpen] = useState(false);
@@ -255,7 +275,7 @@ export function ConfigurationWorkbench(props: Props) {
         <div hidden={view === "generate"}>
           <ChangeWorkbench
             view={view === "results" ? "results" : "configure"}
-            onResults={() => setView("results")}
+            onResults={(asset) => setView("results", asset)}
             onDelivery={(change, assetIds) => {
               setDeliverySource({ change, assetIds });
               setDeliveryOpen(true);
@@ -537,7 +557,7 @@ function ChangeWorkbench({
   w: W;
   drafts: Record<string, string>;
   view: "configure" | "results";
-  onResults: () => void;
+  onResults: (asset?: string | null) => void;
   onDelivery: (change: S["FabricChangeSet"], assetIds: string[]) => void;
   onDraft: (asset: string, value?: string) => void;
 }) {
@@ -604,7 +624,15 @@ function ChangeWorkbench({
     retry: false,
   });
   const targets = useQuery({
-    queryKey: [...key, "targets", filter, q, cursor],
+    queryKey: [
+      ...key,
+      "targets",
+      filter,
+      q,
+      cursor,
+      view === "results" ? summary.data?.state : undefined,
+    ],
+    enabled: view === "configure" || summary.isSuccess,
     queryFn: ({ signal }) =>
       api
         .GET("/fabric/configuration/changesets/{changeset_id}/targets", {
@@ -669,10 +697,34 @@ function ChangeWorkbench({
     (id) => selectedForExecution.size === 0 || selectedForExecution.has(id),
   );
   const selected = params.get("config_asset");
-  const target =
-    targets.data?.items.find((t) => t.asset_id === selected) ||
-    (!selected ? targets.data?.items[0] : undefined);
   const change = summary.data;
+  const commandResults = view === "results" && commandDispatched(change);
+  const selectedOnPage = targets.data?.items.find(
+    (t) => t.asset_id === selected,
+  );
+  const selectedResult = useQuery({
+    queryKey: [...key, "target-result", selected, change?.state],
+    enabled:
+      view === "results" && !!selected && !selectedOnPage && targets.isSuccess,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/fabric/configuration/changesets/{changeset_id}/targets", {
+          signal,
+          params: {
+            path: { changeset_id: id },
+            query: { q: selected!, limit: 1 },
+          },
+        })
+        .then(unwrap),
+    select: (page) => page.items.find((item) => item.asset_id === selected),
+    refetchInterval: change?.state === "submitted" ? 2500 : false,
+    retry: false,
+  });
+  const target = selected
+    ? (selectedOnPage ?? (view === "results" ? selectedResult.data : undefined))
+    : ((commandResults && change
+        ? targets.data?.items.find((item) => commandSubmitted(change, item))
+        : undefined) ?? targets.data?.items[0]);
   const refresh = () => cache.invalidateQueries({ queryKey: key });
   const transition = useMutation({
     mutationFn: (
@@ -725,14 +777,21 @@ function ChangeWorkbench({
         )
         .then(unwrap);
     },
-    onSuccess: (_value, action) => {
+    onSuccess: (value, action) => {
       setReviewOpen(false);
-      if (
-        action === "launch" ||
-        action === "dry-run" ||
-        action === "retry-results"
-      )
+      if (action === "launch") {
+        setFilter("all");
+        setQ("");
+        setCursors([undefined]);
+        const submitted = value.submitted_asset_ids ?? [];
+        onResults(
+          selected && submitted.includes(selected)
+            ? selected
+            : (submitted[0] ?? null),
+        );
+      } else if (action === "dry-run" || action === "retry-results") {
         onResults();
+      }
       void refresh();
     },
   });
@@ -775,7 +834,7 @@ function ChangeWorkbench({
               {view === "results"
                 ? w("实施结果", "Implementation results")
                 : w("设备配置", "Device configuration")}
-              {change && (
+              {change && !commandResults && (
                 <span className="ml-2 text-sm font-normal text-muted-foreground">
                   {change.target_count}
                   {w(" 台设备", " devices")}
@@ -783,12 +842,19 @@ function ChangeWorkbench({
               )}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              {w("规划", "Plan")} r{change?.plan_revision} ·{" "}
-              {w("已保存配置", "Saved configuration")} r
-              {review.data?.revision ?? 0}
+              {change
+                ? `${w("规划", "Plan")} r${change.plan_revision}`
+                : w("加载配置…", "Loading configuration…")}{" "}
+              {commandResults
+                ? change?.submitted_command_revision
+                  ? `· ${w("提交版本", "Submitted revision")} r${change.submitted_command_revision}`
+                  : null
+                : review.data
+                  ? `· ${w("已保存配置", "Saved configuration")} r${review.data.revision}`
+                  : null}
             </p>
           </div>
-          {change && <TaskState state={change.state} />}
+          {change && !commandResults && <TaskState state={change.state} />}
         </div>
         <div className="flex flex-wrap gap-2">
           {view === "results" &&
@@ -934,6 +1000,7 @@ function ChangeWorkbench({
         error={
           summary.error ||
           targets.error ||
+          selectedResult.error ||
           review.error ||
           transition.error ||
           saveGenerated.error
@@ -982,6 +1049,9 @@ function ChangeWorkbench({
           </div>
         </section>
       )}
+      {commandResults && change && (
+        <CommandExecutionSummary change={change} queryKey={key} w={w} />
+      )}
       <div className="grid min-h-[580px] overflow-hidden rounded-xl border bg-card lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="border-b bg-muted/15 lg:border-r lg:border-b-0">
           <div className="space-y-3 border-b p-4">
@@ -1017,12 +1087,19 @@ function ChangeWorkbench({
                 });
               }}
             >
-              <SelectTrigger>
+              <SelectTrigger
+                aria-label={w(
+                  "配置核对状态",
+                  "Configuration verification state",
+                )}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">
-                  {w("全部状态", "All states")}
+                  {commandResults
+                    ? w("全部核对状态", "All verification states")
+                    : w("全部状态", "All states")}
                 </SelectItem>
                 {Object.entries(targetLabels).map(([k, n]) => (
                   <SelectItem key={k} value={k}>
@@ -1077,20 +1154,41 @@ function ChangeWorkbench({
                 <button
                   key={t.asset_id}
                   onClick={() => selectTarget(t.asset_id)}
+                  aria-pressed={target?.asset_id === t.asset_id}
                   className={`flex min-w-0 flex-1 flex-col gap-1 px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-ring ${target?.asset_id === t.asset_id ? "bg-primary/8 shadow-[inset_3px_0_0_var(--primary)]" : ""}`}
                 >
                   <span className="flex w-full items-center gap-2">
                     <span className="truncate text-sm font-medium">
                       {t.display_name}
                     </span>
-                    {review.data?.target_asset_ids.includes(t.asset_id) && (
-                      <FileCode2 className="ml-auto size-3.5 shrink-0 text-primary" />
-                    )}
+                    {view === "configure" &&
+                      review.data?.target_asset_ids.includes(t.asset_id) && (
+                        <FileCode2 className="ml-auto size-3.5 shrink-0 text-primary" />
+                      )}
                   </span>
-                  <span className="text-xs text-muted-foreground">
-                    {w(...targetLabels[t.status])} · {t.commands.length}
-                    {w(" 条生成命令", " generated commands")}
-                  </span>
+                  {commandResults && change ? (
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      {(t.command_execution ||
+                        change.state === "submitted" ||
+                        !commandSubmitted(change, t)) && (
+                        <CommandExecutionStatus
+                          status={t.command_execution?.status ?? "pending"}
+                          submitted={commandSubmitted(change, t)}
+                          w={w}
+                        />
+                      )}
+                      {t.command_execution?.ended_at && (
+                        <time dateTime={t.command_execution.ended_at}>
+                          <DateValue value={t.command_execution.ended_at} />
+                        </time>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">
+                      {w(...targetLabels[t.status])} · {t.commands.length}
+                      {w(" 条生成命令", " generated commands")}
+                    </span>
+                  )}
                 </button>
                 <Link
                   to={fabricDeviceDestination(
@@ -1123,7 +1221,13 @@ function ChangeWorkbench({
               size="sm"
               variant="ghost"
               disabled={cursors.length === 1}
-              onClick={() => setCursors((p) => p.slice(0, -1))}
+              onClick={() => {
+                setCursors((p) => p.slice(0, -1));
+                setParams((p) => {
+                  p.delete("config_asset");
+                  return p;
+                });
+              }}
             >
               {w("上一页", "Previous")}
             </Button>
@@ -1184,6 +1288,9 @@ function ChangeWorkbench({
                 target={target}
                 w={w}
                 queryKey={key}
+                loading={
+                  targets.isPending || (!!selected && selectedResult.isFetching)
+                }
               />
             )}
           </div>
@@ -1711,16 +1818,17 @@ export function ExecutionResults({
   target,
   w,
   queryKey,
+  loading,
 }: {
   change: S["FabricChangeSet"];
   target?: S["FabricConfigTarget"];
   w: W;
   queryKey: unknown[];
+  loading?: boolean;
 }) {
-  const [showReadback, setShowReadback] = useState(false);
   const batchIds = change.flows_batch_ids ?? [];
   const direct =
-    batchIds.length > 0 ||
+    commandDispatched(change) ||
     (change.state === "submitted" && !target?.execution_id);
   if (!direct)
     return (
@@ -1733,54 +1841,77 @@ export function ExecutionResults({
     );
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border p-4 text-sm">
-        <TaskState state={change.state} />
-        <span>
-          {w("已核对", "Verified")} {change.target_counts?.applied ?? 0} /{" "}
-          {change.submitted_asset_ids?.length ?? "—"}
-        </span>
-        {target?.flows_batch_id ? (
-          <Button asChild variant="outline" size="sm" className="ml-auto">
-            <Link
-              to={`/flows/jobs/${target.flows_batch_id}?device=${target.asset_id}`}
-            >
-              {w("查看执行日志", "Execution logs")}
-            </Link>
-          </Button>
-        ) : (
-          batchIds.map((batch, i) => (
-            <Button asChild key={batch} variant="outline" size="sm">
-              <Link to={`/flows/jobs/${batch}`}>
-                {w("执行批次", "Execution batch")} {i + 1}
-              </Link>
-            </Button>
-          ))
-        )}
-      </div>
-      {target && (
-        <TargetResult
-          embedded
-          target={target}
-          w={w}
-          state={(s) => (targetLabels[s] ? w(...targetLabels[s]) : s)}
-        />
+      {target ? (
+        <>
+          <CommandExecutionDetail
+            change={change}
+            target={target}
+            queryKey={queryKey}
+            submitted={commandSubmitted(change, target)}
+            w={w}
+          />
+          <details className="rounded-lg border p-3">
+            <summary className="cursor-pointer text-sm font-medium">
+              {w(
+                "配置核对与运行证据",
+                "Configuration verification and operational evidence",
+              )}{" "}
+              · {w(...targetLabels[target.status])}
+            </summary>
+            <div className="mt-3">
+              <TargetResult
+                embedded
+                target={target}
+                w={w}
+                state={(s) => (targetLabels[s] ? w(...targetLabels[s]) : s)}
+              />
+            </div>
+          </details>
+        </>
+      ) : (
+        <div className="space-y-3 rounded-lg border border-dashed p-6 text-sm">
+          <p className="text-muted-foreground">
+            {loading
+              ? w("正在加载设备执行结果…", "Loading device execution results…")
+              : w(
+                  "选择设备查看命令执行记录。",
+                  "Select a device to view its execution record.",
+                )}
+          </p>
+          {!loading && batchIds.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {batchIds.map((batch, i) => (
+                <Button asChild key={batch} variant="outline" size="sm">
+                  <Link to={`/flows/jobs/${batch}?record=run`}>
+                    {w("执行批次", "Execution batch")} {i + 1}
+                  </Link>
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
       )}
       {change.dry_run_batches.length > 0 && (
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-expanded={showReadback}
-            onClick={() => setShowReadback(!showReadback)}
-          >
-            {w("只读回采记录", "Read-only collection history")}
-          </Button>
-          {showReadback && (
-            <LegacyExecutionResults change={change} w={w} queryKey={queryKey} />
-          )}
-        </>
+        <ReadbackHistory w={w}>
+          <LegacyExecutionResults change={change} w={w} queryKey={queryKey} />
+        </ReadbackHistory>
       )}
     </div>
+  );
+}
+
+function ReadbackHistory({ children, w }: { children: React.ReactNode; w: W }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="rounded-lg border p-3"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="cursor-pointer text-sm font-medium">
+        {w("只读回采记录", "Read-only collection history")}
+      </summary>
+      {open && <div className="mt-3">{children}</div>}
+    </details>
   );
 }
 

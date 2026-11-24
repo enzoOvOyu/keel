@@ -959,7 +959,14 @@ function ScriptBatchDetail({
               )}
             </span>
           )}
-          {summary && <DateValue value={summary.submitted_at} />}
+          {summary && (
+            <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+              {t(d?.execution?.ended_at ? "batch.end" : "scripts.submitted")}
+              <DateValue
+                value={d?.execution?.ended_at || summary.submitted_at}
+              />
+            </span>
+          )}
           {d && (
             <Popover>
               <PopoverTrigger asChild>
@@ -996,6 +1003,14 @@ function ScriptBatchDetail({
                       </dd>
                     </div>
                   )}
+                  <div>
+                    <dt className="text-muted-foreground">
+                      {t("scripts.submitted")}
+                    </dt>
+                    <dd>
+                      <DateValue value={d.summary.submitted_at} />
+                    </dd>
+                  </div>
                   {d.execution && (
                     <>
                       <div>

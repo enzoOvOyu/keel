@@ -32,8 +32,9 @@ import { useSearchParams } from "@/routing";
 import { DateValue } from "../admin/common";
 import { TaskLogAsk } from "./TaskLogAsk";
 import { ExecutionLogs } from "./ExecutionLogs";
-import { NativeState } from "./ExecutionState";
+import { isActiveState, NativeState } from "./ExecutionState";
 import { FlowErrorNotice } from "./Notice";
+import { executionDuration } from "./executionPresentation";
 import "./scriptRecordI18n";
 import "./batchI18n";
 
@@ -142,11 +143,17 @@ export function ScriptTaskRecord({
       deployment,
       batch,
       unitID,
-      directory?.native_state,
+      directory?.native_state ?? parent?.native_state,
+      directory?.completed,
     ],
     queryFn: ({ signal }) => readRecord(project, batch, signal, unitID),
     enabled: !!unitID,
-    refetchInterval: () => (directory && !directory.completed ? 3000 : false),
+    refetchInterval: () =>
+      !directory?.completed &&
+      (isActiveState(directory?.native_state ?? "") ||
+        isActiveState(parent?.native_state ?? ""))
+        ? 3000
+        : false,
     retry: false,
   });
   const report = useQuery({
@@ -174,7 +181,10 @@ export function ScriptTaskRecord({
     : detail.execution?.native_state;
   const counts = progress?.counts;
   const targetLabel = unitID
-    ? exact?.label || unit.data?.input?.host || t("record.unit")
+    ? unit.data?.input?.display_name ||
+      exact?.label ||
+      unit.data?.input?.host ||
+      t("record.unit")
     : t("record.wholeTask");
   function setAsk(open: boolean) {
     setParams(
@@ -240,10 +250,7 @@ export function ScriptTaskRecord({
               {detail.summary.target_count}
             </span>
           </h2>
-          {progress &&
-          (detail.summary.target_count > 1 ||
-            reportUnit ||
-            !!rootOutput.data?.items.length) ? (
+          {progress ? (
             <div className="overflow-hidden rounded-md border">
               <div className="space-y-2 px-2 py-2">
                 <form
@@ -356,11 +363,6 @@ export function ScriptTaskRecord({
               {targetLabel}
             </p>
           )}
-          {exact?.exit_code != null && exact.exit_code !== 0 && (
-            <p className="px-1 text-xs font-medium text-destructive">
-              {t("scripts.exitCode")} {exact.exit_code}
-            </p>
-          )}
         </div>
         <Tabs
           value={tab}
@@ -406,7 +408,7 @@ export function ScriptTaskRecord({
           >
             {execution ? (
               <ExecutionRecordPane
-                key={execution}
+                key={unitID || execution}
                 project={project}
                 id={execution}
                 state={nativeState || undefined}
@@ -423,10 +425,12 @@ export function ScriptTaskRecord({
       </aside>
       <section
         className="order-3 min-w-0 lg:order-2 lg:min-h-[calc(100dvh-8.5rem)] lg:border-l"
-        aria-label={t("record.output")}
+        aria-label={t("record.outputAndLogs")}
       >
         <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
-          <h2 className="text-sm font-semibold">{t("record.outputAndLogs")}</h2>
+          <h2 className="min-w-0 break-words text-base font-semibold">
+            {targetLabel}
+          </h2>
           {detail.execution && canAnalyze && (
             <Button
               ref={askButton}
@@ -442,9 +446,10 @@ export function ScriptTaskRecord({
           )}
         </div>
         <div
-          className="min-w-0 space-y-3 p-3 sm:p-4"
+          className="@container min-w-0 space-y-3 p-3 sm:p-4"
           data-testid="engineering-output"
         >
+          {exact && <TargetResult unit={exact} />}
           <FlowErrorNotice
             error={unit.error}
             retry={() => void unit.refetch()}
@@ -476,7 +481,7 @@ export function ScriptTaskRecord({
             <Skeleton className="h-24" />
           ) : execution ? (
             <ExecutionRecordPane
-              key={execution}
+              key={unitID || execution}
               project={project}
               id={execution}
               state={nativeState || undefined}
@@ -545,11 +550,52 @@ function UnitStatus({ status }: { status: Unit["status"] }) {
           ? "text-destructive"
           : status === "success"
             ? "text-success"
-            : "text-muted-foreground"
+            : status === "warning"
+              ? "text-warning"
+              : "text-muted-foreground"
       }
     >
       {t("batch.status." + status)}
     </Badge>
+  );
+}
+function TargetResult({ unit }: { unit: Unit }) {
+  const { t } = useTranslation();
+  return (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border px-4 py-3 text-sm tabular-nums @lg:grid-cols-[auto_auto_minmax(0,1fr)_auto]">
+      <div>
+        <dt className="mb-1 text-xs text-muted-foreground">
+          {t("batch.state")}
+        </dt>
+        <dd>
+          <UnitStatus status={unit.status} />
+        </dd>
+      </div>
+      <div>
+        <dt className="mb-1 text-xs text-muted-foreground">
+          {t("scripts.exitCode")}
+        </dt>
+        <dd
+          className={
+            unit.exit_code ? "font-mono text-destructive" : "font-mono"
+          }
+        >
+          {unit.exit_code ?? "—"}
+        </dd>
+      </div>
+      <div className="min-w-0">
+        <dt className="mb-1 text-xs text-muted-foreground">{t("batch.end")}</dt>
+        <dd className="[&>span]:whitespace-normal">
+          <DateValue value={unit.ended_at} />
+        </dd>
+      </div>
+      <div>
+        <dt className="mb-1 text-xs text-muted-foreground">
+          {t("batch.duration")}
+        </dt>
+        <dd>{executionDuration(unit.started_at, unit.ended_at)}</dd>
+      </div>
+    </dl>
   );
 }
 function RecordInput({ shared, input }: Pick<RecordData, "shared" | "input">) {
@@ -633,6 +679,7 @@ function ExecutionRecordPane({
   const header = { "X-Project-ID": project };
   const path = { execution_id: id };
   const scope = ["record", project, params.get("deployment_id"), id];
+  const hasUnitOutput = !!(unit?.script_output || unit?.result);
   const outputs = useQuery({
     queryKey: [...scope, "outputs", state, outputCursor],
     queryFn: async ({ signal }) =>
@@ -642,7 +689,7 @@ function ExecutionRecordPane({
           params: { header, path, query: { limit: 30, cursor: outputCursor } },
         }),
       ),
-    enabled: view === "output" && !unit?.script_output,
+    enabled: view === "output" && !hasUnitOutput,
     retry: false,
   });
   const files = useQuery({
@@ -665,10 +712,9 @@ function ExecutionRecordPane({
     enabled: view === "output",
     retry: false,
   });
-  const hasStructured = !!unit?.script_output;
-  const visibleOutputs = (outputs.data?.items || []).filter(
-    (item) => !item.file_ref,
-  );
+  const visibleOutputs = hasUnitOutput
+    ? []
+    : (outputs.data?.items || []).filter((item) => !item.file_ref);
   const tasks = useQuery({
     queryKey: [...scope, "tasks", state, taskCursor],
     queryFn: async ({ signal }) =>
@@ -729,15 +775,20 @@ function ExecutionRecordPane({
     <div className="space-y-4">
       {view === "output" && (
         <>
-          <FlowErrorNotice error={outputs.error || files.error || file.error} />
-          {hasStructured && unit.script_output && (
+          <FlowErrorNotice
+            error={
+              (!hasUnitOutput && outputs.error) || files.error || file.error
+            }
+          />
+          {unit?.result && <UnitTextOutput unit={unit} />}
+          {unit?.script_output && (
             <OutputValue
               title={presentation?.title || t("record.structuredOutput")}
               value={unit.script_output.data}
               presentation={presentation}
             />
           )}
-          {!hasStructured && outputs.isPending && <Skeleton className="h-20" />}
+          {!hasUnitOutput && outputs.isPending && <Skeleton className="h-20" />}
           {[...visibleOutputs]
             .sort(
               (a, b) =>
@@ -752,7 +803,7 @@ function ExecutionRecordPane({
                 presentation={presentation}
               />
             ))}
-          {(outputCursor || outputs.data?.has_more) && (
+          {!hasUnitOutput && (outputCursor || outputs.data?.has_more) && (
             <RecordPaging
               cursor={outputCursor}
               next={outputs.data?.next_cursor}
@@ -939,10 +990,58 @@ function RecordPaging({
   );
 }
 
+function UnitTextOutput({ unit }: { unit: Unit }) {
+  const { t } = useTranslation();
+  const result = unit.result;
+  if (!result) return null;
+  return (
+    <section className="space-y-3 rounded-lg border p-3">
+      {(["stdout", "stderr"] as const).map((channel) => {
+        const preview = result[`${channel}_preview`];
+        if (typeof preview !== "string" || !preview || preview === unit.error)
+          return null;
+        return (
+          <div key={channel} className="space-y-1.5">
+            <h3 className="text-sm font-medium">{t(`record.${channel}`)}</h3>
+            <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-3 text-xs leading-relaxed">
+              {preview}
+            </pre>
+            {result[`${channel}_truncated`] === true && (
+              <p className="text-xs text-muted-foreground">
+                {t("record.outputTruncated")}
+              </p>
+            )}
+          </div>
+        );
+      })}
+      <RawOutput title={t("record.rawExecutionResult")} value={result} />
+    </section>
+  );
+}
+
+function RawOutput({ title, value }: { title: string; value: unknown }) {
+  return (
+    <details className="text-xs text-muted-foreground">
+      <summary className="cursor-pointer rounded-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        {title}
+      </summary>
+      <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-3">
+        {JSON.stringify(value, null, 2)}
+      </pre>
+    </details>
+  );
+}
+
 const objectValue = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 const scalar = (value: unknown) =>
   value == null || ["string", "number", "boolean"].includes(typeof value);
+const tableRows = (value: unknown): value is Record<string, unknown>[] =>
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.every((row) => objectValue(row) && Object.values(row).every(scalar)) &&
+  value.some((row) => Object.keys(row).length > 0);
+
 function OutputValue({
   title,
   value,
@@ -967,34 +1066,33 @@ function OutputValue({
     return typeof entry === "string" ? entry : JSON.stringify(entry);
   };
   const entries = objectValue(value)
-    ? Object.entries(value)
-        .filter(
-          ([, field]) =>
-            !(Array.isArray(field) && field.length === 0) &&
-            !(objectValue(field) && Object.keys(field).length === 0),
-        )
-        .sort(
-          ([a], [b]) =>
-            Number(b === presentation?.primary_output) -
-            Number(a === presentation?.primary_output),
-        )
+    ? Object.entries(value).sort(
+        ([a], [b]) =>
+          Number(b === presentation?.primary_output) -
+          Number(a === presentation?.primary_output),
+      )
     : [];
-  const table =
-    Array.isArray(value) &&
-    value.length > 0 &&
-    value.every(objectValue) &&
-    value.every((row) => Object.values(row).every(scalar))
-      ? value
-      : undefined;
+  const fields = entries.filter(([, entry]) => scalar(entry));
+  const tables = entries.filter(([, entry]) => tableRows(entry));
+  const table = tableRows(value) ? value : undefined;
   const columns = table
     ? [...new Set(table.flatMap((row) => Object.keys(row)))]
     : [];
+  const structured = objectValue(value) || Array.isArray(value);
+  const text =
+    typeof value === "string"
+      ? value
+      : Array.isArray(value) &&
+          value.length > 0 &&
+          value.every((item) => typeof item === "string")
+        ? value.join("\n")
+        : undefined;
   return (
     <section
       className={nested ? "space-y-2" : "space-y-3 rounded-lg border p-4"}
     >
       {title && <h3 className="break-words text-sm font-semibold">{title}</h3>}
-      {table && columns.length ? (
+      {table ? (
         <Table>
           <TableHeader>
             <TableRow>
@@ -1018,55 +1116,39 @@ function OutputValue({
             ))}
           </TableBody>
         </Table>
-      ) : entries.length && !nested ? (
+      ) : !nested && (fields.length > 0 || tables.length > 0) ? (
         <div className="space-y-4">
-          {entries.some(([, entry]) => scalar(entry)) && (
-            <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {entries
-                .filter(([, entry]) => scalar(entry))
-                .map(([key, entry]) => (
-                  <div key={key} className="min-w-0">
-                    <dt className="break-words text-xs text-muted-foreground">
-                      {label(key)}
-                    </dt>
-                    <dd className="whitespace-pre-wrap break-words text-sm tabular-nums">
-                      {display(entry, key)}
-                    </dd>
-                  </div>
-                ))}
+          {fields.length > 0 && (
+            <dl className="grid gap-3 @sm:grid-cols-2 @xl:grid-cols-3">
+              {fields.map(([key, entry]) => (
+                <div key={key} className="min-w-0">
+                  <dt className="break-words text-xs text-muted-foreground">
+                    {label(key)}
+                  </dt>
+                  <dd className="whitespace-pre-wrap break-words text-sm tabular-nums">
+                    {display(entry, key)}
+                  </dd>
+                </div>
+              ))}
             </dl>
           )}
-          {entries
-            .filter(([, entry]) => !scalar(entry))
-            .map(([key, entry]) => (
-              <OutputValue
-                key={key}
-                title={label(key)}
-                value={entry}
-                presentation={presentation}
-                nested
-              />
-            ))}
+          {tables.map(([key, entry]) => (
+            <OutputValue
+              key={key}
+              title={label(key)}
+              value={entry}
+              presentation={presentation}
+              nested
+            />
+          ))}
         </div>
-      ) : (
+      ) : nested || !structured || text !== undefined ? (
         <pre className="max-h-[36rem] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-3 text-xs leading-relaxed">
-          {typeof value === "string"
-            ? value
-            : Array.isArray(value) &&
-                value.every((item) => typeof item === "string")
-              ? value.join("\n")
-              : JSON.stringify(value, null, 2) || "—"}
+          {text ?? (JSON.stringify(value, null, 2) || "—")}
         </pre>
-      )}
-      {entries.length > 0 && !nested && (
-        <details className="border-t pt-2 text-xs text-muted-foreground">
-          <summary className="cursor-pointer list-none text-primary hover:underline [&::-webkit-details-marker]:hidden">
-            {t("record.rawData")}
-          </summary>
-          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-3">
-            {JSON.stringify(value, null, 2)}
-          </pre>
-        </details>
+      ) : null}
+      {structured && !nested && (
+        <RawOutput title={t("record.rawData")} value={value} />
       )}
     </section>
   );

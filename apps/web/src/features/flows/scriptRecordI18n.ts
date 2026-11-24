@@ -35,6 +35,9 @@ const en = {
   arguments: "Arguments",
   frozenScript: "Submitted script",
   structuredOutput: "Returned result",
+  stdout: "Standard output (stdout)",
+  stderr: "Standard error (stderr)",
+  outputTruncated: "Preview truncated. Open the output file for the full text.",
   download: "Download",
   yes: "Yes",
   no: "No",
@@ -49,7 +52,8 @@ const en = {
   evidence: "Sample lines {{lines}}",
   nextChecks: "Next checks",
   logEvidence: "Cited log excerpts",
-  rawData: "Raw data",
+  rawData: "Raw JSON",
+  rawExecutionResult: "Raw execution result (JSON)",
 };
 const zh: typeof en = {
   taskInfo: "任务信息",
@@ -86,6 +90,9 @@ const zh: typeof en = {
   arguments: "位置参数",
   frozenScript: "提交时的脚本",
   structuredOutput: "返回结果",
+  stdout: "标准输出（stdout）",
+  stderr: "标准错误（stderr）",
+  outputTruncated: "预览已截断，完整内容见输出文件。",
   download: "下载",
   yes: "是",
   no: "否",
@@ -99,7 +106,8 @@ const zh: typeof en = {
   evidence: "样本第 {{lines}} 行",
   nextChecks: "建议检查",
   logEvidence: "引用的日志片段",
-  rawData: "原始数据",
+  rawData: "原始 JSON",
+  rawExecutionResult: "原始执行结果（JSON）",
 };
 i18n.addResourceBundle("en-US", "translation", { record: en }, true, true);
 i18n.addResourceBundle("zh-CN", "translation", { record: zh }, true, true);

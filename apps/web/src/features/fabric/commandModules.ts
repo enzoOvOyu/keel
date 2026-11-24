@@ -1,3 +1,13 @@
+export function formatCommand(command: string[]) {
+  return command
+    .map((value) =>
+      /^[a-zA-Z0-9_./:=,@+%-]+$/.test(value)
+        ? value
+        : `'${value.replaceAll("'", "'\\''")}'`,
+    )
+    .join(" ");
+}
+
 // Navigation is derived from the current script, so edits never leave stale line offsets.
 export type CommandModule =
   | "baseline"

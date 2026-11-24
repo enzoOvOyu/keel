@@ -101,6 +101,41 @@
         "required": [],
         "type": "object"
       },
+      "FabricCommandPhase": {
+        "additionalProperties": false,
+        "properties": {
+          "ended_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "exit_code": {
+            "type": "integer"
+          },
+          "failed_command": {
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "success",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "started_at",
+          "ended_at"
+        ],
+        "type": "object"
+      },
       "FabricConfigurationOutput": {
         "additionalProperties": false,
         "properties": {
@@ -129,6 +164,9 @@
           "asset_id": {
             "format": "uuid",
             "type": "string"
+          },
+          "command_execution": {
+            "$ref": "#/components/schemas/FabricCommandPhase"
           },
           "configuration": {
             "$ref": "#/components/schemas/FabricNetworkConfiguration"

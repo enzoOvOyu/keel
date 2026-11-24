@@ -25,7 +25,7 @@ tasks:
     - |
       python3 - <<'KEEL_NVUE'
       # Device-side Cumulus 5.16/NVUE adapter, executed only by native Kestra SSH.
-      import base64,datetime,fcntl,gzip,ipaddress,json,pathlib,subprocess
+      import base64,datetime,fcntl,gzip,ipaddress,json,pathlib,shlex,subprocess
       request=json.loads(base64.b64decode('{{ item.value | base64encode }}'))
       dry_run=json.loads(base64.b64decode('{{ (inputs.keel_request.dry_run ?? false) | toJson | base64encode }}'))
       if 'fabric_input_gzip' in request:
@@ -36,6 +36,29 @@ tasks:
        p=subprocess.run(argv,capture_output=True,text=True,timeout=60)
        if p.returncode and required:raise RuntimeError(' '.join(argv[:4])+': '+p.stderr[-1000:])
        return p.stdout
+
+      # 回采可能独立失败，命令阶段结果在开始回采之前固定。
+      def apply_commands(commands):
+       execution=None
+       try:
+        for argv in commands:
+         if len(argv)<2 or argv[0]!='nv'or not(argv[1]in ['set','unset','show']or len(argv)>2 and argv[1]=='config'and argv[2]=='apply'):raise RuntimeError('Unsupported reviewed NVUE command')
+         if execution is None:
+          execution=dict(status='failed',started_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+          result['command_execution']=execution
+         process=subprocess.run(argv,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,errors='replace',timeout=60)
+         if process.returncode:
+          execution.update(exit_code=process.returncode,error=process.stderr[-2048:].strip() or f'NVUE exited with code {process.returncode}')
+          raise RuntimeError(' '.join(argv[:4])+': '+process.stderr[-1000:])
+        execution['status']='success'
+       except Exception as error:
+        if execution is not None:
+         command=' '.join(shlex.quote(arg) for arg in argv)
+         if 0<len(command)<=2048:execution['failed_command']=command
+         execution.setdefault('error',str(error)[-2048:])
+        raise
+       finally:
+        if execution is not None:execution['ended_at']=datetime.datetime.now(datetime.timezone.utc).isoformat()
 
       def show(*path):
        return json.loads(run(['nv','show',*path,'--output','json']))
@@ -146,9 +169,7 @@ tasks:
          fcntl.flock(lock,fcntl.LOCK_EX)
          if not dry_run and request['commands']:
           result['current_step']='applying'
-          for argv in request['commands']:
-           if len(argv)<2 or argv[0]!='nv'or not(argv[1]in ['set','unset','show']or len(argv)>2 and argv[1]=='config'and argv[2]=='apply'):raise RuntimeError('Unsupported reviewed NVUE command')
-           run(argv)
+          apply_commands(request['commands'])
          result['current_step']='readback'
          expected=request['expected_configuration'];actual={};checks=[]
          if 'baseline'in expected:
@@ -297,7 +318,9 @@ tasks:
           if addresses:actual['addressing']=addresses
          result.update(status='success',current_step='completed',configuration=actual,operational_checks=checks,native_readback=native,observed_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
       except Exception as error:
-       result['error']=str(error);result['error_code']='IDENTITY_CONFLICT'if str(error).startswith('IDENTITY_CONFLICT')else 'READBACK_FAILED'if result['current_step']=='readback'else 'COMMAND_FAILED'
+       message=str(error)
+       result['error']=message[-2048:] if result['current_step']=='applying' else message
+       result['error_code']='IDENTITY_CONFLICT'if message.startswith('IDENTITY_CONFLICT')else 'READBACK_FAILED'if result['current_step']=='readback'else 'COMMAND_FAILED'
       print('::'+json.dumps({'outputs':{'device':result}},separators=(',',':'))+'::')
       KEEL_NVUE
     allowFailure: true

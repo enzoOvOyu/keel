@@ -42589,6 +42589,88 @@
           }
         }
       },
+      "FabricCommandExecutionSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "submitted",
+          "succeeded",
+          "failed",
+          "running",
+          "pending"
+        ],
+        "properties": {
+          "submitted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "succeeded": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "running": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Latest actual Flows execution end across the submitted batches when all ends are known."
+          }
+        }
+      },
+      "FabricCommandExecution": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "command_count"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "success",
+              "failed",
+              "warning",
+              "cancelled",
+              "unknown"
+            ]
+          },
+          "command_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Actual Flows device execution end, independent of Fabric verification and delivery."
+          },
+          "exit_code": {
+            "type": "integer"
+          },
+          "failed_command": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
       "FabricConfigurationIssue": {
         "type": "object",
         "additionalProperties": false,
@@ -43179,6 +43261,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "command_execution": {
+            "$ref": "#/components/schemas/FabricCommandExecution"
+          },
           "flows_batch_id": {
             "type": "string",
             "format": "uuid",
@@ -43318,6 +43403,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "command_execution": {
+            "$ref": "#/components/schemas/FabricCommandExecutionSummary"
+          },
           "flows_batch_ids": {
             "type": "array",
             "items": {

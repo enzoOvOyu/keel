@@ -7420,6 +7420,33 @@ export interface components {
             ssh_private_key_secret?: string;
             targets: components["schemas"]["FabricTaskTargetInput"][];
         };
+        FabricCommandExecutionSummary: {
+            submitted: number;
+            succeeded: number;
+            failed: number;
+            running: number;
+            pending: number;
+            /**
+             * Format: date-time
+             * @description Latest actual Flows execution end across the submitted batches when all ends are known.
+             */
+            ended_at?: string;
+        };
+        FabricCommandExecution: {
+            /** @enum {string} */
+            status: "pending" | "running" | "success" | "failed" | "warning" | "cancelled" | "unknown";
+            command_count: number;
+            /** Format: date-time */
+            started_at?: string;
+            /**
+             * Format: date-time
+             * @description Actual Flows device execution end, independent of Fabric verification and delivery.
+             */
+            ended_at?: string;
+            exit_code?: number;
+            failed_command?: string;
+            error?: string;
+        };
         FabricConfigurationIssue: {
             /** @enum {string} */
             domain: "baseline" | "port" | "routing" | "roce";
@@ -7545,6 +7572,7 @@ export interface components {
             roce?: components["schemas"]["FabricRoCEConfig"];
         };
         FabricConfigTarget: {
+            command_execution?: components["schemas"]["FabricCommandExecution"];
             /**
              * Format: uuid
              * @description Flows engineering task carrying this device's reviewed configuration.
@@ -7584,6 +7612,7 @@ export interface components {
             message: string | null;
         };
         FabricChangeSet: {
+            command_execution?: components["schemas"]["FabricCommandExecutionSummary"];
             /** @description Flows engineering tasks associated with a submitted command selection. */
             flows_batch_ids?: string[];
             /** @description Selected domains in a unified device-oriented artifact. Empty/absent denotes a legacy single-profile artifact. */

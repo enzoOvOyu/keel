@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestReviewedCommandsReadSwitchportMembership(t *testing.T) {
@@ -91,5 +92,148 @@ exec(os.environ['KEEL_FIXTURE_PROGRAM'])
 	}
 	if len(checks) != 1 || checks[0].Code != "switchport_vlan" || checks[0].Status != "attention" || checks[0].Checked != 4 || checks[0].Passed != 2 {
 		t.Fatalf("incorrect switchport coverage: %+v", checks)
+	}
+}
+
+func TestReviewedCommandsExecutionResult(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("Python is required to run the device program fixture")
+	}
+	const fixture = `
+import builtins,json,os,pathlib,subprocess,tempfile,types
+
+mode=os.environ['KEEL_FIXTURE_MODE']
+description='leaf uplink' if mode!='long_failure' else 'long command '*400
+commands=[
+ ['nv','set','system','hostname','keel-fixture'],
+ ['nv','set','interface','swp1','description',description],
+ ['nv','config','apply'],
+]
+calls=dict(commands=0,readback=False)
+def reply(stdout='',stderr='',returncode=0):
+ return types.SimpleNamespace(stdout=stdout,stderr=stderr,returncode=returncode)
+def call(argv,**kwargs):
+ if argv==['decode-syseeprom','-j']:
+  return reply('[{"name":"serial number","value":"LAB-SERIAL"}]')
+ if argv==['ip','-j','link','show','dev','eth0']:
+  return reply('[]')
+ if argv in commands:
+  assert kwargs['stdout']==subprocess.DEVNULL
+  calls['commands']+=1
+  if argv==commands[1] and mode in ('command_failed','long_failure'):
+   return reply(stderr='device refused change',returncode=23)
+  return reply()
+ if argv[:3]==['nv','show','system']:
+  calls['readback']=True
+  if mode=='readback_failed':
+   return reply(stderr='device readback failed',returncode=9)
+  return reply('{}')
+ raise AssertionError(argv)
+subprocess.run=call
+pathlib.Path.read_text=lambda self:'ID=cumulus\nVERSION_ID=5.16.0\n'
+builtins.open=lambda *args,**kwargs:tempfile.TemporaryFile()
+os.environ['KEEL_TARGET_INPUT']=json.dumps({
+ 'asset_id':'fixture','commands':commands,'nos_version_prefix':'5.16',
+ 'expected_serial':'DIFFERENT-CI' if mode=='identity_conflict' else 'LAB-SERIAL',
+ 'expected_configuration':{'baseline':{}},
+})
+try:
+ exec(os.environ['KEEL_FIXTURE_PROGRAM'])
+finally:
+ print('KEEL_FIXTURE_CALLS='+json.dumps(calls))
+`
+	type commandExecution struct {
+		Status        string    `json:"status"`
+		StartedAt     time.Time `json:"started_at"`
+		EndedAt       time.Time `json:"ended_at"`
+		FailedCommand *string   `json:"failed_command"`
+		ExitCode      *int      `json:"exit_code"`
+		Error         string    `json:"error"`
+	}
+	for _, scenario := range []struct {
+		name, status, errorCode, commandStatus string
+		commands                               int
+		readOnly, readback                     bool
+	}{
+		{name: "success", status: "success", commandStatus: "success", commands: 3, readback: true},
+		{name: "command_failed", status: "failed", errorCode: "COMMAND_FAILED", commandStatus: "failed", commands: 2},
+		{name: "long_failure", status: "failed", errorCode: "COMMAND_FAILED", commandStatus: "failed", commands: 2},
+		{name: "readback_failed", status: "failed", errorCode: "READBACK_FAILED", commandStatus: "success", commands: 3, readback: true},
+		{name: "identity_conflict", status: "failed", errorCode: "IDENTITY_CONFLICT"},
+		{name: "read_only", status: "success", readOnly: true, readback: true},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			program, err := ReviewedCommands(scenario.readOnly)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command(python, "-c", fixture)
+			cmd.Env = append(cmd.Environ(), "KEEL_FIXTURE_PROGRAM="+program, "KEEL_FIXTURE_MODE="+scenario.name)
+			out, err := cmd.CombinedOutput()
+			if scenario.status == "failed" {
+				if exit, ok := err.(*exec.ExitError); !ok || exit.ExitCode() != 1 {
+					t.Fatalf("expected failure exit code 1, got %v: %s", err, out)
+				}
+			} else if err != nil {
+				t.Fatalf("fixture failed: %v: %s", err, out)
+			}
+			var payload struct {
+				Data struct {
+					Status           string            `json:"status"`
+					ErrorCode        string            `json:"error_code"`
+					CommandExecution *commandExecution `json:"command_execution"`
+				} `json:"data"`
+			}
+			var calls struct {
+				Commands int  `json:"commands"`
+				Readback bool `json:"readback"`
+			}
+			for _, line := range strings.Split(string(out), "\n") {
+				if value, ok := strings.CutPrefix(line, "KEEL_RESULT_JSON="); ok {
+					if len(value) > 65536 {
+						t.Fatalf("result exceeds Flows limit: %d bytes", len(value))
+					}
+					if err := json.Unmarshal([]byte(value), &payload); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if value, ok := strings.CutPrefix(line, "KEEL_FIXTURE_CALLS="); ok {
+					if err := json.Unmarshal([]byte(value), &calls); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			data := payload.Data
+			if data.Status != scenario.status || data.ErrorCode != scenario.errorCode || calls.Commands != scenario.commands || calls.Readback != scenario.readback {
+				t.Fatalf("incorrect result or executed steps: %s", out)
+			}
+			record := data.CommandExecution
+			if scenario.commandStatus == "" {
+				if record != nil {
+					t.Fatalf("unexpected command execution record: %+v", record)
+				}
+				return
+			}
+			if record == nil || record.Status != scenario.commandStatus || record.StartedAt.IsZero() || record.EndedAt.IsZero() || record.EndedAt.Before(record.StartedAt) {
+				t.Fatalf("incorrect command execution record: %+v", record)
+			}
+			if scenario.commandStatus == "success" {
+				if record.FailedCommand != nil || record.ExitCode != nil || record.Error != "" {
+					t.Fatalf("unexpected details on successful commands: %+v", record)
+				}
+				return
+			}
+			if record.ExitCode == nil || *record.ExitCode != 23 || record.Error != "device refused change" {
+				t.Fatalf("incorrect device failure details: %+v", record)
+			}
+			if scenario.name == "long_failure" {
+				if record.FailedCommand != nil {
+					t.Fatalf("the command exceeds the evidence limit: %+v", record)
+				}
+			} else if record.FailedCommand == nil || *record.FailedCommand != "nv set interface swp1 description 'leaf uplink'" {
+				t.Fatalf("failed command did not preserve the exact argument vector: %+v", record)
+			}
+		})
 	}
 }

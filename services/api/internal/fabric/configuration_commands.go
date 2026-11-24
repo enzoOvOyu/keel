@@ -329,10 +329,11 @@ func (s *Service) listConfigurationTargets(w http.ResponseWriter, r *http.Reques
 	if e != nil {
 		return e
 	}
-	if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT count(*) FROM fabric.configuration_target WHERE changeset_id=$1 AND ($2=''OR status=$2) AND ($3=''OR strpos(lower(display_name),lower($3))>0)`, id, status, search).Scan(&out.Total); e != nil {
+	const targetFilter = ` WHERE changeset_id=$1 AND ($2='' OR status=$2) AND ($3='' OR asset_id::text=lower($3) OR strpos(lower(display_name),lower($3))>0)`
+	if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT count(*) FROM fabric.configuration_target`+targetFilter, id, status, search).Scan(&out.Total); e != nil {
 		return e
 	}
-	rows, e = s.IAM.Pool.Query(r.Context(), `SELECT `+configurationTargetJSON+` FROM fabric.configuration_target t WHERE changeset_id=$1 AND ($2=''OR status=$2) AND ($3=''OR strpos(lower(display_name),lower($3))>0) AND asset_id>$4 ORDER BY asset_id LIMIT $5`, id, status, search, after, limit+1)
+	rows, e = s.IAM.Pool.Query(r.Context(), `SELECT `+configurationTargetJSON+` FROM fabric.configuration_target t`+targetFilter+` AND asset_id>$4 ORDER BY asset_id LIMIT $5`, id, status, search, after, limit+1)
 	if e != nil {
 		return e
 	}

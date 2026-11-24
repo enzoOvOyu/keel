@@ -549,6 +549,57 @@ func (e FabricCommandAssistLanguage) Valid() bool {
 	}
 }
 
+// Defines values for FabricCommandExecutionStatus.
+const (
+	FabricCommandExecutionStatusCancelled FabricCommandExecutionStatus = "cancelled"
+	FabricCommandExecutionStatusFailed    FabricCommandExecutionStatus = "failed"
+	FabricCommandExecutionStatusPending   FabricCommandExecutionStatus = "pending"
+	FabricCommandExecutionStatusRunning   FabricCommandExecutionStatus = "running"
+	FabricCommandExecutionStatusSuccess   FabricCommandExecutionStatus = "success"
+	FabricCommandExecutionStatusUnknown   FabricCommandExecutionStatus = "unknown"
+	FabricCommandExecutionStatusWarning   FabricCommandExecutionStatus = "warning"
+)
+
+// Valid indicates whether the value is a known member of the FabricCommandExecutionStatus enum.
+func (e FabricCommandExecutionStatus) Valid() bool {
+	switch e {
+	case FabricCommandExecutionStatusCancelled:
+		return true
+	case FabricCommandExecutionStatusFailed:
+		return true
+	case FabricCommandExecutionStatusPending:
+		return true
+	case FabricCommandExecutionStatusRunning:
+		return true
+	case FabricCommandExecutionStatusSuccess:
+		return true
+	case FabricCommandExecutionStatusUnknown:
+		return true
+	case FabricCommandExecutionStatusWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricCommandPhaseStatus.
+const (
+	FabricCommandPhaseStatusFailed  FabricCommandPhaseStatus = "failed"
+	FabricCommandPhaseStatusSuccess FabricCommandPhaseStatus = "success"
+)
+
+// Valid indicates whether the value is a known member of the FabricCommandPhaseStatus enum.
+func (e FabricCommandPhaseStatus) Valid() bool {
+	switch e {
+	case FabricCommandPhaseStatusFailed:
+		return true
+	case FabricCommandPhaseStatusSuccess:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricConfigDiffStatus.
 const (
 	FabricConfigDiffStatusChange       FabricConfigDiffStatus = "change"
@@ -2578,10 +2629,11 @@ type FabricChangeSet struct {
 	ApprovedBy *openapi_types.UUID `json:"approved_by"`
 
 	// BindingRevision Zero until an execution binding is explicitly resolved.
-	BindingRevision int                `json:"binding_revision"`
-	ChangesetId     openapi_types.UUID `json:"changeset_id"`
-	CommandDigest   *string            `json:"command_digest,omitempty"`
-	CommandRevision *int               `json:"command_revision,omitempty"`
+	BindingRevision  int                            `json:"binding_revision"`
+	ChangesetId      openapi_types.UUID             `json:"changeset_id"`
+	CommandDigest    *string                        `json:"command_digest,omitempty"`
+	CommandExecution *FabricCommandExecutionSummary `json:"command_execution,omitempty"`
+	CommandRevision  *int                           `json:"command_revision,omitempty"`
 
 	// ConfigurationDomains Selected domains in a unified device-oriented artifact. Empty/absent denotes a legacy single-profile artifact.
 	ConfigurationDomains *[]FabricChangeSetConfigurationDomains `json:"configuration_domains,omitempty"`
@@ -2789,6 +2841,46 @@ type FabricCommandAssist struct {
 // FabricCommandAssistLanguage defines model for FabricCommandAssist.Language.
 type FabricCommandAssistLanguage string
 
+// FabricCommandExecution defines model for FabricCommandExecution.
+type FabricCommandExecution struct {
+	CommandCount int `json:"command_count"`
+
+	// EndedAt Actual Flows device execution end, independent of Fabric verification and delivery.
+	EndedAt       *time.Time                   `json:"ended_at,omitempty"`
+	Error         *string                      `json:"error,omitempty"`
+	ExitCode      *int                         `json:"exit_code,omitempty"`
+	FailedCommand *string                      `json:"failed_command,omitempty"`
+	StartedAt     *time.Time                   `json:"started_at,omitempty"`
+	Status        FabricCommandExecutionStatus `json:"status"`
+}
+
+// FabricCommandExecutionStatus defines model for FabricCommandExecution.Status.
+type FabricCommandExecutionStatus string
+
+// FabricCommandExecutionSummary defines model for FabricCommandExecutionSummary.
+type FabricCommandExecutionSummary struct {
+	// EndedAt Latest actual Flows execution end across the submitted batches when all ends are known.
+	EndedAt   *time.Time `json:"ended_at,omitempty"`
+	Failed    int        `json:"failed"`
+	Pending   int        `json:"pending"`
+	Running   int        `json:"running"`
+	Submitted int        `json:"submitted"`
+	Succeeded int        `json:"succeeded"`
+}
+
+// FabricCommandPhase defines model for FabricCommandPhase.
+type FabricCommandPhase struct {
+	EndedAt       time.Time                `json:"ended_at"`
+	Error         *string                  `json:"error,omitempty"`
+	ExitCode      *int                     `json:"exit_code,omitempty"`
+	FailedCommand *string                  `json:"failed_command,omitempty"`
+	StartedAt     time.Time                `json:"started_at"`
+	Status        FabricCommandPhaseStatus `json:"status"`
+}
+
+// FabricCommandPhaseStatus defines model for FabricCommandPhase.Status.
+type FabricCommandPhaseStatus string
+
 // FabricCommandReview defines model for FabricCommandReview.
 type FabricCommandReview struct {
 	Digest         string                `json:"digest"`
@@ -2936,13 +3028,14 @@ type FabricConfigProfileWriteDomain string
 
 // FabricConfigTarget defines model for FabricConfigTarget.
 type FabricConfigTarget struct {
-	AssetId       openapi_types.UUID         `json:"asset_id"`
-	Commands      [][]string                 `json:"commands"`
-	Configuration FabricNetworkConfiguration `json:"configuration"`
-	Connection    *FabricTaskTargetInput     `json:"connection,omitempty"`
-	Diff          []FabricConfigDiff         `json:"diff"`
-	DisplayName   string                     `json:"display_name"`
-	ExecutionId   *openapi_types.UUID        `json:"execution_id"`
+	AssetId          openapi_types.UUID         `json:"asset_id"`
+	CommandExecution *FabricCommandExecution    `json:"command_execution,omitempty"`
+	Commands         [][]string                 `json:"commands"`
+	Configuration    FabricNetworkConfiguration `json:"configuration"`
+	Connection       *FabricTaskTargetInput     `json:"connection,omitempty"`
+	Diff             []FabricConfigDiff         `json:"diff"`
+	DisplayName      string                     `json:"display_name"`
+	ExecutionId      *openapi_types.UUID        `json:"execution_id"`
 
 	// FlowsBatchId Flows engineering task carrying this device's reviewed configuration.
 	FlowsBatchId *openapi_types.UUID `json:"flows_batch_id,omitempty"`
@@ -3047,13 +3140,14 @@ type FabricConfigurationPlanResult struct {
 
 // FabricConfiguredTarget defines model for FabricConfiguredTarget.
 type FabricConfiguredTarget struct {
-	AssetId       openapi_types.UUID                 `json:"asset_id"`
-	Configuration FabricNetworkConfiguration         `json:"configuration"`
-	CurrentStep   *FabricConfiguredTargetCurrentStep `json:"current_step,omitempty"`
-	Error         *string                            `json:"error,omitempty"`
-	ErrorCode     *string                            `json:"error_code,omitempty"`
-	ManagementMac *string                            `json:"management_mac,omitempty"`
-	Manufacturer  *string                            `json:"manufacturer,omitempty"`
+	AssetId          openapi_types.UUID                 `json:"asset_id"`
+	CommandExecution *FabricCommandPhase                `json:"command_execution,omitempty"`
+	Configuration    FabricNetworkConfiguration         `json:"configuration"`
+	CurrentStep      *FabricConfiguredTargetCurrentStep `json:"current_step,omitempty"`
+	Error            *string                            `json:"error,omitempty"`
+	ErrorCode        *string                            `json:"error_code,omitempty"`
+	ManagementMac    *string                            `json:"management_mac,omitempty"`
+	Manufacturer     *string                            `json:"manufacturer,omitempty"`
 
 	// NativeReadback Uninterpreted native command evidence in the owning execution. May be structured JSON or raw text; it is not a canonical engineering fact.
 	NativeReadback    interface{}                  `json:"native_readback,omitempty"`

@@ -57,6 +57,7 @@
 - 项目下有实施设备、ZTP、实施工作台和任务记录。实施设备以已确认规划为上下文，支持规划／实际对照、地址录入、Excel 和当前版本的 AI 缺项建议。NVL72 柜内管理交换机以已登记柜外连接确定实施范围。
 - Cumulus ZTP 使用原生 Kea，按项目管理接口和子网探活，关联租约、引导、设备回报及 SSH 互信。实施工作台的 `workbench/plan`、`workbench/commands`、`workbench/results` 分别承接逐设备配置目标、冻结命令及回采。正式下发和只读回采复用项目 Flows 执行配置，各自保留独立回执。
 - 正式下发按当前 CMDB 项目归属检查已选设备。包含已确认备件或已移出范围的目标时整批返回冲突。相同已保存命令版本和目标集合的重试返回原回执，目标有变化时返回冲突。 [下发约束](contracts/FABRIC-API-BASELINE.md#实施工作台命令下发)
+- Fabric `0.26.0` 的实施结果首屏呈现实发设备、冻结命令、执行状态和实际结束时间，原配置核对与交付仍引用各自业务回执。Flows 工程任务输出区以目标、退出码、耗时、结束时间和日志为主，结构化原文按需查看。 [结果契约](contracts/FABRIC-API-BASELINE.md#fabric-0260--实施执行结果)
 - 首族 NVUE 5.16 支持适用的基础、端口、路由／BFD、RoCE 配置及回采。CMDB 根据确认的实际事实记录，适用目标显式完成后捕获 Fabric Delivery 与实际 Revision。Docker 已验证 DHCP、SSH、逐设备执行、回采、局部失败与版本消费，现场的机型及 ASIC 能力另行核验。 [任务书](keel-v2-master-spec/Keel-Fabric-Implementation-Taskbook-v2.1.8-complete.md) · [API 基线](contracts/FABRIC-API-BASELINE.md) · [首族验收](docs/qa/fabric-completion/)
 - Fabric 0.22.0 / CMDB 1.9.0 已闭环接口 CIDR、VRF、网关实际回采及默认 NE 的交付。DZ 第二轮验证三台 Docker 接入、只读回采、正式批次、固定实际版本与 Topology 地址展示，Provision 使用同一实际 Revision 发布两台测试安装目标的输入。五条地址事实、两条路由、两条 RoCE 可查，项目仍是部分交付。51 台设备查询实测 429 毫秒。 [DZ 第二轮验收](docs/qa/fabric-dz-sim/retest.md)
 

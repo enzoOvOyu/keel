@@ -471,3 +471,8 @@ HTTP 以原有 OpenAPI 扩展并生成客户端。CMDB `1.10.0` 与 Fabric 同�
 - `FabricGeneratePlan.scope_key` 固定编制范围。草稿复核与 `PUT /fabric/plan` 确认同一范围，采用现有 Plan Revision 比对。已确认范围各有成员、端口目标和确认版本，确认为新的项目 Plan Revision 时保留其他范围。先前整网方案中未接替的设备继续保留。后台任务按 `scope_key` 查回，命令入口沿用已确认的网络范围。
 - 命令编译以所选范围的设备为执行目标，按稳定 CI 合并该设备所有已确认适用目标。同一设备的设置合并一次，端口按稳定 ID 区分。共用 Trunk 在网桥和 Native VLAN 相容时合并 Tagged VLAN。冲突仅定位到相应端口或配置模块。分范围版本更新后，交付可以继续使用同一固定输入中目标签名一致的原工件，按当前 Plan 记录交付。
 - `FabricPortConfig.switchport` 在具体端口或其已配置的聚合接口表达 Access VLAN，或 Trunk Tagged VLAN 与可选 Native VLAN。项目 VLAN 和端口模式由用户确认，Cumulus 5.16 生成逐设备 NVUE 命令。Fabric 回采保留实际网桥、VLAN 成员和 PVID，交付核对该设备最新的实测结果及原 CMDB 配置事实。 [NVIDIA Cumulus VLAN-aware Bridge Mode](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-2/Ethernet-Bridging-VLANs/VLAN-aware-Bridge-Mode/)
+
+## Fabric 0.26.0 · 实施执行结果
+
+- 配置 ChangeSet 与设备结果分页兼容增加 `command_execution`。按实际提交的稳定 CI 和已冻结命令修订读数。设备与批次结束时间来自原 Flows 执行，旧记录按对应工程任务读取。回采观察时间与配置工件创建时间各自保留原语义。
+- 新设备回执保留命令阶段结果及首条失败命令。命令执行、实际回采核对和交付分别保留各自结论。完整运行日志按原 Flows 批次与目标读取。接收结果沿现有后台任务，使用原配置目标存储和生成客户端。

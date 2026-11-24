@@ -551,9 +551,18 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		if len(submitted) != len(targets) {
 			t.Fatal("Submitted CI scope differs from the reviewed selection", submitted)
 		}
+		execution := done["command_execution"].(map[string]any)
+		if execution["submitted"] != float64(len(targets)) || execution["succeeded"] != float64(len(targets)) || execution["ended_at"] == nil {
+			t.Fatal("Execution summary must count the submitted set and retain the engine end", execution)
+		}
 		for _, raw := range done["targets"].([]any) {
-			if target := raw.(map[string]any); target["flows_batch_id"] != linked[0] {
+			target := raw.(map[string]any)
+			if target["flows_batch_id"] != linked[0] {
 				t.Fatal("Device result is not linked to its engineering task", target["asset_id"])
+			}
+			receipt := target["command_execution"].(map[string]any)
+			if receipt["status"] != "success" || receipt["ended_at"] == nil || receipt["command_count"].(float64) < 2 {
+				t.Fatal("Missing actual node timing or frozen command count", receipt)
 			}
 		}
 		req := engineering.requests[uuid.MustParse(linked[0].(string))]
@@ -1210,8 +1219,10 @@ func (x *engineeringFixture) ReadScriptBatch(ctx context.Context, p iam.Principa
 	if !ok {
 		return fl.ScriptBatchDetail{}, iam.Missing
 	}
+	end := time.Now().UTC()
 	detail := fl.ScriptBatchDetail{Summary: fl.ScriptBatchSummary{DispatchState: "dispatched"},
-		Execution: &fl.WorkbenchExecutionSummary{NativeState: "SUCCESS"}, Progress: &fl.WorkbenchBatchPage{}}
+		Execution: &fl.WorkbenchExecutionSummary{NativeState: "SUCCESS", EndedAt: &end}, Progress: &fl.WorkbenchBatchPage{}}
+	detail.Progress.Counts.Completed = len(request.Targets)
 	for _, node := range request.Targets {
 		input := *node.Input
 		data := map[string]any{"asset_id": node.AssetId.String()}
@@ -1225,7 +1236,7 @@ func (x *engineeringFixture) ReadScriptBatch(ctx context.Context, p iam.Principa
 				data["serial_number"] = value
 			}
 		}
-		detail.Progress.Items = append(detail.Progress.Items, fl.WorkbenchBatchTarget{TargetId: node.AssetId.String(), Status: "success", Completed: true, ScriptOutput: &fl.ScriptBatchOutput{SchemaVersion: *request.ResultSchemaVersion, Data: data}})
+		detail.Progress.Items = append(detail.Progress.Items, fl.WorkbenchBatchTarget{TargetId: node.AssetId.String(), Status: "success", Completed: true, EndedAt: &end, ScriptOutput: &fl.ScriptBatchOutput{SchemaVersion: *request.ResultSchemaVersion, Data: data}})
 	}
 	return detail, nil
 }
