@@ -30,6 +30,7 @@ type Facts interface {
 	ReadFabricInput(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, uuid.UUID, *uuid.UUID, string, string, int) (cm.CmdbFabricInputResponse, error)
 	FabricDeviceIDs(context.Context, iam.Principal, uuid.UUID, uuid.UUID, *uuid.UUID) ([]uuid.UUID, error)
 	FabricDevices(context.Context, iam.Principal, uuid.UUID, uuid.UUID, *uuid.UUID, []uuid.UUID) ([]cm.CmdbAsset, error)
+	ValidateFabricLaunchTargets(context.Context, pgx.Tx, iam.Principal, []uuid.UUID) error
 }
 type Jobs interface {
 	TaskBinding(context.Context, iam.Principal, string, map[string]any) (fl.AutoJobDefinition, fl.FlowBinding, error)

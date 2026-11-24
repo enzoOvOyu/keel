@@ -491,7 +491,8 @@ func (s *Service) launchChangeSet(w http.ResponseWriter, r *http.Request) error 
 		return e
 	}
 	lowRiskPreview := v.State == "preview" && v.Risk == "low" && in.ExpectedState == "preview"
-	if !lowRiskPreview && v.State != "approved" && v.State != "submitted" && v.State != "verified" && v.State != "needs_attention" {
+	submitted := configurationSubmitted(v.State)
+	if !lowRiskPreview && v.State != "approved" && !submitted {
 		return iam.Conflict
 	}
 	if v.State == "approved" && in.ExpectedState != "approved" {
@@ -518,9 +519,8 @@ func (s *Service) launchChangeSet(w http.ResponseWriter, r *http.Request) error 
 		}
 		selected[aid] = true
 	}
-	if v.State == "submitted" || v.State == "verified" || v.State == "needs_attention" {
-		iam.JSON(w, 200, v)
-		return nil
+	if submitted {
+		return configurationLaunchReceipt(w, v, review.Revision, selected)
 	}
 	for _, batch := range v.DryRunBatches {
 		if batch.Round != nil && v.ReadbackRound != nil && *batch.Round == *v.ReadbackRound && (batch.State == "queued" || batch.State == "running") {
@@ -540,6 +540,9 @@ func (s *Service) launchChangeSet(w http.ResponseWriter, r *http.Request) error 
 		if tag.RowsAffected() != 1 {
 			return iam.Conflict
 		}
+		if e = s.CMDB.ValidateFabricLaunchTargets(r.Context(), tx, p, targets); e != nil {
+			return e
+		}
 		for _, request := range requests {
 			if _, e = storeEngineeringDispatch(r.Context(), tx, p.UserID, id, request); e != nil {
 				return e
@@ -547,14 +550,34 @@ func (s *Service) launchChangeSet(w http.ResponseWriter, r *http.Request) error 
 		}
 		return nil
 	})
-	if e != nil {
+	if e != nil && e != iam.Conflict {
 		return e
 	}
-	// Submission is durable; the existing reconciler owns resumable Flows submission/results.
+	// 并发提交失去更新权时，同样以已经冻结的范围决定能否返回原回执。
 	out, e := s.changeSet(r.Context(), p, id)
 	if e != nil {
 		return e
 	}
-	iam.JSON(w, 200, out)
+	if !configurationSubmitted(out.State) {
+		return iam.Conflict
+	}
+	return configurationLaunchReceipt(w, out, review.Revision, selected)
+}
+
+func configurationSubmitted(state f.FabricChangeSetState) bool {
+	return state == "submitted" || state == "verified" || state == "needs_attention"
+}
+
+func configurationLaunchReceipt(w http.ResponseWriter, change f.FabricChangeSet, revision int, selected map[uuid.UUID]bool) error {
+	mismatch := &iam.Failure{Status: 409, Code: "CONFIGURATION_SUBMISSION_MISMATCH", Message: "目标范围或命令版本与已提交批次不同。请重新生成配置后再提交。"}
+	if change.SubmittedCommandRevision == nil || *change.SubmittedCommandRevision != revision || change.SubmittedAssetIds == nil || len(*change.SubmittedAssetIds) != len(selected) {
+		return mismatch
+	}
+	for _, id := range *change.SubmittedAssetIds {
+		if !selected[id] {
+			return mismatch
+		}
+	}
+	iam.JSON(w, 200, change)
 	return nil
 }

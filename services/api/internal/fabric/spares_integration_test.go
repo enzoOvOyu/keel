@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"keel/services/api/internal/cmdb"
 	"keel/services/api/internal/fabric"
+	fl "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff"
 	"keel/services/api/internal/project"
@@ -57,7 +60,8 @@ SELECT gen_random_uuid(),$1,role_id,$2,$3 FROM iam.role WHERE protected AND name
 	facts := &cmdb.Service{IAM: identity, Projects: projects}
 	ingest := &kickoff.Service{IAM: identity, Projects: projects, CMDB: facts}
 	facts.FabricRelease = ingest.VerifyFabricRelease
-	module := &fabric.Service{IAM: identity, Projects: projects, CMDB: facts, Releases: ingest, Receipts: ingest}
+	engineering := &engineeringFixture{pool: pool, requests: map[uuid.UUID]fl.ScriptBatchSubmit{}}
+	module := &fabric.Service{IAM: identity, Projects: projects, CMDB: facts, Releases: ingest, Receipts: ingest, Engineering: engineering}
 	identity.RegisterExtra = func(m *http.ServeMux) { facts.Register(m); ingest.Register(m); module.Register(m) }
 	mux := http.NewServeMux()
 	identity.Register(mux)
@@ -149,6 +153,61 @@ VALUES(gen_random_uuid(),$1,$2,$3,'accepted','test','{"entity_type":"device"}',$
 		return release
 	}
 	originalRelease := publish(previous, 0)
+	principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &projectID}
+	for _, id := range []string{active, oob} {
+		_, err := facts.ApplyNetworkDiscovery(ctx, principal, "spare-qa-discovery:"+id, cmdb.NetworkDiscovery{
+			AssetID: uuid.MustParse(id), ExecutionID: uuid.New(), ObservedAt: time.Now().UTC(),
+			CollectorVersion: "fixture", Manufacturer: "NVIDIA", Serial: id, NOSVersion: "5.16.0",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	profile := call("POST", "/fabric/configuration/profiles", map[string]any{
+		"name": "Spare QA baseline", "domain": "baseline", "adapter": "cumulus-nvue-5.16.v1", "nos_version_prefix": "5.16",
+		"model_revision_ids": []string{}, "roles": []string{}, "target": map[string]any{"baseline": map[string]any{"hostname": "fixture-applied"}},
+		"change_note": "Fixture baseline", "expected_revision": 0,
+	}, 200, "", "")
+	profileID := profile["profile_id"].(string)
+	call("POST", "/fabric/configuration/profiles/"+profileID+"/publish", map[string]any{"expected_revision": 1}, 200, "", "")
+	targets := []map[string]any{}
+	for _, id := range []string{active, spare, oob} {
+		targets = append(targets, map[string]any{"asset_id": id, "host": id + ".invalid", "port": 22, "username": "fixture"})
+	}
+	change := call("POST", "/fabric/configuration/changesets", map[string]any{
+		"profile_id": profileID, "profile_revision": 1, "workspace_revision": 1, "plan_revision": 0,
+		"ssh_private_key_secret": "QA_REFERENCE_ONLY", "targets": targets,
+	}, 200, "", "")
+	changeID := change["changeset_id"].(string)
+	changePath := "/fabric/configuration/changesets/" + changeID
+	// 已采集 NOS 的设备会失去备件资格。仅补齐历史工件中备件目标的就绪数据，保留真实的备件确认前置条件。
+	exec(`UPDATE fabric.configuration_target SET status='ready',message=NULL,eligible=true,expected_serial=$2::uuid::text WHERE changeset_id=$1 AND asset_id=$2`, changeID, spare)
+	saved := call("PUT", changePath+"/commands", map[string]any{"expected_revision": 0, "use_generated": true}, 200, "", "")
+	if len(saved["target_asset_ids"].([]any)) != len(targets) {
+		t.Fatalf("commands must be saved for all three targets: %v", saved)
+	}
+	launch := func(ids []string, status int, code string) map[string]any {
+		t.Helper()
+		body := map[string]any{"expected_state": "preview", "command_revision": saved["revision"], "command_digest": saved["digest"]}
+		if ids != nil {
+			body["target_asset_ids"] = ids
+		}
+		out := call("POST", changePath+"/launch", body, status, "", "")
+		if code != "" && out["code"] != code {
+			t.Fatalf("launch with %v: expected code %s, got %v", ids, code, out)
+		}
+		return out
+	}
+	assertDispatchCount := func(want int) {
+		t.Helper()
+		var count int
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM fabric.engineering_dispatch WHERE changeset_id=$1`, changeID).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		if count != want {
+			t.Fatalf("expected %d queued dispatches, got %d", want, count)
+		}
+	}
 	confirmation := map[string]any{"import_id": batch, "cmdb_revision_id": previous, "asset_ids": []string{active}}
 	call("POST", scenario+"/spares"+query, confirmation, 422, "", "")
 	confirmation["asset_ids"] = []string{spare}
@@ -166,6 +225,23 @@ VALUES(gen_random_uuid(),$1,$2,$3,'accepted','test','{"entity_type":"device"}',$
 	if len(list) != 1 || list[0].(map[string]any)["ci_id"] != spare || list[0].(map[string]any)["lifecycle_state"] != "planned" {
 		t.Fatalf("unexpected spare inventory: %v", list)
 	}
+	launch([]string{active, spare, oob}, 409, "FABRIC_EXECUTION_TARGETS_CHANGED")
+	if preview := call("GET", changePath, nil, 200, "", ""); preview["state"] != "preview" {
+		t.Fatalf("rejected launch must leave the changeset in preview: %v", preview)
+	}
+	assertDispatchCount(0)
+	receipt := launch([]string{active, oob}, 200, "")
+	submitted := receipt["submitted_asset_ids"].([]any)
+	if receipt["state"] != "submitted" || len(submitted) != 2 || !slices.Contains(submitted, any(active)) || !slices.Contains(submitted, any(oob)) {
+		t.Fatalf("expected a receipt for the two non-spare targets: %v", receipt)
+	}
+	if replay := launch([]string{oob, active}, 200, ""); !reflect.DeepEqual(replay, receipt) {
+		t.Fatalf("reordered retry changed the receipt: %v", replay)
+	}
+	launch([]string{active}, 409, "CONFIGURATION_SUBMISSION_MISMATCH")
+	launch(nil, 409, "CONFIGURATION_SUBMISSION_MISMATCH")
+	assertDispatchCount(1)
+
 	currentRelease := publish(revision, 1)
 	devices := call("GET", "/fabric/devices", nil, 200, "", "")["items"].([]any)
 	if len(devices) != 2 {

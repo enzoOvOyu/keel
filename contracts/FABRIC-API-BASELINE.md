@@ -425,6 +425,8 @@ Official script references were downloaded into git-ignored `var/ztp-sources/nvi
 
 和 ZTP 独立。现有 `POST /fabric/configuration/changesets/{changeset_id}/launch` 使用已审阅命令修订与目标列表，逐台冻结连接信息、命令、预期配置与身份参数，经 Flows 2.9.0 工程任务执行。迁移 00079 仅保存配置工件派发关联。现有返回增加 `flows_batch_ids`。旧 Auto Jobs 执行与 Dry Run 按原接口读取。工作台真设备批次的前置身份读取仍待独立验收。
 
+首次提交时，已选目标须具备当前项目及适用部署的有效非备件归属。确认备件与下发事务使用同一归属行协调。范围变化返回 `409 FABRIC_EXECUTION_TARGETS_CHANGED`，整批保留待提交状态。同一命令修订和目标集合的重试返回原回执，集合顺序不影响比较。目标范围变化返回 `409 CONFIGURATION_SUBMISSION_MISMATCH`。历史配置与工程任务可按原版本查看。
+
 ## Fabric 0.21.0 — 实施工作台对接准备
 
 - 项目工作台统一为 `workbench/plan`、`workbench/commands` 和 `workbench/results`。旧链接只做兼容跳转，保留 ChangeSet、批次任务和目标 CI，清除重复的结果页参数。

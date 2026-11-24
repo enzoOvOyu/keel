@@ -2,7 +2,10 @@ package cmdb
 
 import (
 	"context"
+
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
 	"keel/services/api/internal/iam"
 )
 
@@ -22,6 +25,26 @@ func (s *Service) ValidateExecutionTargets(ctx context.Context, p iam.Principal,
 	}
 	if n != len(unique) {
 		return iam.Denied
+	}
+	return nil
+}
+
+// ValidateFabricLaunchTargets checks current assignments when Fabric queues a new deployment.
+func (s *Service) ValidateFabricLaunchTargets(ctx context.Context, tx pgx.Tx, p iam.Principal, ids []uuid.UUID) error {
+	var count int
+	// 与备件确认对原归属行的更新互斥，直到本次下发事务提交。
+	err := tx.QueryRow(ctx, `SELECT count(*) FROM (
+		SELECT ci_id FROM cmdb.project_ci_assignment
+		WHERE tenant_id=$1 AND project_id=$2 AND ($3::uuid IS NULL OR deployment_id=$3)
+		  AND ci_id=ANY($4::uuid[]) AND assignment_role<>'spare' AND recorded_to IS NULL
+		  AND tstzrange(valid_from,valid_to,'[)') @> statement_timestamp()
+		ORDER BY ci_id FOR SHARE
+	) targets`, p.TenantID, p.ProjectID, p.DeploymentID, ids).Scan(&count)
+	if err != nil {
+		return err
+	}
+	if count != len(ids) {
+		return failure(409, "FABRIC_EXECUTION_TARGETS_CHANGED", "所选设备中有设备已转为备件或移出当前实施范围。请调整目标后再提交。")
 	}
 	return nil
 }
