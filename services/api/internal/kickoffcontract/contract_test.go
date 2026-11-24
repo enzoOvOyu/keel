@@ -66,6 +66,16 @@ func TestOperationsScopeAndPermissions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Reads, derived reports and naturally idempotent settings use session CSRF
+	// without the command receipt store.
+	withoutReceipt := map[string]bool{
+		"setKickoffRAGFlowEmbedding":  true,
+		"diagnoseKickoffRAGFlow":      true,
+		"kickoffSelectProjectMode":    true,
+		"kickoffCheckDeviceDemand":    true,
+		"kickoffPrepareScenarioInput": true,
+		"kickoffCalculateFabricGaps":  true,
+	}
 	ids := map[string]bool{}
 	for path, raw := range d["paths"].(map[string]any) {
 		if _, ok := platform["paths"].(map[string]any)[path]; !ok {
@@ -78,22 +88,28 @@ func TestOperationsScopeAndPermissions(t *testing.T) {
 				t.Fatalf("duplicate operation %s", id)
 			}
 			ids[id] = true
-			if !strings.Contains(string(seed), "'"+op["x-permission"].(string)+"'") {
-				t.Fatalf("unseeded permission %s", id)
+			permission, _ := op["x-permission"].(string)
+			if permission == "" {
+				permission, _ = op["x-permission-code"].(string)
+			}
+			if permission == "" || !strings.Contains(string(seed), "'"+permission+"'") {
+				t.Fatalf("%s has missing or unseeded permission %q", id, permission)
 			}
 			if len(op["security"].([]any)) == 0 {
 				t.Fatalf("missing auth %s", id)
 			}
 			params := map[string]map[string]any{}
-			for _, raw := range op["parameters"].([]any) {
+			parameters, _ := op["parameters"].([]any)
+			for _, raw := range parameters {
 				p := raw.(map[string]any)
 				params[p["name"].(string)] = p
 			}
 			if method != "get" {
-				for _, n := range []string{"X-CSRF-Token", "Idempotency-Key"} {
-					if params[n]["required"] != true {
-						t.Fatalf("%s missing %s", id, n)
-					}
+				if params["X-CSRF-Token"]["required"] != true {
+					t.Fatalf("%s missing X-CSRF-Token", id)
+				}
+				if !withoutReceipt[id] && params["Idempotency-Key"]["required"] != true {
+					t.Fatalf("%s missing Idempotency-Key", id)
 				}
 			}
 			if strings.Contains(path, "{scenarioKey}") && params["project_id"]["required"] != true {

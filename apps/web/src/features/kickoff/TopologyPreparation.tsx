@@ -98,7 +98,7 @@ export function TopologyPreparation({
   const [changed, setChanged] = useState(false);
   const [recalculateQueued, setRecalculateQueued] = useState(false);
   const tenant = scope.data?.tenant_id;
-  const project = scope.data?.project_id;
+  const project = scope.data?.project_id ?? undefined;
   const deployment = scope.data?.deployment_id || undefined;
   const key = ["kickoff", "topology-preparation", tenant, project, deployment];
   const query = { project_id: project!, deployment_id: deployment };

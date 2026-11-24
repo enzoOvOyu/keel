@@ -1,3 +1,7 @@
+## 当前后端契约版本
+
+当前模块版本以各正式 OpenAPI 的 `info.version` 和生成的 [契约版本总表](contracts/README.md#1-正式-http-契约) 为准。下方带日期的版本是对应阶段的验收或冻结锚点。修改正式契约后用 `./scripts/generate.sh` 同步 CMDB 兼容入口并生成客户端。
+
 ## Topology 快照查看增量（2026-11-16）
 
 当前用户授权基线：CMDB **1.5.0**、Kickoff **1.11.0**、Topology HTTP仍 **1.6.1**。五工作区共用只读快照切换，默认场景绑定版本，可查看授权项目历史/未发布快照并返回当前。新GET /cmdb/revisions只列分页摘要；Release仍归Kickoff，原列表按精确cmdb_revision_id查询。切换清旧Release/member/cursor/对象/组与return_to，按同一新Revision读取，不改场景绑定/工程事实/发布、不重绘画布、不开放未来周期。唯一消费增量在contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md §20及HANDOFF；下方旧版本为历史锚点。

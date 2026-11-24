@@ -22472,6 +22472,16 @@ type Error500 = CmdbErrorEnvelope
 // WorkbenchError defines model for WorkbenchError.
 type WorkbenchError = FlowError
 
+// DiagnoseKickoffRAGFlowParams defines parameters for DiagnoseKickoffRAGFlow.
+type DiagnoseKickoffRAGFlowParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// SetKickoffRAGFlowEmbeddingParams defines parameters for SetKickoffRAGFlowEmbedding.
+type SetKickoffRAGFlowEmbeddingParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // KickoffListKnowledgePacksParams defines parameters for KickoffListKnowledgePacks.
 type KickoffListKnowledgePacksParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -24868,6 +24878,7 @@ type KickoffListReviewTasksParamsCategory string
 
 // KickoffCreateReviewTaskParams defines parameters for KickoffCreateReviewTask.
 type KickoffCreateReviewTaskParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
@@ -24906,7 +24917,9 @@ type KickoffListInteractivePlansParams struct {
 
 // KickoffCreateInteractivePlanParams defines parameters for KickoffCreateInteractivePlan.
 type KickoffCreateInteractivePlanParams struct {
-	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
 }
 
 // KickoffGetInteractivePlanParams defines parameters for KickoffGetInteractivePlan.
@@ -25136,6 +25149,7 @@ type KickoffRunReviewTaskJSONBody struct {
 
 // KickoffRunReviewTaskParams defines parameters for KickoffRunReviewTask.
 type KickoffRunReviewTaskParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
@@ -29051,13 +29065,13 @@ func (t *ScriptBatchScript) UnmarshalJSON(b []byte) error {
 type ServerInterface interface {
 	// DiagnoseKickoffRAGFlow 验证识别知识检索 / Diagnose recognition knowledge retrieval
 	// (POST /admin/ai/kickoff-ragflow/diagnostics)
-	DiagnoseKickoffRAGFlow(w http.ResponseWriter, r *http.Request)
+	DiagnoseKickoffRAGFlow(w http.ResponseWriter, r *http.Request, params DiagnoseKickoffRAGFlowParams)
 	// GetKickoffRAGFlowEmbedding 查看 RAGFlow 向量模型 / Read RAGFlow embedding model
 	// (GET /admin/ai/kickoff-ragflow/embedding)
 	GetKickoffRAGFlowEmbedding(w http.ResponseWriter, r *http.Request)
 	// SetKickoffRAGFlowEmbedding 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
 	// (PUT /admin/ai/kickoff-ragflow/embedding)
-	SetKickoffRAGFlowEmbedding(w http.ResponseWriter, r *http.Request)
+	SetKickoffRAGFlowEmbedding(w http.ResponseWriter, r *http.Request, params SetKickoffRAGFlowEmbeddingParams)
 	// KickoffListKnowledgePacks kickoffListKnowledgePacks / 查询
 	// (GET /admin/ai/knowledge-packs)
 	KickoffListKnowledgePacks(w http.ResponseWriter, r *http.Request, params KickoffListKnowledgePacksParams)
@@ -30419,8 +30433,39 @@ type MiddlewareFunc func(http.Handler) http.Handler
 // DiagnoseKickoffRAGFlow operation middleware
 func (siw *ServerInterfaceWrapper) DiagnoseKickoffRAGFlow(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DiagnoseKickoffRAGFlowParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.DiagnoseKickoffRAGFlow(w, r)
+		siw.Handler.DiagnoseKickoffRAGFlow(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -30447,8 +30492,39 @@ func (siw *ServerInterfaceWrapper) GetKickoffRAGFlowEmbedding(w http.ResponseWri
 // SetKickoffRAGFlowEmbedding operation middleware
 func (siw *ServerInterfaceWrapper) SetKickoffRAGFlowEmbedding(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SetKickoffRAGFlowEmbeddingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SetKickoffRAGFlowEmbedding(w, r)
+		siw.Handler.SetKickoffRAGFlowEmbedding(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -53471,6 +53547,29 @@ func (siw *ServerInterfaceWrapper) KickoffCreateReviewTask(w http.ResponseWriter
 
 	headers := r.Header
 
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
 	// ------------- Required header parameter "Idempotency-Key" -------------
 	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
 		var IdempotencyKey string
@@ -53884,6 +53983,52 @@ func (siw *ServerInterfaceWrapper) KickoffCreateInteractivePlan(w http.ResponseW
 	} else {
 		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
 		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
 		return
 	}
 
@@ -56345,6 +56490,29 @@ func (siw *ServerInterfaceWrapper) KickoffRunReviewTask(w http.ResponseWriter, r
 	var params KickoffRunReviewTaskParams
 
 	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
 
 	// ------------- Required header parameter "Idempotency-Key" -------------
 	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {

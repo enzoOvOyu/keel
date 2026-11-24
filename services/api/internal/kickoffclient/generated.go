@@ -5879,6 +5879,16 @@ type TopologyInputSchemaVersion string
 // TopologyInputSourceModule defines model for TopologyInput.SourceModule.
 type TopologyInputSourceModule string
 
+// DiagnoseKickoffRAGFlowParams defines parameters for DiagnoseKickoffRAGFlow.
+type DiagnoseKickoffRAGFlowParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// SetKickoffRAGFlowEmbeddingParams defines parameters for SetKickoffRAGFlowEmbedding.
+type SetKickoffRAGFlowEmbeddingParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // KickoffListKnowledgePacksParams defines parameters for KickoffListKnowledgePacks.
 type KickoffListKnowledgePacksParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -6042,6 +6052,7 @@ type KickoffListReviewTasksParamsCategory string
 
 // KickoffCreateReviewTaskParams defines parameters for KickoffCreateReviewTask.
 type KickoffCreateReviewTaskParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
@@ -6080,7 +6091,9 @@ type KickoffListInteractivePlansParams struct {
 
 // KickoffCreateInteractivePlanParams defines parameters for KickoffCreateInteractivePlan.
 type KickoffCreateInteractivePlanParams struct {
-	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
 }
 
 // KickoffGetInteractivePlanParams defines parameters for KickoffGetInteractivePlan.
@@ -6310,6 +6323,7 @@ type KickoffRunReviewTaskJSONBody struct {
 
 // KickoffRunReviewTaskParams defines parameters for KickoffRunReviewTask.
 type KickoffRunReviewTaskParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
@@ -7075,14 +7089,14 @@ type ClientInterface interface {
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
-	DiagnoseKickoffRAGFlowWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	DiagnoseKickoffRAGFlowWithBody(ctx context.Context, params *DiagnoseKickoffRAGFlowParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DiagnoseKickoffRAGFlow 验证识别知识检索 / Diagnose recognition knowledge retrieval
 	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
-	DiagnoseKickoffRAGFlow(ctx context.Context, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	DiagnoseKickoffRAGFlow(ctx context.Context, params *DiagnoseKickoffRAGFlowParams, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetKickoffRAGFlowEmbedding 查看 RAGFlow 向量模型 / Read RAGFlow embedding model
 	//
@@ -7096,7 +7110,7 @@ type ClientInterface interface {
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
-	SetKickoffRAGFlowEmbeddingWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	SetKickoffRAGFlowEmbeddingWithBody(ctx context.Context, params *SetKickoffRAGFlowEmbeddingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SetKickoffRAGFlowEmbedding 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
 	//
@@ -7105,7 +7119,7 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
-	SetKickoffRAGFlowEmbedding(ctx context.Context, body SetKickoffRAGFlowEmbeddingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	SetKickoffRAGFlowEmbedding(ctx context.Context, params *SetKickoffRAGFlowEmbeddingParams, body SetKickoffRAGFlowEmbeddingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffListKnowledgePacks kickoffListKnowledgePacks / 查询
 	//
@@ -8118,8 +8132,8 @@ type ClientInterface interface {
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
-func (c *Client) DiagnoseKickoffRAGFlowWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDiagnoseKickoffRAGFlowRequestWithBody(c.Server, contentType, body)
+func (c *Client) DiagnoseKickoffRAGFlowWithBody(ctx context.Context, params *DiagnoseKickoffRAGFlowParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDiagnoseKickoffRAGFlowRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8135,8 +8149,8 @@ func (c *Client) DiagnoseKickoffRAGFlowWithBody(ctx context.Context, contentType
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
-func (c *Client) DiagnoseKickoffRAGFlow(ctx context.Context, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDiagnoseKickoffRAGFlowRequest(c.Server, body)
+func (c *Client) DiagnoseKickoffRAGFlow(ctx context.Context, params *DiagnoseKickoffRAGFlowParams, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDiagnoseKickoffRAGFlowRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8169,8 +8183,8 @@ func (c *Client) GetKickoffRAGFlowEmbedding(ctx context.Context, reqEditors ...R
 // Takes any type of body and a specified content type.
 //
 // Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
-func (c *Client) SetKickoffRAGFlowEmbeddingWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSetKickoffRAGFlowEmbeddingRequestWithBody(c.Server, contentType, body)
+func (c *Client) SetKickoffRAGFlowEmbeddingWithBody(ctx context.Context, params *SetKickoffRAGFlowEmbeddingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetKickoffRAGFlowEmbeddingRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8188,8 +8202,8 @@ func (c *Client) SetKickoffRAGFlowEmbeddingWithBody(ctx context.Context, content
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
-func (c *Client) SetKickoffRAGFlowEmbedding(ctx context.Context, body SetKickoffRAGFlowEmbeddingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSetKickoffRAGFlowEmbeddingRequest(c.Server, body)
+func (c *Client) SetKickoffRAGFlowEmbedding(ctx context.Context, params *SetKickoffRAGFlowEmbeddingParams, body SetKickoffRAGFlowEmbeddingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetKickoffRAGFlowEmbeddingRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10456,18 +10470,18 @@ func (c *Client) KickoffValidateScenario(ctx context.Context, scenarioKey Kickof
 }
 
 // NewDiagnoseKickoffRAGFlowRequest calls the generic DiagnoseKickoffRAGFlow builder with application/json body
-func NewDiagnoseKickoffRAGFlowRequest(server string, body DiagnoseKickoffRAGFlowJSONRequestBody) (*http.Request, error) {
+func NewDiagnoseKickoffRAGFlowRequest(server string, params *DiagnoseKickoffRAGFlowParams, body DiagnoseKickoffRAGFlowJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewDiagnoseKickoffRAGFlowRequestWithBody(server, "application/json", bodyReader)
+	return NewDiagnoseKickoffRAGFlowRequestWithBody(server, params, "application/json", bodyReader)
 }
 
 // NewDiagnoseKickoffRAGFlowRequestWithBody constructs an http.Request for the DiagnoseKickoffRAGFlow method, with any body, and a specified content type
-func NewDiagnoseKickoffRAGFlowRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+func NewDiagnoseKickoffRAGFlowRequestWithBody(server string, params *DiagnoseKickoffRAGFlowParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -10491,6 +10505,19 @@ func NewDiagnoseKickoffRAGFlowRequestWithBody(server string, contentType string,
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
 
 	return req, nil
 }
@@ -10523,18 +10550,18 @@ func NewGetKickoffRAGFlowEmbeddingRequest(server string) (*http.Request, error) 
 }
 
 // NewSetKickoffRAGFlowEmbeddingRequest calls the generic SetKickoffRAGFlowEmbedding builder with application/json body
-func NewSetKickoffRAGFlowEmbeddingRequest(server string, body SetKickoffRAGFlowEmbeddingJSONRequestBody) (*http.Request, error) {
+func NewSetKickoffRAGFlowEmbeddingRequest(server string, params *SetKickoffRAGFlowEmbeddingParams, body SetKickoffRAGFlowEmbeddingJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewSetKickoffRAGFlowEmbeddingRequestWithBody(server, "application/json", bodyReader)
+	return NewSetKickoffRAGFlowEmbeddingRequestWithBody(server, params, "application/json", bodyReader)
 }
 
 // NewSetKickoffRAGFlowEmbeddingRequestWithBody constructs an http.Request for the SetKickoffRAGFlowEmbedding method, with any body, and a specified content type
-func NewSetKickoffRAGFlowEmbeddingRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+func NewSetKickoffRAGFlowEmbeddingRequestWithBody(server string, params *SetKickoffRAGFlowEmbeddingParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -10558,6 +10585,19 @@ func NewSetKickoffRAGFlowEmbeddingRequestWithBody(server string, contentType str
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
 
 	return req, nil
 }
@@ -12586,12 +12626,21 @@ func NewKickoffCreateReviewTaskRequestWithBody(server string, importId openapi_t
 
 		var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("Idempotency-Key", headerParam0)
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
 
 	}
 
@@ -13006,6 +13055,24 @@ func NewKickoffCreateInteractivePlanRequestWithBody(server string, params *Kicko
 		}
 
 		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
 
 	}
 
@@ -15297,12 +15364,21 @@ func NewKickoffRunReviewTaskRequestWithBody(server string, taskId openapi_types.
 
 		var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("Idempotency-Key", headerParam0)
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
 
 	}
 
@@ -16682,14 +16758,14 @@ type ClientWithResponsesInterface interface {
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
-	DiagnoseKickoffRAGFlowWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error)
+	DiagnoseKickoffRAGFlowWithBodyWithResponse(ctx context.Context, params *DiagnoseKickoffRAGFlowParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error)
 
 	// DiagnoseKickoffRAGFlowWithResponse 验证识别知识检索 / Diagnose recognition knowledge retrieval
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
-	DiagnoseKickoffRAGFlowWithResponse(ctx context.Context, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error)
+	DiagnoseKickoffRAGFlowWithResponse(ctx context.Context, params *DiagnoseKickoffRAGFlowParams, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error)
 
 	// GetKickoffRAGFlowEmbeddingWithResponse 查看 RAGFlow 向量模型 / Read RAGFlow embedding model
 	//
@@ -16705,7 +16781,7 @@ type ClientWithResponsesInterface interface {
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
-	SetKickoffRAGFlowEmbeddingWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetKickoffRAGFlowEmbeddingResponse, error)
+	SetKickoffRAGFlowEmbeddingWithBodyWithResponse(ctx context.Context, params *SetKickoffRAGFlowEmbeddingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetKickoffRAGFlowEmbeddingResponse, error)
 
 	// SetKickoffRAGFlowEmbeddingWithResponse 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
 	//
@@ -16714,7 +16790,7 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
-	SetKickoffRAGFlowEmbeddingWithResponse(ctx context.Context, body SetKickoffRAGFlowEmbeddingJSONRequestBody, reqEditors ...RequestEditorFn) (*SetKickoffRAGFlowEmbeddingResponse, error)
+	SetKickoffRAGFlowEmbeddingWithResponse(ctx context.Context, params *SetKickoffRAGFlowEmbeddingParams, body SetKickoffRAGFlowEmbeddingJSONRequestBody, reqEditors ...RequestEditorFn) (*SetKickoffRAGFlowEmbeddingResponse, error)
 
 	// KickoffListKnowledgePacksWithResponse kickoffListKnowledgePacks / 查询
 	//
@@ -25396,8 +25472,8 @@ func (r KickoffValidateScenarioResponse) ContentType() string {
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
-func (c *ClientWithResponses) DiagnoseKickoffRAGFlowWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error) {
-	rsp, err := c.DiagnoseKickoffRAGFlowWithBody(ctx, contentType, body, reqEditors...)
+func (c *ClientWithResponses) DiagnoseKickoffRAGFlowWithBodyWithResponse(ctx context.Context, params *DiagnoseKickoffRAGFlowParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error) {
+	rsp, err := c.DiagnoseKickoffRAGFlowWithBody(ctx, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -25409,8 +25485,8 @@ func (c *ClientWithResponses) DiagnoseKickoffRAGFlowWithBodyWithResponse(ctx con
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
-func (c *ClientWithResponses) DiagnoseKickoffRAGFlowWithResponse(ctx context.Context, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error) {
-	rsp, err := c.DiagnoseKickoffRAGFlow(ctx, body, reqEditors...)
+func (c *ClientWithResponses) DiagnoseKickoffRAGFlowWithResponse(ctx context.Context, params *DiagnoseKickoffRAGFlowParams, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error) {
+	rsp, err := c.DiagnoseKickoffRAGFlow(ctx, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -25437,8 +25513,8 @@ func (c *ClientWithResponses) GetKickoffRAGFlowEmbeddingWithResponse(ctx context
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
-func (c *ClientWithResponses) SetKickoffRAGFlowEmbeddingWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetKickoffRAGFlowEmbeddingResponse, error) {
-	rsp, err := c.SetKickoffRAGFlowEmbeddingWithBody(ctx, contentType, body, reqEditors...)
+func (c *ClientWithResponses) SetKickoffRAGFlowEmbeddingWithBodyWithResponse(ctx context.Context, params *SetKickoffRAGFlowEmbeddingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetKickoffRAGFlowEmbeddingResponse, error) {
+	rsp, err := c.SetKickoffRAGFlowEmbeddingWithBody(ctx, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -25452,8 +25528,8 @@ func (c *ClientWithResponses) SetKickoffRAGFlowEmbeddingWithBodyWithResponse(ctx
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
-func (c *ClientWithResponses) SetKickoffRAGFlowEmbeddingWithResponse(ctx context.Context, body SetKickoffRAGFlowEmbeddingJSONRequestBody, reqEditors ...RequestEditorFn) (*SetKickoffRAGFlowEmbeddingResponse, error) {
-	rsp, err := c.SetKickoffRAGFlowEmbedding(ctx, body, reqEditors...)
+func (c *ClientWithResponses) SetKickoffRAGFlowEmbeddingWithResponse(ctx context.Context, params *SetKickoffRAGFlowEmbeddingParams, body SetKickoffRAGFlowEmbeddingJSONRequestBody, reqEditors ...RequestEditorFn) (*SetKickoffRAGFlowEmbeddingResponse, error) {
+	rsp, err := c.SetKickoffRAGFlowEmbedding(ctx, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}

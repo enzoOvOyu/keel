@@ -67,7 +67,7 @@ export function RAGFlowEmbedding({ providerId = "" }: { providerId?: string }) {
     mutationFn: async (data: z.infer<typeof fields>) =>
       unwrap(
         await api.PUT("/admin/ai/kickoff-ragflow/embedding", {
-          headers: csrfHeaders(),
+          params: { header: csrfHeaders() },
           body: {
             provider_id: data.provider_id,
             model_name: data.model_name,

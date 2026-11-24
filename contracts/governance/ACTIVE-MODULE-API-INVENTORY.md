@@ -2,6 +2,8 @@
 
 **Purpose:** Endpoint coverage checklist for OpenAPI authoring. This is not a substitute for machine-readable schemas. Every operation below must be represented in OpenAPI 3.1 before its handler/UI integration is implemented.
 
+The dated increments record their release baselines. Use the generated [current contract version index](../README.md#1-正式-http-契约) to identify each active module version.
+
 ## 1. Common contract
 
 - Base path: `/api/v1`.

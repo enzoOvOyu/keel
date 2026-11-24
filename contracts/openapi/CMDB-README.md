@@ -1,6 +1,6 @@
 # CMDB executable fact contract
 
-The single editable fact body is repository `contracts/openapi/cmdb-facts.yaml`; `contracts/openapi/cmdb.yaml` is the existing reference-only domain entry, and the platform OpenAPI root includes its paths. The old design-package path is a compatibility link only. Do not maintain a second copy. `Cmdb*` schema / `cmdb*` operation names avoid collisions with IAM/AI.
+`contracts/openapi/cmdb-facts.yaml` owns the CMDB HTTP contract and version. `./scripts/generate.sh` derives both reference-only CMDB entry files from it, including the former design-package location. The platform OpenAPI root references those operations. `Cmdb*` schema and `cmdb*` operation names avoid collisions with IAM/AI. [Current module versions](../README.md#1-正式-http-契约)
 
 The acceptance objective is that **Topology, Fabric and Provision continuously share the same engineering facts**, not merely that five CMDB screens have endpoints.
 

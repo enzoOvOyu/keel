@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+node scripts/sync-openapi-entries.mjs
 npm run api:generate
 ./node_modules/.bin/redocly bundle contracts/openapi/flows.yaml -o packages/contracts/flows.json
 ./node_modules/.bin/prettier --write packages/contracts/flows.json

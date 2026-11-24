@@ -1173,6 +1173,7 @@ type FabricConfigurationTarget struct {
 	ExecutionID           pgtype.UUID
 	RawResult             []byte
 	ModuleIssues          []byte
+	FlowsBatchID          pgtype.UUID
 }
 
 type FabricDelivery struct {
@@ -1225,6 +1226,14 @@ type FabricDeviceProgressRecord struct {
 	OccurredAt        pgtype.Timestamptz
 	ZtpBatchID        pgtype.UUID
 	DeliveryID        pgtype.UUID
+}
+
+type FabricEngineeringDispatch struct {
+	DispatchID   uuid.UUID
+	ChangesetID  uuid.UUID
+	ActorID      uuid.UUID
+	Payload      []byte
+	FlowsBatchID pgtype.UUID
 }
 
 type FabricImplementationTask struct {
@@ -1396,6 +1405,7 @@ type FabricZtpTarget struct {
 	ManagementCheck            []byte
 	ManagementCheckRequestedAt pgtype.Timestamptz
 	ManagedAt                  pgtype.Timestamptz
+	ManagementAccess           []byte
 }
 
 type FlowsBinding struct {
@@ -1449,6 +1459,19 @@ type FlowsJobDefinition struct {
 	TaskKey    string
 	Domain     string
 	Definition []byte
+}
+
+type FlowsScriptBatch struct {
+	BatchID      uuid.UUID
+	ProjectID    uuid.UUID
+	DeploymentID pgtype.UUID
+	Name         string
+	CallerModule string
+	BusinessRef  pgtype.Text
+	Language     string
+	ScriptSha256 string
+	TargetCount  int32
+	Metadata     []byte
 }
 
 type FlowsWorkbenchCommand struct {
@@ -1967,6 +1990,32 @@ type KickoffScenarioNetworkVersion struct {
 	CreatedAt          pgtype.Timestamptz
 }
 
+type KickoffScenarioProvision struct {
+	ScenarioID         uuid.UUID
+	TenantID           uuid.UUID
+	ProjectID          uuid.UUID
+	DeploymentID       pgtype.UUID
+	Revision           int64
+	ScenarioRevisionID uuid.UUID
+	ReadinessID        pgtype.UUID
+	UpdatedAt          pgtype.Timestamptz
+}
+
+type KickoffScenarioProvisionCheck struct {
+	ReadinessID        uuid.UUID
+	ScenarioRevisionID uuid.UUID
+	CmdbRevisionID     uuid.UUID
+	Result             []byte
+	Findings           []byte
+	Resolved           []byte
+}
+
+type KickoffScenarioProvisionVersion struct {
+	ScenarioRevisionID uuid.UUID
+	ScenarioID         uuid.UUID
+	Preparation        []byte
+}
+
 type KickoffScenarioRelease struct {
 	ReleaseID          uuid.UUID
 	TenantID           uuid.UUID
@@ -2321,4 +2370,96 @@ type ProjectProject struct {
 	CreatedAt         pgtype.Timestamptz
 	UpdatedAt         pgtype.Timestamptz
 	ArchivedAt        pgtype.Timestamptz
+}
+
+type ProvisionBaselineRun struct {
+	BaselineID  uuid.UUID
+	TargetID    uuid.UUID
+	CreatedBy   uuid.UUID
+	CreatedAt   pgtype.Timestamptz
+	RequestHash string
+	Dispatch    []byte
+	Result      []byte
+	Discovery   []byte
+	CollectedAt pgtype.Timestamptz
+}
+
+type ProvisionDelivery struct {
+	DeliveryID     uuid.UUID
+	BatchID        uuid.UUID
+	CmdbRevisionID pgtype.UUID
+	AssetIds       []uuid.UUID
+	TargetIds      []uuid.UUID
+	ValidAt        pgtype.Timestamptz
+	DeliveredAt    pgtype.Timestamptz
+	Evidence       []byte
+	PublishedBy    uuid.UUID
+	RequestHash    string
+}
+
+type ProvisionDeliveryMember struct {
+	TargetID   uuid.UUID
+	DeliveryID uuid.UUID
+}
+
+type ProvisionInstallBatch struct {
+	BatchID     uuid.UUID
+	ManifestID  uuid.UUID
+	RequestKey  string
+	RequestHash string
+	CreatedBy   uuid.UUID
+	CreatedAt   pgtype.Timestamptz
+	TargetCount int32
+}
+
+type ProvisionInstallEvent struct {
+	TargetID   uuid.UUID
+	Attempt    int32
+	EventID    uuid.UUID
+	Payload    []byte
+	ReceivedAt pgtype.Timestamptz
+}
+
+type ProvisionInstallManifest struct {
+	ManifestID     uuid.UUID
+	TenantID       uuid.UUID
+	ProjectID      uuid.UUID
+	DeploymentID   pgtype.UUID
+	ReleaseID      uuid.UUID
+	CmdbRevisionID uuid.UUID
+	TargetCount    int32
+	FrozenBy       uuid.UUID
+	FrozenAt       pgtype.Timestamptz
+	ConfirmedBy    pgtype.UUID
+	ConfirmedAt    pgtype.Timestamptz
+}
+
+type ProvisionInstallTarget struct {
+	TargetID        uuid.UUID
+	BatchID         uuid.UUID
+	AssetID         uuid.UUID
+	DisplayName     string
+	ExpectedSerial  pgtype.Text
+	Config          []byte
+	State           string
+	Attempt         int32
+	UpdatedAt       pgtype.Timestamptz
+	BootMac         pgtype.Text
+	BootID          pgtype.UUID
+	ExpiresAt       pgtype.Timestamptz
+	ArmKey          pgtype.Text
+	ArmHash         pgtype.Text
+	ReportAddress   *netip.Addr
+	InstalledSerial pgtype.Text
+	InstalledAt     pgtype.Timestamptz
+	Message         pgtype.Text
+}
+
+type ProvisionManifestRequest struct {
+	ManifestID   uuid.UUID
+	TenantID     uuid.UUID
+	ProjectID    uuid.UUID
+	DeploymentID pgtype.UUID
+	ActorID      uuid.UUID
+	RequestKey   string
 }

@@ -126,6 +126,8 @@ CMDB's contract gate is a shared fact lifecycle for Topology/Fabric/Provision, n
 
 CMDB-owned fact projections reuse the same typed record schemas. Kickoff owns Release/ConsumerReceipt; CMDB owns the revision manifest and enforces exact authorized Release/revision bindings via published service/query contracts. Shared release payload shape is `contracts/schemas/cmdb-consumer-release.schema.json`; it does not implement Kickoff endpoints. Retained immutable revisions cannot silently resolve to latest. Consumer field mappings and source authority rules are part of this gate, even when syntactically valid OpenAPI can generate code.
 
+Each active module owns its OpenAPI `info.version`. Generation synchronizes the two CMDB compatibility entries and the current contract version index from those sources. The existing generated-artifact check verifies the module references in the platform aggregate and the resulting bundle versions. Dated implementation records describe their original release baselines. [Current module versions](../README.md#1-正式-http-契约)
+
 
 ## 14. 交付阶段状态与消费基线（2026-11-16，已批准）
 

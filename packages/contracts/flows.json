@@ -30,9 +30,7 @@
       "get": {
         "operationId": "getFlowsContext",
         "summary": "getFlowsContext / 项目工作流",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "parameters": [],
         "responses": {
           "200": {
@@ -122,9 +120,7 @@
       "get": {
         "operationId": "listAutoJobDefinitions",
         "summary": "listAutoJobDefinitions / 项目工作流",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "parameters": [
           {
             "name": "cursor",
@@ -147,10 +143,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "fabric",
-                "provision"
-              ]
+              "enum": ["fabric", "provision"]
             }
           }
         ],
@@ -242,9 +235,7 @@
       "get": {
         "operationId": "listFlowBindings",
         "summary": "listFlowBindings / 项目工作流",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "parameters": [
           {
             "name": "cursor",
@@ -267,10 +258,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "fabric",
-                "provision"
-              ]
+              "enum": ["fabric", "provision"]
             }
           }
         ],
@@ -360,9 +348,7 @@
       "put": {
         "operationId": "saveFlowBinding",
         "summary": "saveFlowBinding / 项目工作流",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "parameters": [
           {
             "name": "If-Match",
@@ -472,9 +458,7 @@
       "post": {
         "operationId": "launchAutoJob",
         "summary": "launchAutoJob / 项目工作流",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -583,9 +567,7 @@
       "get": {
         "operationId": "listKeelExecutions",
         "summary": "listKeelExecutions / 项目工作流",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "parameters": [
           {
             "name": "cursor",
@@ -608,10 +590,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "fabric",
-                "provision"
-              ]
+              "enum": ["fabric", "provision"]
             }
           }
         ],
@@ -703,9 +682,7 @@
       "get": {
         "operationId": "getKeelExecution",
         "summary": "getKeelExecution / 项目工作流",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "parameters": [
           {
             "name": "execution_id",
@@ -805,9 +782,7 @@
       "get": {
         "operationId": "listKeelExecutionLogs",
         "summary": "listKeelExecutionLogs / 项目工作流",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "parameters": [
           {
             "name": "execution_id",
@@ -839,10 +814,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "fabric",
-                "provision"
-              ]
+              "enum": ["fabric", "provision"]
             }
           }
         ],
@@ -934,9 +906,7 @@
       "post": {
         "operationId": "cancelKeelExecution",
         "summary": "cancelKeelExecution / 项目工作流",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "parameters": [
           {
             "name": "execution_id",
@@ -1046,9 +1016,7 @@
       "get": {
         "operationId": "nativeFlowsGet",
         "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
@@ -1132,9 +1100,7 @@
       "post": {
         "operationId": "nativeFlowsPost",
         "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
@@ -1233,9 +1199,7 @@
       "put": {
         "operationId": "nativeFlowsPut",
         "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
@@ -1334,9 +1298,7 @@
       "patch": {
         "operationId": "nativeFlowsPatch",
         "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
@@ -1435,9 +1397,7 @@
       "delete": {
         "operationId": "nativeFlowsDelete",
         "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
@@ -1538,9 +1498,7 @@
       "post": {
         "operationId": "assistFlowAuthoring",
         "summary": "Draft or explain a Flow through the configured Keel AI Gateway",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "requestBody": {
           "required": true,
           "content": {
@@ -1608,9 +1566,7 @@
     "/flows/workbench/context": {
       "get": {
         "operationId": "getFlowWorkbenchContext",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "工作台上下文 / Workbench context",
         "x-consumer": "workspace bootstrap",
         "x-permission": "flows.read",
@@ -1657,18 +1613,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "listPlugins",
-          "getConfiguration"
-        ]
+        "x-upstream-operation-ids": ["listPlugins", "getConfiguration"]
       }
     },
     "/flows/workbench/flows": {
       "get": {
         "operationId": "listWorkbenchFlows",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "流程目录 / List flows",
         "x-consumer": "Flow catalog",
         "x-permission": "flows.read",
@@ -1708,10 +1659,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "flow_id",
-                "updated_at"
-              ]
+              "enum": ["flow_id", "updated_at"]
             }
           },
           {
@@ -1720,10 +1668,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
+              "enum": ["asc", "desc"]
             }
           }
         ],
@@ -1764,15 +1709,11 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "searchFlows"
-        ]
+        "x-upstream-operation-ids": ["searchFlows"]
       },
       "post": {
         "operationId": "createWorkbenchFlow",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "创建流程 / Create flow",
         "x-consumer": "new Flow editor",
         "x-permission": "flows.manage",
@@ -1843,17 +1784,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "createFlow"
-        ]
+        "x-upstream-operation-ids": ["createFlow"]
       }
     },
     "/flows/workbench/flows/{flow_id}": {
       "get": {
         "operationId": "getWorkbenchFlow",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "流程摘要 / Flow summary",
         "x-consumer": "Flow editor/catalog",
         "x-permission": "flows.read",
@@ -1922,15 +1859,11 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "getFlow"
-        ]
+        "x-upstream-operation-ids": ["getFlow"]
       },
       "put": {
         "operationId": "updateWorkbenchFlow",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "保存流程 / Save flow",
         "x-consumer": "Flow editor/catalog",
         "x-permission": "flows.manage",
@@ -2009,15 +1942,11 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "updateFlow"
-        ]
+        "x-upstream-operation-ids": ["updateFlow"]
       },
       "delete": {
         "operationId": "deleteWorkbenchFlow",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "删除流程 / Delete flow",
         "x-consumer": "Flow editor/catalog",
         "x-permission": "flows.manage",
@@ -2071,17 +2000,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "deleteFlow"
-        ]
+        "x-upstream-operation-ids": ["deleteFlow"]
       }
     },
     "/flows/workbench/flows/{flow_id}/source": {
       "get": {
         "operationId": "getWorkbenchFlowSource",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "版本源文 / Flow source",
         "x-consumer": "YAML/editor/revision diff",
         "x-permission": "flows.read",
@@ -2159,17 +2084,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "getFlow"
-        ]
+        "x-upstream-operation-ids": ["getFlow"]
       }
     },
     "/flows/workbench/flows/{flow_id}/revisions": {
       "get": {
         "operationId": "listWorkbenchFlowRevisions",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "版本历史 / Revisions",
         "x-consumer": "revision history",
         "x-permission": "flows.read",
@@ -2230,17 +2151,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "listFlowRevisions"
-        ]
+        "x-upstream-operation-ids": ["listFlowRevisions"]
       }
     },
     "/flows/workbench/validate": {
       "post": {
         "operationId": "validateWorkbenchSource",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "校验源文 / Validate source",
         "x-consumer": "YAML/No-code/AI diagnostics",
         "x-permission": "flows.read",
@@ -2300,17 +2217,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "validateFlows"
-        ]
+        "x-upstream-operation-ids": ["validateFlows"]
       }
     },
     "/flows/workbench/graph": {
       "post": {
         "operationId": "getWorkbenchDraftGraph",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "草稿任务图 / Draft graph",
         "x-consumer": "visual canvas",
         "x-permission": "flows.read",
@@ -2370,17 +2283,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "generateFlowGraphFromSource"
-        ]
+        "x-upstream-operation-ids": ["generateFlowGraphFromSource"]
       }
     },
     "/flows/workbench/flows/{flow_id}/export": {
       "get": {
         "operationId": "exportWorkbenchFlow",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "导出流程 / Export flow",
         "x-consumer": "export menu",
         "x-permission": "flows.read",
@@ -2444,17 +2353,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "getFlow"
-        ]
+        "x-upstream-operation-ids": ["getFlow"]
       }
     },
     "/flows/workbench/plugins": {
       "get": {
         "operationId": "listWorkbenchPlugins",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "已安装插件 / Installed plugins",
         "x-consumer": "task/trigger selector",
         "x-permission": "flows.read",
@@ -2478,12 +2383,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "task",
-                "trigger",
-                "input",
-                "task_runner"
-              ]
+              "enum": ["task", "trigger", "input", "task_runner"]
             }
           }
         ],
@@ -2524,17 +2424,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "listPlugins"
-        ]
+        "x-upstream-operation-ids": ["listPlugins"]
       }
     },
     "/flows/workbench/plugins/{plugin_type}": {
       "get": {
         "operationId": "getWorkbenchPlugin",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "插件规格和本地文档 / Plugin schema and local docs",
         "x-consumer": "No-code properties/Monaco completion",
         "x-permission": "flows.read",
@@ -2621,9 +2517,7 @@
     "/flows/workbench/blueprints": {
       "get": {
         "operationId": "listWorkbenchBlueprints",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "本地模板 / Local blueprints",
         "x-consumer": "template picker",
         "x-permission": "flows.read",
@@ -2693,9 +2587,7 @@
     "/flows/workbench/blueprints/{blueprint_id}": {
       "get": {
         "operationId": "getWorkbenchBlueprint",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "模板源文 / Blueprint source",
         "x-consumer": "template preview/apply to draft",
         "x-permission": "flows.read",
@@ -2770,9 +2662,7 @@
     "/flows/workbench/executions": {
       "get": {
         "operationId": "listWorkbenchExecutions",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "执行记录 / Execution history",
         "x-consumer": "native/manual/scheduled + Auto Jobs history",
         "x-permission": "flows.read",
@@ -2870,15 +2760,11 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "searchExecutions"
-        ]
+        "x-upstream-operation-ids": ["searchExecutions"]
       },
       "post": {
         "operationId": "launchWorkbenchExecution",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "运行指定版本 / Launch pinned revision",
         "x-consumer": "Run dialog",
         "x-permission": "autojobs.execution.launch",
@@ -2941,17 +2827,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "createExecution"
-        ]
+        "x-upstream-operation-ids": ["createExecution"]
       }
     },
     "/flows/workbench/launches/{request_id}": {
       "get": {
         "operationId": "getWorkbenchLaunch",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "读取提交回执 / Read dispatch receipt",
         "x-consumer": "Run dialog timeout recovery",
         "x-permission": "flows.read",
@@ -3006,17 +2888,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "searchExecutions"
-        ]
+        "x-upstream-operation-ids": ["searchExecutions"]
       }
     },
     "/flows/workbench/executions/{execution_id}": {
       "get": {
         "operationId": "getWorkbenchExecution",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "执行详情 / Execution detail",
         "x-consumer": "execution overview",
         "x-permission": "flows.read",
@@ -3085,17 +2963,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "getExecution"
-        ]
+        "x-upstream-operation-ids": ["getExecution"]
       }
     },
     "/flows/workbench/executions/{execution_id}/source": {
       "get": {
         "operationId": "getWorkbenchExecutionSource",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "执行固定源文 / Executed source",
         "x-consumer": "execution Code tab",
         "x-permission": "flows.read",
@@ -3164,18 +3038,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "getExecution",
-          "getFlow"
-        ]
+        "x-upstream-operation-ids": ["getExecution", "getFlow"]
       }
     },
     "/flows/workbench/executions/{execution_id}/graph": {
       "get": {
         "operationId": "getWorkbenchExecutionGraph",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "运行任务图 / Execution graph",
         "x-consumer": "execution graph",
         "x-permission": "flows.read",
@@ -3230,17 +3099,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "getExecutionFlowGraph"
-        ]
+        "x-upstream-operation-ids": ["getExecutionFlowGraph"]
       }
     },
     "/flows/workbench/executions/{execution_id}/task-runs": {
       "get": {
         "operationId": "listWorkbenchTaskRuns",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "任务实例 / Task runs",
         "x-consumer": "Gantt/task list/attempts",
         "x-permission": "flows.read",
@@ -3325,17 +3190,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "getExecution"
-        ]
+        "x-upstream-operation-ids": ["getExecution"]
       }
     },
     "/flows/workbench/executions/{execution_id}/actions": {
       "post": {
         "operationId": "applyWorkbenchExecutionAction",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "控制执行 / Execution action",
         "x-consumer": "execution action toolbar",
         "x-permission": "autojobs.execution.manage",
@@ -3425,9 +3286,7 @@
     "/flows/workbench/executions/{execution_id}/logs": {
       "get": {
         "operationId": "listWorkbenchLogs",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "执行日志 / Logs",
         "x-consumer": "virtualized log tab",
         "x-permission": "flows.read",
@@ -3487,13 +3346,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "TRACE",
-                "DEBUG",
-                "INFO",
-                "WARN",
-                "ERROR"
-              ]
+              "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"]
             }
           },
           {
@@ -3543,17 +3396,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "searchLogs"
-        ]
+        "x-upstream-operation-ids": ["searchLogs"]
       }
     },
     "/flows/workbench/executions/{execution_id}/logs/download": {
       "get": {
         "operationId": "downloadWorkbenchLogs",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "下载日志 / Download logs",
         "x-consumer": "log export",
         "x-permission": "flows.read",
@@ -3596,13 +3445,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "TRACE",
-                "DEBUG",
-                "INFO",
-                "WARN",
-                "ERROR"
-              ]
+              "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"]
             }
           },
           {
@@ -3653,17 +3496,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "downloadLogsFromExecution"
-        ]
+        "x-upstream-operation-ids": ["downloadLogsFromExecution"]
       }
     },
     "/flows/workbench/executions/{execution_id}/outputs": {
       "get": {
         "operationId": "listWorkbenchOutputs",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "输出节点 / Output entries",
         "x-consumer": "lazy output inspector",
         "x-permission": "flows.read",
@@ -3740,18 +3579,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "getExecutionOutputs",
-          "getTaskRunOutputs"
-        ]
+        "x-upstream-operation-ids": ["getExecutionOutputs", "getTaskRunOutputs"]
       }
     },
     "/flows/workbench/executions/{execution_id}/files": {
       "get": {
         "operationId": "listWorkbenchExecutionFiles",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "输出文件 / Output files",
         "x-consumer": "file tab/output inspector",
         "x-permission": "flows.read",
@@ -3830,9 +3664,7 @@
     "/flows/workbench/executions/{execution_id}/file": {
       "get": {
         "operationId": "downloadWorkbenchExecutionFile",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "下载文件 / Download file",
         "x-consumer": "output file download",
         "x-permission": "flows.read",
@@ -3896,17 +3728,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "downloadFileFromExecution"
-        ]
+        "x-upstream-operation-ids": ["downloadFileFromExecution"]
       }
     },
     "/flows/workbench/namespace-files": {
       "get": {
         "operationId": "listWorkbenchNamespaceFiles",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "脚本文件目录 / Namespace files",
         "x-consumer": "script/file explorer",
         "x-permission": "flows.read",
@@ -3967,15 +3795,11 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "listNamespaceDirectoryFiles"
-        ]
+        "x-upstream-operation-ids": ["listNamespaceDirectoryFiles"]
       },
       "put": {
         "operationId": "putWorkbenchNamespaceFile",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "保存脚本或目录 / Save script or directory",
         "x-consumer": "file/script editor",
         "x-permission": "flows.manage",
@@ -4047,9 +3871,7 @@
     "/flows/workbench/namespace-files/content": {
       "get": {
         "operationId": "getWorkbenchNamespaceFile",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "读取脚本文件 / Read file",
         "x-consumer": "file editor/download",
         "x-permission": "flows.read",
@@ -4145,15 +3967,11 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "getFileContent"
-        ]
+        "x-upstream-operation-ids": ["getFileContent"]
       },
       "delete": {
         "operationId": "deleteWorkbenchNamespaceFile",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "删除文件 / Delete file",
         "x-consumer": "file explorer",
         "x-permission": "flows.manage",
@@ -4207,17 +4025,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "deleteFileDirectory"
-        ]
+        "x-upstream-operation-ids": ["deleteFileDirectory"]
       }
     },
     "/flows/workbench/namespace-files/revisions": {
       "get": {
         "operationId": "listWorkbenchNamespaceFileRevisions",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "文件版本 / File revisions",
         "x-consumer": "file revision history",
         "x-permission": "flows.read",
@@ -4278,17 +4092,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "getFileRevisions"
-        ]
+        "x-upstream-operation-ids": ["getFileRevisions"]
       }
     },
     "/flows/workbench/flows/{flow_id}/dependencies": {
       "get": {
         "operationId": "getWorkbenchFlowDependencies",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "流程依赖 / Flow dependencies",
         "x-consumer": "Flow Library revision/dependency panel",
         "x-permission": "flows.read",
@@ -4343,17 +4153,13 @@
           }
         },
         "x-product-scope": "v2.4-workbench",
-        "x-upstream-operation-ids": [
-          "getFlowDependencies"
-        ]
+        "x-upstream-operation-ids": ["getFlowDependencies"]
       }
     },
     "/flows/workbench/execution-environments": {
       "get": {
         "operationId": "listWorkbenchExecutionEnvironments",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "已验证执行环境 / Verified execution environments",
         "x-permission": "flows.read",
         "x-consumer": "Script task environment selector and container dry-run",
@@ -4370,9 +4176,7 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": [
-                    "items"
-                  ],
+                  "required": ["items"],
                   "properties": {
                     "items": {
                       "type": "array",
@@ -4400,9 +4204,7 @@
     "/flows/workbench/script-trials": {
       "post": {
         "operationId": "createWorkbenchScriptTrial",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "本地容器试运行 / Local container script dry-run",
         "description": "Run one Shell/Python task from the supplied draft in a pinned approved image. No original Flow revision, trigger, SSH credential or task runner is inherited. The backend fixes the Docker runner and disables networking. stdout/stderr, actual exit code and files use existing execution APIs. / 在固定已验证镜像内运行单脚本草稿；原流程不改，不继承触发器、SSH凭据和Runner，固定本地隔离运行。结果沿现有执行API读取。",
         "x-permission": "autojobs.execution.launch + flows.manage",
@@ -4474,9 +4276,7 @@
     "/flows/workbench/executions/{execution_id}/logs/follow": {
       "get": {
         "operationId": "followWorkbenchLogs",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "跟随原生日志 / Follow native execution logs",
         "x-permission": "flows.read",
         "description": "Project-authorized native SSE, normalized to WorkbenchLogEntry; no replay cursor, event bus or log copy. Client disconnect cancels upstream. / 授权后的原生日志流；断开即取消上游，不另建日志库或事件系统。",
@@ -4518,13 +4318,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "TRACE",
-                "DEBUG",
-                "INFO",
-                "WARN",
-                "ERROR"
-              ]
+              "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"]
             }
           },
           {
@@ -4572,9 +4366,7 @@
     "/flows/workbench/executions/{execution_id}/batch": {
       "get": {
         "operationId": "getWorkbenchBatch",
-        "tags": [
-          "FlowsWorkbench"
-        ],
+        "tags": ["FlowsWorkbench"],
         "summary": "批次执行明细 / Batch execution progress",
         "x-permission": "flows.read",
         "description": "Read-only submitted target and native Loop projection; whole-batch counts precede pagination. Registered business results require existing Auto Jobs read permission and valid schema. / 全批次统计先于分页，设备业务结果沿现有授权和Schema校验。",
@@ -4640,9 +4432,7 @@
     "/flows/script-batches": {
       "get": {
         "operationId": "listScriptBatches",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "summary": "工程任务批次 / List script batches",
         "x-permission": "autojobs.execution.read",
         "parameters": [
@@ -4683,9 +4473,7 @@
       },
       "post": {
         "operationId": "submitScriptBatch",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "summary": "直接提交脚本与目标节点 / Submit script and targets",
         "x-permission": "autojobs.execution.launch",
         "description": "No Job registration or Flow binding. Caller identity comes from the owning Go service context; this HTTP entry is the Flows engineering-task UI. / 不要求作业注册或流程绑定，来源模块不能由请求体冒充。",
@@ -4745,9 +4533,7 @@
     "/flows/script-batches/options": {
       "get": {
         "operationId": "getScriptBatchOptions",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "summary": "当前项目执行锚点 / Authorized SSH execution profiles",
         "x-permission": "flows.read",
         "parameters": [
@@ -4781,9 +4567,7 @@
     "/flows/script-batches/{batch_id}": {
       "get": {
         "operationId": "getScriptBatch",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "summary": "批次状态与节点完成度 / Script batch progress",
         "x-permission": "autojobs.execution.read",
         "parameters": [
@@ -4810,9 +4594,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "directory"
-              ]
+              "enum": ["directory"]
             },
             "description": "Return native unit states without loading individual outputs."
           },
@@ -4869,9 +4651,7 @@
     "/flows/script-batches/{batch_id}/record": {
       "get": {
         "operationId": "getScriptBatchRecord",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "summary": "读取本次冻结输入和单元结果 / Read frozen inputs and one unit result",
         "x-permission": "autojobs.execution.read",
         "parameters": [
@@ -4928,9 +4708,7 @@
     "/flows/script-batches/{batch_id}/log-analysis": {
       "post": {
         "operationId": "analyzeScriptBatchLogs",
-        "tags": [
-          "Flows"
-        ],
+        "tags": ["Flows"],
         "summary": "分析任务或指定执行单元日志 / Analyze batch or unit logs",
         "x-permission": "flows.manage",
         "parameters": [
@@ -5005,10 +4783,7 @@
       "FlowAssistantRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "prompt",
-          "source"
-        ],
+        "required": ["prompt", "source"],
         "properties": {
           "messages": {
             "type": "array",
@@ -5016,17 +4791,11 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "role",
-                "content"
-              ],
+              "required": ["role", "content"],
               "properties": {
                 "role": {
                   "type": "string",
-                  "enum": [
-                    "user",
-                    "assistant"
-                  ]
+                  "enum": ["user", "assistant"]
                 },
                 "content": {
                   "type": "string"
@@ -5045,12 +4814,7 @@
           },
           "mode": {
             "type": "string",
-            "enum": [
-              "ask",
-              "edit",
-              "plan",
-              "fix"
-            ],
+            "enum": ["ask", "edit", "plan", "fix"],
             "default": "ask"
           },
           "task_path": {
@@ -5098,16 +4862,10 @@
             "type": "string"
           },
           "script": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "task_path": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "source_hash": {
             "type": "string"
@@ -5117,12 +4875,7 @@
       "ScriptBatchSubmit": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "name",
-          "script",
-          "targets",
-          "credential_ref"
-        ],
+        "required": ["name", "script", "targets", "credential_ref"],
         "properties": {
           "name": {
             "type": "string",
@@ -5188,17 +4941,12 @@
       "ScriptBatchScript": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "language"
-        ],
+        "required": ["language"],
         "description": "Exactly one of content or a signed immutable Namespace file_ref. / 脚本文本和固定版本文件引用二选一。",
         "properties": {
           "language": {
             "type": "string",
-            "enum": [
-              "shell",
-              "python"
-            ]
+            "enum": ["shell", "python"]
           },
           "content": {
             "type": "string",
@@ -5212,23 +4960,15 @@
         },
         "oneOf": [
           {
-            "required": [
-              "content"
-            ],
+            "required": ["content"],
             "not": {
-              "required": [
-                "file_ref"
-              ]
+              "required": ["file_ref"]
             }
           },
           {
-            "required": [
-              "file_ref"
-            ],
+            "required": ["file_ref"],
             "not": {
-              "required": [
-                "content"
-              ]
+              "required": ["content"]
             }
           }
         ]
@@ -5236,11 +4976,7 @@
       "ScriptBatchNode": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "asset_id",
-          "host",
-          "username"
-        ],
+        "required": ["asset_id", "host", "username"],
         "properties": {
           "asset_id": {
             "type": "string",
@@ -5277,10 +5013,7 @@
       "ScriptBatchOutput": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "schema_version",
-          "data"
-        ],
+        "required": ["schema_version", "data"],
         "properties": {
           "schema_version": {
             "type": "string",
@@ -5317,9 +5050,7 @@
             "additionalProperties": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "label"
-              ],
+              "required": ["label"],
               "properties": {
                 "label": {
                   "type": "string",
@@ -5375,19 +5106,14 @@
       "ScriptBatchLogAnalysisRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "language"
-        ],
+        "required": ["language"],
         "properties": {
           "unit_id": {
             "type": "string"
           },
           "language": {
             "type": "string",
-            "enum": [
-              "zh-CN",
-              "en-US"
-            ]
+            "enum": ["zh-CN", "en-US"]
           },
           "question": {
             "type": "string",
@@ -5402,10 +5128,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "question",
-                "answer"
-              ],
+              "required": ["question", "answer"],
               "properties": {
                 "question": {
                   "type": "string",
@@ -5439,10 +5162,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "message",
-                "lines"
-              ],
+              "required": ["message", "lines"],
               "properties": {
                 "message": {
                   "type": "string"
@@ -5472,29 +5192,18 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "line",
-                "at",
-                "level",
-                "message"
-              ],
+              "required": ["line", "at", "level", "message"],
               "properties": {
                 "line": {
                   "type": "integer",
                   "minimum": 1
                 },
                 "at": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
+                  "type": ["string", "null"],
                   "format": "date-time"
                 },
                 "level": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+                  "type": ["string", "null"]
                 },
                 "message": {
                   "type": "string"
@@ -5532,24 +5241,14 @@
           },
           "caller_module": {
             "type": "string",
-            "enum": [
-              "flows",
-              "fabric",
-              "provision"
-            ]
+            "enum": ["flows", "fabric", "provision"]
           },
           "business_ref": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "language": {
             "type": "string",
-            "enum": [
-              "shell",
-              "python"
-            ]
+            "enum": ["shell", "python"]
           },
           "script_sha256": {
             "type": "string"
@@ -5564,24 +5263,13 @@
           },
           "dispatch_state": {
             "type": "string",
-            "enum": [
-              "accepted",
-              "dispatched",
-              "unknown",
-              "failed"
-            ]
+            "enum": ["accepted", "dispatched", "unknown", "failed"]
           },
           "execution_id": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "message": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "runtime": {
             "description": "Live engine projection for history; null when dispatch is unconfirmed or the engine cannot be read. Counts cover the entire batch.",
@@ -5589,11 +5277,7 @@
               {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "status",
-                  "completed_count",
-                  "failed_count"
-                ],
+                "required": ["status", "completed_count", "failed_count"],
                 "properties": {
                   "status": {
                     "type": "string",
@@ -5627,11 +5311,7 @@
       "ScriptBatchDetail": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "summary",
-          "execution",
-          "progress"
-        ],
+        "required": ["summary", "execution", "progress"],
         "properties": {
           "summary": {
             "$ref": "#/components/schemas/ScriptBatchSummary"
@@ -5664,11 +5344,7 @@
       "ScriptBatchPage": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ],
+        "required": ["items", "has_more", "next_cursor"],
         "properties": {
           "items": {
             "type": "array",
@@ -5680,30 +5356,21 @@
             "type": "boolean"
           },
           "next_cursor": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         }
       },
       "ScriptBatchOptions": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "profiles"
-        ],
+        "required": ["profiles"],
         "properties": {
           "profiles": {
             "type": "array",
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "credential_ref",
-                "name",
-                "image_ref"
-              ],
+              "required": ["credential_ref", "name", "image_ref"],
               "properties": {
                 "credential_ref": {
                   "type": "string"
@@ -5753,10 +5420,7 @@
           },
           "domain": {
             "type": "string",
-            "enum": [
-              "fabric",
-              "provision"
-            ]
+            "enum": ["fabric", "provision"]
           },
           "input_schema_version": {
             "type": "string"
@@ -5823,11 +5487,7 @@
             "minimum": 1
           }
         },
-        "required": [
-          "task_key",
-          "flow_id",
-          "flow_revision"
-        ]
+        "required": ["task_key", "flow_id", "flow_revision"]
       },
       "FlowBinding": {
         "type": "object",
@@ -5927,10 +5587,7 @@
             "format": "uuid"
           },
           "deployment_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "initiated_by": {
@@ -5953,10 +5610,7 @@
             "type": "integer"
           },
           "kestra_execution_id": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "type": "string",
@@ -5976,55 +5630,35 @@
           },
           "business_status": {
             "type": "string",
-            "enum": [
-              "not_evaluated"
-            ]
+            "enum": ["not_evaluated"]
           },
           "request": {
             "$ref": "#/components/schemas/AutoJobLaunch"
           },
           "outputs": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": ["object", "null"],
             "additionalProperties": true
           },
           "result_valid": {
-            "type": [
-              "boolean",
-              "null"
-            ]
+            "type": ["boolean", "null"]
           },
           "error": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "created_at": {
             "type": "string",
             "format": "date-time"
           },
           "started_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "ended_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "last_synced_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           }
         },
@@ -6097,25 +5731,13 @@
             "type": "string"
           },
           "task_id": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "task_run_id": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         },
-        "required": [
-          "timestamp",
-          "level",
-          "message",
-          "task_id",
-          "task_run_id"
-        ]
+        "required": ["timestamp", "level", "message", "task_id", "task_run_id"]
       },
       "AutoJobPage": {
         "type": "object",
@@ -6127,20 +5749,13 @@
             }
           },
           "next_cursor": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "next_cursor",
-          "has_more"
-        ]
+        "required": ["items", "next_cursor", "has_more"]
       },
       "FlowBindingPage": {
         "type": "object",
@@ -6152,20 +5767,13 @@
             }
           },
           "next_cursor": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "next_cursor",
-          "has_more"
-        ]
+        "required": ["items", "next_cursor", "has_more"]
       },
       "KeelExecutionPage": {
         "type": "object",
@@ -6177,20 +5785,13 @@
             }
           },
           "next_cursor": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "next_cursor",
-          "has_more"
-        ]
+        "required": ["items", "next_cursor", "has_more"]
       },
       "FlowLogPage": {
         "type": "object",
@@ -6202,20 +5803,13 @@
             }
           },
           "next_cursor": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "next_cursor",
-          "has_more"
-        ]
+        "required": ["items", "next_cursor", "has_more"]
       },
       "FlowError": {
         "type": "object",
@@ -6234,12 +5828,7 @@
             "additionalProperties": true
           }
         },
-        "required": [
-          "code",
-          "message",
-          "request_id",
-          "details"
-        ]
+        "required": ["code", "message", "request_id", "details"]
       },
       "KeelExecutionSummary": {
         "type": "object",
@@ -6253,10 +5842,7 @@
             "format": "uuid"
           },
           "deployment_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "initiated_by": {
@@ -6279,10 +5865,7 @@
             "type": "integer"
           },
           "kestra_execution_id": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "type": "string",
@@ -6302,45 +5885,28 @@
           },
           "business_status": {
             "type": "string",
-            "enum": [
-              "not_evaluated"
-            ]
+            "enum": ["not_evaluated"]
           },
           "result_valid": {
-            "type": [
-              "boolean",
-              "null"
-            ]
+            "type": ["boolean", "null"]
           },
           "error": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "created_at": {
             "type": "string",
             "format": "date-time"
           },
           "started_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "ended_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "last_synced_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "target_count": {
@@ -6402,10 +5968,7 @@
             ]
           }
         },
-        "required": [
-          "name",
-          "available"
-        ]
+        "required": ["name", "available"]
       },
       "WorkbenchExecutionEnvironment": {
         "type": "object",
@@ -6435,10 +5998,7 @@
           },
           "kind": {
             "type": "string",
-            "enum": [
-              "container",
-              "virtual_machine"
-            ]
+            "enum": ["container", "virtual_machine"]
           },
           "image_ref": {
             "type": "string"
@@ -6645,10 +6205,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "key",
-          "value"
-        ]
+        "required": ["key", "value"]
       },
       "WorkbenchSourceDocument": {
         "type": "object",
@@ -6661,10 +6218,7 @@
             "type": "string"
           },
           "revision": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "minimum": 1,
             "description": "null only for execution-time source not assigned a saved revision; never invent a revision."
           },
@@ -6700,9 +6254,7 @@
             "description": "Keel audit annotation only; Kestra 2.0.7 has no Flow revision change-note field. / 不伪造上游版本备注。"
           }
         },
-        "required": [
-          "source"
-        ]
+        "required": ["source"]
       },
       "WorkbenchDiagnostic": {
         "type": "object",
@@ -6710,11 +6262,7 @@
         "properties": {
           "severity": {
             "type": "string",
-            "enum": [
-              "error",
-              "warning",
-              "info"
-            ]
+            "enum": ["error", "warning", "info"]
           },
           "message": {
             "type": "string"
@@ -6780,10 +6328,7 @@
             ]
           }
         },
-        "required": [
-          "severity",
-          "message"
-        ]
+        "required": ["severity", "message"]
       },
       "WorkbenchValidation": {
         "type": "object",
@@ -6802,11 +6347,7 @@
             }
           }
         },
-        "required": [
-          "valid",
-          "source_hash",
-          "diagnostics"
-        ]
+        "required": ["valid", "source_hash", "diagnostics"]
       },
       "WorkbenchGraphNode": {
         "type": "object",
@@ -6960,25 +6501,15 @@
             ]
           },
           "label": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Native container task ID / 原生容器任务名称"
           },
           "type": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Native relation type / 原生关系类型"
           }
         },
-        "required": [
-          "cluster_id",
-          "parent_ids",
-          "node_ids"
-        ]
+        "required": ["cluster_id", "parent_ids", "node_ids"]
       },
       "WorkbenchGraph": {
         "type": "object",
@@ -7057,10 +6588,7 @@
             ]
           }
         },
-        "required": [
-          "revision",
-          "source_hash"
-        ]
+        "required": ["revision", "source_hash"]
       },
       "WorkbenchPluginSummary": {
         "type": "object",
@@ -7070,10 +6598,7 @@
             "type": "string"
           },
           "version": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Installed manifest version; null for bundled core without a separate plugin version. Never substitute engine version. / 核心内置插件未声明独立版本则为null。"
           },
           "kind": {
@@ -7096,13 +6621,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "type",
-          "version",
-          "kind",
-          "title",
-          "installed"
-        ]
+        "required": ["type", "version", "kind", "title", "installed"]
       },
       "WorkbenchPluginDetail": {
         "type": "object",
@@ -7187,11 +6706,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "summary",
-          "source",
-          "attribution"
-        ]
+        "required": ["summary", "source", "attribution"]
       },
       "WorkbenchExecutionLaunch": {
         "type": "object",
@@ -7232,11 +6747,7 @@
             }
           }
         },
-        "required": [
-          "flow_id",
-          "flow_revision",
-          "inputs"
-        ],
+        "required": ["flow_id", "flow_revision", "inputs"],
         "description": "See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。 inputs retain native types; declared FILE inputs use input_files; credentials use server-owned references. Namespace and reserved labels are server-owned."
       },
       "WorkbenchLaunchReceipt": {
@@ -7248,12 +6759,7 @@
           },
           "dispatch_state": {
             "type": "string",
-            "enum": [
-              "accepted",
-              "dispatched",
-              "unknown",
-              "failed"
-            ]
+            "enum": ["accepted", "dispatched", "unknown", "failed"]
           },
           "execution_id": {
             "anyOf": [
@@ -7276,10 +6782,7 @@
             ]
           }
         },
-        "required": [
-          "request_id",
-          "dispatch_state"
-        ]
+        "required": ["request_id", "dispatch_state"]
       },
       "WorkbenchDispatchMetadata": {
         "type": "object",
@@ -7302,48 +6805,25 @@
             "format": "uuid"
           },
           "initiator_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "scope_kind": {
             "type": "string",
-            "enum": [
-              "assets",
-              "flow_inputs",
-              "local_container"
-            ]
+            "enum": ["assets", "flow_inputs", "local_container"]
           },
           "target_count": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "minimum": 0
           },
           "task_key": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "job_name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "module": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "fabric",
-              "provision",
-              null
-            ]
+            "type": ["string", "null"],
+            "enum": ["fabric", "provision", null]
           }
         }
       },
@@ -7358,28 +6838,16 @@
             "type": "string"
           },
           "parent_execution_id": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "parent_task_run_id": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "iteration_value": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "iteration_index": {
-            "type": [
-              "integer",
-              "null"
-            ]
+            "type": ["integer", "null"]
           },
           "flow_id": {
             "type": "string"
@@ -7451,13 +6919,7 @@
           },
           "origin": {
             "type": "string",
-            "enum": [
-              "manual",
-              "schedule",
-              "trigger",
-              "auto_job",
-              "other"
-            ]
+            "enum": ["manual", "schedule", "trigger", "auto_job", "other"]
           },
           "etag": {
             "type": "string"
@@ -7529,11 +6991,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "summary",
-          "inputs",
-          "task_run_count"
-        ]
+        "required": ["summary", "inputs", "task_run_count"]
       },
       "WorkbenchBatchPage": {
         "type": "object",
@@ -7557,11 +7015,7 @@
           },
           "unit": {
             "type": "string",
-            "enum": [
-              "device",
-              "iteration",
-              "task"
-            ]
+            "enum": ["device", "iteration", "task"]
           },
           "counts": {
             "type": "object",
@@ -7623,10 +7077,7 @@
             }
           },
           "next_cursor": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "has_more": {
             "type": "boolean"
@@ -7657,22 +7108,13 @@
             "type": "string"
           },
           "execution_id": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "task_run_id": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "native_state": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "type": "string",
@@ -7690,36 +7132,21 @@
             "type": "boolean"
           },
           "started_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "ended_at": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "exit_code": {
-            "type": [
-              "integer",
-              "null"
-            ]
+            "type": ["integer", "null"]
           },
           "error": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "result": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": ["object", "null"],
             "additionalProperties": true
           },
           "script_output": {
@@ -7739,10 +7166,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "state",
-          "at"
-        ]
+        "required": ["state", "at"]
       },
       "WorkbenchTaskRun": {
         "type": "object",
@@ -7841,10 +7265,7 @@
             ]
           }
         },
-        "required": [
-          "attempt",
-          "native_state"
-        ]
+        "required": ["attempt", "native_state"]
       },
       "WorkbenchExecutionAction": {
         "type": "object",
@@ -7852,13 +7273,7 @@
         "properties": {
           "action": {
             "type": "string",
-            "enum": [
-              "kill",
-              "pause",
-              "resume",
-              "restart",
-              "replay"
-            ]
+            "enum": ["kill", "pause", "resume", "restart", "replay"]
           },
           "flow_revision": {
             "type": "integer"
@@ -7867,9 +7282,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "action"
-        ],
+        "required": ["action"],
         "description": "Current execution controls consumed by Keel Execution Center. replay/restart require an explicit flow_revision; task_run_id scopes replay when supplied. Parameterized resume and advanced controls remain draft until their UI is implemented. / 当前执行中心实际使用的控制；高级操作保留在候选契约。"
       },
       "WorkbenchActionReceipt": {
@@ -7896,27 +7309,14 @@
             ]
           },
           "message": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "dispatch_state": {
             "type": "string",
-            "enum": [
-              "accepted",
-              "dispatched",
-              "unknown",
-              "failed"
-            ]
+            "enum": ["accepted", "dispatched", "unknown", "failed"]
           }
         },
-        "required": [
-          "action",
-          "request_id",
-          "execution_id",
-          "dispatch_state"
-        ]
+        "required": ["action", "request_id", "execution_id", "dispatch_state"]
       },
       "WorkbenchLogEntry": {
         "type": "object",
@@ -7973,11 +7373,7 @@
             ]
           }
         },
-        "required": [
-          "timestamp",
-          "level",
-          "message"
-        ]
+        "required": ["timestamp", "level", "message"]
       },
       "WorkbenchOutputEntry": {
         "type": "object",
@@ -8014,11 +7410,7 @@
             ]
           }
         },
-        "required": [
-          "path",
-          "value_type",
-          "truncated"
-        ]
+        "required": ["path", "value_type", "truncated"]
       },
       "WorkbenchFileInfo": {
         "type": "object",
@@ -8052,10 +7444,7 @@
             ]
           }
         },
-        "required": [
-          "file_ref",
-          "name"
-        ]
+        "required": ["file_ref", "name"]
       },
       "WorkbenchTrigger": {
         "type": "object",
@@ -8123,17 +7512,10 @@
         "properties": {
           "action": {
             "type": "string",
-            "enum": [
-              "enable",
-              "disable",
-              "unlock",
-              "restart"
-            ]
+            "enum": ["enable", "disable", "unlock", "restart"]
           }
         },
-        "required": [
-          "action"
-        ],
+        "required": ["action"],
         "description": "See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。"
       },
       "WorkbenchBackfillWrite": {
@@ -8161,12 +7543,7 @@
             }
           }
         },
-        "required": [
-          "flow_id",
-          "trigger_id",
-          "start_at",
-          "end_at"
-        ]
+        "required": ["flow_id", "trigger_id", "start_at", "end_at"]
       },
       "WorkbenchBackfill": {
         "type": "object",
@@ -8201,13 +7578,7 @@
             ]
           }
         },
-        "required": [
-          "flow_id",
-          "trigger_id",
-          "start_at",
-          "end_at",
-          "paused"
-        ],
+        "required": ["flow_id", "trigger_id", "start_at", "end_at", "paused"],
         "description": "Kestra Backfill has no independent ID. Identify it by authorized project/Flow/trigger, and retain native state. / 不创建第二套补跑记录。"
       },
       "WorkbenchNamespaceFile": {
@@ -8253,38 +7624,23 @@
             ]
           },
           "file_ref": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Server-issued same-project path+revision reference for FILE inputs; absent for directories."
           },
           "revision": {
-            "type": [
-              "integer",
-              "null"
-            ]
+            "type": ["integer", "null"]
           },
           "sha256": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "pattern": "^[a-f0-9]{64}$",
             "description": "Hash of bytes read at the selected fixed revision; absent until read. / 固定版本内容校验和。"
           },
           "source": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "Actual recorded import origin if available, never inferred. / 来源未记录则为null。"
           }
         },
-        "required": [
-          "path",
-          "directory"
-        ]
+        "required": ["path", "directory"]
       },
       "WorkbenchFileWrite": {
         "type": "object",
@@ -8300,18 +7656,11 @@
             "type": "boolean"
           },
           "expected_etag": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "null=create only; string=replace exact current version. / null 仅创建，否则匹配当前版本。"
           }
         },
-        "required": [
-          "path",
-          "directory",
-          "expected_etag"
-        ],
+        "required": ["path", "directory", "expected_etag"],
         "description": "See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。"
       },
       "WorkbenchKVSummary": {
@@ -8339,11 +7688,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "key",
-          "value_type",
-          "etag"
-        ]
+        "required": ["key", "value_type", "etag"]
       },
       "WorkbenchKVEntry": {
         "type": "object",
@@ -8371,12 +7716,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "key",
-          "value",
-          "value_type",
-          "etag"
-        ]
+        "required": ["key", "value", "value_type", "etag"]
       },
       "WorkbenchKVWrite": {
         "type": "object",
@@ -8398,18 +7738,11 @@
             ]
           },
           "expected_etag": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "null=create only; string=replace exact current version."
           }
         },
-        "required": [
-          "value",
-          "value_type",
-          "expected_etag"
-        ],
+        "required": ["value", "value_type", "expected_etag"],
         "description": "See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。"
       },
       "WorkbenchImportRequest": {
@@ -8424,10 +7757,7 @@
           },
           "mode": {
             "type": "string",
-            "enum": [
-              "create_only",
-              "upsert"
-            ]
+            "enum": ["create_only", "upsert"]
           },
           "expected_etags": {
             "type": "object",
@@ -8436,10 +7766,7 @@
             }
           }
         },
-        "required": [
-          "sources",
-          "mode"
-        ],
+        "required": ["sources", "mode"],
         "description": "See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。"
       },
       "WorkbenchImportItem": {
@@ -8486,11 +7813,7 @@
             }
           }
         },
-        "required": [
-          "index",
-          "status",
-          "diagnostics"
-        ]
+        "required": ["index", "status", "diagnostics"]
       },
       "WorkbenchImportResult": {
         "type": "object",
@@ -8506,10 +7829,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "atomic"
-        ]
+        "required": ["items", "atomic"]
       },
       "WorkbenchStreamEvent": {
         "type": "object",
@@ -8547,11 +7867,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "event",
-          "execution_id",
-          "observed_at"
-        ],
+        "required": ["event", "execution_id", "observed_at"],
         "description": "Payload of named SSE events; referenced by x-event-schema on the events response. / SSE data 字段。"
       },
       "WorkbenchMetric": {
@@ -8589,11 +7905,7 @@
             ]
           }
         },
-        "required": [
-          "name",
-          "timestamp",
-          "value"
-        ]
+        "required": ["name", "timestamp", "value"]
       },
       "WorkbenchFlowPage": {
         "type": "object",
@@ -8619,11 +7931,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchRevisionPage": {
         "type": "object",
@@ -8649,11 +7957,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchPluginPage": {
         "type": "object",
@@ -8679,11 +7983,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchBlueprintPage": {
         "type": "object",
@@ -8709,11 +8009,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchExecutionPage": {
         "type": "object",
@@ -8739,11 +8035,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchTaskRunPage": {
         "type": "object",
@@ -8769,11 +8061,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchLogPage": {
         "type": "object",
@@ -8799,11 +8087,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchOutputPage": {
         "type": "object",
@@ -8829,11 +8113,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchFilePage": {
         "type": "object",
@@ -8859,11 +8139,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchTriggerPage": {
         "type": "object",
@@ -8889,11 +8165,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchNamespaceFilePage": {
         "type": "object",
@@ -8919,11 +8191,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchKVPage": {
         "type": "object",
@@ -8949,11 +8217,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchMetricPage": {
         "type": "object",
@@ -8979,11 +8243,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ]
+        "required": ["items", "has_more", "next_cursor"]
       },
       "WorkbenchBackfillAction": {
         "type": "object",
@@ -8991,25 +8251,16 @@
         "properties": {
           "action": {
             "type": "string",
-            "enum": [
-              "pause",
-              "resume",
-              "delete"
-            ]
+            "enum": ["pause", "resume", "delete"]
           }
         },
-        "required": [
-          "action"
-        ],
+        "required": ["action"],
         "description": "See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。"
       },
       "WorkbenchInputFileRef": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "input_id",
-          "file_ref"
-        ],
+        "required": ["input_id", "file_ref"],
         "properties": {
           "input_id": {
             "type": "string"
@@ -9023,9 +8274,7 @@
       "WorkbenchNamespaceFileRevision": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "revision"
-        ],
+        "required": ["revision"],
         "properties": {
           "revision": {
             "type": "integer",
@@ -9037,11 +8286,7 @@
       "WorkbenchNamespaceFileRevisionPage": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
-        ],
+        "required": ["items", "has_more", "next_cursor"],
         "properties": {
           "items": {
             "type": "array",
@@ -9050,10 +8295,7 @@
             }
           },
           "next_cursor": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "has_more": {
             "type": "boolean"
@@ -9063,11 +8305,7 @@
       "WorkbenchFlowDependencyNode": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "node_id",
-          "flow_id",
-          "namespace"
-        ],
+        "required": ["node_id", "flow_id", "namespace"],
         "properties": {
           "node_id": {
             "type": "string"
@@ -9083,11 +8321,7 @@
       "WorkbenchFlowDependencyEdge": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "source_id",
-          "target_id",
-          "relation"
-        ],
+        "required": ["source_id", "target_id", "relation"],
         "properties": {
           "source_id": {
             "type": "string"
@@ -9103,12 +8337,7 @@
       "WorkbenchFlowDependencies": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "nodes",
-          "edges",
-          "revision_bound",
-          "partial"
-        ],
+        "required": ["nodes", "edges", "revision_bound", "partial"],
         "properties": {
           "nodes": {
             "type": "array",

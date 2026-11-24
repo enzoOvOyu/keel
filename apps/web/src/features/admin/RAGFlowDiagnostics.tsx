@@ -18,7 +18,7 @@ export function RAGFlowDiagnostics() {
     mutationFn: async () =>
       unwrap(
         await api.POST("/admin/ai/kickoff-ragflow/diagnostics", {
-          headers: csrfHeaders(),
+          params: { header: csrfHeaders() },
           body: { gpu_model: gpu.trim(), question: question.trim() },
         }),
       ),

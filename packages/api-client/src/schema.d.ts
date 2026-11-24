@@ -19855,6 +19855,8 @@ export interface operations {
             query?: never;
             header: {
                 "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
             };
             path?: never;
             cookie?: never;
@@ -21781,7 +21783,9 @@ export interface operations {
     diagnoseKickoffRAGFlow: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -21831,7 +21835,9 @@ export interface operations {
     setKickoffRAGFlowEmbedding: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -22588,6 +22594,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                "X-CSRF-Token": string;
                 "Idempotency-Key": string;
             };
             path: {
@@ -22620,6 +22627,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                "X-CSRF-Token": string;
                 "Idempotency-Key": string;
             };
             path: {

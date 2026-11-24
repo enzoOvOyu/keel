@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.27.0
+  version: 1.27.1
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -46,6 +46,11 @@ paths:
         - sessionCookie: []
       x-permission: platform.ai.providers.manage
       x-implementation-status: implemented
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: {type: string}
       requestBody:
         required: true
         content:
@@ -80,6 +85,11 @@ paths:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.manage
       x-implementation-status: implemented
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: {type: string}
       requestBody:
         required: true
         content:
@@ -213,6 +223,14 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema: {type: string}
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string}
       responses:
         '201':
           description: 成功 / Success
@@ -1632,6 +1650,10 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: { type: string }
         - name: Idempotency-Key
           in: header
           required: true
@@ -1667,6 +1689,10 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: { type: string }
         - name: Idempotency-Key
           in: header
           required: true

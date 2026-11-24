@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.3.0
+  version: 0.3.1
   description: 项目装机准备与不可变装机清单 / Project installation preparation and immutable manifests.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -386,7 +386,7 @@ paths:
 components:
   securitySchemes:
     sessionCookie:
-      $ref: './platform.yaml#/components/securitySchemes/sessionCookie'
+      $ref: './identity.yaml#/components/securitySchemes/sessionCookie'
   parameters:
     ProvisionReleaseID:
       name: release_id

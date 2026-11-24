@@ -14,11 +14,8 @@
 - 主开发环境使用 `keel-v2-dev-frontend`（8999）、`keel-v2-dev-backend`（8082）、主开发库 `keel_dev` 和 Kestra OSS 2.0.7。当前迁移至 `00087`。环境入口见 [infra/dev/README.md](infra/dev/README.md)。功能验收中的隔离库、设备容器和预览端口仅供对应验证。
 - 开发前端热更新跟随浏览器主机名及对外端口。反向代理使用不同端口时按环境说明配置 `KEEL_VITE_CLIENT_PORT` 并转发 WebSocket。
 - 开发遵循 [AGENTS.md](AGENTS.md)、[文档权威索引](keel-v2-master-spec/00-master/DOCUMENT-INDEX-AND-AUTHORITY.md) 和 [阶段验收](keel-v2-master-spec/00-master/PHASE-EXECUTION-AND-ACCEPTANCE.md)。专业页面使用模块设计、全局 Design System 和 Component Stack。
-- 正式契约从 [contracts/README.md](contracts/README.md) 定位，HTTP 版本以各 [OpenAPI 源文件](contracts/openapi/) 的 `info.version` 为准，由 [聚合入口](contracts/openapi/openapi.yaml) 生成 Go 和 TypeScript。CMDB `cmdb.yaml` 是兼容入口，正文为 `cmdb-facts.yaml`。契约示例、候选接口与既往验收报告各自按其版本适用。
-
-| 平台 | 身份 / AI Provider | 项目 | CMDB | Kickoff | Topology | Flows | Fabric | Provision |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.1.0 | 0.2.0 | 0.3.0 | 1.8.0 | 1.27.0 | 1.10.1 | 2.11.0 | 0.21.0 | 0.3.0 |
+- 当前后端模块版本统一见 [契约版本总表](contracts/README.md#1-正式-http-契约)。生成流程读取各正式 OpenAPI 的 `info.version`，同步两处 CMDB 兼容入口和总表，并生成 Go、TypeScript 和 JSON 打包产物。历史验收按当次记录的版本查阅。
+- 2026-11-24 补齐 Kickoff 已生效的请求头声明，修正 Provision 独立契约的会话定义引用。CMDB 两处入口同步正式契约的完整操作集合。
 
 ## 平台、账号与项目
 
@@ -153,8 +150,8 @@
 ## Provision 装机执行与正式交付
 
 - Provision 主入口为 `/projects/:projectId/provision/pxe` 与 `/projects/:projectId/provision/os-gpu`。前者负责基于固定发布准备与建批、按目标引导及异常恢复；后者按基线差异组织设备，接入现有 Flows 逐目标任务、日志与核对，包含正式交付子视图。旧总览、准备和交付链接分别归入对应工作台，保留目标与固定版本上下文。
-- 两种 Kickoff 开局共用固定 `provision_input`。前端复用 Provision 0.3.0 的建批、引导、基线采集/比对、CMDB 观测审核和交付。现有命令批次 API 仅供已交付目标；配置拉齐入口以实际支持的操作为准。正式交付携带 Delivery ID 与实际 CMDB Revision 进入 Topology Installed。模拟执行与预演单独标识。
+- 两种 Kickoff 开局共用固定 `provision_input`。前端复用 Provision 的建批、引导、基线采集/比对、CMDB 观测审核和交付。现有命令批次 API 仅供已交付目标；配置拉齐入口以实际支持的操作为准。正式交付携带 Delivery ID 与实际 CMDB Revision 进入 Topology Installed。模拟执行与预演单独标识。
 - NVL72 计算托盘以自身稳定 CI 为装机目标。托盘有独立型号时优先使用；否则按固定快照的整柜绑定及确切装配模板路径解析兼容型号，装机输入同时提供该精确型号版本。托盘的 CMDB 型号绑定保持原样。
-- [Provision 0.3.0](contracts/openapi/provision.yaml) 支持批次、逐目标引导准备、取消和失败重试，保存操作及事件。PXE/iPXE 以明确 MAC、目标磁盘、安装程序实测序列号与校验过的工件为边界；HTTP 镜像支持范围读取，可生成独立 Kea 子网预留。启动与首次启动分别记录，回报按目标和尝试幂等。环境和现场交接见 [配置说明](infra/dev/README.md#provision-pxe-与实际回采)。
+- [Provision HTTP 契约](contracts/openapi/provision.yaml) 支持批次、逐目标引导准备、取消和失败重试，保存操作及事件。PXE/iPXE 以明确 MAC、目标磁盘、安装程序实测序列号与校验过的工件为边界；HTTP 镜像支持范围读取，可生成独立 Kea 子网预留。启动与首次启动分别记录，回报按目标和尝试幂等。环境和现场交接见 [配置说明](infra/dev/README.md#provision-pxe-与实际回采)。
 - OS 启动后经通用 Flows 读取实际 OS、Kernel、BIOS 和适用 GPU 软件/身份。基线不一致保留差异；审核后经 CMDB owning command 写入 observed 软件，未核验的设备和 GPU 标识按共享候选处理。显式交付根据默认实际采集与适用基线检查同一 CI 的正式事实，保存部分成功和确切 Revision。Topology 1.8.0 兼容增量见 [消费契约 §22](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#22-provision-实际装机交付消费)。
 - `00083–00085` 已在隔离 PostgreSQL 迁移。范围验收覆盖固定清单、镜像内容与 Range、目标盘和回报重放、独立回采结果接线、CMDB 软件与身份审核、部分交付、版本不匹配、项目隔离及项目清理。首次安装使用测试工件，回采通过可控 Flows 结果；现场 BMC、启动网、镜像适配与 GPU 软件部署尚待首个真机组合。既有 [准备阶段浏览器截图](docs/qa/provision/) 对应 0.1.0 页面。

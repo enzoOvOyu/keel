@@ -179,7 +179,7 @@ Existing fixed-revision `fabric-input` supports device-local inspection: ports/i
 
 ## 13. 当前 Fabric 消费冻结（2026-11-18）
 
-**FROZEN**。实现基线 `6cd3744`。HTTP 版本为 Kickoff **1.12.0**、CMDB **1.7.0**、Fabric **0.21.0**、Flows **2.10.1**、Topology **1.7.0**。请求、响应、枚举和权限以 [正式 OpenAPI](../openapi/openapi.yaml) 与 [Network Input Release Schema](../schemas/cmdb-consumer-release.schema.json) 为准。本节冻结当前跨模块消费及能力边界。§1–12 中的早期设计、待实施状态与本节不同时，以本节和运行时为准。
+**FROZEN**。实现基线 `6cd3744`。冻结时的 HTTP 版本为 Kickoff **1.12.0**、CMDB **1.7.0**、Fabric **0.21.0**、Flows **2.10.1**、Topology **1.7.0**。当前 HTTP 版本见[契约总表](../README.md#1-正式-http-契约)。请求、响应、枚举和权限以 [正式 OpenAPI](../openapi/openapi.yaml) 与 [Network Input Release Schema](../schemas/cmdb-consumer-release.schema.json) 为准。本节冻结跨模块消费及能力边界。§1–12 中的早期设计、待实施状态与本节不同时，以本节和运行时为准。
 
 ### 13.1 项目、来源和交接版本
 
