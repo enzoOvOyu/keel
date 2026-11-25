@@ -26,6 +26,6 @@
 
 ## PXE 批次工作台复测
 
-- Provision HTTP 0.7.0 与迁移 00094 已验证。隔离 PostgreSQL 的 `TestProvisionFrozenRelease` 使用真实队列租约和本地镜像工件，覆盖单次建批并入队、幂等、跨项目／部署隔离、引导读取、安装回报、8 GPU 回采、CMDB 实际事实及交付。
-- 本地 8999 的 1440×900 浏览器使用既有模拟批次，验证装机结果 CSV 下载、URL 恢复同一批次与设备详情、关闭详情返回原批次和表单内预览，浏览器无脚本错误或 API 5xx。 [工作台](provision-pxe-workspace-1440.png) · [新建批次](provision-pxe-create-1440.png)
+- Provision HTTP 0.8.0 沿用迁移 00094。隔离 PostgreSQL `TestProvisionFrozenRelease` 用已登记设备、真实队列和固定镜像验证原子建批、活动范围、启动 MAC 独立保存、引导工件到期和同一次已开始装机的续报，覆盖 GPU 回采、CMDB 实际事实和交付。
+- 本地 8999 的 1440×900 浏览器读取现有两组记录。16 台模拟批次按实际阶段筛出 2 台待处理和 12 台已安装，CSV 下载保持批次和筛选，页面收起无效执行动作。建批页启动 MAC 可见，两台已在活动批次的设备可直接定位原批次，浏览器无脚本错误或 API 5xx。 [工作台](provision-pxe-workspace-1440.png) · [新建批次](provision-pxe-create-1440.png)
 - 当前开发容器未配置装机网可达的引导 Origin 与私有缓存。现场接入时沿既有 Provision 配置完成，测试未启动现场设备。 [引导配置](../../../infra/dev/README.md#provision-pxe-与实际回采)

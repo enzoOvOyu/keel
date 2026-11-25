@@ -6,7 +6,8 @@ import { Button } from "@keel/ui/components/button";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import { useState } from "react";
 import { DateValue, ErrorNotice } from "../admin/common";
-import { short, State, statusText } from "./ExecutionShared";
+import { short } from "./ExecutionShared";
+import { supportsNetworkBoot } from "./TargetKind";
 import type { Target, Words } from "./ExecutionShared";
 
 export function isBootMAC(value: string) {
@@ -26,36 +27,62 @@ export function expiredBoot(target: Target, now: number) {
   );
 }
 
+export const pxeStatusLabels = {
+  missing_mac: ["缺启动 MAC", "Missing boot MAC"],
+  ready: ["可准备引导", "Ready to prepare"],
+  onsite: ["由现场启动", "On-site boot"],
+  unknown: ["装机配置有缺项", "Installation settings incomplete"],
+  queued: ["准备排队中", "Queued for preparation"],
+  preparing: ["正在准备引导", "Preparing boot"],
+  preparation_failed: ["引导准备失败", "Boot preparation failed"],
+  expired: ["引导许可已到期", "Boot authorization expired"],
+  waiting: ["等待设备启动", "Waiting for device boot"],
+  installing: ["安装中", "Installing"],
+  installed: ["已安装", "Installed"],
+  failed: ["安装失败", "Installation failed"],
+  cancelled: ["已撤销", "Withdrawn"],
+} as const;
+
+export function pxeStatus(
+  target: Target,
+  now: number,
+  method = target.boot_method,
+  mac = target.boot_mac,
+  disk = target.target_disk,
+): keyof typeof pxeStatusLabels {
+  if (target.boot_preparation_state === "queued") return "queued";
+  if (target.boot_preparation_state === "running") return "preparing";
+  if (target.boot_preparation_state === "failed") return "preparation_failed";
+  if (expiredBoot(target, now)) return "expired";
+  if (target.state === "armed") return "waiting";
+  if (target.state !== "prepared") return target.state;
+  if (!method) return "unknown";
+  if (!supportsNetworkBoot(method)) return "onsite";
+  if (!disk) return "unknown";
+  return isBootMAC(mac ?? "") ? "ready" : "missing_mac";
+}
+
 export function BootState({
-  target,
-  now,
+  status,
   w,
 }: {
-  target: Target;
-  now: number;
+  status: keyof typeof pxeStatusLabels;
   w: Words;
 }) {
-  if (target.boot_preparation_state === "queued")
-    return (
-      <Badge variant="outline">
-        {w("引导准备排队中", "Boot preparation queued")}
-      </Badge>
-    );
-  if (target.boot_preparation_state === "running")
-    return <Badge variant="outline">{w("引导准备中", "Preparing boot")}</Badge>;
-  if (target.boot_preparation_state === "failed")
-    return (
-      <Badge variant="destructive">
-        {w("引导准备失败", "Boot preparation failed")}
-      </Badge>
-    );
-  if (expiredBoot(target, now))
-    return (
-      <Badge variant="outline">
-        {w("引导许可已到期", "Boot authorization expired")}
-      </Badge>
-    );
-  return <State value={target.state} w={w} />;
+  const [zh, en] = pxeStatusLabels[status];
+  return (
+    <Badge
+      variant={
+        status === "failed" || status === "preparation_failed"
+          ? "destructive"
+          : status === "installed"
+            ? "secondary"
+            : "outline"
+      }
+    >
+      {w(zh, en)}
+    </Badge>
+  );
 }
 
 function download(content: string, contentType: string, filename: string) {
@@ -80,18 +107,6 @@ export function downloadBootReport(
   now: number,
   w: Words,
 ) {
-  const status = (target: Target) => {
-    if (target.boot_preparation_state === "queued")
-      return w("等待引导", "Queued");
-    if (target.boot_preparation_state === "running")
-      return w("引导准备中", "Preparing boot");
-    if (target.boot_preparation_state === "failed")
-      return w("引导准备失败", "Boot preparation failed");
-    if (expiredBoot(target, now))
-      return w("引导许可已到期", "Boot authorization expired");
-    const [zh, en] = statusText[target.state];
-    return w(zh, en);
-  };
   const rows = [
     [
       w("设备", "Device"),
@@ -106,7 +121,10 @@ export function downloadBootReport(
     ...targets.map((target) => [
       target.display_name,
       target.asset_id,
-      status(target),
+      w(
+        pxeStatusLabels[pxeStatus(target, now)][0],
+        pxeStatusLabels[pxeStatus(target, now)][1],
+      ),
       target.boot_mac ?? "",
       String(target.attempt),
       target.boot_expires_at ?? "",

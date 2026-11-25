@@ -72,6 +72,25 @@ func visibleRowError(err error) error {
 	return err
 }
 
+func (s *Service) activeInstallBatches(ctx context.Context, p *iam.Principal, ids []uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT t.asset_id,t.batch_id`+targetJoins+
+		` WHERE `+scopedManifest+` AND t.asset_id=ANY($4) AND t.state IN ('prepared','armed','installing')`,
+		p.TenantID, p.ProjectID, p.DeploymentID, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	batches := make(map[uuid.UUID]uuid.UUID)
+	for rows.Next() {
+		var asset, batch uuid.UUID
+		if err = rows.Scan(&asset, &batch); err != nil {
+			return nil, err
+		}
+		batches[asset] = batch
+	}
+	return batches, rows.Err()
+}
+
 func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 	p, err := s.scope(r, "provision.execute")
 	if err != nil {
@@ -85,10 +104,11 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 	if err = iam.Decode(r, &in); err != nil {
 		return err
 	}
-	if in.ManifestId == uuid.Nil || !sortedIDs(in.AssetIds) {
+	if !sortedIDs(in.AssetIds) {
 		return iam.Invalid
 	}
 	bootMACs := map[uuid.UUID]string{}
+	seenMACs := map[string]bool{}
 	if in.BootTargets != nil {
 		if len(*in.BootTargets) > len(in.AssetIds) {
 			return iam.Invalid
@@ -101,18 +121,35 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 			if err != nil {
 				return businessFailure(422, "BOOT_MAC_INVALID", "Enter a valid boot MAC for each included target")
 			}
+			if seenMACs[mac] {
+				return businessFailure(422, "DUPLICATE_BOOT_MAC", "Each device in this batch needs its own boot MAC")
+			}
 			bootMACs[target.AssetId] = mac
+			seenMACs[mac] = true
 		}
 	}
-	manifest, err := scanManifest(s.IAM.Pool.QueryRow(r.Context(), `SELECT `+manifestColumns+` FROM provision.install_manifest WHERE `+manifestScope+` AND manifest_id=$4`,
-		p.TenantID, p.ProjectID, p.DeploymentID, in.ManifestId))
-	if err != nil {
-		return visibleRowError(err)
+	var manifest h.ProvisionManifest
+	var release, revision, auditTarget uuid.UUID
+	if in.ManifestId != nil {
+		if *in.ManifestId == uuid.Nil || in.ReleaseId != nil || in.CmdbRevisionId != nil {
+			return iam.Invalid
+		}
+		manifest, err = scanManifest(s.IAM.Pool.QueryRow(r.Context(), `SELECT `+manifestColumns+` FROM provision.install_manifest WHERE `+manifestScope+` AND manifest_id=$4`,
+			p.TenantID, p.ProjectID, p.DeploymentID, *in.ManifestId))
+		if err != nil {
+			return visibleRowError(err)
+		}
+		if manifest.ConfirmedAt == nil {
+			return businessFailure(409, "MANIFEST_NOT_CONFIRMED", "Confirm the installation manifest before creating a batch")
+		}
+		release, revision, auditTarget = manifest.ReleaseId, manifest.CmdbRevisionId, manifest.ManifestId
+	} else {
+		if in.ReleaseId == nil || in.CmdbRevisionId == nil || *in.ReleaseId == uuid.Nil || *in.CmdbRevisionId == uuid.Nil {
+			return iam.Invalid
+		}
+		release, revision, auditTarget = *in.ReleaseId, *in.CmdbRevisionId, *in.ReleaseId
 	}
-	if manifest.ConfirmedAt == nil {
-		return businessFailure(409, "MANIFEST_NOT_CONFIRMED", "Confirm the installation manifest before creating a batch")
-	}
-	_, configs, err := s.input(r, p, manifest.ReleaseId, manifest.CmdbRevisionId)
+	_, configs, err := s.input(r, p, release, revision)
 	if err != nil {
 		return err
 	}
@@ -125,7 +162,7 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 			return businessFailure(422, "TARGET_OUTSIDE_INSTALL_MANIFEST", "An installation target is not in the confirmed manifest")
 		}
 	}
-	assets, err := s.Targets(r.Context(), *p, manifest.CmdbRevisionId, in.AssetIds)
+	assets, err := s.Targets(r.Context(), *p, revision, in.AssetIds)
 	if err != nil {
 		return err
 	}
@@ -133,11 +170,19 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 		return iam.Conflict
 	}
 	hash := fingerprintJSON(in)
+	prepare := (in.PrepareBoot == nil || *in.PrepareBoot) && len(bootMACs) > 0 && s.bootPreparationConfiguration() == nil
 	var out h.ProvisionBatch
-	err = s.IAM.Transaction(r, "provision.batch.create", manifest.ManifestId.String(), func(tx pgx.Tx) error {
+	err = s.IAM.Transaction(r, "provision.batch.create", auditTarget.String(), func(tx pgx.Tx) error {
 		ctx := r.Context()
 		if err := s.Projects.CheckEngineeringScope(ctx, tx, p, *p.ProjectID, p.DeploymentID, "provision.execute", true); err != nil {
 			return err
+		}
+		if in.ManifestId == nil {
+			var err error
+			manifest, err = s.confirmBatchManifest(ctx, tx, p, release, revision, len(configs))
+			if err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "provision:batch:"+manifest.ManifestId.String()+":"+p.UserID.String()+":"+key); err != nil {
 			return err
@@ -166,17 +211,19 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 		rows := make([][]any, 0, len(assets))
 		boot := make(map[uuid.UUID]string, len(bootMACs))
 		for _, asset := range assets {
-			config, err := json.Marshal(byID[asset.AssetId])
+			install := byID[asset.AssetId]
+			config, err := json.Marshal(install)
 			if err != nil {
 				return err
 			}
 			target := uuid.New()
-			rows = append(rows, []any{target, id, asset.AssetId, asset.DisplayName, asset.PrimarySerial, config})
-			if mac := bootMACs[asset.AssetId]; mac != "" {
+			mac := bootMACs[asset.AssetId]
+			rows = append(rows, []any{target, id, asset.AssetId, asset.DisplayName, asset.PrimarySerial, config, nonempty(mac)})
+			if prepare && mac != "" && supportsPXE(install.Profile) {
 				boot[target] = mac
 			}
 		}
-		if _, err = tx.CopyFrom(ctx, pgx.Identifier{"provision", "install_target"}, []string{"target_id", "batch_id", "asset_id", "display_name", "expected_serial", "config"}, pgx.CopyFromRows(rows)); err != nil {
+		if _, err = tx.CopyFrom(ctx, pgx.Identifier{"provision", "install_target"}, []string{"target_id", "batch_id", "asset_id", "display_name", "expected_serial", "config", "boot_mac"}, pgx.CopyFromRows(rows)); err != nil {
 			var constraint *pgconn.PgError
 			if errors.As(err, &constraint) && constraint.ConstraintName == "provision_one_live_install" {
 				return businessFailure(409, "ACTIVE_INSTALL_TARGET", "A selected device already has an active installation target")
@@ -184,10 +231,17 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if len(boot) > 0 {
-			if _, err = s.queueBootPreparation(ctx, tx, p, id, key, boot); err != nil {
+			if _, err = s.writeBatchBoot(ctx, tx, p, id, key, boot, true); err != nil {
 				return err
 			}
 		}
+		if in.ManifestId == nil {
+			receiptKey, receipt := installManifestReceipt(manifest)
+			if err = s.Receipts.RecordProvisionReceiptTx(ctx, tx, *p, receiptKey, receipt); err != nil {
+				return err
+			}
+		}
+		iam.Audit(r, nil, map[string]any{"manifest_id": manifest.ManifestId, "batch_id": id})
 		out, err = scanBatch(tx.QueryRow(ctx, `SELECT `+batchColumns+batchJoins+` WHERE b.batch_id=$1`, id))
 		return err
 	})
@@ -196,6 +250,40 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 	}
 	iam.JSON(w, 201, out)
 	return nil
+}
+
+func supportsPXE(profile Profile) bool {
+	return (profile.BootMethod == "pxe" || profile.BootMethod == "ipxe") && strings.TrimSpace(profile.TargetDisk) != ""
+}
+
+func (s *Service) confirmBatchManifest(ctx context.Context, tx pgx.Tx, p *iam.Principal, release, revision uuid.UUID, targetCount int) (h.ProvisionManifest, error) {
+	scope := []any{p.TenantID, p.ProjectID, p.DeploymentID, release}
+	lookup := `SELECT ` + manifestColumns + ` FROM provision.install_manifest WHERE ` + manifestScope + ` AND release_id=$4 FOR UPDATE`
+	manifest, err := scanManifest(tx.QueryRow(ctx, lookup, scope...))
+	if errors.Is(err, pgx.ErrNoRows) {
+		if err = s.Projects.CheckEngineeringScope(ctx, tx, p, *p.ProjectID, p.DeploymentID, "provision.plan.write", true); err != nil {
+			return manifest, err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO provision.install_manifest(manifest_id,tenant_id,project_id,deployment_id,release_id,cmdb_revision_id,target_count,frozen_by)
+			VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(release_id) DO NOTHING`, uuid.New(), p.TenantID, p.ProjectID, p.DeploymentID, release, revision, targetCount, p.UserID); err != nil {
+			return manifest, err
+		}
+		manifest, err = scanManifest(tx.QueryRow(ctx, lookup, scope...))
+	}
+	if err != nil {
+		return manifest, visibleRowError(err)
+	}
+	if manifest.CmdbRevisionId != revision {
+		return manifest, iam.Conflict
+	}
+	if manifest.ConfirmedAt == nil {
+		if err = s.Projects.CheckEngineeringScope(ctx, tx, p, *p.ProjectID, p.DeploymentID, "provision.approve", true); err != nil {
+			return manifest, err
+		}
+		manifest, err = scanManifest(tx.QueryRow(ctx, `UPDATE provision.install_manifest SET confirmed_at=now(),confirmed_by=$2 WHERE manifest_id=$1 RETURNING `+manifestColumns,
+			manifest.ManifestId, p.UserID))
+	}
+	return manifest, err
 }
 
 func scopedPage(r *http.Request, p *iam.Principal, resource string) (uuid.UUID, int, string, error) {
@@ -299,7 +387,7 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer rows.Close()
-	out := h.ProvisionBatchDetail{Batch: batch, Targets: []h.ProvisionInstallTarget{}}
+	out := h.ProvisionBatchDetail{Batch: batch, Targets: []h.ProvisionInstallTarget{}, BootService: s.bootService()}
 	ids := make([]uuid.UUID, 0, batch.TargetCount)
 	serials := make([]*string, 0, batch.TargetCount)
 	for rows.Next() {

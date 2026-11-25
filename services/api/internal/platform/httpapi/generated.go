@@ -9087,6 +9087,7 @@ const (
 	ProvisionBootPreparationItemStateArmed  ProvisionBootPreparationItemState = "armed"
 	ProvisionBootPreparationItemStateFailed ProvisionBootPreparationItemState = "failed"
 	ProvisionBootPreparationItemStateQueued ProvisionBootPreparationItemState = "queued"
+	ProvisionBootPreparationItemStateSaved  ProvisionBootPreparationItemState = "saved"
 )
 
 // Valid indicates whether the value is a known member of the ProvisionBootPreparationItemState enum.
@@ -9097,6 +9098,8 @@ func (e ProvisionBootPreparationItemState) Valid() bool {
 	case ProvisionBootPreparationItemStateFailed:
 		return true
 	case ProvisionBootPreparationItemStateQueued:
+		return true
+	case ProvisionBootPreparationItemStateSaved:
 		return true
 	default:
 		return false
@@ -21868,22 +21871,28 @@ type ProvisionBatch struct {
 	TargetCount    int                `json:"target_count"`
 }
 
-// ProvisionBatchCreate defines model for ProvisionBatchCreate.
+// ProvisionBatchCreate Supply exactly one of manifest_id or the pair release_id and cmdb_revision_id.
 type ProvisionBatchCreate struct {
 	AssetIds []openapi_types.UUID `json:"asset_ids"`
 
-	// BootTargets 同一次建批提交的引导目标，可为所选资产的子集。 / Bootable subset to prepare in the same creation request.
+	// BootTargets 同一次建批保存的启动 MAC，可为所选资产的子集。 / Boot MACs to save for a subset of the selected assets.
 	BootTargets *[]struct {
 		AssetId openapi_types.UUID `json:"asset_id"`
 		BootMac string             `json:"boot_mac"`
 	} `json:"boot_targets,omitempty"`
-	ManifestId openapi_types.UUID `json:"manifest_id"`
+	CmdbRevisionId *openapi_types.UUID `json:"cmdb_revision_id,omitempty"`
+	ManifestId     *openapi_types.UUID `json:"manifest_id,omitempty"`
+
+	// PrepareBoot Whether to queue preparation for supplied MACs when the boot service is configured. Defaults to true for existing callers.
+	PrepareBoot *bool               `json:"prepare_boot,omitempty"`
+	ReleaseId   *openapi_types.UUID `json:"release_id,omitempty"`
 }
 
 // ProvisionBatchDetail defines model for ProvisionBatchDetail.
 type ProvisionBatchDetail struct {
-	Batch   ProvisionBatch           `json:"batch"`
-	Targets []ProvisionInstallTarget `json:"targets"`
+	Batch       ProvisionBatch           `json:"batch"`
+	BootService *ProvisionBootService    `json:"boot_service,omitempty"`
+	Targets     []ProvisionInstallTarget `json:"targets"`
 }
 
 // ProvisionBatchPage defines model for ProvisionBatchPage.
@@ -21932,7 +21941,9 @@ type ProvisionBootPlan struct {
 
 // ProvisionBootPreparation defines model for ProvisionBootPreparation.
 type ProvisionBootPreparation struct {
-	Targets []struct {
+	// PrepareBoot Set to false to save boot MACs without queueing preparation. Defaults to true.
+	PrepareBoot *bool `json:"prepare_boot,omitempty"`
+	Targets     []struct {
 		BootMac  string             `json:"boot_mac"`
 		TargetId openapi_types.UUID `json:"target_id"`
 	} `json:"targets"`
@@ -21966,6 +21977,13 @@ type ProvisionBootReservation struct {
 		SubnetId int `json:"subnet-id"`
 	} `json:"kea_reservation,omitempty"`
 	Target ProvisionInstallTarget `json:"target"`
+}
+
+// ProvisionBootService defines model for ProvisionBootService.
+type ProvisionBootService struct {
+	// Configured Public boot origin and private staging configuration are set. This is not a device or DHCP reachability test.
+	Configured bool    `json:"configured"`
+	Message    *string `json:"message,omitempty"`
 }
 
 // ProvisionCommandBatchCreate defines model for ProvisionCommandBatchCreate.
@@ -22422,6 +22440,8 @@ type ProvisionPreflightHardwareCheck string
 
 // ProvisionPreflightTarget defines model for ProvisionPreflightTarget.
 type ProvisionPreflightTarget struct {
+	// ActiveInstallBatchId Visible batch in this scope that already owns an active installation target.
+	ActiveInstallBatchId  *openapi_types.UUID                     `json:"active_install_batch_id,omitempty"`
 	Architecture          string                                  `json:"architecture"`
 	AssemblyTemplatePath  *string                                 `json:"assembly_template_path,omitempty"`
 	AssetId               openapi_types.UUID                      `json:"asset_id"`
@@ -22462,6 +22482,7 @@ type ProvisionProfileOption struct {
 
 // ProvisionWorkspace defines model for ProvisionWorkspace.
 type ProvisionWorkspace struct {
+	BootService      *ProvisionBootService    `json:"boot_service,omitempty"`
 	LatestManifest   *ProvisionManifest       `json:"latest_manifest"`
 	Profiles         []ProvisionProfileOption `json:"profiles"`
 	SelectedManifest *ProvisionManifest       `json:"selected_manifest"`
@@ -32409,13 +32430,13 @@ type ServerInterface interface {
 	// ProvisionListInstallBatches 项目装机批次 / List installation batches
 	// (GET /provision/batches)
 	ProvisionListInstallBatches(w http.ResponseWriter, r *http.Request, params ProvisionListInstallBatchesParams)
-	// ProvisionCreateInstallBatch 从确认清单创建装机批次 / Create an installation batch from a confirmed manifest
+	// ProvisionCreateInstallBatch 从确认清单或固定发布创建装机批次 / Create an installation batch from an approved manifest or pinned release
 	// (POST /provision/batches)
 	ProvisionCreateInstallBatch(w http.ResponseWriter, r *http.Request, params ProvisionCreateInstallBatchParams)
 	// ProvisionGetInstallBatch 逐设备装机状态 / Read per-device installation state
 	// (GET /provision/batches/{batch_id})
 	ProvisionGetInstallBatch(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID)
-	// ProvisionPrepareInstallBatch 批量准备或重试 PXE 引导 / Queue or retry PXE preparation for selected targets
+	// ProvisionPrepareInstallBatch 保存启动参数、准备或重试 PXE 引导 / Save boot inputs, queue or retry PXE preparation
 	// (POST /provision/batches/{batch_id}/arm)
 	ProvisionPrepareInstallBatch(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID, params ProvisionPrepareInstallBatchParams)
 	// ProvisionGetBatchBootReservations 读取仍有效的批次引导交接 / Read active boot handoff for an installation batch

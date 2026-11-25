@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -6,7 +6,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
-import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
+import { api, unwrap } from "@keel/api-client/index";
+import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { Input } from "@keel/ui/components/input";
@@ -30,7 +31,6 @@ import {
 import { Link } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
 import { newPlanningID } from "../kickoff/interactive-api";
-import { BmcState, prepareBmcBatch } from "./BatchBmcPreparation";
 import { executeHeaders, short } from "./ExecutionShared";
 import type { Manifest, S, Scope, Words } from "./ExecutionShared";
 import { isBootMAC } from "./PxeBoot";
@@ -40,9 +40,7 @@ type Release = Extract<
   S["KickoffRelease"],
   { release_type: "provision_input" }
 >;
-export type PxeSetupReceipt = {
-  bmcPending: number;
-};
+const batchLimit = 200;
 
 export function BatchCreator({
   w,
@@ -57,7 +55,7 @@ export function BatchCreator({
   scope: Scope;
   cacheKey: unknown[];
   close: () => void;
-  complete: (id: string, receipt?: PxeSetupReceipt) => void;
+  complete: (id: string) => void;
   releaseID?: string;
   preparationHref: string;
 }) {
@@ -136,16 +134,19 @@ export function BatchCreator({
       className="rounded-xl border bg-card"
       aria-labelledby="create-install-batch"
     >
-      <header className="border-b px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <h2 id="create-install-batch" className="font-semibold">
           {w("创建装机批次", "Create installation batch")}
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {w(
-            "确认工程版本和设备范围，可同时准备已就绪设备的引导许可。",
-            "Review the engineering revision and targets, and prepare boot authorization for ready devices.",
-          )}
-        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={close}
+        >
+          {w("返回批次", "Back to batches")}
+        </Button>
       </header>
       <div className="space-y-4 p-4">
         {!!choices.length && (
@@ -205,8 +206,8 @@ export function BatchCreator({
             releaseID={effectiveID}
             revision={revision}
             manifest={manifest}
+            bootService={workspace.data?.boot_service}
             preparationHref={preparationHref}
-            close={close}
             complete={complete}
             onBusyChange={setBusy}
           />
@@ -238,8 +239,8 @@ function BatchTargets({
   releaseID,
   revision,
   manifest,
+  bootService,
   preparationHref,
-  close,
   complete,
   onBusyChange,
 }: {
@@ -249,24 +250,20 @@ function BatchTargets({
   releaseID: string;
   revision: string;
   manifest?: Manifest | null;
+  bootService?: S["ProvisionBootService"];
   preparationHref: string;
-  close: () => void;
-  complete: (id: string, receipt?: PxeSetupReceipt) => void;
+  complete: (id: string) => void;
   onBusyChange: (busy: boolean) => void;
 }) {
   const cache = useQueryClient();
   const [ids, setIDs] = useState<string[]>([]);
   const [macs, setMacs] = useState<Record<string, string>>({});
   const [prepareBoot, setPrepareBoot] = useState(true);
-  const [verifyBmc, setVerifyBmc] = useState(false);
-  const [bmcUser, setBmcUser] = useState("");
-  const [bmcPassword, setBmcPassword] = useState("");
-  const [bmcOverrides, setBmcOverrides] = useState<
-    Record<string, { endpoint?: string; expected_serial?: string }>
-  >({});
+  const [search, setSearch] = useState("");
   const request = useRef<{ hash: string; key: string } | null>(null);
+  const preflightKey = [...cacheKey, "preflight", releaseID, revision];
   const targets = useInfiniteQuery({
-    queryKey: [...cacheKey, "preflight", releaseID, revision],
+    queryKey: preflightKey,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }) =>
       api
@@ -285,245 +282,234 @@ function BatchTargets({
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   });
   const records = targets.data?.pages.flatMap((page) => page.items) ?? [];
-  const chosen = useMemo(() => new Set(ids), [ids]);
+  const bootConfigured = bootService?.configured === true;
   const canFreeze = scope.permissions.includes("provision.plan.write");
-  const canConfirm = scope.permissions.includes("provision.approve");
-  const canManageBmc = scope.permissions.includes("provision.oob.manage");
-  const canSubmit =
-    (!!manifest || canFreeze) && (!!manifest?.confirmed_at || canConfirm);
-  const needsApproval = !manifest?.confirmed_at && !canConfirm;
-  const needsBmc = (target: S["ProvisionPreflightTarget"]) =>
-    canManageBmc &&
-    chosen.has(target.asset_id) &&
-    target.production_network_boot &&
-    target.bmc?.state !== "ready";
-  const bmcTargets = records.filter(needsBmc);
-  const runBmc = verifyBmc && bmcTargets.length > 0;
-  const bootTargets = records.flatMap((target) => {
-    const mac = (macs[target.asset_id] ?? target.boot_mac ?? "").trim();
-    return chosen.has(target.asset_id) &&
-      supportsNetworkBoot(target.boot_method) &&
-      isBootMAC(mac)
-      ? [{ asset_id: target.asset_id, boot_mac: mac }]
-      : [];
+  const canApprove = scope.permissions.includes("provision.approve");
+  const canCreate =
+    !!manifest?.confirmed_at || ((!!manifest || canFreeze) && canApprove);
+  const approvalLink = new URL(preparationHref, window.location.origin);
+  approvalLink.searchParams.set("release_id", releaseID);
+  const query = search.trim().toLocaleLowerCase();
+  const chosen = new Set(ids);
+  const rows = records.map((target) => {
+    const enteredMac = macs[target.asset_id] ?? target.boot_mac ?? "";
+    const mac = enteredMac.trim().replaceAll("-", ":").toLowerCase();
+    const active = !!target.active_install_batch_id;
+    const networkBoot = supportsNetworkBoot(target.boot_method);
+    const validMAC = isBootMAC(mac);
+    const disk = target.target_disk?.trim();
+    const validImage = /^[a-f0-9]{64}$/.test(target.image_digest);
+    return {
+      target,
+      enteredMac,
+      mac,
+      active,
+      networkBoot,
+      validMAC,
+      disk,
+      validImage,
+      ready: !active && networkBoot && !!disk && validImage && validMAC,
+      selected: chosen.has(target.asset_id),
+    };
   });
-  const invalidMac = records.some((target) => {
-    const mac = (macs[target.asset_id] ?? target.boot_mac ?? "").trim();
-    return chosen.has(target.asset_id) && !!mac && !isBootMAC(mac);
-  });
-  const canSave = canSubmit
-    ? ids.length > 0 &&
-      !invalidMac &&
-      (!runBmc || !!bmcUser.trim() === !!bmcPassword)
-    : !manifest && canFreeze;
-  const invalidate = () =>
-    cache.invalidateQueries({ queryKey: [...cacheKey, "workspace"] });
+  const visible = rows.filter(
+    ({ target }) =>
+      !query ||
+      `${target.display_name} ${target.serial_number ?? ""}`
+        .toLocaleLowerCase()
+        .includes(query),
+  );
+  const selected = rows.filter((row) => row.selected);
+  const selectedMACs = selected.filter(
+    (row) => row.networkBoot && row.validMAC,
+  );
+  const duplicateMAC =
+    new Set(selectedMACs.map((row) => row.mac)).size !== selectedMACs.length;
+  const invalidMAC = selected.some(
+    (row) => row.networkBoot && !!row.mac && !row.validMAC,
+  );
+  const activeSelected = selected.some((row) => row.active);
+  const readySelected = selected.filter((row) => row.ready).length;
+  const queueBoot = bootConfigured && prepareBoot && readySelected > 0;
+  const selectable = visible.filter((row) => !row.active);
+  const selectableIDs = selectable.map(({ target }) => target.asset_id);
+  const readyIDs = selectable
+    .filter((row) => row.ready)
+    .map(({ target }) => target.asset_id);
+  const allVisible =
+    selectable.length > 0 && selectable.every((row) => row.selected);
+  const combinedCount = (next: string[]) => new Set([...ids, ...next]).size;
+  const limitExceeded = combinedCount(selectableIDs) > batchLimit;
+  const canSave =
+    canCreate &&
+    ids.length > 0 &&
+    !activeSelected &&
+    !duplicateMAC &&
+    !invalidMAC;
+
   const save = useMutation({
     mutationFn: async () => {
-      let pinned = manifest;
-      if (!pinned) {
-        pinned = unwrap(
-          await api.POST("/provision/manifests", {
-            params: {
-              header: executeHeaders("provision-manifest:" + releaseID),
-            },
-            body: { release_id: releaseID, cmdb_revision_id: revision },
-          }),
-        );
-      }
-      if (needsApproval) return undefined;
-      if (!pinned.confirmed_at) {
-        pinned = unwrap(
-          await api.POST("/provision/manifests/{manifest_id}/confirm", {
-            params: {
-              path: { manifest_id: pinned.manifest_id },
-              header: csrfHeaders(),
-            },
-          }),
-        );
-      }
-      const boot = prepareBoot && bootTargets.length ? bootTargets : undefined;
+      const bootTargets = selectedMACs
+        .map(({ target, mac }) => ({
+          asset_id: target.asset_id,
+          boot_mac: mac,
+        }))
+        .sort((a, b) => a.asset_id.localeCompare(b.asset_id));
       const body = {
-        manifest_id: pinned.manifest_id,
-        asset_ids: ids,
-        boot_targets: boot,
+        ...(manifest?.confirmed_at
+          ? { manifest_id: manifest.manifest_id }
+          : { release_id: releaseID, cmdb_revision_id: revision }),
+        asset_ids: [...ids].sort(),
+        boot_targets: bootTargets.length ? bootTargets : undefined,
+        prepare_boot: queueBoot,
       };
       const hash = JSON.stringify(body);
       if (request.current?.hash !== hash)
         request.current = { hash, key: newPlanningID() };
-      const batch = unwrap(
+      return unwrap(
         await api.POST("/provision/batches", {
-          params: { header: executeHeaders(request.current!.key) },
+          params: { header: executeHeaders(request.current.key) },
           body,
         }),
       );
-      if (!runBmc) return { batch };
-      const receipt: PxeSetupReceipt = { bmcPending: bmcTargets.length };
-      try {
-        await prepareBmcBatch(
-          batch.batch_id,
-          {
-            targets: bmcTargets.map(({ asset_id }) => ({
-              asset_id,
-              endpoint: bmcOverrides[asset_id]?.endpoint?.trim() || undefined,
-              expected_serial:
-                bmcOverrides[asset_id]?.expected_serial?.trim() || undefined,
-            })),
-            credential:
-              bmcUser.trim() && bmcPassword
-                ? { username: bmcUser.trim(), password: bmcPassword }
-                : undefined,
-          },
-          (items) => {
-            receipt.bmcPending -= items.filter(
-              (item) => item.state === "ready",
-            ).length;
-          },
-        );
-      } catch {
-        // 批次已经创建。未核验目标保留在同一批次中继续处理。
-      }
-      return { batch, receipt };
     },
     onMutate: () => onBusyChange(true),
     onSettled: () => {
       onBusyChange(false);
-      setBmcPassword("");
-      void invalidate();
-    },
-    onSuccess: (result) => {
-      if (result) complete(result.batch.batch_id, result.receipt);
+      void cache.invalidateQueries({ queryKey: [...cacheKey, "workspace"] });
+      void cache.invalidateQueries({ queryKey: preflightKey });
     },
   });
-  const allVisible =
-    !!records.length && records.every((target) => chosen.has(target.asset_id));
+
+  if (!canCreate)
+    return (
+      <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
+        <p className="text-sm">
+          {manifest || canFreeze
+            ? w(
+                "清单需要由有审批权限的人员确认。",
+                "An approver needs to confirm this manifest.",
+              )
+            : w(
+                "请由有编制权限的人员固定装机清单。",
+                "A planner needs to freeze this installation manifest.",
+              )}
+        </p>
+        <Button variant="outline" asChild>
+          <Link to={approvalLink.pathname + approvalLink.search}>
+            {w("查看装机清单", "Review manifest")}
+            <ArrowUpRight />
+          </Link>
+        </Button>
+      </div>
+    );
+
+  function toggleVisible() {
+    if (allVisible) {
+      const visibleIDs = new Set(selectableIDs);
+      setIDs((old) => old.filter((id) => !visibleIDs.has(id)));
+    } else if (!limitExceeded) {
+      setIDs((old) => Array.from(new Set([...old, ...selectableIDs])));
+    }
+  }
+
   return (
     <form
+      className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (canSave && !save.isPending) save.mutate();
+        if (canSave && !save.isPending)
+          save.mutate(undefined, {
+            onSuccess: (batch) => complete(batch.batch_id),
+          });
       }}
-      className="space-y-4"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
-        <span>
-          {w("规划版本", "Planning revision")} <code>{short(revision)}</code>
-        </span>
-        <span>
-          {w("发布", "Release")} <code>{short(releaseID)}</code>
-        </span>
-        <strong className="ml-auto tabular-nums">
-          {w(`已选 ${ids.length} 台`, `${ids.length} selected`)}
-        </strong>
-      </div>
-      {needsApproval && manifest && (
-        <p className="text-sm text-muted-foreground">
-          {w(
-            "清单已冻结，等待具备审批权限的人员确认。",
-            "The manifest is frozen and awaiting approval.",
-          )}
-        </p>
-      )}
-      {!manifest && !canFreeze && (
-        <p className="text-sm text-muted-foreground">
-          {w(
-            "需要具备计划编制权限的人员冻结此发布。",
-            "A planner must freeze this release.",
-          )}
-        </p>
-      )}
-      {bmcTargets.length > 0 && canSubmit && (
-        <fieldset
-          className="grid gap-2 rounded-md border p-3"
-          disabled={save.isPending}
+      {!bootConfigured && (
+        <div
+          className="rounded-lg border bg-muted/30 px-3 py-2 text-sm"
+          role="status"
         >
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={verifyBmc}
-              onCheckedChange={(checked) => setVerifyBmc(checked === true)}
-            />
+          <p className="font-medium">
+            {bootService
+              ? w("引导服务尚未配置", "Boot service is not configured")
+              : w("引导服务状态待确认", "Boot service status is unknown")}
+          </p>
+          <p className="mt-1 text-muted-foreground">
             {w(
-              `同时核验 ${bmcTargets.length} 台生产网络目标的带外连接`,
-              `Also verify BMC access for ${bmcTargets.length} production-network targets`,
+              "可先保存批次和启动 MAC，待服务可用后从该批次准备引导。",
+              "Save the batch and boot MACs now, then prepare boot in this batch when the service becomes available.",
             )}
-          </label>
-          {verifyBmc && (
-            <div className="grid gap-2 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="batch-bmc-user">
-                  {w("共用 BMC 账户", "Shared BMC account")}
-                </Label>
-                <Input
-                  id="batch-bmc-user"
-                  autoComplete="off"
-                  value={bmcUser}
-                  onChange={(event) => setBmcUser(event.target.value)}
-                  maxLength={200}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="batch-bmc-password">
-                  {w("共用 BMC 密码", "Shared BMC password")}
-                </Label>
-                <Input
-                  id="batch-bmc-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={bmcPassword}
-                  onChange={(event) => setBmcPassword(event.target.value)}
-                  maxLength={512}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground sm:col-span-2">
-                {w(
-                  "已有凭据可继续使用。仅为缺少证据的设备补充地址或序列号。",
-                  "Existing credentials are reused. Enter addresses or serial numbers for devices that need them.",
-                )}
-              </p>
-            </div>
-          )}
-        </fieldset>
+          </p>
+        </div>
       )}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-semibold">
+            {w("设备与启动参数", "Devices and boot inputs")}
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {w("规划快照", "Planning snapshot")}{" "}
+            <code title={revision}>{short(revision)}</code>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            className="w-44"
+            aria-label={w("搜索已加载的设备", "Search loaded devices")}
+            placeholder={w("搜索设备或序列号", "Search device or serial")}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          {readyIDs.length > 0 &&
+            combinedCount(readyIDs) <= batchLimit &&
+            readyIDs.some((id) => !chosen.has(id)) && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={save.isPending}
+                onClick={() =>
+                  setIDs((old) => Array.from(new Set([...old, ...readyIDs])))
+                }
+              >
+                {w("选择已有引导参数的设备", "Select devices with boot inputs")}
+              </Button>
+            )}
+        </div>
+      </div>
       <ErrorNotice error={targets.error} retry={() => targets.refetch()} />
       {targets.isPending ? (
         <Skeleton className="h-28" />
       ) : (
-        <div className="max-h-[42vh] overflow-auto rounded-lg border">
+        <div className="max-h-[48vh] overflow-auto rounded-lg border">
           <Table className="table-fixed">
-            <TableHeader>
+            <TableHeader className="sticky top-0 z-10 bg-card">
               <TableRow>
                 <TableHead className="w-10">
                   <Checkbox
-                    aria-label={w("选择已加载设备", "Select loaded devices")}
+                    aria-label={w(
+                      "选择当前结果中的可用设备",
+                      "Select available devices in these results",
+                    )}
                     checked={
                       allVisible ||
-                      (records.some((item) => chosen.has(item.asset_id))
+                      (selectable.some((row) => row.selected)
                         ? "indeterminate"
                         : false)
                     }
-                    disabled={save.isPending || !records.length}
-                    onCheckedChange={(checked) =>
-                      setIDs(
-                        checked === true
-                          ? [
-                              ...new Set([
-                                ...ids,
-                                ...records.map((item) => item.asset_id),
-                              ]),
-                            ].slice(0, 200)
-                          : ids.filter(
-                              (id) =>
-                                !records.some((item) => item.asset_id === id),
-                            ),
-                      )
+                    disabled={
+                      save.isPending ||
+                      !selectable.length ||
+                      (!allVisible && limitExceeded)
                     }
+                    onCheckedChange={toggleVisible}
                   />
                 </TableHead>
-                <TableHead className="w-[34%] whitespace-normal">
+                <TableHead className="w-[27%] whitespace-normal">
                   {w("设备", "Device")}
                 </TableHead>
-                <TableHead className="w-[35%] whitespace-normal">
-                  {w("引导条件", "Boot inputs")}
+                <TableHead className="w-[34%] whitespace-normal">
+                  {w("装机配置与目标盘", "Install profile and target disk")}
                 </TableHead>
                 <TableHead className="whitespace-normal">
                   {w("启动网卡 MAC", "Boot NIC MAC")}
@@ -531,223 +517,225 @@ function BatchTargets({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {records.map((target) => {
-                const selected = chosen.has(target.asset_id);
-                const mac = macs[target.asset_id] ?? target.boot_mac ?? "";
-                return (
-                  <TableRow key={target.asset_id}>
-                    <TableCell>
+              {!visible.length && (
+                <TableRow>
+                  <TableCell
+                    colSpan={4}
+                    className="py-8 text-center text-muted-foreground"
+                  >
+                    {query
+                      ? w(
+                          "已加载的设备中没有匹配项。",
+                          "No matching loaded devices.",
+                        )
+                      : w(
+                          "当前发布没有装机目标。",
+                          "This release has no installation targets.",
+                        )}
+                  </TableCell>
+                </TableRow>
+              )}
+              {visible.map(
+                ({
+                  target,
+                  enteredMac,
+                  mac,
+                  active,
+                  networkBoot,
+                  validMAC,
+                  disk,
+                  validImage,
+                  selected: checked,
+                }) => (
+                  <TableRow
+                    key={target.asset_id}
+                    data-state={checked ? "selected" : undefined}
+                  >
+                    <TableCell className="align-top py-3">
                       <Checkbox
                         aria-label={target.display_name}
-                        checked={selected}
+                        checked={checked}
                         disabled={
-                          save.isPending || (ids.length >= 200 && !selected)
+                          save.isPending ||
+                          (!checked && (active || ids.length >= batchLimit))
                         }
-                        onCheckedChange={(checked) =>
-                          setIDs((old) =>
-                            checked === true
-                              ? [...old, target.asset_id]
-                              : old.filter((id) => id !== target.asset_id),
+                        onCheckedChange={(value) =>
+                          setIDs((previous) =>
+                            value === true
+                              ? [...previous, target.asset_id]
+                              : previous.filter((id) => id !== target.asset_id),
                           )
                         }
                       />
                     </TableCell>
-                    <TableCell className="whitespace-normal break-words">
-                      <div className="space-y-1">
-                        <p className="font-medium">{target.display_name}</p>
-                        <PlanTargetKind target={target} />
-                      </div>
+                    <TableCell className="whitespace-normal break-words py-3 align-top">
+                      <p className="mb-1 font-medium">{target.display_name}</p>
+                      <PlanTargetKind target={target} />
+                      {target.active_install_batch_id && (
+                        <Link
+                          className="mt-1 inline-flex items-center gap-1 text-xs text-primary underline-offset-4 hover:underline"
+                          to={`/provision/pxe?batch_id=${target.active_install_batch_id}`}
+                        >
+                          {w("已有进行中批次", "In an active batch")}
+                          <ArrowUpRight className="size-3" />
+                        </Link>
+                      )}
                     </TableCell>
-                    <TableCell className="whitespace-normal break-words">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {target.boot_method}
-                        {target.production_network_boot && (
-                          <BmcState
-                            bmc={target.bmc}
-                            required={target.requires_bmc}
-                            w={w}
-                          />
+                    <TableCell className="whitespace-normal break-words py-3 align-top">
+                      <p>
+                        {target.profile_name || target.boot_method}{" "}
+                        {validImage && (
+                          <span
+                            className="text-xs text-muted-foreground"
+                            title={target.image_digest}
+                          >
+                            · {w("镜像", "Image")} {short(target.image_digest)}
+                          </span>
                         )}
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {[target.profile_name, target.target_disk]
-                          .filter(Boolean)
-                          .join(" · ")}
                       </p>
-                      <code
-                        className="text-xs text-muted-foreground"
-                        title={target.image_digest}
-                      >
-                        {w("镜像", "Image")} {short(target.image_digest)}
-                      </code>
-                      {runBmc &&
-                        needsBmc(target) &&
-                        (!target.bmc?.endpoint || !target.serial_number) && (
-                          <details className="mt-2 text-xs text-muted-foreground">
-                            <summary className="cursor-pointer">
-                              {w("补充带外证据", "Provide BMC evidence")}
-                            </summary>
-                            <div className="mt-2 space-y-2">
-                              {!target.bmc?.endpoint && (
-                                <Input
-                                  aria-label={w(
-                                    `${target.display_name} 的带外地址`,
-                                    `BMC endpoint for ${target.display_name}`,
-                                  )}
-                                  placeholder="https://…"
-                                  inputMode="url"
-                                  maxLength={512}
-                                  disabled={save.isPending}
-                                  value={
-                                    bmcOverrides[target.asset_id]?.endpoint ??
-                                    ""
-                                  }
-                                  onChange={(event) =>
-                                    setBmcOverrides((previous) => ({
-                                      ...previous,
-                                      [target.asset_id]: {
-                                        ...previous[target.asset_id],
-                                        endpoint: event.target.value,
-                                      },
-                                    }))
-                                  }
-                                />
+                      {disk && (
+                        <code className="text-xs text-muted-foreground">
+                          {disk}
+                        </code>
+                      )}
+                      {networkBoot && (!disk || !validImage) && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                          <Badge variant="outline">
+                            {w("配置有缺项", "Incomplete profile")}
+                          </Badge>
+                          {!disk && (
+                            <span>{w("缺目标盘", "Missing disk")}</span>
+                          )}
+                          {!validImage && (
+                            <span>
+                              {w(
+                                "缺有效镜像摘要",
+                                "Missing valid image digest",
                               )}
-                              {!target.serial_number && (
-                                <Input
-                                  aria-label={w(
-                                    `${target.display_name} 的序列号`,
-                                    `Serial for ${target.display_name}`,
-                                  )}
-                                  placeholder={w(
-                                    "已核实序列号",
-                                    "Verified serial",
-                                  )}
-                                  maxLength={200}
-                                  disabled={save.isPending}
-                                  value={
-                                    bmcOverrides[target.asset_id]
-                                      ?.expected_serial ?? ""
-                                  }
-                                  onChange={(event) =>
-                                    setBmcOverrides((previous) => ({
-                                      ...previous,
-                                      [target.asset_id]: {
-                                        ...previous[target.asset_id],
-                                        expected_serial: event.target.value,
-                                      },
-                                    }))
-                                  }
-                                />
-                              )}
-                            </div>
-                          </details>
-                        )}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </TableCell>
-                    <TableCell>
-                      {selected && supportsNetworkBoot(target.boot_method) ? (
-                        <Input
-                          aria-label={w(
-                            `${target.display_name} 的启动 MAC`,
-                            `Boot MAC for ${target.display_name}`,
-                          )}
-                          className="min-w-0 font-mono"
-                          value={mac}
-                          maxLength={17}
-                          aria-invalid={!!mac && !isBootMAC(mac)}
-                          onChange={(event) =>
-                            setMacs((old) => ({
-                              ...old,
-                              [target.asset_id]: event.target.value,
-                            }))
-                          }
-                          placeholder={w(
-                            "可在批次中补录",
-                            "Can be entered later",
-                          )}
-                          disabled={save.isPending}
-                        />
-                      ) : (
+                    <TableCell className="whitespace-normal py-3 align-top">
+                      {!networkBoot ? (
                         <span className="text-muted-foreground">
-                          {mac || "—"}
+                          {w(
+                            "此配置不使用 PXE 引导",
+                            "PXE is not used for this profile",
+                          )}
                         </span>
+                      ) : active ? (
+                        <code>{mac || "—"}</code>
+                      ) : (
+                        <>
+                          <Input
+                            aria-label={w(
+                              `${target.display_name} 的启动 MAC`,
+                              `Boot MAC for ${target.display_name}`,
+                            )}
+                            className="min-w-0 font-mono"
+                            value={enteredMac}
+                            maxLength={17}
+                            aria-invalid={!!mac && !validMAC}
+                            onChange={(event) =>
+                              setMacs((old) => ({
+                                ...old,
+                                [target.asset_id]: event.target.value,
+                              }))
+                            }
+                            placeholder="00:11:22:33:44:55"
+                            disabled={save.isPending || !checked}
+                          />
+                          {checked && mac && !validMAC && (
+                            <p className="mt-1 text-xs text-destructive">
+                              {w("MAC 格式无效", "Invalid MAC format")}
+                            </p>
+                          )}
+                        </>
                       )}
                     </TableCell>
                   </TableRow>
-                );
-              })}
+                ),
+              )}
             </TableBody>
           </Table>
         </div>
       )}
-      {targets.hasNextPage && (
-        <Button
-          variant="outline"
-          size="sm"
-          type="button"
-          disabled={targets.isFetchingNextPage || save.isPending}
-          onClick={() => void targets.fetchNextPage()}
-        >
-          {w("加载更多设备", "Load more devices")}
-        </Button>
-      )}
-      {bootTargets.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Checkbox
-            id="batch-create-prepare-boot"
-            checked={prepareBoot}
-            disabled={save.isPending}
-            onCheckedChange={(checked) => setPrepareBoot(checked === true)}
-          />
-          <Label htmlFor="batch-create-prepare-boot">
-            {w(
-              `同时准备 ${bootTargets.length} 台已就绪设备的引导`,
-              `Also prepare boot for ${bootTargets.length} ready devices`,
-            )}
-          </Label>
-        </div>
-      )}
-      {invalidMac && (
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          {w(
+            `已加载 ${records.length} / ${targets.data?.pages[0]?.target_count ?? records.length} 台 · 每批最多 ${batchLimit} 台`,
+            `${records.length} of ${targets.data?.pages[0]?.target_count ?? records.length} loaded · ${batchLimit} per batch`,
+          )}
+        </span>
+        {targets.hasNextPage && (
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            disabled={targets.isFetchingNextPage || save.isPending}
+            onClick={() => void targets.fetchNextPage()}
+          >
+            {targets.isFetchingNextPage
+              ? w("加载中…", "Loading…")
+              : w("加载更多设备", "Load more devices")}
+          </Button>
+        )}
+      </div>
+      {activeSelected && (
         <p className="text-sm text-destructive" role="alert">
           {w(
-            "请修正选中设备格式无效的启动网卡 MAC。",
-            "Correct the invalid boot NIC MAC addresses on selected devices.",
+            "部分已选设备进入了其他批次，请取消勾选后重试。",
+            "Some selected devices are now part of another batch. Uncheck them to continue.",
           )}
         </p>
       )}
-      {prepareBoot && ids.length > bootTargets.length && (
-        <p className="text-xs text-muted-foreground">
+      {duplicateMAC && (
+        <p className="text-sm text-destructive" role="alert">
           {w(
-            `${ids.length - bootTargets.length} 台设备的引导可在批次内继续准备。`,
-            `Boot for ${ids.length - bootTargets.length} devices can be prepared inside the batch.`,
+            "选中的装机设备之间有重复的启动 MAC。",
+            "Selected devices share a boot MAC address.",
           )}
         </p>
       )}
       <ErrorNotice error={save.error} />
-      <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t bg-card py-3">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={save.isPending}
-          onClick={close}
-        >
-          {w("关闭", "Close")}
-        </Button>
-        {!canSubmit && manifest && (
-          <Button type="button" variant="outline" asChild>
-            <Link to={preparationHref}>
-              {w("查看装机清单", "Review manifest")}
-            </Link>
-          </Button>
-        )}
+      <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 border-t bg-card py-3">
+        <div className="space-y-1 text-sm">
+          <p className="font-medium" aria-live="polite">
+            {w(
+              `已选 ${ids.length} 台 · ${readySelected} 台具备引导参数`,
+              `${ids.length} selected · ${readySelected} with boot inputs`,
+            )}
+          </p>
+          {readySelected > 0 && bootConfigured && (
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Checkbox
+                checked={prepareBoot}
+                disabled={save.isPending}
+                onCheckedChange={(checked) => setPrepareBoot(checked === true)}
+              />
+              {w(
+                "创建后准备具备参数的设备",
+                "Prepare configured targets after creation",
+              )}
+            </label>
+          )}
+          {limitExceeded && !allVisible && (
+            <p className="text-xs text-muted-foreground">
+              {w(
+                "当前结果全选会超过批次上限，请单独勾选。",
+                "Selecting every result would exceed the batch limit. Select devices individually.",
+              )}
+            </p>
+          )}
+        </div>
         <Button type="submit" disabled={save.isPending || !canSave}>
           {save.isPending
-            ? w("正在保存…", "Saving…")
-            : !canSubmit
-              ? w("冻结清单供审批", "Freeze manifest for approval")
-              : prepareBoot && bootTargets.length
-                ? w("创建批次并准备引导", "Create batch and prepare boot")
-                : w("创建装机批次", "Create installation batch")}
+            ? w("正在创建…", "Creating…")
+            : queueBoot
+              ? w("创建并准备引导", "Create and prepare boot")
+              : w("创建装机批次", "Create installation batch")}
         </Button>
       </div>
     </form>

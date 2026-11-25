@@ -16,7 +16,7 @@
 | Kickoff | 1.28.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
 | Fabric | 0.28.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
 | Topology | 1.10.1 | [openapi/topology.yaml](openapi/topology.yaml)，含实际装机交付固定 Revision 读取 |
-| Provision | 0.7.0 | [openapi/provision.yaml](openapi/provision.yaml)；冻结清单、装机批次、PXE 工件和设备回报、回采核验与固定实际交付 |
+| Provision | 0.8.0 | [openapi/provision.yaml](openapi/provision.yaml)；冻结清单、装机批次、PXE 工件和设备回报、回采核验与固定实际交付 |
 | Flows / Auto Jobs | 2.11.0 | [openapi/flows.yaml](openapi/flows.yaml)；[已交付接入基线](FLOWS-API-BASELINE.md) |
 
 HTTP 请求/响应以正式 OpenAPI 为准。Markdown 是消费语义或设计说明，不能代替可生成的 HTTP 契约。`openapi/proposals/` 是未实施候选，不能作为运行时能力。

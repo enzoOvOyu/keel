@@ -33,11 +33,16 @@ type Service struct {
 	CommitBaselineFacts    func(context.Context, iam.Principal, BaselineFacts) (cm.CmdbObservationBulkResponse, error)
 	InstallInput           func(context.Context, iam.Principal, ports.ReleaseBinding) (k.ProvisionInput, []InstallConfig, error)
 	Targets                func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) ([]cm.CmdbAsset, error)
-	Receipts               ports.ConsumerReceipts
+	Receipts               provisionReceipts
 	ValidateLiveTargets    func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []uuid.UUID, []string) error
 	CheckDeliveryEvidence  func(context.Context, iam.Principal, []DeliveryEvidence) error
 	CaptureRevision        func(context.Context, iam.Principal, string, cm.CmdbRevisionCreate) (cm.CmdbRevisionManifest, error)
 	VerifyDeliverySnapshot func(context.Context, iam.Principal, uuid.UUID, []DeliveryEvidence) error
+}
+
+type provisionReceipts interface {
+	ports.ConsumerReceipts
+	RecordProvisionReceiptTx(context.Context, pgx.Tx, iam.Principal, string, k.ConsumerReceipt) error
 }
 
 func (s *Service) Register(mux *http.ServeMux) {
@@ -95,6 +100,11 @@ func scanManifest(row pgx.Row) (out h.ProvisionManifest, err error) {
 	return
 }
 
+func installManifestReceipt(manifest h.ProvisionManifest) (string, k.ConsumerReceipt) {
+	return "provision:manifest:" + manifest.ManifestId.String(), k.ConsumerReceipt{ConsumerModule: "provision", ReleaseId: manifest.ReleaseId,
+		ConsumedRevision: manifest.CmdbRevisionId, ConsumedAt: manifest.FrozenAt.UTC(), ConsumptionStatus: "accepted", RejectionReasons: []string{}}
+}
+
 func (s *Service) workspace(w http.ResponseWriter, r *http.Request) error {
 	p, err := s.scope(r, "provision.read")
 	if err != nil {
@@ -122,7 +132,7 @@ func (s *Service) workspace(w http.ResponseWriter, r *http.Request) error {
 				BootMethod: profile.BootMethod, ProductionNetworkBoot: profile.ProductionBoot, ModelRevisionIds: profile.ModelRevisions})
 		}
 	}
-	out := h.ProvisionWorkspace{Profiles: profiles}
+	out := h.ProvisionWorkspace{Profiles: profiles, BootService: s.bootService()}
 	latest, err := scanManifest(s.IAM.Pool.QueryRow(r.Context(), `SELECT `+manifestColumns+` FROM provision.install_manifest WHERE `+manifestScope+` ORDER BY frozen_at DESC,manifest_id DESC LIMIT 1`, p.TenantID, p.ProjectID, p.DeploymentID))
 	if err == nil {
 		out.LatestManifest = &latest
@@ -214,6 +224,10 @@ func (s *Service) preflight(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	active, err := s.activeInstallBatches(r.Context(), p, ids)
+	if err != nil {
+		return err
+	}
 	for _, config := range configs[start:end] {
 		asset, exists := byID[config.Asset]
 		if !exists {
@@ -229,6 +243,9 @@ func (s *Service) preflight(w http.ResponseWriter, r *http.Request) error {
 		entry.BootNetwork = nonempty(config.Profile.BootNetwork)
 		entry.TargetDisk = nonempty(config.Profile.TargetDisk)
 		entry.Bmc = installBMCState(bmc, config.Asset, asset.PrimarySerial)
+		if batch, exists := active[config.Asset]; exists {
+			entry.ActiveInstallBatchId = &batch
+		}
 		if prior, exists := knownMACs[config.Asset]; exists && asset.PrimarySerial != nil && strings.EqualFold(*asset.PrimarySerial, prior.serial) {
 			entry.BootMac = &prior.mac
 		}
@@ -302,8 +319,8 @@ func (s *Service) freeze(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if err = s.Receipts.Record(r.Context(), *p, "provision:manifest:"+out.ManifestId.String(), k.ConsumerReceipt{ConsumerModule: "provision", ReleaseId: out.ReleaseId,
-		ConsumedRevision: out.CmdbRevisionId, ConsumedAt: out.FrozenAt.UTC(), ConsumptionStatus: "accepted", RejectionReasons: []string{}}); err != nil {
+	receiptKey, receipt := installManifestReceipt(out)
+	if err = s.Receipts.Record(r.Context(), *p, receiptKey, receipt); err != nil {
 		return err
 	}
 	iam.JSON(w, 201, out)

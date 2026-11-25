@@ -7379,7 +7379,10 @@ export interface paths {
         /** 项目装机批次 / List installation batches */
         get: operations["provisionListInstallBatches"];
         put?: never;
-        /** 从确认清单创建装机批次 / Create an installation batch from a confirmed manifest */
+        /**
+         * 从确认清单或固定发布创建装机批次 / Create an installation batch from an approved manifest or pinned release
+         * @description 提供发布和 Revision 时，同一事务按各自权限固定清单、确认并建批。MAC 可单独保存，启用引导准备且站点已配置时才入队。 / With a release and revision, freeze, approve and create atomically under the respective permissions. MAC inputs are retained even when preparation is deferred or the site's boot service is unconfigured.
+         */
         post: operations["provisionCreateInstallBatch"];
         delete?: never;
         options?: never;
@@ -7431,8 +7434,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 批量准备或重试 PXE 引导 / Queue or retry PXE preparation for selected targets
-         * @description 按固定配置准备引导工件，不启动或重启设备。请求和逐台结果持久保存。 / Stage pinned artifacts without powering on or rebooting targets. The request and per-target results are persisted.
+         * 保存启动参数、准备或重试 PXE 引导 / Save boot inputs, queue or retry PXE preparation
+         * @description 可单独保存 MAC，或按固定配置准备引导工件。该操作不启动或重启设备。 / Save MAC addresses or stage pinned artifacts without powering on or rebooting targets.
          */
         post: operations["provisionPrepareInstallBatch"];
         delete?: never;
@@ -17133,6 +17136,11 @@ export interface components {
             import_id?: string;
             asset_ids: string[];
         };
+        ProvisionBootService: {
+            /** @description Public boot origin and private staging configuration are set. This is not a device or DHCP reachability test. */
+            configured: boolean;
+            message?: string;
+        };
         ProvisionProfileOption: {
             /** Format: uuid */
             revision_id: string;
@@ -17156,6 +17164,7 @@ export interface components {
             confirmed_at: string | null;
         };
         ProvisionWorkspace: {
+            boot_service?: components["schemas"]["ProvisionBootService"];
             profiles: components["schemas"]["ProvisionProfileOption"][];
             latest_manifest: components["schemas"]["ProvisionManifest"] | null;
             selected_manifest: components["schemas"]["ProvisionManifest"] | null;
@@ -17171,6 +17180,11 @@ export interface components {
             message?: string;
         };
         ProvisionPreflightTarget: {
+            /**
+             * Format: uuid
+             * @description Visible batch in this scope that already owns an active installation target.
+             */
+            active_install_batch_id?: string;
             /** Format: uuid */
             asset_id: string;
             display_name: string;
@@ -17235,11 +17249,18 @@ export interface components {
             items: components["schemas"]["ProvisionBatch"][];
             next_cursor: string | null;
         };
+        /** @description Supply exactly one of manifest_id or the pair release_id and cmdb_revision_id. */
         ProvisionBatchCreate: {
             /** Format: uuid */
-            manifest_id: string;
+            manifest_id?: string;
+            /** Format: uuid */
+            release_id?: string;
+            /** Format: uuid */
+            cmdb_revision_id?: string;
+            /** @description Whether to queue preparation for supplied MACs when the boot service is configured. Defaults to true for existing callers. */
+            prepare_boot?: boolean;
             asset_ids: string[];
-            /** @description 同一次建批提交的引导目标，可为所选资产的子集。 / Bootable subset to prepare in the same creation request. */
+            /** @description 同一次建批保存的启动 MAC，可为所选资产的子集。 / Boot MACs to save for a subset of the selected assets. */
             boot_targets?: {
                 /** Format: uuid */
                 asset_id: string;
@@ -17316,6 +17337,7 @@ export interface components {
             delivered_revision_id?: string;
         };
         ProvisionBatchDetail: {
+            boot_service?: components["schemas"]["ProvisionBootService"];
             batch: components["schemas"]["ProvisionBatch"];
             targets: components["schemas"]["ProvisionInstallTarget"][];
         };
@@ -17331,6 +17353,8 @@ export interface components {
             credential?: components["schemas"]["ProvisionOobCredentialWrite"];
         };
         ProvisionBootPreparation: {
+            /** @description Set to false to save boot MACs without queueing preparation. Defaults to true. */
+            prepare_boot?: boolean;
             targets: {
                 /** Format: uuid */
                 target_id: string;
@@ -17341,7 +17365,7 @@ export interface components {
             /** Format: uuid */
             target_id: string;
             /** @enum {string} */
-            state: "queued" | "armed" | "failed";
+            state: "saved" | "queued" | "armed" | "failed";
             message?: string;
         };
         ProvisionBootPreparationReceipt: {

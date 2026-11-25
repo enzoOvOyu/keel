@@ -46,6 +46,25 @@ func (b *BootArtifacts) base(id uuid.UUID) (string, error) {
 	return strings.TrimRight(u.String(), "/") + bootRoute + id.String(), nil
 }
 
+func (s *Service) bootPreparationConfiguration() error {
+	if s.Worker == nil {
+		return businessFailure(http.StatusServiceUnavailable, "PROVISION_BOOT_UNCONFIGURED", "The boot preparation worker is unavailable")
+	}
+	_, err := s.Boot.base(uuid.Nil)
+	return err
+}
+
+func (s *Service) bootService() *h.ProvisionBootService {
+	if err := s.bootPreparationConfiguration(); err != nil {
+		var failure *iam.Failure
+		if errors.As(err, &failure) {
+			return &h.ProvisionBootService{Message: &failure.Message}
+		}
+		return &h.ProvisionBootService{Message: nonempty(err.Error())}
+	}
+	return &h.ProvisionBootService{Configured: true}
+}
+
 func (b *BootArtifacts) stage(source, want string) error {
 	if !digest.MatchString(want) || !filepath.IsLocal(source) {
 		return businessFailure(422, "BOOT_ARTIFACT_REFERENCE_INVALID", "The profile must reference a local artifact and its SHA-256 digest")
@@ -268,17 +287,23 @@ func (s *Service) bootReservation(row targetRecord) (h.ProvisionBootReservation,
 	return out, nil
 }
 
-func (s *Service) bootToken(r *http.Request, db queryRow, lock string) (targetRecord, error) {
+func (s *Service) bootToken(r *http.Request, db queryRow, receipt bool) (targetRecord, error) {
 	id, err := uuid.Parse(r.PathValue("token"))
 	if err != nil || id == uuid.Nil {
 		return targetRecord{}, iam.Missing
 	}
-	row, err := scanTarget(db.QueryRow(r.Context(), `SELECT `+targetColumns+targetPrivate+targetJoins+` WHERE t.boot_id=$1 AND t.expires_at>now()`+lock, id))
+	condition := ` AND t.expires_at>now()`
+	if receipt {
+		// The token cannot initiate another installation after expiry. An already-started
+		// attempt keeps its receipt identity so a late first boot can still complete it.
+		condition = ` AND (t.expires_at>now() OR t.state IN ('installing','installed','failed')) FOR UPDATE OF t`
+	}
+	row, err := scanTarget(db.QueryRow(r.Context(), `SELECT `+targetColumns+targetPrivate+targetJoins+` WHERE t.boot_id=$1`+condition, id))
 	return row, err
 }
 
 func (s *Service) bootArtifact(w http.ResponseWriter, r *http.Request) error {
-	row, err := s.bootToken(r, s.IAM.Pool, "")
+	row, err := s.bootToken(r, s.IAM.Pool, false)
 	if err != nil {
 		return err
 	}
@@ -361,7 +386,7 @@ func (s *Service) installerReport(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	defer tx.Rollback(r.Context())
-	row, err := s.bootToken(r, tx, " FOR UPDATE OF t")
+	row, err := s.bootToken(r, tx, true)
 	if err != nil {
 		return err
 	}

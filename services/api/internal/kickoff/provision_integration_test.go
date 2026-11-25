@@ -210,12 +210,8 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	if old := call("POST", "/provision/manifests", newManifest, "freeze-manifest", 201); old["manifest_id"] != frozenID || frozen["confirmed_at"] != nil {
 		t.Fatal(old)
 	}
-	confirmation := call("POST", "/provision/manifests/"+frozenID+"/confirm", nil, "", 200)
-	if confirmation["confirmed_at"] == nil {
-		t.Fatal(confirmation)
-	}
 	manifests := call("GET", "/provision/workspace?release_id="+releaseID, nil, "", 200)
-	if manifests["selected_manifest"].(map[string]any)["manifest_id"] != frozenID {
+	if manifests["selected_manifest"].(map[string]any)["manifest_id"] != frozenID || manifests["boot_service"].(map[string]any)["configured"] != true {
 		t.Fatal(manifests)
 	}
 	requestProject = other
@@ -262,14 +258,19 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	}
 	bootMAC := "02:4a:00:ab:cd:01"
 	batchInput := map[string]any{
-		"manifest_id": frozenID,
-		"asset_ids":   ids[:2],
+		"release_id":       releaseID,
+		"cmdb_revision_id": revision,
+		"asset_ids":        ids[:2],
 		"boot_targets": []map[string]any{
 			{"asset_id": ids[0], "boot_mac": bootMAC},
 		},
 	}
+	call("POST", "/provision/batches", map[string]any{"manifest_id": frozenID, "asset_ids": ids[:2]}, "install-unconfirmed", 409)
 	batch := call("POST", "/provision/batches", batchInput, "install-batch", 201)
 	batchID := batch["batch_id"].(string)
+	if batch["manifest_id"] != frozenID || call("GET", "/provision/workspace?release_id="+releaseID, nil, "", 200)["selected_manifest"].(map[string]any)["confirmed_at"] == nil {
+		t.Fatal(batch)
+	}
 	if replay := call("POST", "/provision/batches", batchInput, "install-batch", 201); replay["batch_id"] != batchID {
 		t.Fatal(replay)
 	}
@@ -292,6 +293,28 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	if queued := call("POST", batchPath+"/arm", prepare, "install-batch", 202); queued["items"].([]any)[0].(map[string]any)["state"] != "queued" {
 		t.Fatal(queued)
 	}
+	conflicting := map[string]any{"targets": []map[string]any{{"target_id": targetID, "boot_mac": "02:4a:00:ab:cd:03"}}}
+	if result := call("POST", batchPath+"/arm", conflicting, "install-conflict", 202); result["items"].([]any)[0].(map[string]any)["state"] != "failed" {
+		t.Fatal(result)
+	}
+	if active := call("GET", preflight, nil, "", 200)["items"].([]any); active[0].(map[string]any)["active_install_batch_id"] != batchID {
+		t.Fatal(active)
+	}
+	configured := installation.Boot
+	installation.Boot = nil
+	if runtime := call("GET", batchPath, nil, "", 200)["boot_service"].(map[string]any); runtime["configured"] != false || runtime["message"] == nil {
+		t.Fatal(runtime)
+	}
+	call("POST", batchPath+"/arm", prepare, "install-unconfigured", 503)
+	secondMAC := "02:4a:00:ab:cd:02"
+	saveMAC := map[string]any{"prepare_boot": false, "targets": []map[string]any{{"target_id": second["target_id"], "boot_mac": secondMAC}}}
+	if result := call("POST", batchPath+"/arm", saveMAC, "install-save-mac", 202); result["items"].([]any)[0].(map[string]any)["state"] != "saved" {
+		t.Fatal(result)
+	}
+	if saved := call("GET", batchPath, nil, "", 200)["targets"].([]any)[1].(map[string]any); saved["boot_mac"] != secondMAC || saved["boot_preparation_state"] != nil {
+		t.Fatal(saved)
+	}
+	installation.Boot = configured
 	if before := call("GET", reservationPath, nil, "", 200); len(before["items"].([]any)) != 0 {
 		t.Fatal(before)
 	}
@@ -345,9 +368,9 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	call("GET", reservationPath, nil, "", 404)
 	requestDeployment = uuid.Nil
 	secondPath := "/provision/targets/" + second["target_id"].(string)
-	secondMAC := map[string]any{"boot_mac": "02:4a:00:ab:cd:02"}
-	secondReservation := call("POST", secondPath+"/arm", secondMAC, "arm-two", 200)
-	if replay := call("POST", secondPath+"/arm", secondMAC, "arm-two", 200); replay["boot_url"] != secondReservation["boot_url"] {
+	secondArm := map[string]any{"boot_mac": secondMAC}
+	secondReservation := call("POST", secondPath+"/arm", secondArm, "arm-two", 200)
+	if replay := call("POST", secondPath+"/arm", secondArm, "arm-two", 200); replay["boot_url"] != secondReservation["boot_url"] {
 		t.Fatal(replay)
 	}
 	apiRoot := strings.TrimSuffix(bootURL, "/boot.ipxe")
@@ -372,6 +395,9 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	call("POST", reportPath, start, "", 200)
 	call("POST", reportPath, start, "", 200)
 	call("POST", targetPath+"/cancel", nil, "", 409)
+	exec(`UPDATE provision.install_target SET expires_at=now()-interval '1 minute' WHERE target_id=$1`, targetID)
+	call("GET", strings.TrimSuffix(reportPath, "/report")+"/boot.ipxe", nil, "", 404)
+	call("POST", reportPath, map[string]any{"event_id": uuid.New(), "stage": "installing", "boot_mac": bootMAC, "serial_number": "FIXTURE-SERVER", "target_disk": "/dev/vda"}, "", 409)
 
 	call("POST", reportPath, map[string]any{"event_id": uuid.New(), "stage": "installed", "boot_mac": bootMAC,
 		"serial_number": "FIXTURE-SERVER", "management_ip": "192.0.2.20", "os_version": "fixture OS", "kernel_version": "6.1"}, "", 200)
@@ -379,6 +405,9 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	if len(events) != 2 || events[0].(map[string]any)["report"].(map[string]any)["stage"] != "installed" ||
 		events[1].(map[string]any)["report"].(map[string]any)["stage"] != "installing" {
 		t.Fatal(events)
+	}
+	if replay := call("POST", batchPath+"/arm", prepare, "install-batch", 202); replay["items"].([]any)[0].(map[string]any)["state"] != "failed" {
+		t.Fatal(replay)
 	}
 	remaining := call("GET", reservationPath, nil, "", 200)["items"].([]any)
 	if len(remaining) != 1 || remaining[0].(map[string]any)["boot_url"] != secondReservation["boot_url"] {

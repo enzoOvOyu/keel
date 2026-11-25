@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.7.0
+  version: 0.8.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -124,7 +124,8 @@ paths:
         '403': {$ref: './platform.yaml#/components/responses/Error'}
     post:
       operationId: provisionCreateInstallBatch
-      summary: 从确认清单创建装机批次 / Create an installation batch from a confirmed manifest
+      summary: 从确认清单或固定发布创建装机批次 / Create an installation batch from an approved manifest or pinned release
+      description: 提供发布和 Revision 时，同一事务按各自权限固定清单、确认并建批。MAC 可单独保存，启用引导准备且站点已配置时才入队。 / With a release and revision, freeze, approve and create atomically under the respective permissions. MAC inputs are retained even when preparation is deferred or the site's boot service is unconfigured.
       tags: [provision]
       x-permission-code: provision.execute
       parameters:
@@ -190,8 +191,8 @@ paths:
   /provision/batches/{batch_id}/arm:
     post:
       operationId: provisionPrepareInstallBatch
-      summary: 批量准备或重试 PXE 引导 / Queue or retry PXE preparation for selected targets
-      description: 按固定配置准备引导工件，不启动或重启设备。请求和逐台结果持久保存。 / Stage pinned artifacts without powering on or rebooting targets. The request and per-target results are persisted.
+      summary: 保存启动参数、准备或重试 PXE 引导 / Save boot inputs, queue or retry PXE preparation
+      description: 可单独保存 MAC，或按固定配置准备引导工件。该操作不启动或重启设备。 / Save MAC addresses or stage pinned artifacts without powering on or rebooting targets.
       tags: [provision]
       x-permission-code: provision.execute
       parameters:
@@ -1072,6 +1073,7 @@ components:
       additionalProperties: false
       required: [profiles, latest_manifest, selected_manifest]
       properties:
+        boot_service: {$ref: '#/components/schemas/ProvisionBootService'}
         profiles:
           type: array
           items: {$ref: '#/components/schemas/ProvisionProfileOption'}
@@ -1118,6 +1120,10 @@ components:
       additionalProperties: false
       required: [asset_id, display_name, model_revision_id, image_digest, architecture, boot_method, production_network_boot, pending_on_site]
       properties:
+        active_install_batch_id:
+          description: Visible batch in this scope that already owns an active installation target.
+          type: string
+          format: uuid
         asset_id: {type: string, format: uuid}
         display_name: {type: string}
         requires_bmc: {type: boolean}
@@ -1148,9 +1154,15 @@ components:
     ProvisionBatchCreate:
       type: object
       additionalProperties: false
-      required: [manifest_id, asset_ids]
+      required: [asset_ids]
+      description: Supply exactly one of manifest_id or the pair release_id and cmdb_revision_id.
       properties:
         manifest_id: {type: string, format: uuid}
+        release_id: {type: string, format: uuid}
+        cmdb_revision_id: {type: string, format: uuid}
+        prepare_boot:
+          description: Whether to queue preparation for supplied MACs when the boot service is configured. Defaults to true for existing callers.
+          type: boolean
         asset_ids:
           type: array
           minItems: 1
@@ -1158,7 +1170,7 @@ components:
           uniqueItems: true
           items: {type: string, format: uuid}
         boot_targets:
-          description: 同一次建批提交的引导目标，可为所选资产的子集。 / Bootable subset to prepare in the same creation request.
+          description: 同一次建批保存的启动 MAC，可为所选资产的子集。 / Boot MACs to save for a subset of the selected assets.
           type: array
           maxItems: 200
           items:
@@ -1190,10 +1202,19 @@ components:
       type: object
       required: [batch, targets]
       properties:
+        boot_service: {$ref: '#/components/schemas/ProvisionBootService'}
         batch: {$ref: '#/components/schemas/ProvisionBatch'}
         targets:
           type: array
           items: {$ref: '#/components/schemas/ProvisionInstallTarget'}
+    ProvisionBootService:
+      type: object
+      required: [configured]
+      properties:
+        configured:
+          description: Public boot origin and private staging configuration are set. This is not a device or DHCP reachability test.
+          type: boolean
+        message: {type: string}
     ProvisionInstallTarget:
       type: object
       required: [target_id, asset_id, display_name, state, attempt, updated_at]
@@ -1233,6 +1254,9 @@ components:
       additionalProperties: false
       required: [targets]
       properties:
+        prepare_boot:
+          description: Set to false to save boot MACs without queueing preparation. Defaults to true.
+          type: boolean
         targets:
           type: array
           minItems: 1
@@ -1257,7 +1281,7 @@ components:
       required: [target_id, state]
       properties:
         target_id: {type: string, format: uuid}
-        state: {type: string, enum: [queued, armed, failed]}
+        state: {type: string, enum: [saved, queued, armed, failed]}
         message: {type: string}
     ProvisionBootReservation:
       type: object

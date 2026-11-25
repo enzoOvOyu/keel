@@ -401,26 +401,53 @@ func (s *Service) Record(ctx context.Context, p iam.Principal, key string, recei
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, receipt.ReleaseId.String()+":receipt:"+key); err != nil {
+	if err = writeConsumerReceipt(ctx, tx, key, receipt); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// RecordProvisionReceiptTx records consumption inside the trusted Provision batch transaction.
+func (s *Service) RecordProvisionReceiptTx(ctx context.Context, tx pgx.Tx, p iam.Principal, key string, receipt c.ConsumerReceipt) error {
+	if receipt.ConsumerModule != "provision" || key == "" || !receipt.ConsumptionStatus.Valid() || p.ProjectID == nil {
+		return iam.Invalid
+	}
+	if err := s.Projects.CheckEngineeringScope(ctx, tx, &p, *p.ProjectID, p.DeploymentID, "kickoff.scenario.read", false); err != nil {
+		return err
+	}
+	// The trusted consumer already loaded the frozen artifacts. Confirm the exact
+	// release binding and ownership on this connection before saving its receipt.
+	var release uuid.UUID
+	err := tx.QueryRow(ctx, `SELECT release_id FROM kickoff.scenario_release WHERE tenant_id=$1 AND project_id=$2
+ AND deployment_id IS NOT DISTINCT FROM $3::uuid AND scenario_key='provisioning' AND release_id=$4 AND cmdb_revision_id=$5`,
+		p.TenantID, p.ProjectID, p.DeploymentID, receipt.ReleaseId, receipt.ConsumedRevision).Scan(&release)
+	if err == pgx.ErrNoRows {
+		return failure("RELEASE_BINDING_MISMATCH")
+	}
+	if err != nil {
+		return err
+	}
+	return writeConsumerReceipt(ctx, tx, key, receipt)
+}
+
+func writeConsumerReceipt(ctx context.Context, tx pgx.Tx, key string, receipt c.ConsumerReceipt) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, receipt.ReleaseId.String()+":receipt:"+key); err != nil {
 		return err
 	}
 	var old json.RawMessage
-	err = tx.QueryRow(ctx, `SELECT payload FROM kickoff.consumer_receipt WHERE release_id=$1 AND consumer_module=$2 AND idempotency_key=$3`, receipt.ReleaseId, receipt.ConsumerModule, key).Scan(&old)
+	err := tx.QueryRow(ctx, `SELECT payload FROM kickoff.consumer_receipt WHERE release_id=$1 AND consumer_module=$2 AND idempotency_key=$3`, receipt.ReleaseId, receipt.ConsumerModule, key).Scan(&old)
 	if err == nil {
 		var previous c.ConsumerReceipt
 		if json.Unmarshal(old, &previous) != nil || string(marsh(previous)) != string(marsh(receipt)) {
 			return failure("IDEMPOTENCY_CONFLICT")
 		}
-		return tx.Commit(ctx)
+		return nil
 	}
 	if err != pgx.ErrNoRows {
 		return err
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO kickoff.consumer_receipt(receipt_id,release_id,consumer_module,idempotency_key,payload) VALUES($1,$2,$3,$4,$5)`, uuid.New(), receipt.ReleaseId, receipt.ConsumerModule, key, marsh(receipt))
-	if err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return err
 }
 func (s *Service) RetryDelivery(ctx context.Context, p iam.Principal, id uuid.UUID, key string) error {
 	if _, err := s.releaseAccess(ctx, p, id); err != nil {

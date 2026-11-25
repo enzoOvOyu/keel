@@ -34,7 +34,6 @@ import { newPlanningID } from "../kickoff/interactive-api";
 import { isSimulation } from "./AlignmentModel";
 import { BatchBmcPreparation, BmcState } from "./BatchBmcPreparation";
 import { BatchCreator } from "./BatchCreator";
-import type { PxeSetupReceipt } from "./BatchCreator";
 import { useProvisionBatch, useProvisionBatches } from "./Execution";
 import { executeHeaders, short } from "./ExecutionShared";
 import type { Batch, S, Scope, Target, Words } from "./ExecutionShared";
@@ -44,6 +43,7 @@ import {
   expiredBoot,
   isBootMAC,
   PxeHandoff,
+  pxeStatus,
 } from "./PxeBoot";
 import { TargetSheet } from "./TargetSheet";
 import { PlanTargetKind, supportsNetworkBoot } from "./TargetKind";
@@ -105,7 +105,9 @@ export function PxeWorkspace({
   const active = detail.data?.batch;
   const targets = detail.data?.targets ?? [];
   const plan = useBatchPlan(cacheKey, active, detail.data?.targets);
-  const autoRefresh = !!targets.some((target) => target.state === "armed");
+  const autoRefresh = targets.some(
+    (target) => target.state === "armed" || target.state === "installing",
+  );
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!autoRefresh) return;
@@ -137,25 +139,14 @@ export function PxeWorkspace({
     (target) => target.state === "installed",
   ).length;
   const activeBootCount = targets.filter(
-    (target) => target.state === "armed" && !expiredBoot(target, now),
-  ).length;
-  const inProgress = targets.filter(
     (target) =>
-      target.state === "installing" ||
-      target.boot_preparation_state === "queued" ||
-      target.boot_preparation_state === "running",
+      (target.state === "armed" || target.state === "installing") &&
+      !!target.boot_expires_at &&
+      Date.parse(target.boot_expires_at) > now,
   ).length;
-  const blocked = targets.filter(
-    (target) =>
-      target.state === "failed" || target.boot_preparation_state === "failed",
-  ).length;
+  const bootService = detail.data?.boot_service;
+  const simulated = targets.length > 0 && targets.every(isSimulation);
   const [prepareBmc, setPrepareBmc] = useState<string>();
-  const [setup, setSetup] = useState<{
-    batchID: string;
-    receipt: PxeSetupReceipt;
-  }>();
-  const setupReceipt =
-    setup && setup.batchID === active?.batch_id ? setup.receipt : undefined;
   const create = canExecute && params.get("new") === "1";
   const createRelease = params.get("release_id") || undefined;
   const selected = targets.find(
@@ -329,8 +320,7 @@ export function PxeWorkspace({
                 change({ new: null, release_id: null }, true);
                 requestAnimationFrame(() => createTrigger.current?.focus());
               }}
-              complete={(id, receipt) => {
-                setSetup(receipt ? { batchID: id, receipt } : undefined);
+              complete={(id) => {
                 change(
                   {
                     batch_id: id,
@@ -366,19 +356,6 @@ export function PxeWorkspace({
               )}
               {active && (
                 <>
-                  {setupReceipt && setupReceipt.bmcPending > 0 && (
-                    <p
-                      role="status"
-                      className="rounded-md border bg-card px-4 py-3 text-sm text-muted-foreground"
-                    >
-                      {w("批次已创建。", "The batch was created.")}{" "}
-                      {setupReceipt.bmcPending > 0 &&
-                        w(
-                          `${setupReceipt.bmcPending} 台仍需核验带外。`,
-                          `BMC access still needs verification for ${setupReceipt.bmcPending} devices.`,
-                        )}{" "}
-                    </p>
-                  )}
                   <section className="rounded-xl border bg-card p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
@@ -418,47 +395,50 @@ export function PxeWorkspace({
                         )}
                       </div>
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3 text-sm text-muted-foreground">
-                      <span>
-                        <strong className="text-foreground">
-                          {installed} / {active.target_count}
-                        </strong>{" "}
-                        {w("已安装", "installed")}
-                      </span>
-                      <span>
-                        <strong className="text-foreground">
-                          {inProgress}
-                        </strong>{" "}
-                        {w("处理中", "in progress")}
-                      </span>
-                      <span>
-                        <strong className="text-foreground">
-                          {activeBootCount}
-                        </strong>{" "}
-                        {w("引导许可有效", "active boot authorizations")}
-                      </span>
-                      {blocked > 0 && (
-                        <span className="text-destructive">
-                          <strong>{blocked}</strong> {w("失败", "failed")}
-                        </span>
-                      )}
-                      {targets.some(isSimulation) && (
-                        <Badge variant="outline">
-                          {w("包含模拟设备", "Includes simulated devices")}
-                        </Badge>
-                      )}
-                    </div>
+                    {simulated ? (
+                      <p className="mt-3 border-t pt-3 text-sm text-muted-foreground">
+                        {w(
+                          "模拟批次 · 可查看安装记录和下载结果",
+                          "Simulation batch · inspect and export installation records",
+                        )}
+                      </p>
+                    ) : (
+                      bootService?.configured === false &&
+                      targets.some(
+                        (target) =>
+                          target.state !== "installed" &&
+                          target.state !== "cancelled",
+                      ) && (
+                        <p className="mt-3 border-t pt-3 text-sm text-muted-foreground">
+                          {w(
+                            "站点引导服务尚未配置。仍可保存启动 MAC，服务就绪后可直接准备引导。",
+                            "Site boot service is unconfigured. Save boot MACs now and prepare boot once the service is configured.",
+                          )}
+                        </p>
+                      )
+                    )}
                     <ErrorNotice
                       error={plan.error}
                       retry={() => plan.refetch()}
                     />
                   </section>
+                  {canExecute && activeBootCount > 0 && (
+                    <PxeHandoff
+                      key={`handoff:${active.batch_id}`}
+                      batchID={active.batch_id}
+                      cacheKey={cacheKey}
+                      activeCount={activeBootCount}
+                      w={w}
+                      now={now}
+                    />
+                  )}
                   <PxeTargetQueue
-                    key={active.batch_id}
+                    key={`targets:${active.batch_id}`}
                     targets={targets}
                     batchID={active.batch_id}
                     plans={plan.data}
                     canExecute={canExecute}
+                    bootConfigured={bootService?.configured !== false}
                     now={now}
                     w={w}
                     q={params.get("q") ?? ""}
@@ -488,16 +468,6 @@ export function PxeWorkspace({
                       ) : undefined
                     }
                   />
-                  {canExecute && (
-                    <PxeHandoff
-                      key={active.batch_id}
-                      batchID={active.batch_id}
-                      cacheKey={cacheKey}
-                      activeCount={activeBootCount}
-                      w={w}
-                      now={now}
-                    />
-                  )}
                 </>
               )}
             </>
@@ -548,6 +518,7 @@ function PxeTargetQueue({
   batchID,
   plans,
   canExecute,
+  bootConfigured,
   now,
   w,
   q,
@@ -562,6 +533,7 @@ function PxeTargetQueue({
   batchID: string;
   plans?: Map<string, Plan>;
   canExecute: boolean;
+  bootConfigured: boolean;
   now: number;
   w: Words;
   q: string;
@@ -582,31 +554,57 @@ function PxeTargetQueue({
     const queued =
       target.boot_preparation_state === "queued" ||
       target.boot_preparation_state === "running";
-    const problem =
-      target.state === "failed" ||
-      target.boot_preparation_state === "failed" ||
-      expired;
     const boot = target.boot_method ?? plan?.boot_method;
     const requiresBmc = target.requires_bmc ?? plan?.requires_bmc;
     const bmc = target.bmc ?? plan?.bmc;
+    const mac =
+      macs[target.target_id] ?? target.boot_mac ?? plan?.boot_mac ?? "";
+    const status = pxeStatus(
+      target,
+      now,
+      boot,
+      target.boot_mac ?? plan?.boot_mac,
+      target.target_disk ?? plan?.target_disk,
+    );
+    const problem = [
+      "missing_mac",
+      "unknown",
+      "failed",
+      "preparation_failed",
+      "expired",
+    ].includes(status);
     const armable =
       canExecute &&
       !isSimulation(target) &&
       !queued &&
       supportsNetworkBoot(boot) &&
+      !!(target.target_disk ?? plan?.target_disk) &&
       (["prepared", "failed"].includes(target.state) || expired);
-    const mac =
-      macs[target.target_id] ?? target.boot_mac ?? plan?.boot_mac ?? "";
-    return { target, plan, queued, problem, requiresBmc, bmc, armable, mac };
+    return {
+      target,
+      plan,
+      queued,
+      problem,
+      requiresBmc,
+      bmc,
+      armable,
+      mac,
+      status,
+    };
   });
   const selected = rows.filter(
     (row) => row.armable && chosen.has(row.target.target_id),
   );
   const valid =
     selected.length > 0 && selected.every((row) => isBootMAC(row.mac));
+  const dirty = selected.some(
+    ({ target, mac }) => mac.trim() !== (target.boot_mac ?? ""),
+  );
+  const hasActions = rows.some((row) => row.armable);
   const arm = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (prepareBoot: boolean) => {
       const body = {
+        prepare_boot: prepareBoot,
         targets: selected.map(({ target, mac }) => ({
           target_id: target.target_id,
           boot_mac: mac.trim(),
@@ -650,13 +648,47 @@ function PxeTargetQueue({
     },
   });
   const needle = q.trim().toLowerCase();
+  const stages = [
+    { id: "", label: w("全部设备", "All devices"), count: rows.length },
+    {
+      id: "attention",
+      label: w("待处理", "Needs attention"),
+      count: rows.filter((row) => row.problem).length,
+    },
+    {
+      id: "ready",
+      label: w("待准备", "Ready"),
+      count: rows.filter((row) => row.status === "ready").length,
+    },
+    {
+      id: "preparing",
+      label: w("准备中", "Preparing"),
+      count: rows.filter((row) => row.queued).length,
+    },
+    {
+      id: "waiting",
+      label: w("等待启动", "Waiting for boot"),
+      count: rows.filter((row) => row.status === "waiting").length,
+    },
+    {
+      id: "installing",
+      label: w("安装中", "Installing"),
+      count: rows.filter((row) => row.status === "installing").length,
+    },
+    {
+      id: "installed",
+      label: w("已安装", "Installed"),
+      count: rows.filter((row) => row.status === "installed").length,
+    },
+  ];
   const filtered = rows
     .filter(
-      ({ target, problem, queued, mac }) =>
+      ({ target, problem, queued, mac, status }) =>
         (!filter ||
           (filter === "attention" && problem) ||
-          (filter === "working" && (queued || target.state === "installing")) ||
-          filter === target.state) &&
+          (filter === "preparing" && queued) ||
+          (filter === "working" && (queued || status === "installing")) ||
+          (filter !== "preparing" && filter === status)) &&
         [target.display_name, target.asset_id, mac].some((value) =>
           value.toLowerCase().includes(needle),
         ),
@@ -693,20 +725,6 @@ function PxeTargetQueue({
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           {bmcAction}
-          <Button
-            variant={filter === "attention" ? "secondary" : "ghost"}
-            size="sm"
-            type="button"
-            aria-pressed={filter === "attention"}
-            onClick={() =>
-              change({
-                state: filter === "attention" ? null : "attention",
-                page: null,
-              })
-            }
-          >
-            {w("待处理", "Needs attention")}
-          </Button>
           <div className="relative">
             <Search className="pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground" />
             <Input
@@ -719,6 +737,31 @@ function PxeTargetQueue({
             />
           </div>
         </div>
+      </div>
+      <div
+        className="flex flex-wrap gap-1 border-t px-3 py-2"
+        role="group"
+        aria-label={w("按安装阶段筛选", "Filter by installation stage")}
+      >
+        {stages
+          .filter(
+            (stage) => !stage.id || stage.count > 0 || stage.id === filter,
+          )
+          .map((stage) => (
+            <Button
+              key={stage.id}
+              type="button"
+              variant={filter === stage.id ? "secondary" : "ghost"}
+              size="sm"
+              aria-pressed={filter === stage.id}
+              onClick={() => change({ state: stage.id || null, page: null })}
+            >
+              {stage.label}{" "}
+              <span className="tabular-nums text-muted-foreground">
+                {stage.count}
+              </span>
+            </Button>
+          ))}
       </div>
       <ErrorNotice error={arm.error} />
       {!!notices.length && (
@@ -734,40 +777,53 @@ function PxeTargetQueue({
           ))}
         </ul>
       )}
-      {canExecute && (
+      {selected.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-y bg-muted/40 px-4 py-2 text-sm">
           <span>
-            {selected.length
-              ? w(`已选 ${selected.length} 台`, `${selected.length} selected`)
-              : w(
-                  "选择目标并填写缺少的启动网卡 MAC",
-                  "Select targets and enter missing boot NIC MAC addresses",
-                )}
+            {w(`已选 ${selected.length} 台`, `${selected.length} selected`)}
           </span>
-          {selected.length > 0 && !valid && (
+          {!valid && (
             <span className="text-muted-foreground">
               {w(
-                "已选目标需填写有效 MAC",
-                "A valid MAC is required for each selected target",
+                "补齐选中设备的启动 MAC",
+                "Enter a boot MAC for each selected device",
               )}
             </span>
           )}
-          <Button
-            size="sm"
-            type="button"
-            disabled={!valid || arm.isPending}
-            onClick={() => arm.mutate()}
-          >
-            {arm.isPending
-              ? w("正在提交…", "Submitting…")
-              : w("批量准备引导", "Prepare boot")}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {dirty && (
+              <Button
+                variant={bootConfigured ? "outline" : "default"}
+                size="sm"
+                type="button"
+                disabled={!valid || arm.isPending}
+                onClick={() => arm.mutate(false)}
+              >
+                {w("保存启动 MAC", "Save boot MACs")}
+              </Button>
+            )}
+            {bootConfigured && (
+              <Button
+                size="sm"
+                type="button"
+                disabled={!valid || arm.isPending}
+                onClick={() => arm.mutate(true)}
+              >
+                {arm.isPending
+                  ? w("正在提交…", "Submitting…")
+                  : w(
+                      "准备选中设备的引导",
+                      "Prepare boot for selected devices",
+                    )}
+              </Button>
+            )}
+          </div>
         </div>
       )}
       <Table>
         <TableHeader>
           <TableRow>
-            {canExecute && (
+            {hasActions && (
               <TableHead className="w-10">
                 <Checkbox
                   aria-label={w(
@@ -809,6 +865,7 @@ function PxeTargetQueue({
               armable,
               queued,
               mac,
+              status,
             }) => (
               <TableRow
                 key={target.target_id}
@@ -817,7 +874,7 @@ function PxeTargetQueue({
                 }
                 className={problem ? "bg-destructive/5" : undefined}
               >
-                {canExecute && (
+                {hasActions && (
                   <TableCell>
                     <Checkbox
                       aria-label={target.display_name}
@@ -842,7 +899,7 @@ function PxeTargetQueue({
                   </p>
                 </TableCell>
                 <TableCell>
-                  {armable ? (
+                  {armable && chosen.has(target.target_id) ? (
                     <Input
                       aria-label={w(
                         `${target.display_name} 的启动 MAC`,
@@ -866,7 +923,7 @@ function PxeTargetQueue({
                 </TableCell>
                 <TableCell className="min-w-44 whitespace-normal">
                   <div className="flex flex-wrap items-center gap-1">
-                    <BootState target={target} now={now} w={w} />
+                    <BootState status={status} w={w} />
                     {!isSimulation(target) &&
                       ["prepared", "failed", "armed"].includes(target.state) &&
                       (requiresBmc ||
@@ -880,7 +937,7 @@ function PxeTargetQueue({
                       {target.boot_preparation_message ?? target.message}
                     </p>
                   )}
-                  {target.boot_expires_at && (
+                  {target.state === "armed" && target.boot_expires_at && (
                     <p className="mt-1 text-xs text-muted-foreground">
                       {w("到期", "Expires")} ·{" "}
                       <DateValue value={target.boot_expires_at} />
@@ -924,7 +981,7 @@ function PxeTargetQueue({
           {!visible.length && (
             <TableRow>
               <TableCell
-                colSpan={canExecute ? 5 : 4}
+                colSpan={hasActions ? 5 : 4}
                 className="py-6 text-muted-foreground"
               >
                 {w("没有符合条件的目标。", "No matching installation targets.")}

@@ -64,6 +64,7 @@ func (s *Service) prepareBatchBoot(w http.ResponseWriter, r *http.Request) error
 	if iam.Decode(r, &in) != nil || len(in.Targets) == 0 || len(in.Targets) > 200 {
 		return iam.Invalid
 	}
+	prepare := in.PrepareBoot == nil || *in.PrepareBoot
 	macs := make(map[uuid.UUID]string, len(in.Targets))
 	for _, target := range in.Targets {
 		mac, err := normalizeBootMAC(target.BootMac)
@@ -79,7 +80,7 @@ func (s *Service) prepareBatchBoot(w http.ResponseWriter, r *http.Request) error
 			return err
 		}
 		var err error
-		items, err = s.queueBootPreparation(ctx, tx, p, batch, key, macs)
+		items, err = s.writeBatchBoot(ctx, tx, p, batch, key, macs, prepare)
 		return err
 	})
 	if err != nil {
@@ -89,9 +90,11 @@ func (s *Service) prepareBatchBoot(w http.ResponseWriter, r *http.Request) error
 	return nil
 }
 
-func (s *Service) queueBootPreparation(ctx context.Context, tx pgx.Tx, p *iam.Principal, batch uuid.UUID, key string, macs map[uuid.UUID]string) ([]h.ProvisionBootPreparationItem, error) {
-	if s.Worker == nil {
-		return nil, iam.Unavailable
+func (s *Service) writeBatchBoot(ctx context.Context, tx pgx.Tx, p *iam.Principal, batch uuid.UUID, key string, macs map[uuid.UUID]string, prepare bool) ([]h.ProvisionBootPreparationItem, error) {
+	if prepare {
+		if err := s.bootPreparationConfiguration(); err != nil {
+			return nil, err
+		}
 	}
 	var pinned uuid.UUID
 	err := tx.QueryRow(ctx, `SELECT b.batch_id`+batchJoins+` WHERE `+scopedManifest+` AND b.batch_id=$4 FOR UPDATE OF b`,
@@ -99,21 +102,24 @@ func (s *Service) queueBootPreparation(ctx context.Context, tx pgx.Tx, p *iam.Pr
 	if err != nil {
 		return nil, visibleRowError(err)
 	}
-	payload, err := json.Marshal(bootPrepareRequest{Batch: batch, Actor: p.UserID, Deployment: p.DeploymentID, Targets: macs})
-	if err != nil {
-		return nil, err
-	}
-	job, err := s.Worker.EnqueueTx(ctx, tx, *p.TenantID, *p.ProjectID, jobs.KindProvisionBoot,
-		batch.String()+":"+p.UserID.String()+":"+key, payload)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, iam.Conflict
-	}
-	if err != nil {
-		return nil, err
-	}
+	var job uuid.UUID
 	var jobState string
-	if err = tx.QueryRow(ctx, `SELECT status FROM kickoff.job WHERE job_id=$1`, job).Scan(&jobState); err != nil {
-		return nil, err
+	if prepare {
+		payload, err := json.Marshal(bootPrepareRequest{Batch: batch, Actor: p.UserID, Deployment: p.DeploymentID, Targets: macs})
+		if err != nil {
+			return nil, err
+		}
+		job, err = s.Worker.EnqueueTx(ctx, tx, *p.TenantID, *p.ProjectID, jobs.KindProvisionBoot,
+			batch.String()+":"+p.UserID.String()+":"+key, payload)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, iam.Conflict
+		}
+		if err != nil {
+			return nil, err
+		}
+		if err = tx.QueryRow(ctx, `SELECT status FROM kickoff.job WHERE job_id=$1`, job).Scan(&jobState); err != nil {
+			return nil, err
+		}
 	}
 	ids := make([]uuid.UUID, 0, len(macs))
 	seenMAC := make(map[string]bool, len(macs))
@@ -124,7 +130,7 @@ func (s *Service) queueBootPreparation(ctx context.Context, tx pgx.Tx, p *iam.Pr
 		seenMAC[mac] = true
 		ids = append(ids, id)
 	}
-	rows, err := tx.Query(ctx, `SELECT t.target_id,t.state,t.expires_at,t.arm_key,t.boot_prepare_message,j.status,t.boot_mac
+	rows, err := tx.Query(ctx, `SELECT t.target_id,t.state,t.expires_at,coalesce(t.boot_prepare_message,t.message),j.status,t.boot_mac
  FROM provision.install_target t LEFT JOIN kickoff.job j ON j.job_id=t.boot_prepare_job_id
  WHERE t.batch_id=$1 AND t.target_id=ANY($2) ORDER BY t.target_id FOR UPDATE OF t`, batch, ids)
 	if err != nil {
@@ -132,29 +138,43 @@ func (s *Service) queueBootPreparation(ctx context.Context, tx pgx.Tx, p *iam.Pr
 	}
 	defer rows.Close()
 	items := make([]h.ProvisionBootPreparationItem, 0, len(ids))
-	queuedIDs := make([]uuid.UUID, 0, len(ids))
-	queuedMACs := make([]string, 0, len(ids))
+	savedIDs := make([]uuid.UUID, 0, len(ids))
+	savedMACs := make([]string, 0, len(ids))
 	now := time.Now()
 	for rows.Next() {
 		var id uuid.UUID
 		var state string
 		var expire *time.Time
-		var armKey, message, pending, armedMAC *string
-		if err = rows.Scan(&id, &state, &expire, &armKey, &message, &pending, &armedMAC); err != nil {
+		var message, pending, assignedMAC *string
+		if err = rows.Scan(&id, &state, &expire, &message, &pending, &assignedMAC); err != nil {
 			return nil, err
 		}
-		item := h.ProvisionBootPreparationItem{TargetId: id, State: "queued"}
+		item := h.ProvisionBootPreparationItem{TargetId: id, State: "saved"}
+		if prepare {
+			item.State = "queued"
+		}
+		live := state == "armed" && expire != nil && expire.After(now)
+		busy := value(pending) == "queued" || value(pending) == "running"
+		matches := value(assignedMAC) == macs[id]
 		switch {
-		case value(armKey) == job.String() || state == "armed" && expire != nil && expire.After(now) && value(armedMAC) == macs[id]:
-			item.State = "armed"
-		case state == "armed" && expire != nil && expire.After(now):
+		case live && matches:
+			if prepare {
+				item.State = "armed"
+			}
+		case live:
 			item.State = "failed"
 			item.Message = nonempty("This device already has a live boot reservation for a different MAC")
-		case value(pending) == "queued" || value(pending) == "running":
+		case busy && !matches:
+			item.State = "failed"
+			item.Message = nonempty("This device is already preparing boot with a different MAC")
+		case busy:
 		case jobState == "succeeded" || jobState == "failed" || jobState == "cancelled":
 			item.State, item.Message = "failed", message
+			if item.Message == nil {
+				item.Message = nonempty("This request no longer has an active boot reservation")
+			}
 		case state == "prepared" || state == "failed" || state == "armed" && expire != nil:
-			queuedIDs, queuedMACs = append(queuedIDs, id), append(queuedMACs, macs[id])
+			savedIDs, savedMACs = append(savedIDs, id), append(savedMACs, macs[id])
 		default:
 			item.State = "failed"
 			item.Message = nonempty("Only targets awaiting preparation, expired, or failed can be prepared")
@@ -168,10 +188,16 @@ func (s *Service) queueBootPreparation(ctx context.Context, tx pgx.Tx, p *iam.Pr
 	if len(items) != len(ids) {
 		return nil, iam.Missing
 	}
-	if len(queuedIDs) > 0 {
-		_, err = tx.Exec(ctx, `UPDATE provision.install_target t
+	if len(savedIDs) > 0 {
+		if prepare {
+			_, err = tx.Exec(ctx, `UPDATE provision.install_target t
  SET boot_mac=entry.mac,boot_prepare_job_id=$3,boot_prepare_message=NULL,updated_at=now()
- FROM unnest($1::uuid[], $2::text[]) entry(id, mac) WHERE t.target_id=entry.id`, queuedIDs, queuedMACs, job)
+ FROM unnest($1::uuid[], $2::text[]) entry(id, mac) WHERE t.target_id=entry.id`, savedIDs, savedMACs, job)
+		} else {
+			_, err = tx.Exec(ctx, `UPDATE provision.install_target t
+ SET boot_mac=entry.mac,updated_at=now()
+ FROM unnest($1::uuid[], $2::text[]) entry(id, mac) WHERE t.target_id=entry.id AND t.boot_mac IS DISTINCT FROM entry.mac`, savedIDs, savedMACs)
+		}
 	}
 	return items, err
 }
