@@ -2,15 +2,22 @@ import {
   Route,
   Routes,
   Navigate,
-  NavLink,
   useSearchParams,
   useWorkspaceLocation,
 } from "@/routing";
-import { ClipboardCheck, History, Signature } from "lucide-react";
-import { cn } from "@keel/ui/lib/utils";
 import { useEngineering } from "../project/context";
 import { useSession } from "../auth/session";
-import { DeliveryWorkspace, withDeliveryScope } from "./Delivery";
+import { withDeliveryScope } from "./delivery-api";
+import {
+  FacilitiesWorkspace,
+  NetworkQualificationWorkspace,
+  BaselineQualificationWorkspace,
+} from "./EngineeringWorkspaces";
+import {
+  GpuCommunicationWorkspace,
+  LoadStabilityWorkspace,
+} from "./SpecialistWorkspaces";
+import { QualificationWorkspace } from "./QualificationWorkspace";
 import { ComparisonForm } from "./ComparisonForm";
 import { FindingDetail } from "./FindingDetail";
 import { AcceptanceIndex, AcceptanceDetail } from "./Acceptance";
@@ -22,20 +29,12 @@ import {
   Profiles,
 } from "./Results";
 import {
-  acceptancePath,
   EmptyState,
-  lifecyclePath,
   QueryMessage,
   Surface,
   useCopy,
   ValidationScope,
 } from "./shared";
-
-const sections = [
-  [lifecyclePath, "deliveryWorkbench", ClipboardCheck],
-  [lifecyclePath + "/runs", "deliveryHistory", History],
-  [acceptancePath, "acceptance", Signature],
-] as const;
 
 export function ValidationWorkspace() {
   const t = useCopy();
@@ -85,30 +84,33 @@ export function ValidationWorkspace() {
       }}
     >
       <div className="mx-auto w-full min-w-0 max-w-[100rem] space-y-5">
-        <nav
-          aria-label={t("title")}
-          className="flex flex-wrap gap-x-3 border-b"
-        >
-          {sections.map(([path, name, Icon]) => (
-            <NavLink
-              key={path}
-              to={withDeliveryScope(path, params)}
-              end={path === lifecyclePath}
-              className={({ isActive }) =>
-                cn(
-                  "mb-px inline-flex items-center gap-2 border-b-2 border-transparent px-2.5 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring",
-                  isActive && "border-primary text-primary",
-                )
-              }
-            >
-              <Icon className="size-4 shrink-0" aria-hidden />
-              {t(name)}
-            </NavLink>
-          ))}
-        </nav>
         <Routes>
-          <Route index element={<Navigate replace to={lifecyclePath} />} />
-          <Route path="lifecycle" element={<DeliveryWorkspace />} />
+          <Route
+            index
+            element={
+              <Navigate
+                replace
+                to={withDeliveryScope("/validation/facilities", params)}
+              />
+            }
+          />
+          <Route path="facilities" element={<FacilitiesWorkspace />} />
+          <Route path="network" element={<NetworkQualificationWorkspace />} />
+          <Route path="baseline" element={<BaselineQualificationWorkspace />} />
+          <Route
+            path="gpu-communication"
+            element={<GpuCommunicationWorkspace />}
+          />
+          <Route path="stability" element={<LoadStabilityWorkspace />} />
+          <Route
+            path="lifecycle"
+            element={
+              <Navigate
+                replace
+                to={withDeliveryScope("/validation/facilities", params)}
+              />
+            }
+          />
           <Route path="lifecycle/analysis" element={<Overview />} />
           <Route path="lifecycle/runs" element={<RunIndex />} />
           <Route path="lifecycle/runs/new" element={<ComparisonForm />} />
@@ -123,12 +125,24 @@ export function ValidationWorkspace() {
             element={<FindingIndex remediation />}
           />
           <Route path="lifecycle/profiles" element={<Profiles />} />
-          <Route path="acceptance" element={<AcceptanceIndex />} />
+          <Route path="acceptance" element={<QualificationWorkspace />} />
+          <Route
+            path="acceptance/history"
+            element={<AcceptanceIndex historyOnly />}
+          />
           <Route
             path="acceptance/:acceptanceId"
             element={<AcceptanceDetail />}
           />
-          <Route path="*" element={<Navigate replace to={lifecyclePath} />} />
+          <Route
+            path="*"
+            element={
+              <Navigate
+                replace
+                to={withDeliveryScope("/validation/facilities", params)}
+              />
+            }
+          />
         </Routes>
       </div>
     </ValidationScope.Provider>

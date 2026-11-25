@@ -23,6 +23,7 @@ import {
   useStartDelivery,
 } from "./delivery-api";
 import { useTranslation } from "react-i18next";
+import { useEngineeringCopy } from "./EngineeringCopy";
 import { formatValue, RecordHeader } from "./Results";
 import {
   headingValue,
@@ -732,6 +733,7 @@ function DispositionForm({ finding, run }: { finding: Finding; run?: Run }) {
                         disabled={start.isPending}
                         onClick={() =>
                           start.mutate({
+                            workspace: run.delivery_workspace,
                             scope: {
                               type: run.delivery_scope!.type,
                               id: run.delivery_scope!.id,
@@ -765,6 +767,7 @@ function DispositionForm({ finding, run }: { finding: Finding; run?: Run }) {
 }
 
 export function FindingDetail() {
+  const engineering = useEngineeringCopy();
   const { findingId } = useParams();
   const { t: translate } = useTranslation();
   const scope = useValidationScope();
@@ -813,8 +816,13 @@ export function FindingDetail() {
   const back = new URLSearchParams(params);
   back.delete("from");
   back.delete("origin_run");
-  const returnTo =
-    from === "delivery"
+  const engineeringOrigin =
+    from === "facilities" || from === "network" || from === "baseline"
+      ? from
+      : undefined;
+  const returnTo = engineeringOrigin
+    ? "/validation/" + engineeringOrigin
+    : from === "delivery"
       ? lifecyclePath
       : from === "delivery_run" && originRun === finding.run_id
         ? runPath(originRun)
@@ -855,15 +863,17 @@ export function FindingDetail() {
         title={finding.subject.label}
         back={{
           to: returnTo + (back.size ? "?" + back : ""),
-          label: t(
-            from === "delivery"
-              ? "deliveryWorkbench"
-              : from === "remediation"
-                ? "remediation"
-                : from === "findings"
-                  ? "findings"
-                  : "runDetail",
-          ),
+          label: engineeringOrigin
+            ? engineering(engineeringOrigin)
+            : t(
+                from === "delivery"
+                  ? "deliveryWorkbench"
+                  : from === "remediation"
+                    ? "remediation"
+                    : from === "findings"
+                      ? "findings"
+                      : "runDetail",
+              ),
         }}
         description={
           <div className="flex flex-wrap items-center gap-2">

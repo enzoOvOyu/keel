@@ -960,6 +960,7 @@ export function RunDetail() {
                               }
                             : undefined,
                           phase: run.delivery_phase,
+                          workspace: run.delivery_workspace,
                           previous_run_id: run.id,
                           check_key: run.delivery_check_key,
                         })
@@ -984,11 +985,7 @@ export function RunDetail() {
                 {(run.state === "complete" || run.state === "partial") &&
                   isDelivery && (
                     <LinkButton
-                      to={withDeliveryScope(
-                        acceptancePath + "?run_id=" + run.id,
-                        filters,
-                        run,
-                      )}
+                      to={withDeliveryScope(acceptancePath, filters, run)}
                       primary={scope.permissions.includes("validation.signoff")}
                     >
                       {t(

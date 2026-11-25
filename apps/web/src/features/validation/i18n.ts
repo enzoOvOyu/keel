@@ -1,6 +1,17 @@
 import i18n from "@/i18n";
 
 const zh = {
+  sidebarFacilities: "机房与整柜",
+  sidebarNetwork: "网络验收",
+  sidebarBaseline: "软硬件基线",
+  sidebarGpuCommunication: "GPU 通信验收",
+  sidebarStability: "负载与长稳",
+  sidebarSignoff: "交付签收",
+  approvedQualification: "批准的验收方案",
+  signedDecisions: "签收的专业结论",
+  testExecution: "实测详情",
+  approvedException: "批准例外",
+  signedScopeMembers: "签收成员",
   deliveryVerdictReady: "本范围满足签署条件",
   deliveryPlanningReady: "规划核查可确认",
   deliveryPlanningSigned: "规划核查已确认",
@@ -302,6 +313,17 @@ const zh = {
 };
 
 const en: Record<keyof typeof zh, string | string[]> = {
+  sidebarFacilities: "Facilities and racks",
+  sidebarNetwork: "Network qualification",
+  sidebarBaseline: "Hardware and software baseline",
+  sidebarGpuCommunication: "GPU communication",
+  sidebarStability: "Load and stability",
+  sidebarSignoff: "Delivery sign-off",
+  approvedQualification: "Approved qualification plan",
+  signedDecisions: "Signed professional decisions",
+  testExecution: "Test details",
+  approvedException: "Approved exception",
+  signedScopeMembers: "Accepted members",
   deliveryVerdictReady: "Scope ready for sign-off",
   deliveryPlanningReady: "Planning ready to confirm",
   deliveryPlanningSigned: "Planning confirmed",

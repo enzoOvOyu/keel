@@ -76,17 +76,21 @@ func (a *Adapter) authenticate(ctx context.Context) error {
 	a.csrf = string(match[1])
 	return nil
 }
-func (a *Adapter) Do(ctx context.Context, method, path, contentType string, body []byte) ([]byte, int, error) {
+func (a *Adapter) open(ctx context.Context, method, path, contentType string, body []byte) (*http.Response, error) {
 	if e := a.authenticate(ctx); e != nil {
-		return nil, 503, e
+		return nil, e
 	}
 	req, e := http.NewRequestWithContext(ctx, method, strings.TrimRight(a.BaseURL, "/")+path, bytes.NewReader(body))
 	if e != nil {
-		return nil, 503, e
+		return nil, e
 	}
 	req.Header.Set("Content-Type", contentType)
 	req.Header.Set("X-CSRF-TOKEN", a.csrf)
-	resp, e := a.client.Do(req)
+	return a.client.Do(req)
+}
+
+func (a *Adapter) Do(ctx context.Context, method, path, contentType string, body []byte) ([]byte, int, error) {
+	resp, e := a.open(ctx, method, path, contentType, body)
 	if e != nil {
 		return nil, 503, e
 	}

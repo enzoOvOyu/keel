@@ -2642,6 +2642,20 @@ type ValidationComparisonRun struct {
 	Message       pgtype.Text
 }
 
+type ValidationFacilityObservation struct {
+	ObservationID    uuid.UUID
+	TenantID         uuid.UUID
+	ProjectID        uuid.UUID
+	DeploymentID     pgtype.UUID
+	RackID           uuid.UUID
+	ActualRevisionID uuid.UUID
+	ReviewedBy       uuid.UUID
+	RequestKey       string
+	RequestHash      string
+	ObservedAt       pgtype.Timestamptz
+	Document         []byte
+}
+
 type ValidationFieldTestEvidence struct {
 	EvidenceID         uuid.UUID
 	TenantID           uuid.UUID
@@ -2665,4 +2679,30 @@ type ValidationFindingDisposition struct {
 	RequestHash   string
 	Revision      int32
 	Document      []byte
+}
+
+type ValidationProfessionalTest struct {
+	TestID             uuid.UUID
+	TenantID           uuid.UUID
+	ProjectID          uuid.UUID
+	DeploymentID       pgtype.UUID
+	ProfileID          uuid.UUID
+	PlanningRevisionID uuid.UUID
+	ActualRevisionID   uuid.UUID
+	Workspace          string
+	TargetIds          []uuid.UUID
+	Document           []byte
+	Completed          bool
+}
+
+type ValidationQualificationPlan struct {
+	PlanID       uuid.UUID
+	TenantID     uuid.UUID
+	ProjectID    uuid.UUID
+	DeploymentID pgtype.UUID
+	ActorID      uuid.UUID
+	Revision     int32
+	RequestKey   string
+	RequestHash  string
+	Document     []byte
 }

@@ -22,7 +22,7 @@ func definitions() []f.AutoJobDefinition {
 		}
 		out = append(out, f.AutoJobDefinition{TaskKey: domain + ".adapter_check.v1", DisplayName: strings.Title(domain) + " adapter check", Domain: f.AutoJobDefinitionDomain(domain), InputSchemaVersion: domain + ".adapter-check.input.v1", OutputSchemaVersion: domain + ".adapter-check.output.v1", TargetTypes: []string{}, RequiredPermissions: []string{"autojobs.execution.launch"}, Capabilities: f.FlowCapabilities{SupportsCancel: true, SupportsDryRun: true}, DocumentationRef: "09-future-modules/KESTRA-ADOPTION-AND-INTEGRATION.md#8-implementation-order", InputSchema: map[string]any{"type": "object", "additionalProperties": false, "required": []string{field}, "properties": map[string]any{field: map[string]any{"type": "string", "minLength": 1, "maxLength": 2000}}}, OutputSchema: map[string]any{"type": "object", "required": []string{"domain", field}, "properties": map[string]any{"domain": map[string]any{"const": domain}, field: map[string]any{"type": "string"}}}})
 	}
-	return append(out, fabricCollectionDefinition(), fabricConfigurationDefinition(), fabricReviewedCommandsDefinition(), deliveryTestDefinition())
+	return append(out, fabricCollectionDefinition(), fabricConfigurationDefinition(), fabricReviewedCommandsDefinition(), deliveryTestDefinition(), specialistTaskDefinition())
 }
 func validate(schema map[string]any, value any) error {
 	data, e := json.Marshal(schema)

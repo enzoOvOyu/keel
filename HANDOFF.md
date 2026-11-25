@@ -83,9 +83,9 @@
 
 ## 生命周期比较与交付验收
 
-- 项目侧栏「交付验收」进入 `/validation/lifecycle`。工作台以范围结论、三阶段和六类检查矩阵为入口。单项详情并列固定预期与实际证据，复查可后台继续。比较历史、自定义比较及签署报告独立可访问。 [HTTP 0.2.0](contracts/openapi/validation.yaml) · [交互设计](contracts/design/validation/DELIVERY-WORKBENCH-UX-PROPOSAL.md)
-- Run 固定项目／机柜／对象／正式交付批次成员、规划 Revision、原生交付回执、规则版本和证据。保留五种观测值语义。处置追加到原 Finding，定向复查写新 Run，签署冻结范围和依据。Fabric 与 Provision 的新回执固定相关回采，专项实测可使用已批准的 Flows 工程任务并登记与该范围相符的报告。迁移 `00096`、`00097`。 [消费契约](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md)
-- 新项目验证已覆盖 B300 及 NVL72 的规划入库、固定范围和交付检查。新项目的 Provision 装机配置仍从部署目录提供，缺少适用配置时可查看精确计划目标。现场网络回采、装机完成、专项实测与最终签收需要各自的正式证据。整项目生产规模待测。 [贯穿验收与卡点](docs/qa/lifecycle/workbench/README.md)
+- 项目「交付验收」分为机房与整柜、网络验收、软硬件基线、GPU 通信验收、负载与长稳、交付签收六个子路由。原 `/validation/lifecycle` 导向机房与整柜。共用授权范围、三个固定交付阶段、稳定资产标识和证据；历史、自定义比较、问题处置及签收记录继续可访问。 [HTTP 0.3.0](contracts/openapi/validation.yaml) · [交互设计](contracts/design/validation/DELIVERY-WORKBENCH-UX-PROPOSAL.md)
+- 工程 Run 固定成员、规划 Revision、实际交付回执、规则版本与原证据。机柜使用型号预期与实物装配，电力和冷却接收带来源的实测。网络读取正式 Fabric 成员、端接、配置和观测；正式 IPAM 规划版本尚未发布的项目可查看适用的冻结地址意图。Provision 回采用于软硬件基线。处置追加到原 Finding，复查使用独立 Run。 [消费契约](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md)
+- 专项实测由项目已批准标准及 Flows `validation.specialist.v1` 驱动。签收冻结范围、阶段、各项依据与未过期例外，报告可导出。迁移 `00098`。现场需配置项目 Flow Binding、实际节点映射和生产工具。既有规划验收覆盖 B300 与 NVL72；本次完整工程贯穿、真机实测及规模性能留待后续验收。 [执行部署](infra/dev/validation/README.md) · [桌面页面检查](docs/qa/lifecycle/professional/README.md) · [既有规划验收](docs/qa/lifecycle/workbench/README.md)
 
 ## 当前缺口与验收边界
 

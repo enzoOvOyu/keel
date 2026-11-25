@@ -11,25 +11,36 @@
 | Topology | 固定阶段快照、连接稳定 ID 和只读下钻 | 比较详情引用原连接和资产 ID。归属、物理关系与裁定由 CMDB 提供。 |
 | Fabric | 固定交付 Revision、ChangeSet 的配置 Diff、回读和运行核查 | ChangeSet 会增加回读。比较冻结所消费的回读和字段证据。缺少专业核查时显示证据不足。 |
 | Provision | 固定装机基线、实际回采、硬件操作前后证据和交付 Revision | 精确版本判定沿已批准基线。兼容矩阵未登记时没有兼容性结论。 |
-| Flows | 平台已批准的工程任务、持久化执行和结构化输出 | 专项实测通过已绑定的 `provision.delivery_check.v1` 提交。Validation 校验实际目标和固定版本，按报告度量和判定规则得出检查结果。 |
+| Flows | 平台已批准的工程任务、持久化执行和结构化输出 | 专项工作区通过项目已绑定的 `validation.specialist.v1` 提交。Validation 检查固定目标、工具输出、证据摘要和批准标准。 |
 
 待权威覆盖的内容包括完整现场设备盘点、缺少来源的物理端接和运行事实，以及未发布的版本兼容矩阵。缺口进入覆盖和 Finding，具体支持范围以当前实现记录为准。
 
 ## 新增所有权
 
-HTTP 以 [validation.yaml](../openapi/validation.yaml) 为准。Validation 自有 Run、左右来源引用、规则版本、Finding、追加处置和验收记录。Keel 已有 CI、型号、关系、源文件和执行事实仍沿所属模块读取。Profile 与确定性规则用代码发布，比较仅固化所用规则版本和对照证据。整改链接只接受所属模块能够核实的已登记对象。
+HTTP 以 [validation.yaml](../openapi/validation.yaml) 为准。Validation 自有 Run、左右来源引用、规则版本、Finding、追加处置和验收记录。Keel 已有 CI、型号、关系、源文件和执行事实仍沿所属模块读取。比较规则由代码版本化。项目批准标准登记必验检查、适用阶段、专项实测参数、精确目标组和阈值。每次比较固定规则版本和所用证据。整改链接只接受所属模块能够核实的已登记对象。
 
 ## 复现和验收
 
 比较固定 Release、Revision 或明确的有效与记录时点。可变化来源记录检查所用字段和证据的摘要。运行结束后保留原始差异，复核是新 Run。Coverage 使用完成评估的规则对象数除以适用规则对象数，Pass Rate 使用评估通过数除以完成评估数。证据不足、来源不可用、新鲜度、冲突和不适用各自记录。签署只针对指定 Run 与签署时的处置记录，签署后按其冻结证据复现。
 
-## 交付检查台
+## 专业工作区
 
-- `GET /validation/delivery` 按授权范围、工程阶段、查询条件和游标返回矩阵、当前输入、最近整组检查和签署条件。范围以项目、机柜、单个对象、已登记网络分组或 Fabric／Provision 正式交付批次选择。NVL72 托盘沿固定的整柜归属关联到机柜，具体 U 位使用实际落位证据。
-- `POST /validation/delivery/checks` 按固定成员运行整组检查或定向复查。逐项下钻沿比较 Findings 查询选择检查项和工程对象。成员、阶段证据或适用实测报告变动后，旧检查继续可查，当前范围重新核查后才能签署。
-- `/validation/delivery/test-launch` 预览并提交已批准的执行版本。真实输出可在 `/validation/delivery/test-evidence` 关联，也可登记经审核的现场报告。固定实际目标、计划及装机 Revision、执行时间、判定依据、指标单位和工件摘要。签署使用适用必验项与处置记录，报告保留原证据。
+| 工作区 / 路由 | 正式数据与精度 | 工程操作 |
+| --- | --- | --- |
+| 机房与整柜 / `facilities` | Topology 固定机柜及落位，CMDB 固定装配，实际阶段经审核的柜级供电和冷却读数。普通机柜与 NVL72 计算／交换托盘、PDU、电源架按各自对象计数。 | 核对落位和组成，按柜登记现场值，按批准条件复查。 |
+| 网络验收 / `network` | 项目登记网络平面与精确成员；规划端接和实际物理端接；配置回读、邻接与可固定的地址计划分别展示。 | 按平面或设备检查，定位端口，运行已批准的双端 RDMA 测量。 |
+| 软硬件基线 / `baseline` | Provision 批准基线和实际硬件、系统、GPU、存储回采，CMDB 固定型号预期。NVL72 按实际计算托盘，普通服务器按该主机实物身份。 | 查设备项的预期／实际差异，按节点执行已批准 DCGM 诊断。 |
+| GPU 通信验收 / `gpu-communication` | NCCL 以批准的集合操作、消息大小与缓冲模式呈现延迟、算法／总线带宽、错误元素，关联实际 Rank / GPU。NVBandwidth 按实际 GPU 对展示。 | 选择批准的单节点或多节点方案与目标，查看曲线、矩阵、原始工件和同类历史结果。 |
+| 负载与长稳 / `stability` | HPL／HPL-MxP、FIO、站点业务负载及适用的重复 NCCL／DCGM。持续时间与采样覆盖来自工具输出。 | 选择批准时长和目标，按真实时间序列分析温度、功率、时钟、错误及结果。 |
+| 交付签收 / `acceptance` | 当前批准方案、确切范围、阶段、证据摘要和未过期的批准例外。 | 管理标准，预览各项结论，签收及导出冻结报告。 |
 
-执行边界和本地验收见 [贯穿测试记录](../../docs/qa/lifecycle/workbench/README.md)。工程视图、判定规则和来源要求见 [交付检查消费设计](DELIVERY-VALIDATION-PROPOSAL.md)。
+- `GET /validation/delivery` 和 `POST /validation/delivery/checks` 接受工程工作区、固定阶段和范围。支持项目、机柜、资产、已登记网络分组、未落位与正式交付批次。成员分页、证据下钻和重查贯穿同一稳定 ID。子范围重查保留独立结果，项目签收时重新计算受影响检查。
+- `GET|POST /validation/delivery/facility-observations` 只接收正式实际版本中本范围的机柜。功率容量、A/B 可用性、进风温度、供冷和漏液指标以独立字段和单位登记，绑定原始记录引用、时间与审核操作者。批准标准与读数各自冻结。
+- `GET|POST /validation/delivery/plan` 保存本项目批准标准版本。提交计算依据时使用正式检查键、适用阶段、类型化阈值及固定目标 CI。标准更新后可查看原签收报告中的版本。
+- `GET|POST /validation/professional-tests` 和 `GET /validation/professional-tests/{test_id}` 固定批准测试版本、实际已交付成员、规划及装机 Revision、测量和工件校验摘要。任务成功、实测判定及数据不足各自呈现。原始工件沿 Flows 已授权的文件接口取得。
+- `GET|POST /validation/delivery/qualification` 预览当前判定，提交时复核证据摘要。签收凝固批准标准、范围成员、三阶段来源、适用检查、实际专项结果、例外及签收人。历史 Run、比较、现场报告及签收记录保留。
+
+运行器与现场条件见 [Validation 现场执行](../../infra/dev/validation/README.md)。布局、操作及范围语义见 [专业工作区设计](../design/validation/DELIVERY-WORKBENCH-UX-PROPOSAL.md)。
 
 ## 当前支持范围
 
@@ -43,7 +54,7 @@ HTTP 以 [validation.yaml](../openapi/validation.yaml) 为准。Validation 自�
 | 版本与历史 | CMDB Revision 或 `valid_at` 加 `known_at` | 支持已登记的资产、时态组件、位置、端接、LLDP、GPU 和实际地址证据。历史型号模板预期选择固定 Revision。 |
 | 跨阶段 | Kickoff 规划与 Fabric／Provision Delivery 或所选实际 Revision | Delivery 的实际数据限于该批已交付 CI 集合。后继来源和阶段始终保留。 |
 
-- 规划 Release 或 Revision 缺少固定 IPAM 分配集合时，该侧显示来源不足。实际接口地址回读仍可核查。
+- 网络工作区可读冻结 Fabric 规划中绑定稳定 Interface 的地址目标，以及实际接口回读。Kickoff 未发布 IPAM Revision 的范围显示正式地址规划来源不足。
 - 工程范围支持项目、部署、机柜、设备类型及稳定资产或组件 ID。设备组需要权威成员目录后才能作为正式范围。
 - 任务已有租约、重试、安全取消和原子结果提交。当前以一次比较为恢复粒度。保留比较与签署状态供项目内查询，后续确有事件消费者时沿平台 Outbox 契约接入。
 - 实测记录见 [交付验收 QA](../../docs/qa/lifecycle/README.md)。

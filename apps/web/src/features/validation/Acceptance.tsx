@@ -59,7 +59,11 @@ type Schema = components["schemas"];
 type Run = Schema["LifecycleRun"];
 type Report = Schema["LifecycleAcceptance"];
 
-export function AcceptanceIndex() {
+export function AcceptanceIndex({
+  historyOnly = false,
+}: {
+  historyOnly?: boolean;
+}) {
   const t = useCopy();
   const label = useLabel();
   const { i18n } = useTranslation();
@@ -67,7 +71,7 @@ export function AcceptanceIndex() {
   const scope = useValidationScope();
   const [params] = useFilters();
   const cursor = params.get("cursor") ?? undefined;
-  const runId = params.get("run_id");
+  const runId = historyOnly ? null : params.get("run_id");
   const query = useQuery({
     queryKey: [...scope.key, "acceptance", cursor],
     queryFn: async ({ signal }) =>
@@ -89,8 +93,12 @@ export function AcceptanceIndex() {
         }),
       ),
   });
-  const delivery = useDeliveryWorkbench();
-  const selected = runId ? run.data : delivery.data?.latest_run;
+  const delivery = useDeliveryWorkbench(!historyOnly);
+  const selected = historyOnly
+    ? undefined
+    : runId
+      ? run.data
+      : delivery.data?.latest_run;
   const signingTitle =
     selected?.delivery_phase === "planning"
       ? t("deliveryPlanningApproval")
@@ -115,7 +123,13 @@ export function AcceptanceIndex() {
           retry={() => void run.refetch()}
         />
       )}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div
+        className={
+          selected
+            ? "grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]"
+            : "space-y-4"
+        }
+      >
         <Surface title={t("signedReports")}>
           {query.isPending || query.isError ? (
             <div className="p-4">
@@ -174,7 +188,12 @@ export function AcceptanceIndex() {
                             className="font-semibold text-foreground hover:text-primary hover:underline"
                             title={item.id}
                           >
-                            {recordedScope(item.run, t, label)}
+                            {item.qualification
+                              ? qualificationScopeLabel(
+                                  item.qualification,
+                                  label,
+                                )
+                              : recordedScope(item.run, t, label)}
                           </Link>
                           <p className="text-xs text-muted-foreground">
                             {item.run.delivery_phase
@@ -374,12 +393,40 @@ function scopeSummary(run: Run, t: ReturnType<typeof useCopy>) {
   );
 }
 
+const professionalDestinations = {
+  facilities: "facilities",
+  network: "network",
+  baseline: "baseline",
+  gpu_communication: "gpu-communication",
+  stability: "stability",
+} as const;
+
+function qualificationScopeLabel(
+  qualification: Schema["LifecycleQualification"],
+  label: ReturnType<typeof useLabel>,
+) {
+  return (
+    qualification.scope.label ??
+    label("deliveryScopeTypes", qualification.scope.type)
+  );
+}
+
+function qualificationStatus(
+  status: Schema["LifecycleQualificationDecision"]["status"],
+  t: ReturnType<typeof useCopy>,
+  label: ReturnType<typeof useLabel>,
+) {
+  return status === "exception"
+    ? t("approvedException")
+    : label("states", status);
+}
+
 function reportHtml(
   report: Report,
   t: ReturnType<typeof useCopy>,
   label: ReturnType<typeof useLabel>,
 ) {
-  const { run } = report;
+  const { run, qualification } = report;
   const title = t(
     run.delivery_phase === "planning"
       ? "deliveryPlanningSigned"
@@ -390,49 +437,82 @@ function reportHtml(
     "<tr>" +
     cells.map((cell) => "<" + tag + ">" + e(cell) + "</" + tag + ">").join("") +
     "</tr>";
-  const fieldRows = [
+  const commonFields = [
     [t("reportVersion"), report.id],
     [t("project"), report.project_id],
     [t("deployment"), report.deployment_id ?? t("projectWide")],
-    [
-      t("reportScope"),
-      run.delivery_scope ? recordedScope(run, t, label) : scopeSummary(run, t),
-    ],
-    [
-      t("type"),
-      run.delivery_baselines
-        ? t("deliveryWorkbench")
-        : label("types", run.request.comparison_type),
-    ],
-    [t("runDetail"), run.id],
-    [t("createdAt"), run.created_at],
-    [t("finishedAt"), run.completed_at ?? "—"],
-    ...(run.delivery_baselines
-      ? (["planning", "fabric", "provision"] as const).map((stage) => [
-          t(`deliveryStage_${stage}`),
-          JSON.stringify(run.delivery_baselines?.[stage] ?? null),
-        ])
-      : [
-          [
-            t("left"),
-            JSON.stringify(run.left_source ?? run.request.left_baseline),
-          ],
-          [
-            t("right"),
-            JSON.stringify(run.right_source ?? run.request.right_baseline),
-          ],
-        ]),
-    ...(run.delivery_phase
-      ? [[t("deliveryPhase"), label("deliveryPhases", run.delivery_phase)]]
-      : []),
-    [t("ruleSet"), run.rule_set_revision],
-    [t("engineVersion"), run.engine_version],
     [t("conclusion"), label("states", report.conclusion)],
     [t("signer"), report.signed_by],
     [t("signedAt"), report.signed_at],
     [t("hash"), report.evidence_hash],
     [t("signingRationale"), report.rationale],
   ];
+  const fieldRows = qualification
+    ? [
+        ...commonFields,
+        [t("reportScope"), qualificationScopeLabel(qualification, label)],
+        [t("deliveryPhase"), label("deliveryPhases", qualification.phase)],
+        [
+          t("approvedQualification"),
+          qualification.plan
+            ? qualification.plan.title +
+              " · " +
+              qualification.plan.revision +
+              " · " +
+              qualification.plan.id
+            : "—",
+        ],
+        [t("signedScopeMembers"), (qualification.member_ids ?? []).join("\n")],
+        ...(["planning", "fabric", "provision"] as const).map((stage) => [
+          t(`deliveryStage_${stage}`),
+          JSON.stringify(qualification.baselines?.[stage] ?? null),
+        ]),
+      ]
+    : [
+        [t("reportVersion"), report.id],
+        [t("project"), report.project_id],
+        [t("deployment"), report.deployment_id ?? t("projectWide")],
+        [
+          t("reportScope"),
+          run.delivery_scope
+            ? recordedScope(run, t, label)
+            : scopeSummary(run, t),
+        ],
+        [
+          t("type"),
+          run.delivery_baselines
+            ? t("deliveryWorkbench")
+            : label("types", run.request.comparison_type),
+        ],
+        [t("runDetail"), run.id],
+        [t("createdAt"), run.created_at],
+        [t("finishedAt"), run.completed_at ?? "—"],
+        ...(run.delivery_baselines
+          ? (["planning", "fabric", "provision"] as const).map((stage) => [
+              t(`deliveryStage_${stage}`),
+              JSON.stringify(run.delivery_baselines?.[stage] ?? null),
+            ])
+          : [
+              [
+                t("left"),
+                JSON.stringify(run.left_source ?? run.request.left_baseline),
+              ],
+              [
+                t("right"),
+                JSON.stringify(run.right_source ?? run.request.right_baseline),
+              ],
+            ]),
+        ...(run.delivery_phase
+          ? [[t("deliveryPhase"), label("deliveryPhases", run.delivery_phase)]]
+          : []),
+        [t("ruleSet"), run.rule_set_revision],
+        [t("engineVersion"), run.engine_version],
+        [t("conclusion"), label("states", report.conclusion)],
+        [t("signer"), report.signed_by],
+        [t("signedAt"), report.signed_at],
+        [t("hash"), report.evidence_hash],
+        [t("signingRationale"), report.rationale],
+      ];
   const totals = run.coverage;
   const domainHeaders = [
     "domain",
@@ -507,24 +587,54 @@ function reportHtml(
     e(title) +
     "</h1><table>" +
     fieldRows.map((fields) => row(fields)).join("") +
-    "</table><h2>" +
-    e(t("matrix")) +
-    "</h2><p>" +
-    e(t("coverage")) +
-    " · " +
-    e(totals.compared + " / " + totals.eligible) +
-    " · " +
-    e(t("passRate")) +
-    " · " +
-    e(totals.passed + " / " + totals.compared) +
-    "</p><table><thead>" +
-    row(
-      domainHeaders.map((header) => t(header)),
-      "th",
-    ) +
-    "</thead><tbody>" +
-    domainRows +
-    "</tbody></table><h2>" +
+    "</table>" +
+    (qualification
+      ? "<h2>" +
+        e(t("signedDecisions")) +
+        "</h2><table><thead>" +
+        row(
+          [t("deliveryCheck"), t("conclusion"), t("coverage"), t("evidence")],
+          "th",
+        ) +
+        "</thead><tbody>" +
+        qualification.decisions
+          .map((decision) =>
+            row([
+              t(`deliveryCheckMap.${decision.key}`, {
+                defaultValue: decision.label,
+              }),
+              qualificationStatus(decision.status, t, label),
+              `${decision.covered ?? 0} / ${decision.eligible ?? 0}`,
+              [
+                decision.run_id,
+                ...(decision.test_ids ?? []),
+                decision.exception_expires_at,
+              ]
+                .filter(Boolean)
+                .join("\n"),
+            ]),
+          )
+          .join("") +
+        "</tbody></table>"
+      : "<h2>" +
+        e(t("matrix")) +
+        "</h2><p>" +
+        e(t("coverage")) +
+        " · " +
+        e(totals.compared + " / " + totals.eligible) +
+        " · " +
+        e(t("passRate")) +
+        " · " +
+        e(totals.passed + " / " + totals.compared) +
+        "</p><table><thead>" +
+        row(
+          domainHeaders.map((header) => t(header)),
+          "th",
+        ) +
+        "</thead><tbody>" +
+        domainRows +
+        "</tbody></table>") +
+    "<h2>" +
     e(t("evidenceManifest")) +
     "</h2>" +
     details +
@@ -559,7 +669,7 @@ export function AcceptanceDetail() {
       />
     );
   const report = query.data;
-  const run = report.run;
+  const { run, qualification } = report;
   const risks = report.findings.filter(
     (item) => item.disposition === "accepted_risk",
   );
@@ -573,7 +683,10 @@ export function AcceptanceDetail() {
         )}
         back={{
           to: withDeliveryScope(
-            historyLink(acceptancePath, params.get("history_cursor")),
+            historyLink(
+              acceptancePath + "/history",
+              params.get("history_cursor"),
+            ),
             params,
             run,
           ),
@@ -582,7 +695,11 @@ export function AcceptanceDetail() {
         description={
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge value={report.conclusion} />
-            <span>{recordedScope(run, t, label)}</span>
+            <span>
+              {qualification
+                ? qualificationScopeLabel(qualification, label)
+                : recordedScope(run, t, label)}
+            </span>
             {run.delivery_phase && (
               <span>{label("deliveryPhases", run.delivery_phase)}</span>
             )}
@@ -620,10 +737,66 @@ export function AcceptanceDetail() {
           </div>
         }
       />
-      <CoverageStrip coverage={run.coverage} />
+      {!qualification && <CoverageStrip coverage={run.coverage} />}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
-          {run.delivery_checks ? (
+          {qualification ? (
+            <Surface title={t("signedDecisions")}>
+              <ul className="divide-y px-4">
+                {qualification.decisions.map((decision) => (
+                  <li
+                    key={decision.workspace + "/" + decision.key}
+                    className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-medium">
+                        {t(`deliveryCheckMap.${decision.key}`, {
+                          defaultValue: decision.label,
+                        })}
+                      </div>
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        {qualificationStatus(decision.status, t, label)}
+                        {decision.eligible !== undefined &&
+                          ` · ${decision.covered ?? 0}/${decision.eligible}`}
+                        {decision.exception_expires_at && (
+                          <>
+                            {" "}
+                            ·{" "}
+                            <DateValue value={decision.exception_expires_at} />
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1">
+                      {decision.run_id && (
+                        <Link
+                          className="text-xs font-medium text-primary hover:underline"
+                          to={runPath(decision.run_id)}
+                        >
+                          {t("deliveryViewEvidence")}
+                        </Link>
+                      )}
+                      {decision.test_ids?.map((id) => (
+                        <Link
+                          className="text-xs font-medium text-primary hover:underline"
+                          key={id}
+                          to={
+                            `/validation/${professionalDestinations[decision.workspace]}?` +
+                            new URLSearchParams({
+                              test_id: id,
+                              test_workspace: decision.workspace,
+                            })
+                          }
+                        >
+                          {t("testExecution")} · <code>{headingValue(id)}</code>
+                        </Link>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Surface>
+          ) : run.delivery_checks ? (
             <DeliveryChecklist checks={run.delivery_checks} runId={run.id} />
           ) : (
             <CoverageMatrix domains={run.domains} run={run} />
@@ -683,17 +856,31 @@ export function AcceptanceDetail() {
                 <Identifier value={report.signed_by} />
               </dd>
             </div>
-            <div>
-              <dt className="text-muted-foreground">{t("runDetail")}</dt>
-              <dd>
-                <Link
-                  className="text-primary hover:underline"
-                  to={runPath(run.id)}
-                >
-                  {title(run)} · {headingValue(run.id)}
-                </Link>
-              </dd>
-            </div>
+            {qualification?.plan ? (
+              <div>
+                <dt className="text-muted-foreground">
+                  {t("approvedQualification")}
+                </dt>
+                <dd className="font-medium">
+                  {qualification.plan.title} · {qualification.plan.revision}
+                </dd>
+                <dd>
+                  <Identifier value={qualification.plan.id} />
+                </dd>
+              </div>
+            ) : (
+              <div>
+                <dt className="text-muted-foreground">{t("runDetail")}</dt>
+                <dd>
+                  <Link
+                    className="text-primary hover:underline"
+                    to={runPath(run.id)}
+                  >
+                    {title(run)} · {headingValue(run.id)}
+                  </Link>
+                </dd>
+              </div>
+            )}
             <div>
               <dt className="text-muted-foreground">{t("deployment")}</dt>
               <dd>
@@ -707,7 +894,14 @@ export function AcceptanceDetail() {
             <div>
               <dt className="text-muted-foreground">{t("footprint")}</dt>
               <dd className="whitespace-pre-line break-words">
-                {run.delivery_scope ? (
+                {qualification ? (
+                  <>
+                    {qualificationScopeLabel(qualification, label)} ·{" "}
+                    {t("deliveryMemberCount", {
+                      count: qualification.member_ids?.length ?? 0,
+                    })}
+                  </>
+                ) : run.delivery_scope ? (
                   <>
                     {run.delivery_scope.label ??
                       label("deliveryScopeTypes", run.delivery_scope.type)}
@@ -734,8 +928,11 @@ export function AcceptanceDetail() {
           </dl>
         </section>
       </div>
-      {run.delivery_baselines ? (
-        <DeliveryBaselines baselines={run.delivery_baselines} frozen />
+      {qualification?.baselines || run.delivery_baselines ? (
+        <DeliveryBaselines
+          baselines={qualification?.baselines ?? run.delivery_baselines ?? {}}
+          frozen
+        />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <SourceDetails

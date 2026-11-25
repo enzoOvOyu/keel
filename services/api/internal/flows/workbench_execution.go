@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -383,13 +384,22 @@ func (s *Service) wbFile(w http.ResponseWriter, r *http.Request) error {
 	if len(parts) != 2 || parts[0] != wbString(v["id"]) {
 		return iam.Denied
 	}
-	b, e := s.wbDo(r.Context(), "GET", "/api/v1/main/executions/"+wbPath(parts[0])+"/file?path="+url.QueryEscape(parts[1]), "", nil)
+	resp, e := s.Adapter.open(r.Context(), http.MethodGet, "/api/v1/main/executions/"+wbPath(parts[0])+"/file?path="+url.QueryEscape(parts[1]), "", nil)
 	if e != nil {
-		return e
+		return dependency(e)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+		runtimeErr := &RuntimeError{StatusCode: resp.StatusCode, Message: safeProblem(body)}
+		if resp.StatusCode < 500 {
+			return &iam.Failure{Status: resp.StatusCode, Code: "KESTRA_REQUEST_FAILED", Message: runtimeErr.Error()}
+		}
+		return dependency(runtimeErr)
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Disposition", `attachment; filename="output-file"`)
-	_, e = w.Write(b)
+	_, e = io.Copy(w, resp.Body)
 	return e
 }
 func (s *Service) wbReserve(r *http.Request, p uuid.UUID, key, fingerprint, flow string, revision int) (uuid.UUID, bool, error) {

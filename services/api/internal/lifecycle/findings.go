@@ -140,7 +140,24 @@ func (s *Service) listFindings(w http.ResponseWriter, r *http.Request) error {
 		asset = selected.Id
 		selected = h.LifecycleDeliveryScope{Type: "project"}
 	}
-	if selected.Type != "project" && selected.Type != "rack" && selected.Type != "unplaced" {
+	var members []uuid.UUID
+	if selected.Type == "network_group" {
+		if run == nil {
+			return iam.Invalid
+		}
+		fixed, err := readRun(r.Context(), s.IAM.Pool, p, *run)
+		if err != nil {
+			return err
+		}
+		if fixed.DeliveryBaselines == nil {
+			return iam.Missing
+		}
+		targets, _, err := s.deliveryTargets(r.Context(), p, *fixed.DeliveryBaselines, selected)
+		if err != nil {
+			return err
+		}
+		members = deliveryTargetIDs(targets)
+	} else if selected.Type != "project" && selected.Type != "rack" && selected.Type != "unplaced" {
 		return iam.Invalid
 	}
 	checkKey := q.Get("check_key")
@@ -179,10 +196,11 @@ func (s *Service) listFindings(w http.ResponseWriter, r *http.Request) error {
  AND ($13::uuid IS NULL OR (f.priority,f.finding_id)<($14,$13))
  AND ($16='' OR f.document->>'delivery_check_key'=$16)
  AND (NOT $17::boolean OR (f.outcome<>'not_applicable' AND `+openFindingSQL+`))
- AND ($18='project' OR (f.document#>>'{delivery_scope,type}'=$18 AND coalesce(f.document#>>'{delivery_scope,id}','')=$19))
+ AND ($18='project' OR ($18='network_group' AND f.asset_id=ANY($20::uuid[]))
+   OR (f.document#>>'{delivery_scope,type}'=$18 AND coalesce(f.document#>>'{delivery_scope,id}','')=$19))
  AND ($4::uuid IS NOT NULL OR NOT r.document ? 'delivery_baselines')
  ORDER BY f.priority DESC,f.finding_id DESC LIMIT $15`,
-		p.TenantID, p.ProjectID, p.DeploymentID, run, asset, domain, status, severity, outcome, query, source, blocking, after, rank, pg.limit+1, checkKey, openOnly, selected.Type, scopeIDString(selected))
+		p.TenantID, p.ProjectID, p.DeploymentID, run, asset, domain, status, severity, outcome, query, source, blocking, after, rank, pg.limit+1, checkKey, openOnly, selected.Type, scopeIDString(selected), members)
 	if err != nil {
 		return err
 	}

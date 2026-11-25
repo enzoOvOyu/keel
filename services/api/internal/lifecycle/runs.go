@@ -254,7 +254,7 @@ func (s *Service) RunComparison(ctx context.Context, job jobs.Job, checkpoint fu
 		}
 		run.Coverage, run.Domains = result.Coverage, result.Domains
 		run.EvidenceHash = pointer(jsonHash([]any{run.RuleSetRevision, run.Request, run.LeftSource, run.RightSource, run.DeliveryBaselines, run.DeliveryScope,
-			run.DeliveryPhase, run.DeliveryMembersHash, run.DeliveryTestEvidenceIds, result.Rows}))
+			run.DeliveryPhase, run.DeliveryWorkspace, run.DeliveryMembersHash, run.DeliveryTestEvidenceIds, run.QualificationPlanId, run.FacilityObservationIds, result.Rows}))
 	}
 	return pgx.BeginFunc(ctx, s.IAM.Pool, func(tx pgx.Tx) error {
 		var claim uuid.UUID

@@ -117,10 +117,17 @@ func (s *Service) listAcceptances(w http.ResponseWriter, r *http.Request) error 
 		out.Items = items[:pg.limit]
 		out.NextCursor = pg.token(out.Items[pg.limit-1].Id.String())
 	}
-	out.Items, err = filterVisibleDelivery(r.Context(), s, p, out.Items, func(a h.LifecycleAcceptance) h.LifecycleRun { return a.Run })
-	if err != nil {
-		return err
+	allowed := out.Items[:0]
+	for _, item := range out.Items {
+		if err := s.visibleQualificationReport(r.Context(), p, item); err != nil {
+			if errors.Is(err, iam.Denied) || errors.Is(err, iam.Missing) {
+				continue
+			}
+			return err
+		}
+		allowed = append(allowed, item)
 	}
+	out.Items = allowed
 	iam.JSON(w, 200, out)
 	return nil
 }
@@ -139,7 +146,7 @@ func (s *Service) getAcceptance(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if err = s.visibleDeliveryRun(r.Context(), p, record.Run); err != nil {
+	if err = s.visibleQualificationReport(r.Context(), p, record); err != nil {
 		return err
 	}
 	iam.JSON(w, 200, record)
@@ -193,6 +200,13 @@ func (s *Service) sign(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if run.DeliveryBaselines != nil {
+			plan, err := activeQualificationPlan(ctx, tx, p)
+			if err != nil {
+				return err
+			}
+			if plan != nil || run.DeliveryWorkspace != nil {
+				return failure(409, "QUALIFICATION_REVIEW_REQUIRED", "Sign from the project's approved qualification workspace.")
+			}
 			if err := s.visibleDeliveryRun(ctx, p, run); err != nil {
 				return err
 			}
@@ -293,10 +307,22 @@ func (s *Service) summary(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if err := s.visibleDeliveryRun(ctx, p, run); err != nil {
+		if errors.Is(err, iam.Missing) || errors.Is(err, iam.Denied) {
+			iam.JSON(w, 200, out)
+			return nil
+		}
+		return err
+	}
 	out.LatestRun = &run
 	record, err := scanAcceptance(s.IAM.Pool.QueryRow(ctx, "SELECT a.document||'{\"findings\":[]}'::jsonb"+acceptanceTables+" WHERE "+scopeSQL+" ORDER BY a.acceptance_id DESC LIMIT 1", args...))
 	if err == nil {
-		out.LatestAcceptance = &record
+		visible := s.visibleQualificationReport(ctx, p, record)
+		if visible == nil {
+			out.LatestAcceptance = &record
+		} else if !errors.Is(visible, iam.Missing) && !errors.Is(visible, iam.Denied) {
+			return visible
+		}
 	} else if !errors.Is(err, iam.Missing) {
 		return err
 	}

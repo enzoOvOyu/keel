@@ -74,3 +74,28 @@ ORDER BY v.ci_id`, p.TenantID, revision, p.ProjectID, p.DeploymentID)
 		return
 	})
 }
+
+// ReadLifecycleDeliveryRacks exposes the fixed rack population, including racks
+// without installed targets. It uses the same revision membership as Topology.
+func (s *Service) ReadLifecycleDeliveryRacks(ctx context.Context, p iam.Principal, revision uuid.UUID) ([]evidence.DeliveryTarget, error) {
+	if p.ProjectID == nil || p.TenantID == nil {
+		return nil, iam.Invalid
+	}
+	m, err := s.ReadRevision(ctx, p, revision)
+	if err != nil {
+		return nil, err
+	}
+	if m.ProjectId != *p.ProjectID || !sameID(m.DeploymentId, p.DeploymentID) {
+		return nil, iam.Missing
+	}
+	assets, err := readLifecycleRevisionAssets(ctx, s.IAM.Pool, m, evidence.Scope{AssetTypes: []string{"rack"}}, "recorded")
+	if err != nil {
+		return nil, err
+	}
+	var out []evidence.DeliveryTarget
+	for _, rack := range assets {
+		out = append(out, evidence.DeliveryTarget{ID: rack.ID, Label: rack.Label, AssetType: "rack",
+			Group: "facility", RackID: &rack.ID, RackLabel: rack.Label, ModelRevisionID: rack.Model})
+	}
+	return out, nil
+}

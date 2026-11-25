@@ -332,7 +332,9 @@ func queryLifecycleConnections(ctx context.Context, db database.DBTX, out *evide
 		if req.Baseline.Layer == "" || req.Baseline.Layer == "recorded" {
 			key += ":" + state
 		}
-		out.Records = append(out.Records, lifecycleRecord("connectivity.endpoints", key, subject, evidence.Value{IDs: ids, Text: &technology}, lifecycleRefs(out.Source, "connection", id, provenance)))
+		record := lifecycleRecord("connectivity.endpoints", key, subject, evidence.Value{IDs: ids, Text: &technology}, lifecycleRefs(out.Source, "connection", id, provenance))
+		record.AssetMembers = []uuid.UUID{a, b}
+		out.Records = append(out.Records, record)
 		// CMDB’s canonical connection stores the physical Port IDs even when the
 		// entered endpoint was an Interface. LLDP applies to Ethernet ports.
 		if req.Baseline.Layer == "planned" && state == "planned" && technology == "ethernet" {

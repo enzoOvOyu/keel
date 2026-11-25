@@ -840,6 +840,16 @@ paths:
     $ref: ./validation.yaml#/paths/~1validation~1delivery
   /validation/delivery/checks:
     $ref: ./validation.yaml#/paths/~1validation~1delivery~1checks
+  /validation/delivery/plan:
+    $ref: ./validation.yaml#/paths/~1validation~1delivery~1plan
+  /validation/professional-tests:
+    $ref: ./validation.yaml#/paths/~1validation~1professional-tests
+  /validation/professional-tests/{test_id}:
+    $ref: ./validation.yaml#/paths/~1validation~1professional-tests~1{test_id}
+  /validation/delivery/facility-observations:
+    $ref: ./validation.yaml#/paths/~1validation~1delivery~1facility-observations
+  /validation/delivery/qualification:
+    $ref: ./validation.yaml#/paths/~1validation~1delivery~1qualification
   /validation/delivery/test-evidence:
     $ref: ./validation.yaml#/paths/~1validation~1delivery~1test-evidence
   /validation/delivery/test-launch:

@@ -97,19 +97,26 @@ type deliveryInputs struct {
 	planning, expected                      evidence.Snapshot
 	fabric, provision                       deliveryStageEvidence
 	tests                                   []h.LifecycleTestEvidence
+	facilityCriteria                        []h.LifecycleFacilityCriterion
+	facilityPlanID                          *uuid.UUID
+	facilityObservations                    []h.LifecycleFacilityObservation
+	rackExpected, rackActual                []evidence.DeliveryRackComponent
+	ipPlan                                  []evidence.Record
+	workspace                               *h.LifecycleEngineeringWorkspace
+	phase                                   h.LifecycleDeliveryPhase
 }
 
 func (s *Service) loadDeliveryInputs(ctx context.Context, p iam.Principal, run h.LifecycleRun) (deliveryInputs, error) {
 	var in deliveryInputs
 	b := *run.DeliveryBaselines
-	targets, _, err := s.deliveryTargets(ctx, &p, b, *run.DeliveryScope)
+	targets, _, err := s.targetsForWorkspace(ctx, &p, b, *run.DeliveryScope, run.DeliveryWorkspace)
 	if err != nil {
 		return in, err
 	}
 	if hash := jsonHash(deliveryTargetIDs(targets)); run.DeliveryMembersHash == nil || *run.DeliveryMembersHash != hash {
 		return in, failure(409, "DELIVERY_SCOPE_CHANGED", "The frozen delivery target set could not be reproduced.")
 	}
-	in.targets = targets
+	in.targets, in.workspace, in.phase = targets, run.DeliveryWorkspace, *run.DeliveryPhase
 	if len(targets) == 0 {
 		return in, nil
 	}
@@ -155,6 +162,28 @@ func (s *Service) loadDeliveryInputs(ctx context.Context, p iam.Principal, run h
 			return err
 		})
 	}
+	if run.DeliveryWorkspace != nil {
+		switch *run.DeliveryWorkspace {
+		case "facilities":
+			in.facilityPlanID = run.QualificationPlanId
+			group.Go(func() error {
+				var err error
+				in.facilityCriteria, in.facilityObservations, err = s.facilityInputs(groupCtx, &p, run)
+				return err
+			})
+			group.Go(func() error {
+				var err error
+				in.rackExpected, in.rackActual, err = s.readAssemblyForCheck(groupCtx, p, run, targets)
+				return err
+			})
+		case "network":
+			group.Go(func() error {
+				var err error
+				in.ipPlan, err = s.readEngineeringIPAM(groupCtx, p, b, in.networkTargets)
+				return err
+			})
+		}
+	}
 	if run.DeliveryTestEvidenceIds != nil && len(*run.DeliveryTestEvidenceIds) > 0 {
 		group.Go(func() error {
 			var err error
@@ -168,6 +197,8 @@ func (s *Service) loadDeliveryInputs(ctx context.Context, p iam.Principal, run h
 var deliveryRules = append(slices.Clone(rules),
 	newRule("delivery.model", "inventory", "scalar_equality", "high", true, "Verify the project target has an approved model configuration."),
 	newRule("delivery.role", "inventory", "scalar_equality", "high", true, "Verify the network asset has a project-approved role."),
+	newRule("delivery.rack_assembly", "placement", "count_comparison", "high", true, "Compare the exact rack model assembly with registered physical evidence."),
+	newRule("delivery.facility", "placement", "published_measurement", "high", true, "Evaluate the site measurement against the independently approved criterion."),
 	newRule("delivery.mounting", "placement", "evidence_completeness", "medium", false, "A fixed rack association can locate the target. An installation position needs its own U evidence."),
 	newRule("delivery.receipt", "inventory", "set_membership", "high", true, "The original implementation module must record delivery for this exact device."),
 	newRule("network.delivery", "network", "configuration_semantic", "high", true, "Fabric qualified the frozen intent against actual configuration readback."),
@@ -276,6 +307,12 @@ func runDeliveryPair(def deliveryDefinition, p deliveryInputs, plan h.LifecycleS
 			}
 		}
 		return out
+	case "rack_assembly":
+		return assemblyPairs(p, p.phase)
+	case "facility_power":
+		return facilityEvidencePairs("power", p, plan)
+	case "facility_cooling":
+		return facilityEvidencePairs("cooling", p, plan)
 	case "placement":
 		left := snapshotRecords("placement.location", p.planning)
 		right := snapshotRecords("placement.location", p.fabric.actual, p.provision.actual)
@@ -285,13 +322,31 @@ func runDeliveryPair(def deliveryDefinition, p deliveryInputs, plan h.LifecycleS
 	case "network_assurance":
 		return nativePairs("network.operational", "network", "operational_readback_missing", p.fabric, p.networkTargets, plan)
 	case "physical_links":
-		left := slices.Concat(snapshotRecords("connectivity.lldp", p.planning), snapshotRecords("connectivity.endpoints", p.planning))
+		planned := snapshotRecords("connectivity.endpoints", p.planning)
+		if p.workspace != nil && p.phase == "planning" {
+			return networksPlannedOnly("connectivity.endpoints", p.networkTargets, planned, plan)
+		}
+		left := slices.Concat(snapshotRecords("connectivity.lldp", p.planning), planned)
 		right := slices.Concat(snapshotRecords("connectivity.lldp", p.fabric.actual, p.provision.actual),
 			snapshotRecords("connectivity.endpoints", p.fabric.actual, p.provision.actual))
-		return deliveryPair{left: left, right: right, inScope: len(left)+len(right) > 0, reason: "physical_readback_missing"}
+		pair := deliveryPair{left: left, right: right, inScope: len(left)+len(right) > 0, reason: "physical_readback_missing"}
+		if p.workspace != nil {
+			addMissingLinkEvidence(&pair, "connectivity.endpoints", p.networkTargets, plan)
+		}
+		return pair
 	case "ipam":
 		left, right := snapshotRecords("ipam.assignment", p.planning), snapshotRecords("ipam.assignment", p.fabric.actual)
-		return deliveryPair{left: left, right: right, inScope: len(p.networkTargets) > 0, reason: "ipam_baseline_missing"}
+		if p.workspace != nil {
+			left = p.ipPlan
+			if p.phase == "planning" {
+				return networksPlannedOnly("ipam.assignment", p.networkTargets, left, plan)
+			}
+		}
+		pair := deliveryPair{left: left, right: right, inScope: len(p.networkTargets) > 0, reason: "ipam_baseline_missing"}
+		if p.workspace != nil {
+			addMissingLinkEvidence(&pair, "ipam.assignment", p.networkTargets, plan)
+		}
+		return pair
 	case "installation_delivery":
 		return receiptPairs(p.computeTargets, p.provision.receipts, "delivery.receipt", "inventory", "provision", "provision_delivery_missing", plan)
 	case "hardware_inventory":
@@ -462,11 +517,12 @@ func applyDeliveryCheckStats(check *h.LifecycleDeliveryCheck, count h.LifecycleC
 }
 
 func compareDelivery(run *h.LifecycleRun, input deliveryInputs, now time.Time) comparison {
-	groups := groupDeliveryTargets(*run.DeliveryScope, input.targets)
-	groupOf, targetOf := map[uuid.UUID]int{}, map[uuid.UUID]evidence.DeliveryTarget{}
+	groups := engineeringGroups(*run.DeliveryScope, input.targets, run.DeliveryWorkspace)
+	groupOf, targetOf := map[uuid.UUID][]int{}, map[uuid.UUID]evidence.DeliveryTarget{}
 	for i, group := range groups {
 		for _, target := range group.members {
-			groupOf[target.ID], targetOf[target.ID] = i, target
+			groupOf[target.ID] = append(groupOf[target.ID], i)
+			targetOf[target.ID] = target
 		}
 	}
 	rows := make([]h.LifecycleDeliveryRow, len(groups))
@@ -476,14 +532,14 @@ func compareDelivery(run *h.LifecycleRun, input deliveryInputs, now time.Time) c
 	result := comparison{Rows: []comparisonRow{}, Domains: []h.LifecycleDomainSummary{}}
 	domainStats := map[h.LifecycleDomain]*h.LifecycleCoverage{}
 	var checks []h.LifecycleDeliveryCheck
-	for _, def := range deliveryDefinitions {
+	for _, def := range engineeringDefinitions(run.DeliveryWorkspace) {
 		if run.DeliveryCheckKey != nil && *run.DeliveryCheckKey != def.key {
 			continue
 		}
 		check := def.check()
 		check.RunId = &run.Id
 		pair := deliveryPair{}
-		if eligibility(*run.DeliveryPhase, def) {
+		if engineeringEligibility(*run.DeliveryPhase, def, run.DeliveryWorkspace) {
 			pair = runDeliveryPair(def, input, *run.DeliveryBaselines.Planning)
 			if def.key == "placement" && *run.DeliveryPhase == "planning" {
 				pair.right = slices.Clone(pair.left)
@@ -493,7 +549,7 @@ func compareDelivery(run *h.LifecycleRun, input deliveryInputs, now time.Time) c
 					located[record.Subject.AssetID] = true
 				}
 				for _, target := range input.targets {
-					if !located[target.ID] {
+					if target.AssetType != "rack" && !located[target.ID] {
 						planned := targetRecord(target, "delivery.mounting", "placement", deliverySourceRef(*run.DeliveryBaselines.Planning, "cmdb"))
 						pair.add(planned, missingSide(planned))
 					}
@@ -517,10 +573,7 @@ func compareDelivery(run *h.LifecycleRun, input deliveryInputs, now time.Time) c
 				if asset := item.Subject.AssetId; asset != nil {
 					if target, ok := targetOf[*asset]; ok {
 						item.Subject.Label = target.Label
-						scope := h.LifecycleDeliveryScope{Type: "unplaced"}
-						if target.RackID != nil {
-							scope = h.LifecycleDeliveryScope{Type: "rack", Id: target.RackID, Label: textRef(target.RackLabel)}
-						}
+						scope := rowScopeForTarget(target)
 						item.DeliveryScope = &scope
 					}
 				}
@@ -531,7 +584,7 @@ func compareDelivery(run *h.LifecycleRun, input deliveryInputs, now time.Time) c
 				count(&result.Coverage, *item)
 				count(domainStats[def.domain], *item)
 				if id := item.Subject.AssetId; id != nil {
-					if group, ok := groupOf[*id]; ok {
+					for _, group := range groupOf[*id] {
 						count(&perGroup[group], *item)
 					}
 				}

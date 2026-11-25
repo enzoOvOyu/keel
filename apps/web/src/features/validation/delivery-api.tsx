@@ -113,7 +113,7 @@ export function scopeKey(scope: DeliveryScope) {
 export const cellId = (scope: DeliveryScope, family: Family) =>
   "delivery-" + scopeKey(scope) + "-" + family;
 
-export function useDeliveryWorkbench() {
+export function useDeliveryWorkbench(enabled = true) {
   const scope = useValidationScope();
   const [params] = useFilters();
   const query = {
@@ -125,6 +125,7 @@ export function useDeliveryWorkbench() {
   };
   return useQuery({
     queryKey: [...scope.key, "delivery", query],
+    enabled,
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/validation/delivery", { params: { query }, signal }),

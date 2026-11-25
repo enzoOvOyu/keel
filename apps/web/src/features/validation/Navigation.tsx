@@ -1,34 +1,136 @@
 import "./i18n";
-import { ClipboardCheck } from "lucide-react";
+import {
+  Activity,
+  Building2,
+  ChevronRight,
+  CircuitBoard,
+  ClipboardCheck,
+  Network,
+  ServerCog,
+  Signature,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@keel/ui/components/collapsible";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@keel/ui/components/dropdown-menu";
 import {
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   useSidebar,
 } from "@keel/ui/components/sidebar";
-import { Link, useLocation } from "@/routing";
+import { Link, useLocation, useSearchParams } from "@/routing";
 import { useEngineering } from "../project/context";
+import { withDeliveryScope } from "./delivery-api";
+
+const pages = [
+  ["facilities", "sidebarFacilities", Building2],
+  ["network", "sidebarNetwork", Network],
+  ["baseline", "sidebarBaseline", ServerCog],
+  ["gpu-communication", "sidebarGpuCommunication", CircuitBoard],
+  ["stability", "sidebarStability", Activity],
+  ["acceptance", "sidebarSignoff", Signature],
+] as const;
 
 export function ValidationNavigation() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const { setOpenMobile } = useSidebar();
+  const [params] = useSearchParams();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const context = useEngineering();
   if (!context.data?.permissions.includes("validation.read")) return null;
   const active =
     pathname === "/validation" || pathname.startsWith("/validation/");
+  const title = t("validation.title");
+  const destination = (page: string) =>
+    withDeliveryScope(
+      "/validation/" + page,
+      active ? params : new URLSearchParams(),
+    );
+  const selected = (page: string) =>
+    pathname === "/validation/" + page ||
+    pathname.startsWith("/validation/" + page + "/") ||
+    (page === "facilities" && pathname.startsWith("/validation/lifecycle"));
+  const close = () => setOpenMobile(false);
+  if (state === "collapsed" && !isMobile) {
+    return (
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton
+              tooltip={title}
+              aria-label={title}
+              isActive={active}
+            >
+              <ClipboardCheck />
+              <span>{title}</span>
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="right" align="start">
+            {pages.map(([page, label, Icon]) => (
+              <DropdownMenuItem asChild key={page}>
+                <Link
+                  to={destination(page)}
+                  onClick={close}
+                  aria-current={selected(page) ? "page" : undefined}
+                >
+                  <Icon />
+                  {t("validation." + label)}
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    );
+  }
   return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        asChild
-        isActive={active}
-        tooltip={t("validation.title")}
-      >
-        <Link to="/validation/lifecycle" onClick={() => setOpenMobile(false)}>
-          <ClipboardCheck />
-          <span>{t("validation.title")}</span>
-        </Link>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
+    <Collapsible
+      key={String(active)}
+      defaultOpen={active}
+      asChild
+      className="group/validation"
+    >
+      <SidebarMenuItem>
+        <CollapsibleTrigger asChild>
+          <SidebarMenuButton tooltip={title} isActive={active}>
+            <ClipboardCheck />
+            <span>{title}</span>
+            <ChevronRight
+              className="ml-auto size-4 transition-transform group-data-[state=open]/validation:rotate-90"
+              aria-hidden
+            />
+          </SidebarMenuButton>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <SidebarMenuSub>
+            {pages.map(([page, label, Icon]) => (
+              <SidebarMenuSubItem key={page}>
+                <SidebarMenuSubButton asChild isActive={selected(page)}>
+                  <Link
+                    to={destination(page)}
+                    onClick={close}
+                    aria-current={selected(page) ? "page" : undefined}
+                  >
+                    <Icon />
+                    <span>{t("validation." + label)}</span>
+                  </Link>
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            ))}
+          </SidebarMenuSub>
+        </CollapsibleContent>
+      </SidebarMenuItem>
+    </Collapsible>
   );
 }

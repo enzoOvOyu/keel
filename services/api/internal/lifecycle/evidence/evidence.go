@@ -62,6 +62,7 @@ type DeliveryTarget struct {
 	ParentLabel      string
 	PlaneID          *uuid.UUID
 	PlaneLabel       string
+	NetworkGroups    []DeliveryNetworkGroup
 }
 
 type Source struct {
@@ -114,14 +115,15 @@ type Reference struct {
 }
 
 type Record struct {
-	Key         string
-	Rule        string
-	Domain      string
-	Subject     Subject
-	Value       Value
-	State       string
-	Evidence    []Reference
-	Explanation string
+	Key          string
+	Rule         string
+	Domain       string
+	Subject      Subject
+	Value        Value
+	State        string
+	Evidence     []Reference
+	AssetMembers []uuid.UUID
+	Explanation  string
 	// Outcome carries a determination from a semantic comparator owned by the source.
 	Outcome string
 }

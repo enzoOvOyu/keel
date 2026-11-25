@@ -148,6 +148,9 @@ func (s *Service) launch(w http.ResponseWriter, r *http.Request) error {
 	if iam.Decode(r, &in) != nil {
 		return iam.Invalid
 	}
+	if in.TaskKey == specialistTaskKey {
+		return &iam.Failure{Status: 422, Code: "VALIDATION_PROTOCOL_REQUIRED", Message: "Launch this task from its approved Validation protocol."}
+	}
 	out, err := s.LaunchAutoJob(r.Context(), *iam.Current(r), r.Header.Get("Idempotency-Key"), in)
 	if err != nil {
 		return err

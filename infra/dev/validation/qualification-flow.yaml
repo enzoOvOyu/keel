@@ -1,0 +1,26 @@
+id: qualification
+namespace: keel.project_namespace
+description: Qualified Keel measurement against the approved site launcher and target map.
+inputs:
+  - id: keel_request
+    type: JSON
+tasks:
+  - id: measure
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    timeout: PT48H
+    env:
+      KEEL_SPECIALIST_REQUEST_B64: "{{ inputs.keel_request | toJson | base64encode }}"
+      KEEL_VALIDATION_SITE_FILE: /etc/keel/validation-sites.json
+    commands:
+      - python3 /opt/keel/validation/specialist_runner.py
+    outputFiles:
+      - qualification.log
+outputs:
+  - id: keel_specialist_result
+    type: JSON
+    value: "{{ outputs.measure.vars.report }}"
+  - id: keel_specialist_artifact
+    type: STRING
+    value: "{{ outputs.measure.outputFiles['qualification.log'] }}"

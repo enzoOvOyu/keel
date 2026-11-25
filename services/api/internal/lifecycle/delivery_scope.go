@@ -114,6 +114,11 @@ func (s *Service) deliveryTargets(ctx context.Context, p *iam.Principal, baselin
 		}
 	}
 
+	if scope.Type == "network_group" {
+		if err := s.attachNetworkGroups(ctx, p, baselines, base); err != nil {
+			return nil, scope, err
+		}
+	}
 	var selected []evidence.DeliveryTarget
 	var label string
 	switch scope.Type {
@@ -160,8 +165,13 @@ func (s *Service) deliveryTargets(ctx context.Context, p *iam.Principal, baselin
 				}
 				label = deliveryScopeLabel(match, label, target.Label)
 			case "network_group":
-				match = target.PlaneID != nil && *target.PlaneID == *scope.Id
-				label = deliveryScopeLabel(match, label, target.PlaneLabel)
+				for _, group := range target.NetworkGroups {
+					if group.ID == *scope.Id {
+						match = true
+						label = deliveryScopeLabel(true, label, group.Label)
+						break
+					}
+				}
 			case "unplaced":
 				match = target.RackID == nil
 			}
@@ -201,6 +211,18 @@ func filterDeliverySources(phase h.LifecycleDeliveryPhase, b h.LifecycleDelivery
 		b.Provision, b.ProvisionHistory = nil, nil
 	}
 	return b
+}
+
+// 批次可以限定规划核查的成员，但其实际事实仍归原工程阶段。
+func phaseWorkspaceBaselines(phase h.LifecycleDeliveryPhase, b h.LifecycleDeliveryBaselines, scope h.LifecycleDeliveryScope) h.LifecycleDeliveryBaselines {
+	selected := filterDeliverySources(phase, b)
+	if scope.Type == "fabric_delivery" {
+		selected.FabricHistory = b.FabricHistory
+	}
+	if scope.Type == "provision_delivery" {
+		selected.ProvisionHistory = b.ProvisionHistory
+	}
+	return selected
 }
 
 type deliveryGroup struct {

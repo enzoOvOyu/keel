@@ -118,24 +118,28 @@ func (s *Service) compatibleDeliveries(ctx context.Context, p *iam.Principal, ow
 	return matched, nil
 }
 
-func previewDeliveryChecks(baselines h.LifecycleDeliveryBaselines, phase h.LifecycleDeliveryPhase, targets []evidence.DeliveryTarget) []h.LifecycleDeliveryCheck {
+func previewDeliveryChecks(baselines h.LifecycleDeliveryBaselines, phase h.LifecycleDeliveryPhase, targets []evidence.DeliveryTarget, workspace *h.LifecycleEngineeringWorkspace) []h.LifecycleDeliveryCheck {
 	network, compute, gpu := false, false, false
 	for _, t := range targets {
 		network = network || t.Group == "network"
 		compute = compute || t.Group == "compute"
 		gpu = gpu || t.AssetType == "compute_tray" || t.ExpectedGPUCount != nil && *t.ExpectedGPUCount > 0
 	}
-	checks := make([]h.LifecycleDeliveryCheck, 0, len(deliveryDefinitions))
-	for _, definition := range deliveryDefinitions {
+	definitions := engineeringDefinitions(workspace)
+	checks := make([]h.LifecycleDeliveryCheck, 0, len(definitions))
+	for _, definition := range definitions {
 		check := definition.check()
 		switch {
 		case baselines.Planning == nil:
 			check.State, check.Reason = "missing_evidence", pointer("planning_source_missing")
-		case !eligibility(phase, definition), definition.source == "fabric" && !network,
+		case !engineeringEligibility(phase, definition, workspace), definition.source == "fabric" && !network,
 			definition.source == "provision" && !compute, definition.domain == "gpu" && !gpu:
 			check.State = "not_applicable"
 		case definition.key == "performance":
 			check.State, check.Reason = "missing_evidence", pointer("performance_source_missing")
+		case workspace != nil && *workspace == "network" && phase == "planning" &&
+			(definition.key == "physical_links" || definition.key == "ipam"):
+			// 规划端接与地址意图可在实际交付前单独核查。
 		case definition.source == "fabric" && baselines.Fabric == nil:
 			check.State, check.Reason = "missing_evidence", pointer("fabric_delivery_missing")
 		case definition.source == "provision" && baselines.Provision == nil:
@@ -149,13 +153,13 @@ func previewDeliveryChecks(baselines h.LifecycleDeliveryBaselines, phase h.Lifec
 const deliveryRunMatch = ` AND r.document->>'delivery_phase'=$4 AND r.document#>>'{delivery_scope,type}'=$5
  AND coalesce(r.document#>>'{delivery_scope,id}','')=$6 AND coalesce(r.document->>'delivery_check_key','')=$7`
 
-func readLatestDeliveryRun(ctx context.Context, db queryRower, p *iam.Principal, scope h.LifecycleDeliveryScope, phase h.LifecycleDeliveryPhase, checkKey, stateCondition string, rows bool) (h.LifecycleRun, error) {
+func readLatestDeliveryRun(ctx context.Context, db queryRower, p *iam.Principal, scope h.LifecycleDeliveryScope, phase h.LifecycleDeliveryPhase, workspace *h.LifecycleEngineeringWorkspace, checkKey, stateCondition string, rows bool) (h.LifecycleRun, error) {
 	columns := runColumns
 	if rows {
 		columns = strings.Replace(columns, "r.document-'delivery_rows'", "r.document", 1)
 	}
-	return scanRun(db.QueryRow(ctx, "SELECT "+columns+runTables+" WHERE "+scopeSQL+deliveryScope+deliveryRunMatch+stateCondition+
-		" ORDER BY r.run_id DESC LIMIT 1", p.TenantID, p.ProjectID, p.DeploymentID, phase, scope.Type, scopeIDString(scope), checkKey))
+	return scanRun(db.QueryRow(ctx, "SELECT "+columns+runTables+" WHERE "+scopeSQL+deliveryScope+deliveryRunMatch+" AND coalesce(r.document->>'delivery_workspace','')=coalesce($8::text,'')"+stateCondition+
+		" ORDER BY r.run_id DESC LIMIT 1", p.TenantID, p.ProjectID, p.DeploymentID, phase, scope.Type, scopeIDString(scope), checkKey, workspace))
 }
 
 func scopeIDString(scope h.LifecycleDeliveryScope) string {
@@ -259,6 +263,14 @@ func (s *Service) deliveryWorkspace(w http.ResponseWriter, r *http.Request) erro
 		return err
 	}
 	ctx := r.Context()
+	var workspace *h.LifecycleEngineeringWorkspace
+	if value := r.URL.Query().Get("workspace"); value != "" {
+		requested := h.LifecycleEngineeringWorkspace(value)
+		if !requested.Valid() {
+			return iam.Invalid
+		}
+		workspace = &requested
+	}
 	baselines, err := s.chooseDeliveryBaselines(ctx, p)
 	if err != nil {
 		return err
@@ -272,18 +284,36 @@ func (s *Service) deliveryWorkspace(w http.ResponseWriter, r *http.Request) erro
 		requested = &phase
 	}
 	phase := deliveryPhase(requested, baselines)
-	targets, selected, err := s.deliveryTargets(ctx, p, baselines, selected)
+	selectedBaselines := baselines
+	if workspace != nil {
+		selectedBaselines = phaseWorkspaceBaselines(phase, baselines, selected)
+	}
+	targets, selected, err := s.targetsForWorkspace(ctx, p, selectedBaselines, selected, workspace)
 	if err != nil {
 		return err
 	}
 	out := h.LifecycleDeliveryWorkspace{
 		Planning: baselines.Planning, Fabric: baselines.Fabric, Provision: baselines.Provision,
 		FabricHistory: baselines.FabricHistory, ProvisionHistory: baselines.ProvisionHistory,
-		Scope: &selected, Phase: &phase, Checks: previewDeliveryChecks(baselines, phase, targets),
+		Scope: &selected, Phase: &phase, Workspace: workspace, Checks: previewDeliveryChecks(baselines, phase, targets, workspace),
 		CanRun: len(targets) > 0, SignReason: pointer("delivery_check_required"),
 	}
+	if workspace != nil {
+		runs, err := s.latestEngineeringChecks(ctx, s.IAM.Pool, p, selected, phase, *workspace)
+		if err != nil {
+			return err
+		}
+		if err := s.engineeringProjection(ctx, p, runs, phase, baselines, targets, &out); err != nil {
+			return err
+		}
+		if err := fillDeliveryMatrix(r, p, baselines, phase, selected, targets, out.Rows, &out); err != nil {
+			return err
+		}
+		iam.JSON(w, 200, out)
+		return nil
+	}
 	var frozenRows *[]h.LifecycleDeliveryRow
-	run, err := readLatestDeliveryRun(ctx, s.IAM.Pool, p, selected, phase, "", "", true)
+	run, err := readLatestDeliveryRun(ctx, s.IAM.Pool, p, selected, phase, nil, "", "", true)
 	if err == nil {
 		if err = s.visibleDeliveryRun(ctx, p, run); err != nil {
 			return err
@@ -341,7 +371,7 @@ func fillDeliveryMatrix(r *http.Request, p *iam.Principal, b h.LifecycleDelivery
 	if len(query) > 150 {
 		return iam.Invalid
 	}
-	pg, err := parsePage(r, p, []any{scope.Type, scope.Id, phase, query, jsonHash(filterDeliverySources(phase, b))})
+	pg, err := parsePage(r, p, []any{scope.Type, scope.Id, phase, query, out.Workspace, jsonHash(filterDeliverySources(phase, b))})
 	if err != nil {
 		return err
 	}
@@ -354,7 +384,7 @@ func fillDeliveryMatrix(r *http.Request, p *iam.Principal, b h.LifecycleDelivery
 			fixed[deliveryScopeKey(row.Scope)] = row
 		}
 	}
-	groups := groupDeliveryTargets(scope, targets)
+	groups := engineeringGroups(scope, targets, out.Workspace)
 	for _, group := range groups {
 		if len(options) < 81 {
 			options = append(options, group.scope)
@@ -365,12 +395,20 @@ func fillDeliveryMatrix(r *http.Request, p *iam.Principal, b h.LifecycleDelivery
 			}) {
 			continue
 		}
-		row, ok := fixed[deliveryScopeKey(group.scope)]
-		if !ok {
+		fixedRow, ok := fixed[deliveryScopeKey(group.scope)]
+		row := fixedRow
+		if !ok || out.Workspace != nil {
 			row = h.LifecycleDeliveryRow{Scope: group.scope, Cells: []h.LifecycleDeliveryCell{}}
-			checks := previewDeliveryChecks(b, phase, group.members)
-			for i, def := range deliveryDefinitions {
-				addDeliveryCell(&row, def, checks[i])
+			checks := previewDeliveryChecks(b, phase, group.members, out.Workspace)
+			for i, def := range engineeringDefinitions(out.Workspace) {
+				check := checks[i]
+				for _, cell := range fixedRow.Cells {
+					if at := slices.IndexFunc(cell.Checks, func(value h.LifecycleDeliveryCheck) bool { return value.Key == def.key }); at >= 0 {
+						check = cell.Checks[at]
+						break
+					}
+				}
+				addDeliveryCell(&row, def, check)
 			}
 		}
 		rows = append(rows, row)
@@ -421,13 +459,13 @@ func (s *Service) createDeliveryRun(w http.ResponseWriter, r *http.Request) erro
 		return err
 	}
 	input.Scope = &selected
-	if input.Phase != nil && !input.Phase.Valid() {
+	if input.Phase != nil && !input.Phase.Valid() || input.Workspace != nil && !input.Workspace.Valid() {
 		return iam.Invalid
 	}
 	checkKey := ""
 	if input.CheckKey != nil {
 		checkKey = *input.CheckKey
-		if !slices.ContainsFunc(deliveryDefinitions, func(d deliveryDefinition) bool { return d.key == checkKey }) {
+		if !slices.ContainsFunc(engineeringDefinitions(input.Workspace), func(d deliveryDefinition) bool { return d.key == checkKey }) {
 			return iam.Invalid
 		}
 	}
@@ -462,14 +500,17 @@ func (s *Service) createDeliveryRun(w http.ResponseWriter, r *http.Request) erro
 	if baselines.Planning == nil || baselines.Planning.RevisionId == nil {
 		return failure(422, "DELIVERY_PLANNING_REQUIRED", "Confirm and commit a planning baseline in Kickoff first.")
 	}
-	targets, selected, err := s.deliveryTargets(ctx, p, baselines, selected)
+	phase := deliveryPhase(input.Phase, baselines)
+	if input.Workspace != nil {
+		baselines = phaseWorkspaceBaselines(phase, baselines, selected)
+	}
+	targets, selected, err := s.targetsForWorkspace(ctx, p, baselines, selected, input.Workspace)
 	if err != nil {
 		return err
 	}
 	if len(targets) == 0 {
 		return failure(422, "DELIVERY_TARGETS_REQUIRED", "Select an engineering scope with planned implementation targets.")
 	}
-	phase := deliveryPhase(input.Phase, baselines)
 	if input.PreviousRunId != nil {
 		previous, err := readRun(ctx, s.IAM.Pool, p, *input.PreviousRunId)
 		if err != nil {
@@ -481,6 +522,23 @@ func (s *Service) createDeliveryRun(w http.ResponseWriter, r *http.Request) erro
 		}
 		if err := s.visibleDeliveryRun(ctx, p, previous); err != nil {
 			return err
+		}
+		if input.Workspace != nil {
+			if previous.DeliveryWorkspace == nil || *previous.DeliveryWorkspace != *input.Workspace {
+				return failure(409, "DELIVERY_RECHECK_SCOPE_MISMATCH", "Choose a check from the current engineering workspace.")
+			}
+			if deliveryScopeKey(*previous.DeliveryScope) != deliveryScopeKey(selected) {
+				parent, _, err := s.targetsForWorkspace(ctx, p, *previous.DeliveryBaselines, *previous.DeliveryScope, input.Workspace)
+				if err != nil {
+					return err
+				}
+				contained := deliveryIDSet(deliveryTargetIDs(parent))
+				for _, target := range targets {
+					if !contained[target.ID] {
+						return failure(409, "DELIVERY_RECHECK_SCOPE_MISMATCH", "The selected targets are outside the original engineering check.")
+					}
+				}
+			}
 		}
 	}
 	id, err := uuid.NewV7()
@@ -498,13 +556,13 @@ func (s *Service) createDeliveryRun(w http.ResponseWriter, r *http.Request) erro
 		Id: id, ProjectId: *p.ProjectID, DeploymentId: p.DeploymentID, State: "queued", CreatedAt: time.Now().UTC(),
 		RequestedBy: p.UserID, ProfileRevisionId: uuid.NewSHA1(uuid.NameSpaceURL, []byte(deliveryRuleRevision)),
 		RuleSetRevision: deliveryRuleRevision, EngineVersion: engineVersion, DeliveryBaselines: &baselines,
-		DeliveryScope: &selected, DeliveryPhase: &phase, DeliveryCheckKey: input.CheckKey, PreviousRunId: input.PreviousRunId,
+		DeliveryScope: &selected, DeliveryPhase: &phase, DeliveryWorkspace: input.Workspace, DeliveryCheckKey: input.CheckKey, PreviousRunId: input.PreviousRunId,
 		DeliveryMembersHash: pointer(jsonHash(deliveryTargetIDs(targets))),
-		DeliveryChecks:      pointer(previewDeliveryChecks(baselines, phase, targets)), LeftSource: baselines.Planning, Domains: []h.LifecycleDomainSummary{},
+		DeliveryChecks:      pointer(previewDeliveryChecks(baselines, phase, targets, input.Workspace)), LeftSource: baselines.Planning, Domains: []h.LifecycleDomainSummary{},
 		Request: h.LifecycleCreate{ComparisonType: "cross_stage", LeftBaseline: left, RightBaseline: right,
 			Domains: []h.LifecycleDomain{"inventory", "placement", "connectivity", "ipam", "network", "hardware", "software", "gpu", "evidence"}},
 	}
-	if phase == "installed" && (checkKey == "" || checkKey == "performance") {
+	if input.Workspace == nil && phase == "installed" && (checkKey == "" || checkKey == "performance") {
 		tests, err := s.selectFieldTestEvidence(ctx, p, *baselines.Planning.RevisionId, deliveryTargetIDs(targets))
 		if err != nil {
 			return err
@@ -515,11 +573,16 @@ func (s *Service) createDeliveryRun(w http.ResponseWriter, r *http.Request) erro
 		}
 		run.DeliveryTestEvidenceIds = &fieldIDs
 	}
+	if input.Workspace != nil && *input.Workspace == "facilities" {
+		if err := s.freezeFacilityInputs(ctx, p, &run, targets); err != nil {
+			return err
+		}
+	}
 	err = s.IAM.Transaction(r.WithContext(ctx), "validation.delivery.check", id.String(), func(tx pgx.Tx) error {
 		if err := s.Projects.CheckEngineeringScope(ctx, tx, p, *p.ProjectID, p.DeploymentID, "validation.run", true); err != nil {
 			return err
 		}
-		scopeHash := jsonHash([]any{selected.Type, selected.Id, phase, checkKey})
+		scopeHash := jsonHash([]any{selected.Type, selected.Id, phase, input.Workspace, checkKey})
 		lockKey := p.ProjectID.String() + "/" + scopeHash
 		if p.DeploymentID != nil {
 			lockKey += "/" + p.DeploymentID.String()
@@ -533,7 +596,7 @@ func (s *Service) createDeliveryRun(w http.ResponseWriter, r *http.Request) erro
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		active, err := readLatestDeliveryRun(ctx, tx, p, selected, phase, checkKey, " AND r.state IN ('queued','running') AND j.status IN ('queued','running')", false)
+		active, err := readLatestDeliveryRun(ctx, tx, p, selected, phase, input.Workspace, checkKey, " AND r.state IN ('queued','running') AND j.status IN ('queued','running')", false)
 		if err == nil {
 			run = active
 			return nil
@@ -542,7 +605,7 @@ func (s *Service) createDeliveryRun(w http.ResponseWriter, r *http.Request) erro
 			return err
 		}
 		if run.PreviousRunId == nil {
-			previous, err := readLatestDeliveryRun(ctx, tx, p, selected, phase, "", " AND r.state IN ('complete','partial')", false)
+			previous, err := readLatestDeliveryRun(ctx, tx, p, selected, phase, input.Workspace, "", " AND r.state IN ('complete','partial')", false)
 			if err == nil {
 				run.PreviousRunId = &previous.Id
 			} else if !errors.Is(err, iam.Missing) {

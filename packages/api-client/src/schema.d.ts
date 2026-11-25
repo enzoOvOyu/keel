@@ -7706,6 +7706,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/validation/delivery/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前批准的项目验收方案 / Current approved qualification plan */
+        get: operations["lifecycleActiveQualificationPlan"];
+        put?: never;
+        /** 批准项目验收方案版本 / Approve a qualification plan revision */
+        post: operations["lifecyclePublishQualificationPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/professional-tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 专业测试方案、目标与执行记录 / Approved profiles, fixed targets and tests */
+        get: operations["lifecycleProfessionalTests"];
+        put?: never;
+        /** 按批准方案启动专业实测 / Launch a test with an approved profile */
+        post: operations["lifecycleLaunchProfessionalTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/professional-tests/{test_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        /** 专业实测详情 / Test state, decisions and artifact references */
+        get: operations["lifecycleProfessionalTest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/delivery/facility-observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 柜级正式现场记录 / Reviewed rack facility measurements */
+        get: operations["lifecycleRackObservations"];
+        put?: never;
+        /** 登记现场设施核查证据 / Record reviewed facility evidence */
+        post: operations["lifecycleRecordRackObservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/delivery/qualification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 汇总所选范围的专业结论 / Qualifications for an exact scope */
+        get: operations["lifecycleQualification"];
+        put?: never;
+        /** 按固定专业结论签收 / Sign a fixed qualification */
+        post: operations["lifecycleSignQualification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/validation/delivery/test-evidence": {
         parameters: {
             query?: never;
@@ -17779,6 +17870,8 @@ export interface components {
         /** @enum {string} */
         LifecycleDeliveryPhase: "planning" | "network_implementation" | "installed";
         /** @enum {string} */
+        LifecycleEngineeringWorkspace: "facilities" | "network" | "baseline";
+        /** @enum {string} */
         LifecycleSourceKind: "cmdb_revision" | "kickoff_release" | "as_of" | "fabric_changeset" | "provision_baseline" | "provision_operation" | "fabric_delivery" | "provision_delivery";
         LifecycleSource: {
             kind: components["schemas"]["LifecycleSourceKind"];
@@ -17828,6 +17921,9 @@ export interface components {
             inconclusive?: number;
             blocked?: number;
         };
+        /** Format: uuid */
+        LifecycleStableID: string;
+        LifecycleIdList: string[];
         /** @enum {string} */
         LifecycleComparisonType: "planned_observed" | "expected_observed" | "desired_operational" | "baseline_installed" | "before_after" | "revision_as_of" | "cross_stage";
         LifecycleScope: {
@@ -17899,6 +17995,9 @@ export interface components {
             cells: components["schemas"]["LifecycleDeliveryCell"][];
         };
         LifecycleRun: {
+            qualification_plan_id?: components["schemas"]["LifecycleStableID"];
+            facility_observation_ids?: components["schemas"]["LifecycleIdList"];
+            delivery_workspace?: components["schemas"]["LifecycleEngineeringWorkspace"];
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -17936,6 +18035,90 @@ export interface components {
             delivery_members_hash?: string;
             delivery_rows?: components["schemas"]["LifecycleDeliveryRow"][];
             delivery_test_evidence_ids?: string[];
+        };
+        LifecycleQualificationDecision: {
+            /** @enum {string} */
+            workspace: "facilities" | "network" | "baseline" | "gpu_communication" | "stability";
+            key: string;
+            label: string;
+            /** @enum {string} */
+            status: "passed" | "difference" | "missing" | "stale" | "exception";
+            /** Format: uuid */
+            run_id?: string;
+            test_ids?: string[];
+            covered?: number;
+            eligible?: number;
+            /** Format: date-time */
+            exception_expires_at?: string;
+            reason?: string;
+        };
+        LifecycleQualificationRequirement: {
+            workspace: components["schemas"]["LifecycleEngineeringWorkspace"];
+            phase: components["schemas"]["LifecycleDeliveryPhase"];
+            check_key: string;
+        };
+        /** @enum {string} */
+        LifecycleProfessionalKind: "nccl" | "nvbandwidth" | "rdma" | "dcgm" | "hpl" | "hpl_mxp" | "fio" | "workload";
+        /** @enum {string} */
+        LifecycleProfessionalWorkspaceType: "network" | "baseline" | "gpu_communication" | "stability";
+        /** @enum {string} */
+        LifecycleProfessionalUnit: "node" | "rack" | "multi_node" | "multi_rack" | "asset";
+        LifecycleProfessionalCriterion: {
+            metric: string;
+            unit: string;
+            /** @enum {string} */
+            operator: "gte" | "lte" | "eq";
+            /** Format: double */
+            threshold: number;
+            collective?: string;
+            /** Format: int64 */
+            size_bytes?: number;
+            mode?: string;
+        };
+        LifecycleProfessionalProfile: {
+            label: string;
+            kind: components["schemas"]["LifecycleProfessionalKind"];
+            workspace: components["schemas"]["LifecycleProfessionalWorkspaceType"];
+            unit: components["schemas"]["LifecycleProfessionalUnit"];
+            configuration: {
+                [key: string]: unknown;
+            };
+            criteria: components["schemas"]["LifecycleProfessionalCriterion"][];
+            required: boolean;
+            target_groups?: string[][];
+            /** Format: uuid */
+            id: string;
+        };
+        LifecycleFacilityCriterion: {
+            /** @enum {string} */
+            system: "power" | "cooling";
+            /** Format: uuid */
+            rack_id?: string;
+            criterion: components["schemas"]["LifecycleProfessionalCriterion"];
+        };
+        LifecycleQualificationPlan: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            revision: number;
+            /** Format: date-time */
+            approved_at: string;
+            /** Format: uuid */
+            approved_by: string;
+            requirements: components["schemas"]["LifecycleQualificationRequirement"][];
+            profiles: components["schemas"]["LifecycleProfessionalProfile"][];
+            facility_criteria?: components["schemas"]["LifecycleFacilityCriterion"][];
+        };
+        LifecycleQualification: {
+            scope: components["schemas"]["LifecycleDeliveryScope"];
+            phase: components["schemas"]["LifecycleDeliveryPhase"];
+            can_sign: boolean;
+            decisions: components["schemas"]["LifecycleQualificationDecision"][];
+            plan?: components["schemas"]["LifecycleQualificationPlan"];
+            baselines?: components["schemas"]["LifecycleDeliveryBaselines"];
+            member_ids?: string[];
+            evidence_hash: string;
+            reason?: string;
         };
         LifecycleSubject: {
             label: string;
@@ -18045,6 +18228,7 @@ export interface components {
             reference?: components["schemas"]["LifecycleReference"];
         };
         LifecycleAcceptance: {
+            qualification?: components["schemas"]["LifecycleQualification"];
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -18063,6 +18247,7 @@ export interface components {
             findings: components["schemas"]["LifecycleFinding"][];
         };
         LifecycleDeliveryWorkspace: components["schemas"]["LifecycleDeliveryBaselines"] & {
+            workspace?: components["schemas"]["LifecycleEngineeringWorkspace"];
             checks: components["schemas"]["LifecycleDeliveryCheck"][];
             can_run: boolean;
             ready_to_sign: boolean;
@@ -18076,11 +18261,191 @@ export interface components {
             next_cursor?: string;
         };
         LifecycleDeliveryRequest: {
+            workspace?: components["schemas"]["LifecycleEngineeringWorkspace"];
             scope?: components["schemas"]["LifecycleDeliveryScope"];
             phase?: components["schemas"]["LifecycleDeliveryPhase"];
             check_key?: string;
             /** Format: uuid */
             previous_run_id?: string;
+        };
+        LifecycleQualificationCheckOption: {
+            workspace: components["schemas"]["LifecycleEngineeringWorkspace"];
+            phase: components["schemas"]["LifecycleDeliveryPhase"];
+            check_key: string;
+            label: string;
+        };
+        LifecycleQualificationPlanWorkspace: {
+            plan?: components["schemas"]["LifecycleQualificationPlan"];
+            check_options: components["schemas"]["LifecycleQualificationCheckOption"][];
+        };
+        LifecycleProfessionalProfileInput: {
+            label: string;
+            kind: components["schemas"]["LifecycleProfessionalKind"];
+            workspace: components["schemas"]["LifecycleProfessionalWorkspaceType"];
+            unit: components["schemas"]["LifecycleProfessionalUnit"];
+            configuration: {
+                [key: string]: unknown;
+            };
+            criteria: components["schemas"]["LifecycleProfessionalCriterion"][];
+            required: boolean;
+            target_groups?: string[][];
+        };
+        LifecycleQualificationPlanInput: {
+            title: string;
+            requirements: components["schemas"]["LifecycleQualificationRequirement"][];
+            profiles: components["schemas"]["LifecycleProfessionalProfileInput"][];
+            /** Format: uuid */
+            previous_plan_id?: string;
+            facility_criteria?: components["schemas"]["LifecycleFacilityCriterion"][];
+        };
+        LifecycleProfessionalTarget: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            asset_type: string;
+            /** Format: uuid */
+            rack_id?: string;
+            rack_label?: string;
+            expected_gpu_count?: number;
+        };
+        LifecycleProfessionalRank: {
+            rank: number;
+            /** Format: uuid */
+            asset_id: string;
+            gpu_uuid: string;
+            pci_bdf?: string;
+            /** Format: uuid */
+            nic_id?: string;
+        };
+        LifecycleProfessionalMeasurement: {
+            metric: string;
+            unit: string;
+            /** Format: double */
+            value: number;
+            collective?: string;
+            /** Format: int64 */
+            size_bytes?: number;
+            mode?: string;
+            /** Format: date-time */
+            timestamp?: string;
+            /** Format: uuid */
+            asset_id?: string;
+            /** Format: uuid */
+            peer_id?: string;
+            gpu_uuid?: string;
+            peer_gpu_uuid?: string;
+        };
+        LifecycleProfessionalEvent: {
+            /** Format: date-time */
+            timestamp: string;
+            kind: string;
+            message: string;
+            /** Format: uuid */
+            asset_id?: string;
+        };
+        LifecycleProfessionalResult: {
+            tool: string;
+            tool_version: string;
+            kind: components["schemas"]["LifecycleProfessionalKind"];
+            /** @enum {string} */
+            execution_state: "completed" | "failed" | "cancelled" | "timed_out" | "incomplete";
+            /** Format: date-time */
+            observed_at: string;
+            /** Format: double */
+            elapsed_seconds: number;
+            ranks?: components["schemas"]["LifecycleProfessionalRank"][];
+            measurements: components["schemas"]["LifecycleProfessionalMeasurement"][];
+            events?: components["schemas"]["LifecycleProfessionalEvent"][];
+            artifact_ref?: string;
+            artifact_sha256?: string;
+        };
+        LifecycleProfessionalEvaluation: {
+            criterion: components["schemas"]["LifecycleProfessionalCriterion"];
+            measurement?: components["schemas"]["LifecycleProfessionalMeasurement"];
+            /** @enum {string} */
+            status: "passed" | "difference" | "insufficient_evidence";
+        };
+        LifecycleProfessionalTest: {
+            /** Format: uuid */
+            id: string;
+            profile: components["schemas"]["LifecycleProfessionalProfile"];
+            target_ids: string[];
+            scope: components["schemas"]["LifecycleDeliveryScope"];
+            /** Format: uuid */
+            planning_revision_id: string;
+            /** Format: uuid */
+            actual_revision_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            state: "queued" | "running" | "failed" | "cancelled" | "passed" | "difference" | "insufficient_evidence";
+            execution_status?: string;
+            message?: string;
+            result?: components["schemas"]["LifecycleProfessionalResult"];
+            evaluations?: components["schemas"]["LifecycleProfessionalEvaluation"][];
+            /** Format: uuid */
+            previous_id?: string;
+        };
+        LifecycleProfessionalWorkspace: {
+            scope: components["schemas"]["LifecycleDeliveryScope"];
+            /** Format: uuid */
+            planning_revision_id?: string;
+            /** Format: uuid */
+            actual_revision_id?: string;
+            targets: components["schemas"]["LifecycleProfessionalTarget"][];
+            profiles: components["schemas"]["LifecycleProfessionalProfile"][];
+            runs: components["schemas"]["LifecycleProfessionalTest"][];
+            next_cursor?: string;
+            target_next_cursor?: string;
+            reason?: string;
+        };
+        LifecycleProfessionalLaunch: {
+            /** Format: uuid */
+            profile_id: string;
+            scope: components["schemas"]["LifecycleDeliveryScope"];
+            target_ids: string[];
+            /** Format: uuid */
+            planning_revision_id: string;
+            /** Format: uuid */
+            actual_revision_id: string;
+            /** Format: uuid */
+            previous_id?: string;
+        };
+        LifecycleFacilityObservation: {
+            /** Format: uuid */
+            rack_id: string;
+            /** Format: uuid */
+            actual_revision_id: string;
+            /** Format: date-time */
+            observed_at: string;
+            record: string;
+            measurements: components["schemas"]["LifecycleProfessionalMeasurement"][];
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            reviewed_by: string;
+        };
+        LifecycleFacilityObservations: {
+            items: components["schemas"]["LifecycleFacilityObservation"][];
+            next_cursor?: string;
+        };
+        LifecycleFacilityObservationInput: {
+            /** Format: uuid */
+            rack_id: string;
+            /** Format: uuid */
+            actual_revision_id: string;
+            /** Format: date-time */
+            observed_at: string;
+            record: string;
+            measurements: components["schemas"]["LifecycleProfessionalMeasurement"][];
+        };
+        LifecycleQualificationSign: {
+            scope: components["schemas"]["LifecycleDeliveryScope"];
+            phase: components["schemas"]["LifecycleDeliveryPhase"];
+            /** Format: uuid */
+            plan_id: string;
+            evidence_hash: string;
+            rationale: string;
         };
         LifecycleTestMetric: {
             name: string;
@@ -39390,6 +39755,7 @@ export interface operations {
                 scope_type?: components["schemas"]["LifecycleDeliveryScopeType"];
                 scope_id?: string;
                 phase?: components["schemas"]["LifecycleDeliveryPhase"];
+                workspace?: components["schemas"]["LifecycleEngineeringWorkspace"];
                 q?: string;
                 cursor?: string;
             };
@@ -39440,6 +39806,244 @@ export interface operations {
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    lifecycleActiveQualificationPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前方案和可选工程检查 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleQualificationPlanWorkspace"];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    lifecyclePublishQualificationPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleQualificationPlanInput"];
+            };
+        };
+        responses: {
+            /** @description 已批准且不可变的方案 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleQualificationPlan"];
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    lifecycleProfessionalTests: {
+        parameters: {
+            query: {
+                scope_type?: components["schemas"]["LifecycleDeliveryScopeType"];
+                scope_id?: string;
+                workspace: components["schemas"]["LifecycleProfessionalWorkspaceType"];
+                cursor?: string;
+                target_cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 专业实测工作区 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleProfessionalWorkspace"];
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    lifecycleLaunchProfessionalTest: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleProfessionalLaunch"];
+            };
+        };
+        responses: {
+            /** @description 已提交的专业实测 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleProfessionalTest"];
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    lifecycleProfessionalTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 固定范围的测试详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleProfessionalTest"];
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    lifecycleRackObservations: {
+        parameters: {
+            query: {
+                rack_id: string;
+                actual_revision_id: string;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 机柜现场测量证据 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleFacilityObservations"];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    lifecycleRecordRackObservation: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleFacilityObservationInput"];
+            };
+        };
+        responses: {
+            /** @description 已登记的现场核查记录 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleFacilityObservation"];
+                };
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    lifecycleQualification: {
+        parameters: {
+            query?: {
+                scope_type?: components["schemas"]["LifecycleDeliveryScopeType"];
+                scope_id?: string;
+                phase?: components["schemas"]["LifecycleDeliveryPhase"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 签收预览 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleQualification"];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    lifecycleSignQualification: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleQualificationSign"];
+            };
+        };
+        responses: {
+            /** @description 已冻结签收报告 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleAcceptance"];
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     lifecycleFieldTests: {
