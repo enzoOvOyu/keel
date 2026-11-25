@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -129,7 +130,8 @@ func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 			switchportAssets := []uuid.UUID{}
 			targets := map[uuid.UUID]f.FabricConfigTarget{}
 			for _, target := range change.Targets {
-				if !selected[target.AssetId] {
+				// 预览包含整个配置范围，交付只采用该变更单实际提交的成员。
+				if !selected[target.AssetId] || change.SubmittedAssetIds != nil && !slices.Contains(*change.SubmittedAssetIds, target.AssetId) {
 					continue
 				}
 				if change.PlanRevision != in.PlanRevision {
