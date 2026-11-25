@@ -27,7 +27,7 @@ import { DeliveryBadge } from "../cmdb/DeliveryProgress";
 import { CodeEditor } from "../flows/CodeEditor";
 import { issueName } from "./Preparation";
 import { PlanDeviceDetails } from "./PlanDeviceDetails";
-import { ExecutionResults } from "./ConfigurationWorkbench";
+import { ExecutionResults } from "./ConfigurationResults";
 import { activityLabel } from "./DeviceWorkbench";
 import {
   configurationFields,
