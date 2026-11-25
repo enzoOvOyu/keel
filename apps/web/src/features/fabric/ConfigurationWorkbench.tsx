@@ -112,22 +112,15 @@ export function ConfigurationWorkbench(props: Props) {
   const navigate = useNavigate();
   const location = useLocation();
   const id = params.get("changeset");
-  const requestedView = location.pathname.endsWith("/results")
-    ? "results"
-    : params.get("configuration_view");
   const view =
-    requestedView === "generate" ||
-    requestedView === "configure" ||
-    requestedView === "results"
-      ? requestedView
-      : params.get("config_tab") === "execution"
-        ? "results"
-        : id
-          ? "configure"
-          : "generate";
-  const setView = (value: string, asset?: string | null) => {
+    location.pathname.endsWith("/results") ||
+    params.get("configuration_view") === "results" ||
+    params.get("config_tab") === "execution"
+      ? "results"
+      : "configure";
+  const openResults = (asset?: string | null) => {
     const query = new URLSearchParams(params);
-    query.set("configuration_view", value);
+    query.set("configuration_view", "results");
     query.delete("config_tab");
     if (asset) query.set("config_asset", asset);
     else if (asset === null) query.delete("config_asset");
@@ -197,16 +190,17 @@ export function ConfigurationWorkbench(props: Props) {
     getNextPageParam: (p) =>
       p.has_more ? p.next_cursor || undefined : undefined,
   });
-  const openChange = (value: string) => {
+  const openChange = (value: string, task?: { scopeKey?: string }) => {
     const query = new URLSearchParams(params);
     query.set("changeset", value);
     query.set(
       "configuration_view",
       view === "results" ? "results" : "configure",
     );
-    query.delete("config_asset");
+    if (task?.scopeKey) query.set("plan_scope", task.scopeKey);
+    if (!task) query.delete("config_asset");
     query.delete("config_tab");
-    navigate(fabricDestination("configuration", query));
+    navigate(fabricDestination("configuration", query), { replace: !!task });
   };
   const openDelivery = () => {
     setDeliverySource(undefined);
@@ -224,28 +218,21 @@ export function ConfigurationWorkbench(props: Props) {
   );
   return (
     <div className="space-y-4">
-      {view === "results" ? (
-        !id && (
-          <div className="flex flex-wrap justify-end gap-2">
-            {resultActions}
-          </div>
-        )
-      ) : (
-        <div className="flex flex-wrap justify-end gap-2">
-          {view === "configure" && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setView("generate")}
-            >
-              {w("配置范围与生成", "Scope & generation")}
-            </Button>
-          )}
+      {view === "results" && !id && (
+        <div className="flex flex-wrap justify-end gap-2">{resultActions}</div>
+      )}
+      <ConfigurationStart
+        {...props}
+        view={view}
+        activeId={id}
+        onOpen={openChange}
+        w={w}
+        actions={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 aria-label={w("更多操作", "More actions")}
               >
                 <Ellipsis className="size-4" />
@@ -267,44 +254,33 @@ export function ConfigurationWorkbench(props: Props) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      )}
-      <ConfigurationStart
-        {...props}
-        view={view}
-        activeId={id}
-        onOpen={openChange}
-        w={w}
+        }
       />
       {id ? (
-        <div hidden={view === "generate"}>
-          <ChangeWorkbench
-            view={view === "results" ? "results" : "configure"}
-            resultActions={resultActions}
-            onResults={(asset) => setView("results", asset)}
-            onDelivery={(change, assetIds) => {
-              setDeliverySource({ change, assetIds });
-              setDeliveryOpen(true);
-            }}
-            key={id}
-            {...props}
-            id={id}
-            w={w}
-            drafts={draftsByChange[id] || {}}
-            onDraft={(asset, value) =>
-              setDraftsByChange((current) => {
-                const next = { ...current[id] };
-                if (value === undefined) delete next[asset];
-                else next[asset] = value;
-                return { ...current, [id]: next };
-              })
-            }
-          />
-        </div>
-      ) : view !== "generate" ? (
-        <div
-          className={`grid overflow-hidden rounded-xl border bg-card lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] ${view === "configure" ? "min-h-[580px]" : ""}`}
-        >
+        <ChangeWorkbench
+          view={view}
+          resultActions={resultActions}
+          onResults={openResults}
+          onDelivery={(change, assetIds) => {
+            setDeliverySource({ change, assetIds });
+            setDeliveryOpen(true);
+          }}
+          key={id}
+          {...props}
+          id={id}
+          w={w}
+          drafts={draftsByChange[id] || {}}
+          onDraft={(asset, value) =>
+            setDraftsByChange((current) => {
+              const next = { ...current[id] };
+              if (value === undefined) delete next[asset];
+              else next[asset] = value;
+              return { ...current, [id]: next };
+            })
+          }
+        />
+      ) : view === "results" ? (
+        <div className="grid overflow-hidden rounded-xl border bg-card lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
           <aside className="border-b bg-muted/15 p-4 lg:border-r lg:border-b-0">
             <h3 className="text-sm font-semibold">
               {w("目标设备", "Target devices")}
@@ -318,13 +294,9 @@ export function ConfigurationWorkbench(props: Props) {
           </aside>
           <div className="min-w-0 p-5">
             <h3 className="font-medium">
-              {view === "results"
-                ? w("实施结果", "Implementation results")
-                : w("设备配置", "Device configuration")}
+              {w("实施结果", "Implementation results")}
             </h3>
-            <div
-              className={`mt-4 flex flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center ${view === "configure" ? "min-h-80" : ""}`}
-            >
+            <div className="mt-4 flex flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center">
               <Terminal className="mb-3 size-6 text-muted-foreground" />
               <p className="text-sm font-medium">
                 {w("尚未选择配置", "No configuration selected")}
@@ -332,7 +304,7 @@ export function ConfigurationWorkbench(props: Props) {
               <p className="mt-2 max-w-md text-sm text-muted-foreground">
                 {w(
                   "请先生成设备命令，或从历史配置中选择。",
-                  "Generate the device configuration first.",
+                  "Generate device commands or choose from configuration history.",
                 )}
               </p>
             </div>
@@ -733,17 +705,17 @@ function ChangeWorkbench({
   const selectedOnPage = targets.data?.items.find(
     (t) => t.asset_id === selected,
   );
-  const selectedResult = useQuery({
+  const selectedTarget = useQuery({
     queryKey: [...key, "target-result", selected, change?.state],
     enabled:
-      view === "results" && !!selected && !selectedOnPage && targets.isSuccess,
+      !!selected && !selectedOnPage && targets.isSuccess && summary.isSuccess,
     queryFn: ({ signal }) =>
       api
         .GET("/fabric/configuration/changesets/{changeset_id}/targets", {
           signal,
           params: {
             path: { changeset_id: id },
-            query: { q: selected!, limit: 1 },
+            query: { asset_id: selected!, limit: 1 },
           },
         })
         .then(unwrap),
@@ -752,7 +724,7 @@ function ChangeWorkbench({
     retry: false,
   });
   const target = selected
-    ? (selectedOnPage ?? (view === "results" ? selectedResult.data : undefined))
+    ? (selectedOnPage ?? selectedTarget.data)
     : ((commandResults && change
         ? targets.data?.items.find((item) => commandSubmitted(change, item))
         : undefined) ?? targets.data?.items[0]);
@@ -1031,7 +1003,7 @@ function ChangeWorkbench({
         error={
           summary.error ||
           targets.error ||
-          selectedResult.error ||
+          selectedTarget.error ||
           review.error ||
           transition.error ||
           saveGenerated.error
@@ -1327,7 +1299,7 @@ function ChangeWorkbench({
 
             {view === "configure" && !target && (
               <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-                {targets.isPending
+                {targets.isPending || selectedTarget.isFetching
                   ? w("正在加载设备配置…", "Loading device configuration…")
                   : w(
                       "选择左侧设备查看配置命令。",
@@ -1342,7 +1314,7 @@ function ChangeWorkbench({
                 w={w}
                 queryKey={key}
                 loading={
-                  targets.isPending || (!!selected && selectedResult.isFetching)
+                  targets.isPending || (!!selected && selectedTarget.isFetching)
                 }
               />
             )}
