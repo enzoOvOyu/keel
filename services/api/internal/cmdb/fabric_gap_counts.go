@@ -36,7 +36,8 @@ WITH members AS MATERIALIZED(
  SELECT p.ci_id,p.owner_asset_id,true AS physical,false AS missing_purpose FROM members m
  JOIN cmdb.network_port_period p ON p.tenant_id=m.tenant_id AND p.period_id=m.ports_ref WHERE m.section='ports'
  UNION ALL
- SELECT i.ci_id,i.owner_asset_id,false,lower(i.network_purpose) IN ('','unknown','unassigned') FROM members m
+ -- 现场发现的接口不携带规划用途，缺项只检查已登记的规划接口。
+ SELECT i.ci_id,i.owner_asset_id,false,i.fact_state='planned' AND lower(i.network_purpose) IN ('','unknown','unassigned') FROM members m
  JOIN cmdb.network_interface_period i ON i.tenant_id=m.tenant_id AND i.period_id=m.interfaces_ref WHERE m.section='interfaces'
 ), coverage AS (
  SELECT owner_asset_id,bool_or(physical) AS has_port,bool_or(missing_purpose) AS missing_purpose
