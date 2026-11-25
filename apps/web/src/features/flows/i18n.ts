@@ -1,9 +1,6 @@
 import i18n from "i18next";
 const en = {
   lastSynced: "Last synchronized",
-  nativeFlows: "Flows",
-  nativeRuns: "Flow executions",
-  nativeLogs: "Runtime logs",
   title: "Flows",
   workbench: "Flow workbench",
   jobs: "Jobs",
@@ -65,8 +62,6 @@ const en = {
   bindTitle: "Choose an immutable Flow revision",
   bindHelp:
     "The Flow must belong to this project namespace and accept a JSON input named keel_request.",
-  loadNative: "Loading native workbench…",
-  nativeError: "The native workbench could not load",
   retry: "Reload",
   noLogs: "No logs yet",
   noTargets: "No asset selected",
@@ -87,9 +82,6 @@ const en = {
 };
 const zh: typeof en = {
   lastSynced: "最近同步",
-  nativeFlows: "流程管理",
-  nativeRuns: "流程执行",
-  nativeLogs: "运行日志",
   title: "Flows",
   workbench: "流程工作台",
   jobs: "工程任务",
@@ -150,8 +142,6 @@ const zh: typeof en = {
   bindTitle: "选择固定流程版本",
   bindHelp:
     "流程必须位于当前项目命名空间，并接收名为 keel_request 的 JSON 输入。",
-  loadNative: "正在加载原生工作台…",
-  nativeError: "原生工作台加载失败",
   retry: "重新加载",
   noLogs: "暂无日志",
   noTargets: "未选择资产",
