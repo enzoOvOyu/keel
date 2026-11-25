@@ -45,7 +45,10 @@ WHERE j.tenant_id=$1 AND j.project_id=$2 AND j.deployment_id IS NOT DISTINCT FRO
   AND EXISTS (SELECT 1 FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.committed_at IS NOT NULL)
   AND ($4::uuid IS NULL OR j.import_id=$4)
   AND (j.origin_mode='source_import' AND $5::uuid IS NULL
-       OR j.origin_mode='interactive_engineering' AND g.staging_state='succeeded' AND ($5::uuid IS NULL OR g.generation_id=$5))
+       OR j.origin_mode='interactive_engineering' AND (
+          g.staging_state='succeeded' AND ($5::uuid IS NULL OR g.generation_id=$5)
+          OR $4::uuid IS NOT NULL AND g.generation_id IS NULL AND EXISTS (
+            SELECT 1 FROM kickoff.interactive_plan p WHERE p.plan_id=j.import_id)))
 ORDER BY 3 DESC,j.import_id DESC LIMIT 1 FOR UPDATE OF j`, actor.TenantID, project, dep, in.ImportID, in.GenerationID).Scan(&source, &revision, &committedAt)
 	if err == pgx.ErrNoRows {
 		return uuid.Nil, &iam.Failure{Status: 422, Code: "SCENARIO_PLANNING_COMMIT_REQUIRED", Message: "请先确认资料并完成入库，再发起场景核算。"}

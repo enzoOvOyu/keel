@@ -211,29 +211,16 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 	call("GET", "/kickoff/releases/"+relID+"/status", nil, "", 200)
 	{
 		taskPath := "/kickoff/scenarios/topology/preparation-tasks?project_id=" + projectID.String()
-		// This legacy interactive import has a captured revision but no planning-run
-		// receipt. Exercise the worker from the same fixed checkpoint as a new run.
-		taskID := uuid.Must(uuid.NewV7())
-		tx, err := pool.Begin(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer tx.Rollback(ctx)
-		jobID, err := worker.EnqueueTx(ctx, tx, tenant, projectID, "import", "fixed-preparation:"+taskID.String(), marsh(map[string]any{"operation": "topology_preparation", "task_id": taskID}))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err = tx.Exec(ctx, `INSERT INTO kickoff.preparation_task(task_id,worker_job_id,tenant_id,project_id,actor_id,view_scope,cmdb_revision_id) VALUES($1,$2,$3,$4,$5,$6,$7)`, taskID, jobID, tenant, projectID, user, []string{"global"}, rid); err != nil {
-			t.Fatal(err)
-		}
-		if err = tx.Commit(ctx); err != nil {
-			t.Fatal(err)
+		// Explicit import selection includes reviewed items staged directly on a plan.
+		created := call("POST", taskPath, map[string]any{"view_scope": []string{"global"}, "import_id": id}, "fixed-preparation", 202)
+		if created["cmdb_revision_id"] != revision {
+			t.Fatal("manual plan import lost its committed revision", created)
 		}
 		deadline := time.Now().Add(10 * time.Second)
 		for {
 			items := call("GET", taskPath, nil, "", 200)["items"].([]any)
 			current := items[0].(map[string]any)
-			if current["task_id"] != taskID.String() || current["state"] == "failed" || time.Now().After(deadline) {
+			if current["task_id"] != created["task_id"] || current["state"] == "failed" || time.Now().After(deadline) {
 				t.Fatal("fixed preparation did not complete", current)
 			}
 			if current["state"] == "succeeded" {
