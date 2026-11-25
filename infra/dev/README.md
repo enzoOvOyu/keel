@@ -1,6 +1,10 @@
 # Keel V2 Development Environment
 
-启动、检查、凭证与失败行为见根目录 `README.md`。此目录只管理 `keel-v2-dev-*` 容器、`keel-v2-dev-net` 网络和同前缀数据卷。
+核心服务使用 `keel-v2-dev` Compose 项目和 `keel-v2-dev-net` 网络。完整本地环境还可接入独立的 Kestra、Kea、RAGFlow 和设备模拟项目。参见 [仓库启动说明](../../README.md)。
+
+在仓库根目录运行 `./scripts/dev-up.sh` 构建并启动核心环境。追加 Compose 服务名可启动指定核心服务。主机重启后运行 `./scripts/dev-up.sh --all`，脚本先恢复核心服务，再启动已配置的 Kestra、Kea、RAGFlow、Redfish SIM 和已有的 Fabric stateful 容器。如已有 Flows SSH 配置和本地目标容器，脚本也会恢复该组目标。
+
+全量恢复复用现有镜像、容器和数据卷。`./scripts/dev-up.sh --all --build` 可重建本地镜像并更新相关容器，Kestra 和 RAGFlow 仍复用已有容器。辅助服务沿用已有的本地配置，首次准备见 [Kea](kea/README.md)、[RAGFlow](../ragflow/README.md) 和 [Redfish SIM](provision-redfish/README.md)。RAGFlow 使用固定版本安装，`KEEL_RAGFLOW_INSTALL_DIR` 可指定安装目录。需要修复的服务会列在退出信息中，排查时可从对应 Compose 项目读取日志。
 
 | 服务 | 本机访问 | 容器内部 |
 |---|---|---|
@@ -28,5 +32,5 @@ WebSocket 热更新使用浏览器访问的主机名，端口默认跟随 `FRONT
 - 将 `KEEL_PROVISION_ARTIFACT_ROOT` 指向容器可读的工件目录，`KEEL_PROVISION_ARTIFACT_CACHE` 指向 API 独占的私有可写目录，`KEEL_PROVISION_BOOT_URL` 指向装机网可到达的 HTTP(S) Origin。经现场反向代理发布 `/api/v1/provision/boot/`；该前缀含引导令牌，代理访问日志应排除完整路径。
 - 支持 `pxe` / `ipxe`。装机配置必须提供明确的 `target_disk`、相对于工件目录的 `image_source` / `boot_script` 及小写 SHA-256 `image_digest` / `boot_script_sha256`。配置 `kea_subnet_id` 时，启用目标会生成该子网的单 MAC Kea `boot-file-name` 预留。现场在独立装机网加载此预留；老式 PXE 先使用现场 iPXE 加载器。
 - 固定的 iPXE 入口脚本从 `keel_plan`、`keel_image`、`keel_report` 获取逐机契约。安装程序核对目标及摘要，必须在写盘前成功提交 `installing`（MAC、实测序列号、选中的磁盘）；首次启动沿同一报送地址提交 `installed`（相同 MAC/序列号、管理 IP、实际 OS 与 Kernel）。同一事件使用原 `event_id` 重试。安装失败提交 `failed`；已开始写盘的目标保留现场状态。
-- OS 启动后，使用项目 Flows SSH 配置和已登记的主机信任执行回采。核验依据固定 `baseline` 精确版本；需要 GPU 数量时可指定 `gpu_count`。CMDB 接收经审核的 observed 软件；身份采用 CMDB 已有审核接口。交付只覆盖核验通过且能在固定实际 Revision 重读的目标。
+- OS 启动后，使用项目 Flows SSH 配置和已登记的主机信任执行回采。使用固定型号与托盘装配读取 GPU 预期数量，软件按冻结 `baseline` 逐项核对。CMDB 保存经审核的实际软件和可确认的硬件身份。交付只覆盖核验通过且能在固定实际 Revision 重读的目标。
 - 真实 BMC 控制、DHCP Relay/UEFI 引导、所选镜像的安装配方、GPU 软件部署及正式硬件验收按首个现场组合执行，见 [任务书 §4–8](../../keel-v2-master-spec/Keel-ProvisionTaskbook.md)。
