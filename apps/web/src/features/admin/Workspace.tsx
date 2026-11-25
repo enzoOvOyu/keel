@@ -6,7 +6,13 @@ import { TopologyNavigation } from "../topology/Navigation";
 import { CMDBNavigation } from "../cmdb/Navigation";
 import { EngineeringSelectors } from "../project/context";
 import { useState } from "react";
-import { Link, useLocation, useNavigate, projectFromURL } from "@/routing";
+import {
+  Link,
+  projectOverviewPath,
+  useLocation,
+  useNavigate,
+  useWorkspaceLocation,
+} from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -109,13 +115,37 @@ function Navigation() {
   const { pathname } = useLocation();
   const can = useCan();
   const { state, isMobile, setOpenMobile } = useSidebar();
-  const projectId = projectFromURL();
+  const { projectId, deploymentId } = useWorkspaceLocation();
   const { i18n } = useTranslation();
   const dashboardLabel = i18n.language.startsWith("zh")
     ? "工程驾驶舱"
     : "Engineering cockpit";
   const links = adminPages.filter((x) => can(x[2]));
-  const canReadFleet = !!useFleetScopes().data?.items.length;
+  const fleetScopes = useFleetScopes().data?.items ?? [];
+  const canReadFleet = fleetScopes.length > 0;
+  const fleetProject = fleetScopes.find(
+    (item) => item.project_id === projectId,
+  );
+  const fleetQuery =
+    deploymentId &&
+    fleetProject?.deployments.some(
+      (item) => item.deployment_id === deploymentId,
+    )
+      ? new URLSearchParams({
+          scope: "deployment",
+          project_id: fleetProject.project_id,
+          deployment_id: deploymentId,
+        })
+      : fleetProject?.project_wide
+        ? new URLSearchParams({
+            scope: "project",
+            project_id: fleetProject.project_id,
+          })
+        : new URLSearchParams();
+  if (projectId) {
+    fleetQuery.set("workspace_project_id", projectId);
+    if (deploymentId) fleetQuery.set("workspace_deployment_id", deploymentId);
+  }
   const fleetLabel = i18n.language.startsWith("zh")
     ? "服务器舰队"
     : "Server Fleet";
@@ -138,7 +168,7 @@ function Navigation() {
                 tooltip={dashboardLabel}
               >
                 <Link
-                  to={projectId ? `/projects/${projectId}/overview` : "/"}
+                  to={projectOverviewPath(projectId, deploymentId)}
                   onClick={() => setOpenMobile(false)}
                 >
                   <Gauge />
@@ -154,7 +184,11 @@ function Navigation() {
                   tooltip={fleetLabel}
                 >
                   <Link
-                    to="/fleet/overview"
+                    to={
+                      fleetQuery.size
+                        ? `/fleet/overview?${fleetQuery}`
+                        : "/fleet/overview"
+                    }
                     onClick={() => setOpenMobile(false)}
                   >
                     <Server />
@@ -290,6 +324,7 @@ function Topbar() {
   const { session, replace } = useSession();
   const can = useCan();
   const navigate = useNavigate();
+  const { projectId } = useWorkspaceLocation();
   const [search, setSearch] = useState(false);
   const [notice, setNotice] = useState(false);
   const [q, setQ] = useState("");
@@ -300,7 +335,7 @@ function Topbar() {
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b bg-surface px-3 md:px-6">
         <div className="flex min-w-0 items-center gap-2 md:gap-4">
           <SidebarTrigger aria-label={t("navigation")} />
-          {projectFromURL() ? (
+          {projectId ? (
             <div className="min-w-0 md:border-l md:pl-4">
               <EngineeringSelectors />
             </div>

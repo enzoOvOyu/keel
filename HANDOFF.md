@@ -74,13 +74,14 @@
 ## 实施后设备工作区与 Provision 硬件维护
 
 - Fabric 0.28.0 延续设备路由，设备详情接入实际接口、LLDP 覆盖、精确配置及核查、执行和资产历史。列表使用固定输入的服务器端机柜筛选、稳定排序和分页。规划 Cable 与已观测邻接保持独立。 [设备详情验收](docs/qa/nextstage/fabric/)
-- Fleet 使用 `/fleet` 下四个查询视图与稳定资产详情。CMDB 1.12.0 持有服务器、GPU、覆盖与异常投影，按账户对授权项目和部署求交集。下钻保留范围和读取时点，设备历史、实物、GPU 身份及 MIG 复用 CMDB 正式接口。 [Fleet 验收](docs/qa/nextstage/)
-- Provision 0.4.0 在项目下新增「硬件管理」，支持 BMC 与原 CI 的部署级绑定、SecretStore 凭据、带外电源和启动、BIOS 生效值、固件包及批次。设备查询可批量读连接、库存及 BIOS。变更须按批准计划执行，按设备回读，既有装机交付保持固定 Revision。 [HTTP 契约](contracts/openapi/provision.yaml) · [SIM 和启动配置](infra/dev/provision-redfish/README.md)
+- Fleet 使用 `/fleet` 的总览、设备、GPU 与异常。CMDB 1.13.0 在同一授权读取范围内区分 GPU 主机、NVL72 整柜及成员、CPU 和存储设备。机柜主对象沿稳定父 CI 下钻，分别统计已登记、已观测、已交付计算托盘与物理 GPU。列表快速查看和分类型 360 复用正式 CMDB 数据及按设备授权读取的 Provision 实施结果。驾驶舱、项目页面与 Fleet 共享侧栏导航范围，Fleet 查询可独立切换为全部授权项目。 [Fleet 契约](contracts/openapi/cmdb-facts.yaml) · [验收](docs/qa/nextstage/)
+- Provision 0.5.0 的固定 Revision 目标读取支持整柜托盘型号兼容和 GPU 预期数量。装机和已审批回采分别记录完成度。GPU 采集覆盖、实际数量及差异独立呈现，准确观测可先入库，存在差异的目标继续待核对。批次读摘要，单目标按需读 CPU、内存、网卡、GPU、磁盘等采集明细。硬件管理沿原 BMC 绑定读取设备公布的 Redfish 资源，分别显示物理磁盘、逻辑卷、控制器、供电与可用性证据。 [HTTP 契约](contracts/openapi/provision.yaml) · [SIM 和启动配置](infra/dev/provision-redfish/README.md)
 - 固件批次经真实 Kestra 受控编排，保留独立设备结论和 CMDB 回执。隔离验收完成三台 SIM 的 Canary 和后续波次、独立审批、真实 S3 上传、任务恢复及浏览器下钻。现场启用仍要求已验证的机型／BMC 版本和适用动作。 [执行回执](docs/qa/nextstage/provision-firmware-result.json) · [边界与验收](docs/qa/nextstage/README.md)
 
 ## 当前缺口与验收边界
 
-- **预期与实物关联**。CMDB 手动关联及双时态记录已交付，Provision 的审核回采尚未连接自动关联命令。单独登记实物时只增加实物清单的计数，显式关联进入新实际快照后才增加 Topology 的「已关联」计数。历史 Planning 快照按当时状态显示。 [CMDB 关联服务](services/api/internal/cmdb/realization.go) · [Provision 回写入口](services/api/cmd/server/main.go)
+- **预期与实物关联**。已审核回采经 CMDB 复用现有身份裁决定义和关联命令。无冲突的强身份可登记实物，型号和预期位置能唯一确定时自动关联。无稳定身份、重复或歧义项保留原回采供人核对。进入新实际快照的对应关系用于 Topology「已关联」统计，历史 Planning 保持固定版本。NVL72 专用管理、互联及整柜健康仍取现场授权证据。 [身份与实物回写](services/api/internal/cmdb/provision_inventory.go) · [关联](services/api/internal/cmdb/provision_realization.go)
+- **本地恢复**。用 `./scripts/dev-up.sh --all` 恢复当前的容器和数据卷。Flows 测试目标的主机密钥在受保护的本地目录持久化，重启后可恢复严格主机校验。 [启动说明](infra/dev/README.md)
 - **Topology 投影**。已核对 B02 的 75 kW、415 V、A/B 规划供电参数写入固定 CMDB 快照。机柜电力页目前读取型号额定值，还缺这些项目规划值的展示。RoCE／OOB 用途可分组，正式 Fabric／Rail 的固定读侧仍缺。现场实测几何、配电关系及适用逻辑证据继续按原消费契约登记。 [交付记录](docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md) · [Rack 缺项](contracts/consumption/RACK-CONSUMPTION-CONTRACT.md)
 - **型号与项目事实**。精确功耗和机柜装配按现有来源与配置记录。SN5610／SN2201 的已知功耗条件用于估算，厂商整机最大值仍待证据。个别项目的型号绑定、NVL72 装配确认、ISP 对端或冲突按各批次证据处理。 [功耗证据](docs/qa/cmdb-catalog/power-evidence-2026-11-18.md)
 - **现场与容量**。待现场验收的范围包括 Fabric 实际交换机与适用 ONIE/NOS 组合、Provision BMC／装机网络／镜像／GPU 软件及 Installed 浏览器联调。大工件传输、生产运行隔离、万级并发与运行 SLO 尚需专项验收。最近 B300 QA 的 60 个入库分块约用 10 分钟，验收记录保留阶段实测。 [入库及耗时](docs/qa/kickoff-planning-upgrade/README.md)

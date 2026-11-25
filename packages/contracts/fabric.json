@@ -13544,6 +13544,16 @@
             "type": ["string", "null"],
             "description": "Exact assembly member path within the containing model revision."
           },
+          "provision_compatible_model_revision_id": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "Optional captured parent assembly model eligible for provisioning this tray. It does not change the tray's model binding."
+          },
+          "provision_expected_gpu_count": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "GPU quantity for the exact captured installation target model, absent if unknown."
+          },
           "source_details": {
             "$ref": "#/components/schemas/CmdbReviewedImportDetails"
           },

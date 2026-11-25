@@ -44,6 +44,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	s.IAM.Route(mux, "POST /api/v1/provision/batches", "", s.createBatch)
 	s.IAM.Route(mux, "GET /api/v1/provision/batches/{batch_id}", "", s.getBatch)
 	s.IAM.Route(mux, "POST /api/v1/provision/targets/{target_id}/arm", "", s.armTarget)
+	s.IAM.Route(mux, "GET /api/v1/provision/baselines/{baseline_id}", "", s.getBaseline)
 	s.IAM.Route(mux, "POST /api/v1/provision/targets/{target_id}/cancel", "", s.cancelTarget)
 	mux.HandleFunc("GET /api/v1/provision/boot/{token}/{artifact}", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.bootArtifact(w, r); err != nil {
@@ -207,7 +208,9 @@ func (s *Service) preflight(w http.ResponseWriter, r *http.Request) error {
 		entry := h.ProvisionPreflightTarget{AssetId: config.Asset, DisplayName: asset.DisplayName, ModelName: asset.ModelName,
 			ModelRevisionId: config.Model, SerialNumber: asset.PrimarySerial, ImageDigest: config.Profile.ImageDigest, Architecture: config.Profile.Architecture,
 			BootMethod: config.Profile.BootMethod, ProductionNetworkBoot: config.Profile.ProductionBoot,
-			PendingOnSite: []h.ProvisionPreflightTargetPendingOnSite{"identity", "boot", "image", "disk"}}
+			PendingOnSite: []h.ProvisionPreflightTargetPendingOnSite{"identity", "boot", "image", "disk"},
+			AssetType:     nonempty(string(asset.AssetType)), DeviceRole: asset.DeviceRole, ParentAssetId: asset.ParentAssetId,
+			AssemblyTemplatePath: asset.AssemblyTemplatePath, ExpectedGpuCount: asset.ProvisionExpectedGpuCount}
 		entry.Hostname = nonempty(config.Hostname)
 		entry.BootNetwork = nonempty(config.Profile.BootNetwork)
 		entry.TargetDisk = nonempty(config.Profile.TargetDisk)

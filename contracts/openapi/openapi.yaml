@@ -816,6 +816,8 @@ paths:
     $ref: ./provision.yaml#/paths/~1provision~1boot~1{token}~1report
   /provision/targets/{target_id}/baseline:
     $ref: ./provision.yaml#/paths/~1provision~1targets~1{target_id}~1baseline
+  /provision/baselines/{baseline_id}:
+    $ref: './provision.yaml#/paths/~1provision~1baselines~1{baseline_id}'
   /provision/baselines/{baseline_id}/reconcile:
     $ref: ./provision.yaml#/paths/~1provision~1baselines~1{baseline_id}~1reconcile
   /provision/baselines/{baseline_id}/record-facts:

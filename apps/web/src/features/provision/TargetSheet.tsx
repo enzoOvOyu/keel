@@ -33,7 +33,12 @@ import { Skeleton } from "@keel/ui/components/skeleton";
 import { Link } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
 import { newPlanningID } from "../kickoff/interactive-api";
-import { executeHeaders, short, State } from "./ExecutionShared";
+import {
+  executeHeaders,
+  hasRecordableBaseline,
+  short,
+  State,
+} from "./ExecutionShared";
 import type {
   Action,
   Batch,
@@ -44,7 +49,9 @@ import type {
   Words,
 } from "./ExecutionShared";
 import { RelatedFlows } from "./ExecutionEvidence";
-import { usePinnedProvisionTarget } from "./Execution";
+import { usePinnedProvisionTarget, useProvisionBaseline } from "./Execution";
+import { InventoryEvidence } from "./InventoryEvidence";
+import { PlanTargetKind, supportsNetworkBoot } from "./TargetKind";
 function Fields({ children }: { children: ReactNode }) {
   return (
     <dl className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-4 gap-y-2 rounded-lg border bg-card p-4 text-sm">
@@ -98,6 +105,7 @@ export function TargetSheet({
     scope.permissions.includes("provision.execute") && !simulated;
   const canApprove =
     scope.permissions.includes("provision.approve") && !simulated;
+  const canRecord = canApprove && hasRecordableBaseline(baseline);
   const canReadFlows = scope.permissions.includes("autojobs.execution.read");
   const [action, setAction] = useState<Action | undefined>(() => {
     if (surface !== "os-gpu" || target.state !== "installed") return undefined;
@@ -114,12 +122,7 @@ export function TargetSheet({
       baseline?.state === "pending"
     )
       return initialAction;
-    if (
-      initialAction === "record" &&
-      canApprove &&
-      baseline?.state === "passed"
-    )
-      return initialAction;
+    if (initialAction === "record" && canRecord) return initialAction;
   });
   const [requestKey, setRequestKey] = useState(newPlanningID);
   const options = useQuery({
@@ -137,6 +140,12 @@ export function TargetSheet({
     cacheKey,
     batch,
     pinnedPlan ? undefined : target.asset_id,
+  );
+  const baselineDetails = useProvisionBaseline(
+    cacheKey,
+    surface !== "pxe" && baseline?.collected_at
+      ? baseline.baseline_id
+      : undefined,
   );
   const targetPlan = pinnedPlan ?? planned.data;
   const requested = targetPlan?.baseline ?? {};
@@ -234,14 +243,19 @@ export function TargetSheet({
       "读取现有任务结果并逐项比较目标基线。",
       "Read the existing task output and compare it against the target baseline.",
     ),
-    record: w(
-      "确认本次实际观测后交由 CMDB 处理，逐项裁决将显示在本设备内。",
-      "Confirm these actual observations for CMDB processing. Per-item dispositions will appear here.",
-    ),
+    record:
+      baseline?.state === "mismatch"
+        ? w(
+            "提交本次实际观测给 CMDB。设备仍有配置差异，处理后重新核对才能交付。",
+            "Submit the collected observations to CMDB. Resolve the baseline differences and check again before delivery.",
+          )
+        : w(
+            "确认本次实际观测后交由 CMDB 处理，逐项裁决将显示在本设备内。",
+            "Confirm these actual observations for CMDB processing. Per-item dispositions will appear here.",
+          ),
   };
   const needsBoot = target.state === "prepared" || target.state === "failed";
-  const canArm =
-    needsBoot && ["pxe", "ipxe"].includes(targetPlan?.boot_method ?? "");
+  const canArm = needsBoot && supportsNetworkBoot(targetPlan?.boot_method);
   const canCancel = ["prepared", "armed"].includes(target.state);
   const validMAC = /^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(mac.trim());
   const validProfile =
@@ -265,6 +279,7 @@ export function TargetSheet({
       bios_version: w("BIOS 版本", "BIOS version"),
       gpu_driver: w("GPU 驱动", "GPU driver"),
       gpu_count: w("GPU 数量", "GPU count"),
+      gpu_inventory: w("GPU 盘点", "GPU inventory"),
       cuda_version: "CUDA",
       ofed_version: "OFED",
       dcgm_version: "DCGM",
@@ -288,6 +303,7 @@ export function TargetSheet({
           </SheetHeader>
           <div className="space-y-5 px-4 pb-6">
             <div className="flex flex-wrap items-center gap-2">
+              <PlanTargetKind target={targetPlan ?? target} />
               <State w={w} value={target.state} />
               {baseline && <State w={w} value={baseline.state} />}
               <Button variant="ghost" size="sm" asChild>
@@ -319,6 +335,17 @@ export function TargetSheet({
                   <code>{target.delivered_revision_id}</code>
                 </Field>
               )}
+              {targetPlan?.asset_type === "compute_tray" &&
+                targetPlan.parent_asset_id && (
+                  <Field name={w("所属整柜系统", "Parent rack system")}>
+                    <Link
+                      className="text-primary underline-offset-4 hover:underline"
+                      to={`/cmdb/assets/${targetPlan.parent_asset_id}`}
+                    >
+                      {short(targetPlan.parent_asset_id)}
+                    </Link>
+                  </Field>
+                )}
             </Fields>
             <ErrorNotice
               error={planned.error}
@@ -402,7 +429,7 @@ export function TargetSheet({
             {surface !== "pxe" && (
               <section className="space-y-3">
                 <h3 className="font-semibold">
-                  {w("系统与 GPU 核验", "System and GPU verification")}
+                  {w("装机后核验", "Post-installation verification")}
                 </h3>
                 {baseline ? (
                   <>
@@ -415,6 +442,21 @@ export function TargetSheet({
                       {w("采集时间", "Collected")} ·{" "}
                       <DateValue value={baseline.collected_at} />
                     </p>
+                    <InventoryEvidence
+                      baseline={baselineDetails.data ?? baseline}
+                      expectedGPUCount={targetPlan?.expected_gpu_count}
+                      full={
+                        !!baselineDetails.data ||
+                        baseline.inventory !== undefined
+                      }
+                    />
+                    {baselineDetails.isEnabled && baselineDetails.isPending && (
+                      <Skeleton className="h-16" />
+                    )}
+                    <ErrorNotice
+                      error={baselineDetails.error}
+                      retry={() => baselineDetails.refetch()}
+                    />
                     {baselineKeys.length > 0 && (
                       <div className="overflow-auto rounded-lg border bg-card">
                         <table className="w-full text-left text-sm">
@@ -441,12 +483,18 @@ export function TargetSheet({
                                   {factLabel(key)}
                                 </th>
                                 <td className="px-3 py-2 text-muted-foreground">
-                                  {requested[key] ?? "—"}
+                                  {requested[key] ??
+                                    (key === "gpu_count"
+                                      ? baseline.expected_gpu_count
+                                      : undefined) ??
+                                    "—"}
                                 </td>
                                 <td className="px-3 py-2">
-                                  {baseline.actual[key] ??
-                                    baseline.differences[key] ??
-                                    "—"}{" "}
+                                  {baseline.differences[key] === "not_observed"
+                                    ? w("未观测", "Not observed")
+                                    : (baseline.actual[key] ??
+                                      baseline.differences[key] ??
+                                      "—")}{" "}
                                   {key in baseline.differences && (
                                     <Badge variant="destructive">
                                       {w("差异", "Difference")}
@@ -497,7 +545,7 @@ export function TargetSheet({
                       {labels.reconcile}
                     </Button>
                   )}
-                  {canApprove && baseline?.state === "passed" && (
+                  {canRecord && (
                     <Button variant="outline" onClick={() => start("record")}>
                       {labels.record}
                     </Button>

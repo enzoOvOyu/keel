@@ -1391,8 +1391,30 @@
               "enum": [
                 "server",
                 "management_server",
-                "compute_tray"
+                "compute_tray",
+                "rack_scale_system",
+                "storage",
+                "storage_appliance",
+                "switch_tray",
+                "power_shelf",
+                "switch"
               ]
+            }
+          },
+          {
+            "name": "fleet_kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/FleetKind"
+            }
+          },
+          {
+            "name": "parent_asset_ci_id",
+            "in": "query",
+            "description": "Exact authorized rack-scale parent CI, applied before pagination.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -1416,7 +1438,8 @@
                 "actual",
                 "software",
                 "unlocated",
-                "identity_conflict"
+                "identity_conflict",
+                "gpu_inventory_gap"
               ]
             }
           },
@@ -32263,6 +32286,15 @@
             }
           },
           {
+            "name": "provision_targets",
+            "in": "query",
+            "description": "Return only potential Provision targets with captured tray compatibility and model GPU expectations.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
             "$ref": "#/components/parameters/Cursor"
           },
           {
@@ -43077,6 +43109,45 @@
         }
       }
     },
+    "/provision/baselines/{baseline_id}": {
+      "get": {
+        "operationId": "provisionGetBaselineEvidence",
+        "summary": "读取单台设备的回采证据 / Read captured evidence for one target",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.read",
+        "parameters": [
+          {
+            "name": "baseline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Device baseline and collected inventory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionBaselineRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/provision/baselines/{baseline_id}/reconcile": {
       "post": {
         "operationId": "provisionReconcileBaseline",
@@ -43458,6 +43529,101 @@
           }
         }
       },
+      "ProvisionInventoryCoverage": {
+        "type": "object",
+        "required": [
+          "counts"
+        ],
+        "properties": {
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "source_states": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "observed",
+                "not_advertised",
+                "partial",
+                "unavailable"
+              ]
+            }
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProvisionInventoryComponent": {
+        "type": "object",
+        "required": [
+          "component_type",
+          "source"
+        ],
+        "properties": {
+          "component_type": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "part_number": {
+            "type": "string"
+          },
+          "serial": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "pci_bdf": {
+            "type": "string"
+          },
+          "ib_guid": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "health": {
+            "type": "string"
+          },
+          "firmware_version": {
+            "type": "string"
+          },
+          "power_capacity_watts": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "capacity_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "gpu_uuid": {
+            "type": "string"
+          }
+        }
+      },
       "ProvisionFirmwareComponent": {
         "type": "object",
         "required": [
@@ -43633,6 +43799,15 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "inventory_coverage": {
+            "$ref": "#/components/schemas/ProvisionInventoryCoverage"
+          },
+          "inventory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionInventoryComponent"
             }
           },
           "firmware": {
@@ -44547,6 +44722,18 @@
           }
         }
       },
+      "FleetKind": {
+        "type": "string",
+        "enum": [
+          "gpu_server",
+          "rack_scale",
+          "compute_tray",
+          "cpu_server",
+          "storage",
+          "rack_member",
+          "unclassified_server"
+        ]
+      },
       "FleetSummary": {
         "type": "object",
         "required": [
@@ -44577,6 +44764,30 @@
           "identity_conflicts": {
             "type": "integer"
           },
+          "gpu_inventory_gaps": {
+            "type": "integer"
+          },
+          "devices": {
+            "type": "integer"
+          },
+          "actual_devices": {
+            "type": "integer"
+          },
+          "gpu_servers": {
+            "type": "integer"
+          },
+          "rack_scale_systems": {
+            "type": "integer"
+          },
+          "cpu_servers": {
+            "type": "integer"
+          },
+          "storage_devices": {
+            "type": "integer"
+          },
+          "compute_trays": {
+            "type": "integer"
+          },
           "models": {
             "type": "array",
             "items": {
@@ -44594,6 +44805,59 @@
                 }
               }
             }
+          }
+        }
+      },
+      "FleetProvision": {
+        "type": "object",
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "baseline_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseline_state": {
+            "type": "string"
+          },
+          "collected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "delivery_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "delivered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_operation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_operation_kind": {
+            "type": "string"
+          },
+          "last_operation_state": {
+            "type": "string"
+          },
+          "last_operation_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -44623,6 +44887,42 @@
           },
           "asset_type": {
             "type": "string"
+          },
+          "fleet_kind": {
+            "$ref": "#/components/schemas/FleetKind"
+          },
+          "parent_asset_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_asset_name": {
+            "type": "string"
+          },
+          "assembly_template_path": {
+            "type": "string"
+          },
+          "expected_gpu_count": {
+            "type": "integer",
+            "description": "Model expectation from the authorized bound model. Absent when unknown."
+          },
+          "expected_tray_count": {
+            "type": "integer"
+          },
+          "registered_tray_count": {
+            "type": "integer"
+          },
+          "observed_tray_count": {
+            "type": "integer"
+          },
+          "delivered_tray_count": {
+            "type": "integer",
+            "description": "Authorized registered trays having an explicitly published Provision delivery at the read time."
+          },
+          "storage_count": {
+            "type": "integer"
+          },
+          "provision": {
+            "$ref": "#/components/schemas/FleetProvision"
           },
           "project_id": {
             "type": "string",
@@ -49939,6 +50239,22 @@
               "null"
             ],
             "description": "Exact assembly member path within the containing model revision."
+          },
+          "provision_compatible_model_revision_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Optional captured parent assembly model eligible for provisioning this tray. It does not change the tray's model binding."
+          },
+          "provision_expected_gpu_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "GPU quantity for the exact captured installation target model, absent if unknown."
           },
           "source_details": {
             "$ref": "#/components/schemas/CmdbReviewedImportDetails"
@@ -84391,6 +84707,23 @@
           "display_name": {
             "type": "string"
           },
+          "asset_type": {
+            "type": "string"
+          },
+          "device_role": {
+            "type": "string"
+          },
+          "parent_asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assembly_template_path": {
+            "type": "string"
+          },
+          "expected_gpu_count": {
+            "type": "integer",
+            "minimum": 1
+          },
           "model_name": {
             "type": "string"
           },
@@ -84647,6 +84980,35 @@
               "recorded"
             ]
           },
+          "expected_gpu_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "observed_gpu_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gpu_inventory_state": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "empty",
+              "not_collected",
+              "not_applicable"
+            ]
+          },
+          "inventory_coverage": {
+            "$ref": "#/components/schemas/ProvisionInventoryCoverage"
+          },
+          "inventory_truncated": {
+            "type": "boolean"
+          },
+          "inventory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionInventoryComponent"
+            }
+          },
           "actual": {
             "type": "object",
             "additionalProperties": {
@@ -84733,6 +85095,19 @@
             "type": "string"
           },
           "boot_mac": {
+            "type": "string"
+          },
+          "asset_type": {
+            "type": "string"
+          },
+          "device_role": {
+            "type": "string"
+          },
+          "parent_asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assembly_template_path": {
             "type": "string"
           },
           "baseline": {

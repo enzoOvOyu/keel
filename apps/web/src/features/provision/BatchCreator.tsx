@@ -33,6 +33,7 @@ import { ErrorNotice } from "../admin/common";
 import { newPlanningID } from "../kickoff/interactive-api";
 import { executeHeaders, short } from "./ExecutionShared";
 import type { Manifest, Words } from "./ExecutionShared";
+import { PlanTargetKind } from "./TargetKind";
 export function BatchCreator({
   w,
   cacheKey,
@@ -177,7 +178,12 @@ export function BatchCreator({
                               }
                             />
                           </TableCell>
-                          <TableCell>{target.display_name}</TableCell>
+                          <TableCell>
+                            <div className="space-y-1">
+                              <p>{target.display_name}</p>
+                              <PlanTargetKind target={target} />
+                            </div>
+                          </TableCell>
                           <TableCell>{target.boot_method}</TableCell>
                         </TableRow>
                       ))}

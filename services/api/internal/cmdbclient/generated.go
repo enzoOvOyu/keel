@@ -4099,6 +4099,39 @@ func (e CmdbValueState) Valid() bool {
 	}
 }
 
+// Defines values for FleetKind.
+const (
+	FleetKindComputeTray        FleetKind = "compute_tray"
+	FleetKindCpuServer          FleetKind = "cpu_server"
+	FleetKindGpuServer          FleetKind = "gpu_server"
+	FleetKindRackMember         FleetKind = "rack_member"
+	FleetKindRackScale          FleetKind = "rack_scale"
+	FleetKindStorage            FleetKind = "storage"
+	FleetKindUnclassifiedServer FleetKind = "unclassified_server"
+)
+
+// Valid indicates whether the value is a known member of the FleetKind enum.
+func (e FleetKind) Valid() bool {
+	switch e {
+	case FleetKindComputeTray:
+		return true
+	case FleetKindCpuServer:
+		return true
+	case FleetKindGpuServer:
+		return true
+	case FleetKindRackMember:
+		return true
+	case FleetKindRackScale:
+		return true
+	case FleetKindStorage:
+		return true
+	case FleetKindUnclassifiedServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbListAssetsParamsAssignmentRole.
 const (
 	Spare CmdbListAssetsParamsAssignmentRole = "spare"
@@ -4625,7 +4658,13 @@ func (e ListFleetInventoryParamsView) Valid() bool {
 const (
 	ListFleetInventoryParamsAssetTypeComputeTray      ListFleetInventoryParamsAssetType = "compute_tray"
 	ListFleetInventoryParamsAssetTypeManagementServer ListFleetInventoryParamsAssetType = "management_server"
+	ListFleetInventoryParamsAssetTypePowerShelf       ListFleetInventoryParamsAssetType = "power_shelf"
+	ListFleetInventoryParamsAssetTypeRackScaleSystem  ListFleetInventoryParamsAssetType = "rack_scale_system"
 	ListFleetInventoryParamsAssetTypeServer           ListFleetInventoryParamsAssetType = "server"
+	ListFleetInventoryParamsAssetTypeStorage          ListFleetInventoryParamsAssetType = "storage"
+	ListFleetInventoryParamsAssetTypeStorageAppliance ListFleetInventoryParamsAssetType = "storage_appliance"
+	ListFleetInventoryParamsAssetTypeSwitch           ListFleetInventoryParamsAssetType = "switch"
+	ListFleetInventoryParamsAssetTypeSwitchTray       ListFleetInventoryParamsAssetType = "switch_tray"
 )
 
 // Valid indicates whether the value is a known member of the ListFleetInventoryParamsAssetType enum.
@@ -4635,7 +4674,19 @@ func (e ListFleetInventoryParamsAssetType) Valid() bool {
 		return true
 	case ListFleetInventoryParamsAssetTypeManagementServer:
 		return true
+	case ListFleetInventoryParamsAssetTypePowerShelf:
+		return true
+	case ListFleetInventoryParamsAssetTypeRackScaleSystem:
+		return true
 	case ListFleetInventoryParamsAssetTypeServer:
+		return true
+	case ListFleetInventoryParamsAssetTypeStorage:
+		return true
+	case ListFleetInventoryParamsAssetTypeStorageAppliance:
+		return true
+	case ListFleetInventoryParamsAssetTypeSwitch:
+		return true
+	case ListFleetInventoryParamsAssetTypeSwitchTray:
 		return true
 	default:
 		return false
@@ -4666,6 +4717,7 @@ func (e ListFleetInventoryParamsFactState) Valid() bool {
 // Defines values for ListFleetInventoryParamsFilter.
 const (
 	Actual           ListFleetInventoryParamsFilter = "actual"
+	GpuInventoryGap  ListFleetInventoryParamsFilter = "gpu_inventory_gap"
 	IdentityConflict ListFleetInventoryParamsFilter = "identity_conflict"
 	Software         ListFleetInventoryParamsFilter = "software"
 	Unlocated        ListFleetInventoryParamsFilter = "unlocated"
@@ -4675,6 +4727,8 @@ const (
 func (e ListFleetInventoryParamsFilter) Valid() bool {
 	switch e {
 	case Actual:
+		return true
+	case GpuInventoryGap:
 		return true
 	case IdentityConflict:
 		return true
@@ -4828,11 +4882,17 @@ type CmdbAsset struct {
 	ParentAssetId *openapi_types.UUID `json:"parent_asset_id,omitempty"`
 
 	// PrimarySerial Only when current serial aliases agree; never chosen arbitrarily from conflicting aliases.
-	PrimarySerial            *string               `json:"primary_serial,omitempty"`
-	ProjectAssignments       *[]openapi_types.UUID `json:"project_assignments,omitempty"`
-	Provenance               []CmdbProvenanceRef   `json:"provenance"`
-	RegisteredComponentCount *int                  `json:"registered_component_count,omitempty"`
-	Revision                 int                   `json:"revision"`
+	PrimarySerial      *string               `json:"primary_serial,omitempty"`
+	ProjectAssignments *[]openapi_types.UUID `json:"project_assignments,omitempty"`
+	Provenance         []CmdbProvenanceRef   `json:"provenance"`
+
+	// ProvisionCompatibleModelRevisionId Optional captured parent assembly model eligible for provisioning this tray. It does not change the tray's model binding.
+	ProvisionCompatibleModelRevisionId *openapi_types.UUID `json:"provision_compatible_model_revision_id,omitempty"`
+
+	// ProvisionExpectedGpuCount GPU quantity for the exact captured installation target model, absent if unknown.
+	ProvisionExpectedGpuCount *int `json:"provision_expected_gpu_count,omitempty"`
+	RegisteredComponentCount  *int `json:"registered_component_count,omitempty"`
+	Revision                  int  `json:"revision"`
 
 	// SourceDetails Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version.
 	SourceDetails *CmdbReviewedImportDetails `json:"source_details,omitempty"`
@@ -8500,6 +8560,26 @@ type FleetInventory struct {
 	Summary    *FleetSummary `json:"summary,omitempty"`
 }
 
+// FleetKind defines model for FleetKind.
+type FleetKind string
+
+// FleetProvision defines model for FleetProvision.
+type FleetProvision struct {
+	BaselineId         *openapi_types.UUID `json:"baseline_id,omitempty"`
+	BaselineState      *string             `json:"baseline_state,omitempty"`
+	BatchId            *openapi_types.UUID `json:"batch_id,omitempty"`
+	CollectedAt        *time.Time          `json:"collected_at,omitempty"`
+	DeliveredAt        *time.Time          `json:"delivered_at,omitempty"`
+	DeliveryRevisionId *openapi_types.UUID `json:"delivery_revision_id,omitempty"`
+	LastOperationAt    *time.Time          `json:"last_operation_at,omitempty"`
+	LastOperationId    *openapi_types.UUID `json:"last_operation_id,omitempty"`
+	LastOperationKind  *string             `json:"last_operation_kind,omitempty"`
+	LastOperationState *string             `json:"last_operation_state,omitempty"`
+	State              *string             `json:"state,omitempty"`
+	TargetId           *openapi_types.UUID `json:"target_id,omitempty"`
+	UpdatedAt          *time.Time          `json:"updated_at,omitempty"`
+}
+
 // FleetScope defines model for FleetScope.
 type FleetScope struct {
 	Deployments []struct {
@@ -8513,45 +8593,68 @@ type FleetScope struct {
 
 // FleetServer defines model for FleetServer.
 type FleetServer struct {
-	AssetId          openapi_types.UUID  `json:"asset_id"`
-	AssetType        string              `json:"asset_type"`
-	CpuCount         int                 `json:"cpu_count"`
-	DeploymentId     *openapi_types.UUID `json:"deployment_id,omitempty"`
-	DeploymentName   *string             `json:"deployment_name,omitempty"`
-	DisplayName      string              `json:"display_name"`
-	FactState        string              `json:"fact_state"`
-	GpuCount         int                 `json:"gpu_count"`
-	IdentityConflict bool                `json:"identity_conflict"`
-	MemoryCount      int                 `json:"memory_count"`
-	ModelName        *string             `json:"model_name,omitempty"`
-	NicCount         int                 `json:"nic_count"`
-	ObservedAt       *time.Time          `json:"observed_at,omitempty"`
-	Permissions      struct {
+	AssemblyTemplatePath *string            `json:"assembly_template_path,omitempty"`
+	AssetId              openapi_types.UUID `json:"asset_id"`
+	AssetType            string             `json:"asset_type"`
+	CpuCount             int                `json:"cpu_count"`
+
+	// DeliveredTrayCount Authorized registered trays having an explicitly published Provision delivery at the read time.
+	DeliveredTrayCount *int                `json:"delivered_tray_count,omitempty"`
+	DeploymentId       *openapi_types.UUID `json:"deployment_id,omitempty"`
+	DeploymentName     *string             `json:"deployment_name,omitempty"`
+	DisplayName        string              `json:"display_name"`
+
+	// ExpectedGpuCount Model expectation from the authorized bound model. Absent when unknown.
+	ExpectedGpuCount  *int                `json:"expected_gpu_count,omitempty"`
+	ExpectedTrayCount *int                `json:"expected_tray_count,omitempty"`
+	FactState         string              `json:"fact_state"`
+	FleetKind         *FleetKind          `json:"fleet_kind,omitempty"`
+	GpuCount          int                 `json:"gpu_count"`
+	IdentityConflict  bool                `json:"identity_conflict"`
+	MemoryCount       int                 `json:"memory_count"`
+	ModelName         *string             `json:"model_name,omitempty"`
+	NicCount          int                 `json:"nic_count"`
+	ObservedAt        *time.Time          `json:"observed_at,omitempty"`
+	ObservedTrayCount *int                `json:"observed_tray_count,omitempty"`
+	ParentAssetCiId   *openapi_types.UUID `json:"parent_asset_ci_id,omitempty"`
+	ParentAssetName   *string             `json:"parent_asset_name,omitempty"`
+	Permissions       struct {
 		ProjectWide bool `json:"project_wide"`
 		Provision   bool `json:"provision"`
 	} `json:"permissions"`
-	PlacementFactState *string             `json:"placement_fact_state,omitempty"`
-	ProjectId          openapi_types.UUID  `json:"project_id"`
-	ProjectName        string              `json:"project_name"`
-	RackId             *openapi_types.UUID `json:"rack_id,omitempty"`
-	RackName           *string             `json:"rack_name,omitempty"`
-	Serial             *string             `json:"serial,omitempty"`
-	Software           *map[string]string  `json:"software,omitempty"`
-	UStart             *float64            `json:"u_start,omitempty"`
+	PlacementFactState  *string             `json:"placement_fact_state,omitempty"`
+	ProjectId           openapi_types.UUID  `json:"project_id"`
+	ProjectName         string              `json:"project_name"`
+	Provision           *FleetProvision     `json:"provision,omitempty"`
+	RackId              *openapi_types.UUID `json:"rack_id,omitempty"`
+	RackName            *string             `json:"rack_name,omitempty"`
+	RegisteredTrayCount *int                `json:"registered_tray_count,omitempty"`
+	Serial              *string             `json:"serial,omitempty"`
+	Software            *map[string]string  `json:"software,omitempty"`
+	StorageCount        *int                `json:"storage_count,omitempty"`
+	UStart              *float64            `json:"u_start,omitempty"`
 }
 
 // FleetSummary defines model for FleetSummary.
 type FleetSummary struct {
-	ActualServers     int `json:"actual_servers"`
-	IdentityConflicts int `json:"identity_conflicts"`
+	ActualDevices     *int `json:"actual_devices,omitempty"`
+	ActualServers     int  `json:"actual_servers"`
+	ComputeTrays      *int `json:"compute_trays,omitempty"`
+	CpuServers        *int `json:"cpu_servers,omitempty"`
+	Devices           *int `json:"devices,omitempty"`
+	GpuInventoryGaps  *int `json:"gpu_inventory_gaps,omitempty"`
+	GpuServers        *int `json:"gpu_servers,omitempty"`
+	IdentityConflicts int  `json:"identity_conflicts"`
 	Models            []struct {
 		Count int    `json:"count"`
 		Name  string `json:"name"`
 	} `json:"models"`
-	PhysicalGpus int `json:"physical_gpus"`
-	Servers      int `json:"servers"`
-	Unlocated    int `json:"unlocated"`
-	WithSoftware int `json:"with_software"`
+	PhysicalGpus     int  `json:"physical_gpus"`
+	RackScaleSystems *int `json:"rack_scale_systems,omitempty"`
+	Servers          int  `json:"servers"`
+	StorageDevices   *int `json:"storage_devices,omitempty"`
+	Unlocated        int  `json:"unlocated"`
+	WithSoftware     int  `json:"with_software"`
 }
 
 // CSRF defines model for CSRF.
@@ -9520,8 +9623,10 @@ type CmdbGetCMDBRevisionParams struct {
 
 // CmdbListRevisionAssetsParams defines parameters for CmdbListRevisionAssets.
 type CmdbListRevisionAssetsParams struct {
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	// ProvisionTargets Return only potential Provision targets with captured tray compatibility and model GPU expectations.
+	ProvisionTargets *bool   `form:"provision_targets,omitempty" json:"provision_targets,omitempty"`
+	Cursor           *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit            *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // CmdbGetRevisionEngineeringParams defines parameters for CmdbGetRevisionEngineering.
@@ -9576,10 +9681,14 @@ type ListFleetInventoryParams struct {
 	Q            *string                            `form:"q,omitempty" json:"q,omitempty"`
 	AssetId      *openapi_types.UUID                `form:"asset_id,omitempty" json:"asset_id,omitempty"`
 	AssetType    *ListFleetInventoryParamsAssetType `form:"asset_type,omitempty" json:"asset_type,omitempty"`
-	FactState    *ListFleetInventoryParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
-	Filter       *ListFleetInventoryParamsFilter    `form:"filter,omitempty" json:"filter,omitempty"`
-	Cursor       *string                            `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit        *int                               `form:"limit,omitempty" json:"limit,omitempty"`
+	FleetKind    *FleetKind                         `form:"fleet_kind,omitempty" json:"fleet_kind,omitempty"`
+
+	// ParentAssetCiId Exact authorized rack-scale parent CI, applied before pagination.
+	ParentAssetCiId *openapi_types.UUID                `form:"parent_asset_ci_id,omitempty" json:"parent_asset_ci_id,omitempty"`
+	FactState       *ListFleetInventoryParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	Filter          *ListFleetInventoryParamsFilter    `form:"filter,omitempty" json:"filter,omitempty"`
+	Cursor          *string                            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit           *int                               `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// ReadAt Fleet result timestamp retained on drill-down; current authorization is always rechecked.
 	ReadAt *time.Time `form:"read_at,omitempty" json:"read_at,omitempty"`
@@ -23443,6 +23552,18 @@ func NewCmdbListRevisionAssetsRequest(server string, revisionId openapi_types.UU
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
+		if params.ProvisionTargets != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "provision_targets", *params.ProvisionTargets, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Cursor != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -24004,6 +24125,30 @@ func NewListFleetInventoryRequest(server string, params *ListFleetInventoryParam
 		if params.AssetType != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "asset_type", *params.AssetType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FleetKind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "fleet_kind", *params.FleetKind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ParentAssetCiId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "parent_asset_ci_id", *params.ParentAssetCiId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

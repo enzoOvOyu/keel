@@ -1,5 +1,5 @@
 import "./i18n";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -56,6 +56,7 @@ import { useSession } from "../auth/session";
 import { useEngineering } from "../project/context";
 import { PxeWorkspace } from "./PxeWorkspace";
 import { AlignmentWorkspace } from "./AlignmentWorkspace";
+import { PlanTargetKind } from "./TargetKind";
 
 type S = components["schemas"];
 type Release = Extract<
@@ -287,6 +288,7 @@ function Preparation({
   const p = (key: string) => t("provisionUI." + key);
   const cache = useQueryClient();
   const [detail, setDetail] = useState<Target>();
+  const detailTrigger = useRef<HTMLButtonElement | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const targetQuery = useInfiniteQuery({
     queryKey: [
@@ -498,11 +500,16 @@ function Preparation({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      {["asset", "model", "boot", "architecture", "disk"].map(
-                        (k) => (
-                          <TableHead key={k}>{p(k)}</TableHead>
-                        ),
-                      )}
+                      {[
+                        "asset",
+                        "targetKind",
+                        "model",
+                        "boot",
+                        "architecture",
+                        "disk",
+                      ].map((k) => (
+                        <TableHead key={k}>{p(k)}</TableHead>
+                      ))}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -514,10 +521,16 @@ function Preparation({
                             <Button
                               variant="link"
                               className="h-auto p-0 text-left"
-                              onClick={() => setDetail(asset)}
+                              onClick={(event) => {
+                                detailTrigger.current = event.currentTarget;
+                                setDetail(asset);
+                              }}
                             >
                               {asset.display_name}
                             </Button>
+                          </TableCell>
+                          <TableCell>
+                            <PlanTargetKind target={asset} />
                           </TableCell>
                           <TableCell>{asset.model_name || p("none")}</TableCell>
                           <TableCell>{asset.boot_method}</TableCell>
@@ -574,7 +587,13 @@ function Preparation({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <TargetDetails target={detail} close={() => setDetail(undefined)} />
+      <TargetDetails
+        target={detail}
+        close={() => {
+          setDetail(undefined);
+          requestAnimationFrame(() => detailTrigger.current?.focus());
+        }}
+      />
     </main>
   );
 }
@@ -604,6 +623,27 @@ function TargetDetails({
             </SheetHeader>
             <div className="space-y-5 p-4 pt-0">
               <dl className="grid grid-cols-2 gap-4">
+                {target.asset_type && (
+                  <div>
+                    <dt className="mb-1 text-xs text-muted-foreground">
+                      {p("targetKind")}
+                    </dt>
+                    <dd>
+                      <PlanTargetKind target={target} />
+                    </dd>
+                  </div>
+                )}
+                {target.expected_gpu_count != null &&
+                  target.expected_gpu_count > 0 && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">
+                        {p("expectedGPU")}
+                      </dt>
+                      <dd className="mt-0.5 tabular-nums text-sm">
+                        {target.expected_gpu_count}
+                      </dd>
+                    </div>
+                  )}
                 {Object.entries({
                   model: target.model_name,
                   serial: target.serial_number,

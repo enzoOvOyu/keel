@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.4.0
+  version: 0.5.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -265,6 +265,25 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ProvisionBaselineRecord'}
         '409': {$ref: './platform.yaml#/components/responses/Error'}
+  /provision/baselines/{baseline_id}:
+    get:
+      operationId: provisionGetBaselineEvidence
+      summary: 读取单台设备的回采证据 / Read captured evidence for one target
+      tags: [provision]
+      x-permission-code: provision.read
+      parameters:
+        - name: baseline_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Device baseline and collected inventory
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProvisionBaselineRecord'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        '404': {$ref: './platform.yaml#/components/responses/Error'}
   /provision/baselines/{baseline_id}/reconcile:
     post:
       operationId: provisionReconcileBaseline
@@ -995,6 +1014,11 @@ components:
       properties:
         asset_id: {type: string, format: uuid}
         display_name: {type: string}
+        asset_type: {type: string}
+        device_role: {type: string}
+        parent_asset_id: {type: string, format: uuid}
+        assembly_template_path: {type: string}
+        expected_gpu_count: {type: integer, minimum: 1}
         model_name: {type: string}
         model_revision_id: {type: string, format: uuid}
         serial_number: {type: string}
@@ -1061,6 +1085,10 @@ components:
         updated_at: {type: string, format: date-time}
         message: {type: string}
         boot_mac: {type: string}
+        asset_type: {type: string}
+        device_role: {type: string}
+        parent_asset_id: {type: string, format: uuid}
+        assembly_template_path: {type: string}
         baseline: {$ref: '#/components/schemas/ProvisionBaselineRecord'}
         delivered_revision_id: {type: string, format: uuid}
     ProvisionArmTarget:
@@ -1126,6 +1154,38 @@ components:
         credential_ref: {type: string, minLength: 1}
         username: {type: string, minLength: 1}
         port: {type: integer, minimum: 1, maximum: 65535}
+    ProvisionInventoryComponent:
+      type: object
+      required: [component_type, source]
+      properties:
+        component_type: {type: string}
+        source: {type: string}
+        vendor: {type: string}
+        model: {type: string}
+        part_number: {type: string}
+        serial: {type: string}
+        slot: {type: string}
+        pci_bdf: {type: string}
+        ib_guid: {type: string}
+        device: {type: string}
+        status: {type: string}
+        health: {type: string}
+        firmware_version: {type: string}
+        power_capacity_watts: {type: number, format: double, minimum: 0}
+        capacity_bytes: {type: integer, format: int64, minimum: 0}
+        gpu_uuid: {type: string}
+    ProvisionInventoryCoverage:
+      type: object
+      required: [counts]
+      properties:
+        counts:
+          type: object
+          additionalProperties: {type: integer, minimum: 0}
+        source_states:
+          type: object
+          additionalProperties: {type: string, enum: [observed, not_advertised, partial, unavailable]}
+        observed_at: {type: string, format: date-time}
+        truncated: {type: boolean}
     ProvisionBaselineRecord:
       type: object
       required: [baseline_id, state, actual, differences, collected_at]
@@ -1133,6 +1193,14 @@ components:
         baseline_id: {type: string, format: uuid}
         flow_batch_id: {type: string, format: uuid}
         state: {type: string, enum: [pending, failed, mismatch, passed, recorded]}
+        expected_gpu_count: {type: integer, minimum: 1}
+        observed_gpu_count: {type: integer, minimum: 0}
+        gpu_inventory_state: {type: string, enum: [observed, empty, not_collected, not_applicable]}
+        inventory_coverage: {$ref: '#/components/schemas/ProvisionInventoryCoverage'}
+        inventory_truncated: {type: boolean}
+        inventory:
+          type: array
+          items: {$ref: '#/components/schemas/ProvisionInventoryComponent'}
         actual: {type: object, additionalProperties: {type: string}}
         differences: {type: object, additionalProperties: {type: string}}
         collected_at: {type: [string, 'null'], format: date-time}
@@ -1256,6 +1324,10 @@ components:
         reset_modes: {type: array, items: {type: string}}
         boot_targets: {type: array, items: {type: string}}
         boot_modes: {type: array, items: {type: string}}
+        inventory_coverage: {$ref: '#/components/schemas/ProvisionInventoryCoverage'}
+        inventory:
+          type: array
+          items: {$ref: '#/components/schemas/ProvisionInventoryComponent'}
         firmware: {type: array, items: {$ref: '#/components/schemas/ProvisionFirmwareComponent'}}
         capabilities:
           type: object

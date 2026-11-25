@@ -20,6 +20,15 @@ export const executeHeaders = (key: string) => ({
   "Idempotency-Key": key,
 });
 export const short = (value: string) => value.slice(0, 8);
+
+export function hasRecordableBaseline(baseline?: S["ProvisionBaselineRecord"]) {
+  return (
+    !!baseline?.collected_at &&
+    !baseline.observation_batch_id &&
+    (baseline.state === "passed" || baseline.state === "mismatch")
+  );
+}
+
 export const statusText = {
   prepared: ["待引导", "Ready for boot"],
   armed: ["已授权引导", "Boot authorized"],

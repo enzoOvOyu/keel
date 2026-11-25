@@ -199,37 +199,7 @@ func (s *Service) mutateRealization(w http.ResponseWriter, r *http.Request) erro
 				return commandResult{}, e
 			}
 		} else {
-			var kind string
-			var expectedModel *uuid.UUID
-			var end *time.Time
-			var quantity, count int
-			e = tx.QueryRow(r.Context(), `SELECT t.component_type,t.component_model_revision_id,b.valid_to,e.quantity,(SELECT count(*) FROM cmdb.component_realization_period p WHERE p.tenant_id=e.tenant_id AND p.expectation_id=e.expectation_id AND p.recorded_to IS NULL AND (p.valid_to IS NULL OR p.valid_to>$4)) FROM cmdb.expected_component e JOIN cmdb.component_template t USING(model_revision_id,template_path) JOIN cmdb.model_binding_period b ON b.binding_id=e.binding_id AND b.tenant_id=e.tenant_id AND b.asset_id=e.asset_id AND b.model_revision_id=e.model_revision_id WHERE e.tenant_id=$1 AND e.asset_id=$2 AND e.expectation_id=$3 AND b.recorded_to IS NULL AND tstzrange(b.valid_from,b.valid_to,'[)') @> $4::timestamptz FOR UPDATE OF e`, tenant, asset, input.ExpectationId, now).Scan(&kind, &expectedModel, &end, &quantity, &count)
-			if e != nil {
-				return commandResult{}, e
-			}
-			if count >= quantity {
-				return commandResult{}, failure(409, "EXPECTATION_FULL", "All expected positions are already associated")
-			}
-			var actualKind string
-			var actualModel *uuid.UUID
-			var actualEnd *time.Time
-			e = tx.QueryRow(r.Context(), `SELECT h.component_type,p.model_revision_id,p.valid_to FROM cmdb.hardware_component h JOIN cmdb.hardware_component_period p USING(tenant_id,ci_id) JOIN cmdb.ci c USING(tenant_id,ci_id) WHERE h.tenant_id=$1 AND h.ci_id=$2 AND p.root_asset_id=$3 AND p.recorded_to IS NULL AND tstzrange(p.valid_from,p.valid_to,'[)') @> $4::timestamptz FOR UPDATE OF c,p`, tenant, input.ComponentId, asset, now).Scan(&actualKind, &actualModel, &actualEnd)
-			if e != nil {
-				return commandResult{}, e
-			}
-			if kind != actualKind || expectedModel != nil && (actualModel == nil || *expectedModel != *actualModel) {
-				return commandResult{}, failure(422, "COMPONENT_EXPECTATION_MISMATCH", "Component type and exact model must match the expectation")
-			}
-			if actualEnd != nil && (end == nil || actualEnd.Before(*end)) {
-				end = actualEnd
-			}
-			link = uuid.New()
-			_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.component_realization(realization_id,tenant_id,asset_id,expectation_id,component_id,created_by,reason) VALUES($1,$2,$3,$4,$5,$6,$7)`, link, tenant, asset, input.ExpectationId, input.ComponentId, iam.Current(r).UserID, input.Reason)
-			if e != nil {
-				return commandResult{}, e
-			}
-			provenance, _ := json.Marshal([]contract.CmdbProvenanceRef{{SourceSystem: "manual", SourceRevisionId: link.String(), EvidenceRef: input.EvidenceRef, ObservedAt: now, ReceivedAt: now, AuthorityPolicyRevision: uuid.MustParse("14ec8826-7a61-5f34-8d75-d6847ed5d260")}})
-			e = tx.QueryRow(r.Context(), `INSERT INTO cmdb.component_realization_period AS p(period_id,tenant_id,realization_id,component_id,expectation_id,valid_from,valid_to,recorded_from,fact_state,provenance) VALUES($1,$2,$3,$4,$5,$6,$7,$6,'observed',$8) RETURNING `+realizationJSON, uuid.New(), tenant, link, input.ComponentId, input.ExpectationId, now, end, provenance).Scan(&raw)
+			raw, e = createComponentRealization(r, tx, tenant, asset, input, now, contract.CmdbProvenanceRef{})
 			if e != nil {
 				return commandResult{}, e
 			}
@@ -269,4 +239,51 @@ func (s *Service) mutateRealization(w http.ResponseWriter, r *http.Request) erro
 	etag(w, int64(response.AssetRevision))
 	iam.JSON(w, result.Status, result.Body)
 	return nil
+}
+
+// Both manual decisions and confirmed Provision readback use the same typed
+// placement, capacity, model and temporal checks to open a realization.
+func createComponentRealization(r *http.Request, tx pgx.Tx, tenant, asset uuid.UUID, input contract.CmdbComponentRealizationCreate, now time.Time, source contract.CmdbProvenanceRef) ([]byte, error) {
+	var kind string
+	var expectedModel *uuid.UUID
+	var end *time.Time
+	var quantity, count int
+	e := tx.QueryRow(r.Context(), `SELECT t.component_type,t.component_model_revision_id,b.valid_to,e.quantity,(SELECT count(*) FROM cmdb.component_realization_period p WHERE p.tenant_id=e.tenant_id AND p.expectation_id=e.expectation_id AND p.recorded_to IS NULL AND (p.valid_to IS NULL OR p.valid_to>$4)) FROM cmdb.expected_component e JOIN cmdb.component_template t USING(model_revision_id,template_path) JOIN cmdb.model_binding_period b ON b.binding_id=e.binding_id AND b.tenant_id=e.tenant_id AND b.asset_id=e.asset_id AND b.model_revision_id=e.model_revision_id WHERE e.tenant_id=$1 AND e.asset_id=$2 AND e.expectation_id=$3 AND b.recorded_to IS NULL AND tstzrange(b.valid_from,b.valid_to,'[)') @> $4::timestamptz FOR UPDATE OF e`, tenant, asset, input.ExpectationId, now).Scan(&kind, &expectedModel, &end, &quantity, &count)
+	if e != nil {
+		return nil, e
+	}
+	if count >= quantity {
+		return nil, failure(409, "EXPECTATION_FULL", "All expected positions are already associated")
+	}
+	var actualKind string
+	var actualModel *uuid.UUID
+	var actualEnd *time.Time
+	e = tx.QueryRow(r.Context(), `SELECT h.component_type,p.model_revision_id,p.valid_to FROM cmdb.hardware_component h JOIN cmdb.hardware_component_period p USING(tenant_id,ci_id) JOIN cmdb.ci c USING(tenant_id,ci_id) WHERE h.tenant_id=$1 AND h.ci_id=$2 AND p.root_asset_id=$3 AND p.recorded_to IS NULL AND tstzrange(p.valid_from,p.valid_to,'[)') @> $4::timestamptz FOR UPDATE OF c,p`, tenant, input.ComponentId, asset, now).Scan(&actualKind, &actualModel, &actualEnd)
+	if e != nil {
+		return nil, e
+	}
+	if kind != actualKind || expectedModel != nil && (actualModel == nil || *expectedModel != *actualModel) {
+		return nil, failure(422, "COMPONENT_EXPECTATION_MISMATCH", "Component type and exact model must match the expectation")
+	}
+	if actualEnd != nil && (end == nil || actualEnd.Before(*end)) {
+		end = actualEnd
+	}
+	link := uuid.New()
+	_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.component_realization(realization_id,tenant_id,asset_id,expectation_id,component_id,created_by,reason) VALUES($1,$2,$3,$4,$5,$6,$7)`, link, tenant, asset, input.ExpectationId, input.ComponentId, iam.Current(r).UserID, input.Reason)
+	if e != nil {
+		return nil, e
+	}
+	if source.EvidenceRef == "" {
+		source = contract.CmdbProvenanceRef{SourceSystem: "manual", SourceRevisionId: link.String(), EvidenceRef: input.EvidenceRef,
+			ObservedAt: now, ReceivedAt: now, AuthorityPolicyRevision: authorityRevision}
+	} else {
+		source.ReceivedAt = now
+	}
+	provenance, _ := json.Marshal([]contract.CmdbProvenanceRef{source})
+	var raw []byte
+	e = tx.QueryRow(r.Context(), `INSERT INTO cmdb.component_realization_period AS p(period_id,tenant_id,realization_id,component_id,expectation_id,valid_from,valid_to,recorded_from,fact_state,provenance) VALUES($1,$2,$3,$4,$5,$6,$7,$6,'observed',$8) RETURNING `+realizationJSON, uuid.New(), tenant, link, input.ComponentId, input.ExpectationId, now, end, provenance).Scan(&raw)
+	if e != nil {
+		return nil, e
+	}
+	return raw, nil
 }

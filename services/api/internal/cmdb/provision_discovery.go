@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"sort"
 	"strings"
 	"time"
 
@@ -19,6 +18,14 @@ import (
 type ProvisionGPUFact struct {
 	UUID   string `json:"uuid"`
 	PCIBDF string `json:"pci_bdf"`
+	Name   string `json:"name,omitempty"`
+	Slot   string `json:"slot,omitempty"`
+}
+
+// ProvisionComponentFact is the observed subset suitable for CMDB identity
+// resolution. Source-specific evidence remains available on the baseline run.
+type ProvisionComponentFact struct {
+	ComponentType, Source, Vendor, Model, PartNumber, Serial, Slot, PCIBDF, IBGUID string
 }
 
 type ReviewedProvisionDiscovery struct {
@@ -28,16 +35,17 @@ type ReviewedProvisionDiscovery struct {
 	Manufacturer              string
 	Software                  map[string]string
 	GPU                       []ProvisionGPUFact
+	Hardware                  []ProvisionComponentFact
 }
 
 type provisionSoftwareReview struct{}
 
 // ApplyReviewedProvisionDiscovery is an owning, trusted application command.
-// Hardware identities remain candidates for the existing identity adjudicator;
-// explicit review can materialize installed software as observed facts only.
+// Explicit review records observed software and reconciles applicable physical
+// identities. Contradictions retain the original evidence for adjudication.
 func (s *Service) ApplyReviewedProvisionDiscovery(ctx context.Context, p iam.Principal, in ReviewedProvisionDiscovery) (out c.CmdbObservationBulkResponse, err error) {
 	if p.ProjectID == nil || p.TenantID == nil || in.AssetID == uuid.Nil || in.FlowID == uuid.Nil ||
-		in.ReviewID == uuid.Nil || in.ObservedAt.IsZero() || strings.TrimSpace(in.Serial) == "" || len(in.GPU) > 128 {
+		in.ReviewID == uuid.Nil || in.ObservedAt.IsZero() || strings.TrimSpace(in.Serial) == "" || len(in.GPU) > 128 || len(in.Hardware) > 176 {
 		return out, iam.Invalid
 	}
 	in.ObservedAt = in.ObservedAt.UTC().Truncate(time.Microsecond)
@@ -78,38 +86,25 @@ func (s *Service) ApplyReviewedProvisionDiscovery(ctx context.Context, p iam.Pri
 			}))
 		}
 	}
-	var keys []string
-	seen := map[string]c.CmdbInventoryObservation{}
-	for _, gpu := range in.GPU {
-		key, err := NormalizeIdentity(c.CmdbIdentityKey{Provider: "nvml", EntityFamily: "gpu", IdentifierType: "gpu_uuid", IdentifierValue: gpu.UUID})
-		if err != nil {
-			return out, failure(422, "PROVISION_GPU_IDENTITY_INVALID", "The collector produced an invalid GPU UUID")
-		}
-		if _, duplicate := seen[key.IdentifierValue]; duplicate {
-			return out, failure(422, "PROVISION_GPU_IDENTITY_DUPLICATE", "The collector reported the same GPU more than once")
-		}
-		refs := []c.CmdbIdentityKey{key}
-		if generation, err := uuid.Parse(in.BootID); err == nil && generation != uuid.Nil && gpu.PCIBDF != "" {
-			bdf, err := NormalizeIdentity(c.CmdbIdentityKey{Provider: "provision", EntityFamily: "gpu", IdentifierType: "pci_bdf",
-				IdentifierValue: gpu.PCIBDF, ScopeCiId: &in.AssetID, Generation: &in.BootID})
-			if err == nil {
-				refs = append(refs, bdf)
-			}
-		}
-		seen[key.IdentifierValue] = c.CmdbInventoryObservation{ParentCiId: in.AssetID, ComponentType: "gpu", ExternalRefs: refs}
-		keys = append(keys, key.IdentifierValue)
+	matches, err := s.provisionInventoryObservations(ctx, p, in)
+	if err != nil {
+		return out, err
 	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		proposed := uuid.NewSHA1(in.AssetID, []byte("provision-gpu-candidate:"+key))
-		var value map[string]any
-		raw, _ := json.Marshal(seen[key])
-		if err = json.Unmarshal(raw, &value); err != nil {
+	if len(items)+len(matches) > 200 {
+		return out, failure(422, "PROVISION_OBSERVATION_LIMIT", "The approved capture exceeds the CMDB observation batch limit")
+	}
+	for _, component := range matches {
+		raw, err := json.Marshal(component.Observation)
+		if err != nil {
 			return out, err
 		}
-		items = append(items, add("gpu/"+key, proposed, "hardware.inventory", value))
+		var value map[string]any
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return out, err
+		}
+		items = append(items, add(component.Item, component.CI, "hardware.inventory", value))
 	}
-	if len(items) == 0 || len(items) > 200 {
+	if len(items) == 0 {
 		return out, iam.Invalid
 	}
 	source := in.ReviewID.String()
@@ -171,10 +166,27 @@ func (s *Service) ApplyReviewedProvisionDiscovery(ctx context.Context, p iam.Pri
 		if err != nil {
 			return commandResult{}, err
 		}
-		return s.applyObservationBatch(r, tx, batch)
+		result, err := s.applyObservationBatch(r, tx, batch)
+		if err != nil || !s.IAM.AllowedWithDB(ctx, tx, p.UserID, "cmdb.assets.update", p.TenantID, p.ProjectID, p.DeploymentID) {
+			return result, err
+		}
+		return result, s.reconcileApprovedProvisionInventory(r, tx, result.Body)
 	})
 	if err == nil {
 		err = json.Unmarshal(receipt.Body, &out)
+	}
+	if err == nil {
+		actionable := make(map[string]bool, len(out.Items))
+		for _, item := range out.Items {
+			actionable[item.ItemId] = item.Status == "candidate" || item.Status == "accepted"
+		}
+		var confirmed []provisionInventoryItem
+		for _, item := range matches {
+			if actionable[item.Item] {
+				confirmed = append(confirmed, item)
+			}
+		}
+		err = s.linkReviewedProvisionInventory(ctx, p, in, confirmed, evidence)
 	}
 	return
 }

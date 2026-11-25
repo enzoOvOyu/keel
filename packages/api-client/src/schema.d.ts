@@ -7492,6 +7492,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/provision/baselines/{baseline_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取单台设备的回采证据 / Read captured evidence for one target */
+        get: operations["provisionGetBaselineEvidence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/provision/baselines/{baseline_id}/reconcile": {
         parameters: {
             query?: never;
@@ -7613,6 +7630,37 @@ export interface components {
             kind: components["schemas"]["ProvisionHardwareInspectionKind"];
             asset_ids: string[];
         };
+        ProvisionInventoryCoverage: {
+            counts: {
+                [key: string]: number;
+            };
+            source_states?: {
+                [key: string]: "observed" | "not_advertised" | "partial" | "unavailable";
+            };
+            /** Format: date-time */
+            observed_at?: string;
+            truncated?: boolean;
+        };
+        ProvisionInventoryComponent: {
+            component_type: string;
+            source: string;
+            vendor?: string;
+            model?: string;
+            part_number?: string;
+            serial?: string;
+            slot?: string;
+            pci_bdf?: string;
+            ib_guid?: string;
+            device?: string;
+            status?: string;
+            health?: string;
+            firmware_version?: string;
+            /** Format: double */
+            power_capacity_watts?: number;
+            /** Format: int64 */
+            capacity_bytes?: number;
+            gpu_uuid?: string;
+        };
         ProvisionFirmwareComponent: {
             uri: string;
             name: string;
@@ -7657,6 +7705,8 @@ export interface components {
             reset_modes: string[];
             boot_targets: string[];
             boot_modes: string[];
+            inventory_coverage?: components["schemas"]["ProvisionInventoryCoverage"];
+            inventory?: components["schemas"]["ProvisionInventoryComponent"][];
             firmware: components["schemas"]["ProvisionFirmwareComponent"][];
             capabilities: {
                 [key: string]: "supported" | "unsupported" | "needs_discovery" | "pending_field_validation";
@@ -7929,6 +7979,8 @@ export interface components {
                 name: string;
             }[];
         };
+        /** @enum {string} */
+        FleetKind: "gpu_server" | "rack_scale" | "compute_tray" | "cpu_server" | "storage" | "rack_member" | "unclassified_server";
         FleetSummary: {
             servers: number;
             actual_servers: number;
@@ -7936,16 +7988,62 @@ export interface components {
             with_software: number;
             unlocated: number;
             identity_conflicts: number;
+            gpu_inventory_gaps?: number;
+            devices?: number;
+            actual_devices?: number;
+            gpu_servers?: number;
+            rack_scale_systems?: number;
+            cpu_servers?: number;
+            storage_devices?: number;
+            compute_trays?: number;
             models: {
                 name: string;
                 count: number;
             }[];
+        };
+        FleetProvision: {
+            /** Format: uuid */
+            batch_id?: string;
+            /** Format: uuid */
+            target_id?: string;
+            state?: string;
+            /** Format: date-time */
+            updated_at?: string;
+            /** Format: uuid */
+            baseline_id?: string;
+            baseline_state?: string;
+            /** Format: date-time */
+            collected_at?: string;
+            /** Format: uuid */
+            delivery_revision_id?: string;
+            /** Format: date-time */
+            delivered_at?: string;
+            /** Format: uuid */
+            last_operation_id?: string;
+            last_operation_kind?: string;
+            last_operation_state?: string;
+            /** Format: date-time */
+            last_operation_at?: string;
         };
         FleetServer: {
             /** Format: uuid */
             asset_id: string;
             display_name: string;
             asset_type: string;
+            fleet_kind?: components["schemas"]["FleetKind"];
+            /** Format: uuid */
+            parent_asset_ci_id?: string;
+            parent_asset_name?: string;
+            assembly_template_path?: string;
+            /** @description Model expectation from the authorized bound model. Absent when unknown. */
+            expected_gpu_count?: number;
+            expected_tray_count?: number;
+            registered_tray_count?: number;
+            observed_tray_count?: number;
+            /** @description Authorized registered trays having an explicitly published Provision delivery at the read time. */
+            delivered_tray_count?: number;
+            storage_count?: number;
+            provision?: components["schemas"]["FleetProvision"];
             /** Format: uuid */
             project_id: string;
             project_name: string;
@@ -9261,6 +9359,13 @@ export interface components {
             parent_asset_id?: string | null;
             /** @description Exact assembly member path within the containing model revision. */
             assembly_template_path?: string | null;
+            /**
+             * Format: uuid
+             * @description Optional captured parent assembly model eligible for provisioning this tray. It does not change the tray's model binding.
+             */
+            provision_compatible_model_revision_id?: string | null;
+            /** @description GPU quantity for the exact captured installation target model, absent if unknown. */
+            provision_expected_gpu_count?: number | null;
             source_details?: components["schemas"]["CmdbReviewedImportDetails"];
             model_name?: string | null;
             variant_name?: string | null;
@@ -16982,6 +17087,12 @@ export interface components {
             /** Format: uuid */
             asset_id: string;
             display_name: string;
+            asset_type?: string;
+            device_role?: string;
+            /** Format: uuid */
+            parent_asset_id?: string;
+            assembly_template_path?: string;
+            expected_gpu_count?: number;
             model_name?: string;
             /** Format: uuid */
             model_revision_id: string;
@@ -17052,6 +17163,13 @@ export interface components {
             flow_batch_id?: string;
             /** @enum {string} */
             state: "pending" | "failed" | "mismatch" | "passed" | "recorded";
+            expected_gpu_count?: number;
+            observed_gpu_count?: number;
+            /** @enum {string} */
+            gpu_inventory_state?: "observed" | "empty" | "not_collected" | "not_applicable";
+            inventory_coverage?: components["schemas"]["ProvisionInventoryCoverage"];
+            inventory_truncated?: boolean;
+            inventory?: components["schemas"]["ProvisionInventoryComponent"][];
             actual: {
                 [key: string]: string;
             };
@@ -17079,6 +17197,11 @@ export interface components {
             updated_at: string;
             message?: string;
             boot_mac?: string;
+            asset_type?: string;
+            device_role?: string;
+            /** Format: uuid */
+            parent_asset_id?: string;
+            assembly_template_path?: string;
             baseline?: components["schemas"]["ProvisionBaselineRecord"];
             /** Format: uuid */
             delivered_revision_id?: string;
@@ -18065,9 +18188,12 @@ export interface operations {
                 view: "overview" | "servers" | "gpus" | "exceptions";
                 q?: string;
                 asset_id?: string;
-                asset_type?: "server" | "management_server" | "compute_tray";
+                asset_type?: "server" | "management_server" | "compute_tray" | "rack_scale_system" | "storage" | "storage_appliance" | "switch_tray" | "power_shelf" | "switch";
+                fleet_kind?: components["schemas"]["FleetKind"];
+                /** @description Exact authorized rack-scale parent CI, applied before pagination. */
+                parent_asset_ci_id?: string;
                 fact_state?: "planned" | "observed" | "verified";
-                filter?: "actual" | "software" | "unlocated" | "identity_conflict";
+                filter?: "actual" | "software" | "unlocated" | "identity_conflict" | "gpu_inventory_gap";
                 cursor?: string;
                 limit?: number;
                 /** @description Fleet result timestamp retained on drill-down; current authorization is always rechecked. */
@@ -32481,6 +32607,8 @@ export interface operations {
     cmdbListRevisionAssets: {
         parameters: {
             query?: {
+                /** @description Return only potential Provision targets with captured tray compatibility and model GPU expectations. */
+                provision_targets?: boolean;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -38003,6 +38131,30 @@ export interface operations {
                 };
             };
             409: components["responses"]["Error"];
+        };
+    };
+    provisionGetBaselineEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                baseline_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Device baseline and collected inventory */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionBaselineRecord"];
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     provisionReconcileBaseline: {

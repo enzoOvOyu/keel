@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel CMDB & IPAM Domain API",
-    "version": "1.12.0",
+    "version": "1.13.0",
     "description": "Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network intent/configuration; Provision owns installation plans/execution. This API exposes CMDB facts and consumer-specific read projections, not the other modules’ business resources. Tenant scope is derived from authenticated context.",
     "license": {
       "name": "Proprietary",
@@ -167,7 +167,33 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["server", "management_server", "compute_tray"]
+              "enum": [
+                "server",
+                "management_server",
+                "compute_tray",
+                "rack_scale_system",
+                "storage",
+                "storage_appliance",
+                "switch_tray",
+                "power_shelf",
+                "switch"
+              ]
+            }
+          },
+          {
+            "name": "fleet_kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/FleetKind"
+            }
+          },
+          {
+            "name": "parent_asset_ci_id",
+            "in": "query",
+            "description": "Exact authorized rack-scale parent CI, applied before pagination.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -183,7 +209,13 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["actual", "software", "unlocated", "identity_conflict"]
+              "enum": [
+                "actual",
+                "software",
+                "unlocated",
+                "identity_conflict",
+                "gpu_inventory_gap"
+              ]
             }
           },
           {
@@ -10044,6 +10076,15 @@
             }
           },
           {
+            "name": "provision_targets",
+            "in": "query",
+            "description": "Return only potential Provision targets with captured tray compatibility and model GPU expectations.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
             "$ref": "#/components/parameters/Cursor"
           },
           {
@@ -10402,6 +10443,18 @@
           "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
         }
       },
+      "FleetKind": {
+        "type": "string",
+        "enum": [
+          "gpu_server",
+          "rack_scale",
+          "compute_tray",
+          "cpu_server",
+          "storage",
+          "rack_member",
+          "unclassified_server"
+        ]
+      },
       "FleetSummary": {
         "type": "object",
         "required": [
@@ -10432,6 +10485,30 @@
           "identity_conflicts": {
             "type": "integer"
           },
+          "gpu_inventory_gaps": {
+            "type": "integer"
+          },
+          "devices": {
+            "type": "integer"
+          },
+          "actual_devices": {
+            "type": "integer"
+          },
+          "gpu_servers": {
+            "type": "integer"
+          },
+          "rack_scale_systems": {
+            "type": "integer"
+          },
+          "cpu_servers": {
+            "type": "integer"
+          },
+          "storage_devices": {
+            "type": "integer"
+          },
+          "compute_trays": {
+            "type": "integer"
+          },
           "models": {
             "type": "array",
             "items": {
@@ -10446,6 +10523,59 @@
                 }
               }
             }
+          }
+        }
+      },
+      "FleetProvision": {
+        "type": "object",
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "baseline_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseline_state": {
+            "type": "string"
+          },
+          "collected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "delivery_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "delivered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_operation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_operation_kind": {
+            "type": "string"
+          },
+          "last_operation_state": {
+            "type": "string"
+          },
+          "last_operation_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -10475,6 +10605,42 @@
           },
           "asset_type": {
             "type": "string"
+          },
+          "fleet_kind": {
+            "$ref": "#/components/schemas/FleetKind"
+          },
+          "parent_asset_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_asset_name": {
+            "type": "string"
+          },
+          "assembly_template_path": {
+            "type": "string"
+          },
+          "expected_gpu_count": {
+            "type": "integer",
+            "description": "Model expectation from the authorized bound model. Absent when unknown."
+          },
+          "expected_tray_count": {
+            "type": "integer"
+          },
+          "registered_tray_count": {
+            "type": "integer"
+          },
+          "observed_tray_count": {
+            "type": "integer"
+          },
+          "delivered_tray_count": {
+            "type": "integer",
+            "description": "Authorized registered trays having an explicitly published Provision delivery at the read time."
+          },
+          "storage_count": {
+            "type": "integer"
+          },
+          "provision": {
+            "$ref": "#/components/schemas/FleetProvision"
           },
           "project_id": {
             "type": "string",
@@ -14069,6 +14235,16 @@
           "assembly_template_path": {
             "type": ["string", "null"],
             "description": "Exact assembly member path within the containing model revision."
+          },
+          "provision_compatible_model_revision_id": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "Optional captured parent assembly model eligible for provisioning this tray. It does not change the tray's model binding."
+          },
+          "provision_expected_gpu_count": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "GPU quantity for the exact captured installation target model, absent if unknown."
           },
           "source_details": {
             "$ref": "#/components/schemas/CmdbReviewedImportDetails"

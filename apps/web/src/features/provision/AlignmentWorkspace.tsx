@@ -34,9 +34,11 @@ import {
   useProvisionBatch,
   useProvisionBatches,
 } from "./Execution";
-import { short, State } from "./ExecutionShared";
+import { hasRecordableBaseline, short, State } from "./ExecutionShared";
 import type { Action, Batch, Scope, Target, Words } from "./ExecutionShared";
 import { TargetSheet } from "./TargetSheet";
+import { InventoryEvidence } from "./InventoryEvidence";
+import { PlanTargetKind } from "./TargetKind";
 
 const fields = {
   os: ["操作系统", "Operating system"],
@@ -48,6 +50,7 @@ const fields = {
   nvidia_driver: ["GPU 驱动", "GPU driver"],
   gpu_driver: ["GPU 驱动", "GPU driver"],
   gpu_count: ["GPU 数量", "GPU count"],
+  gpu_inventory: ["GPU 盘点", "GPU inventory"],
   nvidia_container_toolkit: [
     "NVIDIA Container Toolkit",
     "NVIDIA Container Toolkit",
@@ -564,7 +567,7 @@ function AlignmentComparison({
         action: "reconcile",
         text: w("核对采集结果", "Reconcile collection"),
       };
-    else if (baseline?.state === "passed" && canApprove)
+    else if (hasRecordableBaseline(baseline) && canApprove)
       next = {
         action: "record",
         text: w("审核并记录观测", "Review and record observations"),
@@ -641,6 +644,7 @@ function AlignmentComparison({
             {w("基线对照", "Baseline comparison")}
           </h3>
           <div className="flex flex-wrap items-center gap-2">
+            <PlanTargetKind target={planned.data ?? target} />
             <State w={w} value={targetStatus(target)} />
             {simulation && (
               <Badge variant="outline">{w("模拟", "Simulated")}</Badge>
@@ -661,6 +665,14 @@ function AlignmentComparison({
             <DateValue value={baseline.collected_at} />
           </p>
         )}
+        {baseline?.state === "mismatch" && baseline.observation_batch_id && (
+          <p className="text-sm text-muted-foreground">
+            {w(
+              "观测已提交给 CMDB。处理配置差异后可重新采集和核对。",
+              "Observations were submitted to CMDB. Collect and check again after resolving the differences.",
+            )}
+          </p>
+        )}
         <ErrorNotice error={planned.error} retry={() => planned.refetch()} />
         {planned.isPending && <Skeleton className="h-16" />}
         {planned.isSuccess && planned.data === null && (
@@ -670,6 +682,12 @@ function AlignmentComparison({
               "This device has no baseline in the pinned planning revision.",
             )}
           </p>
+        )}
+        {baseline && (
+          <InventoryEvidence
+            baseline={baseline}
+            expectedGPUCount={planned.data?.expected_gpu_count}
+          />
         )}
         {keys.length > 0 && (
           <div className="overflow-x-auto rounded-md border">
@@ -702,7 +720,11 @@ function AlignmentComparison({
                       {fieldName(key, w)}
                     </th>
                     <td className="break-words px-2 py-2 align-top text-muted-foreground">
-                      {desired[key] ?? "—"}
+                      {desired[key] ??
+                        (key === "gpu_count"
+                          ? baseline?.expected_gpu_count
+                          : undefined) ??
+                        "—"}
                     </td>
                     <td className="break-words px-2 py-2 align-top">
                       {actualValue(actual[key] ?? differences[key], w)}

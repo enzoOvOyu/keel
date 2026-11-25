@@ -23,6 +23,7 @@ import { useProvisionBatch, useProvisionBatches } from "./Execution";
 import { short, State, statusText } from "./ExecutionShared";
 import type { Batch, S, Scope, Target, Words } from "./ExecutionShared";
 import { TargetSheet } from "./TargetSheet";
+import { PlanTargetKind } from "./TargetKind";
 
 const buckets = [
   { state: "failed", color: "bg-destructive" },
@@ -419,7 +420,10 @@ export function PxeWorkspace({
                           className={cn("size-2 rounded-full", group.color)}
                           aria-hidden="true"
                         />
-                        {w(statusText[group.state][0], statusText[group.state][1])}
+                        {w(
+                          statusText[group.state][0],
+                          statusText[group.state][1],
+                        )}
                         <span className="tabular-nums text-muted-foreground">
                           {group.members.length}
                         </span>
@@ -648,6 +652,9 @@ export function PxeWorkspace({
                               >
                                 {target.display_name}
                               </p>
+                              <div className="mt-1">
+                                <PlanTargetKind target={pinned ?? target} />
+                              </div>
                               <p
                                 title={target.message}
                                 className="mt-0.5 break-words text-xs text-muted-foreground md:line-clamp-2"

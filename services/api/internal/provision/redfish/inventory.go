@@ -26,25 +26,26 @@ type Inventory struct {
 }
 
 type System struct {
-	URI              string   `json:"uri"`
-	ID               string   `json:"id"`
-	UUID             string   `json:"uuid,omitempty"`
-	Serial           string   `json:"serial,omitempty"`
-	Model            string   `json:"model,omitempty"`
-	Manufacturer     string   `json:"manufacturer,omitempty"`
-	HardwareRevision string   `json:"hardware_revision,omitempty"`
-	BIOSVersion      string   `json:"bios_version,omitempty"`
-	Health           string   `json:"health,omitempty"`
-	LastResetTime    string   `json:"last_reset_time,omitempty"`
-	PowerState       string   `json:"power_state,omitempty"`
-	BootTarget       string   `json:"boot_target,omitempty"`
-	BootEnabled      string   `json:"boot_enabled,omitempty"`
-	ManagerURI       string   `json:"manager_uri,omitempty"`
-	ChassisURI       string   `json:"chassis_uri,omitempty"`
-	ResetModes       []string `json:"reset_modes,omitempty"`
-	BootTargets      []string `json:"boot_targets,omitempty"`
-	BootModes        []string `json:"boot_modes,omitempty"`
-	BIOS             *BIOS    `json:"bios,omitempty"`
+	URI              string             `json:"uri"`
+	ID               string             `json:"id"`
+	UUID             string             `json:"uuid,omitempty"`
+	Serial           string             `json:"serial,omitempty"`
+	Model            string             `json:"model,omitempty"`
+	Manufacturer     string             `json:"manufacturer,omitempty"`
+	HardwareRevision string             `json:"hardware_revision,omitempty"`
+	BIOSVersion      string             `json:"bios_version,omitempty"`
+	Health           string             `json:"health,omitempty"`
+	LastResetTime    string             `json:"last_reset_time,omitempty"`
+	PowerState       string             `json:"power_state,omitempty"`
+	Hardware         *HardwareInventory `json:"hardware,omitempty"`
+	BootTarget       string             `json:"boot_target,omitempty"`
+	BootEnabled      string             `json:"boot_enabled,omitempty"`
+	ManagerURI       string             `json:"manager_uri,omitempty"`
+	ChassisURI       string             `json:"chassis_uri,omitempty"`
+	ResetModes       []string           `json:"reset_modes,omitempty"`
+	BootTargets      []string           `json:"boot_targets,omitempty"`
+	BootModes        []string           `json:"boot_modes,omitempty"`
+	BIOS             *BIOS              `json:"bios,omitempty"`
 	resetURI         string
 }
 

@@ -55,6 +55,26 @@ export function useProvisionBatch(cacheKey: unknown[], batchID?: string) {
   });
 }
 
+export function useProvisionBaseline(
+  cacheKey: unknown[],
+  baselineID?: string,
+  headers?: Record<string, string>,
+) {
+  return useQuery({
+    queryKey: [...cacheKey, "baseline", baselineID, headers],
+    enabled: !!baselineID,
+    retry: false,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/provision/baselines/{baseline_id}", {
+          signal,
+          headers,
+          params: { path: { baseline_id: baselineID! } },
+        })
+        .then(unwrap),
+  });
+}
+
 export function usePinnedProvisionTarget(
   cacheKey: unknown[],
   batch?: Batch,

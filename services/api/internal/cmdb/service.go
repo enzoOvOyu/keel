@@ -22,6 +22,7 @@ type Service struct {
 	FabricDelivery            FabricDeliveryReader
 	FabricTopologyDelivery    FabricTopologyDeliveryReader
 	ProvisionTopologyDelivery ProvisionTopologyDeliveryReader
+	FleetProvision            FleetProvisionReader
 	FabricRelease             func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID, *uuid.UUID) ([]uuid.UUID, string, error)
 	ProvisionRelease          func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID) ([]uuid.UUID, string, error)
 	TopologyRelease           func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID) error

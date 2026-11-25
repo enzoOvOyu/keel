@@ -4,7 +4,13 @@ import "./dashboard.css";
 import { useState } from "react";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useParams, useSearchParams } from "@/routing";
+import {
+  Link,
+  Navigate,
+  projectOverviewPath,
+  useParams,
+  useSearchParams,
+} from "@/routing";
 import { api, unwrap } from "@keel/api-client/index";
 import {
   ArrowRight,
@@ -72,7 +78,7 @@ function ProjectState({ status }: { status: Project["status"] }) {
 export function ProjectLanding() {
   const { projectId } = useParams();
   const [params] = useSearchParams();
-  const next = new URLSearchParams(window.location.search);
+  const next = new URLSearchParams(params);
   if (params.has("tab") && params.get("tab") !== "overview")
     next.set("project_settings", "1");
   next.delete("tab");
@@ -155,7 +161,15 @@ export function EngineeringHome() {
         )}
       </div>
     );
-  return <Navigate to={`/projects/${projectId}/overview`} replace />;
+  return (
+    <Navigate
+      to={projectOverviewPath(
+        projectId,
+        selected ? params.get("deployment_id") || undefined : undefined,
+      )}
+      replace
+    />
+  );
 }
 
 export function ProjectDashboard() {

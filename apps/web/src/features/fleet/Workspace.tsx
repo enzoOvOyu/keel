@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import {
   flexRender,
@@ -10,7 +10,6 @@ import {
   ArrowDownRight,
   ArrowLeft,
   ArrowUpRight,
-  Cpu,
   Layers3,
   Search,
   Server,
@@ -31,6 +30,14 @@ import {
 } from "@keel/ui/components/select";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@keel/ui/components/sheet";
+import {
   Table,
   TableBody,
   TableCell,
@@ -40,37 +47,31 @@ import {
 } from "@keel/ui/components/table";
 import { DateValue, ErrorNotice } from "../admin/common";
 import { useSession } from "../auth/session";
+import {
+  deviceLocation,
+  deviceTypeLabel,
+  fleetKindLabel,
+  fleetKinds,
+  FleetMeasures,
+  linkToServer,
+  ProvisionEvidence,
+  provisionStateLabel,
+  provisionTargetHref,
+  type FleetServer,
+} from "./presentation";
 import { ServerDetail } from "./ServerDetail";
 import { useFleetScopes } from "./query";
 
 type Schema = components["schemas"];
 type View = "overview" | "servers" | "gpus" | "exceptions";
 type Params = paths["/fleet/inventory"]["get"]["parameters"]["query"];
-export type FleetServer = Schema["FleetServer"];
+type FleetKind = (typeof fleetKinds)[number];
 
 const views = ["overview", "servers", "gpus", "exceptions"] as const;
 
 export function useFleetText() {
   const { i18n } = useTranslation();
   return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
-}
-
-function linkToServer(
-  project: string,
-  deployment: string | undefined,
-  asset: string,
-  back: string,
-  gpu?: string,
-  readAt?: string,
-) {
-  const query = new URLSearchParams({ project_id: project, return_to: back });
-  if (deployment) query.set("deployment_id", deployment);
-  if (readAt) query.set("read_at", readAt);
-  if (gpu) {
-    query.set("detail", "gpu");
-    query.set("gpu_id", gpu);
-  }
-  return "/fleet/servers/" + asset + "?" + query;
 }
 
 function SelectFilter({
@@ -151,7 +152,7 @@ function FleetInventory({
   const [params, setParams] = useSearchParams();
   const labels = {
     overview: text("舰队总览", "Fleet overview"),
-    servers: text("服务器", "Servers"),
+    servers: text("设备清单", "Device inventory"),
     gpus: text("GPU 清单", "GPU inventory"),
     exceptions: text("异常", "Exceptions"),
   };
@@ -161,6 +162,9 @@ function FleetInventory({
   const selected = scopes.find((s) => s.project_id === project);
   const q = params.get("q") ?? "";
   const filter = params.get("filter") as Params["filter"];
+  const fleetKind = (params.get("fleet_kind") ||
+    undefined) as Params["fleet_kind"];
+  const parent = params.get("parent_asset_ci_id") || undefined;
   const valid =
     (scope === "authorized" && !project && !deployment) ||
     (scope === "project" && !!selected && !deployment) ||
@@ -173,6 +177,8 @@ function FleetInventory({
     deployment_id: deployment,
     q: q || undefined,
     asset_type: (params.get("asset_type") || undefined) as Params["asset_type"],
+    fleet_kind: view === "overview" ? undefined : fleetKind,
+    parent_asset_ci_id: view === "overview" ? undefined : parent,
     fact_state: (params.get("fact_state") || undefined) as Params["fact_state"],
     filter: view !== "overview" && filter ? filter : undefined,
     read_at: params.get("read_at") || undefined,
@@ -201,6 +207,8 @@ function FleetInventory({
         | "q"
         | "filter"
         | "asset_type"
+        | "fleet_kind"
+        | "parent_asset_ci_id"
         | "fact_state",
         string | undefined
       >
@@ -210,6 +218,11 @@ function FleetInventory({
       (previous) => {
         const filtered = new URLSearchParams(previous);
         filtered.delete("read_at");
+        if (next.scope !== undefined && project) {
+          filtered.set("workspace_project_id", project);
+          if (deployment) filtered.set("workspace_deployment_id", deployment);
+          else filtered.delete("workspace_deployment_id");
+        }
         for (const [key, val] of Object.entries(next)) {
           if (val) filtered.set(key, val);
           else filtered.delete(key);
@@ -222,14 +235,31 @@ function FleetInventory({
     result.error instanceof APIError &&
     [401, 403, 409].includes(result.error.status ?? 0);
   const data = rejected ? undefined : result.data?.pages[0];
-  const link = (page: View, selectedFilter?: Params["filter"]) => {
+  const link = (
+    page: View,
+    selectedFilter?: Params["filter"],
+    kind?: FleetKind,
+  ) => {
     const next = new URLSearchParams(params);
     if (selectedFilter) next.set("filter", selectedFilter);
     else next.delete("filter");
+    if (kind) next.set("fleet_kind", kind);
+    else if (page !== view) next.delete("fleet_kind");
+    if (page === "overview" || page === "exceptions")
+      next.delete("parent_asset_ci_id");
+    if (page === "overview") {
+      next.delete("q");
+      next.delete("asset_type");
+      next.delete("fact_state");
+    }
     if (data?.as_of) next.set("read_at", data.as_of);
     return "/fleet/" + page + (next.size ? "?" + next : "");
   };
-  const returnTo = "/fleet/" + view + (params.size ? "?" + params : "");
+  const inventoryRoute = "/fleet/" + view + (params.size ? "?" + params : "");
+  const returnParams = new URLSearchParams(params);
+  if (data?.as_of) returnParams.set("read_at", data.as_of);
+  const returnTo =
+    "/fleet/" + view + (returnParams.size ? "?" + returnParams : "");
   const [rows, gpus] = useMemo(
     () => [
       result.data?.pages.flatMap((page) => page.items) ?? [],
@@ -237,29 +267,53 @@ function FleetInventory({
     ],
     [result.data],
   );
+  const groupedRows = useMemo(() => {
+    const rank = (row: FleetServer) =>
+      row.fleet_kind ? fleetKinds.indexOf(row.fleet_kind) : fleetKinds.length;
+    return [...rows].sort((a, b) => rank(a) - rank(b));
+  }, [rows]);
+  const [inspection, setInspection] = useState<{
+    route: string;
+    asset: FleetServer;
+  }>();
+  const inspectTrigger = useRef<string | null>(null);
+  const inspected =
+    data && inspection?.route === inventoryRoute
+      ? rows.find(
+          (row) =>
+            row.asset_id === inspection.asset.asset_id &&
+            row.project_id === inspection.asset.project_id &&
+            row.deployment_id === inspection.asset.deployment_id,
+        )
+      : undefined;
+  const detailHref = (asset: FleetServer) =>
+    linkToServer(
+      asset.project_id,
+      asset.deployment_id,
+      asset.asset_id,
+      returnTo,
+      undefined,
+      data?.as_of,
+    );
   const columns: ColumnDef<FleetServer>[] = [
     {
       accessorKey: "display_name",
       header: text("设备", "Device"),
       cell: ({ row: { original: row } }) => (
         <div>
-          <Link
-            className="font-medium hover:underline"
-            to={linkToServer(
-              row.project_id,
-              row.deployment_id,
-              row.asset_id,
-              returnTo,
-              undefined,
-              data?.as_of,
-            )}
-          >
+          <Link className="font-medium hover:underline" to={detailHref(row)}>
             {row.display_name}
           </Link>
           <p className="mt-1 text-xs text-muted-foreground">
             {[row.model_name, row.serial].filter(Boolean).join(" · ") ||
-              kindLabel(row.asset_type, text)}
+              deviceTypeLabel(row, text)}
           </p>
+          {row.parent_asset_name && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {row.parent_asset_name}
+              {row.assembly_template_path && " · " + row.assembly_template_path}
+            </p>
+          )}
         </div>
       ),
     },
@@ -271,21 +325,21 @@ function FleetInventory({
           {row.project_name}
           {row.deployment_name ? " / " + row.deployment_name : ""}
           <p className="mt-1 text-xs text-muted-foreground">
-            {row.rack_name
-              ? row.rack_name + (row.u_start ? " · U" + row.u_start : "")
-              : text("未定位", "Unlocated")}
+            {deviceLocation(row, text)}
           </p>
         </div>
       ),
     },
     {
-      accessorKey: "gpu_count",
-      header: "GPU",
-      cell: ({ row: { original: row } }) => row.gpu_count || "—",
+      id: "inventory",
+      header: text("登记与预期", "Registered and expected"),
+      cell: ({ row: { original: row } }) => (
+        <FleetMeasures asset={row} text={text} compact />
+      ),
     },
     {
       id: "software",
-      header: text("软件基线", "Software baseline"),
+      header: text("软件观测", "Software observation"),
       cell: ({ row: { original: row } }) => (
         <div>
           {[row.software?.os, row.software?.gpu_driver]
@@ -300,6 +354,24 @@ function FleetInventory({
       ),
     },
     {
+      id: "provision",
+      header: "Provision",
+      cell: ({ row: { original: row } }) => {
+        const href = provisionTargetHref(row);
+        const provision = row.permissions.provision ? row.provision : undefined;
+        const stage = provision?.state || provision?.last_operation_state;
+        if (!stage) return <span className="text-muted-foreground">—</span>;
+        const label = provisionStateLabel(stage, text);
+        return href ? (
+          <Link className="text-sm text-primary hover:underline" to={href}>
+            {label}
+          </Link>
+        ) : (
+          label
+        );
+      },
+    },
+    {
       accessorKey: "fact_state",
       header: text("事实状态", "Fact state"),
       cell: ({ row: { original: row } }) => (
@@ -311,6 +383,30 @@ function FleetInventory({
             </Badge>
           )}
         </div>
+      ),
+    },
+    {
+      id: "inspect",
+      header: () => (
+        <span className="sr-only">{text("详情操作", "Detail actions")}</span>
+      ),
+      cell: ({ row: { original: row } }) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          id={"fleet-inspect-" + row.asset_id}
+          aria-label={text("快速查看 ", "Quick inspect ") + row.display_name}
+          onClick={(event) => {
+            inspectTrigger.current = event.currentTarget.id;
+            setInspection({
+              route: inventoryRoute,
+              asset: row,
+            });
+          }}
+        >
+          {text("快速查看", "Quick inspect")}
+          <ArrowUpRight />
+        </Button>
       ),
     },
   ];
@@ -397,6 +493,7 @@ function FleetInventory({
                 project_id: next?.project_id,
                 deployment_id: undefined,
                 filter: undefined,
+                parent_asset_ci_id: undefined,
               });
             }}
           />
@@ -415,6 +512,7 @@ function FleetInventory({
                 update({
                   scope: value === "project" ? "project" : "deployment",
                   deployment_id: value === "project" ? undefined : value,
+                  parent_asset_ci_id: undefined,
                 })
               }
             />
@@ -460,26 +558,47 @@ function FleetInventory({
                   value={q}
                   maxLength={160}
                   onChange={(e) => update({ q: e.target.value })}
-                  aria-label={text("搜索服务器", "Search servers")}
+                  aria-label={text("搜索设备", "Search devices")}
                   placeholder={text(
                     "名称、型号、序列号或 CI ID",
                     "Name, model, serial or CI ID",
                   )}
                 />
               </label>
-              <SelectFilter
-                label={text("设备类型", "Device type")}
-                value={query.asset_type ?? "all"}
-                items={[
-                  ["all", text("全部设备类型", "All device types")],
-                  ...["server", "management_server", "compute_tray"].map(
-                    (v): [string, string] => [v, kindLabel(v, text)],
-                  ),
-                ]}
-                onChange={(v) =>
-                  update({ asset_type: v === "all" ? undefined : v })
-                }
-              />
+              {view !== "gpus" && (
+                <SelectFilter
+                  label={text("设备类型", "Device type")}
+                  value={fleetKind ?? "all"}
+                  items={[
+                    ["all", text("全部设备类型", "All device types")],
+                    ...fleetKinds
+                      .filter((kind) => kind !== "rack_member" || !!parent)
+                      .map((kind): [string, string] => [
+                        kind,
+                        fleetKindLabel(kind, text),
+                      ]),
+                  ]}
+                  onChange={(v) =>
+                    update({
+                      fleet_kind: v === "all" ? undefined : v,
+                      asset_type: undefined,
+                    })
+                  }
+                />
+              )}
+              {parent && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    update({
+                      parent_asset_ci_id: undefined,
+                      fleet_kind: undefined,
+                    })
+                  }
+                >
+                  {text("清除整柜成员范围", "Clear rack member scope")}
+                </Button>
+              )}
               {view === "servers" && (
                 <SelectFilter
                   label={text("事实状态", "Fact state")}
@@ -519,7 +638,14 @@ function FleetInventory({
             <FleetSummary values={data.summary} link={link} />
           )}
           {(view === "servers" || view === "exceptions") && data && (
-            <FleetTable columns={columns} rows={rows} />
+            <FleetTable
+              columns={columns}
+              rows={groupedRows}
+              getRowId={(row) =>
+                [row.project_id, row.deployment_id, row.asset_id].join(":")
+              }
+              group={(row) => fleetKindLabel(row.fleet_kind ?? "", text)}
+            />
           )}
           {view === "gpus" && data && (
             <FleetTable columns={gpuCols} rows={gpus} />
@@ -541,6 +667,84 @@ function FleetInventory({
               )}
             </footer>
           )}
+          <Sheet
+            open={!!inspected}
+            onOpenChange={(open) => {
+              if (!open) setInspection(undefined);
+            }}
+          >
+            {inspected && (
+              <SheetContent
+                className="w-full overflow-y-auto sm:max-w-lg"
+                onCloseAutoFocus={(event) => {
+                  const id = inspectTrigger.current;
+                  inspectTrigger.current = null;
+                  if (!id) return;
+                  event.preventDefault();
+                  document.getElementById(id)?.focus();
+                }}
+              >
+                <SheetHeader>
+                  <SheetTitle className="break-words pr-6">
+                    {inspected.display_name}
+                  </SheetTitle>
+                  <SheetDescription>
+                    {[
+                      deviceTypeLabel(inspected, text),
+                      inspected.project_name,
+                      inspected.deployment_name,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </SheetDescription>
+                </SheetHeader>
+                <div className="space-y-4 px-4">
+                  <div className="space-y-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline">
+                        {factLabel(inspected.fact_state, text)}
+                      </Badge>
+                      {inspected.identity_conflict && (
+                        <Badge variant="destructive">
+                          {text("身份冲突", "Identity conflict")}
+                        </Badge>
+                      )}
+                    </div>
+                    <p>
+                      {[
+                        inspected.model_name,
+                        inspected.serial,
+                        deviceLocation(inspected, text),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    {inspected.parent_asset_name && (
+                      <p className="text-muted-foreground">
+                        {inspected.parent_asset_name}
+                      </p>
+                    )}
+                    {inspected.observed_at && (
+                      <p className="text-muted-foreground">
+                        {text("软件观测时间", "Software observed at")} ·{" "}
+                        <DateValue value={inspected.observed_at} />
+                      </p>
+                    )}
+                  </div>
+                  <FleetMeasures asset={inspected} text={text} />
+                  <ProvisionEvidence asset={inspected} text={text} />
+                </div>
+                <SheetFooter>
+                  <Button asChild>
+                    <Link to={detailHref(inspected)}>
+                      {text("打开完整详情", "Open full details")}{" "}
+                      <ArrowUpRight />
+                    </Link>
+                  </Button>
+                </SheetFooter>
+              </SheetContent>
+            )}
+          </Sheet>
         </>
       )}
     </div>
@@ -552,15 +756,15 @@ function FleetSummary({
   link,
 }: {
   values: Schema["FleetSummary"];
-  link: (view: View, filter?: Params["filter"]) => string;
+  link: (view: View, filter?: Params["filter"], kind?: FleetKind) => string;
 }) {
   const text = useFleetText();
   const max = Math.max(1, ...values.models.map((model) => model.count));
   const metrics = [
-    [text("登记服务器", "Registered servers"), values.servers, link("servers")],
+    [text("登记设备", "Registered devices"), values.devices, link("servers")],
     [
-      text("实际服务器", "Observed servers"),
-      values.actual_servers,
+      text("有现场事实", "With field facts"),
+      values.actual_devices,
       link("servers", "actual"),
     ],
     [text("物理 GPU", "Physical GPUs"), values.physical_gpus, link("gpus")],
@@ -570,33 +774,102 @@ function FleetSummary({
       link("servers", "software"),
     ],
   ] as const;
+  const counts = [
+    ["gpu_server", values.gpu_servers],
+    ["rack_scale", values.rack_scale_systems],
+    ["cpu_server", values.cpu_servers],
+    ["storage", values.storage_devices],
+    ["compute_tray", values.compute_trays],
+  ] as const;
+  const checks = [
+    [text("位置未登记", "Location missing"), values.unlocated, "unlocated"],
+    [
+      text("身份冲突", "Identity conflicts"),
+      values.identity_conflicts,
+      "identity_conflict",
+    ],
+    [
+      text("GPU 登记与型号预期有差异", "GPU inventory differs from model"),
+      values.gpu_inventory_gaps,
+      "gpu_inventory_gap",
+    ],
+  ] as const;
   return (
     <div className="space-y-5">
+      <section className="rounded-xl border bg-card p-5">
+        <h2 className="text-base font-semibold">
+          {text("待核查", "Needs review")}
+        </h2>
+        <div className="mt-2 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
+          {checks.map(
+            ([label, value, filter]) =>
+              value !== undefined && (
+                <Link
+                  className="flex items-center justify-between gap-3 border-b py-3 text-sm hover:text-primary"
+                  key={filter}
+                  to={link("exceptions", filter)}
+                >
+                  <span>{label}</span>
+                  <span className="inline-flex items-center gap-2 font-semibold tabular-nums">
+                    {value.toLocaleString()}
+                    <ArrowUpRight className="size-3.5" />
+                  </span>
+                </Link>
+              ),
+          )}
+        </div>
+      </section>
       <section
         className="grid overflow-hidden rounded-xl border bg-card sm:grid-cols-2 xl:grid-cols-4"
         aria-label={text("资产与覆盖", "Inventory and coverage")}
       >
-        {metrics.map(([label, value, to]) => (
-          <Link
-            className="group border-b p-5 transition-colors hover:bg-muted/60 sm:border-r xl:border-b-0"
-            to={to}
-            key={label}
-          >
-            <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-              {label}
-              <ArrowDownRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-            </div>
-            <div className="mt-3 text-3xl font-semibold tabular-nums">
-              {value.toLocaleString()}
-            </div>
-          </Link>
-        ))}
+        {metrics.map(
+          ([label, value, to]) =>
+            value !== undefined && (
+              <Link
+                className="group border-b p-5 transition-colors hover:bg-muted/60 sm:border-r xl:border-b-0"
+                to={to}
+                key={label}
+              >
+                <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                  {label}
+                  <ArrowDownRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                </div>
+                <div className="mt-3 text-3xl font-semibold tabular-nums">
+                  {value.toLocaleString()}
+                </div>
+              </Link>
+            ),
+        )}
       </section>
-      <div className="grid gap-5 lg:grid-cols-[1.8fr_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[1fr_1.5fr]">
+        <section className="rounded-xl border bg-card p-5">
+          <h2 className="text-base font-semibold">
+            {text("设备类型", "Device types")}
+          </h2>
+          <div className="mt-2 divide-y">
+            {counts.map(
+              ([kind, count]) =>
+                count !== undefined && (
+                  <Link
+                    key={kind}
+                    className="flex items-center justify-between gap-3 py-3 text-sm hover:text-primary"
+                    to={link("servers", undefined, kind)}
+                  >
+                    <span>{fleetKindLabel(kind, text)}</span>
+                    <span className="inline-flex items-center gap-2 font-semibold tabular-nums">
+                      {count.toLocaleString()}{" "}
+                      <ArrowUpRight className="size-3.5" />
+                    </span>
+                  </Link>
+                ),
+            )}
+          </div>
+        </section>
         <section className="rounded-xl border bg-card p-5">
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <Server className="size-4 text-muted-foreground" />
-            {text("服务器型号分布", "Server model distribution")}
+            {text("设备型号分布", "Device model distribution")}
           </h2>
           <div className="mt-5 space-y-3">
             {values.models.map(({ name, count }) => (
@@ -618,45 +891,11 @@ function FleetSummary({
             {!values.models.length && (
               <p className="text-sm text-muted-foreground">
                 {text(
-                  "此范围暂无登记服务器。",
-                  "No registered servers in this scope.",
+                  "此范围暂无登记设备。",
+                  "No registered devices in this scope.",
                 )}
               </p>
             )}
-          </div>
-        </section>
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="flex items-center gap-2 text-base font-semibold">
-            <Cpu className="size-4 text-muted-foreground" />
-            {text("数据核查", "Data checks")}
-          </h2>
-          <div className="mt-4 divide-y">
-            {(
-              [
-                [
-                  text("位置未登记", "Location missing"),
-                  values.unlocated,
-                  "unlocated",
-                ],
-                [
-                  text("身份冲突", "Identity conflicts"),
-                  values.identity_conflicts,
-                  "identity_conflict",
-                ],
-              ] as const
-            ).map(([label, value, filter]) => (
-              <Link
-                className="flex items-center justify-between gap-3 py-3 text-sm hover:text-primary"
-                key={filter}
-                to={link("exceptions", filter)}
-              >
-                <span>{label}</span>
-                <span className="inline-flex items-center gap-2 font-semibold tabular-nums">
-                  {value}
-                  <ArrowUpRight className="size-3.5" />
-                </span>
-              </Link>
-            ))}
           </div>
         </section>
       </div>
@@ -667,14 +906,19 @@ function FleetSummary({
 function FleetTable<T>({
   columns,
   rows,
+  getRowId,
+  group,
 }: {
   columns: ColumnDef<T>[];
   rows: T[];
+  getRowId?: (row: T) => string;
+  group?: (row: T) => string;
 }) {
   const text = useFleetText();
   const table = useReactTable({
     columns,
     data: rows,
+    getRowId,
     getCoreRowModel: getCoreRowModel(),
   });
   return (
@@ -692,15 +936,34 @@ function FleetTable<T>({
           ))}
         </TableHeader>
         <TableBody>
-          {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id}>
-              {row.getVisibleCells().map((cell) => (
-                <TableCell className="py-3" key={cell.id}>
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
+          {table.getRowModel().rows.map((row, index) => {
+            const label = group?.(row.original);
+            return (
+              <Fragment key={row.id}>
+                {label &&
+                  (index === 0 || label !== group?.(rows[index - 1])) && (
+                    <TableRow className="bg-muted/50">
+                      <TableHead
+                        colSpan={columns.length}
+                        className="h-8 text-xs"
+                      >
+                        {label}
+                      </TableHead>
+                    </TableRow>
+                  )}
+                <TableRow>
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell className="py-3" key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </Fragment>
+            );
+          })}
           {!rows.length && (
             <TableRow>
               <TableCell
@@ -747,18 +1010,5 @@ export function factLabel(
       return text("型号预期", "Expected");
     default:
       return value || text("未知", "Unknown");
-  }
-}
-
-function kindLabel(kind: string, text: (zh: string, en: string) => string) {
-  switch (kind) {
-    case "server":
-      return text("服务器", "Server");
-    case "management_server":
-      return text("管理服务器", "Management server");
-    case "compute_tray":
-      return text("计算托盘", "Compute tray");
-    default:
-      return kind;
   }
 }

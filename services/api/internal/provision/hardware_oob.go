@@ -55,6 +55,7 @@ func (s *Service) oobResponse(ctx context.Context, p *iam.Principal, binding har
 	out.BindingState = bound
 	snapshot := *binding.Snapshot
 	system := snapshot.System
+	out.Inventory, out.InventoryCoverage = hardwareInventoryEvidence(system.Hardware)
 	out.SystemUri, out.ManagerUri = nonempty(system.URI), nonempty(snapshot.Manager.URI)
 	out.PowerState, out.BootTarget, out.BootEnabled = nonempty(system.PowerState), nonempty(system.BootTarget), nonempty(system.BootEnabled)
 	out.Manufacturer, out.Model, out.BmcVersion = nonempty(system.Manufacturer), nonempty(system.Model), nonempty(snapshot.Manager.FirmwareVersion)
@@ -282,6 +283,7 @@ func (s *Service) replaceOobCredential(w http.ResponseWriter, r *http.Request) e
 	if err != nil {
 		return hardwareRemoteError(err)
 	}
+	readOobComponentEvidence(ctx, client, binding, &snapshot)
 	now := time.Now().UTC()
 	err = s.IAM.Transaction(r, "provision.oob.credential.replace", asset.String(), func(tx pgx.Tx) error {
 		if err := s.hardwareAssetMutation(ctx, tx, p, asset); err != nil {
@@ -329,7 +331,14 @@ func (s *Service) replaceOobCredential(w http.ResponseWriter, r *http.Request) e
 func saveHardwareDiscovery(ctx context.Context, db interface {
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
 }, binding uuid.UUID, snapshot hardwareSnapshot, now time.Time) error {
-	_, err := db.Exec(ctx, `UPDATE provision.oob_binding SET discovered=$2,observed_at=$3,identity_observed_at=coalesce(identity_observed_at,$3),access_state='reachable'
+	// Power/firmware readback refreshes the ordinary discovery snapshot too. Keep
+	// previously collected inventory with its own timestamp when that lightweight
+	// path did not query inventory and the resolved System is unchanged.
+	_, err := db.Exec(ctx, `UPDATE provision.oob_binding SET discovered=CASE
+	 WHEN $2::jsonb#>'{System,hardware}' IS NULL AND discovered#>'{System,hardware}' IS NOT NULL
+	  AND $2::jsonb#>>'{System,uri}'=discovered#>>'{System,uri}'
+	 THEN jsonb_set($2::jsonb,'{System,hardware}',discovered#>'{System,hardware}')
+	 ELSE $2::jsonb END,observed_at=$3,identity_observed_at=coalesce(identity_observed_at,$3),access_state='reachable'
 	 WHERE binding_id=$1 AND ended_at IS NULL AND (observed_at IS NULL OR observed_at<=$3)`, binding, snapshot, now)
 	return err
 }
@@ -353,6 +362,10 @@ func (s *Service) refreshOob(w http.ResponseWriter, r *http.Request) error {
 	}
 	now := time.Now().UTC()
 	snapshot, discoveryErr := s.discoverHardware(ctx, client, binding)
+	if discoveryErr == nil {
+		readOobComponentEvidence(ctx, client, binding, &snapshot)
+		now = time.Now().UTC()
+	}
 	err = s.IAM.Transaction(r, "provision.oob.refresh", asset.String(), func(tx pgx.Tx) error {
 		if err := s.Projects.CheckEngineeringScope(ctx, tx, p, *p.ProjectID, p.DeploymentID, "provision.oob.manage", true); err != nil {
 			return err

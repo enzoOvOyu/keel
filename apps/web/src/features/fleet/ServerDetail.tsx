@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Cpu, HardDrive, Network, Server } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, APIError, unwrap } from "@keel/api-client/index";
 import { Badge } from "@keel/ui/components/badge";
@@ -13,6 +13,13 @@ import {
 } from "@keel/ui/components/tabs";
 import { CopyValue, DateValue, ErrorNotice } from "../admin/common";
 import { useSession } from "../auth/session";
+import {
+  deviceLocation,
+  deviceTypeLabel,
+  FleetMeasures,
+  linkToServer,
+  ProvisionEvidence,
+} from "./presentation";
 import { factLabel, FleetBackLink, useFleetText } from "./Workspace";
 import {
   GPUEvidence,
@@ -20,6 +27,9 @@ import {
   IdentityEvidence,
   NetworkEvidence,
   ObservationEvidence,
+  ProvisionBaselineEvidence,
+  RackMemberEvidence,
+  RedfishHardwareEvidence,
   ServerHistory,
   isCI,
 } from "./ServerEvidence";
@@ -45,30 +55,6 @@ export function ServerDetail({ assetId }: { assetId: string }) {
     (scopeMode === "project" && isCI(project) && !deployment) ||
     (scopeMode === "deployment" && isCI(project) && isCI(deployment));
   const requestedTab = params.get("detail");
-  const tab = [
-    "overview",
-    "hardware",
-    "gpu",
-    "network",
-    "software",
-    "operations",
-    "health",
-    "identity",
-    "history",
-  ].includes(requestedTab ?? "")
-    ? requestedTab!
-    : "hardware";
-  const labels = {
-    overview: text("概况", "Overview"),
-    hardware: text("硬件", "Hardware"),
-    gpu: "GPU",
-    network: text("网络", "Network"),
-    software: text("软件", "Software"),
-    operations: text("运维", "Operations"),
-    health: text("健康", "Health"),
-    identity: text("身份", "Identity"),
-    history: text("历史", "History"),
-  };
   const data = useQuery({
     queryKey: [
       "fleet",
@@ -101,6 +87,45 @@ export function ServerDetail({ assetId }: { assetId: string }) {
     enabled: validScope && isCI(assetId) && !!session,
   });
   const asset = data.error ? undefined : data.data?.items[0];
+  const rack = asset?.fleet_kind === "rack_scale";
+  const hardwareTarget =
+    !!asset &&
+    [
+      "server",
+      "management_server",
+      "storage",
+      "storage_appliance",
+      "compute_tray",
+    ].includes(asset.asset_type);
+  const gpuEvidence =
+    rack ||
+    asset?.fleet_kind === "gpu_server" ||
+    asset?.fleet_kind === "compute_tray" ||
+    !!asset?.gpu_count ||
+    !!asset?.expected_gpu_count;
+  const tabs = [
+    ["overview", text("概况", "Overview")],
+    [
+      "hardware",
+      rack ? text("整柜成员", "Rack members") : text("硬件", "Hardware"),
+    ],
+    ...(gpuEvidence || (requestedTab === "gpu" && params.has("gpu_id"))
+      ? [["gpu", "GPU"]]
+      : []),
+    ["network", text("网络", "Network")],
+    ...(!rack ? [["software", text("软件", "Software")]] : []),
+    ...(hardwareTarget
+      ? [
+          ["operations", text("运维", "Operations")],
+          ["health", text("健康", "Health")],
+        ]
+      : []),
+    ["identity", text("身份", "Identity")],
+    ["history", text("历史", "History")],
+  ];
+  const tab = tabs.some(([id]) => id === requestedTab)
+    ? requestedTab!
+    : "overview";
   const headers = asset
     ? {
         "X-Project-ID": asset.project_id,
@@ -119,8 +144,9 @@ export function ServerDetail({ assetId }: { assetId: string }) {
       assetId,
     ],
     enabled:
+      hardwareTarget &&
       !!asset?.permissions.provision &&
-      ["operations", "overview", "health"].includes(tab),
+      ["operations", "overview", "health", "hardware"].includes(tab),
     retry: false,
     queryFn: ({ signal }) =>
       api
@@ -140,8 +166,8 @@ export function ServerDetail({ assetId }: { assetId: string }) {
           className="rounded-xl border bg-card p-6 text-sm text-muted-foreground"
         >
           {text(
-            "请从已授权项目范围内的服务器清单打开此设备。",
-            "Open this device from the servers list for an authorized scope.",
+            "请从已授权项目范围内的设备清单打开此设备。",
+            "Open this device from the inventory for an authorized scope.",
           )}
         </p>
       </div>
@@ -212,6 +238,15 @@ export function ServerDetail({ assetId }: { assetId: string }) {
     });
   const historyURL = new URLSearchParams(dep.slice(1));
   historyURL.set("view", "history");
+  const memberParams = new URLSearchParams({
+    scope: asset.deployment_id ? "deployment" : "project",
+    project_id: asset.project_id,
+    parent_asset_ci_id: asset.asset_id,
+    read_at: context.asOf,
+  });
+  if (asset.deployment_id)
+    memberParams.set("deployment_id", asset.deployment_id);
+  const membersURL = "/fleet/servers?" + memberParams;
   const unavailable = text("无可用观测", "No observation");
   const bmcEvidence = bmc.error ? undefined : bmc.data;
   const bmcState = bmc.isFetching
@@ -220,7 +255,9 @@ export function ServerDetail({ assetId }: { assetId: string }) {
       ? text("读取失败", "Read failed")
       : bmcEvidence?.access_state
         ? oobStatus(bmcEvidence.access_state, text)
-        : unavailable;
+        : asset.permissions.provision
+          ? unavailable
+          : text("当前范围无读取权限", "Read access unavailable");
   const states = [
     ["BMC", bmcState],
     [
@@ -236,23 +273,44 @@ export function ServerDetail({ assetId }: { assetId: string }) {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="mb-1 text-sm text-muted-foreground">
-            {asset.project_name}
+            {deviceTypeLabel(asset, text)} · {asset.project_name}
             {asset.deployment_name && " / " + asset.deployment_name}
           </p>
           <h1 className="break-words">{asset.display_name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
             {asset.model_name && <span>{asset.model_name}</span>}
             {asset.serial && <span>SN {asset.serial}</span>}
-            <span>
-              {asset.rack_name
-                ? asset.rack_name +
-                  (asset.u_start ? " · U" + asset.u_start : "")
-                : text("位置未登记", "Location not recorded")}
-            </span>
+            <span>{deviceLocation(asset, text)}</span>
             <Badge variant="outline">{factLabel(asset.fact_state, text)}</Badge>
+            {asset.identity_conflict && (
+              <Badge variant="destructive">
+                {text("身份冲突", "Identity conflict")}
+              </Badge>
+            )}
           </div>
-          <div className="mt-2">
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
             <CopyValue value={asset.asset_id} />
+            {asset.parent_asset_ci_id && (
+              <Link
+                className="text-primary hover:underline"
+                to={linkToServer(
+                  asset.project_id,
+                  asset.deployment_id,
+                  asset.parent_asset_ci_id,
+                  back,
+                  undefined,
+                  context.asOf,
+                )}
+              >
+                {asset.parent_asset_name ||
+                  text("查看所属整柜", "View parent system")}
+              </Link>
+            )}
+            {asset.assembly_template_path && (
+              <span className="text-muted-foreground">
+                {asset.assembly_template_path}
+              </span>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -262,7 +320,7 @@ export function ServerDetail({ assetId }: { assetId: string }) {
               <ArrowUpRight />
             </Link>
           </Button>
-          {asset.permissions.provision && (
+          {hardwareTarget && asset.permissions.provision && (
             <Button asChild variant="outline" size="sm">
               <Link to={scope + "/provision/hardware/" + assetId + dep}>
                 {text("硬件管理", "Manage hardware")}
@@ -272,24 +330,6 @@ export function ServerDetail({ assetId }: { assetId: string }) {
           )}
         </div>
       </header>
-      <dl className="grid gap-2 rounded-xl border bg-card px-4 py-3 sm:grid-cols-4">
-        {(
-          [
-            ["CPU", asset.cpu_count, Cpu],
-            ["GPU", asset.gpu_count, Server],
-            [text("内存条", "DIMMs"), asset.memory_count, HardDrive],
-            ["NIC / HCA / DPU", asset.nic_count, Network],
-          ] as const
-        ).map(([name, count, Icon]) => (
-          <div key={name} className="flex items-center gap-2 text-sm">
-            <Icon className="size-4 text-muted-foreground" />
-            <dt className="text-muted-foreground">{name}</dt>
-            <dd className="ml-auto tabular-nums font-medium sm:mr-3">
-              {count || "—"}
-            </dd>
-          </div>
-        ))}
-      </dl>
       <Tabs
         value={tab}
         onValueChange={(value) =>
@@ -303,18 +343,77 @@ export function ServerDetail({ assetId }: { assetId: string }) {
         }
       >
         <TabsList className="flex h-auto max-w-full justify-start overflow-x-auto">
-          {Object.entries(labels).map(([key, label]) => (
+          {tabs.map(([key, label]) => (
             <TabsTrigger key={key} value={key}>
               {label}
             </TabsTrigger>
           ))}
         </TabsList>
         <TabsContent value="overview" className="space-y-4">
-          <OperatingStates
-            states={states}
-            observedAt={bmcEvidence?.observed_at}
-            text={text}
-          />
+          {asset.fleet_kind !== "rack_member" && (
+            <section className="rounded-xl border bg-card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold">
+                  {text("设备构成", "Device composition")}
+                </h2>
+                {rack && (
+                  <Link
+                    className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                    to={membersURL}
+                  >
+                    {text(
+                      "在清单中查看整柜成员",
+                      "View rack members in inventory",
+                    )}{" "}
+                    <ArrowUpRight className="size-3.5" />
+                  </Link>
+                )}
+              </div>
+              <div className="mt-3">
+                <FleetMeasures asset={asset} text={text} />
+              </div>
+              {hardwareTarget && (
+                <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                  {(asset.fleet_kind === "gpu_server" ||
+                    asset.fleet_kind === "compute_tray") && (
+                    <>
+                      <div className="flex gap-2">
+                        <dt className="text-muted-foreground">CPU</dt>
+                        <dd>{asset.cpu_count}</dd>
+                      </div>
+                      <div className="flex gap-2">
+                        <dt className="text-muted-foreground">
+                          {text("内存条", "DIMMs")}
+                        </dt>
+                        <dd>{asset.memory_count}</dd>
+                      </div>
+                    </>
+                  )}
+                  <div className="flex gap-2">
+                    <dt className="text-muted-foreground">NIC / HCA / DPU</dt>
+                    <dd>{asset.nic_count}</dd>
+                  </div>
+                  {asset.fleet_kind !== "storage" &&
+                    asset.storage_count !== undefined && (
+                      <div className="flex gap-2">
+                        <dt className="text-muted-foreground">
+                          {text("存储部件", "Storage components")}
+                        </dt>
+                        <dd>{asset.storage_count}</dd>
+                      </div>
+                    )}
+                </dl>
+              )}
+            </section>
+          )}
+          {hardwareTarget && !rack && (
+            <OperatingStates
+              states={states}
+              observedAt={bmcEvidence?.observed_at}
+              text={text}
+            />
+          )}
+          <ProvisionEvidence asset={asset} text={text} />
           <section className="rounded-xl border bg-card p-4 text-sm">
             <h2 className="font-semibold">
               {text("设备证据与范围", "Device evidence and scope")}
@@ -323,17 +422,32 @@ export function ServerDetail({ assetId }: { assetId: string }) {
               {text("清单读取时间", "Inventory read time")} ·{" "}
               <DateValue value={context.asOf} />
             </p>
-            <p className="mt-1 text-muted-foreground">
-              {text("软件观测时间", "Software observed at")} ·{" "}
-              <DateValue value={asset.observed_at} />
-            </p>
+            {!rack && (
+              <p className="mt-1 text-muted-foreground">
+                {text("软件观测时间", "Software observed at")} ·{" "}
+                <DateValue value={asset.observed_at} />
+              </p>
+            )}
           </section>
         </TabsContent>
-        <TabsContent
-          value="hardware"
-          className="rounded-xl border bg-card px-4"
-        >
-          <HardwareEvidence context={context} selectGPU={selectGPU} />
+        <TabsContent value="hardware" className="space-y-4">
+          {rack ? (
+            <RackMemberEvidence context={context} back={membersURL} />
+          ) : (
+            <>
+              <div className="rounded-xl border bg-card px-4">
+                <HardwareEvidence context={context} selectGPU={selectGPU} />
+              </div>
+              <ProvisionBaselineEvidence context={context} />
+              {bmc.isFetching && <Skeleton className="h-28" />}
+              {bmc.error && (
+                <ErrorNotice error={bmc.error} retry={() => bmc.refetch()} />
+              )}
+              {bmcEvidence && (
+                <RedfishHardwareEvidence device={bmcEvidence} text={text} />
+              )}
+            </>
+          )}
         </TabsContent>
         <TabsContent value="gpu">
           <GPUEvidence
@@ -380,6 +494,7 @@ export function ServerDetail({ assetId }: { assetId: string }) {
           <ObservationEvidence context={context} field="software.installed" />
         </TabsContent>
         <TabsContent value="operations" className="space-y-4">
+          <ProvisionEvidence asset={asset} text={text} />
           <OperatingStates
             states={states}
             observedAt={bmcEvidence?.observed_at}
@@ -388,22 +503,23 @@ export function ServerDetail({ assetId }: { assetId: string }) {
           {bmc.error && (
             <ErrorNotice error={bmc.error} retry={() => bmc.refetch()} />
           )}
-          {asset.permissions.provision && (
-            <div className="rounded-xl border bg-card p-4 text-sm">
-              <h2 className="font-semibold">
-                {text("Provision 操作", "Provision operations")}
-              </h2>
-              <Link
-                className="mt-2 inline-block text-primary hover:underline"
-                to={scope + "/provision/hardware?" + historyURL}
-              >
-                {text(
-                  "查看此项目范围的硬件操作记录",
-                  "View hardware operations for this project scope",
-                )}
-              </Link>
-            </div>
-          )}
+          {asset.permissions.provision &&
+            !asset.provision?.last_operation_id && (
+              <div className="rounded-xl border bg-card p-4 text-sm">
+                <h2 className="font-semibold">
+                  {text("Provision 操作", "Provision operations")}
+                </h2>
+                <Link
+                  className="mt-2 inline-block text-primary hover:underline"
+                  to={scope + "/provision/hardware?" + historyURL}
+                >
+                  {text(
+                    "查看此项目范围的硬件操作记录",
+                    "View hardware operations for this project scope",
+                  )}
+                </Link>
+              </div>
+            )}
         </TabsContent>
         <TabsContent value="health" className="space-y-4">
           {bmc.error && (

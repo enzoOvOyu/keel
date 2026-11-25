@@ -35,6 +35,7 @@ import { DateValue, ErrorNotice } from "../admin/common";
 import { useSession } from "../auth/session";
 import { newPlanningID } from "../kickoff/interactive-api";
 import { useEngineering } from "../project/context";
+import { supportsNetworkBoot, TargetKind } from "./TargetKind";
 
 type S = components["schemas"];
 type Scope = { project_id: string; deployment_id?: string };
@@ -47,6 +48,19 @@ const deviceTypes = new Set([
   "storage",
   "storage_appliance",
 ]);
+
+function targetEligibility(asset: S["CmdbAsset"], profile?: Profile) {
+  const model =
+    asset.model_revision_id ?? asset.provision_compatible_model_revision_id;
+  const compatible = !!model && profile?.model_revision_ids.includes(model);
+  if (
+    asset.asset_type === "storage_appliance" &&
+    (!compatible || !supportsNetworkBoot(profile?.boot_method))
+  )
+    return "storageManaged";
+  if (!model) return "targetModelRequired";
+  return compatible ? undefined : "selectCompatible";
+}
 
 type CommittedInput = { import_id?: string; generation_id?: string };
 
@@ -282,18 +296,17 @@ function InputForm({
           signal,
           params: {
             path: { revisionId: current.revision },
-            query: { limit: 50, cursor: assetCursor },
+            query: { limit: 50, cursor: assetCursor, provision_targets: true },
           },
         })
         .then(unwrap),
   });
-  const matches =
-    assets.data?.items.filter(
-      (asset) =>
-        deviceTypes.has(asset.asset_type) &&
-        !!asset.model_revision_id &&
-        chosen?.model_revision_ids.includes(asset.model_revision_id),
-    ) ?? [];
+  const devices = (assets.data?.items ?? [])
+    .filter((asset) => deviceTypes.has(asset.asset_type))
+    .map((asset) => ({ asset, reason: targetEligibility(asset, chosen) }));
+  const matches = devices
+    .filter(({ reason }) => !reason)
+    .map(({ asset }) => asset);
   const network = useInfiniteQuery({
     queryKey: [...cacheKey, "network-inputs"],
     enabled: canEdit && !!chosen?.production_network_boot,
@@ -600,6 +613,11 @@ function InputForm({
                     ))}
                   </SelectContent>
                 </Select>
+                {chosen && (
+                  <p className="text-xs text-muted-foreground">
+                    {chosen.architecture} · {chosen.boot_method}
+                  </p>
+                )}
               </div>
               {chosen?.production_network_boot && (
                 <div className="space-y-1.5">
@@ -697,11 +715,13 @@ function InputForm({
                           />
                         </TableHead>
                         <TableHead>{tr("asset")}</TableHead>
+                        <TableHead>{tr("targetKind")}</TableHead>
                         <TableHead>{tr("model")}</TableHead>
+                        <TableHead>{tr("targetEligibility")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {matches.map((a) => (
+                      {devices.map(({ asset: a, reason }) => (
                         <TableRow
                           key={a.asset_id}
                           data-state={
@@ -713,7 +733,10 @@ function InputForm({
                           <TableCell>
                             <Checkbox
                               aria-label={a.display_name}
-                              disabled={busy}
+                              disabled={
+                                busy ||
+                                (!!reason && !current.ids.includes(a.asset_id))
+                              }
                               checked={current.ids.includes(a.asset_id)}
                               onCheckedChange={(on) =>
                                 setAssets([a.asset_id], on === true)
@@ -723,13 +746,44 @@ function InputForm({
                           <TableCell className="font-medium">
                             {a.display_name}
                           </TableCell>
-                          <TableCell>{a.model_name || tr("none")}</TableCell>
+                          <TableCell>
+                            <TargetKind
+                              assetType={a.asset_type}
+                              role={a.device_role}
+                              expectedGPUCount={a.provision_expected_gpu_count}
+                              assemblyPath={a.assembly_template_path}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            {a.model_name ||
+                              (a.provision_compatible_model_revision_id
+                                ? tr("modelFromAssembly")
+                                : tr("none"))}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {reason === "storageManaged" &&
+                            permissions.includes("provision.oob.read") ? (
+                              <Button
+                                asChild
+                                variant="link"
+                                className="h-auto p-0"
+                              >
+                                <Link
+                                  to={`/provision/hardware/${a.asset_id}?tab=inventory`}
+                                >
+                                  {tr("storageManagementLink")}
+                                </Link>
+                              </Button>
+                            ) : (
+                              tr(reason ?? "compatibleTarget")
+                            )}
+                          </TableCell>
                         </TableRow>
                       ))}
-                      {!matches.length && (
+                      {!devices.length && (
                         <TableRow>
                           <TableCell
-                            colSpan={3}
+                            colSpan={5}
                             className="text-muted-foreground"
                           >
                             {tr("noTargets")}

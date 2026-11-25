@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -192,6 +193,25 @@ func (s *Service) freezeDelivery(r *http.Request, p *iam.Principal, id uuid.UUID
 		}
 		if len(assets) != len(in.TargetIds) {
 			return businessFailure(409, "INSTALL_DELIVERY_TARGETS_UNQUALIFIED", "Publish only installed targets with reconciled CMDB observations")
+		}
+		planned, err := s.Targets(ctx, *p, batch.CmdbRevisionId, assets)
+		if err != nil {
+			return err
+		}
+		if len(planned) != len(evidence) {
+			return iam.Conflict
+		}
+		gpuCounts := make(map[uuid.UUID]int, len(evidence))
+		for _, ev := range evidence {
+			gpuCounts[ev.AssetID] = len(ev.GPUUUIDs)
+		}
+		for _, asset := range planned {
+			expected, required, _ := installationGPUPlan(asset)
+			count := gpuCounts[asset.AssetId]
+			if required && (count == 0 || (expected != nil && count != *expected)) {
+				return businessFailure(409, "INSTALL_DELIVERY_GPU_INVENTORY_MISMATCH",
+					fmt.Sprintf("%s has %d reconciled GPU observations. Repeat collection against the frozen installation target.", asset.DisplayName, count))
+			}
 		}
 		if err = s.CheckDeliveryEvidence(ctx, *p, evidence); err != nil {
 			return err

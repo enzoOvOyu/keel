@@ -275,10 +275,15 @@ func run() error {
 		CommitBaselineFacts: func(ctx context.Context, actor iam.Principal, in provision.BaselineFacts) (cm.CmdbObservationBulkResponse, error) {
 			gpus := make([]cmdb.ProvisionGPUFact, 0, len(in.Discovery.GPU))
 			for _, gpu := range in.Discovery.GPU {
-				gpus = append(gpus, cmdb.ProvisionGPUFact{UUID: gpu.UUID, PCIBDF: gpu.PCIBDF})
+				gpus = append(gpus, cmdb.ProvisionGPUFact{UUID: gpu.UUID, PCIBDF: gpu.PCIBDF, Name: gpu.Name, Slot: gpu.Slot})
+			}
+			hardware := make([]cmdb.ProvisionComponentFact, 0, len(in.Discovery.Hardware))
+			for _, item := range in.Discovery.Hardware {
+				hardware = append(hardware, cmdb.ProvisionComponentFact{ComponentType: item.ComponentType, Source: item.Source,
+					Vendor: item.Vendor, Model: item.Model, PartNumber: item.PartNumber, Serial: item.Serial, Slot: item.Slot, PCIBDF: item.PCIBDF, IBGUID: item.IBGUID})
 			}
 			return cmdbService.ApplyReviewedProvisionDiscovery(ctx, actor, cmdb.ReviewedProvisionDiscovery{AssetID: in.AssetID, FlowID: in.FlowID, ReviewID: in.BaselineID,
-				ObservedAt: in.ObservedAt, Serial: in.Discovery.Serial, Manufacturer: in.Discovery.Manufacturer, BootID: in.Discovery.BootID, Software: in.Discovery.Software, GPU: gpus})
+				ObservedAt: in.ObservedAt, Serial: in.Discovery.Serial, Manufacturer: in.Discovery.Manufacturer, BootID: in.Discovery.BootID, Software: in.Discovery.Software, GPU: gpus, Hardware: hardware})
 		},
 		VerifyDeliverySnapshot: func(ctx context.Context, actor iam.Principal, revision uuid.UUID, in []provision.DeliveryEvidence) error {
 			return cmdbService.VerifyProvisionDeliverySnapshot(ctx, actor, revision, provisionDeliveryEvidence(in))
@@ -314,6 +319,7 @@ func run() error {
 	}
 
 	cmdbService.ProvisionTopologyDelivery = provisionService.ReadTopologyInstallDelivery
+	cmdbService.FleetProvision = provisionService.FleetStatus
 	identity.RegisterExtra = func(mux *http.ServeMux) {
 		provisionService.Register(mux)
 		fabricService.Register(mux)

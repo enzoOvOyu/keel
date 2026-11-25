@@ -1,18 +1,34 @@
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useLocation, projectFromURL } from "@/routing";
+import {
+  projectOverviewPath,
+  useNavigate,
+  useWorkspaceLocation,
+} from "@/routing";
 import { useTranslation } from "react-i18next";
 import { api, unwrap } from "@keel/api-client/index";
 import { useSession } from "../auth/session";
 import { Choice } from "../admin/Choice";
 export function useEngineering() {
   const { session } = useSession();
-  const location = useLocation();
-  const project = projectFromURL();
-  const deployment = new URLSearchParams(location.search).get("deployment_id");
+  const { projectId, deploymentId } = useWorkspaceLocation();
   return useQuery({
-    queryKey: ["engineering-context", session?.tenant_id, project, deployment],
-    queryFn: async () => unwrap(await api.GET("/auth/engineering-context")),
+    queryKey: [
+      "engineering-context",
+      session?.user.user_id,
+      session?.tenant_id,
+      projectId,
+      deploymentId,
+    ],
+    queryFn: async ({ signal }) => {
+      const headers = new Headers();
+      if (projectId) headers.set("X-Project-ID", projectId);
+      if (deploymentId) headers.set("X-Deployment-ID", deploymentId);
+      return unwrap(
+        await api.GET("/auth/engineering-context", { signal, headers }),
+      );
+    },
     enabled: !!session,
+    staleTime: 30_000,
     retry: false,
   });
 }
@@ -39,7 +55,7 @@ export function EngineeringSelectors() {
         value={id || ""}
         label={project.data?.name || t("p2.selectProject")}
         disabled={context.isPending}
-        onChange={(projectId) => navigate(`/projects/${projectId}/overview`)}
+        onChange={(projectId) => navigate(projectOverviewPath(projectId))}
       />
     </div>
   );

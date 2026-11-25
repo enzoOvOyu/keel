@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Plug, RefreshCw } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Badge } from "@keel/ui/components/badge";
@@ -23,6 +23,7 @@ import {
   TabsTrigger,
 } from "@keel/ui/components/tabs";
 import { Confirm, DateValue, ErrorNotice } from "../admin/common";
+import { InventoryRows } from "./InventoryEvidence";
 import {
   commandHeaders,
   createHardwarePlan,
@@ -45,7 +46,17 @@ export function DeviceHardware({
   assetId: string;
 }) {
   const text = useHardwareText();
-  const [tab, setTab] = useState("oob");
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get("tab") ?? "";
+  const tab = ["inventory", "bios", "firmware"].includes(requestedTab)
+    ? requestedTab
+    : "oob";
+  function setTab(next: string) {
+    const url = new URLSearchParams(params);
+    if (next === "oob") url.delete("tab");
+    else url.set("tab", next);
+    setParams(url, { replace: true });
+  }
   const canManage = scope.permissions.includes("provision.oob.manage");
   const canPlan = scope.permissions.includes("provision.hardware.plan");
   const asset = useQuery({
@@ -99,6 +110,9 @@ export function DeviceHardware({
             <TabsTrigger value="oob">
               {text("带外管理", "Out-of-band")}
             </TabsTrigger>
+            <TabsTrigger value="inventory">
+              {text("组件盘点", "Inventory")}
+            </TabsTrigger>
             <TabsTrigger value="bios">BIOS</TabsTrigger>
             <TabsTrigger value="firmware">
               {text("固件", "Firmware")}
@@ -111,6 +125,12 @@ export function DeviceHardware({
               device={oob.data}
               canManage={canManage}
               canPlan={canPlan}
+            />
+          </TabsContent>
+          <TabsContent value="inventory">
+            <HardwareInventory
+              device={oob.data}
+              onManage={canManage ? () => setTab("oob") : undefined}
             />
           </TabsContent>
           <TabsContent value="bios">
@@ -136,6 +156,69 @@ export function DeviceHardware({
         </Tabs>
       )}
     </div>
+  );
+}
+
+function HardwareInventory({
+  device,
+  onManage,
+}: {
+  device: OobDevice;
+  onManage?: () => void;
+}) {
+  const text = useHardwareText();
+  const states = {
+    observed: text("已回采", "Collected"),
+    not_advertised: text("设备未提供", "Not advertised"),
+    partial: text("部分回采", "Partially collected"),
+    unavailable: text("未取得证据", "Evidence unavailable"),
+  };
+  return (
+    <section className="space-y-3 rounded-lg border bg-card p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-semibold">
+          {text("带外组件盘点", "Out-of-band component inventory")}
+        </h2>
+        {device.observed_at && <DateValue value={device.observed_at} />}
+      </div>
+      {device.inventory_coverage && (
+        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          {Object.entries(device.inventory_coverage.source_states ?? {}).map(
+            ([source, state]) => (
+              <div key={source} className="flex items-center gap-2">
+                <dt className="text-muted-foreground">{source}</dt>
+                <dd>{states[state]}</dd>
+              </div>
+            ),
+          )}
+        </dl>
+      )}
+      {device.inventory_coverage?.truncated && (
+        <p className="text-sm text-muted-foreground">
+          {text(
+            "接口仅返回部分组件记录。",
+            "The interface returned a partial component inventory.",
+          )}
+        </p>
+      )}
+      {device.inventory?.length ? (
+        <InventoryRows inventory={device.inventory} />
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-muted-foreground">
+            {text(
+              "当前没有可读的带外组件记录。",
+              "No readable out-of-band component inventory is available.",
+            )}
+          </p>
+          {onManage && (
+            <Button size="sm" variant="outline" onClick={onManage}>
+              {text("查看带外连接", "Review out-of-band connection")}
+            </Button>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 

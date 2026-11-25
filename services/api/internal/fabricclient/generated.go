@@ -2521,11 +2521,17 @@ type CmdbAsset struct {
 	ParentAssetId *openapi_types.UUID `json:"parent_asset_id,omitempty"`
 
 	// PrimarySerial Only when current serial aliases agree; never chosen arbitrarily from conflicting aliases.
-	PrimarySerial            *string               `json:"primary_serial,omitempty"`
-	ProjectAssignments       *[]openapi_types.UUID `json:"project_assignments,omitempty"`
-	Provenance               []CmdbProvenanceRef   `json:"provenance"`
-	RegisteredComponentCount *int                  `json:"registered_component_count,omitempty"`
-	Revision                 int                   `json:"revision"`
+	PrimarySerial      *string               `json:"primary_serial,omitempty"`
+	ProjectAssignments *[]openapi_types.UUID `json:"project_assignments,omitempty"`
+	Provenance         []CmdbProvenanceRef   `json:"provenance"`
+
+	// ProvisionCompatibleModelRevisionId Optional captured parent assembly model eligible for provisioning this tray. It does not change the tray's model binding.
+	ProvisionCompatibleModelRevisionId *openapi_types.UUID `json:"provision_compatible_model_revision_id,omitempty"`
+
+	// ProvisionExpectedGpuCount GPU quantity for the exact captured installation target model, absent if unknown.
+	ProvisionExpectedGpuCount *int `json:"provision_expected_gpu_count,omitempty"`
+	RegisteredComponentCount  *int `json:"registered_component_count,omitempty"`
+	Revision                  int  `json:"revision"`
 
 	// SourceDetails Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version.
 	SourceDetails *CmdbReviewedImportDetails `json:"source_details,omitempty"`

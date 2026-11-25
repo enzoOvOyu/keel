@@ -1,6 +1,7 @@
 package cmdb
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -14,7 +15,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	c "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/platform/database"
 )
 
 const fleetGrants = `
@@ -42,8 +45,9 @@ WITH project_permissions AS MATERIALIZED (
 
 type fleetQuery struct {
 	project, deployment, asset     *uuid.UUID
+	parent                         *uuid.UUID
 	scope, view, search, assetType string
-	fact, filter, cursor           string
+	fact, filter, cursor, kind     string
 	limit                          int
 	readAt                         time.Time
 }
@@ -57,8 +61,8 @@ type fleetCursor struct {
 
 func readFleetQuery(q url.Values) (out fleetQuery, err error) {
 	out = fleetQuery{scope: q.Get("scope"), view: q.Get("view"), search: strings.TrimSpace(q.Get("q")),
-		assetType: q.Get("asset_type"), fact: q.Get("fact_state"), filter: q.Get("filter"), cursor: q.Get("cursor"), limit: 30}
-	for key, dst := range map[string]**uuid.UUID{"project_id": &out.project, "deployment_id": &out.deployment, "asset_id": &out.asset} {
+		assetType: q.Get("asset_type"), fact: q.Get("fact_state"), filter: q.Get("filter"), cursor: q.Get("cursor"), kind: q.Get("fleet_kind"), limit: 30}
+	for key, dst := range map[string]**uuid.UUID{"project_id": &out.project, "deployment_id": &out.deployment, "asset_id": &out.asset, "parent_asset_ci_id": &out.parent} {
 		if raw := q.Get(key); raw != "" {
 			id, err := uuid.Parse(raw)
 			if err != nil || id == uuid.Nil {
@@ -80,9 +84,10 @@ func readFleetQuery(q url.Values) (out fleetQuery, err error) {
 		}
 	}
 	if !slices.Contains([]string{"overview", "servers", "gpus", "exceptions"}, out.view) ||
-		!slices.Contains([]string{"", "server", "management_server", "compute_tray"}, out.assetType) ||
+		!slices.Contains([]string{"", "server", "management_server", "compute_tray", "rack_scale_system", "storage", "storage_appliance", "switch_tray", "power_shelf", "switch"}, out.assetType) ||
+		!slices.Contains([]string{"", "gpu_server", "cpu_server", "compute_tray", "rack_scale", "storage", "rack_member", "unclassified_server"}, out.kind) ||
 		!slices.Contains([]string{"", "planned", "observed", "verified"}, out.fact) ||
-		!slices.Contains([]string{"", "actual", "software", "unlocated", "identity_conflict"}, out.filter) ||
+		!slices.Contains([]string{"", "actual", "software", "unlocated", "identity_conflict", "gpu_inventory_gap"}, out.filter) ||
 		len(out.search) > 200 {
 		return out, iam.Invalid
 	}
@@ -172,7 +177,7 @@ func (s *Service) fleetInventory(w http.ResponseWriter, r *http.Request) error {
 			return failure(409, "FLEET_CURSOR_EXPIRED", "The Fleet scope or read has changed. Refresh the list.")
 		}
 	}
-	args := []any{actor.UserID, query.project, query.deployment, page.AsOf, query.asset, query.assetType, query.fact, query.search, query.filter}
+	args := []any{actor.UserID, query.project, query.deployment, page.AsOf, query.asset, query.assetType, query.fact, query.search, query.filter, query.kind, query.parent}
 	common := fleetGrants + fleetScope + fleetInventorySQL
 	out := map[string]any{"as_of": page.AsOf, "has_more": false, "items": []any{}, "gpus": []any{}}
 	if query.view == "overview" {
@@ -190,10 +195,12 @@ func (s *Service) fleetInventory(w http.ResponseWriter, r *http.Request) error {
 		if query.view == "gpus" {
 			sql, field = fleetGPUsSQL, "gpus"
 			var ci *uuid.UUID
+			search := query.search
 			if id, parseErr := uuid.Parse(query.search); parseErr == nil && query.asset != nil {
-				ci, args[7] = &id, ""
+				ci, search = &id, ""
 			}
-			args = append(args, ci)
+			args[7] = ""
+			args = append(args, ci, search)
 		}
 		rows, err := tx.Query(ctx, common+sql, args...)
 		if err != nil {
@@ -218,11 +225,119 @@ func (s *Service) fleetInventory(w http.ResponseWriter, r *http.Request) error {
 		if err := rows.Err(); err != nil {
 			return err
 		}
-		out[field] = items
+		if field == "items" && s.FleetProvision != nil {
+			var typed []c.FleetServer
+			typed, err = s.enrichFleetProvision(ctx, *actor, tx, page.AsOf, args[:11], items)
+			if err != nil {
+				return err
+			}
+			out[field] = typed
+		} else {
+			out[field] = items
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
 	iam.JSON(w, http.StatusOK, out)
 	return nil
+}
+
+type FleetProvisionReader func(context.Context, database.DBTX, iam.Principal, uuid.UUID, *uuid.UUID, []uuid.UUID, time.Time) (map[uuid.UUID]c.FleetProvision, bool, error)
+
+type fleetProjectScope struct {
+	project    uuid.UUID
+	deployment uuid.UUID
+}
+
+func fleetScopeFor(project uuid.UUID, deployment *uuid.UUID) fleetProjectScope {
+	scope := fleetProjectScope{project: project}
+	if deployment != nil {
+		scope.deployment = *deployment
+	}
+	return scope
+}
+
+func (s *Service) enrichFleetProvision(ctx context.Context, actor iam.Principal, tx pgx.Tx, asOf time.Time, args []any, raw []json.RawMessage) ([]c.FleetServer, error) {
+	items := make([]c.FleetServer, len(raw))
+	scopes := make(map[fleetProjectScope][]uuid.UUID)
+	racks := make([]uuid.UUID, 0)
+	for i, item := range raw {
+		if err := json.Unmarshal(item, &items[i]); err != nil {
+			return nil, err
+		}
+		a := items[i]
+		scope := fleetScopeFor(a.ProjectId, a.DeploymentId)
+		scopes[scope] = append(scopes[scope], a.AssetId)
+		if a.AssetType == "rack_scale_system" {
+			racks = append(racks, a.AssetId)
+		}
+	}
+	type member struct {
+		parent, id uuid.UUID
+		scope      fleetProjectScope
+	}
+	members := make([]member, 0)
+	if len(racks) > 0 {
+		rows, err := tx.Query(ctx, fleetGrants+fleetScope+fleetAuthorizedAssets+`
+ SELECT a.parent_asset_id,a.ci_id,a.project_id,a.deployment_id FROM authorized_assets a
+ JOIN authorized_assets parent ON a.parent_asset_id=parent.ci_id AND a.project_id=parent.project_id AND a.tenant_id=parent.tenant_id
+ WHERE a.asset_type='compute_tray' AND parent.ci_id=ANY($5)`, append(args[:4:4], racks)...)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var m member
+			var project uuid.UUID
+			var deployment *uuid.UUID
+			if err = rows.Scan(&m.parent, &m.id, &project, &deployment); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			m.scope = fleetScopeFor(project, deployment)
+			members = append(members, m)
+			scopes[m.scope] = append(scopes[m.scope], m.id)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+	}
+	provision := make(map[fleetProjectScope]map[uuid.UUID]c.FleetProvision, len(scopes))
+	deliveryAccess := make(map[fleetProjectScope]bool, len(scopes))
+	for scope, ids := range scopes {
+		var deployment *uuid.UUID
+		if scope.deployment != uuid.Nil {
+			id := scope.deployment
+			deployment = &id
+		}
+		data, canReadDelivery, err := s.FleetProvision(ctx, tx, actor, scope.project, deployment, ids, asOf)
+		if err != nil {
+			return nil, err
+		}
+		provision[scope] = data
+		deliveryAccess[scope] = canReadDelivery
+	}
+	delivered := make(map[uuid.UUID]int)
+	redacted := make(map[uuid.UUID]bool)
+	for _, m := range members {
+		status := provision[m.scope]
+		redacted[m.parent] = redacted[m.parent] || !deliveryAccess[m.scope]
+		if status[m.id].DeliveryRevisionId != nil {
+			delivered[m.parent]++
+		}
+	}
+	for i := range items {
+		a := &items[i]
+		scope := fleetScopeFor(a.ProjectId, a.DeploymentId)
+		status := provision[scope]
+		if p, ok := status[a.AssetId]; ok {
+			a.Provision = &p
+		}
+		if a.AssetType == "rack_scale_system" && deliveryAccess[scope] && !redacted[a.AssetId] {
+			count := delivered[a.AssetId]
+			a.DeliveredTrayCount = &count
+		}
+	}
+	return items, nil
 }

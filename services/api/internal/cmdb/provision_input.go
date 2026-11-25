@@ -30,7 +30,7 @@ func (s *Service) ProvisionTargets(ctx context.Context, actor iam.Principal, rev
 	if _, err := s.revisionAccess(r, s.IAM.Pool, revision, false); err != nil {
 		return nil, err
 	}
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT `+provisionAssetJSON+` FROM cmdb.revision_member rm `+provisionAssetJoin+`
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT `+provisionAssetJSON+`||`+provisionExpectationJSON+` FROM cmdb.revision_member rm `+provisionAssetJoin+provisionExpectationJoins+`
  WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets' AND rm.object_id=ANY($3)
  AND v.asset_type IN ('server','management_server','storage','storage_appliance','compute_tray') ORDER BY rm.object_id`, actor.TenantID, revision, ids)
 	if err != nil {
@@ -62,6 +62,39 @@ const provisionRackCompatibilityJoin = `
  JOIN cmdb.model_binding_period inherited ON inherited.tenant_id=binding.tenant_id AND inherited.period_id=binding.bindings_ref
  JOIN cmdb.assembly_template assembly ON assembly.model_revision_id=inherited.model_revision_id AND assembly.asset_type='compute_tray'
    AND (tray.assembly_template_path=assembly.template_path OR starts_with(tray.assembly_template_path,assembly.template_path||'/'))`
+
+const provisionExpectationJSON = `jsonb_build_object(
+ 'provision_compatible_model_revision_id',CASE WHEN mb.model_revision_id IS NULL THEN compatibility.model_revision_id END,
+ 'provision_expected_gpu_count',CASE WHEN mb.model_revision_id IS NOT NULL THEN direct_gpu.quantity ELSE compatibility.gpu_quantity END)`
+
+// The fallback uses the captured assembly member, never the full cabinet GPU
+// quantity. A uniform published GB assembly can declare the total at its root.
+const assemblyMemberGPUQuantity = `CASE
+   WHEN assembly.member_model_revision_id IS NOT NULL THEN member_gpu.quantity
+   WHEN capabilities.compute_platform IN ('gb200','gb300') AND assembly.quantity > 0
+    AND root_gpu.quantity % assembly.quantity = 0
+    AND (SELECT count(*) FROM cmdb.assembly_template
+      WHERE model_revision_id=inherited.model_revision_id AND asset_type='compute_tray')=1
+   THEN root_gpu.quantity/assembly.quantity
+  END`
+
+const assemblyMemberGPUJoins = `
+  LEFT JOIN cmdb.infrastructure_profile capabilities ON capabilities.model_revision_id=inherited.model_revision_id
+  LEFT JOIN LATERAL (SELECT sum(quantity)::integer AS quantity FROM cmdb.component_template
+    WHERE model_revision_id=assembly.member_model_revision_id AND component_type='gpu') member_gpu ON true
+  LEFT JOIN LATERAL (SELECT sum(quantity)::integer AS quantity FROM cmdb.component_template
+    WHERE model_revision_id=inherited.model_revision_id AND component_type='gpu') root_gpu ON true`
+
+const provisionExpectationJoins = `
+ LEFT JOIN LATERAL (
+  SELECT sum(quantity)::integer AS quantity FROM cmdb.component_template
+  WHERE model_revision_id=mb.model_revision_id AND component_type='gpu'
+ ) direct_gpu ON true
+ LEFT JOIN LATERAL (
+  SELECT inherited.model_revision_id,` + assemblyMemberGPUQuantity + ` AS gpu_quantity
+  FROM (SELECT rm.tenant_id,rm.revision_id,rm.assets_ref,rm.version_number WHERE v.asset_type='compute_tray') rm ` + provisionRackCompatibilityJoin + assemblyMemberGPUJoins + `
+  ORDER BY length(assembly.template_path) DESC LIMIT 1
+ ) compatibility ON v.asset_type='compute_tray' AND mb.model_revision_id IS NULL`
 
 func (s *Service) ProvisionRackCompatibility(ctx context.Context, actor iam.Principal, revision uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
 	out := map[uuid.UUID]uuid.UUID{}

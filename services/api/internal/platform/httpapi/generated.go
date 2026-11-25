@@ -6211,6 +6211,39 @@ func (e FabricZTPTargetStatus) Valid() bool {
 	}
 }
 
+// Defines values for FleetKind.
+const (
+	FleetKindComputeTray        FleetKind = "compute_tray"
+	FleetKindCpuServer          FleetKind = "cpu_server"
+	FleetKindGpuServer          FleetKind = "gpu_server"
+	FleetKindRackMember         FleetKind = "rack_member"
+	FleetKindRackScale          FleetKind = "rack_scale"
+	FleetKindStorage            FleetKind = "storage"
+	FleetKindUnclassifiedServer FleetKind = "unclassified_server"
+)
+
+// Valid indicates whether the value is a known member of the FleetKind enum.
+func (e FleetKind) Valid() bool {
+	switch e {
+	case FleetKindComputeTray:
+		return true
+	case FleetKindCpuServer:
+		return true
+	case FleetKindGpuServer:
+		return true
+	case FleetKindRackMember:
+		return true
+	case FleetKindRackScale:
+		return true
+	case FleetKindStorage:
+		return true
+	case FleetKindUnclassifiedServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FlowAssistantRequestMessagesRole.
 const (
 	FlowAssistantRequestMessagesRoleAssistant FlowAssistantRequestMessagesRole = "assistant"
@@ -8974,6 +9007,30 @@ func (e ProviderWriteProtocol) Valid() bool {
 	}
 }
 
+// Defines values for ProvisionBaselineRecordGpuInventoryState.
+const (
+	ProvisionBaselineRecordGpuInventoryStateEmpty         ProvisionBaselineRecordGpuInventoryState = "empty"
+	ProvisionBaselineRecordGpuInventoryStateNotApplicable ProvisionBaselineRecordGpuInventoryState = "not_applicable"
+	ProvisionBaselineRecordGpuInventoryStateNotCollected  ProvisionBaselineRecordGpuInventoryState = "not_collected"
+	ProvisionBaselineRecordGpuInventoryStateObserved      ProvisionBaselineRecordGpuInventoryState = "observed"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionBaselineRecordGpuInventoryState enum.
+func (e ProvisionBaselineRecordGpuInventoryState) Valid() bool {
+	switch e {
+	case ProvisionBaselineRecordGpuInventoryStateEmpty:
+		return true
+	case ProvisionBaselineRecordGpuInventoryStateNotApplicable:
+		return true
+	case ProvisionBaselineRecordGpuInventoryStateNotCollected:
+		return true
+	case ProvisionBaselineRecordGpuInventoryStateObserved:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisionBaselineRecordState.
 const (
 	ProvisionBaselineRecordStateFailed   ProvisionBaselineRecordState = "failed"
@@ -9310,6 +9367,30 @@ func (e ProvisionInstallerReportStage) Valid() bool {
 	}
 }
 
+// Defines values for ProvisionInventoryCoverageSourceStates.
+const (
+	ProvisionInventoryCoverageSourceStatesNotAdvertised ProvisionInventoryCoverageSourceStates = "not_advertised"
+	ProvisionInventoryCoverageSourceStatesObserved      ProvisionInventoryCoverageSourceStates = "observed"
+	ProvisionInventoryCoverageSourceStatesPartial       ProvisionInventoryCoverageSourceStates = "partial"
+	ProvisionInventoryCoverageSourceStatesUnavailable   ProvisionInventoryCoverageSourceStates = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionInventoryCoverageSourceStates enum.
+func (e ProvisionInventoryCoverageSourceStates) Valid() bool {
+	switch e {
+	case ProvisionInventoryCoverageSourceStatesNotAdvertised:
+		return true
+	case ProvisionInventoryCoverageSourceStatesObserved:
+		return true
+	case ProvisionInventoryCoverageSourceStatesPartial:
+		return true
+	case ProvisionInventoryCoverageSourceStatesUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisionOobDeviceAccessState.
 const (
 	ProvisionOobDeviceAccessStateAuthFailed       ProvisionOobDeviceAccessState = "auth_failed"
@@ -9447,16 +9528,16 @@ func (e ProvisionPreflightTargetPendingOnSite) Valid() bool {
 
 // Defines values for ReadinessCapabilities.
 const (
-	Available   ReadinessCapabilities = "available"
-	Unavailable ReadinessCapabilities = "unavailable"
+	ReadinessCapabilitiesAvailable   ReadinessCapabilities = "available"
+	ReadinessCapabilitiesUnavailable ReadinessCapabilities = "unavailable"
 )
 
 // Valid indicates whether the value is a known member of the ReadinessCapabilities enum.
 func (e ReadinessCapabilities) Valid() bool {
 	switch e {
-	case Available:
+	case ReadinessCapabilitiesAvailable:
 		return true
-	case Unavailable:
+	case ReadinessCapabilitiesUnavailable:
 		return true
 	default:
 		return false
@@ -11723,7 +11804,13 @@ func (e ListFleetInventoryParamsView) Valid() bool {
 const (
 	ListFleetInventoryParamsAssetTypeComputeTray      ListFleetInventoryParamsAssetType = "compute_tray"
 	ListFleetInventoryParamsAssetTypeManagementServer ListFleetInventoryParamsAssetType = "management_server"
+	ListFleetInventoryParamsAssetTypePowerShelf       ListFleetInventoryParamsAssetType = "power_shelf"
+	ListFleetInventoryParamsAssetTypeRackScaleSystem  ListFleetInventoryParamsAssetType = "rack_scale_system"
 	ListFleetInventoryParamsAssetTypeServer           ListFleetInventoryParamsAssetType = "server"
+	ListFleetInventoryParamsAssetTypeStorage          ListFleetInventoryParamsAssetType = "storage"
+	ListFleetInventoryParamsAssetTypeStorageAppliance ListFleetInventoryParamsAssetType = "storage_appliance"
+	ListFleetInventoryParamsAssetTypeSwitch           ListFleetInventoryParamsAssetType = "switch"
+	ListFleetInventoryParamsAssetTypeSwitchTray       ListFleetInventoryParamsAssetType = "switch_tray"
 )
 
 // Valid indicates whether the value is a known member of the ListFleetInventoryParamsAssetType enum.
@@ -11733,7 +11820,19 @@ func (e ListFleetInventoryParamsAssetType) Valid() bool {
 		return true
 	case ListFleetInventoryParamsAssetTypeManagementServer:
 		return true
+	case ListFleetInventoryParamsAssetTypePowerShelf:
+		return true
+	case ListFleetInventoryParamsAssetTypeRackScaleSystem:
+		return true
 	case ListFleetInventoryParamsAssetTypeServer:
+		return true
+	case ListFleetInventoryParamsAssetTypeStorage:
+		return true
+	case ListFleetInventoryParamsAssetTypeStorageAppliance:
+		return true
+	case ListFleetInventoryParamsAssetTypeSwitch:
+		return true
+	case ListFleetInventoryParamsAssetTypeSwitchTray:
 		return true
 	default:
 		return false
@@ -11764,6 +11863,7 @@ func (e ListFleetInventoryParamsFactState) Valid() bool {
 // Defines values for ListFleetInventoryParamsFilter.
 const (
 	ListFleetInventoryParamsFilterActual           ListFleetInventoryParamsFilter = "actual"
+	ListFleetInventoryParamsFilterGpuInventoryGap  ListFleetInventoryParamsFilter = "gpu_inventory_gap"
 	ListFleetInventoryParamsFilterIdentityConflict ListFleetInventoryParamsFilter = "identity_conflict"
 	ListFleetInventoryParamsFilterSoftware         ListFleetInventoryParamsFilter = "software"
 	ListFleetInventoryParamsFilterUnlocated        ListFleetInventoryParamsFilter = "unlocated"
@@ -11773,6 +11873,8 @@ const (
 func (e ListFleetInventoryParamsFilter) Valid() bool {
 	switch e {
 	case ListFleetInventoryParamsFilterActual:
+		return true
+	case ListFleetInventoryParamsFilterGpuInventoryGap:
 		return true
 	case ListFleetInventoryParamsFilterIdentityConflict:
 		return true
@@ -13232,11 +13334,17 @@ type CmdbAsset struct {
 	ParentAssetId *openapi_types.UUID `json:"parent_asset_id,omitempty"`
 
 	// PrimarySerial Only when current serial aliases agree; never chosen arbitrarily from conflicting aliases.
-	PrimarySerial            *string               `json:"primary_serial,omitempty"`
-	ProjectAssignments       *[]openapi_types.UUID `json:"project_assignments,omitempty"`
-	Provenance               []CmdbProvenanceRef   `json:"provenance"`
-	RegisteredComponentCount *int                  `json:"registered_component_count,omitempty"`
-	Revision                 int                   `json:"revision"`
+	PrimarySerial      *string               `json:"primary_serial,omitempty"`
+	ProjectAssignments *[]openapi_types.UUID `json:"project_assignments,omitempty"`
+	Provenance         []CmdbProvenanceRef   `json:"provenance"`
+
+	// ProvisionCompatibleModelRevisionId Optional captured parent assembly model eligible for provisioning this tray. It does not change the tray's model binding.
+	ProvisionCompatibleModelRevisionId *openapi_types.UUID `json:"provision_compatible_model_revision_id,omitempty"`
+
+	// ProvisionExpectedGpuCount GPU quantity for the exact captured installation target model, absent if unknown.
+	ProvisionExpectedGpuCount *int `json:"provision_expected_gpu_count,omitempty"`
+	RegisteredComponentCount  *int `json:"registered_component_count,omitempty"`
+	Revision                  int  `json:"revision"`
 
 	// SourceDetails Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version.
 	SourceDetails *CmdbReviewedImportDetails `json:"source_details,omitempty"`
@@ -18747,6 +18855,26 @@ type FleetInventory struct {
 	Summary    *FleetSummary `json:"summary,omitempty"`
 }
 
+// FleetKind defines model for FleetKind.
+type FleetKind string
+
+// FleetProvision defines model for FleetProvision.
+type FleetProvision struct {
+	BaselineId         *openapi_types.UUID `json:"baseline_id,omitempty"`
+	BaselineState      *string             `json:"baseline_state,omitempty"`
+	BatchId            *openapi_types.UUID `json:"batch_id,omitempty"`
+	CollectedAt        *time.Time          `json:"collected_at,omitempty"`
+	DeliveredAt        *time.Time          `json:"delivered_at,omitempty"`
+	DeliveryRevisionId *openapi_types.UUID `json:"delivery_revision_id,omitempty"`
+	LastOperationAt    *time.Time          `json:"last_operation_at,omitempty"`
+	LastOperationId    *openapi_types.UUID `json:"last_operation_id,omitempty"`
+	LastOperationKind  *string             `json:"last_operation_kind,omitempty"`
+	LastOperationState *string             `json:"last_operation_state,omitempty"`
+	State              *string             `json:"state,omitempty"`
+	TargetId           *openapi_types.UUID `json:"target_id,omitempty"`
+	UpdatedAt          *time.Time          `json:"updated_at,omitempty"`
+}
+
 // FleetScope defines model for FleetScope.
 type FleetScope struct {
 	Deployments []struct {
@@ -18760,45 +18888,68 @@ type FleetScope struct {
 
 // FleetServer defines model for FleetServer.
 type FleetServer struct {
-	AssetId          openapi_types.UUID  `json:"asset_id"`
-	AssetType        string              `json:"asset_type"`
-	CpuCount         int                 `json:"cpu_count"`
-	DeploymentId     *openapi_types.UUID `json:"deployment_id,omitempty"`
-	DeploymentName   *string             `json:"deployment_name,omitempty"`
-	DisplayName      string              `json:"display_name"`
-	FactState        string              `json:"fact_state"`
-	GpuCount         int                 `json:"gpu_count"`
-	IdentityConflict bool                `json:"identity_conflict"`
-	MemoryCount      int                 `json:"memory_count"`
-	ModelName        *string             `json:"model_name,omitempty"`
-	NicCount         int                 `json:"nic_count"`
-	ObservedAt       *time.Time          `json:"observed_at,omitempty"`
-	Permissions      struct {
+	AssemblyTemplatePath *string            `json:"assembly_template_path,omitempty"`
+	AssetId              openapi_types.UUID `json:"asset_id"`
+	AssetType            string             `json:"asset_type"`
+	CpuCount             int                `json:"cpu_count"`
+
+	// DeliveredTrayCount Authorized registered trays having an explicitly published Provision delivery at the read time.
+	DeliveredTrayCount *int                `json:"delivered_tray_count,omitempty"`
+	DeploymentId       *openapi_types.UUID `json:"deployment_id,omitempty"`
+	DeploymentName     *string             `json:"deployment_name,omitempty"`
+	DisplayName        string              `json:"display_name"`
+
+	// ExpectedGpuCount Model expectation from the authorized bound model. Absent when unknown.
+	ExpectedGpuCount  *int                `json:"expected_gpu_count,omitempty"`
+	ExpectedTrayCount *int                `json:"expected_tray_count,omitempty"`
+	FactState         string              `json:"fact_state"`
+	FleetKind         *FleetKind          `json:"fleet_kind,omitempty"`
+	GpuCount          int                 `json:"gpu_count"`
+	IdentityConflict  bool                `json:"identity_conflict"`
+	MemoryCount       int                 `json:"memory_count"`
+	ModelName         *string             `json:"model_name,omitempty"`
+	NicCount          int                 `json:"nic_count"`
+	ObservedAt        *time.Time          `json:"observed_at,omitempty"`
+	ObservedTrayCount *int                `json:"observed_tray_count,omitempty"`
+	ParentAssetCiId   *openapi_types.UUID `json:"parent_asset_ci_id,omitempty"`
+	ParentAssetName   *string             `json:"parent_asset_name,omitempty"`
+	Permissions       struct {
 		ProjectWide bool `json:"project_wide"`
 		Provision   bool `json:"provision"`
 	} `json:"permissions"`
-	PlacementFactState *string             `json:"placement_fact_state,omitempty"`
-	ProjectId          openapi_types.UUID  `json:"project_id"`
-	ProjectName        string              `json:"project_name"`
-	RackId             *openapi_types.UUID `json:"rack_id,omitempty"`
-	RackName           *string             `json:"rack_name,omitempty"`
-	Serial             *string             `json:"serial,omitempty"`
-	Software           *map[string]string  `json:"software,omitempty"`
-	UStart             *float64            `json:"u_start,omitempty"`
+	PlacementFactState  *string             `json:"placement_fact_state,omitempty"`
+	ProjectId           openapi_types.UUID  `json:"project_id"`
+	ProjectName         string              `json:"project_name"`
+	Provision           *FleetProvision     `json:"provision,omitempty"`
+	RackId              *openapi_types.UUID `json:"rack_id,omitempty"`
+	RackName            *string             `json:"rack_name,omitempty"`
+	RegisteredTrayCount *int                `json:"registered_tray_count,omitempty"`
+	Serial              *string             `json:"serial,omitempty"`
+	Software            *map[string]string  `json:"software,omitempty"`
+	StorageCount        *int                `json:"storage_count,omitempty"`
+	UStart              *float64            `json:"u_start,omitempty"`
 }
 
 // FleetSummary defines model for FleetSummary.
 type FleetSummary struct {
-	ActualServers     int `json:"actual_servers"`
-	IdentityConflicts int `json:"identity_conflicts"`
+	ActualDevices     *int `json:"actual_devices,omitempty"`
+	ActualServers     int  `json:"actual_servers"`
+	ComputeTrays      *int `json:"compute_trays,omitempty"`
+	CpuServers        *int `json:"cpu_servers,omitempty"`
+	Devices           *int `json:"devices,omitempty"`
+	GpuInventoryGaps  *int `json:"gpu_inventory_gaps,omitempty"`
+	GpuServers        *int `json:"gpu_servers,omitempty"`
+	IdentityConflicts int  `json:"identity_conflicts"`
 	Models            []struct {
 		Count int    `json:"count"`
 		Name  string `json:"name"`
 	} `json:"models"`
-	PhysicalGpus int `json:"physical_gpus"`
-	Servers      int `json:"servers"`
-	Unlocated    int `json:"unlocated"`
-	WithSoftware int `json:"with_software"`
+	PhysicalGpus     int  `json:"physical_gpus"`
+	RackScaleSystems *int `json:"rack_scale_systems,omitempty"`
+	Servers          int  `json:"servers"`
+	StorageDevices   *int `json:"storage_devices,omitempty"`
+	Unlocated        int  `json:"unlocated"`
+	WithSoftware     int  `json:"with_software"`
 }
 
 // FlowAssistantRequest defines model for FlowAssistantRequest.
@@ -21610,17 +21761,26 @@ type ProvisionArmTarget struct {
 
 // ProvisionBaselineRecord defines model for ProvisionBaselineRecord.
 type ProvisionBaselineRecord struct {
-	Actual             map[string]string                  `json:"actual"`
-	BaselineId         openapi_types.UUID                 `json:"baseline_id"`
-	CollectedAt        *time.Time                         `json:"collected_at"`
-	Differences        map[string]string                  `json:"differences"`
-	FlowBatchId        *openapi_types.UUID                `json:"flow_batch_id,omitempty"`
-	Message            *string                            `json:"message,omitempty"`
-	ObservationBatchId *openapi_types.UUID                `json:"observation_batch_id,omitempty"`
-	ObservationIds     *[]openapi_types.UUID              `json:"observation_ids,omitempty"`
-	Observations       *[]ProvisionObservationDisposition `json:"observations,omitempty"`
-	State              ProvisionBaselineRecordState       `json:"state"`
+	Actual             map[string]string                         `json:"actual"`
+	BaselineId         openapi_types.UUID                        `json:"baseline_id"`
+	CollectedAt        *time.Time                                `json:"collected_at"`
+	Differences        map[string]string                         `json:"differences"`
+	ExpectedGpuCount   *int                                      `json:"expected_gpu_count,omitempty"`
+	FlowBatchId        *openapi_types.UUID                       `json:"flow_batch_id,omitempty"`
+	GpuInventoryState  *ProvisionBaselineRecordGpuInventoryState `json:"gpu_inventory_state,omitempty"`
+	Inventory          *[]ProvisionInventoryComponent            `json:"inventory,omitempty"`
+	InventoryCoverage  *ProvisionInventoryCoverage               `json:"inventory_coverage,omitempty"`
+	InventoryTruncated *bool                                     `json:"inventory_truncated,omitempty"`
+	Message            *string                                   `json:"message,omitempty"`
+	ObservationBatchId *openapi_types.UUID                       `json:"observation_batch_id,omitempty"`
+	ObservationIds     *[]openapi_types.UUID                     `json:"observation_ids,omitempty"`
+	Observations       *[]ProvisionObservationDisposition        `json:"observations,omitempty"`
+	ObservedGpuCount   *int                                      `json:"observed_gpu_count,omitempty"`
+	State              ProvisionBaselineRecordState              `json:"state"`
 }
+
+// ProvisionBaselineRecordGpuInventoryState defines model for ProvisionBaselineRecord.GpuInventoryState.
+type ProvisionBaselineRecordGpuInventoryState string
 
 // ProvisionBaselineRecordState defines model for ProvisionBaselineRecord.State.
 type ProvisionBaselineRecordState string
@@ -21947,16 +22107,20 @@ type ProvisionHardwareTarget struct {
 
 // ProvisionInstallTarget defines model for ProvisionInstallTarget.
 type ProvisionInstallTarget struct {
-	AssetId             openapi_types.UUID          `json:"asset_id"`
-	Attempt             int                         `json:"attempt"`
-	Baseline            *ProvisionBaselineRecord    `json:"baseline,omitempty"`
-	BootMac             *string                     `json:"boot_mac,omitempty"`
-	DeliveredRevisionId *openapi_types.UUID         `json:"delivered_revision_id,omitempty"`
-	DisplayName         string                      `json:"display_name"`
-	Message             *string                     `json:"message,omitempty"`
-	State               ProvisionInstallTargetState `json:"state"`
-	TargetId            openapi_types.UUID          `json:"target_id"`
-	UpdatedAt           time.Time                   `json:"updated_at"`
+	AssemblyTemplatePath *string                     `json:"assembly_template_path,omitempty"`
+	AssetId              openapi_types.UUID          `json:"asset_id"`
+	AssetType            *string                     `json:"asset_type,omitempty"`
+	Attempt              int                         `json:"attempt"`
+	Baseline             *ProvisionBaselineRecord    `json:"baseline,omitempty"`
+	BootMac              *string                     `json:"boot_mac,omitempty"`
+	DeliveredRevisionId  *openapi_types.UUID         `json:"delivered_revision_id,omitempty"`
+	DeviceRole           *string                     `json:"device_role,omitempty"`
+	DisplayName          string                      `json:"display_name"`
+	Message              *string                     `json:"message,omitempty"`
+	ParentAssetId        *openapi_types.UUID         `json:"parent_asset_id,omitempty"`
+	State                ProvisionInstallTargetState `json:"state"`
+	TargetId             openapi_types.UUID          `json:"target_id"`
+	UpdatedAt            time.Time                   `json:"updated_at"`
 }
 
 // ProvisionInstallTargetState defines model for ProvisionInstallTarget.State.
@@ -21979,6 +22143,37 @@ type ProvisionInstallerReport struct {
 
 // ProvisionInstallerReportStage defines model for ProvisionInstallerReport.Stage.
 type ProvisionInstallerReportStage string
+
+// ProvisionInventoryComponent defines model for ProvisionInventoryComponent.
+type ProvisionInventoryComponent struct {
+	CapacityBytes      *int64   `json:"capacity_bytes,omitempty"`
+	ComponentType      string   `json:"component_type"`
+	Device             *string  `json:"device,omitempty"`
+	FirmwareVersion    *string  `json:"firmware_version,omitempty"`
+	GpuUuid            *string  `json:"gpu_uuid,omitempty"`
+	Health             *string  `json:"health,omitempty"`
+	IbGuid             *string  `json:"ib_guid,omitempty"`
+	Model              *string  `json:"model,omitempty"`
+	PartNumber         *string  `json:"part_number,omitempty"`
+	PciBdf             *string  `json:"pci_bdf,omitempty"`
+	PowerCapacityWatts *float64 `json:"power_capacity_watts,omitempty"`
+	Serial             *string  `json:"serial,omitempty"`
+	Slot               *string  `json:"slot,omitempty"`
+	Source             string   `json:"source"`
+	Status             *string  `json:"status,omitempty"`
+	Vendor             *string  `json:"vendor,omitempty"`
+}
+
+// ProvisionInventoryCoverage defines model for ProvisionInventoryCoverage.
+type ProvisionInventoryCoverage struct {
+	Counts       map[string]int                                     `json:"counts"`
+	ObservedAt   *time.Time                                         `json:"observed_at,omitempty"`
+	SourceStates *map[string]ProvisionInventoryCoverageSourceStates `json:"source_states,omitempty"`
+	Truncated    *bool                                              `json:"truncated,omitempty"`
+}
+
+// ProvisionInventoryCoverageSourceStates defines model for ProvisionInventoryCoverage.SourceStates.
+type ProvisionInventoryCoverageSourceStates string
 
 // ProvisionManifest defines model for ProvisionManifest.
 type ProvisionManifest struct {
@@ -22027,30 +22222,32 @@ type ProvisionOobCredentialWrite struct {
 
 // ProvisionOobDevice defines model for ProvisionOobDevice.
 type ProvisionOobDevice struct {
-	AccessState      ProvisionOobDeviceAccessState             `json:"access_state"`
-	AssetId          openapi_types.UUID                        `json:"asset_id"`
-	BindingId        *openapi_types.UUID                       `json:"binding_id,omitempty"`
-	BindingState     ProvisionOobDeviceBindingState            `json:"binding_state"`
-	BmcVersion       *string                                   `json:"bmc_version,omitempty"`
-	BootEnabled      *string                                   `json:"boot_enabled,omitempty"`
-	BootModes        []string                                  `json:"boot_modes"`
-	BootTarget       *string                                   `json:"boot_target,omitempty"`
-	BootTargets      []string                                  `json:"boot_targets"`
-	Capabilities     map[string]ProvisionOobDeviceCapabilities `json:"capabilities"`
-	Credential       *ProvisionOobCredential                   `json:"credential,omitempty"`
-	Endpoint         *string                                   `json:"endpoint,omitempty"`
-	Environment      *ProvisionOobDeviceEnvironment            `json:"environment,omitempty"`
-	Firmware         []ProvisionFirmwareComponent              `json:"firmware"`
-	HardwareRevision *string                                   `json:"hardware_revision,omitempty"`
-	ManagerUri       *string                                   `json:"manager_uri,omitempty"`
-	Manufacturer     *string                                   `json:"manufacturer,omitempty"`
-	Model            *string                                   `json:"model,omitempty"`
-	ObservedAt       *time.Time                                `json:"observed_at,omitempty"`
-	PowerState       *string                                   `json:"power_state,omitempty"`
-	ResetModes       []string                                  `json:"reset_modes"`
-	Serial           *string                                   `json:"serial,omitempty"`
-	SystemUri        *string                                   `json:"system_uri,omitempty"`
-	SystemUuid       *openapi_types.UUID                       `json:"system_uuid,omitempty"`
+	AccessState       ProvisionOobDeviceAccessState             `json:"access_state"`
+	AssetId           openapi_types.UUID                        `json:"asset_id"`
+	BindingId         *openapi_types.UUID                       `json:"binding_id,omitempty"`
+	BindingState      ProvisionOobDeviceBindingState            `json:"binding_state"`
+	BmcVersion        *string                                   `json:"bmc_version,omitempty"`
+	BootEnabled       *string                                   `json:"boot_enabled,omitempty"`
+	BootModes         []string                                  `json:"boot_modes"`
+	BootTarget        *string                                   `json:"boot_target,omitempty"`
+	BootTargets       []string                                  `json:"boot_targets"`
+	Capabilities      map[string]ProvisionOobDeviceCapabilities `json:"capabilities"`
+	Credential        *ProvisionOobCredential                   `json:"credential,omitempty"`
+	Endpoint          *string                                   `json:"endpoint,omitempty"`
+	Environment       *ProvisionOobDeviceEnvironment            `json:"environment,omitempty"`
+	Firmware          []ProvisionFirmwareComponent              `json:"firmware"`
+	HardwareRevision  *string                                   `json:"hardware_revision,omitempty"`
+	Inventory         *[]ProvisionInventoryComponent            `json:"inventory,omitempty"`
+	InventoryCoverage *ProvisionInventoryCoverage               `json:"inventory_coverage,omitempty"`
+	ManagerUri        *string                                   `json:"manager_uri,omitempty"`
+	Manufacturer      *string                                   `json:"manufacturer,omitempty"`
+	Model             *string                                   `json:"model,omitempty"`
+	ObservedAt        *time.Time                                `json:"observed_at,omitempty"`
+	PowerState        *string                                   `json:"power_state,omitempty"`
+	ResetModes        []string                                  `json:"reset_modes"`
+	Serial            *string                                   `json:"serial,omitempty"`
+	SystemUri         *string                                   `json:"system_uri,omitempty"`
+	SystemUuid        *openapi_types.UUID                       `json:"system_uuid,omitempty"`
 }
 
 // ProvisionOobDeviceAccessState defines model for ProvisionOobDevice.AccessState.
@@ -22088,15 +22285,20 @@ type ProvisionPreflightHardwareCheck string
 // ProvisionPreflightTarget defines model for ProvisionPreflightTarget.
 type ProvisionPreflightTarget struct {
 	Architecture          string                                  `json:"architecture"`
+	AssemblyTemplatePath  *string                                 `json:"assembly_template_path,omitempty"`
 	AssetId               openapi_types.UUID                      `json:"asset_id"`
+	AssetType             *string                                 `json:"asset_type,omitempty"`
 	Baseline              *map[string]string                      `json:"baseline,omitempty"`
 	BootMethod            string                                  `json:"boot_method"`
 	BootNetwork           *string                                 `json:"boot_network,omitempty"`
+	DeviceRole            *string                                 `json:"device_role,omitempty"`
 	DisplayName           string                                  `json:"display_name"`
+	ExpectedGpuCount      *int                                    `json:"expected_gpu_count,omitempty"`
 	Hostname              *string                                 `json:"hostname,omitempty"`
 	ImageDigest           string                                  `json:"image_digest"`
 	ModelName             *string                                 `json:"model_name,omitempty"`
 	ModelRevisionId       openapi_types.UUID                      `json:"model_revision_id"`
+	ParentAssetId         *openapi_types.UUID                     `json:"parent_asset_id,omitempty"`
 	PendingOnSite         []ProvisionPreflightTargetPendingOnSite `json:"pending_on_site"`
 	ProductionNetworkBoot bool                                    `json:"production_network_boot"`
 	SerialNumber          *string                                 `json:"serial_number,omitempty"`
@@ -25343,8 +25545,10 @@ type CmdbGetCMDBRevisionParams struct {
 
 // CmdbListRevisionAssetsParams defines parameters for CmdbListRevisionAssets.
 type CmdbListRevisionAssetsParams struct {
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	// ProvisionTargets Return only potential Provision targets with captured tray compatibility and model GPU expectations.
+	ProvisionTargets *bool   `form:"provision_targets,omitempty" json:"provision_targets,omitempty"`
+	Cursor           *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit            *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // CmdbGetRevisionEngineeringParams defines parameters for CmdbGetRevisionEngineering.
@@ -25707,10 +25911,14 @@ type ListFleetInventoryParams struct {
 	Q            *string                            `form:"q,omitempty" json:"q,omitempty"`
 	AssetId      *openapi_types.UUID                `form:"asset_id,omitempty" json:"asset_id,omitempty"`
 	AssetType    *ListFleetInventoryParamsAssetType `form:"asset_type,omitempty" json:"asset_type,omitempty"`
-	FactState    *ListFleetInventoryParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
-	Filter       *ListFleetInventoryParamsFilter    `form:"filter,omitempty" json:"filter,omitempty"`
-	Cursor       *string                            `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit        *int                               `form:"limit,omitempty" json:"limit,omitempty"`
+	FleetKind    *FleetKind                         `form:"fleet_kind,omitempty" json:"fleet_kind,omitempty"`
+
+	// ParentAssetCiId Exact authorized rack-scale parent CI, applied before pagination.
+	ParentAssetCiId *openapi_types.UUID                `form:"parent_asset_ci_id,omitempty" json:"parent_asset_ci_id,omitempty"`
+	FactState       *ListFleetInventoryParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	Filter          *ListFleetInventoryParamsFilter    `form:"filter,omitempty" json:"filter,omitempty"`
+	Cursor          *string                            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit           *int                               `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// ReadAt Fleet result timestamp retained on drill-down; current authorization is always rechecked.
 	ReadAt *time.Time `form:"read_at,omitempty" json:"read_at,omitempty"`
@@ -32028,6 +32236,9 @@ type ServerInterface interface {
 	// ProvisionRefreshOob 验证连接并发现设备资源 / Verify connectivity and discover device resources
 	// (POST /provision/assets/{asset_id}/oob/refresh)
 	ProvisionRefreshOob(w http.ResponseWriter, r *http.Request, assetId ProvisionAssetID, params ProvisionRefreshOobParams)
+	// ProvisionGetBaselineEvidence 读取单台设备的回采证据 / Read captured evidence for one target
+	// (GET /provision/baselines/{baseline_id})
+	ProvisionGetBaselineEvidence(w http.ResponseWriter, r *http.Request, baselineId openapi_types.UUID)
 	// ProvisionReconcileBaseline 应用真实工程任务输出并比较目标基线 / Reconcile actual engineering output against the target baseline
 	// (POST /provision/baselines/{baseline_id}/reconcile)
 	ProvisionReconcileBaseline(w http.ResponseWriter, r *http.Request, baselineId openapi_types.UUID, params ProvisionReconcileBaselineParams)
@@ -45275,6 +45486,19 @@ func (siw *ServerInterfaceWrapper) CmdbListRevisionAssets(w http.ResponseWriter,
 	// Parameter object where we will unmarshal all parameters from the context
 	var params CmdbListRevisionAssetsParams
 
+	// ------------- Optional query parameter "provision_targets" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "provision_targets", r.URL.Query(), &params.ProvisionTargets, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "provision_targets"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provision_targets", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "cursor" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -48747,6 +48971,32 @@ func (siw *ServerInterfaceWrapper) ListFleetInventory(w http.ResponseWriter, r *
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_type"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fleet_kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fleet_kind", r.URL.Query(), &params.FleetKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fleet_kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fleet_kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "parent_asset_ci_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "parent_asset_ci_id", r.URL.Query(), &params.ParentAssetCiId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "parent_asset_ci_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "parent_asset_ci_id", Err: err})
 		}
 		return
 	}
@@ -61571,6 +61821,32 @@ func (siw *ServerInterfaceWrapper) ProvisionRefreshOob(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// ProvisionGetBaselineEvidence operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionGetBaselineEvidence(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "baseline_id" -------------
+	var baselineId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "baseline_id", r.PathValue("baseline_id"), &baselineId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "baseline_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionGetBaselineEvidence(w, r, baselineId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProvisionReconcileBaseline operation middleware
 func (siw *ServerInterfaceWrapper) ProvisionReconcileBaseline(w http.ResponseWriter, r *http.Request) {
 
@@ -66823,6 +67099,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/provision/assets/{asset_id}/oob/credential", wrapper.ProvisionPutOobCredential)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/assets/{asset_id}/oob/credential/rotate", wrapper.ProvisionPlanOobPasswordRotation)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/assets/{asset_id}/oob/refresh", wrapper.ProvisionRefreshOob)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/baselines/{baseline_id}", wrapper.ProvisionGetBaselineEvidence)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/baselines/{baseline_id}/reconcile", wrapper.ProvisionReconcileBaseline)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/baselines/{baseline_id}/record-facts", wrapper.ProvisionRecordBaselineFacts)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches", wrapper.ProvisionListInstallBatches)

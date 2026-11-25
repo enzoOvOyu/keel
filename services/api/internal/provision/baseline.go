@@ -5,11 +5,13 @@ import (
 	_ "embed"
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	c "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 	h "keel/services/api/internal/platform/httpapi"
@@ -25,18 +27,37 @@ type executionFlows interface {
 	ReadScriptBatch(context.Context, iam.Principal, uuid.UUID, string, int) (f.ScriptBatchDetail, error)
 }
 
+// DiscoveryGPU retains the reported product name and physical slot label as evidence.
 type DiscoveryGPU struct {
 	UUID   string `json:"uuid"`
 	PCIBDF string `json:"pci_bdf"`
 	Name   string `json:"name"`
+	Slot   string `json:"slot,omitempty"`
+}
+
+type DiscoveryHardware struct {
+	ComponentType string `json:"component_type"`
+	Source        string `json:"source"`
+	Vendor        string `json:"vendor,omitempty"`
+	Model         string `json:"model,omitempty"`
+	PartNumber    string `json:"part_number,omitempty"`
+	Serial        string `json:"serial,omitempty"`
+	Slot          string `json:"slot,omitempty"`
+	PCIBDF        string `json:"pci_bdf,omitempty"`
+	IBGUID        string `json:"ib_guid,omitempty"`
+	Device        string `json:"device,omitempty"`
+	CapacityBytes *int64 `json:"capacity_bytes,omitempty"`
 }
 
 type DiscoveryResult struct {
-	BootID       string            `json:"boot_id"`
-	Serial       string            `json:"serial_number"`
-	Manufacturer string            `json:"manufacturer"`
-	Software     map[string]string `json:"software"`
-	GPU          []DiscoveryGPU    `json:"gpu"`
+	BootID            string              `json:"boot_id"`
+	Serial            string              `json:"serial_number"`
+	Manufacturer      string              `json:"manufacturer"`
+	Software          map[string]string   `json:"software"`
+	GPU               []DiscoveryGPU      `json:"gpu"`
+	GPUInventoryState string              `json:"gpu_inventory_state,omitempty"`
+	Hardware          []DiscoveryHardware `json:"hardware,omitempty"`
+	HardwareTruncated bool                `json:"hardware_truncated,omitempty"`
 }
 
 type BaselineFacts struct {
@@ -57,22 +78,26 @@ func freshBaseline(id uuid.UUID) h.ProvisionBaselineRecord {
 }
 
 type baselineState struct {
-	Record          h.ProvisionBaselineRecord
-	AssetID         uuid.UUID
-	Config          InstallConfig
-	Command         baselineCommand
-	ReadyBy         uuid.UUID
-	InstalledSerial string
-	InstalledAt     time.Time
-	Discovery       *DiscoveryResult
+	Record           h.ProvisionBaselineRecord
+	AssetID          uuid.UUID
+	Config           InstallConfig
+	Command          baselineCommand
+	ReadyBy          uuid.UUID
+	InstalledSerial  string
+	InstalledAt      time.Time
+	Discovery        *DiscoveryResult
+	PlanningRevision uuid.UUID
+	ExpectedGPU      *int
+	GPURequired      bool
+	GPUNotApplicable bool
 }
 
 func readBaseline(r *http.Request, db queryRow, p *iam.Principal, id uuid.UUID, lock string) (out baselineState, err error) {
 	var raw, dispatch, config, discovery json.RawMessage
-	err = db.QueryRow(r.Context(), `SELECT x.result,x.dispatch,t.asset_id,t.config,t.installed_serial,t.installed_at,x.created_by,x.discovery
+	err = db.QueryRow(r.Context(), `SELECT x.result,x.dispatch,t.asset_id,t.config,t.installed_serial,t.installed_at,x.created_by,x.discovery,m.cmdb_revision_id
 	 FROM provision.baseline_run x JOIN provision.install_target t USING(target_id) JOIN provision.install_batch b USING(batch_id)
 	 JOIN provision.install_manifest m USING(manifest_id) WHERE `+scopedManifest+` AND x.baseline_id=$4`+lock,
-		p.TenantID, p.ProjectID, p.DeploymentID, id).Scan(&raw, &dispatch, &out.AssetID, &config, &out.InstalledSerial, &out.InstalledAt, &out.ReadyBy, &discovery)
+		p.TenantID, p.ProjectID, p.DeploymentID, id).Scan(&raw, &dispatch, &out.AssetID, &config, &out.InstalledSerial, &out.InstalledAt, &out.ReadyBy, &discovery, &out.PlanningRevision)
 	if err != nil {
 		return out, visibleRowError(err)
 	}
@@ -88,6 +113,42 @@ func readBaseline(r *http.Request, db queryRow, p *iam.Principal, id uuid.UUID, 
 		err = json.Unmarshal(discovery, &out.Discovery)
 	}
 	return
+}
+
+func (s *Service) getBaseline(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.read")
+	if err != nil {
+		return err
+	}
+	id, err := iam.ID(r, "baseline_id")
+	if err != nil {
+		return err
+	}
+	run, err := readBaseline(r, s.IAM.Pool, p, id, "")
+	if err != nil {
+		return err
+	}
+	if run.Discovery != nil && run.Record.State != "failed" {
+		run.Record.Inventory = baselineInventory(*run.Discovery)
+		run.Record.InventoryTruncated = &run.Discovery.HardwareTruncated
+	}
+	iam.JSON(w, http.StatusOK, run.Record)
+	return nil
+}
+
+func baselineInventory(d DiscoveryResult) *[]h.ProvisionInventoryComponent {
+	rows := make([]h.ProvisionInventoryComponent, 0, len(d.GPU)+len(d.Hardware))
+	for _, g := range d.GPU {
+		rows = append(rows, h.ProvisionInventoryComponent{ComponentType: "gpu", Source: "nvidia-smi",
+			Model: nonempty(g.Name), PciBdf: nonempty(g.PCIBDF), GpuUuid: nonempty(g.UUID), Slot: nonempty(g.Slot)})
+	}
+	for _, v := range d.Hardware {
+		rows = append(rows, h.ProvisionInventoryComponent{ComponentType: v.ComponentType, Source: v.Source,
+			Vendor: nonempty(v.Vendor), Model: nonempty(v.Model), PartNumber: nonempty(v.PartNumber),
+			Serial: nonempty(v.Serial), Slot: nonempty(v.Slot), PciBdf: nonempty(v.PCIBDF),
+			IbGuid: nonempty(v.IBGUID), Device: nonempty(v.Device), CapacityBytes: v.CapacityBytes})
+	}
+	return &rows
 }
 
 func (s *Service) startBaseline(w http.ResponseWriter, r *http.Request) error {
@@ -240,6 +301,14 @@ func (s *Service) reconcileBaseline(w http.ResponseWriter, r *http.Request) erro
 			if err = json.Unmarshal(raw, &collected); err != nil {
 				return err
 			}
+			assets, err := s.Targets(r.Context(), *p, run.PlanningRevision, []uuid.UUID{run.AssetID})
+			if err != nil {
+				return err
+			}
+			if len(assets) != 1 {
+				return iam.Conflict
+			}
+			run.ExpectedGPU, run.GPURequired, run.GPUNotApplicable = installationGPUPlan(assets[0])
 			out, err = evaluateBaseline(run, collected, item.EndedAt)
 			if err != nil {
 				return err
@@ -282,6 +351,18 @@ func (s *Service) reconcileBaseline(w http.ResponseWriter, r *http.Request) erro
 	return nil
 }
 
+func installationGPUPlan(asset c.CmdbAsset) (expected *int, required, inapplicable bool) {
+	role := ""
+	if asset.DeviceRole != nil {
+		role = *asset.DeviceRole
+	}
+	expected = asset.ProvisionExpectedGpuCount
+	required = expected != nil || asset.AssetType == "compute_tray" || role == "gpu_compute"
+	inapplicable = !required && (asset.AssetType == "management_server" || asset.AssetType == "storage" ||
+		asset.AssetType == "storage_appliance" || role == "cpu_compute" || role == "storage" || role == "management")
+	return
+}
+
 func evaluateBaseline(run baselineState, collected DiscoveryResult, endedAt *time.Time) (h.ProvisionBaselineRecord, error) {
 	out := run.Record
 	if endedAt == nil || endedAt.Before(run.InstalledAt) || endedAt.After(time.Now().Add(time.Second)) {
@@ -299,6 +380,27 @@ func evaluateBaseline(run baselineState, collected DiscoveryResult, endedAt *tim
 		out.Actual = map[string]string{}
 	}
 	out.Differences = map[string]string{}
+	out.ExpectedGpuCount = run.ExpectedGPU
+	probe := h.ProvisionBaselineRecordGpuInventoryState("not_collected")
+	if run.GPUNotApplicable && len(collected.GPU) == 0 {
+		probe = "not_applicable"
+	} else if collected.GPUInventoryState == "empty" || len(collected.GPU) > 0 {
+		probe = "empty"
+		if len(collected.GPU) > 0 {
+			probe = "observed"
+		}
+		count := len(collected.GPU)
+		out.ObservedGpuCount = &count
+	}
+	out.GpuInventoryState = &probe
+	counts := make(map[string]int)
+	for _, hardware := range collected.Hardware {
+		counts[hardware.ComponentType]++
+	}
+	if out.ObservedGpuCount != nil {
+		counts["gpu"] = *out.ObservedGpuCount
+	}
+	out.InventoryCoverage = &h.ProvisionInventoryCoverage{Counts: counts, Truncated: &collected.HardwareTruncated}
 	for _, family := range []string{"os", "kernel"} {
 		if strings.TrimSpace(out.Actual[family]) == "" {
 			out.Differences[family] = "not_observed"
@@ -309,6 +411,13 @@ func evaluateBaseline(run baselineState, collected DiscoveryResult, endedAt *tim
 			out.Differences[family] = "not_observed"
 		} else if value != wanted {
 			out.Differences[family] = value
+		}
+	}
+	if run.GPURequired {
+		if probe == "not_collected" {
+			out.Differences["gpu_inventory"] = "not_observed"
+		} else if count := len(collected.GPU); count == 0 || (run.ExpectedGPU != nil && count != *run.ExpectedGPU) {
+			out.Differences["gpu_inventory"] = strconv.Itoa(count)
 		}
 	}
 	if len(out.Differences) > 0 {
@@ -333,12 +442,12 @@ func (s *Service) recordBaselineFacts(w http.ResponseWriter, r *http.Request) er
 		return err
 	}
 	out := run.Record
-	if out.State == "recorded" {
+	if out.ObservationBatchId != nil {
 		iam.JSON(w, 200, out)
 		return nil
 	}
-	if out.State != "passed" || run.Discovery == nil || out.CollectedAt == nil || out.FlowBatchId == nil {
-		return businessFailure(409, "BASELINE_NOT_VERIFIED", "A matching baseline with actual collector evidence is required")
+	if (out.State != "passed" && out.State != "mismatch") || run.Discovery == nil || out.CollectedAt == nil || out.FlowBatchId == nil {
+		return businessFailure(409, "BASELINE_NOT_VERIFIED", "Collector evidence matched to the installed device identity is required")
 	}
 	if s.CommitBaselineFacts == nil {
 		return iam.Unavailable
@@ -366,14 +475,17 @@ func (s *Service) recordBaselineFacts(w http.ResponseWriter, r *http.Request) er
 	out.Observations = &dispositions
 	if nSoftware > 0 && allSoftware {
 		out.ObservationIds = &ids
-		out.State = "recorded"
+		if out.State == "passed" {
+			out.State = "recorded"
+		}
 	}
 	raw, _ := json.Marshal(out)
 	err = s.IAM.Transaction(r, "provision.baseline.record", id.String(), func(tx pgx.Tx) error {
 		if err := s.Projects.CheckEngineeringScope(r.Context(), tx, p, *p.ProjectID, p.DeploymentID, "provision.approve", true); err != nil {
 			return err
 		}
-		return tx.QueryRow(r.Context(), `UPDATE provision.baseline_run SET result=CASE WHEN result->>'state'='passed' THEN $2 ELSE result END
+		return tx.QueryRow(r.Context(), `UPDATE provision.baseline_run SET result=CASE WHEN result->>'state' IN ('passed','mismatch')
+		 AND result->>'observation_batch_id' IS NULL THEN $2 ELSE result END
 		 WHERE baseline_id=$1 RETURNING result`, id, raw).Scan(&raw)
 	})
 	if err != nil {

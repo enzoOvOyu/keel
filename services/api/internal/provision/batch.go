@@ -256,9 +256,12 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+targetColumns+`,last.result,d.cmdb_revision_id`+targetJoins+
+	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+targetColumns+`,last.result,d.cmdb_revision_id,
+		v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}'),v.parent_asset_id,v.assembly_template_path`+targetJoins+
 		` LEFT JOIN LATERAL(SELECT result FROM provision.baseline_run WHERE target_id=t.target_id ORDER BY created_at DESC,baseline_id DESC LIMIT 1) last ON true
 		 LEFT JOIN provision.delivery_member dm ON dm.target_id=t.target_id LEFT JOIN provision.delivery d USING(delivery_id)
+		 LEFT JOIN cmdb.revision_member rm ON rm.tenant_id=m.tenant_id AND rm.revision_id=m.cmdb_revision_id AND rm.section='assets' AND rm.object_id=t.asset_id
+		 LEFT JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
 		 WHERE t.batch_id=$1 ORDER BY t.display_name,t.target_id`, id)
 	if err != nil {
 		return err
@@ -268,7 +271,8 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 	for rows.Next() {
 		var item h.ProvisionInstallTarget
 		var raw json.RawMessage
-		if err = rows.Scan(targetDest(&item, &raw, &item.DeliveredRevisionId)...); err != nil {
+		if err = rows.Scan(targetDest(&item, &raw, &item.DeliveredRevisionId,
+			&item.AssetType, &item.DeviceRole, &item.ParentAssetId, &item.AssemblyTemplatePath)...); err != nil {
 			return err
 		}
 		if raw != nil {
