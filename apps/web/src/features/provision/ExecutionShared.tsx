@@ -7,7 +7,7 @@ export type Target = S["ProvisionInstallTarget"];
 export type Batch = S["ProvisionBatch"];
 export type Manifest = S["ProvisionManifest"];
 export type Surface = "pxe" | "os-gpu" | "handover";
-export type Action = "arm" | "cancel" | "collect" | "reconcile" | "record";
+export type Action = "collect" | "reconcile" | "record";
 export type Words = (zh: string, en: string) => string;
 export type Scope = {
   project: string;

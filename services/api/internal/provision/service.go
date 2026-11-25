@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/kickoff/ports"
 	k "keel/services/api/internal/kickoffclient"
 	h "keel/services/api/internal/platform/httpapi"
@@ -26,6 +27,7 @@ type Service struct {
 	Projects               *project.Service
 	Catalog                *Catalog
 	Boot                   *BootArtifacts
+	Worker                 *jobs.Worker
 	Hardware               *HardwareService
 	Flows                  executionFlows
 	CommitBaselineFacts    func(context.Context, iam.Principal, BaselineFacts) (cm.CmdbObservationBulkResponse, error)
@@ -43,6 +45,10 @@ func (s *Service) Register(mux *http.ServeMux) {
 	s.IAM.Route(mux, "GET /api/v1/provision/batches", "", s.listBatches)
 	s.IAM.Route(mux, "POST /api/v1/provision/batches", "", s.createBatch)
 	s.IAM.Route(mux, "GET /api/v1/provision/batches/{batch_id}", "", s.getBatch)
+	s.IAM.Route(mux, "POST /api/v1/provision/batches/{batch_id}/oob", "", s.prepareBatchBMC)
+	s.IAM.Route(mux, "POST /api/v1/provision/batches/{batch_id}/arm", "", s.prepareBatchBoot)
+	s.IAM.Route(mux, "GET /api/v1/provision/batches/{batch_id}/boot-reservations", "", s.readBatchBootReservations)
+	s.IAM.Route(mux, "GET /api/v1/provision/targets/{target_id}/events", "", s.readInstallEvents)
 	s.IAM.Route(mux, "POST /api/v1/provision/targets/{target_id}/arm", "", s.armTarget)
 	s.IAM.Route(mux, "GET /api/v1/provision/baselines/{baseline_id}", "", s.getBaseline)
 	s.IAM.Route(mux, "POST /api/v1/provision/targets/{target_id}/cancel", "", s.cancelTarget)
@@ -200,6 +206,14 @@ func (s *Service) preflight(w http.ResponseWriter, r *http.Request) error {
 	for _, asset := range assets {
 		byID[asset.AssetId] = asset
 	}
+	bmc, err := s.readInstallBMCStates(r.Context(), p, ids)
+	if err != nil {
+		return err
+	}
+	knownMACs, err := s.readPriorBootMACs(r.Context(), p, ids)
+	if err != nil {
+		return err
+	}
 	for _, config := range configs[start:end] {
 		asset, exists := byID[config.Asset]
 		if !exists {
@@ -207,13 +221,17 @@ func (s *Service) preflight(w http.ResponseWriter, r *http.Request) error {
 		}
 		entry := h.ProvisionPreflightTarget{AssetId: config.Asset, DisplayName: asset.DisplayName, ModelName: asset.ModelName,
 			ModelRevisionId: config.Model, SerialNumber: asset.PrimarySerial, ImageDigest: config.Profile.ImageDigest, Architecture: config.Profile.Architecture,
-			BootMethod: config.Profile.BootMethod, ProductionNetworkBoot: config.Profile.ProductionBoot,
+			BootMethod: config.Profile.BootMethod, ProductionNetworkBoot: config.Profile.ProductionBoot, ProfileName: nonempty(config.Profile.Name),
 			PendingOnSite: []h.ProvisionPreflightTargetPendingOnSite{"identity", "boot", "image", "disk"},
 			AssetType:     nonempty(string(asset.AssetType)), DeviceRole: asset.DeviceRole, ParentAssetId: asset.ParentAssetId,
 			AssemblyTemplatePath: asset.AssemblyTemplatePath, ExpectedGpuCount: asset.ProvisionExpectedGpuCount}
 		entry.Hostname = nonempty(config.Hostname)
 		entry.BootNetwork = nonempty(config.Profile.BootNetwork)
 		entry.TargetDisk = nonempty(config.Profile.TargetDisk)
+		entry.Bmc = installBMCState(bmc, config.Asset, asset.PrimarySerial)
+		if prior, exists := knownMACs[config.Asset]; exists && asset.PrimarySerial != nil && strings.EqualFold(*asset.PrimarySerial, prior.serial) {
+			entry.BootMac = &prior.mac
+		}
 		if len(config.Profile.Baseline) > 0 {
 			entry.Baseline = &config.Profile.Baseline
 		}

@@ -57,6 +57,7 @@ import { useEngineering } from "../project/context";
 import { PxeWorkspace } from "./PxeWorkspace";
 import { AlignmentWorkspace } from "./AlignmentWorkspace";
 import { PlanTargetKind } from "./TargetKind";
+import { BmcState } from "./BatchBmcPreparation";
 
 type S = components["schemas"];
 type Release = Extract<
@@ -237,9 +238,14 @@ function ProjectWorkspace(scope: ProjectScope) {
   ) {
     return <Skeleton className="h-72" />;
   }
+  const returnQuery = new URLSearchParams(params);
+  returnQuery.delete("prepare");
+  const returnHref =
+    "/provision/pxe" + (returnQuery.size ? "?" + returnQuery : "");
   return (
     <Preparation
       scope={scope}
+      returnHref={returnHref}
       cacheKey={key}
       release={release}
       releases={fallback ? [...available, fallback] : available}
@@ -265,6 +271,7 @@ function Heading({ title }: { title: string }) {
 }
 function Preparation({
   scope,
+  returnHref,
   cacheKey,
   release,
   releases,
@@ -275,6 +282,7 @@ function Preparation({
   gettingReleases,
 }: {
   scope: ProjectScope;
+  returnHref: string;
   cacheKey: unknown[];
   release?: Release;
   releases: Release[];
@@ -284,8 +292,10 @@ function Preparation({
   moreReleases?: () => void;
   gettingReleases: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const p = (key: string) => t("provisionUI." + key);
+  const w = (zh: string, en: string) =>
+    i18n.language.startsWith("zh") ? zh : en;
   const cache = useQueryClient();
   const [detail, setDetail] = useState<Target>();
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
@@ -348,12 +358,15 @@ function Preparation({
     },
   });
   const pending = freeze.isPending || confirm.isPending;
+  const creationQuery = new URLSearchParams(returnHref.split("?")[1]);
+  creationQuery.set("new", "1");
+  if (manifest) creationQuery.set("release_id", manifest.release_id);
   return (
     <main className="mx-auto max-w-7xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-2">
           <Button asChild size="sm" variant="ghost" className="-ml-2">
-            <Link to="/provision/pxe">
+            <Link to={returnHref}>
               <ArrowLeft />
               {p("pxe")}
             </Link>
@@ -363,9 +376,7 @@ function Preparation({
         {manifest?.confirmed_at &&
           scope.permissions.includes("provision.execute") && (
             <Button asChild>
-              <Link
-                to={"/provision/pxe?new=1&release_id=" + manifest.release_id}
-              >
+              <Link to={"/provision/pxe?" + creationQuery}>
                 {p("continueToBatch")} <ArrowRight />
               </Link>
             </Button>
@@ -533,7 +544,16 @@ function Preparation({
                             <PlanTargetKind target={asset} />
                           </TableCell>
                           <TableCell>{asset.model_name || p("none")}</TableCell>
-                          <TableCell>{asset.boot_method}</TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap items-center gap-2">
+                              {asset.boot_method}
+                              <BmcState
+                                bmc={asset.bmc}
+                                required={asset.requires_bmc}
+                                w={w}
+                              />
+                            </div>
+                          </TableCell>
                           <TableCell>{asset.architecture}</TableCell>
                           <TableCell className="text-muted-foreground">
                             {asset.target_disk || p("none")}
@@ -605,8 +625,10 @@ function TargetDetails({
   target?: Target;
   close: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const p = (key: string) => t("provisionUI." + key);
+  const w = (zh: string, en: string) =>
+    i18n.language.startsWith("zh") ? zh : en;
   return (
     <Sheet
       open={!!target}
@@ -622,6 +644,30 @@ function TargetDetails({
               <SheetDescription>{p("hardwarePending")}</SheetDescription>
             </SheetHeader>
             <div className="space-y-5 p-4 pt-0">
+              {(target.bmc || target.requires_bmc) && (
+                <div className="space-y-1 rounded-md border p-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">
+                      {w("带外连接", "BMC access")}
+                    </span>
+                    <BmcState
+                      bmc={target.bmc}
+                      required={target.requires_bmc}
+                      w={w}
+                    />
+                  </div>
+                  {target.bmc?.endpoint && (
+                    <p className="break-all font-mono text-xs text-muted-foreground">
+                      {target.bmc.endpoint}
+                    </p>
+                  )}
+                  {target.bmc?.message && (
+                    <p className="text-muted-foreground">
+                      {target.bmc.message}
+                    </p>
+                  )}
+                </div>
+              )}
               <dl className="grid grid-cols-2 gap-4">
                 {target.asset_type && (
                   <div>

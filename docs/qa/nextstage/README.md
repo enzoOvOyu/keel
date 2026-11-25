@@ -23,3 +23,9 @@
 ### Fleet 入口导航回归
 
 在本地 8999 的 1440×900 Chromium 中，从驾驶舱点击侧栏进入 Fleet，切换到全部授权项目，再使用侧栏返回驾驶舱。动画帧采样中应用壳始终存在。导航期间会话请求、Fleet 范围请求及整页重载均为 0。直接访问 `/fleet` 显示总览并保持原路径。 [浏览器截图](fleet-route-1440.png)
+
+## PXE 批次工作台复测
+
+- Provision HTTP 0.7.0 与迁移 00094 已验证。隔离 PostgreSQL 的 `TestProvisionFrozenRelease` 使用真实队列租约和本地镜像工件，覆盖单次建批并入队、幂等、跨项目／部署隔离、引导读取、安装回报、8 GPU 回采、CMDB 实际事实及交付。
+- 本地 8999 的 1440×900 浏览器使用既有模拟批次，验证装机结果 CSV 下载、URL 恢复同一批次与设备详情、关闭详情返回原批次和表单内预览，浏览器无脚本错误或 API 5xx。 [工作台](provision-pxe-workspace-1440.png) · [新建批次](provision-pxe-create-1440.png)
+- 当前开发容器未配置装机网可达的引导 Origin 与私有缓存。现场接入时沿既有 Provision 配置完成，测试未启动现场设备。 [引导配置](../../../infra/dev/README.md#provision-pxe-与实际回采)

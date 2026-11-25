@@ -1,6 +1,7 @@
 package provision
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
@@ -17,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"keel/services/api/internal/iam"
 	h "keel/services/api/internal/platform/httpapi"
+	"keel/services/api/internal/provision/redfish"
 )
 
 const firmwareUploadLimit = 1 << 30
@@ -76,21 +78,28 @@ func (s *Service) uploadFirmwarePackage(w http.ResponseWriter, r *http.Request) 
 	in := h.ProvisionFirmwarePackage{Vendor: value("vendor"), Model: value("model"), HardwareRevision: value("hardware_revision"),
 		Component: value("component"), Version: value("version"), Source: value("source"), Sha256: strings.ToLower(value("sha256")),
 		MinimumBmcVersion: nonempty(value("minimum_bmc_version")), ReleaseNotes: nonempty(value("release_notes")), ByteSize: header.Size}
-	for _, item := range strings.Split(value("supported_from"), ",") {
-		item = strings.TrimSpace(item)
-		if item == "" || len(item) > 100 {
-			return iam.Invalid
-		}
-		in.SupportedFrom = append(in.SupportedFrom, item)
+	assets, err := firmwareUploadAssets(r.MultipartForm.Value["asset_ids"])
+	if err != nil {
+		return err
 	}
-	slices.Sort(in.SupportedFrom)
-	in.SupportedFrom = slices.Compact(in.SupportedFrom)
+	if from := value("supported_from"); from != "" {
+		for _, item := range strings.Split(from, ",") {
+			item = strings.TrimSpace(item)
+			if item == "" || len(item) > 100 {
+				return iam.Invalid
+			}
+			in.SupportedFrom = append(in.SupportedFrom, item)
+		}
+		slices.Sort(in.SupportedFrom)
+		in.SupportedFrom = slices.Compact(in.SupportedFrom)
+	}
 	for _, field := range []string{in.Vendor, in.Model, in.HardwareRevision, in.Component, in.Version} {
-		if field == "" || len(field) > 200 {
+		if len(field) > 200 || (len(assets) == 0 && field == "") {
 			return iam.Invalid
 		}
 	}
-	if in.Source == "" || len(in.Source) > 2000 || len(in.SupportedFrom) > 32 ||
+	if in.Version == "" || in.Source == "" || len(in.Source) > 2000 || len(in.SupportedFrom) > 32 ||
+		(len(assets) == 0 && len(in.SupportedFrom) == 0) ||
 		len(value("release_notes")) > 8000 || len(value("minimum_bmc_version")) > 100 || slices.Contains(in.SupportedFrom, in.Version) {
 		return iam.Invalid
 	}
@@ -99,14 +108,34 @@ func (s *Service) uploadFirmwarePackage(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		return err
 	}
-	if n != header.Size || hex.EncodeToString(hash.Sum(nil)) != in.Sha256 {
+	digest := hash.Sum(nil)
+	checksum := hex.EncodeToString(digest)
+	if n != header.Size || (in.Sha256 != "" && in.Sha256 != checksum) {
 		return businessFailure(422, "PROVISION_FIRMWARE_DIGEST_MISMATCH", "The uploaded binary does not match the expected SHA-256 checksum")
 	}
-	signature, err := firmwareMultipartSignature(r.MultipartForm, hash.Sum(nil), s.Hardware.FirmwareSigningRoots[in.Vendor])
+	in.Sha256 = checksum
+	requested := in
+	ctx := r.Context()
+	if len(assets) > 0 {
+		// 重试沿用已写入的兼容性范围，设备升级后的版本变化不影响原请求。
+		prior, err := readFirmwarePackage(ctx, s.IAM.Pool, p, id)
+		switch {
+		case err == nil:
+			in = prior.Info
+		case errors.Is(err, iam.Missing):
+			if err := s.inferFirmwareCompatibility(ctx, p, assets, &in); err != nil {
+				return err
+			}
+		default:
+			return err
+		}
+	}
+	signature, err := firmwareMultipartSignature(r.MultipartForm, digest, s.Hardware.FirmwareSigningRoots[in.Vendor])
 	if err != nil {
 		return err
 	}
 	signatureState := h.ProvisionFirmwarePackageSignatureState("unsigned")
+	in.SignatureMethod, in.SignerFingerprint = nil, nil
 	if signature.Method != "" {
 		signatureState = "verified"
 		in.SignatureMethod = &signature.Method
@@ -117,7 +146,15 @@ func (s *Service) uploadFirmwarePackage(w http.ResponseWriter, r *http.Request) 
 		return err
 	}
 	fingerprint := fingerprintJSON(in)
-	ctx := r.Context()
+	if len(assets) > 0 {
+		requested.SignatureState = in.SignatureState
+		requested.SignatureMethod = in.SignatureMethod
+		requested.SignerFingerprint = in.SignerFingerprint
+		fingerprint = fingerprintJSON(struct {
+			Package h.ProvisionFirmwarePackage
+			Assets  []uuid.UUID
+		}{requested, assets})
+	}
 	pinnedKey := "tenant/" + p.TenantID.String() + "/project/" + p.ProjectID.String() + "/provision/firmware/" + id.String() + "/firmware.bin"
 	err = s.IAM.Transaction(r, "provision.firmware.upload", id.String(), func(tx pgx.Tx) error {
 		if err := s.Projects.CheckEngineeringScope(ctx, tx, p, *p.ProjectID, p.DeploymentID, "provision.hardware.plan", true); err != nil {
@@ -141,7 +178,7 @@ func (s *Service) uploadFirmwarePackage(w http.ResponseWriter, r *http.Request) 
 		if err != nil {
 			return iam.Unavailable
 		}
-		if err = store.Put(ctx, pinnedKey, file, header.Size, "application/octet-stream", base64.StdEncoding.EncodeToString(hash.Sum(nil))); err != nil {
+		if err = store.Put(ctx, pinnedKey, file, header.Size, "application/octet-stream", base64.StdEncoding.EncodeToString(digest)); err != nil {
 			return businessFailure(503, "PROVISION_FIRMWARE_STORAGE_UNAVAILABLE", "Firmware object storage did not retain a checksum-verified upload")
 		}
 		iam.Audit(r, nil, map[string]any{"package_id": id, "sha256": in.Sha256, "byte_size": in.ByteSize})
@@ -156,6 +193,111 @@ func (s *Service) uploadFirmwarePackage(w http.ResponseWriter, r *http.Request) 
 	}
 	iam.JSON(w, 201, in)
 	return nil
+}
+
+func firmwareUploadAssets(values []string) ([]uuid.UUID, error) {
+	if len(values) > 200 {
+		return nil, iam.Invalid
+	}
+	assets := make([]uuid.UUID, 0, len(values))
+	for _, value := range values {
+		id, err := uuid.Parse(value)
+		if err != nil || id == uuid.Nil {
+			return nil, iam.Invalid
+		}
+		assets = append(assets, id)
+	}
+	slices.SortFunc(assets, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+	if len(slices.Compact(assets)) != len(values) {
+		return nil, iam.Invalid
+	}
+	return assets, nil
+}
+
+func (s *Service) inferFirmwareCompatibility(ctx context.Context, p *iam.Principal, assets []uuid.UUID, in *h.ProvisionFirmwarePackage) error {
+	var vendor, model, revision string
+	var selectors, versions []string
+	for i, asset := range assets {
+		actor, err := s.hardwarePrincipalForAsset(ctx, p, asset, "provision.hardware.plan", true)
+		if err != nil {
+			return err
+		}
+		binding, err := s.readHardwareBinding(ctx, s.IAM.Pool, actor, asset)
+		if err != nil && !errors.Is(err, iam.Missing) {
+			return err
+		}
+		if binding.Credential == nil || binding.Snapshot == nil || binding.Access != "reachable" || !binding.Snapshot.SupportsFirmware {
+			return businessFailure(422, "PROVISION_FIRMWARE_TARGET_UNVERIFIED", "Verify BMC access and firmware update support for device "+asset.String())
+		}
+		snapshot := binding.Snapshot
+		system := snapshot.System
+		if i == 0 {
+			vendor, model, revision = system.Manufacturer, system.Model, system.HardwareRevision
+			if vendor == "" || model == "" || revision == "" {
+				return businessFailure(422, "PROVISION_FIRMWARE_TARGET_IDENTITY_MISSING", "The selected device has no verified vendor, model or hardware revision")
+			}
+		}
+		if system.Manufacturer != vendor || system.Model != model || system.HardwareRevision != revision {
+			return businessFailure(422, "PROVISION_FIRMWARE_TARGETS_INCOMPATIBLE", "Select devices with the same vendor, model and hardware revision for one package")
+		}
+		component, ok := findFirmwareUploadComponent(snapshot.Firmware, in.Component)
+		if !ok {
+			return businessFailure(422, "PROVISION_FIRMWARE_COMPONENT_REQUIRED", "Choose one common inventoried component with a reported version and update support")
+		}
+		if in.Component == "" {
+			if i == 0 {
+				selectors = []string{component.SoftwareID, component.Name, component.URI}
+			}
+			selectors = slices.DeleteFunc(selectors, func(selector string) bool {
+				if selector == "" {
+					return true
+				}
+				match, ok := findFirmwareUploadComponent(snapshot.Firmware, selector)
+				return !ok || match.URI != component.URI
+			})
+			if len(selectors) == 0 {
+				return businessFailure(422, "PROVISION_FIRMWARE_COMPONENT_REQUIRED", "The selected devices have no common inventoried firmware component")
+			}
+		}
+		if component.Version != in.Version {
+			versions = append(versions, component.Version)
+		}
+	}
+	if len(versions) == 0 {
+		return businessFailure(422, "PROVISION_FIRMWARE_ALREADY_INSTALLED", "Every selected device already reports the target version")
+	}
+	slices.Sort(versions)
+	versions = slices.Compact(versions)
+	if len(versions) > 32 {
+		return businessFailure(422, "PROVISION_FIRMWARE_SOURCE_VERSIONS", "Select devices with no more than 32 distinct installed versions per package")
+	}
+	if (in.Vendor != "" && in.Vendor != vendor) || (in.Model != "" && in.Model != model) ||
+		(in.HardwareRevision != "" && in.HardwareRevision != revision) ||
+		(len(in.SupportedFrom) > 0 && !slices.Equal(in.SupportedFrom, versions)) {
+		return businessFailure(422, "PROVISION_FIRMWARE_TARGETS_INCOMPATIBLE", "The supplied package compatibility differs from the selected devices")
+	}
+	in.Vendor, in.Model, in.HardwareRevision = vendor, model, revision
+	in.SupportedFrom = versions
+	if in.Component == "" {
+		in.Component = selectors[0]
+	}
+	return nil
+}
+
+func findFirmwareUploadComponent(items []redfish.Firmware, selector string) (redfish.Firmware, bool) {
+	var component redfish.Firmware
+	found := false
+	for _, item := range items {
+		if selector == "" && (!item.Updateable || item.Version == "" || item.URI == "") ||
+			selector != "" && selector != item.Name && selector != item.SoftwareID && selector != item.URI {
+			continue
+		}
+		if found {
+			return redfish.Firmware{}, false
+		}
+		component, found = item, true
+	}
+	return component, found && component.Updateable && component.Version != "" && component.URI != ""
 }
 
 func (s *Service) listFirmwarePackages(w http.ResponseWriter, r *http.Request) error {

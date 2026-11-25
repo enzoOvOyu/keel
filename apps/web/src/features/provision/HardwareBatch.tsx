@@ -15,12 +15,14 @@ import {
   SelectValue,
 } from "@keel/ui/components/select";
 import { DateValue, ErrorNotice } from "../admin/common";
+import { FirmwareLibrary } from "./FirmwareLibrary";
 import {
   createHardwarePlan,
   hardwareLabel,
   hardwareRequestKey,
   provisionHardwarePath,
   useHardwareText,
+  type FirmwarePackage,
   type HardwarePlan,
   type HardwareScope,
 } from "./hardware-ui";
@@ -35,17 +37,22 @@ export function HardwareBatch({
   targets,
   labels,
   clear,
+  firmwareOnly = false,
 }: {
   scope: HardwareScope;
   targets: string[];
   labels: Record<string, string>;
   clear: () => void;
+  firmwareOnly?: boolean;
 }) {
   const text = useHardwareText();
   const navigate = useNavigate();
   const canPlan = scope.permissions.includes("provision.hardware.plan");
-  const [kind, setKind] = useState<BatchKind>("verify");
+  const [kind, setKind] = useState<BatchKind>(
+    firmwareOnly ? "firmware" : "verify",
+  );
   const [parameter, setParameter] = useState("");
+  const [firmware, setFirmware] = useState<FirmwarePackage>();
   const [biosKey, setBiosKey] = useState("");
   const [canary, setCanary] = useState(1);
   const [parallel, setParallel] = useState(2);
@@ -74,17 +81,6 @@ export function HardwareBatch({
         .GET("/provision/assets/{asset_id}/bios", {
           signal,
           params: { path: { asset_id: selected } },
-        })
-        .then(unwrap),
-  });
-  const packages = useQuery({
-    queryKey: [...scope.key, "packages-for-plan"],
-    enabled: !!selected && kind === "firmware",
-    queryFn: ({ signal }) =>
-      api
-        .GET("/provision/firmware-packages", {
-          signal,
-          params: { query: { limit: 100 } },
         })
         .then(unwrap),
   });
@@ -135,7 +131,8 @@ export function HardwareBatch({
   );
   const canRun = inspection
     ? targets.length > 0 && targets.length <= 20
-    : !!parameter &&
+    : canPlan &&
+      (kind === "firmware" ? firmware?.state === "approved" : !!parameter) &&
       (kind !== "bios" || !!biosKey) &&
       (kind !== "boot" || !!mode) &&
       (kind !== "firmware" ||
@@ -149,9 +146,9 @@ export function HardwareBatch({
       return;
     }
     const input: HardwarePlan = { kind, asset_ids: targets };
-    if (kind === "firmware")
+    if (kind === "firmware" && firmware)
       Object.assign(input, {
-        firmware_package_id: parameter,
+        firmware_package_id: firmware.package_id,
         canary,
         max_parallel: parallel,
         stop_on_failure: true,
@@ -188,33 +185,44 @@ export function HardwareBatch({
     <section className="space-y-4 rounded-xl border bg-card p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold">
-          {text("批量硬件操作", "Batch hardware operations")}
+          {firmwareOnly
+            ? text("批量升级固件", "Batch firmware upgrade")
+            : text("批量硬件操作", "Batch hardware operations")}
         </h2>
         <Badge variant="outline">{targets.length}</Badge>
       </div>
+      {!targets.length && firmwareOnly && (
+        <FirmwareLibrary
+          scope={scope}
+          targets={targets}
+          onSelect={setFirmware}
+        />
+      )}
       {!!targets.length ? (
         <>
-          <Select
-            value={kind}
-            onValueChange={(v) => {
-              setKind(v as BatchKind);
-              setParameter("");
-              setBiosKey("");
-              check.reset();
-              plan.reset();
-            }}
-          >
-            <SelectTrigger aria-label={text("操作类型", "Operation type")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {options.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {!firmwareOnly && (
+            <Select
+              value={kind}
+              onValueChange={(v) => {
+                setKind(v as BatchKind);
+                setParameter("");
+                setBiosKey("");
+                check.reset();
+                plan.reset();
+              }}
+            >
+              <SelectTrigger aria-label={text("操作类型", "Operation type")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {options.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           {kind === "power" &&
             pick(
               text("选择电源动作", "Choose power action"),
@@ -276,46 +284,39 @@ export function HardwareBatch({
           )}
           {kind === "firmware" && (
             <>
-              {pick(
-                text("选择已批准的固件", "Choose approved firmware"),
-                packages.data?.items
-                  .filter((p) => p.state === "approved")
-                  .map((p) => [
-                    p.package_id,
-                    [p.model, p.component, p.version].join(" · "),
-                  ]) ?? [],
-              )}
-              {packages.data &&
-                !packages.data.items.some((p) => p.state === "approved") && (
-                  <p className="text-xs text-muted-foreground">
-                    {text(
-                      "先登记并审批适用固件。",
-                      "Register and approve a matching firmware package.",
-                    )}
-                  </p>
-                )}
-              <div className="grid grid-cols-2 gap-3">
-                <Label>
-                  {text("先行设备数", "Canary size")}
-                  <Input
-                    type="number"
-                    min={1}
-                    max={Math.min(targets.length, 20)}
-                    value={canary}
-                    onChange={(e) => setCanary(Number(e.target.value))}
-                  />
-                </Label>
-                <Label>
-                  {text("最大并发", "Max concurrency")}
-                  <Input
-                    type="number"
-                    min={1}
-                    max={20}
-                    value={parallel}
-                    onChange={(e) => setParallel(Number(e.target.value))}
-                  />
-                </Label>
-              </div>
+              <FirmwareLibrary
+                scope={scope}
+                targets={targets}
+                onSelect={setFirmware}
+                selected={firmware}
+              />
+              <details className="text-sm">
+                <summary className="cursor-pointer">
+                  {text("分批设置", "Rollout settings")}
+                </summary>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <Label>
+                    {text("先行设备数", "Canary size")}
+                    <Input
+                      type="number"
+                      min={1}
+                      max={Math.min(targets.length, 20)}
+                      value={canary}
+                      onChange={(e) => setCanary(Number(e.target.value))}
+                    />
+                  </Label>
+                  <Label>
+                    {text("最大并发", "Max concurrency")}
+                    <Input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={parallel}
+                      onChange={(e) => setParallel(Number(e.target.value))}
+                    />
+                  </Label>
+                </div>
+              </details>
             </>
           )}
           {inspection && targets.length > 20 && (
@@ -351,26 +352,27 @@ export function HardwareBatch({
             >
               {inspection
                 ? text("读取设备结果", "Read device results")
-                : text("预检并生成计划", "Preflight and plan")}
+                : kind === "firmware"
+                  ? text(
+                      "核对并创建升级批次",
+                      "Verify and create upgrade batch",
+                    )
+                  : text("预检并生成计划", "Preflight and plan")}
             </Button>
           </div>
         </>
       ) : (
         <p className="text-sm text-muted-foreground">
-          {text(
-            "选择设备以检查状态或创建计划。",
-            "Select devices to inspect or plan an operation.",
-          )}
+          {firmwareOnly
+            ? text("选择本次升级的设备。", "Select devices for this upgrade.")
+            : text(
+                "选择设备以检查状态或创建计划。",
+                "Select devices to inspect or plan an operation.",
+              )}
         </p>
       )}
       <ErrorNotice
-        error={
-          plan.error ??
-          check.error ??
-          device.error ??
-          bios.error ??
-          packages.error
-        }
+        error={plan.error ?? check.error ?? device.error ?? bios.error}
       />
       {check.data && (
         <div className="divide-y rounded-lg border">

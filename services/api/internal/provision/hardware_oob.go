@@ -295,28 +295,11 @@ func (s *Service) replaceOobCredential(w http.ResponseWriter, r *http.Request) e
 		}
 		password := []byte(*in.Password)
 		defer clear(password)
-		if active.Credential != nil && active.Credential.Username == username {
-			old, err := s.Hardware.Secrets.Get(ctx, active.Credential.Secret, hardwareSecretIdentity(p, active.Credential.ID))
-			same := err == nil && subtle.ConstantTimeCompare(old, password) == 1
-			clear(old)
-			if same {
-				return saveHardwareDiscovery(ctx, tx, binding.ID, snapshot, now)
-			}
-		}
-		id := uuid.New()
-		secret, err := s.Hardware.Secrets.Put(ctx, hardwareSecretIdentity(p, id), password)
+		id, err := s.saveVerifiedOobCredential(ctx, tx, p, active, username, password, now)
 		if err != nil {
-			return iam.Unavailable
-		}
-		if _, err = tx.Exec(ctx, `UPDATE provision.oob_credential SET status='retired' WHERE binding_id=$1 AND status='active'`, binding.ID); err != nil {
 			return err
 		}
 		iam.Audit(r, nil, map[string]any{"binding_id": binding.ID, "credential_ref": id})
-		if _, err = tx.Exec(ctx, `INSERT INTO provision.oob_credential(credential_id,binding_id,secret_ref,username,version,status,created_by,verified_at)
-		 SELECT $1,$2,$3,$4,coalesce(max(version),0)+1,'active',$5,$6 FROM provision.oob_credential WHERE binding_id=$2`,
-			id, binding.ID, secret, username, p.UserID, now); err != nil {
-			return err
-		}
 		return saveHardwareDiscovery(ctx, tx, binding.ID, snapshot, now)
 	})
 	if err != nil {
@@ -326,6 +309,29 @@ func (s *Service) replaceOobCredential(w http.ResponseWriter, r *http.Request) e
 		return err
 	}
 	return s.getOobAfterMutation(w, r, p, asset)
+}
+
+func (s *Service) saveVerifiedOobCredential(ctx context.Context, tx pgx.Tx, p *iam.Principal, binding hardwareBinding, username string, password []byte, now time.Time) (uuid.UUID, error) {
+	if active := binding.Credential; active != nil && active.Username == username {
+		old, err := s.Hardware.Secrets.Get(ctx, active.Secret, hardwareSecretIdentity(p, active.ID))
+		same := err == nil && subtle.ConstantTimeCompare(old, password) == 1
+		clear(old)
+		if same {
+			return active.ID, nil
+		}
+	}
+	id := uuid.New()
+	secret, err := s.Hardware.Secrets.Put(ctx, hardwareSecretIdentity(p, id), password)
+	if err != nil {
+		return uuid.Nil, iam.Unavailable
+	}
+	if _, err := tx.Exec(ctx, `UPDATE provision.oob_credential SET status='retired' WHERE binding_id=$1 AND status='active'`, binding.ID); err != nil {
+		return uuid.Nil, err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO provision.oob_credential(credential_id,binding_id,secret_ref,username,version,status,created_by,verified_at)
+ SELECT $1,$2,$3,$4,coalesce(max(version),0)+1,'active',$5,$6 FROM provision.oob_credential WHERE binding_id=$2`,
+		id, binding.ID, secret, username, p.UserID, now)
+	return id, err
 }
 
 func saveHardwareDiscovery(ctx context.Context, db interface {

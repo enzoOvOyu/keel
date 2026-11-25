@@ -1,16 +1,19 @@
-// Package jobs 运行已注册的资料/知识/Fabric计算任务；不提供设备执行、任意工作流或公共入队 API。
+// Package jobs 运行已注册的资料、知识、Fabric 和 Provision 启动准备任务。
 package jobs
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
+	"sync"
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"sync"
-	"time"
 )
+
+const KindProvisionBoot = "provision_boot"
 
 var ErrYield = errors.New("checkpoint completed; continue next file")
 
@@ -42,7 +45,12 @@ func (w *Worker) EnqueueTx(ctx context.Context, tx pgx.Tx, tenant, project uuid.
 func (w *Worker) enqueue(ctx context.Context, db interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }, tenant, project uuid.UUID, kind, key string, payload json.RawMessage) (uuid.UUID, error) {
-	if tenant == uuid.Nil || project == uuid.Nil || key == "" || (kind != "import" && kind != "projection" && kind != "fabric") || !json.Valid(payload) {
+	if tenant == uuid.Nil || project == uuid.Nil || key == "" || !json.Valid(payload) {
+		return uuid.Nil, errors.New("invalid kickoff job")
+	}
+	switch kind {
+	case "import", "projection", "fabric", KindProvisionBoot:
+	default:
 		return uuid.Nil, errors.New("invalid kickoff job")
 	}
 	var id uuid.UUID
@@ -102,7 +110,12 @@ func (w *Worker) Run(ctx context.Context) error {
 		return errors.New("invalid worker bounds")
 	}
 	for k, h := range w.Handlers {
-		if (k != "import" && k != "projection" && k != "knowledge_ingest" && k != "knowledge_pack" && k != "fabric") || h == nil {
+		if h == nil {
+			return errors.New("unsupported job handler")
+		}
+		switch k {
+		case "import", "projection", "knowledge_ingest", "knowledge_pack", "fabric", KindProvisionBoot:
+		default:
 			return errors.New("unsupported job handler")
 		}
 	}

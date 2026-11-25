@@ -51,7 +51,8 @@ import type {
 import { RelatedFlows } from "./ExecutionEvidence";
 import { usePinnedProvisionTarget, useProvisionBaseline } from "./Execution";
 import { InventoryEvidence } from "./InventoryEvidence";
-import { PlanTargetKind, supportsNetworkBoot } from "./TargetKind";
+import { BmcState } from "./BatchBmcPreparation";
+import { PlanTargetKind } from "./TargetKind";
 function Fields({ children }: { children: ReactNode }) {
   return (
     <dl className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-4 gap-y-2 rounded-lg border bg-card p-4 text-sm">
@@ -91,12 +92,9 @@ export function TargetSheet({
   initialAction?: Action;
   pinnedPlan?: S["ProvisionPreflightTarget"];
 }) {
-  const [mac, setMac] = useState(target.boot_mac ?? "");
   const [profile, setProfile] = useState("");
   const [username, setUsername] = useState("");
   const [port, setPort] = useState("22");
-  const [reservation, setReservation] =
-    useState<S["ProvisionBootReservation"]>();
   const baseline = target.baseline;
   const simulated =
     target.message?.startsWith("[SIMULATED / 模拟]") ||
@@ -160,22 +158,7 @@ export function TargetSheet({
     mutationFn: async (operation: Action) => {
       const path = { target_id: target.target_id };
       const header = executeHeaders(requestKey);
-      if (operation === "arm") {
-        const result = unwrap(
-          await api.POST("/provision/targets/{target_id}/arm", {
-            params: { path, header },
-            body: { boot_mac: mac.trim() },
-          }),
-        );
-        setReservation(result);
-      } else if (operation === "cancel") {
-        unwrap(
-          await api.POST("/provision/targets/{target_id}/cancel", {
-            params: { path, header: csrfHeaders() },
-          }),
-        );
-        setReservation(undefined);
-      } else if (operation === "collect") {
+      if (operation === "collect") {
         unwrap(
           await api.POST("/provision/targets/{target_id}/baseline", {
             params: { path, header },
@@ -217,24 +200,11 @@ export function TargetSheet({
     setAction(operation);
   };
   const labels: Record<Action, string> = {
-    arm:
-      target.state === "failed"
-        ? w("重试引导", "Retry boot")
-        : w("生成引导许可", "Authorize boot"),
-    cancel: w("撤销目标引导", "Withdraw boot"),
     collect: w("发起只读采集", "Start read-only collection"),
     reconcile: w("核对采集结果", "Reconcile collection"),
     record: w("审核并记录观测", "Review and record observations"),
   };
   const descriptions: Record<Action, string> = {
-    arm: w(
-      "确认启动网卡 MAC 后生成限时引导许可；启动控制在现场进行。",
-      "Confirm the boot NIC MAC to create an expiring authorization. Boot control takes place at the site.",
-    ),
-    cancel: w(
-      "撤销尚未开始的装机许可。",
-      "Withdraw authorization before installation begins.",
-    ),
     collect: w(
       "通过项目的 Flows 执行配置读取本机实际版本及硬件信息。",
       "Use the project’s Flows execution profile to collect actual software and hardware information from this device.",
@@ -254,10 +224,22 @@ export function TargetSheet({
             "Confirm these actual observations for CMDB processing. Per-item dispositions will appear here.",
           ),
   };
-  const needsBoot = target.state === "prepared" || target.state === "failed";
-  const canArm = needsBoot && supportsNetworkBoot(targetPlan?.boot_method);
-  const canCancel = ["prepared", "armed"].includes(target.state);
-  const validMAC = /^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(mac.trim());
+  const bmc = target.bmc ?? targetPlan?.bmc;
+  const requiresBmc = target.requires_bmc ?? targetPlan?.requires_bmc;
+  const events = useQuery({
+    queryKey: [...cacheKey, "target-events", target.target_id],
+    enabled: surface === "pxe",
+    refetchInterval: ["armed", "installing"].includes(target.state)
+      ? 6_000
+      : false,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/provision/targets/{target_id}/events", {
+          signal,
+          params: { path: { target_id: target.target_id } },
+        })
+        .then(unwrap),
+  });
   const validProfile =
     !!profile &&
     !!username.trim() &&
@@ -312,12 +294,12 @@ export function TargetSheet({
                 </Link>
               </Button>
             </div>
-            {target.message && (
+            {(target.boot_preparation_message || target.message) && (
               <p
                 className="rounded-lg border bg-muted/45 px-3 py-2 text-sm"
                 role="status"
               >
-                {target.message}
+                {target.boot_preparation_message ?? target.message}
               </p>
             )}
             <Fields>
@@ -330,6 +312,11 @@ export function TargetSheet({
               <Field name={w("最近更新", "Last updated")}>
                 <DateValue value={target.updated_at} />
               </Field>
+              {surface === "pxe" && target.boot_expires_at && (
+                <Field name={w("引导许可到期", "Boot authorization expires")}>
+                  <DateValue value={target.boot_expires_at} />
+                </Field>
+              )}
               {target.delivered_revision_id && (
                 <Field name={w("实际交付版本", "Delivered revision")}>
                   <code>{target.delivered_revision_id}</code>
@@ -354,24 +341,45 @@ export function TargetSheet({
             {surface === "pxe" && !pinnedPlan && planned.isPending && (
               <Skeleton className="h-16" />
             )}
-            {surface === "pxe" && targetPlan && (
+            {surface === "pxe" && (target.boot_method || targetPlan) && (
               <Fields>
+                <Field name={w("装机配置", "Installation profile")}>
+                  {target.profile_name ?? targetPlan?.profile_name}
+                </Field>
                 <Field name={w("设备型号", "Device model")}>
-                  {targetPlan.model_name}
+                  {targetPlan?.model_name}
                 </Field>
                 <Field name={w("启动方式", "Boot method")}>
-                  {targetPlan.boot_method}
+                  {target.boot_method ?? targetPlan?.boot_method}
                 </Field>
                 <Field name={w("启动网络", "Boot network")}>
-                  {targetPlan.boot_network}
+                  {target.boot_network ?? targetPlan?.boot_network}
                 </Field>
                 <Field name={w("目标磁盘", "Target disk")}>
-                  {targetPlan.target_disk}
+                  {target.target_disk ?? targetPlan?.target_disk}
                 </Field>
                 <Field name={w("镜像摘要", "Image digest")}>
-                  <code className="break-all">{targetPlan.image_digest}</code>
+                  <code className="break-all">
+                    {target.image_digest ?? targetPlan?.image_digest}
+                  </code>
                 </Field>
               </Fields>
+            )}
+            {surface === "pxe" && (bmc || requiresBmc) && (
+              <section className="space-y-2 rounded-lg border bg-card p-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-medium">{w("带外连接", "BMC access")}</h3>
+                  <BmcState bmc={bmc} required={requiresBmc} w={w} />
+                </div>
+                {bmc?.endpoint && (
+                  <p className="break-all font-mono text-xs text-muted-foreground">
+                    {bmc.endpoint}
+                  </p>
+                )}
+                {bmc?.message && (
+                  <p className="text-muted-foreground">{bmc.message}</p>
+                )}
+              </section>
             )}
             {surface === "pxe" && target.state === "installed" && (
               <Button asChild variant="outline" size="sm">
@@ -383,46 +391,55 @@ export function TargetSheet({
                 </Link>
               </Button>
             )}
-            {surface === "pxe" && needsBoot && targetPlan && !canArm && (
-              <p className="text-sm text-muted-foreground">
-                {w(
-                  "此目标的启动方式需由现场操作。",
-                  "This target uses an on-site boot procedure.",
-                )}
-              </p>
-            )}
-            {surface === "pxe" && canExecute && (canArm || canCancel) && (
-              <div className="flex flex-wrap gap-2">
-                {canArm && (
-                  <Button onClick={() => start("arm")}>{labels.arm}</Button>
-                )}
-                {canCancel && (
-                  <Button variant="outline" onClick={() => start("cancel")}>
-                    {labels.cancel}
-                  </Button>
-                )}
-              </div>
-            )}
-            {reservation && (
-              <section className="rounded-lg border bg-muted/40 p-3 text-sm">
-                <h3 className="mb-2 font-medium">
-                  {w("限时引导地址", "Expiring boot URL")}
+            {surface === "pxe" && (
+              <section className="space-y-3 rounded-lg border bg-card p-3">
+                <h3 className="font-medium">
+                  {w("安装回报", "Installation reports")}
                 </h3>
-                <code className="block select-all break-all">
-                  {reservation.boot_url}
-                </code>
-                <p className="mt-2 text-muted-foreground">
-                  <DateValue value={reservation.expires_at} />
-                </p>
-                {reservation.kea_reservation && (
-                  <details className="mt-3">
-                    <summary>
-                      {w("Kea DHCP 预留", "Kea DHCP reservation")}
-                    </summary>
-                    <pre className="mt-2 overflow-auto rounded bg-background p-2 text-xs">
-                      {JSON.stringify(reservation.kea_reservation, null, 2)}
-                    </pre>
-                  </details>
+                <ErrorNotice
+                  error={events.error}
+                  retry={() => events.refetch()}
+                />
+                {events.isPending && <Skeleton className="h-12" />}
+                {events.isSuccess && !events.data.items.length && (
+                  <p className="text-sm text-muted-foreground">
+                    {w(
+                      "还没有设备回传安装事件。",
+                      "The device has not sent an installation event.",
+                    )}
+                  </p>
+                )}
+                {!!events.data?.items.length && (
+                  <ol className="divide-y">
+                    {events.data.items.map(
+                      ({ report, received_at, attempt }) => (
+                        <li
+                          key={report.event_id}
+                          className="space-y-1 py-2 text-sm"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <State value={report.stage} w={w} />
+                            <span className="text-muted-foreground">
+                              {w("尝试", "Attempt")} {attempt} ·{" "}
+                              <DateValue value={received_at} />
+                            </span>
+                          </div>
+                          {report.message && <p>{report.message}</p>}
+                          <p className="break-words text-xs text-muted-foreground">
+                            {[
+                              report.serial_number,
+                              report.target_disk,
+                              report.os_version,
+                              report.kernel_version,
+                              report.management_ip,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                        </li>
+                      ),
+                    )}
+                  </ol>
                 )}
               </section>
             )}
@@ -609,19 +626,6 @@ export function TargetSheet({
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm font-medium">{target.display_name}</p>
-          {action === "arm" && (
-            <div className="space-y-2">
-              <Label htmlFor="provision-boot-mac">
-                {w("启动网卡 MAC", "Boot NIC MAC")}
-              </Label>
-              <Input
-                id="provision-boot-mac"
-                value={mac}
-                onChange={(event) => setMac(event.target.value)}
-                placeholder="00:11:22:33:44:55"
-              />
-            </div>
-          )}
           {action === "collect" && (
             <div className="space-y-3">
               <div className="space-y-2">
@@ -698,11 +702,9 @@ export function TargetSheet({
               {w("返回", "Back")}
             </Button>
             <Button
-              variant={action === "cancel" ? "destructive" : "default"}
               disabled={
                 !action ||
                 execute.isPending ||
-                (action === "arm" && !validMAC) ||
                 (action === "collect" && !validProfile)
               }
               onClick={() => action && execute.mutate(action)}

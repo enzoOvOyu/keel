@@ -267,7 +267,7 @@ func run() error {
 	if !preview {
 		go fabricService.Run(ctx)
 	}
-	provisionService := &provision.Service{IAM: identity, Projects: projects, Catalog: kickoffService.ProvisionCatalog,
+	provisionService := &provision.Service{IAM: identity, Projects: projects, Catalog: kickoffService.ProvisionCatalog, Worker: worker,
 		InstallInput: kickoffService.ReadProvisionInstallation, Targets: cmdbService.ProvisionTargets, Receipts: kickoffService,
 		ValidateLiveTargets: cmdbService.ValidateExecutionTargets,
 		Boot:                &provision.BootArtifacts{Root: os.Getenv("KEEL_PROVISION_ARTIFACT_ROOT"), Cache: os.Getenv("KEEL_PROVISION_ARTIFACT_CACHE"), PublicURL: os.Getenv("KEEL_PROVISION_BOOT_URL")},
@@ -292,6 +292,7 @@ func run() error {
 			return cmdbService.CheckProvisionDeliveryEvidence(ctx, actor, provisionDeliveryEvidence(in))
 		},
 	}
+	worker.Handlers[jobs.KindProvisionBoot] = provisionService.HandleBootPreparation
 
 	provisionService.Hardware, err = provisionHardware(cmdbService, secrets, configuration.ObjectStorage)
 	if err != nil {

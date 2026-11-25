@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.5.0
+  version: 0.7.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -156,6 +156,112 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ProvisionBatchDetail'}
+        '404': {$ref: './platform.yaml#/components/responses/Error'}
+  /provision/batches/{batch_id}/oob:
+    post:
+      operationId: provisionPrepareBatchOob
+      summary: 装机准备时批量校验并绑定设备带外管理 / Verify and bind out-of-band management for installation targets
+      tags: [provision]
+      x-permission-code: provision.oob.manage
+      parameters:
+        - {$ref: '#/components/parameters/ProvisionBatchID'}
+        - {$ref: './cmdb-facts.yaml#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProvisionInstallBmcPreparation'}
+      responses:
+        '200':
+          description: Each target's verified or incomplete BMC preparation state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/ProvisionInstallBmcStatus'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        '404': {$ref: './platform.yaml#/components/responses/Error'}
+        '422': {$ref: './platform.yaml#/components/responses/Error'}
+  /provision/batches/{batch_id}/arm:
+    post:
+      operationId: provisionPrepareInstallBatch
+      summary: 批量准备或重试 PXE 引导 / Queue or retry PXE preparation for selected targets
+      description: 按固定配置准备引导工件，不启动或重启设备。请求和逐台结果持久保存。 / Stage pinned artifacts without powering on or rebooting targets. The request and per-target results are persisted.
+      tags: [provision]
+      x-permission-code: provision.execute
+      parameters:
+        - {$ref: '#/components/parameters/ProvisionBatchID'}
+        - {$ref: './cmdb-facts.yaml#/components/parameters/CSRF'}
+        - {$ref: './cmdb-facts.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProvisionBootPreparation'}
+      responses:
+        '202':
+          description: 逐台准备状态 / Per-target preparation status
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProvisionBootPreparationReceipt'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        '404': {$ref: './platform.yaml#/components/responses/Error'}
+        '409': {$ref: './platform.yaml#/components/responses/Error'}
+        '422': {$ref: './platform.yaml#/components/responses/Error'}
+  /provision/batches/{batch_id}/boot-reservations:
+    get:
+      operationId: provisionGetBatchBootReservations
+      summary: 读取仍有效的批次引导交接 / Read active boot handoff for an installation batch
+      description: 不可缓存。Kea 内容是交接材料，与 DHCP 应用状态独立。 / Not cacheable. Kea data is handoff material and does not report DHCP application.
+      tags: [provision]
+      x-permission-code: provision.execute
+      parameters:
+        - {$ref: '#/components/parameters/ProvisionBatchID'}
+      responses:
+        '200':
+          description: 授权批次有效引导预留 / Active reservations for the authorized batch
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/ProvisionBootReservation'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        '404': {$ref: './platform.yaml#/components/responses/Error'}
+  /provision/targets/{target_id}/events:
+    get:
+      operationId: provisionGetInstallTargetEvents
+      summary: 装机目标最近的设备回报 / Latest installer reports for a target
+      tags: [provision]
+      x-permission-code: provision.read
+      parameters:
+        - {$ref: '#/components/parameters/ProvisionTargetID'}
+      responses:
+        '200':
+          description: 最近 50 条签名回报，按接收时间倒序 / Latest 50 token-authenticated device reports in reverse receipt order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [received_at, attempt, report]
+                      properties:
+                        received_at: {type: string, format: date-time}
+                        attempt: {type: integer, minimum: 1}
+                        report: {$ref: '#/components/schemas/ProvisionInstallerReport'}
         '404': {$ref: './platform.yaml#/components/responses/Error'}
   /provision/targets/{target_id}/arm:
     post:
@@ -1014,6 +1120,8 @@ components:
       properties:
         asset_id: {type: string, format: uuid}
         display_name: {type: string}
+        requires_bmc: {type: boolean}
+        bmc: {$ref: '#/components/schemas/ProvisionInstallBmcStatus'}
         asset_type: {type: string}
         device_role: {type: string}
         parent_asset_id: {type: string, format: uuid}
@@ -1026,6 +1134,8 @@ components:
         image_digest: {type: string, pattern: '^[0-9a-f]{64}$'}
         architecture: {type: string}
         boot_method: {type: string}
+        profile_name: {type: string}
+        boot_mac: {type: string}
         production_network_boot: {type: boolean}
         boot_network: {type: string}
         target_disk: {type: string}
@@ -1047,6 +1157,17 @@ components:
           maxItems: 200
           uniqueItems: true
           items: {type: string, format: uuid}
+        boot_targets:
+          description: 同一次建批提交的引导目标，可为所选资产的子集。 / Bootable subset to prepare in the same creation request.
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [asset_id, boot_mac]
+            properties:
+              asset_id: {type: string, format: uuid}
+              boot_mac: {type: string}
     ProvisionBatch:
       type: object
       required: [batch_id, manifest_id, release_id, cmdb_revision_id, created_at, target_count]
@@ -1085,6 +1206,16 @@ components:
         updated_at: {type: string, format: date-time}
         message: {type: string}
         boot_mac: {type: string}
+        boot_expires_at: {type: string, format: date-time}
+        boot_preparation_state: {type: string, enum: [queued, running, failed]}
+        boot_preparation_message: {type: string}
+        profile_name: {type: string}
+        image_digest: {type: string}
+        target_disk: {type: string}
+        boot_method: {type: string}
+        boot_network: {type: string}
+        requires_bmc: {type: boolean}
+        bmc: {$ref: '#/components/schemas/ProvisionInstallBmcStatus'}
         asset_type: {type: string}
         device_role: {type: string}
         parent_asset_id: {type: string, format: uuid}
@@ -1097,6 +1228,37 @@ components:
       required: [boot_mac]
       properties:
         boot_mac: {type: string}
+    ProvisionBootPreparation:
+      type: object
+      additionalProperties: false
+      required: [targets]
+      properties:
+        targets:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [target_id, boot_mac]
+            properties:
+              target_id: {type: string, format: uuid}
+              boot_mac: {type: string}
+    ProvisionBootPreparationReceipt:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProvisionBootPreparationItem'
+    ProvisionBootPreparationItem:
+      type: object
+      required: [target_id, state]
+      properties:
+        target_id: {type: string, format: uuid}
+        state: {type: string, enum: [queued, armed, failed]}
+        message: {type: string}
     ProvisionBootReservation:
       type: object
       required: [target, boot_url, expires_at]
@@ -1254,6 +1416,35 @@ components:
         status: {type: string}
         message: {type: string}
         observation_id: {type: [string, 'null'], format: uuid}
+    ProvisionInstallBmcTarget:
+      type: object
+      additionalProperties: false
+      required: [asset_id]
+      properties:
+        asset_id: {type: string, format: uuid}
+        endpoint: {type: string, format: uri, maxLength: 512}
+        expected_serial: {type: string, minLength: 1, maxLength: 200}
+    ProvisionInstallBmcPreparation:
+      type: object
+      additionalProperties: false
+      required: [targets]
+      properties:
+        targets:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: {$ref: '#/components/schemas/ProvisionInstallBmcTarget'}
+        credential: {$ref: '#/components/schemas/ProvisionOobCredentialWrite'}
+    ProvisionInstallBmcStatus:
+      type: object
+      additionalProperties: false
+      required: [asset_id, state]
+      properties:
+        asset_id: {type: string, format: uuid}
+        state: {type: string, enum: [ready, unbound, credentials_required, unverified]}
+        endpoint: {type: string, format: uri}
+        expected_serial: {type: string}
+        message: {type: string}
     ProvisionOobBindingWrite:
       type: object
       required: [endpoint, expected_system_uuid, expected_serial]
@@ -1362,16 +1553,23 @@ components:
         observed_at: {type: string, format: date-time}
     ProvisionFirmwareUpload:
       type: object
-      required: [file, vendor, model, hardware_revision, component, version, source, sha256, supported_from]
+      required: [file, version, source]
       properties:
         file: {type: string, format: binary}
+        asset_ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          description: Repeat the multipart field for selected verified devices to derive the compatibility scope.
+          items: {type: string, format: uuid}
         vendor: {type: string}
         model: {type: string}
         hardware_revision: {type: string}
-        component: {type: string, description: Exact inventoried firmware component name or software ID}
+        component: {type: string, description: Exact inventoried component name or software ID. Can be inferred from a single common updatable component.}
         version: {type: string}
         source: {type: string, description: Source evidence retained on the package. This value is never fetched.}
-        sha256: {type: string, pattern: '^[a-fA-F0-9]{64}$'}
+        sha256: {type: string, pattern: '^[a-fA-F0-9]{64}$', description: Optional expected checksum. The server always calculates the digest.}
         supported_from: {type: string, description: Comma-separated version allowlist}
         minimum_bmc_version: {type: string}
         release_notes: {type: string}

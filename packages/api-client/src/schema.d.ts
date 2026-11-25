@@ -7404,6 +7404,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/provision/batches/{batch_id}/oob": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 装机准备时批量校验并绑定设备带外管理 / Verify and bind out-of-band management for installation targets */
+        post: operations["provisionPrepareBatchOob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/batches/{batch_id}/arm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 批量准备或重试 PXE 引导 / Queue or retry PXE preparation for selected targets
+         * @description 按固定配置准备引导工件，不启动或重启设备。请求和逐台结果持久保存。 / Stage pinned artifacts without powering on or rebooting targets. The request and per-target results are persisted.
+         */
+        post: operations["provisionPrepareInstallBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/batches/{batch_id}/boot-reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 读取仍有效的批次引导交接 / Read active boot handoff for an installation batch
+         * @description 不可缓存。Kea 内容是交接材料，与 DHCP 应用状态独立。 / Not cacheable. Kea data is handoff material and does not report DHCP application.
+         */
+        get: operations["provisionGetBatchBootReservations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/targets/{target_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 装机目标最近的设备回报 / Latest installer reports for a target */
+        get: operations["provisionGetInstallTargetEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/provision/targets/{target_id}/arm": {
         parameters: {
             query?: never;
@@ -7923,17 +7997,20 @@ export interface components {
         ProvisionFirmwareUpload: {
             /** Format: binary */
             file: string;
-            vendor: string;
-            model: string;
-            hardware_revision: string;
-            /** @description Exact inventoried firmware component name or software ID */
-            component: string;
+            /** @description Repeat the multipart field for selected verified devices to derive the compatibility scope. */
+            asset_ids?: string[];
+            vendor?: string;
+            model?: string;
+            hardware_revision?: string;
+            /** @description Exact inventoried component name or software ID. Can be inferred from a single common updatable component. */
+            component?: string;
             version: string;
             /** @description Source evidence retained on the package. This value is never fetched. */
             source: string;
-            sha256: string;
+            /** @description Optional expected checksum. The server always calculates the digest. */
+            sha256?: string;
             /** @description Comma-separated version allowlist */
-            supported_from: string;
+            supported_from?: string;
             minimum_bmc_version?: string;
             release_notes?: string;
             /**
@@ -17083,10 +17160,22 @@ export interface components {
             latest_manifest: components["schemas"]["ProvisionManifest"] | null;
             selected_manifest: components["schemas"]["ProvisionManifest"] | null;
         };
+        ProvisionInstallBmcStatus: {
+            /** Format: uuid */
+            asset_id: string;
+            /** @enum {string} */
+            state: "ready" | "unbound" | "credentials_required" | "unverified";
+            /** Format: uri */
+            endpoint?: string;
+            expected_serial?: string;
+            message?: string;
+        };
         ProvisionPreflightTarget: {
             /** Format: uuid */
             asset_id: string;
             display_name: string;
+            requires_bmc?: boolean;
+            bmc?: components["schemas"]["ProvisionInstallBmcStatus"];
             asset_type?: string;
             device_role?: string;
             /** Format: uuid */
@@ -17101,6 +17190,8 @@ export interface components {
             image_digest: string;
             architecture: string;
             boot_method: string;
+            profile_name?: string;
+            boot_mac?: string;
             production_network_boot: boolean;
             boot_network?: string;
             target_disk?: string;
@@ -17148,6 +17239,12 @@ export interface components {
             /** Format: uuid */
             manifest_id: string;
             asset_ids: string[];
+            /** @description 同一次建批提交的引导目标，可为所选资产的子集。 / Bootable subset to prepare in the same creation request. */
+            boot_targets?: {
+                /** Format: uuid */
+                asset_id: string;
+                boot_mac: string;
+            }[];
         };
         ProvisionObservationDisposition: {
             item_id: string;
@@ -17197,6 +17294,18 @@ export interface components {
             updated_at: string;
             message?: string;
             boot_mac?: string;
+            /** Format: date-time */
+            boot_expires_at?: string;
+            /** @enum {string} */
+            boot_preparation_state?: "queued" | "running" | "failed";
+            boot_preparation_message?: string;
+            profile_name?: string;
+            image_digest?: string;
+            target_disk?: string;
+            boot_method?: string;
+            boot_network?: string;
+            requires_bmc?: boolean;
+            bmc?: components["schemas"]["ProvisionInstallBmcStatus"];
             asset_type?: string;
             device_role?: string;
             /** Format: uuid */
@@ -17210,8 +17319,33 @@ export interface components {
             batch: components["schemas"]["ProvisionBatch"];
             targets: components["schemas"]["ProvisionInstallTarget"][];
         };
-        ProvisionArmTarget: {
-            boot_mac: string;
+        ProvisionInstallBmcTarget: {
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uri */
+            endpoint?: string;
+            expected_serial?: string;
+        };
+        ProvisionInstallBmcPreparation: {
+            targets: components["schemas"]["ProvisionInstallBmcTarget"][];
+            credential?: components["schemas"]["ProvisionOobCredentialWrite"];
+        };
+        ProvisionBootPreparation: {
+            targets: {
+                /** Format: uuid */
+                target_id: string;
+                boot_mac: string;
+            }[];
+        };
+        ProvisionBootPreparationItem: {
+            /** Format: uuid */
+            target_id: string;
+            /** @enum {string} */
+            state: "queued" | "armed" | "failed";
+            message?: string;
+        };
+        ProvisionBootPreparationReceipt: {
+            items: components["schemas"]["ProvisionBootPreparationItem"][];
         };
         ProvisionBootReservation: {
             target: components["schemas"]["ProvisionInstallTarget"];
@@ -17228,6 +17362,23 @@ export interface components {
                 }[];
             };
         };
+        ProvisionInstallerReport: {
+            /** Format: uuid */
+            event_id: string;
+            /** @enum {string} */
+            stage: "installing" | "installed" | "failed";
+            boot_mac: string;
+            serial_number?: string;
+            os_version?: string;
+            kernel_version?: string;
+            /** @description Detected explicit disk selector required before an installing report. */
+            target_disk?: string;
+            management_ip?: string;
+            message?: string;
+        };
+        ProvisionArmTarget: {
+            boot_mac: string;
+        };
         ProvisionBootPlan: {
             /** Format: uuid */
             asset_id: string;
@@ -17242,20 +17393,6 @@ export interface components {
             image_url: string;
             /** Format: uri */
             report_url: string;
-        };
-        ProvisionInstallerReport: {
-            /** Format: uuid */
-            event_id: string;
-            /** @enum {string} */
-            stage: "installing" | "installed" | "failed";
-            boot_mac: string;
-            serial_number?: string;
-            os_version?: string;
-            kernel_version?: string;
-            /** @description Detected explicit disk selector required before an installing report. */
-            target_disk?: string;
-            management_ip?: string;
-            message?: string;
         };
         ProvisionBaselineStart: {
             credential_ref: string;
@@ -37975,6 +38112,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProvisionBatchDetail"];
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    provisionPrepareBatchOob: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                batch_id: components["parameters"]["ProvisionBatchID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionInstallBmcPreparation"];
+            };
+        };
+        responses: {
+            /** @description Each target's verified or incomplete BMC preparation state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ProvisionInstallBmcStatus"][];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    provisionPrepareInstallBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                batch_id: components["parameters"]["ProvisionBatchID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionBootPreparation"];
+            };
+        };
+        responses: {
+            /** @description 逐台准备状态 / Per-target preparation status */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionBootPreparationReceipt"];
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    provisionGetBatchBootReservations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: components["parameters"]["ProvisionBatchID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 授权批次有效引导预留 / Active reservations for the authorized batch */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ProvisionBootReservation"][];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    provisionGetInstallTargetEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: components["parameters"]["ProvisionTargetID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 最近 50 条签名回报，按接收时间倒序 / Latest 50 token-authenticated device reports in reverse receipt order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: date-time */
+                            received_at: string;
+                            attempt: number;
+                            report: components["schemas"]["ProvisionInstallerReport"];
+                        }[];
+                    };
                 };
             };
             404: components["responses"]["Error"];

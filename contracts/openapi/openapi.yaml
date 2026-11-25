@@ -806,6 +806,14 @@ paths:
     $ref: ./provision.yaml#/paths/~1provision~1batches
   /provision/batches/{batch_id}:
     $ref: ./provision.yaml#/paths/~1provision~1batches~1{batch_id}
+  /provision/batches/{batch_id}/oob:
+    $ref: './provision.yaml#/paths/~1provision~1batches~1{batch_id}~1oob'
+  /provision/batches/{batch_id}/arm:
+    $ref: ./provision.yaml#/paths/~1provision~1batches~1{batch_id}~1arm
+  /provision/batches/{batch_id}/boot-reservations:
+    $ref: ./provision.yaml#/paths/~1provision~1batches~1{batch_id}~1boot-reservations
+  /provision/targets/{target_id}/events:
+    $ref: ./provision.yaml#/paths/~1provision~1targets~1{target_id}~1events
   /provision/targets/{target_id}/arm:
     $ref: ./provision.yaml#/paths/~1provision~1targets~1{target_id}~1arm
   /provision/targets/{target_id}/cancel:

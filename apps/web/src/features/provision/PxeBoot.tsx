@@ -1,0 +1,265 @@
+import { useQuery } from "@tanstack/react-query";
+import { Cable, Copy, Download } from "lucide-react";
+import { api, unwrap } from "@keel/api-client/index";
+import { Badge } from "@keel/ui/components/badge";
+import { Button } from "@keel/ui/components/button";
+import { Skeleton } from "@keel/ui/components/skeleton";
+import { useState } from "react";
+import { DateValue, ErrorNotice } from "../admin/common";
+import { short, State, statusText } from "./ExecutionShared";
+import type { Target, Words } from "./ExecutionShared";
+
+export function isBootMAC(value: string) {
+  const mac = value.trim();
+  return (
+    /^(?:[\da-f]{2}:){5}[\da-f]{2}$/i.test(mac) &&
+    Number.parseInt(mac.slice(0, 2), 16) % 2 === 0 &&
+    mac !== "00:00:00:00:00:00"
+  );
+}
+
+export function expiredBoot(target: Target, now: number) {
+  return (
+    target.state === "armed" &&
+    !!target.boot_expires_at &&
+    Date.parse(target.boot_expires_at) <= now
+  );
+}
+
+export function BootState({
+  target,
+  now,
+  w,
+}: {
+  target: Target;
+  now: number;
+  w: Words;
+}) {
+  if (target.boot_preparation_state === "queued")
+    return (
+      <Badge variant="outline">
+        {w("引导准备排队中", "Boot preparation queued")}
+      </Badge>
+    );
+  if (target.boot_preparation_state === "running")
+    return <Badge variant="outline">{w("引导准备中", "Preparing boot")}</Badge>;
+  if (target.boot_preparation_state === "failed")
+    return (
+      <Badge variant="destructive">
+        {w("引导准备失败", "Boot preparation failed")}
+      </Badge>
+    );
+  if (expiredBoot(target, now))
+    return (
+      <Badge variant="outline">
+        {w("引导许可已到期", "Boot authorization expired")}
+      </Badge>
+    );
+  return <State value={target.state} w={w} />;
+}
+
+function download(content: string, contentType: string, filename: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: contentType }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+const csvCell = (value: string) => {
+  const safe = /^[\s\uFEFF]*[=+@-]/.test(value) ? "'" + value : value;
+  return '"' + safe.replaceAll('"', '""') + '"';
+};
+
+export function downloadBootReport(
+  batchID: string,
+  targets: Target[],
+  now: number,
+  w: Words,
+) {
+  const status = (target: Target) => {
+    if (target.boot_preparation_state === "queued")
+      return w("等待引导", "Queued");
+    if (target.boot_preparation_state === "running")
+      return w("引导准备中", "Preparing boot");
+    if (target.boot_preparation_state === "failed")
+      return w("引导准备失败", "Boot preparation failed");
+    if (expiredBoot(target, now))
+      return w("引导许可已到期", "Boot authorization expired");
+    const [zh, en] = statusText[target.state];
+    return w(zh, en);
+  };
+  const rows = [
+    [
+      w("设备", "Device"),
+      w("资产 ID", "Asset ID"),
+      w("状态", "State"),
+      w("启动网卡 MAC", "Boot NIC MAC"),
+      w("尝试", "Attempt"),
+      w("引导到期时间", "Boot expiration"),
+      w("最后更新", "Last update"),
+      w("回报", "Report"),
+    ],
+    ...targets.map((target) => [
+      target.display_name,
+      target.asset_id,
+      status(target),
+      target.boot_mac ?? "",
+      String(target.attempt),
+      target.boot_expires_at ?? "",
+      target.updated_at,
+      target.boot_preparation_message ?? target.message ?? "",
+    ]),
+  ];
+  download(
+    "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n"),
+    "text/csv;charset=utf-8",
+    "keel-pxe-" + short(batchID) + ".csv",
+  );
+}
+
+export function PxeHandoff({
+  batchID,
+  cacheKey,
+  activeCount,
+  w,
+  now,
+}: {
+  batchID: string;
+  cacheKey: unknown[];
+  activeCount: number;
+  w: Words;
+  now: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState("");
+  const handoff = useQuery({
+    queryKey: [...cacheKey, "boot-handoff", batchID, activeCount],
+    enabled: open,
+    retry: false,
+    gcTime: 0,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/provision/batches/{batch_id}/boot-reservations", {
+          signal,
+          params: { path: { batch_id: batchID } },
+        })
+        .then(unwrap),
+  });
+  const items =
+    handoff.data?.items.filter((item) => Date.parse(item.expires_at) > now) ??
+    [];
+  const kea = items.flatMap((item) =>
+    item.kea_reservation ? [item.kea_reservation] : [],
+  );
+  return (
+    <section className="rounded-xl border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-4">
+        <div>
+          <h2 className="font-semibold">
+            {w("现场引导交接", "Site boot handoff")}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {w(
+              "保持在此批次中查看有效的 iPXE 引导地址与 DHCP 预留数据。",
+              "Review active iPXE boot addresses and DHCP reservations in this batch.",
+            )}
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <Cable />{" "}
+          {open
+            ? w("收起引导交接", "Hide boot handoff")
+            : w("查看引导交接", "View boot handoff")}
+        </Button>
+      </div>
+      {open && (
+        <div className="space-y-3 border-t p-4">
+          <ErrorNotice error={handoff.error} retry={() => handoff.refetch()} />
+          {handoff.isPending && <Skeleton className="h-16" />}
+          {handoff.isSuccess && !items.length && (
+            <p className="text-sm text-muted-foreground">
+              {w(
+                "当前没有有效的引导许可。选取就绪目标准备引导后再查看。",
+                "No active boot authorizations. Prepare boot for ready targets to view their handoff.",
+              )}
+            </p>
+          )}
+          {!!kea.length && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                download(
+                  JSON.stringify(kea, null, 2) + "\n",
+                  "application/json",
+                  "keel-pxe-kea-" + short(batchID) + ".json",
+                )
+              }
+            >
+              <Download /> {w("下载 Kea 预留数据", "Download Kea reservations")}
+            </Button>
+          )}
+          {!!items.length && (
+            <ul className="max-h-80 divide-y overflow-auto rounded-md border">
+              {items.map(({ target, boot_url, expires_at }) => (
+                <li key={target.target_id} className="space-y-1 p-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <strong>{target.display_name}</strong>
+                    <span className="text-xs text-muted-foreground">
+                      {w("到期", "Expires")} · <DateValue value={expires_at} />
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <code className="min-w-0 flex-1 select-all break-all text-xs">
+                      {boot_url}
+                    </code>
+                    {navigator.clipboard && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title={w("复制地址", "Copy address")}
+                        aria-label={w(
+                          `复制 ${target.display_name} 的引导地址`,
+                          `Copy boot address for ${target.display_name}`,
+                        )}
+                        onClick={() => {
+                          void navigator.clipboard.writeText(boot_url).then(
+                            () =>
+                              setCopied(
+                                w("已复制引导地址", "Boot address copied"),
+                              ),
+                            () =>
+                              setCopied(
+                                w(
+                                  "可直接选中地址复制",
+                                  "Select and copy the boot address",
+                                ),
+                              ),
+                          );
+                        }}
+                      >
+                        <Copy />
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p role="status" className="text-xs text-muted-foreground">
+            {copied}
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}

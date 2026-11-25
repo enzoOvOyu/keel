@@ -69,6 +69,7 @@
 ## Provision
 
 - 项目装机入口为 `/projects/:projectId/provision/pxe` 与 `/projects/:projectId/provision/os-gpu`。固定输入可建批、准备 PXE/iPXE 镜像及工件、处理逐目标回报、重试和异常。NVL72 计算托盘以独立 CI 为目标，沿同版装配路径解析其型号配置。
+- PXE 工作台在原批次范围内集中选择发布与设备、确认固定镜像和目标盘、填写启动 MAC，具备相应权限时一次提交固定输入、确认、建批和后台引导准备。批次保留排队、准备失败、引导有效期及设备回报，按目标追加准备和重试。有效 iPXE／Kea 预留按授权取回，装机结果独立下载，单台回报按需读取。Kea 预留用于现场交接，设备启动与装机状态来自实际回报。 [工作台](apps/web/src/features/provision/PxeWorkspace.tsx) · [HTTP 契约](contracts/openapi/provision.yaml) · [验收](docs/qa/nextstage/README.md#pxe-批次工作台复测)
 - Flows 回采实际 OS、Kernel、BIOS、GPU 软件及身份，与所选基线比对。CMDB 审核后的软件事实与设备／GPU 身份用于正式交付。Delivery 绑定确切实际 Revision，供 Topology Installed 和已交付命令目标消费。隔离验收覆盖启动工件、设备回报、受控 Flows 回采和部分交付，现场串联仍待验收。 [任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md) · [装机 HTTP](contracts/openapi/provision.yaml) · [消费契约](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#22-provision-实际装机交付消费)
 
 ## 实施后设备工作区与 Provision 硬件维护
@@ -76,8 +77,8 @@
 - Fabric 0.28.0 延续设备路由，设备详情接入实际接口、LLDP 覆盖、精确配置及核查、执行和资产历史。列表使用固定输入的服务器端机柜筛选、稳定排序和分页。规划 Cable 与已观测邻接保持独立。 [设备详情验收](docs/qa/nextstage/fabric/)
 - Fleet 使用 `/fleet` 的总览、设备、GPU 与异常。CMDB 1.13.0 在同一授权读取范围内区分 GPU 主机、NVL72 整柜及成员、CPU 和存储设备。机柜主对象沿稳定父 CI 下钻，分别统计已登记、已观测、已交付计算托盘与物理 GPU。列表快速查看和分类型 360 复用正式 CMDB 数据及按设备授权读取的 Provision 实施结果。驾驶舱、项目页面与 Fleet 共享侧栏导航范围，Fleet 查询可独立切换为全部授权项目。 [Fleet 契约](contracts/openapi/cmdb-facts.yaml) · [验收](docs/qa/nextstage/)
 - Fleet 入口与驾驶舱之间复用所携带工作空间的会话和项目缓存。Fleet 查询范围可独立切换并随侧栏入口恢复，`/fleet` 直接渲染总览。最新浏览器复测记录了导航期间的应用壳、会话和范围请求。 [复测](docs/qa/nextstage/README.md#fleet-入口导航回归)
-- Provision 0.5.0 的固定 Revision 目标读取支持整柜托盘型号兼容和 GPU 预期数量。装机和已审批回采分别记录完成度。GPU 采集覆盖、实际数量及差异独立呈现，准确观测可先入库，存在差异的目标继续待核对。批次读摘要，单目标按需读 CPU、内存、网卡、GPU、磁盘等采集明细。硬件管理沿原 BMC 绑定读取设备公布的 Redfish 资源，分别显示物理磁盘、逻辑卷、控制器、供电与可用性证据。 [HTTP 契约](contracts/openapi/provision.yaml) · [SIM 和启动配置](infra/dev/provision-redfish/README.md)
-- 固件批次经真实 Kestra 受控编排，保留独立设备结论和 CMDB 回执。隔离验收完成三台 SIM 的 Canary 和后续波次、独立审批、真实 S3 上传、任务恢复及浏览器下钻。现场启用仍要求已验证的机型／BMC 版本和适用动作。 [执行回执](docs/qa/nextstage/provision-firmware-result.json) · [边界与验收](docs/qa/nextstage/README.md)
+- Provision 0.7.0 的固定 Revision 目标读取支持整柜托盘型号兼容和 GPU 预期数量。装机和已审批回采分别记录完成度。GPU 采集覆盖、实际数量及差异独立呈现，准确观测可先入库，存在差异的目标继续待核对。硬件管理沿原 BMC 绑定读取设备公布的 Redfish 资源，分别显示物理磁盘、逻辑卷、控制器、供电与可用性证据。装机准备可复用已验证带外关系，需补充时按设备序列号验证端点并使用现有 SecretStore。 [HTTP 契约](contracts/openapi/provision.yaml) · [SIM 和启动配置](infra/dev/provision-redfish/README.md)
+- 固件升级从目标设备选择或上传固件，上传可按已验证的 Redfish 清单补全同类设备兼容属性并计算摘要。经 Kestra 受控编排，在批次逐台显示变更前、计划与实际回读版本及 CMDB 回执。既有隔离验收覆盖三台 SIM 的 Canary 和后续波次、独立审批、S3 上传及恢复。现场启用仍要求已验证的机型／BMC 版本和适用动作。 [执行回执](docs/qa/nextstage/provision-firmware-result.json) · [边界与验收](docs/qa/nextstage/README.md)
 
 ## 当前缺口与验收边界
 

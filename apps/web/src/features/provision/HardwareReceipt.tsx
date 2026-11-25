@@ -284,6 +284,40 @@ export function HardwareReceipt({
                         <p className="text-xs text-muted-foreground">
                           {text("波次", "Wave")} {item.wave + 1} · #{index + 1}
                         </p>
+                        {op.kind === "firmware" && (
+                          <div className="mt-2 grid grid-cols-3 gap-x-2 text-xs">
+                            {(
+                              [
+                                [
+                                  text("升级前", "Before"),
+                                  item.before?.firmware_version,
+                                ],
+                                [
+                                  text("目标", "Target"),
+                                  item.before?.firmware_target_version,
+                                ],
+                                [
+                                  text("实际回读", "Readback"),
+                                  item.verified?.version,
+                                ],
+                              ] as const
+                            ).map(([label, value]) => (
+                              <span
+                                key={String(label)}
+                                className="min-w-0 break-words"
+                              >
+                                <span className="block text-muted-foreground">
+                                  {label}
+                                </span>
+                                <span className="font-mono">
+                                  {typeof value === "string" && value
+                                    ? value
+                                    : "—"}
+                                </span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <Badge variant="outline">
                         {hardwareLabel(item.state, text)}

@@ -145,37 +145,51 @@ func (s *Service) armTarget(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	row, err := s.armInstallTarget(r, p, id, key, mac, nil)
+	if err != nil {
+		return err
+	}
+	out, err := s.bootReservation(row)
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	iam.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Service) armInstallTarget(r *http.Request, p *iam.Principal, id uuid.UUID, key, mac string, job *uuid.UUID) (targetRecord, error) {
 	hash := fingerprintJSON(mac)
 	row, err := readTarget(r, s.IAM.Pool, p, id, "")
 	if err != nil {
-		return err
+		return targetRecord{}, err
 	}
 	replay, err := eligibleArm(row, key, hash, time.Now())
 	if err != nil {
-		return err
+		return targetRecord{}, err
 	}
 	if _, err = s.Boot.base(uuid.Nil); err != nil {
-		return err
+		return targetRecord{}, err
 	}
 	if !replay {
 		if s.ValidateLiveTargets == nil {
-			return iam.Unavailable
+			return targetRecord{}, iam.Unavailable
 		}
 		if err = s.ValidateLiveTargets(r.Context(), *p, *p.ProjectID, p.DeploymentID, []uuid.UUID{row.Target.AssetId}, []string{}); err != nil {
-			return err
+			return targetRecord{}, err
 		}
 		profile := row.Config.Profile
 		if profile.BootMethod != "pxe" && profile.BootMethod != "ipxe" {
-			return businessFailure(422, "BOOT_METHOD_UNSUPPORTED", "This backend stages PXE/iPXE boot artifacts")
+			return targetRecord{}, businessFailure(422, "BOOT_METHOD_UNSUPPORTED", "This backend stages PXE/iPXE boot artifacts")
 		}
 		if profile.TargetDisk == "" {
-			return businessFailure(422, "TARGET_DISK_REQUIRED", "The frozen profile must explicitly identify the installation disk")
+			return targetRecord{}, businessFailure(422, "TARGET_DISK_REQUIRED", "The frozen profile must explicitly identify the installation disk")
 		}
 		if err = s.Boot.stage(profile.BootScript, profile.BootScriptSHA256); err != nil {
-			return err
+			return targetRecord{}, err
 		}
 		if err = s.Boot.stage(profile.ImageSource, profile.ImageDigest); err != nil {
-			return err
+			return targetRecord{}, err
 		}
 	}
 	err = s.IAM.Transaction(r, "provision.target.arm", id.String(), func(tx pgx.Tx) error {
@@ -186,6 +200,18 @@ func (s *Service) armTarget(w http.ResponseWriter, r *http.Request) error {
 		row, err = readTarget(r, tx, p, id, " FOR UPDATE OF t")
 		if err != nil {
 			return err
+		}
+		if job != nil && (row.PreparationJob == nil || *row.PreparationJob != *job) {
+			return iam.Conflict
+		}
+		if job == nil && row.PreparationJob != nil {
+			var status string
+			if err := tx.QueryRow(r.Context(), `SELECT status FROM kickoff.job WHERE job_id=$1`, row.PreparationJob).Scan(&status); err != nil {
+				return err
+			}
+			if status == "queued" || status == "running" {
+				return businessFailure(409, "BOOT_PREPARATION_QUEUED", "Use the batch workspace to continue this preparation")
+			}
 		}
 		now := time.Now().UTC()
 		already, err := eligibleArm(row, key, hash, now)
@@ -200,7 +226,8 @@ func (s *Service) armTarget(w http.ResponseWriter, r *http.Request) error {
 		}
 		bootID := uuid.New()
 		expiry := now.Add(bootLifetime)
-		_, err = tx.Exec(r.Context(), `UPDATE provision.install_target SET state='armed',attempt=attempt+1,boot_mac=$2,boot_id=$3,expires_at=$4,arm_key=$5,arm_hash=$6,updated_at=$7,message=NULL,installed_serial=NULL WHERE target_id=$1`, id, mac, bootID, expiry, key, hash, now)
+		iam.Audit(r, nil, map[string]any{"target_id": id, "attempt": row.Target.Attempt + 1})
+		_, err = tx.Exec(r.Context(), `UPDATE provision.install_target SET state='armed',attempt=attempt+1,boot_mac=$2,boot_id=$3,expires_at=$4,arm_key=$5,arm_hash=$6,updated_at=$7,message=NULL,installed_serial=NULL,boot_prepare_job_id=NULL,boot_prepare_message=NULL WHERE target_id=$1`, id, mac, bootID, expiry, key, hash, now)
 		if err != nil {
 			var pg *pgconn.PgError
 			if errors.As(err, &pg) && pg.ConstraintName == "provision_one_live_boot_mac" {
@@ -218,25 +245,27 @@ func (s *Service) armTarget(w http.ResponseWriter, r *http.Request) error {
 		return nil
 	})
 	if err != nil {
-		return err
+		return targetRecord{}, err
 	}
+	return row, nil
+}
+
+func (s *Service) bootReservation(row targetRecord) (h.ProvisionBootReservation, error) {
 	base, err := s.Boot.base(*row.BootID)
 	if err != nil {
-		return err
+		return h.ProvisionBootReservation{}, err
 	}
 	out := h.ProvisionBootReservation{Target: row.Target, BootUrl: base + "/boot.ipxe", ExpiresAt: *row.Expires}
 	if subnet := row.Config.Profile.KeaSubnetID; subnet > 0 {
-		reservation := map[string]any{"subnet-id": subnet, "hw-address": mac, "option-data": []map[string]string{{
+		reservation := map[string]any{"subnet-id": subnet, "hw-address": value(row.Target.BootMac), "option-data": []map[string]string{{
 			"name": "boot-file-name", "data": out.BootUrl,
 		}}}
 		raw, _ := json.Marshal(reservation)
 		if err = json.Unmarshal(raw, &out.KeaReservation); err != nil {
-			return err
+			return h.ProvisionBootReservation{}, err
 		}
 	}
-	w.Header().Set("Cache-Control", "no-store")
-	iam.JSON(w, 200, out)
-	return nil
+	return out, nil
 }
 
 func (s *Service) bootToken(r *http.Request, db queryRow, lock string) (targetRecord, error) {

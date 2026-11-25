@@ -20,7 +20,6 @@ import { useEngineering } from "../project/context";
 import { useSession } from "../auth/session";
 import { DeviceHardware } from "./DeviceHardware";
 import { HardwareReceipt } from "./HardwareReceipt";
-import { FirmwareLibrary } from "./FirmwareLibrary";
 import { HardwareBatch } from "./HardwareBatch";
 import {
   hardwareLabel,
@@ -107,7 +106,7 @@ function HardwareContent({
     );
   const tabs = [
     ["devices", text("设备", "Devices"), Server],
-    ["firmware", text("固件包", "Firmware packages"), CircuitBoard],
+    ["firmware", text("固件升级", "Firmware upgrades"), CircuitBoard],
     ["history", text("操作记录", "Operations"), History],
   ] as const;
   return (
@@ -140,16 +139,25 @@ function HardwareContent({
           );
         })}
       </nav>
-      {section === "devices" && (
-        <HardwareTargets key={scope.key.join(":")} scope={scope} />
+      {section !== "history" && (
+        <HardwareTargets
+          key={scope.key.join(":") + section}
+          scope={scope}
+          firmware={section === "firmware"}
+        />
       )}
-      {section === "firmware" && <FirmwareLibrary scope={scope} />}
       {section === "history" && <HardwareHistory scope={scope} />}
     </div>
   );
 }
 
-function HardwareTargets({ scope }: { scope: HardwareScope }) {
+function HardwareTargets({
+  scope,
+  firmware,
+}: {
+  scope: HardwareScope;
+  firmware: boolean;
+}) {
   const text = useHardwareText();
   const [params, setParams] = useSearchParams();
   const kind = params.get("asset_type") || "server";
@@ -178,6 +186,10 @@ function HardwareTargets({ scope }: { scope: HardwareScope }) {
     () => assets.data?.pages.flatMap((p) => p.items) ?? [],
     [assets.data],
   );
+  const pageSelection = rows.map((asset) => asset.ci_id);
+  const allLoadedSelected =
+    pageSelection.length > 0 &&
+    pageSelection.every((id) => targets.includes(id));
   const update = (name: string, value: string) =>
     setParams(
       (p) => {
@@ -240,6 +252,28 @@ function HardwareTargets({ scope }: { scope: HardwareScope }) {
           <Skeleton className="h-64" />
         ) : (
           <div className="divide-y rounded-xl border bg-card">
+            {firmware && pageSelection.length > 0 && (
+              <div className="flex items-center gap-3 px-4 py-3 text-sm">
+                <Checkbox
+                  id="provision-firmware-loaded-devices"
+                  checked={allLoadedSelected}
+                  disabled={
+                    !allLoadedSelected &&
+                    new Set([...targets, ...pageSelection]).size > 200
+                  }
+                  onCheckedChange={(checked) =>
+                    setTargets((ids) =>
+                      checked
+                        ? [...new Set([...ids, ...pageSelection])]
+                        : ids.filter((id) => !pageSelection.includes(id)),
+                    )
+                  }
+                />
+                <label htmlFor="provision-firmware-loaded-devices">
+                  {text("选中已加载设备", "Select loaded devices")}
+                </label>
+              </div>
+            )}
             {rows.map((asset) => (
               <div
                 key={asset.ci_id}
@@ -290,6 +324,7 @@ function HardwareTargets({ scope }: { scope: HardwareScope }) {
       </section>
       <HardwareBatch
         scope={scope}
+        firmwareOnly={firmware}
         targets={targets}
         labels={Object.fromEntries(
           rows.map((asset) => [asset.ci_id, asset.display_name]),

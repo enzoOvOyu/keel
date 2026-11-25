@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -87,6 +88,22 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 	if in.ManifestId == uuid.Nil || !sortedIDs(in.AssetIds) {
 		return iam.Invalid
 	}
+	bootMACs := map[uuid.UUID]string{}
+	if in.BootTargets != nil {
+		if len(*in.BootTargets) > len(in.AssetIds) {
+			return iam.Invalid
+		}
+		for _, target := range *in.BootTargets {
+			if !slices.Contains(in.AssetIds, target.AssetId) || bootMACs[target.AssetId] != "" {
+				return iam.Invalid
+			}
+			mac, err := normalizeBootMAC(target.BootMac)
+			if err != nil {
+				return businessFailure(422, "BOOT_MAC_INVALID", "Enter a valid boot MAC for each included target")
+			}
+			bootMACs[target.AssetId] = mac
+		}
+	}
 	manifest, err := scanManifest(s.IAM.Pool.QueryRow(r.Context(), `SELECT `+manifestColumns+` FROM provision.install_manifest WHERE `+manifestScope+` AND manifest_id=$4`,
 		p.TenantID, p.ProjectID, p.DeploymentID, in.ManifestId))
 	if err != nil {
@@ -147,12 +164,17 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		rows := make([][]any, 0, len(assets))
+		boot := make(map[uuid.UUID]string, len(bootMACs))
 		for _, asset := range assets {
 			config, err := json.Marshal(byID[asset.AssetId])
 			if err != nil {
 				return err
 			}
-			rows = append(rows, []any{uuid.New(), id, asset.AssetId, asset.DisplayName, asset.PrimarySerial, config})
+			target := uuid.New()
+			rows = append(rows, []any{target, id, asset.AssetId, asset.DisplayName, asset.PrimarySerial, config})
+			if mac := bootMACs[asset.AssetId]; mac != "" {
+				boot[target] = mac
+			}
 		}
 		if _, err = tx.CopyFrom(ctx, pgx.Identifier{"provision", "install_target"}, []string{"target_id", "batch_id", "asset_id", "display_name", "expected_serial", "config"}, pgx.CopyFromRows(rows)); err != nil {
 			var constraint *pgconn.PgError
@@ -160,6 +182,11 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 				return businessFailure(409, "ACTIVE_INSTALL_TARGET", "A selected device already has an active installation target")
 			}
 			return err
+		}
+		if len(boot) > 0 {
+			if _, err = s.queueBootPreparation(ctx, tx, p, id, key, boot); err != nil {
+				return err
+			}
 		}
 		out, err = scanBatch(tx.QueryRow(ctx, `SELECT `+batchColumns+batchJoins+` WHERE b.batch_id=$1`, id))
 		return err
@@ -257,7 +284,12 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+targetColumns+`,last.result,d.cmdb_revision_id,
-		v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}'),v.parent_asset_id,v.assembly_template_path`+targetJoins+
+		v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}'),v.parent_asset_id,v.assembly_template_path,
+		t.expires_at,coalesce(t.expected_serial,t.installed_serial),t.config->'profile',
+		CASE WHEN t.boot_prepare_message IS NOT NULL OR j.status IN ('failed','cancelled') THEN 'failed'
+		 WHEN j.status IN ('queued','running') THEN j.status END,
+		coalesce(t.boot_prepare_message,CASE WHEN j.status IN ('failed','cancelled') THEN 'Boot preparation did not finish. Retry preparation.' END)`+targetJoins+
+		` LEFT JOIN kickoff.job j ON j.job_id=t.boot_prepare_job_id`+
 		` LEFT JOIN LATERAL(SELECT result FROM provision.baseline_run WHERE target_id=t.target_id ORDER BY created_at DESC,baseline_id DESC LIMIT 1) last ON true
 		 LEFT JOIN provision.delivery_member dm ON dm.target_id=t.target_id LEFT JOIN provision.delivery d USING(delivery_id)
 		 LEFT JOIN cmdb.revision_member rm ON rm.tenant_id=m.tenant_id AND rm.revision_id=m.cmdb_revision_id AND rm.section='assets' AND rm.object_id=t.asset_id
@@ -268,13 +300,20 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 	}
 	defer rows.Close()
 	out := h.ProvisionBatchDetail{Batch: batch, Targets: []h.ProvisionInstallTarget{}}
+	ids := make([]uuid.UUID, 0, batch.TargetCount)
+	serials := make([]*string, 0, batch.TargetCount)
 	for rows.Next() {
 		var item h.ProvisionInstallTarget
 		var raw json.RawMessage
+		var profile Profile
+		var serial *string
 		if err = rows.Scan(targetDest(&item, &raw, &item.DeliveredRevisionId,
-			&item.AssetType, &item.DeviceRole, &item.ParentAssetId, &item.AssemblyTemplatePath)...); err != nil {
+			&item.AssetType, &item.DeviceRole, &item.ParentAssetId, &item.AssemblyTemplatePath,
+			&item.BootExpiresAt, &serial, &profile, &item.BootPreparationState, &item.BootPreparationMessage)...); err != nil {
 			return err
 		}
+		item.ProfileName, item.ImageDigest = nonempty(profile.Name), nonempty(profile.ImageDigest)
+		item.TargetDisk, item.BootMethod, item.BootNetwork = nonempty(profile.TargetDisk), nonempty(profile.BootMethod), nonempty(profile.BootNetwork)
 		if raw != nil {
 			item.Baseline = &h.ProvisionBaselineRecord{}
 			if err = json.Unmarshal(raw, item.Baseline); err != nil {
@@ -282,9 +321,17 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 		out.Targets = append(out.Targets, item)
+		ids, serials = append(ids, item.AssetId), append(serials, serial)
 	}
 	if err = rows.Err(); err != nil {
 		return err
+	}
+	bmc, err := s.readInstallBMCStates(r.Context(), p, ids)
+	if err != nil {
+		return err
+	}
+	for i := range out.Targets {
+		out.Targets[i].Bmc = installBMCState(bmc, ids[i], serials[i])
 	}
 	iam.JSON(w, 200, out)
 	return nil
@@ -292,6 +339,21 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 
 func targetDest(out *h.ProvisionInstallTarget, tail ...any) []any {
 	return append([]any{&out.TargetId, &out.AssetId, &out.DisplayName, &out.State, &out.Attempt, &out.UpdatedAt, &out.Message, &out.BootMac}, tail...)
+}
+
+func installBMCState(states map[uuid.UUID]h.ProvisionInstallBmcStatus, id uuid.UUID, serial *string) *h.ProvisionInstallBmcStatus {
+	state, exists := states[id]
+	if !exists {
+		return nil
+	}
+	if serial != nil && state.ExpectedSerial != nil && !strings.EqualFold(*serial, *state.ExpectedSerial) {
+		state.State = "unverified"
+		state.Message = nonempty("The management binding serial differs from the installation target")
+	}
+	if serial != nil {
+		state.ExpectedSerial = serial
+	}
+	return &state
 }
 
 type targetRecord struct {
@@ -302,13 +364,14 @@ type targetRecord struct {
 	Expires                        *time.Time
 	ArmKey, ArmHash                *string
 	ReportAddress, InstalledSerial *string
+	PreparationJob                 *uuid.UUID
 }
 
-const targetPrivate = `,t.config,t.expected_serial,t.boot_id,t.expires_at,t.arm_key,t.arm_hash,host(t.report_address),t.installed_serial`
+const targetPrivate = `,t.config,t.expected_serial,t.boot_id,t.expires_at,t.arm_key,t.arm_hash,host(t.report_address),t.installed_serial,t.boot_prepare_job_id`
 
 func scanTarget(row pgx.Row) (out targetRecord, err error) {
 	var raw json.RawMessage
-	err = row.Scan(targetDest(&out.Target, &raw, &out.ExpectedSerial, &out.BootID, &out.Expires, &out.ArmKey, &out.ArmHash, &out.ReportAddress, &out.InstalledSerial)...)
+	err = row.Scan(targetDest(&out.Target, &raw, &out.ExpectedSerial, &out.BootID, &out.Expires, &out.ArmKey, &out.ArmHash, &out.ReportAddress, &out.InstalledSerial, &out.PreparationJob)...)
 	if err == nil {
 		err = json.Unmarshal(raw, &out.Config)
 	}
@@ -346,7 +409,7 @@ func (s *Service) cancelTarget(w http.ResponseWriter, r *http.Request) error {
 		case "cancelled":
 			return nil
 		case "prepared", "armed":
-			return tx.QueryRow(r.Context(), `UPDATE provision.install_target SET state='cancelled',updated_at=now(),boot_id=NULL,expires_at=NULL WHERE target_id=$1 RETURNING state,updated_at`, id).Scan(&out.State, &out.UpdatedAt)
+			return tx.QueryRow(r.Context(), `UPDATE provision.install_target SET state='cancelled',updated_at=now(),boot_id=NULL,expires_at=NULL,boot_prepare_job_id=NULL,boot_prepare_message=NULL WHERE target_id=$1 RETURNING state,updated_at`, id).Scan(&out.State, &out.UpdatedAt)
 		default:
 			return businessFailure(409, "INSTALL_ALREADY_STARTED", "An installation already started or ended; the original evidence is retained")
 		}

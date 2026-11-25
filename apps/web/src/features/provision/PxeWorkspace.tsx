@@ -1,39 +1,55 @@
-import { useRef } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  Download,
   ListChecks,
+  Plug,
   Plus,
   RefreshCw,
   Search,
 } from "lucide-react";
-import { api, unwrap } from "@keel/api-client/index";
+import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
+import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
+import { Checkbox } from "@keel/ui/components/checkbox";
 import { Input } from "@keel/ui/components/input";
 import { Skeleton } from "@keel/ui/components/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@keel/ui/components/table";
 import { cn } from "@keel/ui/lib/utils";
 import { Link, useSearchParams } from "@/routing";
-import { DateValue, ErrorNotice } from "../admin/common";
+import { Confirm, DateValue, ErrorNotice } from "../admin/common";
+import { newPlanningID } from "../kickoff/interactive-api";
+import { isSimulation } from "./AlignmentModel";
+import { BatchBmcPreparation, BmcState } from "./BatchBmcPreparation";
 import { BatchCreator } from "./BatchCreator";
+import type { PxeSetupReceipt } from "./BatchCreator";
 import { useProvisionBatch, useProvisionBatches } from "./Execution";
-import { short, State, statusText } from "./ExecutionShared";
+import { executeHeaders, short } from "./ExecutionShared";
 import type { Batch, S, Scope, Target, Words } from "./ExecutionShared";
+import {
+  BootState,
+  downloadBootReport,
+  expiredBoot,
+  isBootMAC,
+  PxeHandoff,
+} from "./PxeBoot";
 import { TargetSheet } from "./TargetSheet";
-import { PlanTargetKind } from "./TargetKind";
+import { PlanTargetKind, supportsNetworkBoot } from "./TargetKind";
 
-const buckets = [
-  { state: "failed", color: "bg-destructive" },
-  { state: "cancelled", color: "bg-muted-foreground/50" },
-  { state: "installing", color: "bg-primary" },
-  { state: "armed", color: "bg-primary/50" },
-  { state: "prepared", color: "bg-warning/70" },
-  { state: "installed", color: "bg-success" },
-] as const;
-const targetPageSize = 12;
+type Plan = S["ProvisionPreflightTarget"];
+const pageSize = 12;
 
 function useBatchPlan(
   cacheKey: unknown[],
@@ -42,11 +58,11 @@ function useBatchPlan(
 ) {
   return useQuery({
     queryKey: [...cacheKey, "batch-plan", batch?.batch_id],
-    enabled: !!batch && !!targets?.length,
+    enabled: !!batch && !!targets?.some((target) => !target.boot_method),
     staleTime: Infinity,
     queryFn: async ({ signal }) => {
       const pending = new Set(targets!.map((target) => target.asset_id));
-      const plans = new Map<string, S["ProvisionPreflightTarget"]>();
+      const plans = new Map<string, Plan>();
       let cursor: string | undefined;
       do {
         const page: S["ProvisionPreflight"] = unwrap(
@@ -62,9 +78,8 @@ function useBatchPlan(
             },
           }),
         );
-        for (const item of page.items) {
+        for (const item of page.items)
           if (pending.delete(item.asset_id)) plans.set(item.asset_id, item);
-        }
         cursor = page.next_cursor ?? undefined;
       } while (cursor && pending.size > 0);
       return plans;
@@ -81,10 +96,6 @@ export function PxeWorkspace({
 }) {
   const { t, i18n } = useTranslation();
   const w: Words = (zh, en) => (i18n.language.startsWith("zh") ? zh : en);
-  const dateFormat = new Intl.DateTimeFormat(i18n.language, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
   const list = useProvisionBatches(cacheKey);
@@ -94,66 +105,65 @@ export function PxeWorkspace({
   const active = detail.data?.batch;
   const targets = detail.data?.targets ?? [];
   const plan = useBatchPlan(cacheKey, active, detail.data?.targets);
+  const autoRefresh = !!targets.some((target) => target.state === "armed");
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const timer = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(timer);
+  }, [autoRefresh]);
   const canExecute = scope.permissions.includes("provision.execute");
+  const canManageBmc =
+    canExecute && scope.permissions.includes("provision.oob.manage");
+  const bmcTargets = targets.filter((target) => {
+    const pinned = plan.data?.get(target.asset_id);
+    return (
+      canManageBmc &&
+      !isSimulation(target) &&
+      (["prepared", "failed"].includes(target.state) ||
+        expiredBoot(target, now)) &&
+      target.boot_preparation_state !== "queued" &&
+      target.boot_preparation_state !== "running" &&
+      (target.requires_bmc ||
+        pinned?.requires_bmc ||
+        supportsNetworkBoot(target.boot_method ?? pinned?.boot_method))
+    );
+  });
+  const pendingBmc = bmcTargets.filter(
+    (target) =>
+      (target.bmc ?? plan.data?.get(target.asset_id)?.bmc)?.state !== "ready",
+  ).length;
+  const installed = targets.filter(
+    (target) => target.state === "installed",
+  ).length;
+  const activeBootCount = targets.filter(
+    (target) => target.state === "armed" && !expiredBoot(target, now),
+  ).length;
+  const inProgress = targets.filter(
+    (target) =>
+      target.state === "installing" ||
+      target.boot_preparation_state === "queued" ||
+      target.boot_preparation_state === "running",
+  ).length;
+  const blocked = targets.filter(
+    (target) =>
+      target.state === "failed" || target.boot_preparation_state === "failed",
+  ).length;
+  const [prepareBmc, setPrepareBmc] = useState<string>();
+  const [setup, setSetup] = useState<{
+    batchID: string;
+    receipt: PxeSetupReceipt;
+  }>();
+  const setupReceipt =
+    setup && setup.batchID === active?.batch_id ? setup.receipt : undefined;
   const create = canExecute && params.get("new") === "1";
   const createRelease = params.get("release_id") || undefined;
-  const targetID = params.get("target_id");
-  const selected = targets.find((target) => target.target_id === targetID);
-  const query = params.get("q") ?? "";
-  const requestedState = params.get("state");
-  const state = buckets.some((bucket) => bucket.state === requestedState)
-    ? requestedState
-    : requestedState === "attention"
-      ? "attention"
-      : null;
-  const groups = buckets.map((bucket) => ({
-    ...bucket,
-    members: targets
-      .filter((target) => target.state === bucket.state)
-      .sort((first, second) =>
-        second.updated_at.localeCompare(first.updated_at),
-      ),
-  }));
-  const installed = groups.find((group) => group.state === "installed")!.members
-    .length;
-  const failed = groups.find((group) => group.state === "failed")!.members
-    .length;
-  const ranked = groups.flatMap((group) => group.members);
-  const needle = query.trim().toLowerCase();
-  const filtered = ranked.filter(
-    (target) =>
-      (!state ||
-        state === target.state ||
-        (state === "attention" && target.state === "failed")) &&
-      (!needle ||
-        [target.display_name, target.boot_mac, target.asset_id].some((value) =>
-          value?.toLowerCase().includes(needle),
-        )),
+  const selected = targets.find(
+    (target) => target.target_id === params.get("target_id"),
   );
-  const lastPage = Math.max(1, Math.ceil(filtered.length / targetPageSize));
-  const inputPage = Number(params.get("page")) || 1;
-  const page = Math.min(lastPage, Math.max(1, Math.floor(inputPage)));
-  const pageStart = (page - 1) * targetPageSize;
-  const visible = filtered.slice(pageStart, pageStart + targetPageSize);
-  const planRows = Array.from(plan.data?.values() ?? []);
-  const imageDigests = Array.from(
-    new Set(planRows.map((row) => row.image_digest)),
-  );
-  const bootMethods = Array.from(
-    new Set(planRows.map((row) => row.boot_method)),
-  );
-  const networks = Array.from(
-    new Set(planRows.map((row) => row.boot_network).filter(Boolean)),
-  );
-  const disks = Array.from(
-    new Set(planRows.map((row) => row.target_disk).filter(Boolean)),
-  );
-  const simulated = targets.some((target) =>
-    target.message?.startsWith("[SIMULATED / 模拟]"),
-  );
-  const queueSearch = useRef<HTMLInputElement>(null);
   const targetTrigger = useRef<HTMLButtonElement>(null);
   const createTrigger = useRef<HTMLButtonElement>(null);
+  const bmcTrigger = useRef<HTMLButtonElement>(null);
 
   function change(values: Record<string, string | null>, replace = false) {
     setParams(
@@ -170,58 +180,74 @@ export function PxeWorkspace({
   }
 
   function openBatch(id: string) {
-    change({ batch_id: id, target_id: null, q: null, state: null, page: null });
+    setPrepareBmc(undefined);
+    change({
+      batch_id: id,
+      new: null,
+      release_id: null,
+      target_id: null,
+      q: null,
+      state: null,
+      page: null,
+    });
   }
 
   function refresh() {
     void cache.invalidateQueries({ queryKey: [...cacheKey, "batches"] });
     void cache.invalidateQueries({ queryKey: [...cacheKey, "batch"] });
+    void cache.invalidateQueries({ queryKey: [...cacheKey, "boot-handoff"] });
   }
 
-  function prepareHref(releaseID?: string) {
-    const next = new URLSearchParams(params);
-    next.delete("new");
-    next.set("prepare", "1");
-    if (releaseID) next.set("release_id", releaseID);
-    else next.delete("release_id");
-    return "/provision/pxe?" + next;
-  }
-
-  const railBatches =
+  const preparation = new URLSearchParams(params);
+  preparation.delete("new");
+  preparation.set("prepare", "1");
+  if (active) preparation.set("batch_id", active.batch_id);
+  const preparationHref = "/provision/pxe?" + preparation;
+  const rail =
     active && !batches.some((batch) => batch.batch_id === active.batch_id)
       ? [active, ...batches]
       : batches;
+  const next = new URLSearchParams(active ? { batch_id: active.batch_id } : {});
 
   return (
     <main className="mx-auto max-w-[100rem] space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             {t("provisionUI.pxe")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {w(
-              "跟进设备引导与安装回报，处理失败后接续系统核验。",
-              "Track device boots and installation reports, then continue to system verification.",
+              "在同一批次准备设备、交接引导和查看安装回报。",
+              "Prepare devices, hand off boot authorization, and read installation reports in one batch.",
             )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={refresh}>
+          <Button variant="ghost" size="sm" onClick={refresh}>
             <RefreshCw />
             {w("刷新", "Refresh")}
           </Button>
-          <Button variant="outline" size="sm" asChild>
-            <Link to={prepareHref(createRelease)}>
-              <ClipboardCheck />
-              {t("provisionUI.preflight")}
-            </Link>
-          </Button>
+          {!canExecute && (
+            <Button variant="outline" size="sm" asChild>
+              <Link to={preparationHref}>
+                <ClipboardCheck />
+                {t("provisionUI.preflight")}
+              </Link>
+            </Button>
+          )}
           {canExecute && (
             <Button
               ref={createTrigger}
               size="sm"
-              onClick={() => change({ new: "1", release_id: null })}
+              disabled={create}
+              onClick={() =>
+                change({
+                  batch_id: active?.batch_id ?? batchID ?? null,
+                  new: "1",
+                  release_id: null,
+                })
+              }
             >
               <Plus />
               {w("创建装机批次", "Create installation batch")}
@@ -230,74 +256,49 @@ export function PxeWorkspace({
         </div>
       </header>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]">
         <aside
-          aria-labelledby="pxe-batch-list"
           className="min-w-0 rounded-xl border bg-card"
+          aria-label={w("装机批次", "Installation batches")}
         >
-          <div className="flex items-center gap-2 border-b px-4 py-3">
-            <ListChecks
-              className="size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <h2 id="pxe-batch-list" className="text-sm font-semibold">
-              {w("项目批次", "Project batches")}
-            </h2>
-          </div>
-          {list.error && (
-            <div className="p-3">
-              <ErrorNotice error={list.error} retry={() => list.refetch()} />
-            </div>
-          )}
+          <h2 className="flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold">
+            <ListChecks className="size-4 text-muted-foreground" />
+            {w("装机批次", "Installation batches")}
+          </h2>
+          <ErrorNotice error={list.error} retry={() => list.refetch()} />
           {list.isPending ? (
-            <div className="space-y-2 p-3">
-              <Skeleton className="h-16" />
-              <Skeleton className="h-16" />
-            </div>
-          ) : railBatches.length ? (
-            <ul className="max-h-[17rem] space-y-1 overflow-y-auto p-2 lg:max-h-[calc(100dvh-15rem)]">
-              {railBatches.map((batch) => (
+            <Skeleton className="m-3 h-28" />
+          ) : rail.length ? (
+            <ul className="max-h-[54vh] space-y-1 overflow-auto p-2">
+              {rail.map((batch) => (
                 <li key={batch.batch_id}>
-                  <Button
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
                     aria-current={
-                      batchID === batch.batch_id ? "true" : undefined
+                      batch.batch_id === batchID ? "true" : undefined
                     }
-                    onClick={() => openBatch(batch.batch_id)}
                     className={cn(
-                      "h-auto w-full justify-between gap-2 whitespace-normal px-3 py-2.5 text-left",
-                      batchID === batch.batch_id &&
-                        "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary",
+                      "w-full rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-muted/55 focus-visible:ring-2 focus-visible:ring-ring",
+                      batch.batch_id === batchID && "bg-muted",
                     )}
+                    onClick={() => openBatch(batch.batch_id)}
                   >
-                    <span className="min-w-0">
-                      <time
-                        className="block font-medium"
-                        dateTime={batch.created_at}
-                      >
-                        {dateFormat.format(new Date(batch.created_at))}
-                      </time>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                        {t("provisionUI.devices", {
-                          count: batch.target_count,
-                        })}
-                        <span className="font-mono" title={batch.batch_id}>
-                          {short(batch.batch_id)}
-                        </span>
-                      </span>
+                    <span className="block font-medium">
+                      <DateValue value={batch.created_at} />
                     </span>
-                    <ChevronRight aria-hidden="true" />
-                  </Button>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {t("provisionUI.devices", { count: batch.target_count })}{" "}
+                      · {short(batch.batch_id)}
+                    </span>
+                  </button>
                 </li>
               ))}
             </ul>
-          ) : !list.error ? (
-            <p className="px-4 py-4 text-sm text-muted-foreground">
+          ) : (
+            <p className="p-4 text-sm text-muted-foreground">
               {t("provisionUI.noBatch")}
             </p>
-          ) : null}
+          )}
           {list.hasNextPage && (
             <div className="border-t p-2">
               <Button
@@ -307,478 +308,219 @@ export function PxeWorkspace({
                 disabled={list.isFetchingNextPage}
                 onClick={() => void list.fetchNextPage()}
               >
-                {w("加载较早的批次", "Load earlier batches")}
+                {w("加载更多批次", "Load more batches")}
               </Button>
             </div>
           )}
         </aside>
 
-        <div className="min-w-0 space-y-4">
-          <ErrorNotice error={detail.error} retry={() => detail.refetch()} />
-          {batchID && detail.isPending && <Skeleton className="h-72" />}
-          {!active && !batchID && !list.isPending && !list.error && (
-            <section className="rounded-xl border bg-card p-6">
-              <h2 className="font-semibold">{t("provisionUI.noBatch")}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {w(
-                  "确认装机清单后，从中选择设备创建首个批次。",
-                  "Confirm an installation manifest, then select devices for the first batch.",
-                )}
-              </p>
-              <Button variant="link" asChild className="mt-2 px-0">
-                <Link to={prepareHref(createRelease)}>
-                  {t("provisionUI.openPreparation")}
-                  <ArrowRight />
-                </Link>
-              </Button>
-            </section>
-          )}
-          {active && (
+        <div
+          key={create ? "create-batch" : "batch-detail"}
+          className="min-w-0 space-y-4"
+        >
+          {create ? (
+            <BatchCreator
+              cacheKey={cacheKey}
+              scope={scope}
+              releaseID={createRelease}
+              preparationHref={preparationHref}
+              w={w}
+              close={() => {
+                change({ new: null, release_id: null }, true);
+                requestAnimationFrame(() => createTrigger.current?.focus());
+              }}
+              complete={(id, receipt) => {
+                setSetup(receipt ? { batchID: id, receipt } : undefined);
+                change(
+                  {
+                    batch_id: id,
+                    new: null,
+                    release_id: null,
+                    q: null,
+                    state: null,
+                    page: null,
+                    target_id: null,
+                  },
+                  true,
+                );
+                refresh();
+              }}
+            />
+          ) : (
             <>
-              <section
-                aria-labelledby="pxe-progress"
-                className="overflow-hidden rounded-xl border bg-card"
-              >
-                <div className="space-y-4 p-4 sm:p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h2 id="pxe-progress" className="font-semibold">
-                        {w("装机进度", "Installation progress")}
-                      </h2>
-                      <p
-                        className="mt-1 text-sm text-muted-foreground"
-                        role="status"
-                      >
-                        <strong className="font-semibold text-foreground">
-                          {installed} / {active.target_count}
-                        </strong>{" "}
-                        {w("台已安装", "installed")}
-                        {failed > 0 && (
-                          <span className="ms-3 font-medium text-destructive">
-                            {w(`${failed} 台失败`, `${failed} failed`)}
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                    {installed > 0 && (
-                      <Button variant="outline" size="sm" asChild>
-                        <Link
-                          to={
-                            "/provision/os-gpu?" +
-                            new URLSearchParams({ batch_id: active.batch_id })
-                          }
-                        >
-                          {w("继续系统核验", "Continue to system verification")}
-                          <ArrowRight />
-                        </Link>
-                      </Button>
+              <ErrorNotice
+                error={detail.error}
+                retry={() => detail.refetch()}
+              />
+              {batchID && detail.isPending && <Skeleton className="h-72" />}
+              {!batchID && !list.isPending && !list.error && (
+                <section className="rounded-xl border bg-card p-6">
+                  <h2 className="font-semibold">{t("provisionUI.noBatch")}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {w(
+                      "创建批次时选择已发布的装机输入和设备。",
+                      "Select a published installation input and devices when creating the first batch.",
                     )}
-                  </div>
-                  <div
-                    className="flex h-2 overflow-hidden rounded-full bg-muted"
-                    aria-hidden="true"
-                  >
-                    {groups
-                      .filter((group) => group.members.length > 0)
-                      .map((group) => (
-                        <span
-                          key={group.state}
-                          className={group.color}
-                          style={{
-                            width: `${(100 * group.members.length) / active.target_count}%`,
-                          }}
-                        />
-                      ))}
-                  </div>
-                  <div
-                    aria-label={w(
-                      "按装机状态筛选",
-                      "Filter by installation state",
-                    )}
-                    role="group"
-                    className="flex flex-wrap gap-1.5"
-                  >
-                    {groups.map((group) => (
-                      <Button
-                        key={group.state}
-                        variant={state === group.state ? "secondary" : "ghost"}
-                        type="button"
-                        size="sm"
-                        className="h-7 gap-1.5 px-2 text-xs"
-                        aria-pressed={state === group.state}
-                        disabled={
-                          group.members.length === 0 && state !== group.state
-                        }
-                        onClick={() =>
-                          change({
-                            state: state === group.state ? null : group.state,
-                            page: null,
-                          })
-                        }
-                      >
-                        <span
-                          className={cn("size-2 rounded-full", group.color)}
-                          aria-hidden="true"
-                        />
-                        {w(
-                          statusText[group.state][0],
-                          statusText[group.state][1],
-                        )}
-                        <span className="tabular-nums text-muted-foreground">
-                          {group.members.length}
-                        </span>
-                      </Button>
-                    ))}
-                  </div>
-                  {simulated && (
-                    <p className="rounded-md bg-warning-subtle px-3 py-2 text-xs text-warning">
-                      {w(
-                        "进度中含带「模拟」标记的设备记录。",
-                        "Progress includes device records marked as simulated.",
-                      )}
+                  </p>
+                </section>
+              )}
+              {active && (
+                <>
+                  {setupReceipt && setupReceipt.bmcPending > 0 && (
+                    <p
+                      role="status"
+                      className="rounded-md border bg-card px-4 py-3 text-sm text-muted-foreground"
+                    >
+                      {w("批次已创建。", "The batch was created.")}{" "}
+                      {setupReceipt.bmcPending > 0 &&
+                        w(
+                          `${setupReceipt.bmcPending} 台仍需核验带外。`,
+                          `BMC access still needs verification for ${setupReceipt.bmcPending} devices.`,
+                        )}{" "}
                     </p>
                   )}
-                </div>
-                <details className="group border-t bg-muted/25">
-                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 rounded-b-xl px-4 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:px-5 [&::-webkit-details-marker]:hidden">
-                    <span className="flex items-center gap-2 font-medium">
-                      <ChevronRight
-                        className="size-4 text-muted-foreground group-open:rotate-90"
-                        aria-hidden="true"
-                      />
-                      {w("固定装机输入", "Pinned installation inputs")}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {w("清单", "Manifest")}{" "}
-                      <code>{short(active.manifest_id)}</code>
-                      <span className="mx-2" aria-hidden="true">
-                        ·
-                      </span>
-                      {w("发布", "Release")}{" "}
-                      <code>{short(active.release_id)}</code>
-                    </span>
-                    {imageDigests.length > 0 && (
-                      <span className="text-xs text-muted-foreground">
-                        {imageDigests.length === 1 ? (
-                          <>
-                            {w("镜像", "Image")}{" "}
-                            <code>{short(imageDigests[0])}</code>
-                          </>
-                        ) : (
-                          w(
-                            `${imageDigests.length} 个镜像`,
-                            `${imageDigests.length} images`,
-                          )
+                  <section className="rounded-xl border bg-card p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h2 className="font-semibold">
+                          {w("批次", "Batch")}{" "}
+                          <code className="text-sm">
+                            {short(active.batch_id)}
+                          </code>
+                        </h2>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {w("发布", "Release")} {short(active.release_id)} ·{" "}
+                          {w("快照", "Revision")}{" "}
+                          {short(active.cmdb_revision_id)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            downloadBootReport(active.batch_id, targets, now, w)
+                          }
+                        >
+                          <Download />
+                          {w("下载装机结果", "Download installation report")}
+                        </Button>
+                        {installed > 0 && (
+                          <Button variant="outline" size="sm" asChild>
+                            <Link to={"/provision/os-gpu?" + next}>
+                              {w(
+                                "继续系统核验",
+                                "Continue to system verification",
+                              )}
+                              <ArrowRight />
+                            </Link>
+                          </Button>
                         )}
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3 text-sm text-muted-foreground">
+                      <span>
+                        <strong className="text-foreground">
+                          {installed} / {active.target_count}
+                        </strong>{" "}
+                        {w("已安装", "installed")}
                       </span>
-                    )}
-                  </summary>
-                  <div className="border-t px-4 py-4 sm:px-5">
-                    <dl className="grid gap-x-8 gap-y-3 text-sm md:grid-cols-2">
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          {w("装机清单", "Manifest")}
-                        </dt>
-                        <dd>
-                          <code className="break-all text-xs">
-                            {active.manifest_id}
-                          </code>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          {w("装机输入发布", "Installation release")}
-                        </dt>
-                        <dd>
-                          <code className="break-all text-xs">
-                            {active.release_id}
-                          </code>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          {w("规划快照", "Planning revision")}
-                        </dt>
-                        <dd>
-                          <code className="break-all text-xs">
-                            {active.cmdb_revision_id}
-                          </code>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          {w("引导方式", "Boot method")}
-                        </dt>
-                        <dd>{bootMethods.join(" · ") || "—"}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          {w("启动网络", "Boot network")}
-                        </dt>
-                        <dd className="break-words">
-                          {networks.join(" · ") || "—"}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          {w("计划目标磁盘", "Planned target disks")}
-                        </dt>
-                        <dd className="break-words">
-                          {disks.join(" · ") || "—"}
-                        </dd>
-                      </div>
-                      <div className="md:col-span-2">
-                        <dt className="text-xs text-muted-foreground">
-                          {w("镜像 SHA-256", "Image SHA-256")}
-                        </dt>
-                        <dd className="break-all text-xs">
-                          {imageDigests.map((digest) => (
-                            <code key={digest} className="block">
-                              {digest}
-                            </code>
-                          ))}
-                          {!imageDigests.length && "—"}
-                        </dd>
-                      </div>
-                    </dl>
+                      <span>
+                        <strong className="text-foreground">
+                          {inProgress}
+                        </strong>{" "}
+                        {w("处理中", "in progress")}
+                      </span>
+                      <span>
+                        <strong className="text-foreground">
+                          {activeBootCount}
+                        </strong>{" "}
+                        {w("引导许可有效", "active boot authorizations")}
+                      </span>
+                      {blocked > 0 && (
+                        <span className="text-destructive">
+                          <strong>{blocked}</strong> {w("失败", "failed")}
+                        </span>
+                      )}
+                      {targets.some(isSimulation) && (
+                        <Badge variant="outline">
+                          {w("包含模拟设备", "Includes simulated devices")}
+                        </Badge>
+                      )}
+                    </div>
                     <ErrorNotice
                       error={plan.error}
                       retry={() => plan.refetch()}
                     />
-                    {plan.isFetching && !plan.data && (
-                      <Skeleton className="mt-3 h-5" />
-                    )}
-                    {plan.data && plan.data.size < targets.length && (
-                      <p className="mt-3 text-xs text-warning">
-                        {w(
-                          `仅 ${plan.data.size} / ${targets.length} 台设备有可读取的固定配置。`,
-                          `Pinned configuration is available for ${plan.data.size} of ${targets.length} devices.`,
-                        )}
-                      </p>
-                    )}
-                  </div>
-                </details>
-              </section>
-
-              <section
-                aria-labelledby="pxe-target-queue"
-                className="overflow-hidden rounded-xl border bg-card"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
-                  <div>
-                    <h2 id="pxe-target-queue" className="font-semibold">
-                      {w("装机目标队列", "Installation target queue")}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {state
-                        ? w("已按状态筛选", "Filtered by status")
-                        : w("失败设备优先", "Failed devices first")}
-                    </p>
-                  </div>
-                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                    <div className="relative w-full sm:w-56">
-                      <Search
-                        className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <Input
-                        ref={queueSearch}
-                        type="search"
-                        className="h-8 ps-8 text-sm"
-                        aria-label={w(
-                          "搜索装机设备或 MAC",
-                          "Search devices or MAC address",
-                        )}
-                        placeholder={w("设备名称或 MAC", "Device name or MAC")}
-                        value={query}
-                        onChange={(event) =>
-                          change({ q: event.target.value, page: null }, true)
-                        }
-                      />
-                    </div>
-                    {(state || query) && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          change({ q: null, state: null, page: null })
-                        }
-                      >
-                        {w("清除筛选", "Clear filters")}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                {targetID && !selected && (
-                  <div
-                    role="status"
-                    className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-sm text-muted-foreground"
-                  >
-                    {w(
-                      "此批次中找不到所选目标。",
-                      "The selected target is unavailable in this batch.",
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => change({ target_id: null }, true)}
-                    >
-                      {w("清除目标", "Clear target")}
-                    </Button>
-                  </div>
-                )}
-                {visible.length ? (
-                  <>
-                    <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] gap-4 border-y bg-muted/35 px-4 py-2 text-xs font-medium text-muted-foreground md:grid sm:px-5">
-                      <span>{w("设备与回报", "Device and report")}</span>
-                      <span>{w("装机状态", "Installation status")}</span>
-                      <span>{w("操作", "Action")}</span>
-                    </div>
-                    <ul className="divide-y border-t md:border-t-0">
-                      {visible.map((target) => {
-                        const pinned = plan.data?.get(target.asset_id);
-                        return (
-                          <li
-                            key={target.target_id}
-                            className={cn(
-                              "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 px-4 py-3 sm:px-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-center",
-                              target.state === "failed" && "bg-destructive/5",
-                            )}
-                          >
-                            <div className="min-w-0">
-                              <p
-                                title={target.display_name}
-                                className="truncate text-sm font-medium"
-                              >
-                                {target.display_name}
-                              </p>
-                              <div className="mt-1">
-                                <PlanTargetKind target={pinned ?? target} />
-                              </div>
-                              <p
-                                title={target.message}
-                                className="mt-0.5 break-words text-xs text-muted-foreground md:line-clamp-2"
-                              >
-                                {target.message ||
-                                  pinned?.boot_method ||
-                                  target.boot_mac ||
-                                  "—"}
-                              </p>
-                            </div>
-                            <div className="col-start-1 row-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 md:col-start-2 md:row-start-1">
-                              <State value={target.state} w={w} />
-                              {target.attempt > 0 && (
-                                <span className="text-xs text-muted-foreground">
-                                  {w("尝试", "Attempt")} {target.attempt}
-                                </span>
-                              )}
-                              <DateValue value={target.updated_at} />
-                            </div>
-                            <div className="col-start-2 row-span-2 row-start-1 self-center md:col-start-3 md:row-span-1">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-8"
-                                aria-label={w(
-                                  `查看 ${target.display_name} 的装机详情`,
-                                  `View installation details for ${target.display_name}`,
-                                )}
-                                onClick={(event) => {
-                                  targetTrigger.current = event.currentTarget;
-                                  change({
-                                    batch_id: active.batch_id,
-                                    target_id: target.target_id,
-                                  });
-                                }}
-                              >
-                                {w("详情", "Details")}
-                                <ChevronRight aria-hidden="true" />
-                              </Button>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-xs text-muted-foreground sm:px-5">
-                      <span role="status">
-                        {w(
-                          `第 ${pageStart + 1}–${pageStart + visible.length} 台，共 ${filtered.length} 台`,
-                          `Devices ${pageStart + 1}–${pageStart + visible.length} of ${filtered.length}`,
-                        )}
-                      </span>
-                      {lastPage > 1 && (
-                        <div className="flex items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            disabled={page === 1}
-                            aria-label={w("上一页", "Previous page")}
-                            onClick={() =>
-                              change({
-                                page: page === 2 ? null : String(page - 1),
-                              })
-                            }
-                          >
-                            <ChevronLeft />
-                          </Button>
-                          <span className="tabular-nums">
-                            {page} / {lastPage}
-                          </span>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            disabled={page === lastPage}
-                            aria-label={w("下一页", "Next page")}
-                            onClick={() => change({ page: String(page + 1) })}
-                          >
-                            <ChevronRight />
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <p className="border-t px-4 py-6 text-sm text-muted-foreground sm:px-5">
-                    {w(
-                      "没有符合条件的目标。",
-                      "No matching installation targets.",
-                    )}
-                  </p>
-                )}
-              </section>
+                  </section>
+                  <PxeTargetQueue
+                    key={active.batch_id}
+                    targets={targets}
+                    batchID={active.batch_id}
+                    plans={plan.data}
+                    canExecute={canExecute}
+                    now={now}
+                    w={w}
+                    q={params.get("q") ?? ""}
+                    filter={params.get("state") ?? ""}
+                    requestedPage={Number(params.get("page")) || 1}
+                    change={change}
+                    refresh={refresh}
+                    show={(target, trigger) => {
+                      targetTrigger.current = trigger;
+                      change({
+                        batch_id: active.batch_id,
+                        target_id: target.target_id,
+                      });
+                    }}
+                    bmcAction={
+                      pendingBmc > 0 ? (
+                        <Button
+                          ref={bmcTrigger}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setPrepareBmc(active.batch_id)}
+                        >
+                          <Plug />
+                          {w("准备带外", "Prepare BMC")} · {pendingBmc}
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                  {canExecute && (
+                    <PxeHandoff
+                      key={active.batch_id}
+                      batchID={active.batch_id}
+                      cacheKey={cacheKey}
+                      activeCount={activeBootCount}
+                      w={w}
+                      now={now}
+                    />
+                  )}
+                </>
+              )}
             </>
           )}
         </div>
       </div>
-      {create && (
-        <BatchCreator
-          cacheKey={cacheKey}
-          releaseID={createRelease}
-          preparationHref={prepareHref(createRelease)}
+      {active && prepareBmc === active.batch_id && !create && (
+        <BatchBmcPreparation
+          key={active.batch_id}
+          batchID={active.batch_id}
+          targets={bmcTargets}
+          plans={plan.data}
           w={w}
+          refresh={refresh}
           close={() => {
-            change({ new: null, release_id: null }, true);
-            requestAnimationFrame(() => createTrigger.current?.focus());
-          }}
-          complete={(id) => {
-            change(
-              {
-                batch_id: id,
-                new: null,
-                release_id: null,
-                q: null,
-                state: null,
-                page: null,
-                target_id: null,
-              },
-              true,
+            setPrepareBmc(undefined);
+            requestAnimationFrame(() =>
+              (bmcTrigger.current ?? createTrigger.current)?.focus(),
             );
-            refresh();
           }}
         />
       )}
-      {active && selected && !create && (
+      {active && selected && !create && !prepareBmc && (
         <TargetSheet
           key={selected.target_id}
           target={selected}
@@ -791,15 +533,455 @@ export function PxeWorkspace({
           refresh={refresh}
           close={() => {
             change({ target_id: null }, true);
-            requestAnimationFrame(() => {
-              (targetTrigger.current?.isConnected
-                ? targetTrigger.current
-                : queueSearch.current
-              )?.focus();
-            });
+            requestAnimationFrame(() =>
+              (targetTrigger.current ?? createTrigger.current)?.focus(),
+            );
           }}
         />
       )}
     </main>
+  );
+}
+
+function PxeTargetQueue({
+  targets,
+  batchID,
+  plans,
+  canExecute,
+  now,
+  w,
+  q,
+  filter,
+  requestedPage,
+  change,
+  refresh,
+  show,
+  bmcAction,
+}: {
+  targets: Target[];
+  batchID: string;
+  plans?: Map<string, Plan>;
+  canExecute: boolean;
+  now: number;
+  w: Words;
+  q: string;
+  filter: string;
+  requestedPage: number;
+  change: (values: Record<string, string | null>, replace?: boolean) => void;
+  refresh: () => void;
+  show: (target: Target, trigger: HTMLButtonElement) => void;
+  bmcAction?: ReactNode;
+}) {
+  const [chosen, setChosen] = useState(new Set<string>());
+  const [macs, setMacs] = useState<Record<string, string>>({});
+  const [withdrawTarget, setWithdrawTarget] = useState<Target>();
+  const request = useRef<{ hash: string; key: string } | undefined>(undefined);
+  const rows = targets.map((target) => {
+    const plan = plans?.get(target.asset_id);
+    const expired = expiredBoot(target, now);
+    const queued =
+      target.boot_preparation_state === "queued" ||
+      target.boot_preparation_state === "running";
+    const problem =
+      target.state === "failed" ||
+      target.boot_preparation_state === "failed" ||
+      expired;
+    const boot = target.boot_method ?? plan?.boot_method;
+    const requiresBmc = target.requires_bmc ?? plan?.requires_bmc;
+    const bmc = target.bmc ?? plan?.bmc;
+    const armable =
+      canExecute &&
+      !isSimulation(target) &&
+      !queued &&
+      supportsNetworkBoot(boot) &&
+      (["prepared", "failed"].includes(target.state) || expired);
+    const mac =
+      macs[target.target_id] ?? target.boot_mac ?? plan?.boot_mac ?? "";
+    return { target, plan, queued, problem, requiresBmc, bmc, armable, mac };
+  });
+  const selected = rows.filter(
+    (row) => row.armable && chosen.has(row.target.target_id),
+  );
+  const valid =
+    selected.length > 0 && selected.every((row) => isBootMAC(row.mac));
+  const arm = useMutation({
+    mutationFn: async () => {
+      const body = {
+        targets: selected.map(({ target, mac }) => ({
+          target_id: target.target_id,
+          boot_mac: mac.trim(),
+        })),
+      };
+      const hash = JSON.stringify(body);
+      if (request.current?.hash !== hash)
+        request.current = { hash, key: newPlanningID() };
+      return unwrap(
+        await api.POST("/provision/batches/{batch_id}/arm", {
+          params: {
+            path: { batch_id: batchID },
+            header: executeHeaders(request.current!.key),
+          },
+          body,
+        }),
+      );
+    },
+    onSuccess: (result) => {
+      request.current = undefined;
+      setChosen(
+        new Set(
+          result.items
+            .filter((item) => item.state === "failed")
+            .map((item) => item.target_id),
+        ),
+      );
+      refresh();
+    },
+  });
+  const withdraw = useMutation({
+    mutationFn: (targetID: string) =>
+      api
+        .POST("/provision/targets/{target_id}/cancel", {
+          params: { path: { target_id: targetID }, header: csrfHeaders() },
+        })
+        .then(unwrap),
+    onSuccess: () => {
+      setWithdrawTarget(undefined);
+      refresh();
+    },
+  });
+  const needle = q.trim().toLowerCase();
+  const filtered = rows
+    .filter(
+      ({ target, problem, queued, mac }) =>
+        (!filter ||
+          (filter === "attention" && problem) ||
+          (filter === "working" && (queued || target.state === "installing")) ||
+          filter === target.state) &&
+        [target.display_name, target.asset_id, mac].some((value) =>
+          value.toLowerCase().includes(needle),
+        ),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.problem) - Number(a.problem) ||
+        Number(b.queued) - Number(a.queued) ||
+        a.target.display_name.localeCompare(b.target.display_name),
+    );
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const page = Math.min(pageCount, Math.max(1, Math.floor(requestedPage)));
+  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const selectable = visible.filter((row) => row.armable);
+  const all =
+    selectable.length > 0 &&
+    selectable.every((row) => chosen.has(row.target.target_id));
+  const setSelection = (ids: string[], checked: boolean) =>
+    setChosen((previous) => {
+      const updated = new Set(previous);
+      for (const id of ids) {
+        if (checked) updated.add(id);
+        else updated.delete(id);
+      }
+      return updated;
+    });
+  const notices =
+    arm.data?.items.filter((item) => item.state === "failed") ?? [];
+  return (
+    <section className="overflow-hidden rounded-xl border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <h2 className="font-semibold">
+          {w("装机目标", "Installation targets")}
+        </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          {bmcAction}
+          <Button
+            variant={filter === "attention" ? "secondary" : "ghost"}
+            size="sm"
+            type="button"
+            aria-pressed={filter === "attention"}
+            onClick={() =>
+              change({
+                state: filter === "attention" ? null : "attention",
+                page: null,
+              })
+            }
+          >
+            {w("待处理", "Needs attention")}
+          </Button>
+          <div className="relative">
+            <Search className="pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground" />
+            <Input
+              aria-label={w("搜索装机目标", "Search installation targets")}
+              className="h-9 ps-8"
+              value={q}
+              onChange={(event) =>
+                change({ q: event.target.value, page: null }, true)
+              }
+            />
+          </div>
+        </div>
+      </div>
+      <ErrorNotice error={arm.error} />
+      {!!notices.length && (
+        <ul className="space-y-1 border-y px-4 py-2 text-sm text-destructive">
+          {notices.map((item) => (
+            <li key={item.target_id}>
+              {
+                targets.find((target) => target.target_id === item.target_id)
+                  ?.display_name
+              }{" "}
+              · {item.message ?? w("引导准备失败", "Boot preparation failed")}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canExecute && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y bg-muted/40 px-4 py-2 text-sm">
+          <span>
+            {selected.length
+              ? w(`已选 ${selected.length} 台`, `${selected.length} selected`)
+              : w(
+                  "选择目标并填写缺少的启动网卡 MAC",
+                  "Select targets and enter missing boot NIC MAC addresses",
+                )}
+          </span>
+          {selected.length > 0 && !valid && (
+            <span className="text-muted-foreground">
+              {w(
+                "已选目标需填写有效 MAC",
+                "A valid MAC is required for each selected target",
+              )}
+            </span>
+          )}
+          <Button
+            size="sm"
+            type="button"
+            disabled={!valid || arm.isPending}
+            onClick={() => arm.mutate()}
+          >
+            {arm.isPending
+              ? w("正在提交…", "Submitting…")
+              : w("批量准备引导", "Prepare boot")}
+          </Button>
+        </div>
+      )}
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {canExecute && (
+              <TableHead className="w-10">
+                <Checkbox
+                  aria-label={w(
+                    "选择本页可准备的设备",
+                    "Select ready devices on this page",
+                  )}
+                  checked={
+                    all ||
+                    (selectable.some(({ target }) =>
+                      chosen.has(target.target_id),
+                    )
+                      ? "indeterminate"
+                      : false)
+                  }
+                  disabled={!selectable.length || arm.isPending}
+                  onCheckedChange={(checked) =>
+                    setSelection(
+                      selectable.map(({ target }) => target.target_id),
+                      checked === true,
+                    )
+                  }
+                />
+              </TableHead>
+            )}
+            <TableHead>{w("设备 / 装机配置", "Device / profile")}</TableHead>
+            <TableHead>{w("启动网卡 MAC", "Boot NIC MAC")}</TableHead>
+            <TableHead>{w("状态与回报", "Status and report")}</TableHead>
+            <TableHead className="text-right">{w("记录", "Record")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {visible.map(
+            ({
+              target,
+              plan,
+              problem,
+              requiresBmc,
+              bmc,
+              armable,
+              queued,
+              mac,
+            }) => (
+              <TableRow
+                key={target.target_id}
+                data-state={
+                  chosen.has(target.target_id) ? "selected" : undefined
+                }
+                className={problem ? "bg-destructive/5" : undefined}
+              >
+                {canExecute && (
+                  <TableCell>
+                    <Checkbox
+                      aria-label={target.display_name}
+                      checked={armable && chosen.has(target.target_id)}
+                      disabled={!armable || arm.isPending}
+                      onCheckedChange={(checked) =>
+                        setSelection([target.target_id], checked === true)
+                      }
+                    />
+                  </TableCell>
+                )}
+                <TableCell className="min-w-40 whitespace-normal">
+                  <p className="font-medium">{target.display_name}</p>
+                  <PlanTargetKind target={plan ?? target} />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {[
+                      target.profile_name ?? plan?.profile_name,
+                      target.target_disk ?? plan?.target_disk,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </TableCell>
+                <TableCell>
+                  {armable ? (
+                    <Input
+                      aria-label={w(
+                        `${target.display_name} 的启动 MAC`,
+                        `Boot MAC for ${target.display_name}`,
+                      )}
+                      className="h-8 min-w-40 font-mono"
+                      value={mac}
+                      maxLength={17}
+                      aria-invalid={!!mac && !isBootMAC(mac)}
+                      disabled={arm.isPending}
+                      onChange={(event) =>
+                        setMacs((previous) => ({
+                          ...previous,
+                          [target.target_id]: event.target.value,
+                        }))
+                      }
+                    />
+                  ) : (
+                    <code>{mac || "—"}</code>
+                  )}
+                </TableCell>
+                <TableCell className="min-w-44 whitespace-normal">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <BootState target={target} now={now} w={w} />
+                    {!isSimulation(target) &&
+                      ["prepared", "failed", "armed"].includes(target.state) &&
+                      (requiresBmc ||
+                        plan?.production_network_boot ||
+                        bmc?.state === "ready") && (
+                        <BmcState bmc={bmc} required={requiresBmc} w={w} />
+                      )}
+                  </div>
+                  {(target.boot_preparation_message || target.message) && (
+                    <p className="mt-1 break-words text-xs text-muted-foreground">
+                      {target.boot_preparation_message ?? target.message}
+                    </p>
+                  )}
+                  {target.boot_expires_at && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {w("到期", "Expires")} ·{" "}
+                      <DateValue value={target.boot_expires_at} />
+                    </p>
+                  )}
+                </TableCell>
+                <TableCell className="text-right">
+                  {canExecute &&
+                    !queued &&
+                    !isSimulation(target) &&
+                    ["prepared", "armed"].includes(target.state) && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={arm.isPending}
+                        onClick={() => {
+                          withdraw.reset();
+                          setWithdrawTarget(target);
+                        }}
+                      >
+                        {w("撤销", "Withdraw")}
+                      </Button>
+                    )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={w(
+                      `查看 ${target.display_name} 的装机记录`,
+                      `View installation record for ${target.display_name}`,
+                    )}
+                    onClick={(event) => show(target, event.currentTarget)}
+                  >
+                    {w("详情", "Details")}
+                    <ChevronRight />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ),
+          )}
+          {!visible.length && (
+            <TableRow>
+              <TableCell
+                colSpan={canExecute ? 5 : 4}
+                className="py-6 text-muted-foreground"
+              >
+                {w("没有符合条件的目标。", "No matching installation targets.")}
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+      {!!visible.length && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-xs text-muted-foreground">
+          <span>
+            {w(
+              `第 ${page} 页 · 共 ${filtered.length} 台`,
+              `Page ${page} · ${filtered.length} devices`,
+            )}
+          </span>
+          {pageCount > 1 && (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                disabled={page === 1}
+                aria-label={w("上一页", "Previous page")}
+                onClick={() => change({ page: String(page - 1) })}
+              >
+                <ChevronLeft />
+              </Button>
+              <span>
+                {page} / {pageCount}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                disabled={page === pageCount}
+                aria-label={w("下一页", "Next page")}
+                onClick={() => change({ page: String(page + 1) })}
+              >
+                <ChevronRight />
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+      <Confirm
+        open={!!withdrawTarget}
+        title={w("撤销装机目标", "Withdraw installation target")}
+        description={w(
+          `将撤销 ${withdrawTarget?.display_name ?? ""} 尚未启动的装机。`,
+          `Withdraw installation for ${withdrawTarget?.display_name ?? ""} before it starts.`,
+        )}
+        pending={withdraw.isPending}
+        error={withdraw.error}
+        onClose={() => setWithdrawTarget(undefined)}
+        onConfirm={() => {
+          if (withdrawTarget) withdraw.mutate(withdrawTarget.target_id);
+        }}
+      />
+    </section>
   );
 }

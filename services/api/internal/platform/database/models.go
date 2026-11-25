@@ -2532,24 +2532,26 @@ type ProvisionInstallManifest struct {
 }
 
 type ProvisionInstallTarget struct {
-	TargetID        uuid.UUID
-	BatchID         uuid.UUID
-	AssetID         uuid.UUID
-	DisplayName     string
-	ExpectedSerial  pgtype.Text
-	Config          []byte
-	State           string
-	Attempt         int32
-	UpdatedAt       pgtype.Timestamptz
-	BootMac         pgtype.Text
-	BootID          pgtype.UUID
-	ExpiresAt       pgtype.Timestamptz
-	ArmKey          pgtype.Text
-	ArmHash         pgtype.Text
-	ReportAddress   *netip.Addr
-	InstalledSerial pgtype.Text
-	InstalledAt     pgtype.Timestamptz
-	Message         pgtype.Text
+	TargetID           uuid.UUID
+	BatchID            uuid.UUID
+	AssetID            uuid.UUID
+	DisplayName        string
+	ExpectedSerial     pgtype.Text
+	Config             []byte
+	State              string
+	Attempt            int32
+	UpdatedAt          pgtype.Timestamptz
+	BootMac            pgtype.Text
+	BootID             pgtype.UUID
+	ExpiresAt          pgtype.Timestamptz
+	ArmKey             pgtype.Text
+	ArmHash            pgtype.Text
+	ReportAddress      *netip.Addr
+	InstalledSerial    pgtype.Text
+	InstalledAt        pgtype.Timestamptz
+	Message            pgtype.Text
+	BootPrepareJobID   pgtype.UUID
+	BootPrepareMessage pgtype.Text
 }
 
 type ProvisionManifestRequest struct {

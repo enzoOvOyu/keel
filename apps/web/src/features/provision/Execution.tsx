@@ -48,7 +48,11 @@ export function useProvisionBatch(cacheKey: unknown[], batchID?: string) {
         .then(unwrap),
     refetchInterval: (query) =>
       query.state.data?.targets.some(
-        (target) => target.state === "armed" || target.state === "installing",
+        (target) =>
+          target.state === "armed" ||
+          target.state === "installing" ||
+          target.boot_preparation_state === "queued" ||
+          target.boot_preparation_state === "running",
       )
         ? 6000
         : false,
