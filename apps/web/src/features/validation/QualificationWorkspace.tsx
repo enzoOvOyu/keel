@@ -407,6 +407,8 @@ function QualificationSummary({
                     key={workspace}
                     workspace={workspace}
                     items={rows}
+                    scope={data.scope}
+                    phase={data.phase}
                   />
                 ) : null;
               })
@@ -415,15 +417,7 @@ function QualificationSummary({
         </div>
         <div className="min-w-0 space-y-4">
           {data.plan && (
-            <Surface
-              title={t("planView")}
-              action={
-                <Button variant="ghost" size="sm" onClick={openPlan}>
-                  {t("reviewEvidence")}
-                  <ChevronRight aria-hidden />
-                </Button>
-              }
-            >
+            <Surface title={t("planView")}>
               <div className="px-4 py-3 text-sm">
                 <div className="font-medium">{data.plan.title}</div>
                 <p className="mt-2 text-xs text-muted-foreground">
@@ -730,22 +724,23 @@ function HandoverPanel({
 function DecisionGroup({
   workspace,
   items,
+  scope,
+  phase,
 }: {
   workspace: Decision["workspace"];
   items: Decision[];
+  scope: Scope;
+  phase: Qualification["phase"];
 }) {
   const t = useQualificationCopy();
-  const [params] = useFilters();
+  const params = new URLSearchParams({ scope_type: scope.type, phase });
+  if (scope.id) params.set("scope_id", scope.id);
+  const specialist =
+    workspace === "gpu_communication" || workspace === "stability";
   return (
     <section className="border-t first:border-t-0">
-      <div className="flex items-center justify-between bg-muted/30 px-4 py-2.5">
+      <div className="bg-muted/30 px-4 py-2.5">
         <h3 className="text-sm font-semibold">{t(workspace)}</h3>
-        <Button asChild variant="ghost" size="sm">
-          <Link to={withDeliveryScope(route[workspace], params)}>
-            {t("reviewEvidence")}
-            <ArrowUpRight aria-hidden />
-          </Link>
-        </Button>
       </div>
       <ul className="divide-y">
         {items.map((item) => (
@@ -804,6 +799,19 @@ function DecisionGroup({
                     ))}
                   </ul>
                 </details>
+              ) : item.status === "missing" || item.status === "stale" ? (
+                <Link
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  to={withDeliveryScope(
+                    specialist
+                      ? route[workspace]
+                      : `${route[workspace]}?${new URLSearchParams({ check_item: item.key })}`,
+                    params,
+                  )}
+                >
+                  {t("openCheck")}
+                  <ArrowUpRight className="size-3.5" aria-hidden />
+                </Link>
               ) : null}
               <span
                 className={cn(

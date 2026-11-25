@@ -210,7 +210,10 @@ export function StatusBadge({
   group?: string;
 }) {
   const label = useLabel();
-  const style = statusTone(value);
+  const style =
+    group === "deliveryStates" && value === "ready"
+      ? undefined
+      : statusTone(value);
   return (
     <Badge variant="outline" className={style ? tone[style] : undefined}>
       {label(group, value)}

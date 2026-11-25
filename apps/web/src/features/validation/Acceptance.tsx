@@ -777,7 +777,11 @@ export function AcceptanceDetail() {
                       {decision.run_id && (
                         <Link
                           className="text-xs font-medium text-primary hover:underline"
-                          to={runPath(decision.run_id)}
+                          to={withDeliveryScope(
+                            runPath(decision.run_id),
+                            params,
+                            run,
+                          )}
                         >
                           {t("deliveryViewEvidence")}
                         </Link>
@@ -786,13 +790,15 @@ export function AcceptanceDetail() {
                         <Link
                           className="text-xs font-medium text-primary hover:underline"
                           key={id}
-                          to={
+                          to={withDeliveryScope(
                             `/validation/${professionalDestinations[decision.workspace]}?` +
-                            new URLSearchParams({
-                              test_id: id,
-                              test_workspace: decision.workspace,
-                            })
-                          }
+                              new URLSearchParams({
+                                test_id: id,
+                                test_workspace: decision.workspace,
+                              }),
+                            params,
+                            run,
+                          )}
                         >
                           {t("testExecution")} · <code>{headingValue(id)}</code>
                         </Link>

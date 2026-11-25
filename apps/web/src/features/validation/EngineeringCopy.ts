@@ -166,6 +166,7 @@ const engineering = {
   totalEligible: ["适用记录", "Applicable records"],
   openRecord: ["查看检查记录", "Open assessment run"],
   openFinding: ["打开原证据", "Open source evidence"],
+  runCheck: ["核查此项", "Check this item"],
   retryCheck: ["复查此项", "Recheck this item"],
   blockedNoScope: [
     "当前范围尚无可启动核查的工程输入。",

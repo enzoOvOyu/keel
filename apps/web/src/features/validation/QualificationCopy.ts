@@ -55,7 +55,7 @@ const copy = {
   memberIDs: ["范围成员", "Scope members"],
   decision: ["专业结论", "Engineering decision"],
   coverage: ["已覆盖 / 应覆盖", "Covered / required"],
-  reviewEvidence: ["核对依据", "Review evidence"],
+  openCheck: ["查看核查项", "Open check"],
   runEvidence: ["查看检查记录", "View check record"],
   openTest: ["查看实测", "Open test"],
   passed: ["通过", "Passed"],

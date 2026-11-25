@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity,
   ArrowDownRight,
   ArrowUpRight,
   Cable,
@@ -246,6 +245,9 @@ function EngineeringWorkspace({ kind }: { kind: EngineeringWorkspaceKind }) {
   const phase =
     data?.phase ?? selected(phases, params.get("phase")) ?? "planning";
   const selectedScope = data?.scope ?? projects;
+  const fixedDelivery =
+    selectedScope.type === "fabric_delivery" ||
+    selectedScope.type === "provision_delivery";
   const fabricVersion =
     selectedScope.type === "fabric_delivery"
       ? (data?.fabric_history?.find((item) => item.id === selectedScope.id) ??
@@ -280,19 +282,11 @@ function EngineeringWorkspace({ kind }: { kind: EngineeringWorkspaceKind }) {
     (selectedRow && lookupCheck(selectedRow, params.get("check_item") ?? "")) ??
     checks.find((item) => item.key === params.get("check_item")) ??
     checks.find((item) => item.state === "differences") ??
+    checks.find((item) => item.state === "insufficient_evidence") ??
+    checks.find((item) => item.state === "passed") ??
     checks.find((item) => item.state !== "not_applicable");
   const run = data?.latest_run;
-  const finishedRun =
-    run &&
-    !isDeliveryActive(run.state) &&
-    run.state !== "failed" &&
-    run.state !== "cancelled" &&
-    data?.sign_reason !== "delivery_inputs_changed"
-      ? run
-      : undefined;
-  const evidenceRun = finishedRun
-    ? (selectedCheck?.run_id ?? finishedRun.id)
-    : undefined;
+  const evidenceRun = selectedCheck?.run_id;
   const context = useRackFacts({
     enabled: kind === "facilities",
     scope: selectedScope,
@@ -318,7 +312,7 @@ function EngineeringWorkspace({ kind }: { kind: EngineeringWorkspaceKind }) {
     }
   }
 
-  function recheck(previousRun: string, check: Check) {
+  function runCheck(check: Check, previousRun?: string) {
     begin.mutate(
       {
         workspace: kind,
@@ -530,7 +524,7 @@ function EngineeringWorkspace({ kind }: { kind: EngineeringWorkspaceKind }) {
               {run && active && <StatusBadge value={run.state} />}
             </div>
           )}
-          {kind === "network" && (
+          {kind === "network" && !fixedDelivery && (
             <NetworkPlaneNavigation
               options={options}
               current={selectedScope}
@@ -565,7 +559,6 @@ function EngineeringWorkspace({ kind }: { kind: EngineeringWorkspaceKind }) {
                   activeCheck={selectedCheck}
                   activeRow={selectedRow}
                   onInspect={chooseCheck}
-                  onScope={(value) => selectScope(update, value)}
                   next={data.next_cursor}
                   hasCursor={params.has("matrix_cursor")}
                   onPage={(cursor) =>
@@ -598,8 +591,13 @@ function EngineeringWorkspace({ kind }: { kind: EngineeringWorkspaceKind }) {
                     check={selectedCheck}
                     runId={evidenceRun}
                     phase={phase}
-                    canRecheck={canRun && !active}
-                    onRecheck={recheck}
+                    canRun={
+                      canRun &&
+                      data.can_run &&
+                      !active &&
+                      (!fixedDelivery || !selectedRow)
+                    }
+                    onRun={runCheck}
                   />
                 ) : (
                   <Surface title={t("evidence")}>
@@ -734,9 +732,7 @@ function CheckStrip({
             ? CheckIcon
             : check.state === "differences"
               ? CircleAlert
-              : check.state === "ready"
-                ? Activity
-                : Clock3;
+              : Clock3;
         return (
           <button
             type="button"
@@ -786,7 +782,6 @@ function EngineeringMatrix({
   activeCheck,
   activeRow,
   onInspect,
-  onScope,
   next,
   hasCursor,
   onPage,
@@ -797,7 +792,6 @@ function EngineeringMatrix({
   activeCheck?: Check;
   activeRow?: Row;
   onInspect: (item: Check, row: Row) => void;
-  onScope: (scope: DeliveryScope) => void;
   next?: string;
   hasCursor: boolean;
   onPage: (cursor?: string) => void;
@@ -837,7 +831,14 @@ function EngineeringMatrix({
                   <button
                     type="button"
                     className="inline-flex min-h-8 items-center gap-1.5 rounded text-left text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                    onClick={() => onScope(row.scope)}
+                    onClick={() => {
+                      if (activeCheck) {
+                        onInspect(
+                          lookupCheck(row, activeCheck.key) ?? activeCheck,
+                          row,
+                        );
+                      }
+                    }}
                   >
                     {row.scope.type === "rack" ? (
                       <Layers3 className="size-4 shrink-0" aria-hidden />
@@ -864,7 +865,9 @@ function EngineeringMatrix({
                     activeRow === row && activeCheck?.key === column.key;
                   return (
                     <TableCell key={column.key} className="p-0">
-                      {cell ? (
+                      {cell &&
+                      cell.state !== "not_applicable" &&
+                      cell.state !== "ready" ? (
                         <button
                           type="button"
                           aria-pressed={isActive}
@@ -883,8 +886,20 @@ function EngineeringMatrix({
                           ) : null}
                         </button>
                       ) : (
-                        <span className="px-2.5 text-xs text-muted-foreground">
-                          —
+                        <span
+                          className="px-2.5 text-xs text-muted-foreground"
+                          title={
+                            cell
+                              ? label("deliveryStates", cell.state)
+                              : t("awaiting")
+                          }
+                        >
+                          <span aria-hidden>—</span>
+                          <span className="sr-only">
+                            {cell
+                              ? label("deliveryStates", cell.state)
+                              : t("awaiting")}
+                          </span>
                         </span>
                       )}
                     </TableCell>
@@ -964,16 +979,16 @@ function EvidenceInspector({
   check,
   runId,
   phase,
-  canRecheck,
-  onRecheck,
+  canRun,
+  onRun,
 }: {
   kind: EngineeringWorkspaceKind;
   scope: DeliveryScope;
   check: Check;
   runId?: string;
   phase: Phase;
-  canRecheck: boolean;
-  onRecheck: (run: string, item: Check) => void;
+  canRun: boolean;
+  onRun: (item: Check, previousRun?: string) => void;
 }) {
   const t = useEngineeringCopy();
   const copy = useCopy();
@@ -983,6 +998,10 @@ function EvidenceInspector({
   const cursor = params.get("check_cursor") ?? undefined;
   const [left, right] = checkFields[check.key] ?? ["required", "recordedAsset"];
   const onlyOpen = params.get("evidence_view") === "open";
+  const hasIssue =
+    check.state === "missing_evidence" ||
+    check.state === "insufficient_evidence" ||
+    check.state === "differences";
   const listing = useQuery({
     queryKey: [
       ...auth.key,
@@ -1016,7 +1035,7 @@ function EvidenceInspector({
   });
   const actions = (
     <div className="flex flex-wrap items-center gap-2">
-      {runId && (
+      {runId && hasIssue && (
         <Button
           variant={onlyOpen ? "secondary" : "outline"}
           size="sm"
@@ -1032,14 +1051,10 @@ function EvidenceInspector({
           {t("unresolved")}
         </Button>
       )}
-      {runId && canRecheck && check.state !== "not_applicable" && (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => onRecheck(runId, check)}
-        >
+      {canRun && (check.state === "ready" || (runId && hasIssue)) && (
+        <Button size="sm" variant="outline" onClick={() => onRun(check, runId)}>
           <RotateCcw aria-hidden />
-          {t("retryCheck")}
+          {t(runId ? "retryCheck" : "runCheck")}
         </Button>
       )}
     </div>
@@ -1069,12 +1084,11 @@ function EvidenceInspector({
             </>
           )}
         </span>
-        {check.state !== "passed" && (
-          <DeliverySourceLink
-            action={check.action}
-            assetId={scope.type === "asset" ? scope.id : undefined}
-          />
-        )}
+        {hasIssue &&
+          scope.type === "asset" &&
+          (check.action === "cmdb" || check.action === "fabric") && (
+            <DeliverySourceLink action={check.action} assetId={scope.id} />
+          )}
       </div>
       {check.reason && (
         <p className="px-4 pb-3 text-sm text-muted-foreground">

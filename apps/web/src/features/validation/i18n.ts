@@ -806,7 +806,7 @@ const labels: Record<string, Record<string, readonly [string, string]>> = {
   },
   deliveryStatesMap: {
     attached: ["已取得", "Available"],
-    ready: ["可开始", "Ready to check"],
+    ready: ["待核查", "Not checked"],
     missing_evidence: ["待补证据", "Evidence needed"],
     not_applicable: ["不适用", "Not applicable"],
     passed: ["通过", "Passed"],
