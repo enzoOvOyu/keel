@@ -268,22 +268,34 @@ func (s *Service) VerifyProvisionDeliverySnapshot(ctx context.Context, p iam.Pri
 	}
 	input, _ := json.Marshal(targets)
 	var complete bool
+	// 按快照一次读取三类凭证，再做集合差，避免为每张 GPU 重扫固定快照。
 	err := s.IAM.Pool.QueryRow(ctx, `WITH wanted AS (
-	 SELECT * FROM jsonb_to_recordset($3::jsonb) AS x(asset_id uuid,serial text,software_ids uuid[],gpu_uuids text[]))
-	 SELECT NOT EXISTS(SELECT 1 FROM wanted w WHERE
-	  NOT EXISTS(SELECT 1 FROM cmdb.revision_member r JOIN cmdb.external_ref e ON e.tenant_id=r.tenant_id AND e.external_ref_id=r.external_refs_ref
-	   WHERE r.tenant_id=$1 AND r.revision_id=$2 AND r.section='external_refs' AND e.ci_id=w.asset_id AND e.identifier_type='serial_number'
-	    AND upper(e.normalized_value)=upper(w.serial) AND e.verification_state NOT IN('candidate','rejected'))
-	  OR EXISTS(SELECT 1 FROM unnest(w.software_ids) id WHERE NOT EXISTS(SELECT 1 FROM cmdb.revision_member r
-	   WHERE r.tenant_id=$1 AND r.revision_id=$2 AND r.section='observations' AND r.observations_ref=id))
-	  OR EXISTS(SELECT 1 FROM unnest(w.gpu_uuids) id WHERE NOT EXISTS(
-	   SELECT 1 FROM cmdb.revision_member r
-	    JOIN cmdb.hardware_component_period h ON h.tenant_id=r.tenant_id AND h.period_id=r.components_ref
-	    JOIN cmdb.external_ref e ON e.tenant_id=h.tenant_id AND e.ci_id=h.ci_id
-	    JOIN cmdb.revision_member refs ON refs.tenant_id=e.tenant_id AND refs.revision_id=r.revision_id AND refs.external_refs_ref=e.external_ref_id
-	   WHERE r.tenant_id=$1 AND r.revision_id=$2 AND r.section='components' AND h.root_asset_id=w.asset_id
-	    AND h.fact_state IN('observed','verified') AND e.identifier_type='gpu_uuid' AND lower(e.normalized_value)=lower(id)
-	    AND e.verification_state NOT IN('candidate','rejected'))))`, p.TenantID, revision, input).Scan(&complete)
+	 SELECT * FROM jsonb_to_recordset($3::jsonb) AS x(asset_id uuid,serial text,software_ids uuid[],gpu_uuids text[])
+	), identity_refs AS MATERIALIZED (
+	 SELECT e.ci_id,e.identifier_type,e.normalized_value
+	 FROM cmdb.revision_member r JOIN cmdb.external_ref e ON e.tenant_id=r.tenant_id AND e.external_ref_id=r.external_refs_ref
+	 WHERE r.tenant_id=$1 AND r.revision_id=$2 AND r.section='external_refs'
+	   AND e.identifier_type IN('serial_number','gpu_uuid') AND e.verification_state NOT IN('candidate','rejected')
+	), missing_serials AS (
+	 SELECT asset_id,upper(serial) FROM wanted
+	 EXCEPT
+	 SELECT ci_id,upper(normalized_value) FROM identity_refs WHERE identifier_type='serial_number'
+	), missing_software AS (
+	 SELECT unnest(software_ids) FROM wanted
+	 EXCEPT
+	 SELECT observations_ref FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2 AND section='observations'
+	), missing_gpus AS (
+	 SELECT w.asset_id,lower(gpu.id) FROM wanted w CROSS JOIN LATERAL unnest(w.gpu_uuids) gpu(id)
+	 EXCEPT
+	 SELECT h.root_asset_id,lower(refs.normalized_value)
+	 FROM cmdb.revision_member r
+	 JOIN cmdb.hardware_component_period h ON h.tenant_id=r.tenant_id AND h.period_id=r.components_ref
+	 JOIN identity_refs refs ON refs.ci_id=h.ci_id AND refs.identifier_type='gpu_uuid'
+	 WHERE r.tenant_id=$1 AND r.revision_id=$2 AND r.section='components' AND h.fact_state IN('observed','verified')
+	)
+	SELECT NOT EXISTS(
+	 SELECT 1 FROM missing_serials UNION ALL SELECT 1 FROM missing_software UNION ALL SELECT 1 FROM missing_gpus
+	)`, p.TenantID, revision, input).Scan(&complete)
 	if err != nil {
 		return err
 	}
