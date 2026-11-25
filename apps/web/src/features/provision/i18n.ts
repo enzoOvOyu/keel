@@ -56,6 +56,8 @@ const zh = {
   selectRevision: "选择工程快照",
   selectProfile: "选择装机配置",
   selectTargets: "选择装机目标",
+  plannedTargets: "已规划装机目标",
+  targetProfilePending: "待匹配装机配置",
   targetHint: "核对设备和所选配置的型号兼容性。计算托盘保留整柜装配路径。",
   targetKind: "设备类型",
   targetEligibility: "适用性",
@@ -180,6 +182,8 @@ const en: Record<keyof typeof zh, string> = {
   selectRevision: "Select engineering snapshot",
   selectProfile: "Select installation profile",
   selectTargets: "Select installation targets",
+  plannedTargets: "Planned installation targets",
+  targetProfilePending: "Awaiting an installation profile",
   targetHint:
     "Review model compatibility with the selected profile. Compute trays retain their rack assembly paths.",
   targetKind: "Device type",

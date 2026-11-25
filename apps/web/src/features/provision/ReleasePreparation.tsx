@@ -52,13 +52,14 @@ const deviceTypes = new Set([
 function targetEligibility(asset: S["CmdbAsset"], profile?: Profile) {
   const model =
     asset.model_revision_id ?? asset.provision_compatible_model_revision_id;
-  const compatible = !!model && profile?.model_revision_ids.includes(model);
+  if (!model) return "targetModelRequired";
+  if (!profile) return "targetProfilePending";
+  const compatible = profile.model_revision_ids.includes(model);
   if (
     asset.asset_type === "storage_appliance" &&
     (!compatible || !supportsNetworkBoot(profile?.boot_method))
   )
     return "storageManaged";
-  if (!model) return "targetModelRequired";
   return compatible ? undefined : "selectCompatible";
 }
 
@@ -289,7 +290,7 @@ function InputForm({
   });
   const assets = useQuery({
     queryKey: [...cacheKey, "targets", current.revision, assetCursor],
-    enabled: canEdit && !!current.revision && !!chosen,
+    enabled: !!current.revision,
     queryFn: ({ signal }) =>
       api
         .GET("/cmdb/revisions/{revisionId}/assets", {
@@ -519,13 +520,13 @@ function InputForm({
           </Button>
         </div>
       )}
-      {canEdit &&
-        (!profiles.length ? (
-          <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
-            {tr("noProfile")}
-          </p>
-        ) : (
-          <>
+      <>
+        {canEdit &&
+          (profiles.length === 0 ? (
+            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+              {tr("noProfile")}
+            </p>
+          ) : (
             <div className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="provision-input-revision">
@@ -669,175 +670,169 @@ function InputForm({
                 />
               </div>
             </div>
-            {assets.isEnabled && (
-              <div className="overflow-hidden rounded-xl border bg-card">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
-                  <div>
-                    <h3 className="text-sm font-semibold">
-                      {tr("selectTargets")}
-                    </h3>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {tr("targetHint")}
-                    </p>
-                  </div>
-                  <Badge variant="secondary">
-                    {t("provisionUI.selected", { count: current.ids.length })}
-                  </Badge>
-                </div>
-                <ErrorNotice
-                  error={assets.error}
-                  retry={() => assets.refetch()}
-                />
-                {assets.isPending ? (
-                  <Skeleton className="m-4 h-28" />
-                ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-12">
-                          <Checkbox
-                            checked={
-                              allPage ||
-                              (matches.some((a) =>
-                                current.ids.includes(a.asset_id),
-                              )
-                                ? "indeterminate"
-                                : false)
-                            }
-                            aria-label={tr("selectPage")}
-                            disabled={busy || !matches.length}
-                            onCheckedChange={(on) =>
-                              setAssets(
-                                matches.map((x) => x.asset_id),
-                                on === true,
-                              )
-                            }
-                          />
-                        </TableHead>
-                        <TableHead>{tr("asset")}</TableHead>
-                        <TableHead>{tr("targetKind")}</TableHead>
-                        <TableHead>{tr("model")}</TableHead>
-                        <TableHead>{tr("targetEligibility")}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {devices.map(({ asset: a, reason }) => (
-                        <TableRow
-                          key={a.asset_id}
-                          data-state={
-                            current.ids.includes(a.asset_id)
-                              ? "selected"
-                              : undefined
-                          }
-                        >
-                          <TableCell>
-                            <Checkbox
-                              aria-label={a.display_name}
-                              disabled={
-                                busy ||
-                                (!!reason && !current.ids.includes(a.asset_id))
-                              }
-                              checked={current.ids.includes(a.asset_id)}
-                              onCheckedChange={(on) =>
-                                setAssets([a.asset_id], on === true)
-                              }
-                            />
-                          </TableCell>
-                          <TableCell className="font-medium">
-                            {a.display_name}
-                          </TableCell>
-                          <TableCell>
-                            <TargetKind
-                              assetType={a.asset_type}
-                              role={a.device_role}
-                              expectedGPUCount={a.provision_expected_gpu_count}
-                              assemblyPath={a.assembly_template_path}
-                            />
-                          </TableCell>
-                          <TableCell>
-                            {a.model_name ||
-                              (a.provision_compatible_model_revision_id
-                                ? tr("modelFromAssembly")
-                                : tr("none"))}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {reason === "storageManaged" &&
-                            permissions.includes("provision.oob.read") ? (
-                              <Button
-                                asChild
-                                variant="link"
-                                className="h-auto p-0"
-                              >
-                                <Link
-                                  to={`/provision/hardware/${a.asset_id}?tab=inventory`}
-                                >
-                                  {tr("storageManagementLink")}
-                                </Link>
-                              </Button>
-                            ) : (
-                              tr(reason ?? "compatibleTarget")
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                      {!devices.length && (
-                        <TableRow>
-                          <TableCell
-                            colSpan={5}
-                            className="text-muted-foreground"
-                          >
-                            {tr("noTargets")}
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
+          ))}
+        {assets.isEnabled && (
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+              <div>
+                <h3 className="text-sm font-semibold">
+                  {tr(chosen ? "selectTargets" : "plannedTargets")}
+                </h3>
+                {chosen && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {tr("targetHint")}
+                  </p>
                 )}
-                {(assetCursor || assets.data?.next_cursor) && (
-                  <div className="flex gap-2 border-t px-4 py-3">
-                    {assetCursor && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setAssetCursor(undefined)}
-                      >
-                        {t("provisionUI.firstPage")}
-                      </Button>
-                    )}
-                    {assets.data?.next_cursor && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          setAssetCursor(assets.data!.next_cursor!)
+              </div>
+              {chosen && (
+                <Badge variant="secondary">
+                  {t("provisionUI.selected", { count: current.ids.length })}
+                </Badge>
+              )}
+            </div>
+            <ErrorNotice error={assets.error} retry={() => assets.refetch()} />
+            {assets.isPending ? (
+              <Skeleton className="m-4 h-28" />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-12">
+                      <Checkbox
+                        checked={
+                          allPage ||
+                          (matches.some((a) => current.ids.includes(a.asset_id))
+                            ? "indeterminate"
+                            : false)
                         }
-                      >
-                        {t("provisionUI.nextPage")}
-                      </Button>
-                    )}
-                  </div>
+                        aria-label={tr("selectPage")}
+                        disabled={!canEdit || busy || !matches.length}
+                        onCheckedChange={(on) =>
+                          setAssets(
+                            matches.map((x) => x.asset_id),
+                            on === true,
+                          )
+                        }
+                      />
+                    </TableHead>
+                    <TableHead>{tr("asset")}</TableHead>
+                    <TableHead>{tr("targetKind")}</TableHead>
+                    <TableHead>{tr("model")}</TableHead>
+                    <TableHead>{tr("targetEligibility")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {devices.map(({ asset: a, reason }) => (
+                    <TableRow
+                      key={a.asset_id}
+                      data-state={
+                        current.ids.includes(a.asset_id)
+                          ? "selected"
+                          : undefined
+                      }
+                    >
+                      <TableCell>
+                        <Checkbox
+                          aria-label={a.display_name}
+                          disabled={
+                            !canEdit ||
+                            !chosen ||
+                            busy ||
+                            (!!reason && !current.ids.includes(a.asset_id))
+                          }
+                          checked={current.ids.includes(a.asset_id)}
+                          onCheckedChange={(on) =>
+                            setAssets([a.asset_id], on === true)
+                          }
+                        />
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {a.display_name}
+                      </TableCell>
+                      <TableCell>
+                        <TargetKind
+                          assetType={a.asset_type}
+                          role={a.device_role}
+                          expectedGPUCount={a.provision_expected_gpu_count}
+                          assemblyPath={a.assembly_template_path}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        {a.model_name ||
+                          (a.provision_compatible_model_revision_id
+                            ? tr("modelFromAssembly")
+                            : tr("none"))}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {reason === "storageManaged" &&
+                        permissions.includes("provision.oob.read") ? (
+                          <Button asChild variant="link" className="h-auto p-0">
+                            <Link
+                              to={`/provision/hardware/${a.asset_id}?tab=inventory`}
+                            >
+                              {tr("storageManagementLink")}
+                            </Link>
+                          </Button>
+                        ) : (
+                          tr(reason ?? "compatibleTarget")
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {!devices.length && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-muted-foreground">
+                        {tr("noTargets")}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            )}
+            {(assetCursor || assets.data?.next_cursor) && (
+              <div className="flex gap-2 border-t px-4 py-3">
+                {assetCursor && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAssetCursor(undefined)}
+                  >
+                    {t("provisionUI.firstPage")}
+                  </Button>
+                )}
+                {assets.data?.next_cursor && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAssetCursor(assets.data!.next_cursor!)}
+                  >
+                    {t("provisionUI.nextPage")}
+                  </Button>
                 )}
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">
-                {edited ? tr("modification") : ""}
-              </p>
-              <Button
-                variant={
-                  readiness.data?.state === "ready" && !edited
-                    ? "outline"
-                    : "default"
-                }
-                disabled={!canCheck || busy}
-                onClick={() => check.mutate()}
-              >
-                <ClipboardCheck />
-                {tr("checkInput")}
-              </Button>
-            </div>
-          </>
-        ))}
+          </div>
+        )}
+        {canEdit && profiles.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              {edited ? tr("modification") : ""}
+            </p>
+            <Button
+              variant={
+                readiness.data?.state === "ready" && !edited
+                  ? "outline"
+                  : "default"
+              }
+              disabled={!canCheck || busy}
+              onClick={() => check.mutate()}
+            >
+              <ClipboardCheck />
+              {tr("checkInput")}
+            </Button>
+          </div>
+        )}
+      </>
       <ErrorNotice
         error={
           check.error || publish.error || readiness.error || findings.error
