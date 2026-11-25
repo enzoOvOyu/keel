@@ -231,7 +231,16 @@ export function ConfigurationWorkbench(props: Props) {
           </div>
         )
       ) : (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          {view === "configure" && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setView("generate")}
+            >
+              {w("配置范围与生成", "Scope & generation")}
+            </Button>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -243,9 +252,6 @@ export function ConfigurationWorkbench(props: Props) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setView("generate")}>
-                {w("重新生成命令", "Regenerate commands")}
-              </DropdownMenuItem>
               {canWrite && (
                 <DropdownMenuItem onSelect={() => setProfilesOpen(true)}>
                   <SlidersHorizontal className="size-4" />

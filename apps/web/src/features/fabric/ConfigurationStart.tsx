@@ -65,6 +65,7 @@ export function ConfigurationStart({
         current.delete(key);
       return current;
     });
+  const requestedTask = params.get("configuration_task");
   const records = useQuery({
     queryKey: [
       ...props.queryKey,
@@ -72,7 +73,7 @@ export function ConfigurationStart({
       props.workspace.revision,
       scopeKey,
     ],
-    enabled: !!implementation && !params.get("configuration_task"),
+    enabled: !!implementation && !requestedTask,
     queryFn: ({ signal }) =>
       api
         .GET("/fabric/task-records", {
@@ -89,8 +90,7 @@ export function ConfigurationStart({
         .then(unwrap),
     retry: false,
   });
-  const taskId =
-    params.get("configuration_task") || records.data?.items[0]?.task_id;
+  const taskId = requestedTask || records.data?.items[0]?.task_id;
   const task = useQuery({
     queryKey: [...props.queryKey, "configuration-generation", taskId],
     enabled: !!taskId,
@@ -114,14 +114,12 @@ export function ConfigurationStart({
     result?.changeset_id ||
     result?.groups.find((group) => group.changeset_id)?.changeset_id ||
     activeTask?.changeset_id;
+  const openExisting =
+    view === "results" ||
+    (!!requestedTask && !params.has("configuration_view"));
   useEffect(() => {
-    if (
-      !activeId &&
-      firstChange &&
-      (view !== "generate" || !params.has("configuration_view"))
-    )
-      onOpen(firstChange);
-  }, [view, activeId, firstChange, onOpen, params]);
+    if (!activeId && firstChange && openExisting) onOpen(firstChange);
+  }, [activeId, firstChange, onOpen, openExisting]);
   const running = ["queued", "running"].includes(activeTask?.state || "");
   const generate = useMutation({
     mutationFn: () =>
@@ -247,6 +245,12 @@ export function ConfigurationStart({
         </section>
       )}
       <ErrorNotice error={task.error} />
+      {view === "generate" && !result && firstChange && (
+        <Button variant="outline" onClick={() => onOpen(firstChange)}>
+          {w("检查与编辑设备命令", "Review device commands")}
+          <ChevronRight className="size-4" />
+        </Button>
+      )}
       {running && (
         <div
           role="status"
