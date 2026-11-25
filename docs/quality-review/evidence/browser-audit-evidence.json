@@ -1,0 +1,73 @@
+{
+  "fleet-scoped-1440": {
+    "status": 200,
+    "ms": 2150,
+    "api": "/api/v1/fleet/inventory?scope=project&view=overview&project_id=7dd74507-a263-434b-9566-d32597a190cd&limit=30",
+    "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n\n服务器舰队\n\n舰队总览\nB300 全流程模拟 · 交互开局\n舰队总览\n设备清单\nGPU 清单\n异常\n待核查\n位置未登记\n0\n身份冲突\n0\nGPU 登记与型号预期有差异\n0\n登记设备\n32\n有现场事实\n0\n物理 GPU\n256\n有软件观测\n32\n设备类型\nGPU 服务器\n32\n整柜系统\n0\nCPU / 管理服务器\n0\n存储设备\n0\n计算托盘\n0\n设备型号分布\nNVIDIA DGX B300 System\n32\n读取时间 2026/11/25 14:03:21"
+  },
+  "topology-installed-1440": {
+    "status": 200,
+    "ms": 1518,
+    "api": "/api/v1/topology/context?include_networks=false&project_id=7dd74507-a263-434b-9566-d32597a190cd&scope_type=project&cmdb_revision_id=445ceb53-698b-4ac5-8f55-f2861ba59cc7&stage=installed&provision_delivery_id=4798e40c-6f2f-5cfd-a4a2-2019e6213241",
+    "keys": [
+      "cmdb_revision",
+      "delivery_state",
+      "deployment_id",
+      "detail_level",
+      "gaps",
+      "installed",
+      "known_at",
+      "network_implementation",
+      "project_id",
+      "provision_delivery",
+      "release_id",
+      "stage",
+      "stage_availability",
+      "valid_at"
+    ],
+    "cmdb_revision": {
+      "revision_id": "445ceb53-698b-4ac5-8f55-f2861ba59cc7"
+    },
+    "provision_delivery": {
+      "delivery_id": "4798e40c-6f2f-5cfd-a4a2-2019e6213241",
+      "planning_revision_id": "c27de716-a11f-4503-b51e-8b50ffb16dca"
+    },
+    "stage": "installed",
+    "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n全局拓扑\n历史快照查看\n11/25/2026, 1:01:06 PM\n返回当前规划版本\nPlanning\n发布信息未确认\nNetwork Implementation\n尚未交付\nInstalled\n可用\n项目位置\n位置关联\n设备目录\n位置与资产\n0 个机柜 · 32 个资产\n?\n未落位\n32 服务器"
+  },
+  "topology-planning-1440": {
+    "status": 200,
+    "ms": 1665,
+    "api": "/api/v1/topology/context?include_networks=false&project_id=7dd74507-a263-434b-9566-d32597a190cd&scope_type=project&cmdb_revision_id=c27de716-a11f-4503-b51e-8b50ffb16dca&stage=planning&release_id=0d817a69-8a91-44d6-a607-fd43291f423c",
+    "keys": [
+      "cmdb_revision",
+      "delivery_state",
+      "deployment_id",
+      "detail_level",
+      "fabric_delivery",
+      "gaps",
+      "installed",
+      "known_at",
+      "network_implementation",
+      "project_id",
+      "release_id",
+      "stage",
+      "stage_availability",
+      "valid_at"
+    ],
+    "cmdb_revision": {
+      "revision_id": "c27de716-a11f-4503-b51e-8b50ffb16dca"
+    },
+    "fabric_delivery": {
+      "delivery_id": "d4bfbc6f-de3c-5fa3-8cba-d25715fb20e2"
+    },
+    "stage": "planning",
+    "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n全局拓扑\n当前规划版本\n11/25/2026, 12:07:20 PM\n刷新\nPlanning\n已发布\nNetwork Implementation\n可用\nInstalled\n尚未交付\n项目位置\n位置关联\n设备目录\n位置与资产\n12 个机柜 · 66 个资产\nSIM-QA-R01\n21 交换机\nSIM-QA-R02\n3 服务器\nSIM-QA-R03\n3 服务器\nSIM-QA-R04\n3 服务器\nSIM-QA-R05\n3 服务器\nSIM-QA-R06\n3 服务器\nSIM-QA-R07\n3 服务器\nSIM-QA-R08\n3 服务器\nSIM-QA-R09\n3 服务器\nSIM-QA-R10\n3 服务器\nSIM-QA-R11\n3 服务器\nSIM-QA-R12\n2 服务器"
+  },
+  "validation-ready-1440": {
+    "status": 200,
+    "ms": 4832,
+    "api": "/api/v1/validation/delivery?workspace=network&scope_type=fabric_delivery&scope_id=d4bfbc6f-de3c-5fa3-8cba-d25715fb20e2&phase=network_implementation",
+    "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n网络验收\n\nNetwork delivery · 22 工程对象\n\n查看检查记录\n核查网络\nNetwork delivery\n网络实施\n规划版本\nc27de716\n实际版本\nf68ba2cf\n物理端接与邻接\n证据不足\n· 0/2684\n地址与接口\n证据不足\n· 21/45\n目标配置与回读\n通过\n· 2360/2360\n运行核查\n证据不足\n· 0/22\n按检查项对照端接、配置和运行\n核查范围\t物理端接与邻接\t地址与接口\t目标配置与回读\t运行核查\n\nb300-demo-int-sn2201-oob-qa-00001\n\t\n证据不足\n\t\n通过\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn2201-oob-qa-00002\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-a-00001\n\t\n证据不足\n\t\n通过\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-a-00002\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-a-00003\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-a-00004\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-a-00005\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-a-00006\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-a-00007\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-a-00008\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-b-00001\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-b-00002\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-b-00003\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-b-00004\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-b-00005\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-b-00006\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-b-00007\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-leaf-qa-b-00008\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-spine-qa-a-00001\n\t\n证据不足\n\t\n通过\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-spine-qa-a-00002\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-spine-qa-b-00001\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n\n\nb300-demo-int-sn5610-spine-qa-b-00002\n\t\n证据不足\n\t\n证据不足\n\t\n通过\n\t\n证据不足\n物理端接与邻接\n证据不足\n待处理\n复查此项\nNetwork delivery·\n0/2684\n已核查\n\n等待同一范围的落位、端接或端口邻接证据。\n\n工程对象\t计划对端\t实际端接或邻接\t状态\nb300-demo-int-sn5610-leaf-qa-a-00004\n\nLLDP 邻接观测\n\n\t\n5e5d1372-9716-4c61-b6c3-34dd3447e6fe\n\n2026/11/25 09:59:23\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn5610-spine-qa-a-00001\n\nLLDP 邻接观测\n\n\t\n7f0010f1-023f-46f6-a871-365d1ae1a6f6\n\n2026/11/25 09:59:47\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn5610-leaf-qa-b-00003\n\n端点记录\n\n\t\nethernet · 6851e96f-7bef-4fe7-aede-183af194dbb0 · b41ea245-ec94-4b01-94f7-021beab7f131 · bb50c4ba-8407-4421-ba93-21396407b8ea\n\n2026/11/25 09:59:38\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn5610-leaf-qa-a-00001\n\nLLDP 邻接观测\n\n\t\n160bd665-b97b-4d2b-a660-3bdf483f7955\n\n2026/11/25 10:00:21\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn5610-leaf-qa-b-00001\n\nLLDP 邻接观测\n\n\t\nc5fa9157-b15d-4b9b-a06c-edfc4f9905ca\n\n2026/11/25 09:59:39\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn5610-leaf-qa-b-00003\n\n端点记录\n\n\t\nethernet · 06149ac2-96ab-4669-be09-78864ac72121 · 521583bd-6e85-47f1-83e9-aa4b0bac55d4 · 2e5412e0-4e00-46f5-b4a6-7cd2230cbfdd\n\n2026/11/25 10:00:17\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn5610-leaf-qa-b-00007\n\nLLDP 邻接观测\n\n\t\n071dbcec-839d-4f53-bc8d-2b984ecf4a1d\n\n2026/11/25 12:06:38\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn5610-leaf-qa-b-00004\n\nLLDP 邻接观测\n\n\t\nad491896-638e-4b44-bcf6-93c55fbb0359\n\n2026/11/25 09:59:58\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn5610-leaf-qa-b-00005\n\nLLDP 邻接观测\n\n\t\na6498996-66e1-4515-89a4-26f18d1bbdbe\n\n2026/11/25 10:00:25\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn5610-leaf-qa-b-00006\n\n端点记录\n\n\t\nethernet · 239d56da-ee5e-4dab-9b6e-0a1a0008e67d · d6b2f36b-70ba-4312-8508-23832cb7f7ee · 8e05f58c-dfdf-4b76-aaa8-8d8811aca5d2\n\n2026/11/25 12:07:04\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn5610-spine-qa-b-00002\n\nLLDP 邻接观测\n\n\t\n31539cce-bddf-4fe9-bef4-68b6e44ab9c3\n\n2026/11/25 12:06:45\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn5610-leaf-qa-a-00004\n\n端点记录\n\n\t\nethernet · 1a0ce248-93cb-418f-a88e-84c0111a9b68 · ace4cce0-8193-4e3a-909d-bd0f8f97b677 · 23e2987e-2261-4d57-bfd2-4597254d44c3\n\n2026/11/25 09:59:23\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn5610-leaf-qa-a-00008\n\n端点记录\n\n\t\nethernet · 33735cdf-7e0f-43e5-9283-21b2dfaebbc1 · bd6eceb1-e769-4d74-ae71-4dc6e21564df · 4e62450c-9638-4b10-a376-32c92f6b4da2\n\n2026/11/25 10:00:20\n\n\t\n未观测\n\t证据不足\nb300-demo-int-sn56"
+  }
+}

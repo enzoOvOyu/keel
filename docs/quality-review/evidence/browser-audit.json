@@ -1,0 +1,2304 @@
+{
+  "baseline": "6dcc734",
+  "browser": "Chromium headless via Playwright",
+  "source": "http://127.0.0.1:8999",
+  "routes": [
+    {
+      "name": "cockpit",
+      "requested": "/",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd/delivery-overview"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/mode"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/cmdb/projects/7dd74507-a263-434b-9566-d32597a190cd/delivery-progress"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/fabric/releases"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/flows/script-batches"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/cmdb/overview"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/plans"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/context"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/overview",
+      "observeAfterMs": 3066,
+      "headings": [
+        "工程驾驶舱",
+        "查看网络交付",
+        "工程成果",
+        "拓扑快照",
+        "工程任务",
+        "待处理",
+        "工程动态"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "刷新驾驶舱",
+        "新建项目"
+      ],
+      "links": [
+        "交付验收",
+        "打开工作区",
+        "智能开局规划快照可查看",
+        "装机交付查看装机计划",
+        "工程资产",
+        "线缆1,076",
+        "服务器32",
+        "交换机22",
+        "机柜12",
+        "查看规划拓扑工程快照 v1",
+        "查看实际网络拓扑工程快照 v1 · 22 台设备",
+        "网络设备实施"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n工程驾驶舱\nB300 全流程模拟 · 交互开局\n进行中\n交付验收\n新建项目\n\n当前工程行动\n\n查看网络交付\n本次交付覆盖 22 台设备\n规则识别\n打开工作区\n智能开局\n规划快照可查看\n网络实施\n已登记网络交付\n装机交付\n查看装机计划\n持续运维\n待接入\n工程成果\n工程资产\n\n1,142 项登记资产\n\n线缆\n1,076\n服务器\n32\n交换机\n22\n机柜\n12\n拓扑快照\n查看规划拓扑\n工程快照 v1\n查看实际网络拓扑\n工程快照 v1 · 22 台设备\n网络设备实施\n规划中\n0\n实施中\n0\n实施完成\n22\n工程任务\n全部任务\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\n待处理\n\n近期记录暂无待处理事项\n\n工程动态\n\n保存工程快照\n\nadmin · 2026/11/25 13:01:06"
+    },
+    {
+      "name": "project",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/overview",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd/delivery-overview"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/mode"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/cmdb/projects/7dd74507-a263-434b-9566-d32597a190cd/delivery-progress"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/fabric/releases"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/flows/script-batches"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/cmdb/overview"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/plans"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/context"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/overview",
+      "observeAfterMs": 2420,
+      "headings": [
+        "工程驾驶舱",
+        "查看网络交付",
+        "工程成果",
+        "拓扑快照",
+        "工程任务",
+        "待处理",
+        "工程动态"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "刷新驾驶舱",
+        "新建项目"
+      ],
+      "links": [
+        "交付验收",
+        "打开工作区",
+        "智能开局规划快照可查看",
+        "装机交付查看装机计划",
+        "工程资产",
+        "线缆1,076",
+        "服务器32",
+        "交换机22",
+        "机柜12",
+        "查看规划拓扑工程快照 v1",
+        "查看实际网络拓扑工程快照 v1 · 22 台设备",
+        "网络设备实施"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n工程驾驶舱\nB300 全流程模拟 · 交互开局\n进行中\n交付验收\n新建项目\n\n当前工程行动\n\n查看网络交付\n本次交付覆盖 22 台设备\n规则识别\n打开工作区\n智能开局\n规划快照可查看\n网络实施\n已登记网络交付\n装机交付\n查看装机计划\n持续运维\n待接入\n工程成果\n工程资产\n\n1,142 项登记资产\n\n线缆\n1,076\n服务器\n32\n交换机\n22\n机柜\n12\n拓扑快照\n查看规划拓扑\n工程快照 v1\n查看实际网络拓扑\n工程快照 v1 · 22 台设备\n网络设备实施\n规划中\n0\n实施中\n0\n实施完成\n22\n工程任务\n全部任务\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\n待处理\n\n近期记录暂无待处理事项\n\n工程动态\n\n保存工程快照\n\nadmin · 2026/11/25 13:01:06",
+      "screenshot": "project-1440.png"
+    },
+    {
+      "name": "admin-users",
+      "requested": "/admin/users",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/admin/users"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/admin/users",
+      "observeAfterMs": 2585,
+      "headings": [
+        "用户"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "创建用户",
+        "搜索",
+        "操作",
+        "操作",
+        "操作",
+        "操作",
+        "操作",
+        "操作",
+        "操作",
+        "操作",
+        "操作",
+        "操作"
+      ],
+      "links": [
+        "Import tester1a6b4beb-ead1-48b9-be2d-f0fae43fa84f",
+        "Import tester24637a71-a7fd-47cd-990a-8319e645f110",
+        "Engineering reviewer253c43ee-33aa-44e2-8ab1-ad36d103ce80",
+        "Engineering reviewer27b80c25-5761-44a1-b362-61cf70f1c783",
+        "Fabric QA Approverfabric-qa-approver-a747fb71",
+        "Import tester2a17ea7f-f05e-456e-9db5-b71e230d2845",
+        "Engineering reviewer3bd3001a-5a29-468b-af0b-287593a0338a",
+        "Engineering reviewer6f8c9451-8285-4d35-82c7-6881a3cb2bfc",
+        "Local QA Fabric Operatorqa-fabric-operator-2@local.invalid",
+        "Engineering reviewer84276410-36eb-4186-bb87-fe29c66d5bb3"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 1,
+        "rows": 22,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nKeel Workspace\nEnglish\nAD\n用户\n\n创建用户，管理账号状态与登录安全。\n\n创建用户\n搜索\n名称\t用户名\t状态\t最近登录\t\n\nImport tester\n1a6b4beb-ead1-48b9-be2d-f0fae43fa84f\n\t1a6b4beb-ead1-48b9-be2d-f0fae43fa84f\t\n正常\t未知\t\n\n\nImport tester\n24637a71-a7fd-47cd-990a-8319e645f110\n\t24637a71-a7fd-47cd-990a-8319e645f110\t\n正常\t未知\t\n\n\nEngineering reviewer\n253c43ee-33aa-44e2-8ab1-ad36d103ce80\n\t253c43ee-33aa-44e2-8ab1-ad36d103ce80\t\n正常\t未知\t\n\n\nEngineering reviewer\n27b80c25-5761-44a1-b362-61cf70f1c783\n\t27b80c25-5761-44a1-b362-61cf70f1c783\t\n正常\t未知\t\n\n\nFabric QA Approver\nfabric-qa-approver-a747fb71\n\tfabric-qa-approver-a747fb71\t\n正常\t未知\t\n\n\nImport tester\n2a17ea7f-f05e-456e-9db5-b71e230d2845\n\t2a17ea7f-f05e-456e-9db5"
+    },
+    {
+      "name": "cmdb-assets",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/cmdb/assets",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/cmdb/assets"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/cmdb/assets",
+      "observeAfterMs": 2190,
+      "headings": [
+        "资产清单"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "GPU 身份查询",
+        "资产工具",
+        "创建规划资产",
+        "资产类型",
+        "最近更新",
+        "更多筛选",
+        "选择本页资产",
+        "选择 b300-demo-int-dgx-b300-qa-a-00001",
+        "复制",
+        "快速预览",
+        "选择 b300-demo-int-dgx-b300-qa-a-00002",
+        "复制",
+        "快速预览",
+        "选择 b300-demo-int-dgx-b300-qa-a-00003",
+        "复制",
+        "快速预览",
+        "选择 b300-demo-int-dgx-b300-qa-a-00004",
+        "复制",
+        "快速预览",
+        "选择 b300-demo-int-dgx-b300-qa-a-00005",
+        "复制",
+        "快速预览"
+      ],
+      "links": [
+        "b300-demo-int-dgx-b300-qa-a-00001服务器 · gpu compute80e63962",
+        "b300-demo-int-dgx-b300-qa-a-00002服务器 · gpu compute0b1a9d52",
+        "b300-demo-int-dgx-b300-qa-a-00003服务器 · gpu compute460f6b5e",
+        "b300-demo-int-dgx-b300-qa-a-00004服务器 · gpu compute88928e51",
+        "b300-demo-int-dgx-b300-qa-a-00005服务器 · gpu compute755db3fa"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 1,
+        "rows": 50,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n资产清单\n\n在当前工程范围内查找资产，核对身份与规划事实。\n\nGPU 身份查询\n创建规划资产\n所有资产类型\n名称升序\n更多筛选\n\t资产名称\t型号 / 配置\t序列号\t机柜 / U 位\t实施进度\t资产记录类型\t最近更新\t\n\t\nb300-demo-int-dgx-b300-qa-a-00001\n服务器 · gpu compute80e63962\n\t\nNVIDIA DGX B300 System\nAC PSU reference configuration\n\t\nSIM-DEMO-B300-82-0018\n复制\n序列号已核实\n\t\nSIM-QA-R02 · U1 · 项目规划\n\t\t项目规划\t2026/11/25 10:17:58\t\n\n\t\nb300-demo-int-dgx-b300-qa-a-00002\n服务器 · gpu compute0b1a9d52\n\t\nNVIDIA DGX B300 System\nAC PSU reference configuration\n\t\nSIM-DEMO-B300-82-0005\n复制\n序列号已核实\n\t\nSIM-QA-R02 · U11 · 项目规划\n\t\t项目规划\t2026/11/25 10:17:58\t\n\n\t\nb300-demo-int-dgx-b300-qa-a-00003\n服务器 · gpu compute460f6b5e\n\t\nNVIDIA DGX B300 System\nAC PSU ",
+      "screenshot": "cmdb-assets-1440.png"
+    },
+    {
+      "name": "cmdb-models",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/cmdb/models",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/cmdb/manufacturers"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/cmdb/catalog"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/cmdb/models",
+      "observeAfterMs": 3251,
+      "headings": [
+        "型号目录"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "新建型号",
+        "全局目录",
+        "自定义目录",
+        "型号类型",
+        "厂商",
+        "状态",
+        "搜索"
+      ],
+      "links": [
+        "资产清单",
+        "B200 Tensor Core GPU",
+        "0",
+        "B300 Tensor Core GPU",
+        "0",
+        "DGX B200 System",
+        "0",
+        "DGX GB200 NVL72",
+        "0",
+        "Eaton 9PX3000IRT2U",
+        "0",
+        "Eaton Tripp Lite N201-003-BL",
+        "0",
+        "Eaton Tripp Lite N201-005-BL",
+        "0",
+        "Eaton Tripp Lite N201-010-BL",
+        "0"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 1,
+        "rows": 50,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n型号目录\n\n按资源类型管理设备、组件、线缆与光模块的标准配置。\n\n新建型号\n资产清单\n全局目录\n自定义目录\n\n资产实例数仅统计当前项目/部署内有权读取的资产。\n\n全部类型\n全部厂商\n已发布\n搜索\n型号\t型号类型\t厂商\t关键参数\t配置\t可见资产实例\t状态\nB200 Tensor Core GPU\tGPU 组件\tNVIDIA\t\n每GPU显存180 GB\nGPU形态sxm\n内存技术HBM3e\n显存带宽8 TB/s\n\t\nHGX B200 SXM 180GB reference\n第 1 版\n\t0\t已发布\nB300 Tensor Core GPU\tGPU 组件\tNVIDIA\t\n每GPU显存288 GB\nGPU形态sxm\n内存技术HBM3e\n显存带宽8 TB/s\n\t\nSXM reference\n第 1 版\n\t0\t已发布\nDGX B200 System\t服务器\tNVIDIA\t\n设备占用高度10 U\n宽度482.3 mm\n深度897.1 mm\n外形高度444 mm\n\t\nDGX B200 reference system\n第 3 版\n\t0\t已发布\nDGX GB200 NVL72\t机柜级系统\tNVIDIA\t\n冷却方式Liquid-cooled CPU/GPU; air-cooled peripheral components\n电源框数量8 个\n供电冗余规格N+N\n功耗参考值120,000 W\n\t\nNVL72 reference rac"
+    },
+    {
+      "name": "kickoff-source",
+      "requested": "/projects/b859772a-f2aa-4b6b-bd44-6c9f3b3dbb49/kickoff/results",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/b859772a-f2aa-4b6b-bd44-6c9f3b3dbb49"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/mode"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363/files"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363/sections"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/review-queues"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363/review-tasks"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363/files"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363/sections"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/review-queues"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/review-queues"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/b859772a-f2aa-4b6b-bd44-6c9f3b3dbb49/kickoff/results",
+      "observeAfterMs": 2604,
+      "headings": [
+        "识别工作区",
+        "B300 64台全流程合成模拟 · 资料开局",
+        "本批资料识别成果",
+        "型号配置"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 资料开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "切换识别任务：B300 64台全流程合成模拟 · 资料开局",
+        "识别概览",
+        "工程数据",
+        "资料来源",
+        "浏览工程数据",
+        "GPU 工程64 项设备",
+        "管理／存储／CPU 工程6 项设备 · 8 条端接",
+        "其他工程资料24 项设备 · 1,112 条端接 · 8 条物料记录"
+      ],
+      "links": [
+        "开局方式",
+        "1资料开局概览",
+        "2资料导入",
+        "3识别工作区",
+        "4场景准备",
+        "任务记录",
+        "查看任务记录"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 资料开局\nEnglish\nAD\n开局方式\nENGINEERING KICKOFF\n识别工作区\n\n查看识别结果、追溯证据，集中处理工程问题。\n\n1\n资料开局概览\n2\n资料导入\n3\n识别工作区\n4\n场景准备\n任务记录\nB300 64台全流程合成模拟 · 资料开局\n11/25/2026, 9:49:27 AM\n已入库\n识别概览\n工程数据\n资料来源\n✓\n确认候选\n✓\n确认采用\n✓\n入库 CMDB\n查看任务记录\n\n本批资料已入库 1,214 条。\n\n已忽略参考信息 40 · 保留待处理 0\n\n本批资料识别成果\n识别参考 · B300\n浏览工程数据\nGPU 工程\n64 项设备\n管理／存储／CPU 工程\n6 项设备 · 8 条端接\n其他工程资料\n24 项设备 · 1,112 条端接 · 8 条物料记录\n识别时的端接校验\n候选端接\n1,120\n读出双端\n1,120\n通过端接校验\n1,120\n待关联或核对\n0\n冲突\n0\n端口校验明细\n工作簿中的规划资料\n\n当前没有需要你判断的问题。\n\n型号配置\n\n复用已发布配置，补齐预期组件、端口与几何规格。\n\n型号配置\n已关联配置 94\n未关联配置 0\n知识辅助\n本次未发起检索",
+      "screenshot": "kickoff-source-1440.png"
+    },
+    {
+      "name": "kickoff-interactive",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/kickoff/interactive",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/mode"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/patterns"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/plans"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/cmdb/models"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/plans/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/plans/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4/generations/01a2128d-1c9a-7696-9235-d0cdb4212763"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/plans/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/plans/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4/generations/01a2128d-1c9a-7696-9235-d0cdb4212763/records"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/plans/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4/generations/01a2128d-1c9a-7696-9235-d0cdb4212763/records"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/plans/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4/generations/01a2128d-1c9a-7696-9235-d0cdb4212763/records"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/plans/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4/generations/01a2128d-1c9a-7696-9235-d0cdb4212763/records"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/kickoff/interactive?plan=707b96e0-8d6b-41f7-aaeb-75d1d5266ae4",
+      "observeAfterMs": 2878,
+      "headings": [
+        "交互式工程开局",
+        "当前生成结果",
+        "机房布局与设备落位",
+        "确认当前结果"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "工程草稿",
+        "1工程输入",
+        "2规划生成",
+        "3集中核查",
+        "4场景准备",
+        "任务记录",
+        "端接规划 · 1",
+        "机房与落位",
+        "设备汇总",
+        "端接规划",
+        "线缆规划",
+        "落位约束组",
+        "机房"
+      ],
+      "links": [
+        "开局方式"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n开局方式\nENGINEERING KICKOFF\n交互式工程开局\n\n集中提供项目条件，生成可比较的工程规划。\n\nB300 全流程模拟 · 交互开局（32台 / 256 GPU）\n输入版本 2\n1\n工程输入\n2\n规划生成\n3\n集中核查\n4\n场景准备\n任务记录\n当前生成结果\n\n输入版本 2 · 11/25/2026, 11:52:47 AM\n\n规划资产\n54\n使用机柜\n12\n端接\n1076\n已匹配线缆\n1076\n估算路径 535\n采购总长 13,847 m\n单柜峰值占可用功率 85.9%\n待核对\n端接规划 · 1\n机房与落位\n设备汇总\n端接规划\n线缆规划\n机房布局与设备落位\n\n已加载 12 个机柜 · 12 个使用中 · 54 个资产已分配到机柜\n\n定位约束组\nSIM QA · 非现场 / SIM Room 01\nSIM-QA-R01\n21 项\nSIM-QA-R02\n4 项\nSIM-QA-R03\n3 项\nSIM-QA-R04\n3 项\nSIM-QA-R05\n3 项\nSIM-QA-R06\n3 项\nSIM-QA-R07\n3 项\nSIM-QA-R08\n3 项\nSIM-QA-R09\n3 项\nSIM-QA-R10\n3 项\nSIM-QA-R11\n3 项\nSIM-QA-R12\n2 项\nSIM-A\nSIM-B\n\n排列示意 · 部分尺寸或间距待补\n\n124%\n当前机柜\nSIM-QA-R01\n使用中\nSIM QA · 非现场 / SIM "
+    },
+    {
+      "name": "topology-global",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/topology/global",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology/releases"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/global"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/topology/global",
+      "observeAfterMs": 2169,
+      "headings": [
+        "全局拓扑"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "切换工程快照",
+        "刷新",
+        "Planning已发布",
+        "Network Implementation可用",
+        "Installed尚未交付",
+        "项目位置",
+        "位置关联",
+        "设备目录"
+      ],
+      "links": [],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n全局拓扑\n当前规划版本\n11/25/2026, 12:07:20 PM\n刷新\nPlanning\n已发布\nNetwork Implementation\n可用\nInstalled\n尚未交付\n项目位置\n位置关联\n设备目录\n位置与资产\n12 个机柜 · 66 个资产\nSIM-QA-R01\n21 交换机\nSIM-QA-R02\n3 服务器\nSIM-QA-R03\n3 服务器\nSIM-QA-R04\n3 服务器\nSIM-QA-R05\n3 服务器\nSIM-QA-R06\n3 服务器\nSIM-QA-R07\n3 服务器\nSIM-QA-R08\n3 服务器\nSIM-QA-R09\n3 服务器\nSIM-QA-R10\n3 服务器\nSIM-QA-R11\n3 服务器\nSIM-QA-R12\n2 服务器",
+      "screenshot": "topology-global-1440.png"
+    },
+    {
+      "name": "topology-network",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/topology/fabric",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology/releases"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/network"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/topology/fabric",
+      "observeAfterMs": 2879,
+      "headings": [
+        "网络架构",
+        "spine",
+        "leaf",
+        "gpu_compute"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "切换工程快照",
+        "刷新",
+        "Planning已发布",
+        "Network Implementation可用",
+        "Installed尚未交付",
+        "网络平面",
+        "事实层",
+        "按机柜展开",
+        "设备目录",
+        "b300-demo-int-sn5610-spine-qa-a-00001",
+        "b300-demo-int-sn5610-spine-qa-a-00002",
+        "b300-demo-int-sn5610-spine-qa-b-00001",
+        "b300-demo-int-sn5610-spine-qa-b-00002",
+        "b300-demo-int-sn5610-leaf-qa-a-00001",
+        "b300-demo-int-sn5610-leaf-qa-a-00002",
+        "b300-demo-int-sn5610-leaf-qa-a-00003",
+        "b300-demo-int-sn5610-leaf-qa-a-00004",
+        "b300-demo-int-sn5610-leaf-qa-a-00005",
+        "b300-demo-int-sn5610-leaf-qa-a-00006",
+        "b300-demo-int-sn5610-leaf-qa-a-00007",
+        "b300-demo-int-sn5610-leaf-qa-a-00008",
+        "b300-demo-int-sn5610-leaf-qa-b-00001",
+        "b300-demo-int-sn5610-leaf-qa-b-00002",
+        "b300-demo-int-sn5610-leaf-qa-b-00003",
+        "b300-demo-int-sn5610-leaf-qa-b-00004",
+        "b300-demo-int-sn5610-leaf-qa-b-00005",
+        "b300-demo-int-sn5610-leaf-qa-b-00006",
+        "b300-demo-int-sn5610-leaf-qa-b-00007",
+        "b300-demo-int-sn5610-leaf-qa-b-00008"
+      ],
+      "links": [],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n网络架构\n当前规划版本\n11/25/2026, 12:07:20 PM\n刷新\nPlanning\n已发布\nNetwork Implementation\n可用\nInstalled\n尚未交付\nEthernet / RoCE · 1024\n物理结构\n按机柜展开\n设备目录\nEthernet / RoCE\n登记角色 · 52 设备 · 1024 端接\n规划物理连接\n512\n512\nspine\n4 设备\nb300-demo-int-sn5610-spine-qa-a-00001\nb300-demo-int-sn5610-spine-qa-a-00002\nb300-demo-int-sn5610-spine-qa-b-00001\nb300-demo-int-sn5610-spine-qa-b-00002\n查看设备 · 4\nleaf\n16 设备\nb300-demo-int-sn5610-leaf-qa-a-00001\nb300-demo-int-sn5610-leaf-qa-a-00002\nb300-demo-int-sn5610-leaf-qa-a-00003\nb300-demo-int-sn5610-leaf-qa-a-00004\nb300-demo-int-sn5610-leaf-qa-a-00005\nb300-demo-int-sn5610-leaf-qa-a-00006\nb300-demo-int-sn5610-leaf"
+    },
+    {
+      "name": "topology-cabling",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/topology/cabling",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology/releases"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/matrix"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/topology/cabling",
+      "observeAfterMs": 2774,
+      "headings": [
+        "物理布线",
+        "Connection Matrix / 端点核对"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "切换工程快照",
+        "刷新",
+        "Planning已发布",
+        "Network Implementation可用",
+        "Installed尚未交付",
+        "用途范围",
+        "记录范围",
+        "保存视图",
+        "恢复视图",
+        "导出范围",
+        "Connection Matrix",
+        "BioFabric",
+        "Port Panel",
+        "Cable Inventory",
+        "排序",
+        "矩阵轴",
+        "b300-demo-int-sn5610-leaf-qa-a-00008leaf",
+        "b300-demo-int-sn5610-leaf-qa-b-00005leaf",
+        "b300-demo-int-sn5610-leaf-qa-b-00006leaf",
+        "b300-demo-int-sn5610-leaf-qa-a-00004leaf",
+        "b300-demo-int-sn5610-leaf-qa-a-00002leaf",
+        "b300-demo-int-sn5610-leaf-qa-a-00003leaf",
+        "b300-demo-int-sn5610-leaf-qa-b-00001leaf",
+        "b300-demo-int-sn5610-leaf-qa-a-00006leaf",
+        "b300-demo-int-sn5610-leaf-qa-b-00007leaf",
+        "b300-demo-int-sn5610-leaf-qa-b-00002leaf",
+        "b300-demo-int-sn5610-leaf-qa-a-00005leaf",
+        "b300-demo-int-sn5610-leaf-qa-a-00007leaf",
+        "b300-demo-int-dgx-b300-qa-b-00010SIM-QA-R10 · U11"
+      ],
+      "links": [],
+      "alerts": [],
+      "counts": {
+        "tables": 1,
+        "rows": 24,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n物理布线\n当前规划版本\n11/25/2026, 12:07:20 PM\n刷新\nPlanning\n已发布\nNetwork Implementation\n可用\nInstalled\n尚未交付\n全部用途\n全部端接\n保存视图\n恢复视图\n导出范围\nConnection Matrix\nBioFabric\nPort Panel\nCable Inventory\n544 进入矩阵 / 1076 范围端接\nConnection Matrix / 端点核对\n按连接数\nServer × Switch\n设备 / 对端\t\nb300-demo-int-sn5610-leaf-qa-a-00008\nleaf\n\t\nb300-demo-int-sn5610-leaf-qa-b-00005\nleaf\n\t\nb300-demo-int-sn5610-leaf-qa-b-00006\nleaf\n\t\nb300-demo-int-sn5610-leaf-qa-a-00004\nleaf\n\t\nb300-demo-int-sn5610-leaf-qa-a-00002\nleaf\n\t\nb300-demo-int-sn5610-leaf-qa-a-00003\nleaf\n\t\nb300-demo-int-sn5610-leaf-qa-b-00001\nleaf\n\t\nb300-demo-int-sn5610-leaf-qa-a-00006\nleaf\n\t\nb300-demo-int-s"
+    },
+    {
+      "name": "topology-trace",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/topology/trace",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology/releases"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/context"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/topology/trace",
+      "observeAfterMs": 2354,
+      "headings": [
+        "链路追踪",
+        "从一个登记端口开始"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "切换工程快照",
+        "刷新",
+        "Planning已发布",
+        "Network Implementation可用",
+        "Installed尚未交付",
+        "用途范围",
+        "追踪模式",
+        "设备",
+        "起始端口",
+        "开始追踪",
+        "清空"
+      ],
+      "links": [],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n链路追踪\n当前规划版本\n11/25/2026, 12:07:20 PM\n刷新\nPlanning\n已发布\nNetwork Implementation\n可用\nInstalled\n尚未交付\n全部用途\nPhysical Trace\n选择设备\n选择登记端口\n开始追踪\n清空\n从一个登记端口开始\n\n选择设备与端口，查看真实物理段及设备关联端接。"
+    },
+    {
+      "name": "topology-racks",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/topology/racks",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology/releases"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/subgraph"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/racks/baeaeaa4-bab2-466f-9598-7b8e1fd205b0/detail"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/topology/racks",
+      "observeAfterMs": 3098,
+      "headings": [
+        "机柜空间",
+        "Spatial Rack",
+        "b300-demo-int-sn5610-spine-qa-b-00002"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "切换工程快照",
+        "刷新",
+        "Planning已发布",
+        "Network Implementation可用",
+        "Installed尚未交付",
+        "空间工作台",
+        "机柜阵列",
+        "机房空间",
+        "机柜",
+        "资产",
+        "空间",
+        "计算资源",
+        "b300-demo-int-sn5610-spine-qa-b-00002U40 · 2U",
+        "b300-demo-int-sn5610-spine-qa-a-00002U38 · 2U",
+        "b300-demo-int-sn5610-spine-qa-b-00001U36 · 2U",
+        "b300-demo-int-sn5610-spine-qa-a-00001U34 · 2U",
+        "b300-demo-int-sn2201-oob-qa-00001U33 · 1U",
+        "b300-demo-int-sn5610-leaf-qa-b-00008U31 · 2U",
+        "b300-demo-int-sn5610-leaf-qa-b-00007U29 · 2U",
+        "b300-demo-int-sn5610-leaf-qa-b-00006U27 · 2U",
+        "b300-demo-int-sn5610-leaf-qa-b-00005U25 · 2U",
+        "SIM-QA-R01",
+        "SIM-QA-R02",
+        "SIM-QA-R03",
+        "SIM-QA-R04",
+        "SIM-QA-R05",
+        "SIM-QA-R06",
+        "SIM-QA-R07",
+        "返回阵列"
+      ],
+      "links": [],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n机柜空间\n当前规划版本\n11/25/2026, 12:07:20 PM\n刷新\nPlanning\n已发布\nNetwork Implementation\n可用\nInstalled\n尚未交付\nSpatial Rack\n空间工作台\n机柜阵列\n机房空间\nSIM-QA-R01\nSIM-QA-R01\n52U\n21 设备\n41U 登记占位\n资产\n空间\n计算资源\n柜内对象\n21\nb300-demo-int-sn5610-spine-qa-b-00002\nU40 · 2U\nb300-demo-int-sn5610-spine-qa-a-00002\nU38 · 2U\nb300-demo-int-sn5610-spine-qa-b-00001\nU36 · 2U\nb300-demo-int-sn5610-spine-qa-a-00001\nU34 · 2U\nb300-demo-int-sn2201-oob-qa-00001\nU33 · 1U\nb300-demo-int-sn5610-leaf-qa-b-00008\nU31 · 2U\nb300-demo-int-sn5610-leaf-qa-b-00007\nU29 · 2U\nb300-demo-int-sn5610-leaf-qa-b-00006\nU27 · 2U\nb300-demo-int-sn5610-leaf-qa-b-00005\nU25 · 2U\nb300-demo-int-sn561"
+    },
+    {
+      "name": "fabric-devices",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/fabric/devices",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/workspace"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/task-records"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/plan"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/configuration/profiles/abfb4036-7668-50e5-a742-949d0ea805d7"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/configuration/profiles/eb7acd2b-c59b-5080-bdb2-497e5c7d608c"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/configuration/profiles/daa941b1-e600-524e-9741-0840485e65a0"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/configuration/profiles/24c3970c-edaa-5a06-a5f9-9e0629015e15"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/devices"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/fabric/devices",
+      "observeAfterMs": 2496,
+      "headings": [
+        "实施设备",
+        "网络设备清单"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "工程建议",
+        "重新加载",
+        "批量录入IP",
+        "导出 Excel",
+        "导入Excel",
+        "搜索",
+        "实施进度筛选",
+        "设备排序",
+        "列和密度",
+        "选择本页",
+        "选择 b300-demo-int-sn5610-leaf-qa-a-00008",
+        "快速查看",
+        "选择 b300-demo-int-sn5610-leaf-qa-b-00005",
+        "快速查看",
+        "选择 b300-demo-int-sn5610-leaf-qa-b-00006",
+        "快速查看",
+        "选择 b300-demo-int-sn5610-leaf-qa-a-00004",
+        "快速查看",
+        "选择 b300-demo-int-sn5610-spine-qa-b-00002",
+        "快速查看",
+        "选择 b300-demo-int-sn5610-leaf-qa-a-00002",
+        "快速查看"
+      ],
+      "links": [
+        "更新输入",
+        "b300-demo-int-sn5610-leaf-qa-a-00008",
+        "b300-demo-int-sn5610-leaf-qa-b-00005",
+        "b300-demo-int-sn5610-leaf-qa-b-00006",
+        "b300-demo-int-sn5610-leaf-qa-a-00004",
+        "b300-demo-int-sn5610-spine-qa-b-00002",
+        "b300-demo-int-sn5610-leaf-qa-a-00002"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 1,
+        "rows": 22,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\nFabric\n实施设备\n工程建议\n更新输入\n工程快照 · c27de716 · Plan r4\n网络设备清单\n批量录入IP\n导出 Excel\n导入Excel\n搜索\n全部实施进度\n固定版本顺序\n列和密度\n网络设备 22 · 已选 0\n\t设备 / 型号\t管理IP / 接入地址\tLoopback\t角色 / 平面\t当前 → 目标NOS\t机柜 / 观测时间\t实施状态 / 待处理\t\n操作\n\n\t\nb300-demo-int-sn5610-leaf-qa-a-00008\n\nNVIDIA SN5610\n\nSIM-DEMO-INT-SW-009\n\n\t192.0.2.104/24\n\n198.18.150.194\n\n\t198.51.100.104/32\tleaf\n\n—\n\n\t5.16.0\n\n→ Cumulus Linux\n\n\tSIM-QA-R01 · U15\n\n2026/11/25 12:37:02\n\n\t网络实施完成\t快速查看\n\n\t\nb300-demo-int-sn5610-leaf-qa-b-00005\n\nNVIDIA SN5610\n\nSIM-DEMO-INT-SW-014\n\n\t192.0.2.105/24\n\n198.18.150.199\n\n\t198.51.100.105/32\tleaf\n\n—\n\n\t5.16.0\n\n→ Cumulus Linux\n\n\tSIM-QA-R01 · U25\n\n2026/11/25 12:37:03\n\n\t网络实施"
+    },
+    {
+      "name": "fabric-workbench",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/fabric/workbench/results",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/workspace"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/plan"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/task-records"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/background-tasks/8992727e-ccd5-4e64-87cd-14f5cce06a7d"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/configuration/changesets/7d2b1394-8416-5cfa-9c48-ece853cea703/commands"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/configuration/changesets/7d2b1394-8416-5cfa-9c48-ece853cea703"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/configuration/changesets/7d2b1394-8416-5cfa-9c48-ece853cea703/targets"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/configuration/changesets/7d2b1394-8416-5cfa-9c48-ece853cea703/commands"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/flows/script-batches/a1c8d26f-b802-472f-91a3-3bade0b2ad98"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/flows/script-batches/a1c8d26f-b802-472f-91a3-3bade0b2ad98/record"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/fabric/workbench/results?changeset=7d2b1394-8416-5cfa-9c48-ece853cea703",
+      "observeAfterMs": 2312,
+      "headings": [
+        "实施工作台",
+        "实施结果",
+        "目标设备",
+        "命令执行记录",
+        "配置核对与运行证据"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "重新加载",
+        "历史配置",
+        "完成与交付",
+        "b300-demo-int-sn2201-oob-qa-00001执行成功2026/11/25 12:43:36",
+        "b300-demo-int-sn2201-oob-qa-00002未提交"
+      ],
+      "links": [
+        "更新输入",
+        "方案编制",
+        "命令与实施",
+        "实施结果",
+        "实施详情：b300-demo-int-sn2201-oob-qa-00001",
+        "实施详情：b300-demo-int-sn2201-oob-qa-00002",
+        "查看设备执行日志"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 2,
+        "rows": 8,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\nFabric\n实施工作台\n更新输入\n工程快照 · c27de716 · Plan r4\n方案编制\n命令与实施\n实施结果\n实施结果\n\n规划 r4 · 提交版本 r1\n\n历史配置\n完成与交付\n已提交\n1\n成功\n1\n失败\n0\n执行中\n0\n待执行\n0\n\n批次结束时间 2026/11/25 12:43:36\n\n目标设备\n2\nb300-demo-int-sn2201-oob-qa-00001\n执行成功\n2026/11/25 12:43:36\nb300-demo-int-sn2201-oob-qa-00002\n未提交\n命令执行记录\n执行成功\n查看设备执行日志\n提交\n2026/11/25 12:43:34\n开始执行\n2026/11/25 12:43:35\n执行结束\n2026/11/25 12:43:36\n任务退出码\n0\n本次提交的命令\nr1 · 1\n命令\t开始\t结束\t结果\n1nv show system --output json\t12:43:36.305\t12:43:36.305\t成功\n配置核对与运行证据\n已核对配置\n运行证据\n物理端口链路\n待回采\n目标与回采对照5 项一致\n配置项\t回采值\n接口与地址\neth0 · 接口地址\t192.0.2.101/24\neth0 · 接口\teth0\neth0 · 用途\tmanagement\neth0 · VRF\tmgmt\n基础初始化\n主机名\tb300-demo-int-sn2201-oob-",
+      "screenshot": "fabric-workbench-1440.png"
+    },
+    {
+      "name": "provision-pxe",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/provision/pxe",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/provision/batches"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/provision/batches/01a212ca-5733-7066-808e-77645105d9bf"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/provision/pxe",
+      "observeAfterMs": 1866,
+      "headings": [
+        "PXE 装机",
+        "装机批次",
+        "批次 01a212ca",
+        "装机目标"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "刷新",
+        "创建装机批次",
+        "2026/11/25 12:59:4032 台设备 · 01a212ca",
+        "2026/11/25 10:11:0632 台设备 · 01a21230",
+        "下载装机结果",
+        "全部设备 32",
+        "已安装 32",
+        "查看 b300-demo-int-dgx-b300-qa-a-00001 的装机记录",
+        "查看 b300-demo-int-dgx-b300-qa-a-00002 的装机记录",
+        "查看 b300-demo-int-dgx-b300-qa-a-00003 的装机记录",
+        "查看 b300-demo-int-dgx-b300-qa-a-00004 的装机记录",
+        "查看 b300-demo-int-dgx-b300-qa-a-00005 的装机记录"
+      ],
+      "links": [
+        "继续系统核验"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 1,
+        "rows": 12,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\nPXE 装机\n\n在同一批次准备设备、交接引导和查看安装回报。\n\n刷新\n创建装机批次\n装机批次\n2026/11/25 12:59:40\n32 台设备 · 01a212ca\n2026/11/25 10:11:06\n32 台设备 · 01a21230\n批次 01a212ca\n\n发布 12604a16 · 快照 c27de716\n\n下载装机结果\n继续系统核验\n装机目标\n全部设备\n32\n已安装\n32\n设备 / 装机配置\t启动网卡 MAC\t状态与回报\t记录\n\n\nb300-demo-int-dgx-b300-qa-a-00001\n\nGPU 服务器\n\nB300 SIM DEMO / interactive · /dev/vda\n\n\t02:de:52:00:00:18\t\n已安装\n\nSIM DEMO synthetic installed callback. No real installation.\n\n\t详情\n\n\n\nb300-demo-int-dgx-b300-qa-a-00002\n\nGPU 服务器\n\nB300 SIM DEMO / interactive · /dev/vda\n\n\t02:de:52:00:00:0b\t\n已安装\n\nSIM DEMO synthetic installed callback. No real installation.\n\n\t详情\n\n\n\nb300-demo-int-dgx-b300-qa-a-00003",
+      "screenshot": "provision-pxe-1440.png"
+    },
+    {
+      "name": "provision-os-gpu",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/provision/os-gpu",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/provision/batches"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/provision/batches/01a212ca-5733-7066-808e-77645105d9bf"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/flows/script-batches"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/flows/script-batches/c8be2b60-9402-4d34-bfe0-8714f19195a8"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/flows/script-batches/c8be2b60-9402-4d34-bfe0-8714f19195a8/record"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/provision/preflight"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/provision/os-gpu",
+      "observeAfterMs": 2176,
+      "headings": [
+        "配置拉齐",
+        "问题分组",
+        "已正式交付",
+        "基线对照",
+        "任务与进度",
+        "b300-demo-int-dgx-b300-qa-a-00001"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "刷新",
+        "01a212ca · 2026/11/25 12:59:40 · 32",
+        "问题与核验",
+        "正式交付",
+        "已正式交付32",
+        "b300-demo-int-dgx-b300-qa-a-00001",
+        "设备记录",
+        "问日志"
+      ],
+      "links": [
+        "查看脚本和输入",
+        "输出和日志"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 1,
+        "rows": 3,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n配置拉齐\n\n核对装机后的实际配置，处理差异并发布符合条件的设备。\n\n刷新\n装机批次\n01a212ca ·\n2026/11/25 12:59:40\n· 32\n规划版本 c27de716\n32 台设备\n问题与核验\n正式交付\n问题分组\n1\n已正式交付\n32\n已正式交付\n\n问题范围 · 32 台设备\n\n核对设备\nb300-demo-int-dgx-b300-qa-a-00001\n设备记录\n基线对照\nGPU 服务器\n已交付\n\n采集时间 · 2026/11/25 13:00:53\n\n本次硬件盘点\nGPU\n已回采\n预期 GPU 数量 8\n已回采 GPU 数量 8\n处理器 2\n内存 16\n网卡 2\n电源模块 6\n磁盘 2\n项目\t固定目标\t实际采集\n内核\t6.8.0-sim-demo\t6.8.0-sim-demo\n操作系统\tKeel SIM Demo OS 1.0\tKeel SIM Demo OS 1.0\nGPU 驱动\t—\t580.00-sim-demo\nCMDB 观测裁决 · 32\n已提交的只读采集\n查看脚本和输入\n任务与进度\n已核对\n32 / 32\n待核对\n0\n采集失败\n0\nb300-demo-int-dgx-b300-qa-a-00001\n\nProvision baseline\n\n任务编号\nc8be2b60\n派发\n已下发\n设备运行\n成功\n退出码\n0\n提交时间\n2026/11/25 13:00:50\n输出和日志\n问日志"
+    },
+    {
+      "name": "flows-jobs",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/flows/jobs",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/flows/script-batches"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/flows/jobs",
+      "observeAfterMs": 1915,
+      "headings": [
+        "工程任务"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "新建执行",
+        "搜索"
+      ],
+      "links": [
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline",
+        "Provision baseline"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 1,
+        "rows": 25,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\nFlows\n工程任务\n新建执行\n搜索\n工程任务\t发起来源\t执行状态\t完成度\t提交时间\nProvision baseline\n\t\nProvision · 服务器装机\t成功\t\n1/1\n\t2026/11/25 13:01:02\nProvision baseline\n\t\nProvision · 服务器装机\t成功\t\n1/1\n\t2026/11/25 13:01:01\nProvision baseline\n\t\nProvision · 服务器装机\t成功\t\n1/1\n\t2026/11/25 13:00:59\nProvision baseline\n\t\nProvision · 服务器装机\t成功\t\n1/1\n\t2026/11/25 13:00:58\nProvision baseline\n\t\nProvision · 服务器装机\t成功\t\n1/1\n\t2026/11/25 13:00:56\nProvision baseline\n\t\nProvision · 服务器装机\t成功\t\n1/1\n\t2026/11/25 13:00:55\nProvision baseline\n\t\nProvision · 服务器装机\t成功\t\n1/1\n\t2026/11/25 13:00:53\nProvision baseline\n\t\nProvision · 服务器装机\t成功\t\n1/1\n\t2026/11/25 13:00:52\nProvision baseline\n\t\nProvisio",
+      "screenshot": "flows-jobs-1440.png"
+    },
+    {
+      "name": "fleet",
+      "requested": "/fleet?workspace_project_id=7dd74507-a263-434b-9566-d32597a190cd",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/fleet?workspace_project_id=7dd74507-a263-434b-9566-d32597a190cd",
+      "observeAfterMs": 1619,
+      "headings": [
+        "舰队总览"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "查询范围"
+      ],
+      "links": [
+        "舰队总览",
+        "设备清单",
+        "GPU 清单",
+        "异常"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n\n服务器舰队\n\n舰队总览\n选择项目范围\n舰队总览\n设备清单\nGPU 清单\n异常\n选择项目范围以查看服务器、GPU 和异常。",
+      "screenshot": "fleet-1440.png"
+    },
+    {
+      "name": "validation-network",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/validation/network?scope_type=fabric_delivery&scope_id=d4bfbc6f-de3c-5fa3-8cba-d25715fb20e2&phase=network_implementation",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/validation/network?scope_type=fabric_delivery&scope_id=d4bfbc6f-de3c-5fa3-8cba-d25715fb20e2&phase=network_implementation",
+      "observeAfterMs": 4895,
+      "headings": [
+        "网络验收"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号"
+      ],
+      "links": [],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n网络验收\n\n全部工程对象",
+      "screenshot": "validation-network-1440.png"
+    },
+    {
+      "name": "validation-acceptance",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/validation/acceptance/01a212cc-db1d-7020-8397-616e83a3dedf",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/validation/acceptance/01a212cc-db1d-7020-8397-616e83a3dedf"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/validation/acceptance/01a212cc-db1d-7020-8397-616e83a3dedf",
+      "observeAfterMs": 2997,
+      "headings": [
+        "已签署验收报告",
+        "签收的专业结论",
+        "签署依据",
+        "签署范围",
+        "已发布规划",
+        "网络实施",
+        "装机交付"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "导出证据 JSON",
+        "下载 HTML 报告",
+        "复制",
+        "复制",
+        "复制",
+        "复制"
+      ],
+      "links": [
+        "验收报告",
+        "查看证据",
+        "查看证据",
+        "查看证据"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n验收报告\n已签署验收报告\n已验收\nInstallation delivery\n装机交付\n·\n2026/11/25 13:02:25\n导出证据 JSON\n下载 HTML 报告\n签收的专业结论\n节点和托盘交付范围\n通过 · 32/32\n查看证据\n软件和固件基线\n通过 · 64/64\n查看证据\nGPU 数量和实物身份\n通过 · 32/32\n查看证据\n签署依据\n\nSIM DEMO · 仅签收本地 32 台模拟装机交付、软件基线和 GPU 身份。实机启动、实际性能和现场验收另行执行。\n\n签署范围\n验收版本\n01a212cc-db1d-7020-8397-616e83a3dedf\n复制\n签署人\nd257dca1-f978-4e17-9fa0-ade4ba0ed9f1\n复制\n批准的验收方案\nB300 SIM DEMO · 模拟交付验收 · 1\n01a21222-b9b9-701a-9c19-7fcc71836122\n复制\n部署范围\n项目级\n有效范围\nInstallation delivery · 32 个工程对象\n校验摘要\n6ed62020028372091a5cc7d34bd8cd4ac480f0851028f4a3a09d54d5a1a8edf0\n复制\n本次检查固定的证据\n3 / 3"
+    },
+    {
+      "name": "compat-project",
+      "requested": "/projects",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd/delivery-overview"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/mode"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/cmdb/projects/7dd74507-a263-434b-9566-d32597a190cd/delivery-progress"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/flows/script-batches"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/fabric/releases"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/cmdb/overview"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/plans"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/context"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/overview",
+      "observeAfterMs": 2543,
+      "headings": [
+        "工程驾驶舱",
+        "查看网络交付",
+        "工程成果",
+        "拓扑快照",
+        "工程任务",
+        "待处理",
+        "工程动态"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "刷新驾驶舱",
+        "新建项目"
+      ],
+      "links": [
+        "交付验收",
+        "打开工作区",
+        "智能开局规划快照可查看",
+        "装机交付查看装机计划",
+        "工程资产",
+        "线缆1,076",
+        "服务器32",
+        "交换机22",
+        "机柜12",
+        "查看规划拓扑工程快照 v1",
+        "查看实际网络拓扑工程快照 v1 · 22 台设备",
+        "网络设备实施"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n工程驾驶舱\nB300 全流程模拟 · 交互开局\n进行中\n交付验收\n新建项目\n\n当前工程行动\n\n查看网络交付\n本次交付覆盖 22 台设备\n规则识别\n打开工作区\n智能开局\n规划快照可查看\n网络实施\n已登记网络交付\n装机交付\n查看装机计划\n持续运维\n待接入\n工程成果\n工程资产\n\n1,142 项登记资产\n\n线缆\n1,076\n服务器\n32\n交换机\n22\n机柜\n12\n拓扑快照\n查看规划拓扑\n工程快照 v1\n查看实际网络拓扑\n工程快照 v1 · 22 台设备\n网络设备实施\n规划中\n0\n实施中\n0\n实施完成\n22\n工程任务\n全部任务\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\n待处理\n\n近期记录暂无待处理事项\n\n工程动态\n\n保存工程快照\n\nadmin · 2026/11/25 13:01:06"
+    },
+    {
+      "name": "compat-fabric",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/fabric/configuration",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/workspace"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/plan"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/task-records"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/background-tasks/8992727e-ccd5-4e64-87cd-14f5cce06a7d"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/configuration/changesets/7d2b1394-8416-5cfa-9c48-ece853cea703/commands"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/configuration/changesets/7d2b1394-8416-5cfa-9c48-ece853cea703/targets"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/configuration/changesets/7d2b1394-8416-5cfa-9c48-ece853cea703"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/configuration/changesets/7d2b1394-8416-5cfa-9c48-ece853cea703/commands"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fabric/task-records"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/fabric/workbench/commands?changeset=7d2b1394-8416-5cfa-9c48-ece853cea703",
+      "observeAfterMs": 5152,
+      "headings": [
+        "实施工作台",
+        "设备配置2 台设备",
+        "目标设备",
+        "b300-demo-int-sn2201-oob-qa-00001"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "重新加载",
+        "更多操作",
+        "配置核对状态",
+        "b300-demo-int-sn2201-oob-qa-00001已核对配置 · 5 条生成命令",
+        "b300-demo-int-sn2201-oob-qa-00002与目标一致 · 5 条生成命令",
+        "上一页",
+        "下一页",
+        "AI 命令建议",
+        "保存命令",
+        "初始化与管理1"
+      ],
+      "links": [
+        "更新输入",
+        "方案编制",
+        "命令与实施",
+        "实施结果",
+        "实施详情：b300-demo-int-sn2201-oob-qa-00001",
+        "实施详情：b300-demo-int-sn2201-oob-qa-00002",
+        "调整规划目标"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\nFabric\n实施工作台\n更新输入\n工程快照 · c27de716 · Plan r4\n方案编制\n命令与实施\n实施结果\n设备配置2 台设备\n\n规划 r4 · 已保存配置 r1\n\n已核查\n配置依据\n目标设备\n2\n全部状态\nb300-demo-int-sn2201-oob-qa-00001\n已核对配置 · 5 条生成命令\nb300-demo-int-sn2201-oob-qa-00002\n与目标一致 · 5 条生成命令\n上一页\n1\n下一页\nb300-demo-int-sn2201-oob-qa-00001\n\n已保存命令 · 1 条命令 · 命令版本 r1\n\nAI 命令建议\n保存命令\n本次确认目标设备名: b300-demo-int-sn2201-oob-qa-00001\n调整规划目标\nLoading...\n命令组成\n初始化与管理\n1\n\n每行一条 NVUE 命令，应用变更需包含 nv config apply。"
+    },
+    {
+      "name": "unknown",
+      "requested": "/phase-a-unknown-route",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/phase-a-unknown-route",
+      "observeAfterMs": 1676,
+      "headings": [
+        "页面不存在"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号"
+      ],
+      "links": [
+        "返回概览"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nKeel Workspace\nEnglish\nAD\n页面不存在\n后续阶段开放\n\n此模块尚未进入实施阶段。\n\n返回概览",
+      "screenshot": "unknown-1440.png"
+    },
+    {
+      "name": "project-wide",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/overview",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd/delivery-overview"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/mode"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/fabric/releases"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/cmdb/projects/7dd74507-a263-434b-9566-d32597a190cd/delivery-progress"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/flows/script-batches"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/interactive/plans"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/cmdb/overview"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/scenarios/topology"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/kickoff/imports/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/topology/context"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/overview",
+      "observeAfterMs": 2417,
+      "headings": [
+        "工程驾驶舱",
+        "查看网络交付",
+        "工程成果",
+        "拓扑快照",
+        "工程任务",
+        "待处理",
+        "工程动态"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号",
+        "刷新驾驶舱",
+        "新建项目"
+      ],
+      "links": [
+        "交付验收",
+        "打开工作区",
+        "智能开局规划快照可查看",
+        "装机交付查看装机计划",
+        "工程资产",
+        "线缆1,076",
+        "服务器32",
+        "交换机22",
+        "机柜12",
+        "查看规划拓扑工程快照 v1",
+        "查看实际网络拓扑工程快照 v1 · 22 台设备",
+        "网络设备实施",
+        "全部任务",
+        "Provision baselineProvision · 1 个目标 · 1 已完成执行成功",
+        "Provision baselineProvision · 1 个目标 · 1 已完成执行成功",
+        "Provision baselineProvision · 1 个目标 · 1 已完成执行成功"
+      ],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n工程驾驶舱\nB300 全流程模拟 · 交互开局\n进行中\n交付验收\n新建项目\n\n当前工程行动\n\n查看网络交付\n本次交付覆盖 22 台设备\n规则识别\n打开工作区\n智能开局\n规划快照可查看\n网络实施\n已登记网络交付\n装机交付\n查看装机计划\n持续运维\n待接入\n工程成果\n工程资产\n\n1,142 项登记资产\n\n线缆\n1,076\n服务器\n32\n交换机\n22\n机柜\n12\n拓扑快照\n查看规划拓扑\n工程快照 v1\n查看实际网络拓扑\n工程快照 v1 · 22 台设备\n网络设备实施\n规划中\n0\n实施中\n0\n实施完成\n22\n工程任务\n全部任务\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\nProvision baseline\nProvision · 1 个目标 · 1 已完成\n执行成功\n待处理\n\n近期记录暂无待处理事项\n\n工程动态\n\n保存工程快照\n\nadmin · 2026/11/25 13:01:06",
+      "screenshot": "project-wide-1920.png"
+    },
+    {
+      "name": "validation-compact",
+      "requested": "/projects/7dd74507-a263-434b-9566-d32597a190cd/validation/network?scope_type=fabric_delivery&scope_id=d4bfbc6f-de3c-5fa3-8cba-d25715fb20e2&phase=network_implementation",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "api": [
+        {
+          "status": 200,
+          "path": "/api/v1/auth/session"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/fleet/scopes"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/auth/engineering-context"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd"
+        },
+        {
+          "status": 200,
+          "path": "/api/v1/validation/delivery"
+        }
+      ],
+      "blockedMutations": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "documentStatus": 200,
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/validation/network?scope_type=fabric_delivery&scope_id=d4bfbc6f-de3c-5fa3-8cba-d25715fb20e2&phase=network_implementation",
+      "observeAfterMs": 4952,
+      "headings": [
+        "网络验收"
+      ],
+      "buttons": [
+        "切换侧栏",
+        "B300 全流程模拟 · 交互开局",
+        "查找页面",
+        "切换语言",
+        "通知",
+        "账号"
+      ],
+      "links": [],
+      "alerts": [],
+      "counts": {
+        "tables": 0,
+        "rows": 0,
+        "canvas": 0,
+        "viewportOverflow": 0
+      },
+      "excerpt": "切换侧栏\nB300 全流程模拟 · 交互开局\nEnglish\nAD\n网络验收\n\n全部工程对象",
+      "screenshot": "validation-compact-1280.png"
+    }
+  ]
+}
