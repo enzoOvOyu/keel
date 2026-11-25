@@ -14,7 +14,6 @@ import {
   Search,
 } from "lucide-react";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
-import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { Input } from "@keel/ui/components/input";
@@ -203,7 +202,7 @@ export function PxeWorkspace({
   const next = new URLSearchParams(active ? { batch_id: active.batch_id } : {});
 
   return (
-    <main className="mx-auto max-w-[100rem] space-y-5">
+    <div className="mx-auto max-w-[100rem] space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -522,7 +521,7 @@ export function PxeWorkspace({
             }}
           />
         ) : null)}
-    </main>
+    </div>
   );
 }
 

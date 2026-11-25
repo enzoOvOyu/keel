@@ -362,7 +362,7 @@ function Preparation({
   creationQuery.set("new", "1");
   if (manifest) creationQuery.set("release_id", manifest.release_id);
   return (
-    <main className="mx-auto max-w-7xl space-y-5">
+    <div className="mx-auto max-w-7xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-2">
           <Button asChild size="sm" variant="ghost" className="-ml-2">
@@ -614,7 +614,7 @@ function Preparation({
           requestAnimationFrame(() => detailTrigger.current?.focus());
         }}
       />
-    </main>
+    </div>
   );
 }
 

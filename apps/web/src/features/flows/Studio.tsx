@@ -845,7 +845,7 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
             </span>
           </div>
         </aside>
-        <main className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-3">
             <Tabs
               value={mode}
@@ -1055,7 +1055,7 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
               </p>
             ))}
           </div>
-        </main>
+        </div>
         <aside
           className={
             "flex shrink-0 flex-col border-l max-lg:hidden " +

@@ -126,7 +126,7 @@ function CommandWorkspace({
   });
   const rows = targets.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <main className="mx-auto max-w-[1680px] space-y-7 py-2">
+    <div className="mx-auto max-w-[1680px] space-y-7 py-2">
       <div className="flex items-center gap-4">
         <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
           <Terminal className="size-5" />
@@ -374,7 +374,7 @@ function CommandWorkspace({
           deployment={deployment}
         />
       </div>
-    </main>
+    </div>
   );
 }
 

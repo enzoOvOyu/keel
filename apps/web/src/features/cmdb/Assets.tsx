@@ -260,6 +260,8 @@ function AssetList() {
   const visibleChosen = (query.data?.items || []).filter(
     (a) => !!selected[a.asset_id],
   ).length;
+  const pinnedCell =
+    "first:sticky first:left-0 first:z-10 first:w-10 first:min-w-10 first:max-w-10 first:bg-surface group-hover:first:bg-muted group-data-[state=selected]:first:bg-muted [&:nth-child(2)]:sticky [&:nth-child(2)]:left-10 [&:nth-child(2)]:z-10 [&:nth-child(2)]:bg-surface group-hover:[&:nth-child(2)]:bg-muted group-data-[state=selected]:[&:nth-child(2)]:bg-muted";
   const columns: ColumnDef<Asset>[] = [
     {
       id: "selection",
@@ -340,11 +342,21 @@ function AssetList() {
       id: "model",
       header: t("assetWork.model"),
       cell: ({ row }) => (
-        <div className="max-w-52 whitespace-normal">
-          <div>{row.original.model_name || t("assetWork.unknown")}</div>
-          <div className="text-xs text-muted-foreground">
-            {row.original.variant_name}
+        <div className="min-w-36 max-w-52">
+          <div
+            className="truncate"
+            title={row.original.model_name ?? undefined}
+          >
+            {row.original.model_name || t("assetWork.unknown")}
           </div>
+          {row.original.variant_name && (
+            <div
+              className="truncate text-xs text-muted-foreground"
+              title={row.original.variant_name}
+            >
+              {row.original.variant_name}
+            </div>
+          )}
         </div>
       ),
     },
@@ -1022,12 +1034,7 @@ function AssetList() {
                       {g.headers.map((h) => (
                         <TableHead
                           key={h.id}
-                          style={
-                            h.column.id === "selection"
-                              ? { width: 40, minWidth: 40, maxWidth: 40 }
-                              : undefined
-                          }
-                          className="h-11 whitespace-nowrap bg-muted/40 text-xs first:sticky first:left-0 first:z-10 first:bg-surface group-hover:first:bg-muted group-data-[state=selected]:first:bg-muted [&:nth-child(2)]:sticky [&:nth-child(2)]:left-10 [&:nth-child(2)]:z-10 [&:nth-child(2)]:bg-surface group-hover:[&:nth-child(2)]:bg-muted group-data-[state=selected]:[&:nth-child(2)]:bg-muted"
+                          className={`h-10 whitespace-nowrap bg-muted/40 text-xs ${pinnedCell}`}
                         >
                           {flexRender(
                             h.column.columnDef.header,
@@ -1067,12 +1074,7 @@ function AssetList() {
                       {row.getVisibleCells().map((cell) => (
                         <TableCell
                           key={cell.id}
-                          style={
-                            cell.column.id === "selection"
-                              ? { width: 40, minWidth: 40, maxWidth: 40 }
-                              : undefined
-                          }
-                          className="whitespace-nowrap py-2.5 text-[13px] first:sticky first:left-0 first:z-10 first:bg-surface group-hover:first:bg-muted group-data-[state=selected]:first:bg-muted [&:nth-child(2)]:sticky [&:nth-child(2)]:left-10 [&:nth-child(2)]:z-10 [&:nth-child(2)]:bg-surface group-hover:[&:nth-child(2)]:bg-muted group-data-[state=selected]:[&:nth-child(2)]:bg-muted"
+                          className={`whitespace-nowrap py-2 text-[13px] ${pinnedCell}`}
                         >
                           {flexRender(
                             cell.column.columnDef.cell,

@@ -239,7 +239,7 @@ export function AlignmentWorkspace({
     sheet && targets.find((item) => item.target_id === sheet.targetID);
 
   return (
-    <main className="mx-auto max-w-[100rem] min-w-0 space-y-4">
+    <div className="mx-auto max-w-[100rem] min-w-0 space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -511,7 +511,7 @@ export function AlignmentWorkspace({
           refresh={refresh}
         />
       )}
-    </main>
+    </div>
   );
 }
 
