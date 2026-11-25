@@ -48,7 +48,8 @@ func (s *Service) Bootstrap(ctx context.Context) error {
 	for _, d := range definitions() {
 		b, _ := json.Marshal(d)
 		conflict := " ON CONFLICT(task_key) DO NOTHING"
-		if d.TaskKey == "fabric.switch_collect.v1" || d.TaskKey == "fabric.switch_configure.v1" || d.TaskKey == "fabric.switch_commands.v1" {
+		switch d.TaskKey {
+		case "fabric.switch_collect.v1", "fabric.switch_configure.v1", "fabric.switch_commands.v1", specialistTaskKey:
 			conflict = " ON CONFLICT(task_key) DO UPDATE SET definition=excluded.definition WHERE flows.job_definition.domain=excluded.domain"
 		}
 		_, e := s.IAM.Pool.Exec(ctx, `INSERT INTO flows.job_definition(task_key,domain,definition) VALUES($1,$2,$3)`+conflict, d.TaskKey, d.Domain, b)

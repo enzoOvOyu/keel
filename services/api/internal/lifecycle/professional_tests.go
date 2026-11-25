@@ -436,7 +436,7 @@ func (s *Service) startProfessionalTest(ctx context.Context, p *iam.Principal, i
 		parameters = append(parameters, actual.ReleaseId, endpoints)
 	}
 	params := map[string]any{
-		"kind": profile.Kind, "protocol_revision_id": profile.Id.String(),
+		"kind": string(profile.Kind), "protocol_revision_id": profile.Id.String(),
 		"parameter_digest":     jsonHash(parameters),
 		"planning_revision_id": input.PlanningRevisionId.String(), "actual_revision_id": input.ActualRevisionId.String(),
 		"configuration": config,
