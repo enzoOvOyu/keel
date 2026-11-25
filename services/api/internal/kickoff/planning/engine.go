@@ -446,228 +446,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		pairs, networkIssues := network(ds, proposal, routingForPlacement(rs, in, policy, cableIndex))
 		issues = append(issues, networkIssues...)
 		solution := c.KickoffPlanningSolution{SolutionKey: strategy, Title: strategy, Issues: issues, Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
-		records := []c.KickoffPlanningRecord{}
-		sitePDUs := map[string]bool{}
-		racksByKey := make(map[string]*rack, len(rs))
-		for _, r := range rs {
-			racksByKey[r.input.ResourceKey] = r
-			label := rackLabel(r.input)
-			attrs := map[string]interface{}{"display_name": label, "asset_type": "rack"}
-			if r.input.RackCiId != nil {
-				attrs["asset_id"] = r.input.RackCiId
-			}
-			eng := rackEngineering(r)
-			if len(eng) > 0 {
-				attrs["engineering"] = eng
-			}
-			rec := c.KickoffPlanningRecord{RecordKey: "00-rack:" + r.input.ResourceKey, Kind: "resource", Resource: ptr(r.input), RackCapacityU: ptr(r.heightU), Label: label, RackKey: ptr(r.input.ResourceKey), Status: "planned", ModelRevisionId: r.input.ModelRevisionId, Item: item("rack:"+r.input.ResourceKey, "device", attrs, r.input.ModelRevisionId)}
-			if r.heightU <= 0 {
-				rec.RackCapacityU = nil
-			}
-			if r.room != nil {
-				rec.RackLayout = ptr(r.room.drawing)
-				rec.RoomLayoutId = ptr(r.room.layout.LayoutId)
-				// Preserve declared planning geometry as reviewed source metadata;
-				// it is not the frozen consumer's surveyed coordinate-frame object.
-				eng["location.planning_layout_id"] = r.room.layout.LayoutId.String()
-				eng["location.planning_coordinate_basis"] = "kickoff_room_layout"
-				if r.room.drawing.Facing != "unknown" {
-					eng["location.planning_facing"] = string(r.room.drawing.Facing)
-				}
-				if r.room.drawing.XM != nil {
-					eng["location.planning_x_m"] = fmt.Sprint(*r.room.drawing.XM)
-				}
-				if r.room.drawing.YM != nil {
-					eng["location.planning_y_m"] = fmt.Sprint(*r.room.drawing.YM)
-				}
-				attrs["engineering"] = eng
-				rec.Item = item("rack:"+r.input.ResourceKey, "device", attrs, r.input.ModelRevisionId)
-			}
-			records = append(records, rec)
-			// Explicit on-site PDU resources are real planning assets, not just
-			// invisible outlet counters. A missing 0U placement stays unknown.
-			for _, pdu := range value(r.input.Pdus) {
-				name := r.input.ResourceKey + "/" + pdu.ResourceKey
-				if sitePDUs[name] {
-					continue
-				}
-				sitePDUs[name] = true
-				pdAttrs := map[string]interface{}{"display_name": name, "asset_type": "pdu", "rack_name": label, "engineering": map[string]string{"power.feed_reference": pdu.FeedKey}}
-				if r.input.RackCiId != nil {
-					pdAttrs["rack_id"] = r.input.RackCiId
-				}
-				records = append(records, c.KickoffPlanningRecord{RecordKey: "10-device:pdu:" + name, Kind: "device", Label: name, AssetType: ptr("pdu"), GroupKey: ptr("site-pdu-resources"), RackKey: ptr(r.input.ResourceKey), ModelRevisionId: pdu.ModelRevisionId, Status: "planned", Item: item("pdu:"+name, "device", pdAttrs, pdu.ModelRevisionId)})
-				solution.DeviceCount++
-			}
-
-			if r.devices == 0 {
-				continue
-			}
-			solution.RackCount++
-			p := ptr(r.power)
-			coverage := "rack_total_only"
-			powerBasis := string(policy.PowerBasis)
-			if r.referencePower {
-				powerBasis = referencePowerBasis
-			}
-			if r.unknown > 0 {
-				p = nil
-				coverage = "partial"
-			} else if r.referencePower {
-				coverage = referencePowerBasis
-			} else if len(r.feedLimits) > 0 {
-				coverage = "feed_loads"
-				if r.feedEstimate {
-					coverage = "feed_estimate"
-				} else if len(r.failoverLimits) == 2 && r.singleFeedDevices == 0 {
-					coverage = "n_minus_one_capacity_only"
-				}
-			}
-			feeds := map[string]float32{}
-			var failover *map[string]float32
-			if r.unknown == 0 {
-				feeds = r.feedLoads
-				if len(r.failoverLoads) > 0 && r.singleFeedDevices == 0 {
-					failover = &r.failoverLoads
-				}
-			}
-			solution.Racks = append(solution.Racks, c.KickoffPlanningMetric{RackKey: r.input.ResourceKey, DeviceCount: r.devices, UsedU: r.used, PlanningPowerW: p, FeedLoads: feeds, FeedFailoverLoads: failover, PowerBasis: powerBasis, PowerCoverage: coverage})
-			if r.singleFeedDevices > 0 {
-				i := issue("power", "SINGLE_CONNECTED_PSU", label, "部分设备只接入单路，单路失效后无备用供电 / Some devices have no alternative feed", r.singleFeedDevices)
-				i.Detail = &c.KickoffPlanningIssueDetail{RackKeys: ptr([]string{r.input.ResourceKey})}
-				solution.Issues = append(solution.Issues, i)
-			}
-			if r.feedBaselineUnknown {
-				coverage = "baseline_unknown"
-				if r.unknown == 0 {
-					solution.Racks[len(solution.Racks)-1].PowerCoverage = coverage
-				}
-				solution.Issues = append(solution.Issues, issue("power", "FEED_BASELINE_UNKNOWN", r.input.ResourceKey, "Feed已有负载或预留未知，未声称完成供电/N-1核算 / Existing feed load/reservation unknown", 1))
-			}
-			if policy.RequireNMinusOne && len(r.failoverLimits) != 2 {
-				i := issue("power", "REDUNDANCY_UNEVALUATED", r.input.ResourceKey, "两路供电未登记或共用已知故障域，未完成 N−1 核算 / Two feeds are missing or share a declared failure domain; N−1 is unverified", r.devices)
-				i.Detail = &c.KickoffPlanningIssueDetail{RackKeys: ptr([]string{r.input.ResourceKey})}
-				solution.Issues = append(solution.Issues, i)
-			}
-		}
-		missingPower := "型号缺少最大功耗 / Model maximum power is missing"
-		if policy.PowerBasis == "typical" {
-			missingPower = "型号缺少典型功耗 / Model typical power is missing"
-		}
-		powerIssueByModel := map[string]int{}
-		for _, d := range ds {
-			if (d.parent == "" || d.kind == "rack_scale_system") && d.power == nil {
-				label := d.groupInput.ModelDescription
-				if label == "" {
-					label = d.group
-				}
-				key := d.model.ModelRevisionId.String() + ":" + label
-				if i, exists := powerIssueByModel[key]; exists {
-					solution.Issues[i].Count++
-				} else {
-					powerIssueByModel[key] = len(solution.Issues)
-					solution.Issues = append(solution.Issues, issue("power", "POWER_UNKNOWN", label, missingPower, 1))
-				}
-			}
-			attrs := map[string]interface{}{"display_name": d.key, "asset_type": d.kind, "model_name": d.groupInput.ModelDescription}
-			var recordedRole *string
-			if d.role != "" && d.role != "unassigned" {
-				attrs["device_role"] = outputDeviceRole(d.role)
-				recordedRole = ptr(d.role)
-			}
-			if group := value(d.groupInput.NetworkGroup); group != "" {
-				attrs["engineering"] = map[string]string{"network.group": group}
-			}
-			parentName := d.parent
-			if parent := racksByKey[d.parent]; parent != nil {
-				parentName = rackLabel(parent.input)
-			}
-			if d.parent != "" {
-				attrs["parent_asset_name"] = parentName
-				attrs["assembly_template_path"] = d.assemblyPath
-			}
-			model := d.groupInput.ModelRevisionId
-			records = append(records, c.KickoffPlanningRecord{RecordKey: "10-device:" + d.key, Kind: "device", AssetType: ptr(d.kind), DeviceRole: recordedRole, ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(d.powerBasis), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), Status: "planned", ModelRevisionId: model, Item: item("device:"+d.key, "device", attrs, model)})
-			last := &records[len(records)-1]
-			if d.groupInput.Procurement != nil && (d.parent == "" || d.kind == "rack_scale_system") {
-				last.Procurement = ptr(c.KickoffPlanningRecordProcurement(*d.groupInput.Procurement))
-			}
-			if d.groupInput.Platform != nil {
-				last.ComputePlatform = ptr(string(*d.groupInput.Platform))
-			}
-			if d.parent != "" {
-				last.ParentLabel = ptr(parentName)
-				last.AssemblyTemplatePath = ptr(d.assemblyPath)
-				records = append(records, c.KickoffPlanningRecord{RecordKey: "25-assembly:" + d.key, Kind: "assembly", Label: d.key, ParentLabel: ptr(parentName), AssemblyTemplatePath: ptr(d.assemblyPath), RackKey: ptr(d.rack), Status: "planned", Item: item("assembly:"+d.key, "asset_assembly", map[string]interface{}{"display_name": d.key, "parent_asset_name": parentName, "assembly_template_path": d.assemblyPath}, nil)})
-			}
-			solution.DeviceCount++
-			if d.rack == "" {
-				solution.UnplacedCount++
-				r := racksByKey[value(d.groupInput.FixedRack)]
-				if r != nil && !r.assemblyReserved && d.parent == "" &&
-					d.kind != "rack_scale_system" && d.power != nil && rackAllowed(d.groupInput, r.input) {
-					limit := planningPowerLimit(r.input, policy)
-					if slot, _ := bestSlot(r, d); slot != 0 && limit != nil && r.power+*d.power > *limit {
-						over := r.power + *d.power - *limit
-						message := fmt.Sprintf("指定机柜 %s 有可用 U 位，但加入设备会超出预留后可用功率 %s kW / Rack %s has space, but adding the device exceeds the reserved power budget by %s kW", r.input.ResourceKey, demandKW(float64(over)), r.input.ResourceKey, demandKW(float64(over)))
-						i := issue("power", "PLACEMENT_POWER_LIMIT", d.group, message, 1)
-						i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{d.group}), RackKeys: ptr([]string{r.input.ResourceKey}), ModelRevisionId: d.groupInput.ModelRevisionId}
-						solution.Issues = append(solution.Issues, i)
-						continue
-					}
-				}
-				if d.parent == "" && d.kind != "rack_scale_system" {
-					solution.Issues = append(solution.Issues, placeIssue(d, rs, policy))
-				}
-				continue
-			}
-			if d.kind == "rack_scale_system" || (d.parent != "" && (d.start <= 0 || d.height <= 0)) {
-				continue
-			}
-			attrs = map[string]interface{}{"display_name": d.key, "rack_name": d.rack, "u_start": d.start, "u_height": d.height, "mounting_face": d.face}
-			if r := racksByKey[d.rack]; r != nil {
-				attrs["rack_name"] = rackLabel(r.input)
-				if r.input.RackCiId != nil {
-					attrs["rack_id"] = r.input.RackCiId
-				}
-			}
-			records = append(records, c.KickoffPlanningRecord{RecordKey: "20-placement:" + d.key, Kind: "placement", AssetType: ptr(d.kind), DeviceRole: recordedRole, ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(d.powerBasis), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), UStart: ptr(d.start), UHeight: ptr(d.height), MountingFace: ptr(d.face), Status: "planned", Item: item("placement:"+d.key, "rack_placement", attrs, nil)})
-		}
-		demands := map[string]*c.KickoffPlanningRecord{}
-		for _, d := range ds {
-			if d.kind != "rack_scale_system" && d.parent != "" {
-				continue
-			}
-			if demands[d.group] == nil {
-				demands[d.group] = &c.KickoffPlanningRecord{RecordKey: "05-demand:" + d.group, Kind: "demand", Label: d.group, GroupKey: ptr(d.group), AssetType: ptr(d.kind), DeviceRole: ptr(d.role), ModelLabel: ptr(d.groupInput.ModelDescription), Purpose: ptr(d.groupInput.Purpose), ModelRevisionId: d.groupInput.ModelRevisionId, Quantity: ptr(0), PlacedQuantity: ptr(0), UnplacedQuantity: ptr(0), Status: "planned"}
-			}
-			demand := demands[d.group]
-			*demand.Quantity++
-			if d.groupInput.Procurement != nil {
-				demand.Procurement = ptr(c.KickoffPlanningRecordProcurement(*d.groupInput.Procurement))
-				if demand.PurchaseQuantity == nil {
-					demand.PurchaseQuantity = ptr(0)
-				}
-				if *d.groupInput.Procurement == "purchase" {
-					*demand.PurchaseQuantity++
-				}
-			}
-			if d.rack != "" {
-				*demand.PlacedQuantity++
-			} else {
-				*demand.UnplacedQuantity++
-				demand.Status = "partially_placed"
-			}
-		}
-		pduCount := len(sitePDUs)
-		if pduCount > 0 {
-			records = append(records, c.KickoffPlanningRecord{RecordKey: "05-demand:site-pdu-resources", Kind: "demand", Label: "Site PDU resources", GroupKey: ptr("site-pdu-resources"), AssetType: ptr("pdu"), Quantity: ptr(pduCount), Status: "planned"})
-			solution.Issues = append(solution.Issues, issue("input", "PDU_PLACEMENT_NOT_PROVIDED", "PDU resources", "已保留PDU及机柜引用；资料未提供准确落位，不自动占用U位 / PDU assets retained; no invented U placement", pduCount))
-		}
-
-		for _, demand := range demands {
-			records = append(records, *demand)
-		}
+		records := placementRecords(&solution, ds, rs, policy)
 		out.Metrics["allocation_ms"] += float32(time.Since(placeStart).Microseconds()) / 1000
 		if err := notify("cables/" + strategy); err != nil {
 			return out, err
@@ -2120,6 +1899,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 	result := Result{Solutions: []c.KickoffPlanningSolution{}, Records: map[string][]c.KickoffPlanningRecord{}, Metrics: map[string]float32{}}
 	start := time.Now()
 	index := makeCableIndex(catalog, kinds)
+	ports := make(planningPortIndex)
 	groupModels := map[string]cm.CmdbModelRevision{}
 	groupInputs := map[string]c.KickoffInteractiveDeviceGroup{}
 	for _, g := range in.DeviceGroups {
@@ -2145,7 +1925,6 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		ds := []device{}
 		byKey := map[string]int{}
 		kept := []c.KickoffPlanningRecord{}
-		pairs := []pair{}
 		for _, r := range records[solution.SolutionKey] {
 			if r.Kind == "device" {
 				d := device{key: r.Label, kind: value(r.AssetType), role: value(r.DeviceRole), rack: value(r.RackKey), parent: value(r.ParentLabel), assemblyPath: value(r.AssemblyTemplatePath), group: value(r.GroupKey), model: models[value(r.ModelRevisionId)], height: value(models[value(r.ModelRevisionId)].Specification.UHeight), power: r.PlanningPowerW, powerBasis: value(r.PowerBasis)}
@@ -2174,36 +1953,29 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 				}
 			}
 		}
-		for _, r := range records[solution.SolutionKey] {
-			if r.Item == nil || r.Item.EntityType != "physical_connection" {
-				continue
-			}
-			a, b := value(r.Item.Attributes.EndpointADevice), value(r.Item.Attributes.EndpointBDevice)
-			pa, pb := value(r.Item.Attributes.EndpointAPort), value(r.Item.Attributes.EndpointBPort)
-			ai, aok := byKey[a]
-			bi, bok := byKey[b]
-			if !aok || !bok {
-				continue
-			}
-			var ap, bp cm.CmdbPortTemplate
-			for _, port := range Slots(ds[ai].model, "all") {
-				if port.Name == pa {
-					ap = port
-				}
-			}
-			for _, port := range Slots(ds[bi].model, "all") {
-				if port.Name == pb {
-					bp = port
-				}
-			}
-			engineering := value(r.Item.Attributes.Engineering)
-			pairs = append(pairs, pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: value(groupInputs[ds[ai].group].NetworkGroup), technology: value(r.Technology), purpose: engineering["network.purpose"], ap: ap, bp: bp, planningPlane: engineering["network.planning_plane"], planningUnit: engineering["network.planning_unit"], rail: engineering["network.planning_rail"]})
-		}
 		rs, _ := rebuildRacks(ds, in, models, policy)
+		pairs := []pair{}
 		var wiringIssues []c.KickoffPlanningIssue
 		if len(rewire) > 0 {
 			pairs, wiringIssues = network(ds, ApplyNetworkIntent(in, rewire[0]), routingForPlacement(rs, in, policy, index))
 			solution.ConnectionCount = len(pairs)
+		} else {
+			for _, r := range records[solution.SolutionKey] {
+				if r.Item == nil || r.Item.EntityType != "physical_connection" {
+					continue
+				}
+				a, b := value(r.Item.Attributes.EndpointADevice), value(r.Item.Attributes.EndpointBDevice)
+				pa, pb := value(r.Item.Attributes.EndpointAPort), value(r.Item.Attributes.EndpointBPort)
+				ai, aok := byKey[a]
+				bi, bok := byKey[b]
+				if !aok || !bok {
+					continue
+				}
+				ap := ports.lookup(ds[ai].model, pa)
+				bp := ports.lookup(ds[bi].model, pb)
+				engineering := value(r.Item.Attributes.Engineering)
+				pairs = append(pairs, pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: value(groupInputs[ds[ai].group].NetworkGroup), technology: value(r.Technology), purpose: engineering["network.purpose"], ap: ap, bp: bp, planningPlane: engineering["network.planning_plane"], planningUnit: engineering["network.planning_unit"], rail: engineering["network.planning_rail"]})
+			}
 		}
 		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, policy, solution.SolutionKey, kinds, index)
 		retainOpticSelections(kept, connections)

@@ -13,6 +13,25 @@ import (
 
 const planningModePath = "/planning-mode/"
 
+// 同一个型号修订在不同设备组可以有不同的规划分拆端口；索引复用实际生效的模板。
+type planningPortIndex map[*[]cm.CmdbPortTemplate]map[string]cm.CmdbPortTemplate
+
+func (index planningPortIndex) lookup(model cm.CmdbModelRevision, name string) cm.CmdbPortTemplate {
+	if model.PortTemplates == nil {
+		return cm.CmdbPortTemplate{}
+	}
+	ports := index[model.PortTemplates]
+	if ports == nil {
+		ports = make(map[string]cm.CmdbPortTemplate, len(*model.PortTemplates))
+		for _, port := range Slots(model, "all") {
+			// 同名模板沿用已有自然排序中靠后的条目。
+			ports[port.Name] = port
+		}
+		index[model.PortTemplates] = ports
+	}
+	return ports[name]
+}
+
 // Mode expansion is an ephemeral project plan. Published model cages and installed
 // breakout state are never changed; exact catalog alternatives supply every lane.
 func planningModel(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision) (cm.CmdbModelRevision, []c.KickoffPlanningIssue) {

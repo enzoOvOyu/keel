@@ -50,6 +50,44 @@ func TestPlanningPortModesPreserveCatalogAndExcludedCages(t *testing.T) {
 		t.Fatal("bulk mode ignored mutually exclusive catalog cages")
 	}
 }
+
+func TestCableRecalculationUsesEachGroupsEffectivePortTemplates(t *testing.T) {
+	split, model := channelFixture()
+	split.GroupKey, split.Quantity = "split", 1
+	split.ModelRevisionId = &model.ModelRevisionId
+	native := split
+	native.GroupKey, native.Quantity, native.PortModes = "native", 2, nil
+	// 已存在的同名端口按模板路径的自然排序取靠后一项。
+	*model.PortTemplates = append(*model.PortTemplates,
+		cm.CmdbPortTemplate{Name: "uplink", TemplatePath: "cluster/p10", PortKind: "ethernet", SupportedSpeedBps: []int{400000000000}},
+		cm.CmdbPortTemplate{Name: "uplink", TemplatePath: "cluster/p2", PortKind: "ethernet", SupportedSpeedBps: []int{100000000000}},
+	)
+	in := c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{split, native}}
+	prior := []c.KickoffPlanningSolution{{SolutionKey: "balanced", ConnectionCount: 2}}
+	rows := []c.KickoffPlanningRecord{
+		{Kind: "device", Label: "a", GroupKey: &split.GroupKey, AssetType: ptr("server"), ModelRevisionId: &model.ModelRevisionId},
+		{Kind: "device", Label: "b", GroupKey: &native.GroupKey, AssetType: ptr("server"), ModelRevisionId: &model.ModelRevisionId},
+		{Kind: "device", Label: "c", GroupKey: &native.GroupKey, AssetType: ptr("server"), ModelRevisionId: &model.ModelRevisionId},
+		{Kind: "connection", Plane: ptr("compute"), Technology: ptr("ethernet"), Item: connectionItem("split-link", pair{a: "a", pa: "cage1[2x400G:1]", b: "b", pb: "uplink"}, nil)},
+		{Kind: "connection", Plane: ptr("compute"), Technology: ptr("ethernet"), Item: connectionItem("native-link", pair{a: "b", pa: "cage1", b: "c", pb: "cage1"}, nil)},
+	}
+	result := RecalculateCables(in, map[uuid.UUID]cm.CmdbModelRevision{model.ModelRevisionId: model}, nil, prior, map[string][]c.KickoffPlanningRecord{"balanced": rows}, nil)
+	want := map[string]int{"a/cage1[2x400G:1]": 400000000000, "b/uplink": 400000000000, "b/cage1": 800000000000, "c/cage1": 800000000000}
+	for _, record := range result.Records["balanced"] {
+		if record.Kind != "port" {
+			continue
+		}
+		speeds := value(record.Item.Attributes.SupportedSpeedBps)
+		if rate, ok := want[record.Label]; !ok || len(speeds) != 1 || speeds[0] != rate {
+			t.Errorf("unexpected recalculated port %q with speeds %v", record.Label, speeds)
+		}
+		delete(want, record.Label)
+	}
+	if len(want) != 0 || result.Solutions[0].ConnectionCount != 2 {
+		t.Fatalf("recalculation lost planned ports or connections: missing %v", want)
+	}
+}
+
 func TestMixedRateUplinkCapacityAndCableMethod(t *testing.T) {
 	ports := []cm.CmdbPortTemplate{{SupportedSpeedBps: []int{400000000000}}, {SupportedSpeedBps: []int{400000000000}}, {SupportedSpeedBps: []int{800000000000}}}
 	if downlinkCapacity(ports, 400000000000) != 2 {
