@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { signInTestAdmin } from "./fixtures/admin-session";
 
-test("administrators configure a provider, define a role, create a tenant and invite a user", async ({
+test("administrators configure a provider, define a role and activate an account", async ({
   page,
   browser,
 }) => {
@@ -9,24 +10,7 @@ test("administrators configure a provider, define a role, create a tenant and in
     !process.env.UI_TEST_USERNAME || !process.env.UI_TEST_PASSWORD,
     "Use disposable acceptance credentials",
   );
-  const signIn = await page.request.post("/api/v1/auth/login", {
-    data: {
-      username: process.env.UI_TEST_USERNAME,
-      password: process.env.UI_TEST_PASSWORD,
-    },
-  });
-  expect(signIn.status()).toBe(200);
-  const session = await signIn.json();
-  if (session.user.must_change_password) {
-    const changed = await page.request.post("/api/v1/auth/password/change", {
-      headers: { "X-CSRF-Token": session.csrf_token },
-      data: {
-        current_password: process.env.UI_TEST_PASSWORD,
-        new_password: process.env.UI_TEST_PASSWORD,
-      },
-    });
-    expect(changed.status()).toBe(200);
-  }
+  const { headers } = await signInTestAdmin(page.request);
   const stamp = Date.now();
   const providerName = `Acceptance provider ${stamp}`;
   await page.goto("/admin/ai/providers/new");
@@ -38,8 +22,7 @@ test("administrators configure a provider, define a role, create a tenant and in
     .getByLabel("API Key", { exact: true })
     .fill("acceptance-placeholder-key");
   await page.getByRole("button", { name: "保存更改", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/ai\/providers$/);
-  await page.getByRole("link", { name: providerName, exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/ai\/providers\/[0-9a-f-]+$/);
   await expect(page.getByLabel("API Key", { exact: true })).toHaveValue("");
   const providerID = page.url().split("/").at(-1)!;
   const stored = await page.request.get(
@@ -51,7 +34,9 @@ test("administrators configure a provider, define a role, create a tenant and in
     .getByLabel("名称", { exact: true })
     .fill(providerName + " updated");
   await page.getByRole("button", { name: "保存更改", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/ai\/providers$/);
+  await expect(
+    page.getByRole("heading", { name: providerName + " updated", exact: true }),
+  ).toBeVisible();
   expect(
     (
       await (
@@ -63,7 +48,7 @@ test("administrators configure a provider, define a role, create a tenant and in
     (
       await page.request.post(
         `/api/v1/admin/ai/providers/${providerID}/enable`,
-        { headers: { "X-CSRF-Token": session.csrf_token } },
+        { headers },
       )
     ).status(),
   ).toBe(409);
@@ -78,34 +63,16 @@ test("administrators configure a provider, define a role, create a tenant and in
   ).toBeVisible();
 
   await page.goto("/admin/tenants/new");
-  await page
-    .getByLabel("名称", { exact: true })
-    .fill(`Acceptance tenant ${stamp}`);
-  await page.getByLabel("编码", { exact: true }).fill(`acceptance-${stamp}`);
-  await page.getByRole("combobox", { name: "初始租户管理员" }).click();
-  await page
-    .getByPlaceholder("搜索名称或关键词…")
-    .fill(process.env.UI_TEST_USERNAME!);
-  await page.getByRole("option").filter({ hasText: "Administrator" }).click();
-  await page.getByRole("button", { name: "保存更改", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/tenants$/);
-  await page
-    .getByRole("link", { name: new RegExp(`Acceptance tenant ${stamp}`) })
-    .click();
-  await expect(
-    page.getByText("Administrator", { exact: true }).first(),
-  ).toBeVisible();
-
-  await page.goto("/admin/users");
-  await page.getByRole("button", { name: "邀请用户", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/users$/);
+  await page.getByRole("button", { name: "创建用户", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("用户名", { exact: true }).fill(`invited-${stamp}`);
   await dialog.getByLabel("名称", { exact: true }).fill(`Invited ${stamp}`);
   await dialog
     .getByLabel("邮箱", { exact: true })
     .fill(`invited-${stamp}@example.com`);
-  await dialog.getByRole("button", { name: "邀请用户", exact: true }).click();
-  const invitation = dialog.locator("input[readonly]");
+  await dialog.getByRole("button", { name: "创建用户", exact: true }).click();
+  const invitation = dialog.getByLabel("一次性激活链接", { exact: true });
   await expect(invitation).toBeVisible();
   const invitationURL = await invitation.inputValue();
   const guest = await browser.newContext();

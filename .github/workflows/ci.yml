@@ -6,6 +6,8 @@ jobs:
   phase1:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      FRONTEND_HOST_PORT: "8999"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,8 +25,12 @@ jobs:
       - run: ./scripts/dev-up.sh
       - name: Wait for app
         run: |
+          ui_base_url="http://localhost:$FRONTEND_HOST_PORT"
           for i in $(seq 1 90); do
-            if curl -fsS http://127.0.0.1:8082/api/v1/readiness && curl -fsS http://127.0.0.1:5174/ >/dev/null; then exit 0; fi
+            if curl -fsS "$ui_base_url/api/v1/readiness" && curl -fsS "$ui_base_url/" >/dev/null; then
+              printf 'UI_BASE_URL=%s\n' "$ui_base_url" >> "$GITHUB_ENV"
+              exit 0
+            fi
             sleep 2
           done
           exit 1

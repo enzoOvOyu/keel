@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("P1 sign-in, configuration, navigation, responsive layout and sign-out", async ({
   page,
-}) => {
+}, testInfo) => {
   test.setTimeout(90000);
   test.skip(
     !process.env.UI_TEST_USERNAME || !process.env.UI_TEST_PASSWORD,
@@ -34,10 +34,13 @@ test("P1 sign-in, configuration, navigation, responsive layout and sign-out", as
   await expect(
     page.locator("header").getByRole("button", { name: "账号" }),
   ).toBeVisible();
-  await page.screenshot({ path: "/tmp/keel-p1-overview.png", fullPage: true });
+  await page.screenshot({
+    path: testInfo.outputPath("overview.png"),
+    fullPage: true,
+  });
   for (const route of [
-    "/admin/tenants",
     "/admin/users",
+    "/admin/user-permissions",
     "/admin/roles",
     "/admin/auth/providers",
     "/admin/ai/providers",
@@ -71,7 +74,7 @@ test("P1 sign-in, configuration, navigation, responsive layout and sign-out", as
     ).toBe(true);
     if (width === 390)
       await page.screenshot({
-        path: "/tmp/keel-p1-mobile.png",
+        path: testInfo.outputPath("mobile.png"),
         fullPage: true,
       });
   }
