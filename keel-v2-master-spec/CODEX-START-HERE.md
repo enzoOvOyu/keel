@@ -1,98 +1,26 @@
+# Codex 接手指引
 
-# CODEX START HERE — Keel V2 Greenfield
+Keel 已有可运行的工程驾驶舱及账号／项目工作区，涵盖 CMDB、Kickoff、Topology、Fabric、Provision、Fleet、Flows 和交付验收。各模块当前能力、已验收场景和现场依赖见 [HANDOFF](../HANDOFF.md)。
 
-**Read this file first. It is the execution entrypoint, not a substitute for module specifications.**
+## 开工前
 
-## 1. Mission
+1. 从用户当前任务确定模块和交付结果，检查 `git status --short --branch` 和最近相关提交。开发约定见 [根目录 AGENTS.md](../AGENTS.md)。
+2. 读 [HANDOFF](../HANDOFF.md) 的对应模块和已知边界。从 [模块实现地图](../docs/quality-review/MODULE-IMPLEMENTATION-MAP.md) 定位前后端入口与验收记录。
+3. 按下面的路径读取当前改动所需的契约与设计章节。碰到跨模块依赖或文档冲突时打开 [文档权威索引](00-master/DOCUMENT-INDEX-AND-AUTHORITY.md)。
 
-Build one coherent GPU data-center engineering delivery product:
+## 按任务定位
 
-`Kickoff -> three scenario preparations -> staged Fabric/Provision implementation -> continuous CMDB enrichment -> Topology engineering evidence -> later formal acceptance -> CMDB operations foundation`
+| 任务 | 继续阅读 |
+| --- | --- |
+| 前端页面 | [全局 Design System](01-platform-foundation/KEEL-GLOBAL-DESIGN-SYSTEM.md)、[Component Stack](01-platform-foundation/COMPONENT-STACK-AND-REUSE.md)、模块设计及实际 API |
+| 后端与数据库 | [契约总表](../contracts/README.md)、相关领域设计、[当前迁移](../db/migrations/) 与对应查询 |
+| 账号、权限和工作空间 | [项目作用域 ADR](00-master/ADR-PROJECT-WORKSPACE-REQUEST-CONTEXT.md)、[Admin／RBAC](02-login-admin-rbac/ADMIN-UI-AND-API-DETAILS.md)、[身份契约](../contracts/openapi/identity.yaml) |
+| CMDB、Fleet 和 Topology | [CMDB 领域模型](04-cmdb/01-domain-model/CANONICAL-CMDB-MODEL.md)、[CMDB 清单](04-cmdb/MANIFEST.json) 与 [Topology 消费和查询](../contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md)。图形交互看 [五工作区设计](10-topology/TOPOLOGY-FIVE-WORKSPACES.md) |
+| Kickoff 与 AI 辅助 | [场景设计](05-kickoff/03-scenarios/SCENARIO-SPECIFICATIONS.md)、[Kickoff 契约](../contracts/openapi/kickoff.yaml) 及本任务涉及的领域、识别、规划或 [AI 路由设计](01-platform-foundation/AI-PROVIDER-AND-MODEL-ROUTING.md) |
+| Fabric、Provision 和 Flows | [Fabric 任务书](Keel-Fabric-Implementation-Taskbook-v2.1.8-complete.md)、[Provision 任务书](Keel-ProvisionTaskbook.md)或 [Flows 执行基线](../contracts/FLOWS-API-BASELINE.md)，结合对应模块的正式契约 |
+| 交付验收 | [生命周期比较契约](../contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md)、[Validation HTTP](../contracts/openapi/validation.yaml)、[工作台设计](../contracts/design/validation/DELIVERY-WORKBENCH-UX-PROPOSAL.md) |
+| 跨模块与质量治理 | [平台工程上下文](00-master/PLATFORM-WIDE-ENGINEERING-CONTEXT.md)、[工程总览](../docs/quality-review/ENGINEERING-OVERVIEW.md)及 [逐操作契约清单](../docs/quality-review/API-AND-DATA-CONTRACT-INVENTORY.md) |
+| 本地运行与验收 | [仓库 README](../README.md)、[开发环境](../infra/dev/README.md)及 HANDOFF 中与当前任务对应的验收链接 |
+| 文档维护 | [文档权威索引](00-master/DOCUMENT-INDEX-AND-AUTHORITY.md)、[契约总表](../contracts/README.md)和本模块的入口 |
 
-Keel is not a bundle of unrelated CMDB, IPAM, topology, network automation and provisioning products. All modules share Tenant/Project/Deployment context, CI identity, immutable releases, provenance and one Design System.
-
-## 2. Read only these documents first
-
-1. `00-master/DOCUMENT-INDEX-AND-AUTHORITY.md`
-2. `00-master/FINAL-ENGINEERING-IMPLEMENTATION-BASELINE.md`
-3. `00-master/PHASE-EXECUTION-AND-ACCEPTANCE.md`
-4. `00-master/PLATFORM-WIDE-ENGINEERING-CONTEXT.md`
-5. `01-platform-foundation/KEEL-GLOBAL-DESIGN-SYSTEM.md`
-6. `01-platform-foundation/COMPONENT-STACK-AND-REUSE.md`
-7. `01-platform-foundation/CODE-STANDARDS.md`
-
-Then read only the documents for the active phase. Do not read the whole package for every task.
-
-## 3. Frozen technical decisions
-
-- Greenfield: do not inspect, copy, review or port old code. Supplied design documents and optional data exports are business evidence only.
-- Backend: Go modular monolith + PostgreSQL. Frontend: React + TypeScript + Vite.
-- HTTP API: OpenAPI 3.1, `/api/v1`, JSON `snake_case`, UTC timestamps, cursor pagination only.
-- UI: shadcn/ui + Radix + selected TanStack/ECharts/XYFlow libraries. Do not build base controls/table/form/chart/graph engines or add a second component library.
-- Object storage: S3-compatible API; MinIO is the development backend.
-- Kickoff import/projection jobs: bounded PostgreSQL-backed worker only. Kestra is reserved for later infrastructure execution.
-- Tenant is the security boundary. Project belongs to one Tenant; Deployment belongs to one Project. Enforce all scope checks server-side.
-- CMDB `ci_id` is the only CI primary key. `asset_id`, `component_id`, `interface_id` and `port_id` are typed aliases of that same UUID.
-- All external identifiers are scoped aliases in one `external_ref` store. DCGM numeric IDs, PCI BDF, hostname, MAC and IP are not universal primary keys.
-- Expected Component and physical Component CI are separate; connect them through a realization relation.
-- CMDB preserves planned, expected, observed and verified facts. Never overwrite planning history with later observations.
-- Relationships are bitemporal. PostgreSQL first; no graph DB until benchmarks prove need.
-- IPAM has one writer: CMDB/platform IPAM Domain Service. Kickoff Fabric tab is the IP Plan import/review UI. Fabric consumes the published Network Input Release.
-- Kickoff scenario keys: `topology`, `fabric`, `provisioning`. Release types: `topology_input`, `network_input`, `provision_input`.
-- Cross-module handoffs use immutable Release IDs, exact source revisions, CMDB revision, schema version, snapshot hash and ConsumerReceipt. Never silently consume latest during a plan/execution.
-- Topology has Planning, Network Implementation and Installed stages. Planned/logical and observed/physical data remain separate.
-- Fabric is an interactive engineering workbench, not a fixed wizard or one-click push.
-- Provision is real-hardware discovery-driven; do not invent OS/firmware/driver compatibility before lab validation.
-- Kestra owns generic infrastructure execution. Do not build a competing scheduler, worker, SSH runner or Flow runtime.
-- High-frequency telemetry remains outside CMDB. Scheduler/Kubernetes/DRA remains allocation authority; CMDB consumes read-only allocation projections.
-
-## 4. Current build sequence
-
-0. Foundation.
-1. Login/Admin/RBAC.
-2. Project/Deployment.
-3. CMDB.
-4. Kickoff.
-5. Topology.
-6. Kestra integration.
-7. Fabric.
-8. Provision.
-9. Later independent Acceptance/Validation and operations products.
-
-Use `PHASE-EXECUTION-AND-ACCEPTANCE.md` for exact slices and exit criteria. Do not implement later products during an earlier phase.
-
-## 5. Code and delivery rules
-
-- OpenAPI first; then migration/domain service/handler; then generated client and UI.
-- Keep module ownership clear. No cross-module private-table writes.
-- Use the selected official component libraries and page Blocks. No duplicate primitives.
-- Chinese comments explain complex domain rules and non-obvious constraints only.
-- Build vertical slices. Avoid broad repository review, excessive abstraction, excessive test suites and repeated full builds.
-- Every visible button must have a real action. No fake success or mock business data in production paths.
-- Every collection is server-paginated. Bulk writes are batched, idempotent and return item-level results.
-- Every phase must run migrations from an empty DB and pass its documented authorization/domain/integration/UI acceptance.
-
-## 6. First task
-
-Execute only Phase 0 from `00-master/PHASE-EXECUTION-AND-ACCEPTANCE.md`. Use `CODEX-PHASE-0-TASK.md` as the task prompt. Stop after Phase 0 acceptance and report results; do not continue into Login/Admin without authorization.
-
-
-
-## V2.1.5 final-review rule
-The package has passed its final design consistency review for phased implementation. Do not perform another full-package review before coding. Read `00-master/DOCUMENT-INDEX-AND-AUTHORITY.md` for the task-specific authoritative docs. Do not add architecture or product scope unless a concrete acceptance case fails and an ADR is approved.
-
-## Kickoff AI dependency (frozen)
-- Engineering Skill domain knowledge comes from the versioned approved Knowledge Pack; read `05-kickoff/04-agent-skill/SKILL-KNOWLEDGE-SOURCES-AND-GOVERNANCE.md`.
-- AI providers/models are configured in Admin through the shared AI Gateway; read `01-platform-foundation/AI-PROVIDER-AND-MODEL-ROUTING.md`.
-- Implement AI Provider Admin + Gateway in Phase 1; integrate Skill in Phase 4. Do not hardcode vendor SDKs or API keys in Kickoff. If AI is unavailable, deterministic/manual workflow continues.
-
-
-## Final dependency rules (V2.1.7)
-- Read `00-master/PRODUCT-READINESS-AND-OPEN-DECISIONS.md` for the only consolidated phase dependency matrix.
-- SecretStore V1 is AES-256-GCM encrypted PostgreSQL with `KEEL_SECRET_MASTER_KEY`; do not introduce Vault as a required service.
-- Kickoff files are scanned by ClamAV before parsing. V1 supports XLSX/CSV/digital-text PDF/JSON/YAML; no legacy XLS, scanned-PDF OCR or arbitrary web crawling.
-- Use OpenTelemetry Collector -> Loki; do not choose Alloy.
-- AI Provider/Gateway is Phase 1; Knowledge Sources tab/Knowledge Pack/EngineeringSkillRunner is Phase 4.
-- Tenant AI processing defaults off. Provider configuration alone does not authorize sending project files to a model.
-- V1 model calls are text + structured JSON through OpenAI-compatible Chat Completions. No model tool calling; Go EngineeringSkillRunner calls internal services.
-- Project files are per-import evidence, never global Knowledge Pack sources. Official source content must be explicitly uploaded, scanned and approved.
+任务完成后按影响范围核对调用、契约与验收证据，并把当前结果记入 HANDOFF。早期阶段顺序和启动任务供历史查阅。 [Phase 执行与验收](00-master/PHASE-EXECUTION-AND-ACCEPTANCE.md) · [历史 Phase 0 任务](CODEX-PHASE-0-TASK.md)

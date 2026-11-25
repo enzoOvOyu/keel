@@ -2,7 +2,7 @@
 
 ## 接手当前任务
 
-1. 从用户当前任务和 HANDOFF.md 的相关章节接手。用 `git status --short --branch` 和最近相关提交区分已交付内容与工作区改动。 [当前交接](HANDOFF.md)
+1. 从用户当前任务和 HANDOFF.md 的相关章节接手。用 `git status --short --branch` 和最近相关提交区分已交付内容与工作区改动。 [当前交接](HANDOFF.md) · [按任务定位](keel-v2-master-spec/CODEX-START-HERE.md)
 2. 先用 `rg --files` 或 `rg` 定位实际入口，再读目标代码、直接依赖和必要调用方。复用已确认的结论与验收证据。每个任务围绕一个可验收的业务结果推进。
 3. 按任务读取所涉正式契约和权威设计的完整相关章节。通过目录清单、MANIFEST 或 README 定位时只读相关条目。仅在需要确认权威关系、阶段依赖或验收要求时查对应索引章节。 [文档权威索引](keel-v2-master-spec/00-master/DOCUMENT-INDEX-AND-AUTHORITY.md) · [阶段验收](keel-v2-master-spec/00-master/PHASE-EXECUTION-AND-ACCEPTANCE.md)
 4. 项目从当前实现继续。禁止以历史 Phase 0、旧版原型或过去的交接步骤重启项目、重复全模块审查或重跑已完成阶段。若实现、交接与权威设计在当前任务上冲突，指出具体差异，继续可独立完成的工作。只有影响正确性且无法从现有证据确认的决定才询问用户。

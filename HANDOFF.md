@@ -2,7 +2,7 @@
 
 **收口日期 2026-11-25。** 从当前模块和用户任务继续，旧阶段、历史实现和验收过程可在 Git 及各模块证据中查阅。工作方式见 [AGENTS.md](AGENTS.md)。
 
-- 本地开发入口为前端 `8999`、后端 `8082`、数据库 `keel_dev`、Kestra OSS `2.0.7`。仓库数据库迁移至 `00095`。外部访问与热更新沿现有代理和 `KEEL_VITE_CLIENT_PORT` 配置。 [开发环境](infra/dev/README.md)
+- 本地开发入口为前端 `8999`、后端 `8082`、数据库 `keel_dev`、Kestra OSS `2.0.7`。仓库迁移与本地开发数据库已核对至 `00099`。外部访问与热更新沿现有代理和 `KEEL_VITE_CLIENT_PORT` 配置。 [开发环境](infra/dev/README.md)
 - 正式 HTTP 版本、生成客户端和消费规范集中在契约总表。`2aa314f` 已同步九模块版本、两处 CMDB 兼容入口与打包产物，并修正 Kickoff 既有请求头和 Provision 独立契约的会话引用。本地九模块代表性只读接口已验证。 [契约总表](contracts/README.md)
 - 工程链路沿 **Kickoff 确认入库 → CMDB 固定 Revision → 三个场景按用途消费**。Fabric／Provision 回写实际事实并分别形成交付，Topology 在相应周期读取精确版本，Flows 承担模块发起的执行。规划、型号预期、观测和核验各有独立含义。 [交付状态规则](contracts/governance/API-CONTRACT-GOVERNANCE.md#14-交付阶段状态与消费基线2026-11-16已批准)
 
@@ -95,7 +95,7 @@
 
 - Phase B 已修正驾驶舱和 Topology 固定装机回执、统一工作区主区域并优化 CMDB 清单。Fabric 执行结果和 Kickoff 来源／证据从编排组件拆出。CI 和浏览器用例已对齐现行账号／项目入口。 [Phase B 与实屏](docs/quality-review/CLEANUP-CHANGELOG.md)
 - 线缆重算复用生效端口索引，B300 和 NVL72 的完整结果与基线对账。Worker 可记录数据库阶段错误。已验证旧工作台本地产物可清理，当前资源与兼容 API 保留。 [后端复验](docs/quality-review/CLEANUP-CHANGELOG.md#代码与界面)
-- Validation OpenAPI 会话引用的既有 lint 失败保留为待确认，Flows 逐目标终态仍从 Kestra 获取。Phase C／D 尚未执行。 [审查与候选](docs/quality-review/CODE-QUALITY-REVIEW.md)
+- Phase C 已收口接手入口。根目录记录开发约定、启动和当前交接，设计包保留任务导航及权威索引。正式 OpenAPI 和数据契约继续在 `contracts/`。Validation 已修复会话引用，重生成与漂移检查通过。Flows 逐目标终态仍从 Kestra 获取。 [接手指引](keel-v2-master-spec/CODEX-START-HERE.md) · [权威索引](keel-v2-master-spec/00-master/DOCUMENT-INDEX-AND-AUTHORITY.md)
 
 ## 当前缺口与验收边界
 
