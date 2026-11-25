@@ -28,3 +28,5 @@
 - Flows 工程任务页在 B300 项目返回 25 个执行，单次本地读取 289 ms。当前无可信的逐目标终态摘要，父执行完成也可能包含失败目标。保留逐目标查询语义，未启用终态替换缓存。
 - Validation 的 OpenAPI 认证引用仍是 Phase A 发现的聚合 lint 阻塞。契约修订按已记录的独立确认范围处理。本轮保持 Validation 及其他正式 Schema。独立 IPAM 投影缺口和 Fabric YAML 兼容性保留在 Phase A 待定表。
 - Phase C 文档权威整理与 Phase D 全量验收未启动。
+
+> 后续已完成 Validation 引用修复与 Phase C／D 收口。当前结果见 [工程质量验收](ENGINEERING-QUALITY-ACCEPTANCE.md)。

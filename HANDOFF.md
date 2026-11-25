@@ -97,6 +97,8 @@
 - 线缆重算复用生效端口索引，B300 和 NVL72 的完整结果与基线对账。Worker 可记录数据库阶段错误。已验证旧工作台本地产物可清理，当前资源与兼容 API 保留。 [后端复验](docs/quality-review/CLEANUP-CHANGELOG.md#代码与界面)
 - Phase C 已收口接手入口。根目录记录开发约定、启动和当前交接，设计包保留任务导航及权威索引。正式 OpenAPI 和数据契约继续在 `contracts/`。Validation 已修复会话引用，重生成与漂移检查通过。Flows 逐目标终态仍从 Kestra 获取。 [接手指引](keel-v2-master-spec/CODEX-START-HERE.md) · [权威索引](keel-v2-master-spec/00-master/DOCUMENT-INDEX-AND-AUTHORITY.md)
 
+- Phase D 的契约、生产构建、精确签收浏览器与 Go vet 通过。仓库格式、两项 ESLint 及 Kickoff 四组集成失败归因到既有基线。 [完整验收与证据](docs/quality-review/ENGINEERING-QUALITY-ACCEPTANCE.md)
+
 ## 当前缺口与验收边界
 
 - **预期与实物关联**。已审核回采经 CMDB 复用现有身份裁决定义和关联命令。无冲突的强身份可登记实物，型号和预期位置能唯一确定时自动关联。无稳定身份、重复或歧义项保留原回采供人核对。进入新实际快照的对应关系用于 Topology「已关联」统计，历史 Planning 保持固定版本。NVL72 专用管理、互联及整柜健康仍取现场授权证据。 [身份与实物回写](services/api/internal/cmdb/provision_inventory.go) · [关联](services/api/internal/cmdb/provision_realization.go)

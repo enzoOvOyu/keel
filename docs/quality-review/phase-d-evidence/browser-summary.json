@@ -1,0 +1,59 @@
+{
+  "projectId": "7dd74507-a263-434b-9566-d32597a190cd",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "cases": {
+    "authentication": {
+      "loginStatus": 200,
+      "unsignedAcceptanceListStatus": 401,
+      "unsignedAcceptanceReportStatus": 401
+    },
+    "cockpit": {
+      "navigation": 200,
+      "session": 200,
+      "engineeringContext": 200,
+      "projectId": "7dd74507-a263-434b-9566-d32597a190cd",
+      "reportPath": "/projects/7dd74507-a263-434b-9566-d32597a190cd/validation/acceptance/01a212cc-db1d-7020-8397-616e83a3dedf"
+    },
+    "validation": {
+      "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/validation/acceptance/01a212cc-db1d-7020-8397-616e83a3dedf",
+      "reportStatus": 200,
+      "deliveryPhase": "installed",
+      "conclusion": "accepted",
+      "observedCounts": [
+        "32/32",
+        "64/64"
+      ],
+      "simulationMarker": true
+    },
+    "topology": {
+      "planningStatus": 200,
+      "installedStatus": 200,
+      "planningRevision": "c27de716-a11f-4503-b51e-8b50ffb16dca",
+      "installedRevision": "445ceb53-698b-4ac5-8f55-f2861ba59cc7",
+      "deliveryId": "4798e40c-6f2f-5cfd-a4a2-2019e6213241",
+      "assets": {
+        "planning": 66,
+        "installed": 32
+      },
+      "planningRoundTrip": true
+    },
+    "fabric": {
+      "workspaceStatus": 200,
+      "changesetId": "7d2b1394-8416-5cfa-9c48-ece853cea703",
+      "commandResultVisible": true
+    },
+    "provision": {
+      "navigation": 200,
+      "batchStatus": 200,
+      "batchId": "01a212ca-5733-7066-808e-77645105d9bf",
+      "installedCount": 32
+    }
+  },
+  "pageErrors": [],
+  "apiErrors": [],
+  "blockedMutationAttempts": [],
+  "result": "pass"
+}

@@ -1,0 +1,72 @@
+Go vet exit 0. Full isolated integration exit 1.
+
+本轮隔离库集成与 race 测试
+2026/11/25 14:37:57 goose: successfully migrated database to version: 99
+ok  	keel/services/api/internal/cmdb	34.384s
+ok  	keel/services/api/internal/cmdbcontract	2.358s
+ok  	keel/services/api/internal/fabric	14.676s
+ok  	keel/services/api/internal/fabric/deviceprogram	1.927s
+ok  	keel/services/api/internal/flows	1.213s
+ok  	keel/services/api/internal/iam	5.086s
+--- FAIL: TestInteractiveSharedCommitAndRelease (7.56s)
+    interactive_test.go:274: POST /kickoff/interactive/plans: 422 {"code":"RACK_POWER_REQUIRED","details":{},"message":"R01: 请填写单柜可用功率上限 / Enter the available rack power limit","request_id":""}
+FAIL
+FAIL	keel/services/api/internal/kickoff	96.583s
+ok  	keel/services/api/internal/kickoff/ingestion	1.358s
+ok  	keel/services/api/internal/kickoff/jobs	1.111s
+--- FAIL: TestKnowledgeLifecycle (2.14s)
+    service_test.go:178: jsonschema validation failed with 'https://keel.invalid/api#/components/schemas/KickoffKnowledgePack'
+        - at '/regression_results/0': additional properties 'semantic_probe_covered' not allowed
+FAIL
+FAIL	keel/services/api/internal/kickoff/knowledge	2.242s
+ok  	keel/services/api/internal/kickoff/planning	13.149s
+ok  	keel/services/api/internal/kickoff/roomdrawing	1.031s
+--- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations (0.05s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/h100 (0.01s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/h100#01 (0.00s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/h200 (0.00s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/b200 (0.00s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/b300 (0.00s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/gb200 (0.00s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/gb300 (0.00s)
+--- FAIL: TestMixedPlanningReferencesKeepTheirOwnEvidence (0.03s)
+    planning_knowledge_test.go:178: mixed references lack their separate sources
+FAIL
+FAIL	keel/services/api/internal/kickoff/skill	0.553s
+ok  	keel/services/api/internal/kickoffcontract	2.381s
+ok  	keel/services/api/internal/lifecycle	4.318s
+ok  	keel/services/api/internal/platform/admin	1.173s
+ok  	keel/services/api/internal/platform/aigateway	1.552s
+ok  	keel/services/api/internal/platform/httpapi	1.030s
+ok  	keel/services/api/internal/platform/ragflow	1.046s
+ok  	keel/services/api/internal/platform/secretstore	1.056s
+ok  	keel/services/api/internal/platform/storage	1.056s
+ok  	keel/services/api/internal/platform/telemetry	1.029s
+ok  	keel/services/api/internal/project	2.077s
+ok  	keel/services/api/internal/provision	1.078s
+ok  	keel/services/api/internal/provision/redfish	1.278s
+FAIL
+
+Phase A ffffd3f 独立工作树复现
+--- FAIL: TestInteractiveSharedCommitAndRelease (7.40s)
+    interactive_test.go:274: POST /kickoff/interactive/plans: 422 {"code":"RACK_POWER_REQUIRED","details":{},"message":"R01: 请填写单柜可用功率上限 / Enter the available rack power limit","request_id":""}
+FAIL
+FAIL	keel/services/api/internal/kickoff	7.418s
+--- FAIL: TestKnowledgeLifecycle (2.05s)
+    service_test.go:178: jsonschema validation failed with 'https://keel.invalid/api#/components/schemas/KickoffKnowledgePack'
+        - at '/regression_results/0': additional properties 'semantic_probe_covered' not allowed
+FAIL
+FAIL	keel/services/api/internal/kickoff/knowledge	2.075s
+--- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations (0.03s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/h100 (0.00s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/h100#01 (0.00s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/h200 (0.00s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/b200 (0.00s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/b300 (0.00s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/gb200 (0.00s)
+    --- FAIL: TestPlanningKnowledgePublishedSourcesAndReferenceCitations/gb300 (0.00s)
+--- FAIL: TestMixedPlanningReferencesKeepTheirOwnEvidence (0.01s)
+    planning_knowledge_test.go:178: mixed references lack their separate sources
+FAIL
+FAIL	keel/services/api/internal/kickoff/skill	0.060s
+FAIL
