@@ -86,6 +86,7 @@
 - 项目侧栏「交付验收」进入 `/validation/lifecycle`。七种比较支持固定 CMDB Revision、Kickoff 规划发布、Fabric 配置及交付、Provision 基线及硬件操作、双时态历史。`validation.read`、`validation.run`、`validation.disposition`、`validation.signoff` 沿项目与部署权限。覆盖率和通过率分开计算，采集失败及未知证据显示为未能评估。 [HTTP 0.1.0](contracts/openapi/validation.yaml) · [消费契约](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md)
 - 比较复用 PostgreSQL 任务。Run 固定输入、规则版本、左右证据及结果摘要。整改与风险接受按原 Finding 追加，复核另开 Run，签署保存可重读的报告与证据。交付验收不会修改上游资产事实或原模块交付状态。 [浏览器与集成验收](docs/qa/lifecycle/)
 - 固定规划 IPAM 成员、授权设备组和 Provision 版本范围规则仍缺正式数据入口。历史 Fabric 批次仅在有独立运行回采时可分别对照 Applied 与 Operational。整项目生产规模、恢复检查点的域级分片和完整实地交付待验证。现有 Outbox 绑定 CMDB 事实变更，当前验收工作区直接读取结果。 [能力边界](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md#当前支持范围)
+- 待评审的 GPU 交付检查台按工程范围组织矩阵，使用三周期固定基线及五种观测值语义，覆盖实测、整改复查、扩容割接和按范围签署。 [消费提案](contracts/consumption/DELIVERY-VALIDATION-PROPOSAL.md) · [交互提案](contracts/design/validation/DELIVERY-WORKBENCH-UX-PROPOSAL.md)
 
 ## 当前缺口与验收边界
 
