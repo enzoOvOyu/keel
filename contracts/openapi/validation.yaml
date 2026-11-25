@@ -1088,7 +1088,7 @@ paths:
 components:
   securitySchemes:
     sessionCookie:
-      $ref: ./platform.yaml#/components/securitySchemes/sessionCookie
+      $ref: ./identity.yaml#/components/securitySchemes/sessionCookie
   schemas:
     LifecycleTestLaunch:
       type: object
