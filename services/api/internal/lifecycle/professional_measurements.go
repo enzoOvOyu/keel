@@ -81,17 +81,11 @@ func (s *Service) listProfessionalMeasurements(w http.ResponseWriter, r *http.Re
 	if len(peers) == 0 {
 		peers = nil
 	}
-	pg, err := parsePage(r, p, []any{id, asset, gpus, peers, metric, unit, state, from, until})
+	pg, err := parsePageWithLimits(r, p, []any{id, asset, gpus, peers, metric, unit, state, from, until}, 250, 1000)
 	if err != nil {
 		return err
 	}
-	limit := 250
-	if value := q.Get("limit"); value != "" {
-		limit, err = strconv.Atoi(value)
-		if err != nil || limit < 1 || limit > 1000 {
-			return iam.Invalid
-		}
-	}
+	limit := pg.limit
 	var after int64
 	if pg.cursor != "" {
 		after, err = strconv.ParseInt(pg.cursor, 10, 64)

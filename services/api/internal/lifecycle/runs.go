@@ -317,11 +317,15 @@ type page struct {
 }
 
 func parsePage(r *http.Request, p *iam.Principal, filters any) (page, error) {
-	out := page{limit: 50}
+	return parsePageWithLimits(r, p, filters, 50, 200)
+}
+
+func parsePageWithLimits(r *http.Request, p *iam.Principal, filters any, defaultLimit, maxLimit int) (page, error) {
+	out := page{limit: defaultLimit}
 	q := r.URL.Query()
 	if raw := q.Get("limit"); raw != "" {
 		limit, err := strconv.Atoi(raw)
-		if err != nil || limit < 1 || limit > 200 {
+		if err != nil || limit < 1 || limit > maxLimit {
 			return out, iam.Invalid
 		}
 		out.limit = limit

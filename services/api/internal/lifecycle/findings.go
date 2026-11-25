@@ -141,7 +141,8 @@ func (s *Service) listFindings(w http.ResponseWriter, r *http.Request) error {
 		selected = h.LifecycleDeliveryScope{Type: "project"}
 	}
 	var members []uuid.UUID
-	if selected.Type == "network_group" {
+	switch selected.Type {
+	case "network_group", "fabric_delivery", "provision_delivery":
 		if run == nil {
 			return iam.Invalid
 		}
@@ -149,15 +150,24 @@ func (s *Service) listFindings(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		if fixed.DeliveryBaselines == nil {
-			return iam.Missing
+		if selected.Type == "network_group" {
+			if fixed.DeliveryBaselines == nil {
+				return iam.Missing
+			}
+			targets, _, err := s.deliveryTargets(r.Context(), p, *fixed.DeliveryBaselines, selected)
+			if err != nil {
+				return err
+			}
+			members = deliveryTargetIDs(targets)
+		} else {
+			if fixed.DeliveryScope == nil || deliveryScopeKey(*fixed.DeliveryScope) != deliveryScopeKey(selected) {
+				return iam.Invalid
+			}
+			// 查询已限定到这份回执的核查运行，保留其中所有可见问题。
+			selected = h.LifecycleDeliveryScope{Type: "project"}
 		}
-		targets, _, err := s.deliveryTargets(r.Context(), p, *fixed.DeliveryBaselines, selected)
-		if err != nil {
-			return err
-		}
-		members = deliveryTargetIDs(targets)
-	} else if selected.Type != "project" && selected.Type != "rack" && selected.Type != "unplaced" {
+	case "project", "rack", "unplaced":
+	default:
 		return iam.Invalid
 	}
 	checkKey := q.Get("check_key")
