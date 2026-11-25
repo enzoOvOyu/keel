@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -32,6 +33,7 @@ type Job struct {
 type Handler func(context.Context, Job, func(json.RawMessage) error) error
 type Worker struct {
 	Pool        *pgxpool.Pool
+	Logger      *slog.Logger
 	Handlers    map[string]Handler
 	Concurrency int
 	Lease       time.Duration
@@ -151,25 +153,44 @@ func (w *Worker) Run(ctx context.Context) error {
 				case <-ctx.Done():
 					return
 				case <-ticker.C:
-					_, _ = w.Pool.Exec(ctx, `UPDATE kickoff.job SET status=CASE WHEN cancel_requested THEN 'cancelled' ELSE 'failed' END,lease_token=NULL,lease_until=NULL WHERE (status='queued' AND cancel_requested) OR (status='running' AND lease_until<now() AND (attempts>=max_attempts OR cancel_requested))`)
+					_, err := w.Pool.Exec(ctx, `UPDATE kickoff.job SET status=CASE WHEN cancel_requested THEN 'cancelled' ELSE 'failed' END,lease_token=NULL,lease_until=NULL WHERE (status='queued' AND cancel_requested) OR (status='running' AND lease_until<now() AND (attempts>=max_attempts OR cancel_requested))`)
+					if err != nil {
+						w.logDatabaseFailure(ctx, "job_sweep", "JOB_SWEEP_FAILED", err)
+					}
 					j, err := w.claim(ctx)
 					if errors.Is(err, pgx.ErrNoRows) {
 						continue
 					}
 					if err != nil {
+						w.logDatabaseFailure(ctx, "job_claim", "JOB_CLAIM_FAILED", err)
 						continue
 					}
 					// handler 必须在 lease 内完成一段工作，并在安全边界保存 checkpoint；不自动延长失控任务。
 					runCtx, cancel := context.WithTimeout(ctx, w.Lease)
 					err = w.Handlers[j.Kind](runCtx, j, func(v json.RawMessage) error { return w.checkpoint(runCtx, j, v) })
 					cancel()
-					_ = w.finish(ctx, j, err)
+					if finishErr := w.finish(ctx, j, err); finishErr != nil {
+						w.logDatabaseFailure(ctx, "job_finish", "JOB_FINISH_FAILED", finishErr, "job_id", j.ID, "project_id", j.ProjectID, "job_kind", j.Kind)
+					}
 				}
 			}
 		}()
 	}
 	wg.Wait()
 	return ctx.Err()
+}
+
+func (w *Worker) logDatabaseFailure(ctx context.Context, operation, code string, err error, fields ...any) {
+	if w.Logger == nil || ctx.Err() != nil {
+		return
+	}
+	fields = append(fields, "module", "kickoff", "operation", operation, "result", "failure", "error_code", code)
+	// 仅记录 SQLSTATE，避免连接配置、查询详情或任务内容出现在日志中。
+	var postgresError *pgconn.PgError
+	if errors.As(err, &postgresError) {
+		fields = append(fields, "sqlstate", postgresError.Code)
+	}
+	w.Logger.WarnContext(ctx, "job_worker_database_error", fields...)
 }
 
 // Status exposes queue state without requiring other modules to query queue tables.

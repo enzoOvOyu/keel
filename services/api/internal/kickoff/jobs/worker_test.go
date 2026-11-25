@@ -1,17 +1,44 @@
 package jobs
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"log/slog"
 	"os"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+func TestQueueFailureLogOmitsDatabaseErrorDetails(t *testing.T) {
+	var output bytes.Buffer
+	worker := Worker{Logger: slog.New(slog.NewJSONHandler(&output, nil))}
+	worker.logDatabaseFailure(context.Background(), "job_finish", "JOB_FINISH_FAILED",
+		&pgconn.PgError{Code: "08006", Message: "private dependency detail"},
+		"job_id", uuid.Nil,
+	)
+	var entry struct {
+		Operation string `json:"operation"`
+		ErrorCode string `json:"error_code"`
+		SQLState  string `json:"sqlstate"`
+	}
+	if err := json.Unmarshal(output.Bytes(), &entry); err != nil {
+		t.Fatal(err)
+	}
+	if entry.Operation != "job_finish" || entry.ErrorCode != "JOB_FINISH_FAILED" || entry.SQLState != "08006" {
+		t.Fatalf("missing worker failure diagnostics: %+v", entry)
+	}
+	if bytes.Contains(output.Bytes(), []byte("private dependency detail")) {
+		t.Fatal("worker log contains raw database error details")
+	}
+}
 
 func TestLeaseIdempotencyCheckpoint(t *testing.T) {
 	if os.Getenv("INTEGRATION") != "1" {

@@ -163,7 +163,7 @@ func run() error {
 	}
 	configuration := &admin.Admin{IAM: identity, Secrets: secrets, Policy: policy, LokiURL: os.Getenv("LOKI_URL"), InitialStorage: storage.Config{Endpoint: os.Getenv("S3_ENDPOINT"), Region: os.Getenv("S3_REGION"), Bucket: os.Getenv("S3_BUCKET"), PathStyle: true, AccessKey: access, SecretKey: secret}}
 	oidc := &iam.OIDC{IAM: identity, Secrets: secrets, Policy: policy}
-	worker := &jobs.Worker{Pool: pool, Concurrency: 2, Lease: 2 * time.Minute, Handlers: map[string]jobs.Handler{}}
+	worker := &jobs.Worker{Pool: pool, Logger: logger, Concurrency: 2, Lease: 2 * time.Minute, Handlers: map[string]jobs.Handler{}}
 	projects := &project.Service{IAM: identity}
 	scanner := os.Getenv("CLAMAV_ADDRESS")
 	if scanner == "" {
@@ -362,7 +362,11 @@ func run() error {
 	}
 	app.Storage = configuration.StorageHealth
 	if !preview {
-		go func() { _ = worker.Run(ctx) }()
+		go func() {
+			if err := worker.Run(ctx); err != nil && ctx.Err() == nil {
+				logger.ErrorContext(ctx, "job_worker_stopped", "module", "platform", "operation", "job_worker_run", "result", "failure", "error_code", "JOB_WORKER_STOPPED", "reason", err.Error())
+			}
+		}()
 	}
 	address := os.Getenv("KEEL_HTTP_ADDR")
 	if address == "" {
