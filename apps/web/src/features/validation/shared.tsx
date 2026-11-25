@@ -169,12 +169,15 @@ export function statusTone(value: string): keyof typeof tone | undefined {
     case "resolved":
     case "accepted":
     case "passed":
+    case "attached":
     case "ready":
     case "complete":
     case "completed":
       return "success";
     case "insufficient":
     case "evidence_insufficient":
+    case "missing_evidence":
+    case "insufficient_evidence":
     case "source_unavailable":
     case "source_stale":
     case "stale":
@@ -194,6 +197,7 @@ export function statusTone(value: string): keyof typeof tone | undefined {
     case "queued":
     case "running":
     case "difference":
+    case "differences":
       return "info";
   }
 }

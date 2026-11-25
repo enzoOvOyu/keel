@@ -1,6 +1,6 @@
 # GPU 工程交付检查台消费契约提案
 
-状态为待评审。当前运行接口与对象语义见 [Lifecycle Comparison 正式契约](LIFECYCLE-COMPARISON-CONTRACT.md)。页面设计见 [交付检查台交互提案](../design/validation/DELIVERY-WORKBENCH-UX-PROPOSAL.md)。
+已批准。当前运行接口与对象语义见 [Lifecycle Comparison 正式契约](LIFECYCLE-COMPARISON-CONTRACT.md)。页面设计见 [交付检查台交互设计](../design/validation/DELIVERY-WORKBENCH-UX-PROPOSAL.md)。
 
 ## 1. 业务结论
 

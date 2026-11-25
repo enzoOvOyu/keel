@@ -23,7 +23,7 @@ type deliveryFacts interface {
 	ReadNetworkConfigurations(context.Context, iam.Principal, []cmdb.NetworkConfigurationRequest) (map[uuid.UUID]cmdb.NetworkConfigurationState, error)
 }
 
-const deliveryJSON = `to_jsonb(d)-ARRAY['tenant_id','workspace_id','request_key','request_hash']`
+const deliveryJSON = `to_jsonb(d)-ARRAY['tenant_id','workspace_id','request_key','request_hash','assurance']`
 
 func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 	if _, e := s.scope(r, "fabric.deploy", true); e != nil {
@@ -84,6 +84,7 @@ func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 		}
 		selected := map[uuid.UUID]bool{}
 		covered := map[uuid.UUID]bool{}
+		assurance := make([]frozenDeliveryAssurance, 0, len(in.AssetIds))
 		for _, asset := range in.AssetIds {
 			if selected[asset] {
 				return iam.Invalid
@@ -160,6 +161,10 @@ func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 			if e != nil {
 				return e
 			}
+			readbacks, e := s.deliveryRuntimeReferences(r.Context(), tx, changeID, targets)
+			if e != nil {
+				return e
+			}
 			// 以同一次批量读取的实际配置复核，避免逐台查询和用旧执行回执替代当前事实。
 			for start := 0; start < len(requests); start += 200 {
 				batch := requests[start:min(start+200, len(requests))]
@@ -175,6 +180,12 @@ func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 						return taskError("DELIVERY_ACTUAL_CHANGED", target.DisplayName+": actual values differ from the completed target")
 					}
 					covered[request.AssetID] = true
+					frozen := freezeDeliveryAssurance(target, changeID, valid)
+					frozen.ConfigDiff = configurationDiff(actual, target.Configuration)
+					if collection, ok := readbacks[target.AssetId]; ok && frozen.ObservedAt != nil && collection.ObservedAt.Equal(*frozen.ObservedAt) {
+						frozen.ReadbackRef, frozen.RuntimeJob = &collection.EvidenceRef, &collection.ExecutionID
+					}
+					assurance = append(assurance, frozen)
 				}
 			}
 		}
@@ -189,7 +200,7 @@ func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 		}
 		// Owning Fabric completion + progress are atomic. Retrying snapshot persistence
 		// reuses the CMDB receipt and never resubmits a device job.
-		if _, e = tx.Exec(r.Context(), `INSERT INTO fabric.delivery(delivery_id,tenant_id,project_id,deployment_id,workspace_id,workspace_revision,plan_revision,planning_release_id,planning_cmdb_revision_id,cmdb_revision,changeset_ids,asset_ids,reason,created_by,request_key,request_hash)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`, id, p.TenantID, p.ProjectID, p.DeploymentID, workspace.WorkspaceId, in.WorkspaceRevision, in.PlanRevision, workspace.KickoffReleaseId, workspace.CmdbRevisionId, manifest.CmdbRevision, in.ChangesetIds, in.AssetIds, in.Reason, p.UserID, key, hash); e != nil {
+		if _, e = tx.Exec(r.Context(), `INSERT INTO fabric.delivery(delivery_id,tenant_id,project_id,deployment_id,workspace_id,workspace_revision,plan_revision,planning_release_id,planning_cmdb_revision_id,cmdb_revision,changeset_ids,asset_ids,reason,created_by,request_key,request_hash,assurance)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`, id, p.TenantID, p.ProjectID, p.DeploymentID, workspace.WorkspaceId, in.WorkspaceRevision, in.PlanRevision, workspace.KickoffReleaseId, workspace.CmdbRevisionId, manifest.CmdbRevision, in.ChangesetIds, in.AssetIds, in.Reason, p.UserID, key, hash, jsonBytes(assurance)); e != nil {
 			return e
 		}
 		for _, asset := range in.AssetIds {

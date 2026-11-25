@@ -117,6 +117,10 @@ func (s *Service) listAcceptances(w http.ResponseWriter, r *http.Request) error 
 		out.Items = items[:pg.limit]
 		out.NextCursor = pg.token(out.Items[pg.limit-1].Id.String())
 	}
+	out.Items, err = filterVisibleDelivery(r.Context(), s, p, out.Items, func(a h.LifecycleAcceptance) h.LifecycleRun { return a.Run })
+	if err != nil {
+		return err
+	}
 	iam.JSON(w, 200, out)
 	return nil
 }
@@ -133,6 +137,9 @@ func (s *Service) getAcceptance(w http.ResponseWriter, r *http.Request) error {
 	record, err := scanAcceptance(s.IAM.Pool.QueryRow(r.Context(), "SELECT a.document"+acceptanceTables+" WHERE "+scopeSQL+" AND a.acceptance_id=$4",
 		p.TenantID, p.ProjectID, p.DeploymentID, id))
 	if err != nil {
+		return err
+	}
+	if err = s.visibleDeliveryRun(r.Context(), p, record.Run); err != nil {
 		return err
 	}
 	iam.JSON(w, 200, record)
@@ -185,7 +192,27 @@ func (s *Service) sign(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		if run.State != "complete" || run.EvidenceHash == nil || run.Coverage.Compared == 0 || run.Coverage.Compared != run.Coverage.Eligible {
+		if run.DeliveryBaselines != nil {
+			if err := s.visibleDeliveryRun(ctx, p, run); err != nil {
+				return err
+			}
+			current, err := s.chooseDeliveryBaselines(ctx, p)
+			if err != nil {
+				return err
+			}
+			if reason := deliverySigningReason(run, &current); reason != "" {
+				return failure(409, "DELIVERY_SIGNOFF_NOT_READY", reason)
+			}
+			targets, _, err := s.deliveryTargets(ctx, p, current, *run.DeliveryScope)
+			if err != nil {
+				return err
+			}
+			if reason, err := s.deliveryDecisionFreshness(ctx, p, run, current, targets); err != nil {
+				return err
+			} else if reason != "" {
+				return failure(409, "DELIVERY_SIGNOFF_NOT_READY", reason)
+			}
+		} else if run.State != "complete" || run.EvidenceHash == nil || run.Coverage.Compared == 0 || run.Coverage.Compared != run.Coverage.Eligible {
 			return failure(409, "LIFECYCLE_ACCEPTANCE_COVERAGE_INCOMPLETE", "The run needs evaluable evidence for all eligible comparisons before sign-off.")
 		}
 		now := time.Now().UTC()
@@ -206,7 +233,8 @@ func (s *Service) sign(w http.ResponseWriter, r *http.Request) error {
 			if item.Blocking && item.Disposition != "false_positive" && item.Disposition != "resolved" {
 				return failure(409, "LIFECYCLE_ACCEPTANCE_BLOCKED", "Resolve or dispose all blocking findings before signing this run.")
 			}
-			if item.Disposition != "false_positive" && item.Disposition != "resolved" {
+			if item.Disposition != "false_positive" && item.Disposition != "resolved" &&
+				(run.DeliveryBaselines == nil || !slices.Contains([]h.LifecycleOutcome{"source_unavailable", "source_stale", "evidence_insufficient", "identity_unresolved", "rule_not_found"}, item.Outcome)) {
 				conclusion = "accepted_with_risk"
 			}
 		}

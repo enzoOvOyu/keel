@@ -7672,6 +7672,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/validation/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 工程交付检查台 / Engineering delivery checks */
+        get: operations["lifecycleDeliveryWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/delivery/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 使用当前固定交付基线运行检查 / Run checks against pinned current delivery evidence */
+        post: operations["lifecycleDeliveryCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/delivery/test-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 已复核专项实测 / Reviewed field tests */
+        get: operations["lifecycleFieldTests"];
+        put?: never;
+        /** 复核并关联实测证据 / Review and link field test evidence */
+        post: operations["lifecycleReviewFieldTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/delivery/test-launch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 核对实测目标与已绑定任务 / Preview test scope and pinned Flow */
+        get: operations["lifecyclePreviewFieldTestLaunch"];
+        put?: never;
+        /** 执行已绑定的实测任务 / Launch a pinned engineering test */
+        post: operations["lifecycleLaunchFieldTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/delivery/test-evidence/{evidence_id}/artifact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 下载专项实测原始报告 / Download original field test artifact */
+        get: operations["lifecycleFieldTestArtifact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/validation/lifecycle/summary": {
         parameters: {
             query?: never;
@@ -17687,6 +17774,169 @@ export interface components {
             batch_id: string;
             target_ids: string[];
         };
+        /** @enum {string} */
+        LifecycleDeliveryScopeType: "project" | "rack" | "asset" | "fabric_delivery" | "provision_delivery" | "network_group" | "unplaced";
+        /** @enum {string} */
+        LifecycleDeliveryPhase: "planning" | "network_implementation" | "installed";
+        /** @enum {string} */
+        LifecycleSourceKind: "cmdb_revision" | "kickoff_release" | "as_of" | "fabric_changeset" | "provision_baseline" | "provision_operation" | "fabric_delivery" | "provision_delivery";
+        LifecycleSource: {
+            kind: components["schemas"]["LifecycleSourceKind"];
+            /** Format: uuid */
+            id?: string;
+            label: string;
+            /** Format: uuid */
+            revision_id?: string;
+            /** Format: uuid */
+            input_revision_id?: string;
+            /** Format: uuid */
+            release_id?: string;
+            /** Format: uuid */
+            ipam_revision_id?: string;
+            /** Format: date-time */
+            captured_at?: string;
+            /** Format: date-time */
+            valid_at?: string;
+            /** Format: date-time */
+            known_at?: string;
+            hash?: string;
+        };
+        LifecycleDeliveryBaselines: {
+            planning?: components["schemas"]["LifecycleSource"];
+            fabric?: components["schemas"]["LifecycleSource"];
+            provision?: components["schemas"]["LifecycleSource"];
+            fabric_history?: components["schemas"]["LifecycleSource"][];
+            provision_history?: components["schemas"]["LifecycleSource"][];
+        };
+        /** @enum {string} */
+        LifecycleDomain: "inventory" | "hardware" | "placement" | "connectivity" | "ipam" | "network" | "software" | "gpu" | "lifecycle" | "evidence";
+        LifecycleDeliveryCheck: {
+            key: string;
+            label: string;
+            domain: components["schemas"]["LifecycleDomain"];
+            /** @enum {string} */
+            state: "ready" | "missing_evidence" | "not_applicable" | "passed" | "differences" | "insufficient_evidence";
+            reason?: string;
+            /** @enum {string} */
+            action: "kickoff" | "fabric" | "provision" | "cmdb" | "topology";
+            required: boolean;
+            /** Format: uuid */
+            run_id?: string;
+            eligible?: number;
+            compared?: number;
+            differences?: number;
+            inconclusive?: number;
+            blocked?: number;
+        };
+        /** @enum {string} */
+        LifecycleComparisonType: "planned_observed" | "expected_observed" | "desired_operational" | "baseline_installed" | "before_after" | "revision_as_of" | "cross_stage";
+        LifecycleScope: {
+            asset_ids?: string[];
+            component_ids?: string[];
+            asset_types?: string[];
+            /** Format: uuid */
+            rack_id?: string;
+            /** Format: uuid */
+            group_id?: string;
+        };
+        LifecycleBaseline: {
+            kind: components["schemas"]["LifecycleSourceKind"];
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            layer?: "planned" | "expected" | "observed" | "verified" | "desired" | "applied" | "operational" | "target" | "installed" | "before" | "after" | "recorded";
+            /** Format: date-time */
+            valid_at?: string;
+            /** Format: date-time */
+            known_at?: string;
+        };
+        LifecycleCreate: {
+            comparison_type: components["schemas"]["LifecycleComparisonType"];
+            scope: components["schemas"]["LifecycleScope"];
+            left_baseline: components["schemas"]["LifecycleBaseline"];
+            right_baseline: components["schemas"]["LifecycleBaseline"];
+            domains: components["schemas"]["LifecycleDomain"][];
+            /** Format: uuid */
+            profile_revision_id?: string;
+        };
+        LifecycleCoverage: {
+            scope_total: number;
+            eligible: number;
+            compared: number;
+            passed: number;
+            differences: number;
+            blocking: number;
+            not_applicable: number;
+            missing_evidence: number;
+            stale_evidence: number;
+            unresolved: number;
+            failed: number;
+        };
+        /** @enum {string} */
+        LifecycleValueState: "present" | "missing" | "unknown" | "not_observed" | "source_unavailable" | "stale" | "conflict" | "not_applicable" | "explicit_clear" | "tombstone";
+        LifecycleDomainSummary: {
+            domain: components["schemas"]["LifecycleDomain"];
+            coverage: components["schemas"]["LifecycleCoverage"];
+            left_state?: components["schemas"]["LifecycleValueState"];
+            right_state?: components["schemas"]["LifecycleValueState"];
+            left_reason?: string;
+            right_reason?: string;
+        };
+        LifecycleDeliveryScope: {
+            type: components["schemas"]["LifecycleDeliveryScopeType"];
+            /** Format: uuid */
+            id?: string;
+            label?: string;
+            member_count?: number;
+        };
+        LifecycleDeliveryCell: {
+            /** @enum {string} */
+            family: "planning" | "network" | "hardware" | "gpu" | "software" | "performance";
+            checks: components["schemas"]["LifecycleDeliveryCheck"][];
+        };
+        LifecycleDeliveryRow: {
+            scope: components["schemas"]["LifecycleDeliveryScope"];
+            cells: components["schemas"]["LifecycleDeliveryCell"][];
+        };
+        LifecycleRun: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id?: string;
+            /** @enum {string} */
+            state: "queued" | "running" | "complete" | "partial" | "failed" | "cancelled";
+            request: components["schemas"]["LifecycleCreate"];
+            /** Format: uuid */
+            profile_revision_id: string;
+            rule_set_revision: string;
+            engine_version: string;
+            coverage: components["schemas"]["LifecycleCoverage"];
+            domains: components["schemas"]["LifecycleDomainSummary"][];
+            /** Format: uuid */
+            requested_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            completed_at?: string;
+            /** Format: uuid */
+            previous_run_id?: string;
+            left_source?: components["schemas"]["LifecycleSource"];
+            right_source?: components["schemas"]["LifecycleSource"];
+            evidence_hash?: string;
+            message?: string;
+            delivery_checks?: components["schemas"]["LifecycleDeliveryCheck"][];
+            delivery_baselines?: components["schemas"]["LifecycleDeliveryBaselines"];
+            delivery_scope?: components["schemas"]["LifecycleDeliveryScope"];
+            delivery_phase?: components["schemas"]["LifecycleDeliveryPhase"];
+            delivery_check_key?: string;
+            delivery_members_hash?: string;
+            delivery_rows?: components["schemas"]["LifecycleDeliveryRow"][];
+            delivery_test_evidence_ids?: string[];
+        };
         LifecycleSubject: {
             label: string;
             /** Format: uuid */
@@ -17698,8 +17948,6 @@ export interface components {
             /** Format: uuid */
             interface_id?: string;
         };
-        /** @enum {string} */
-        LifecycleDomain: "inventory" | "hardware" | "placement" | "connectivity" | "ipam" | "network" | "software" | "gpu" | "lifecycle" | "evidence";
         /** @enum {string} */
         LifecycleSeverity: "critical" | "high" | "medium" | "low" | "info";
         LifecycleRule: {
@@ -17718,8 +17966,6 @@ export interface components {
         };
         /** @enum {string} */
         LifecycleOutcome: "matched" | "value_changed" | "missing_on_right" | "extra_on_right" | "relationship_changed" | "version_mismatch" | "identity_conflict" | "identity_unresolved" | "evidence_insufficient" | "source_stale" | "source_unavailable" | "not_applicable" | "rule_not_found" | "comparison_error";
-        /** @enum {string} */
-        LifecycleValueState: "present" | "missing" | "unknown" | "not_observed" | "source_unavailable" | "stale" | "conflict" | "not_applicable" | "explicit_clear" | "tombstone";
         LifecycleEvidence: {
             system: string;
             kind: string;
@@ -17780,6 +18026,8 @@ export interface components {
             id: string;
             /** Format: uuid */
             run_id: string;
+            delivery_check_key?: string;
+            delivery_scope?: components["schemas"]["LifecycleDeliveryScope"];
             subject: components["schemas"]["LifecycleSubject"];
             domain: components["schemas"]["LifecycleDomain"];
             rule: components["schemas"]["LifecycleRule"];
@@ -17795,110 +18043,6 @@ export interface components {
             detected_at: string;
             history?: components["schemas"]["LifecycleDisposition"][];
             reference?: components["schemas"]["LifecycleReference"];
-        };
-        /** @enum {string} */
-        LifecycleComparisonType: "planned_observed" | "expected_observed" | "desired_operational" | "baseline_installed" | "before_after" | "revision_as_of" | "cross_stage";
-        LifecycleScope: {
-            asset_ids?: string[];
-            component_ids?: string[];
-            asset_types?: string[];
-            /** Format: uuid */
-            rack_id?: string;
-            /** Format: uuid */
-            group_id?: string;
-        };
-        /** @enum {string} */
-        LifecycleSourceKind: "cmdb_revision" | "kickoff_release" | "as_of" | "fabric_changeset" | "provision_baseline" | "provision_operation" | "fabric_delivery" | "provision_delivery";
-        LifecycleBaseline: {
-            kind: components["schemas"]["LifecycleSourceKind"];
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            layer?: "planned" | "expected" | "observed" | "verified" | "desired" | "applied" | "operational" | "target" | "installed" | "before" | "after" | "recorded";
-            /** Format: date-time */
-            valid_at?: string;
-            /** Format: date-time */
-            known_at?: string;
-        };
-        LifecycleCreate: {
-            comparison_type: components["schemas"]["LifecycleComparisonType"];
-            scope: components["schemas"]["LifecycleScope"];
-            left_baseline: components["schemas"]["LifecycleBaseline"];
-            right_baseline: components["schemas"]["LifecycleBaseline"];
-            domains: components["schemas"]["LifecycleDomain"][];
-            /** Format: uuid */
-            profile_revision_id?: string;
-        };
-        LifecycleCoverage: {
-            scope_total: number;
-            eligible: number;
-            compared: number;
-            passed: number;
-            differences: number;
-            blocking: number;
-            not_applicable: number;
-            missing_evidence: number;
-            stale_evidence: number;
-            unresolved: number;
-            failed: number;
-        };
-        LifecycleDomainSummary: {
-            domain: components["schemas"]["LifecycleDomain"];
-            coverage: components["schemas"]["LifecycleCoverage"];
-            left_state?: components["schemas"]["LifecycleValueState"];
-            right_state?: components["schemas"]["LifecycleValueState"];
-            left_reason?: string;
-            right_reason?: string;
-        };
-        LifecycleSource: {
-            kind: components["schemas"]["LifecycleSourceKind"];
-            /** Format: uuid */
-            id?: string;
-            label: string;
-            /** Format: uuid */
-            revision_id?: string;
-            /** Format: uuid */
-            release_id?: string;
-            /** Format: uuid */
-            ipam_revision_id?: string;
-            /** Format: date-time */
-            captured_at?: string;
-            /** Format: date-time */
-            valid_at?: string;
-            /** Format: date-time */
-            known_at?: string;
-            hash?: string;
-        };
-        LifecycleRun: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            project_id: string;
-            /** Format: uuid */
-            deployment_id?: string;
-            /** @enum {string} */
-            state: "queued" | "running" | "complete" | "partial" | "failed" | "cancelled";
-            request: components["schemas"]["LifecycleCreate"];
-            /** Format: uuid */
-            profile_revision_id: string;
-            rule_set_revision: string;
-            engine_version: string;
-            coverage: components["schemas"]["LifecycleCoverage"];
-            domains: components["schemas"]["LifecycleDomainSummary"][];
-            /** Format: uuid */
-            requested_by: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            started_at?: string;
-            /** Format: date-time */
-            completed_at?: string;
-            /** Format: uuid */
-            previous_run_id?: string;
-            left_source?: components["schemas"]["LifecycleSource"];
-            right_source?: components["schemas"]["LifecycleSource"];
-            evidence_hash?: string;
-            message?: string;
         };
         LifecycleAcceptance: {
             /** Format: uuid */
@@ -17917,6 +18061,105 @@ export interface components {
             rationale: string;
             evidence_hash: string;
             findings: components["schemas"]["LifecycleFinding"][];
+        };
+        LifecycleDeliveryWorkspace: components["schemas"]["LifecycleDeliveryBaselines"] & {
+            checks: components["schemas"]["LifecycleDeliveryCheck"][];
+            can_run: boolean;
+            ready_to_sign: boolean;
+            sign_reason?: string;
+            latest_run?: components["schemas"]["LifecycleRun"];
+            latest_acceptance?: components["schemas"]["LifecycleAcceptance"];
+            scope?: components["schemas"]["LifecycleDeliveryScope"];
+            phase?: components["schemas"]["LifecycleDeliveryPhase"];
+            scope_options?: components["schemas"]["LifecycleDeliveryScope"][];
+            rows?: components["schemas"]["LifecycleDeliveryRow"][];
+            next_cursor?: string;
+        };
+        LifecycleDeliveryRequest: {
+            scope?: components["schemas"]["LifecycleDeliveryScope"];
+            phase?: components["schemas"]["LifecycleDeliveryPhase"];
+            check_key?: string;
+            /** Format: uuid */
+            previous_run_id?: string;
+        };
+        LifecycleTestMetric: {
+            name: string;
+            /** Format: double */
+            value: number;
+            unit: string;
+            /** @enum {string} */
+            operator: "gte" | "lte" | "eq";
+            /** Format: double */
+            threshold: number;
+        };
+        LifecycleTestReport: {
+            /** @enum {string} */
+            kind: "nccl" | "dcgm" | "nvlink" | "rdma" | "hpl" | "workload" | "storage" | "site_power" | "site_cooling";
+            /** Format: uuid */
+            planning_revision_id: string;
+            /** Format: uuid */
+            actual_revision_id: string;
+            asset_ids: string[];
+            tool: string;
+            tool_version: string;
+            criteria_ref: string;
+            test_profile: string;
+            /** Format: date-time */
+            observed_at: string;
+            conditions: string;
+            samples: number;
+            metrics: components["schemas"]["LifecycleTestMetric"][];
+        };
+        LifecycleTestEvidence: {
+            /** Format: uuid */
+            id: string;
+            report: components["schemas"]["LifecycleTestReport"];
+            /** @enum {string} */
+            source: "reviewed_report" | "flows_execution";
+            /** Format: uuid */
+            flow_execution_id?: string;
+            artifact_name?: string;
+            artifact_sha256: string;
+            /** Format: uuid */
+            reviewed_by: string;
+            /** Format: date-time */
+            reviewed_at: string;
+            reason: string;
+            /** @enum {string} */
+            conclusion: "passed" | "difference";
+        };
+        LifecycleTestEvidencePage: {
+            items: components["schemas"]["LifecycleTestEvidence"][];
+            has_more: boolean;
+            next_cursor?: string;
+        };
+        LifecycleTestEvidenceCreate: {
+            report?: components["schemas"]["LifecycleTestReport"];
+            artifact_name?: string;
+            artifact_text?: string;
+            /** Format: uuid */
+            flow_execution_id?: string;
+            reason: string;
+        };
+        LifecycleTestLaunchPreview: {
+            available: boolean;
+            target_count: number;
+            reason?: string;
+            flow_id?: string;
+            flow_revision?: number;
+            binding_revision?: number;
+            /** Format: uuid */
+            actual_revision_id?: string;
+        };
+        LifecycleTestLaunch: {
+            /** Format: uuid */
+            run_id: string;
+            kind: string;
+            binding_revision: number;
+        };
+        LifecycleTestLaunchResult: {
+            /** Format: uuid */
+            execution_id: string;
         };
         LifecycleSummary: {
             priorities: components["schemas"]["LifecycleFinding"][];
@@ -39141,6 +39384,194 @@ export interface operations {
             409: components["responses"]["Error"];
         };
     };
+    lifecycleDeliveryWorkspace: {
+        parameters: {
+            query?: {
+                scope_type?: components["schemas"]["LifecycleDeliveryScopeType"];
+                scope_id?: string;
+                phase?: components["schemas"]["LifecycleDeliveryPhase"];
+                q?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已授权的交付基线和检查状态 / Authorized delivery baselines and check status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleDeliveryWorkspace"];
+                };
+            };
+            403: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleDeliveryCheck: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LifecycleDeliveryRequest"];
+            };
+        };
+        responses: {
+            /** @description 已排队的工程交付检查 / Queued engineering delivery checks */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleRun"];
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleFieldTests: {
+        parameters: {
+            query?: {
+                planning_revision_id?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 专项实测结果 / Field test evidence */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleTestEvidencePage"];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    lifecycleReviewFieldTest: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleTestEvidenceCreate"];
+            };
+        };
+        responses: {
+            /** @description 已固定的实测证据 / Pinned field test evidence */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleTestEvidence"];
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    lifecyclePreviewFieldTestLaunch: {
+        parameters: {
+            query: {
+                run_id: string;
+                kind: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 任务与作用域预览 / Scoped launch preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleTestLaunchPreview"];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    lifecycleLaunchFieldTest: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleTestLaunch"];
+            };
+        };
+        responses: {
+            /** @description 已提交 Flows 工程任务 / Flows engineering execution submitted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleTestLaunchResult"];
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    lifecycleFieldTestArtifact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 原始报告 / Original artifact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
     lifecycleSummary: {
         parameters: {
             query?: never;
@@ -39396,6 +39827,10 @@ export interface operations {
                 blocking?: boolean;
                 q?: string;
                 source?: string;
+                check_key?: string;
+                open_only?: boolean;
+                scope_type?: components["schemas"]["LifecycleDeliveryScopeType"];
+                scope_id?: string;
             };
             header?: never;
             path: {
@@ -39435,6 +39870,10 @@ export interface operations {
                 blocking?: boolean;
                 q?: string;
                 source?: string;
+                check_key?: string;
+                open_only?: boolean;
+                scope_type?: components["schemas"]["LifecycleDeliveryScopeType"];
+                scope_id?: string;
             };
             header?: never;
             path?: never;

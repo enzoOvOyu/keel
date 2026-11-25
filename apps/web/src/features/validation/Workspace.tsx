@@ -3,11 +3,14 @@ import {
   Routes,
   Navigate,
   NavLink,
+  useSearchParams,
   useWorkspaceLocation,
 } from "@/routing";
+import { ClipboardCheck, History, Signature } from "lucide-react";
 import { cn } from "@keel/ui/lib/utils";
 import { useEngineering } from "../project/context";
 import { useSession } from "../auth/session";
+import { DeliveryWorkspace, withDeliveryScope } from "./Delivery";
 import { ComparisonForm } from "./ComparisonForm";
 import { FindingDetail } from "./FindingDetail";
 import { AcceptanceIndex, AcceptanceDetail } from "./Acceptance";
@@ -29,18 +32,16 @@ import {
 } from "./shared";
 
 const sections = [
-  [lifecyclePath, "overview"],
-  [lifecyclePath + "/runs", "runs"],
-  [lifecyclePath + "/findings", "findings"],
-  [lifecyclePath + "/remediation", "remediation"],
-  [lifecyclePath + "/profiles", "profiles"],
-  [acceptancePath, "acceptance"],
+  [lifecyclePath, "deliveryWorkbench", ClipboardCheck],
+  [lifecyclePath + "/runs", "deliveryHistory", History],
+  [acceptancePath, "acceptance", Signature],
 ] as const;
 
 export function ValidationWorkspace() {
   const t = useCopy();
   const { session } = useSession();
   const { projectId, deploymentId } = useWorkspaceLocation();
+  const [params] = useSearchParams();
   const context = useEngineering();
 
   if (!projectId)
@@ -83,30 +84,32 @@ export function ValidationWorkspace() {
         ],
       }}
     >
-      <div className="mx-auto w-full min-w-0 max-w-screen-2xl space-y-5">
+      <div className="mx-auto w-full min-w-0 max-w-[100rem] space-y-5">
         <nav
           aria-label={t("title")}
-          className="flex flex-wrap gap-x-2 border-b"
+          className="flex flex-wrap gap-x-3 border-b"
         >
-          {sections.map(([path, name]) => (
+          {sections.map(([path, name, Icon]) => (
             <NavLink
               key={path}
-              to={path}
+              to={withDeliveryScope(path, params)}
               end={path === lifecyclePath}
               className={({ isActive }) =>
                 cn(
-                  "mb-px border-b-2 border-transparent px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring",
+                  "mb-px inline-flex items-center gap-2 border-b-2 border-transparent px-2.5 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring",
                   isActive && "border-primary text-primary",
                 )
               }
             >
+              <Icon className="size-4 shrink-0" aria-hidden />
               {t(name)}
             </NavLink>
           ))}
         </nav>
         <Routes>
           <Route index element={<Navigate replace to={lifecyclePath} />} />
-          <Route path="lifecycle" element={<Overview />} />
+          <Route path="lifecycle" element={<DeliveryWorkspace />} />
+          <Route path="lifecycle/analysis" element={<Overview />} />
           <Route path="lifecycle/runs" element={<RunIndex />} />
           <Route path="lifecycle/runs/new" element={<ComparisonForm />} />
           <Route path="lifecycle/runs/:runId" element={<RunDetail />} />

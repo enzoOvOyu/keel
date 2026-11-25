@@ -27,16 +27,23 @@ type EvidenceOwner interface {
 type ReleaseOwner interface {
 	ReadLifecycleRelease(context.Context, iam.Principal, uuid.UUID) (evidence.Source, error)
 	ListLifecycleSources(context.Context, iam.Principal) ([]evidence.Source, error)
+	ReadLifecyclePlanningSource(context.Context, iam.Principal, *uuid.UUID) (evidence.Source, error)
+}
+
+type CMDBOwner interface {
+	EvidenceOwner
+	ReadLifecycleDeliveryTargets(context.Context, iam.Principal, uuid.UUID) ([]evidence.DeliveryTarget, error)
 }
 
 type Service struct {
 	IAM               *iam.Service
 	Projects          *project.Service
 	Worker            *jobs.Worker
-	CMDB              EvidenceOwner
+	CMDB              CMDBOwner
 	Kickoff           ReleaseOwner
 	Fabric            EvidenceOwner
 	Provision         EvidenceOwner
+	TestFlows         fieldTestFlowReader
 	ValidateReference func(context.Context, iam.Principal, string, uuid.UUID) error
 }
 
@@ -44,6 +51,9 @@ const root = "/api/v1/validation/lifecycle"
 const acceptanceRoot = "/api/v1/validation/acceptance"
 
 func (s *Service) Register(mux *http.ServeMux) {
+	s.registerFieldTests(mux)
+	s.IAM.Route(mux, "GET /api/v1/validation/delivery", "", s.deliveryWorkspace)
+	s.IAM.Route(mux, "POST /api/v1/validation/delivery/checks", "", s.createDeliveryRun)
 	s.IAM.Route(mux, "GET "+root+"/summary", "", s.summary)
 	s.IAM.Route(mux, "GET "+root+"/sources", "", s.sources)
 	s.IAM.Route(mux, "GET "+root+"/profiles", "", s.listProfiles)
@@ -104,7 +114,8 @@ func scopeFor(in h.LifecycleScope) evidence.Scope {
 func sourceOf(source evidence.Source) *h.LifecycleSource {
 	return &h.LifecycleSource{Kind: h.LifecycleSourceKind(source.Kind), Id: uuidRef(source.ID), Label: source.Label,
 		RevisionId: source.RevisionID, ReleaseId: source.ReleaseID, IpamRevisionId: source.IPAMRevisionID,
-		CapturedAt: timeRef(source.CapturedAt), ValidAt: source.ValidAt, KnownAt: source.KnownAt, Hash: textRef(source.Hash)}
+		InputRevisionId: source.InputRevisionID,
+		CapturedAt:      timeRef(source.CapturedAt), ValidAt: source.ValidAt, KnownAt: source.KnownAt, Hash: textRef(source.Hash)}
 }
 
 func timeRef(at time.Time) *time.Time {

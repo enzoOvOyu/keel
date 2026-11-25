@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Lifecycle Comparison and Acceptance
-  version: 0.1.0
+  version: 0.2.0
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
@@ -13,6 +13,193 @@ tags:
 - name: validation
   description: Project lifecycle comparison and signed acceptance
 paths:
+  /validation/delivery:
+    get:
+      operationId: lifecycleDeliveryWorkspace
+      summary: 工程交付检查台 / Engineering delivery checks
+      tags: [validation]
+      x-permission-code: validation.read
+      parameters:
+      - &deliveryScopeType
+        name: scope_type
+        in: query
+        schema:
+          $ref: '#/components/schemas/LifecycleDeliveryScopeType'
+      - &deliveryScopeID
+        name: scope_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: phase
+        in: query
+        schema:
+          $ref: '#/components/schemas/LifecycleDeliveryPhase'
+      - name: q
+        in: query
+        schema:
+          type: string
+          maxLength: 150
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 已授权的交付基线和检查状态 / Authorized delivery baselines and check status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleDeliveryWorkspace'
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/delivery/checks:
+    post:
+      operationId: lifecycleDeliveryCheck
+      summary: 使用当前固定交付基线运行检查 / Run checks against pinned current delivery evidence
+      tags: [validation]
+      x-permission-code: validation.run
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LifecycleDeliveryRequest'
+      responses:
+        '202':
+          description: 已排队的工程交付检查 / Queued engineering delivery checks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleRun'
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/delivery/test-evidence:
+    get:
+      operationId: lifecycleFieldTests
+      summary: 已复核专项实测 / Reviewed field tests
+      tags: [validation]
+      x-permission-code: validation.read
+      parameters:
+      - name: planning_revision_id
+        in: query
+        schema: {type: string, format: uuid}
+      - name: cursor
+        in: query
+        schema: {type: string}
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 200}
+      responses:
+        '200':
+          description: 专项实测结果 / Field test evidence
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LifecycleTestEvidencePage'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+    post:
+      operationId: lifecycleReviewFieldTest
+      summary: 复核并关联实测证据 / Review and link field test evidence
+      tags: [validation]
+      x-permission-code: validation.signoff
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 200}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LifecycleTestEvidenceCreate'}
+      responses:
+        '201':
+          description: 已固定的实测证据 / Pinned field test evidence
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LifecycleTestEvidence'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        '409': {$ref: './platform.yaml#/components/responses/Error'}
+        '422': {$ref: './platform.yaml#/components/responses/Error'}
+  /validation/delivery/test-launch:
+    get:
+      operationId: lifecyclePreviewFieldTestLaunch
+      summary: 核对实测目标与已绑定任务 / Preview test scope and pinned Flow
+      tags: [validation]
+      x-permission-code: validation.read
+      parameters:
+      - name: run_id
+        in: query
+        required: true
+        schema: {type: string, format: uuid}
+      - name: kind
+        in: query
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: 任务与作用域预览 / Scoped launch preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LifecycleTestLaunchPreview'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+    post:
+      operationId: lifecycleLaunchFieldTest
+      summary: 执行已绑定的实测任务 / Launch a pinned engineering test
+      tags: [validation]
+      x-permission-code: validation.run
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 200}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LifecycleTestLaunch'}
+      responses:
+        '202':
+          description: 已提交 Flows 工程任务 / Flows engineering execution submitted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LifecycleTestLaunchResult'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        '409': {$ref: './platform.yaml#/components/responses/Error'}
+  /validation/delivery/test-evidence/{evidence_id}/artifact:
+    get:
+      operationId: lifecycleFieldTestArtifact
+      summary: 下载专项实测原始报告 / Download original field test artifact
+      tags: [validation]
+      x-permission-code: validation.read
+      parameters:
+      - name: evidence_id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: 原始报告 / Original artifact
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        '404': {$ref: './platform.yaml#/components/responses/Error'}
   /validation/lifecycle/summary:
     get:
       operationId: lifecycleSummary
@@ -339,6 +526,18 @@ paths:
         schema:
           type: string
           maxLength: 40
+      - &deliveryCheckFilter
+        name: check_key
+        in: query
+        schema:
+          type: string
+      - &openOnlyFilter
+        name: open_only
+        in: query
+        schema:
+          type: boolean
+      - *deliveryScopeType
+      - *deliveryScopeID
       responses:
         '200':
           description: 读取冻结差异 / Read findings for a run
@@ -376,6 +575,10 @@ paths:
       - *id010
       - *id011
       - *id012
+      - *deliveryCheckFilter
+      - *openOnlyFilter
+      - *deliveryScopeType
+      - *deliveryScopeID
       responses:
         '200':
           description: 当前范围差异与设备历史 / Scoped findings and asset history
@@ -577,6 +780,232 @@ components:
     sessionCookie:
       $ref: ./platform.yaml#/components/securitySchemes/sessionCookie
   schemas:
+    LifecycleTestLaunch:
+      type: object
+      required: [run_id, kind, binding_revision]
+      properties:
+        run_id: {type: string, format: uuid}
+        kind: {type: string}
+        binding_revision: {type: integer}
+    LifecycleTestLaunchPreview:
+      type: object
+      required: [available, target_count]
+      properties:
+        available: {type: boolean}
+        target_count: {type: integer}
+        reason: {type: string}
+        flow_id: {type: string}
+        flow_revision: {type: integer}
+        binding_revision: {type: integer}
+        actual_revision_id: {type: string, format: uuid}
+    LifecycleTestLaunchResult:
+      type: object
+      required: [execution_id]
+      properties:
+        execution_id: {type: string, format: uuid}
+    LifecycleTestMetric:
+      type: object
+      required: [name, value, unit, operator, threshold]
+      properties:
+        name: {type: string}
+        value: {type: number, format: double}
+        unit: {type: string}
+        operator: {type: string, enum: [gte, lte, eq]}
+        threshold: {type: number, format: double}
+    LifecycleTestReport:
+      type: object
+      required: [kind, planning_revision_id, actual_revision_id, asset_ids, tool, tool_version, criteria_ref, test_profile, observed_at, conditions, samples, metrics]
+      properties:
+        kind: {type: string, enum: [nccl, dcgm, nvlink, rdma, hpl, workload, storage, site_power, site_cooling]}
+        planning_revision_id: {type: string, format: uuid}
+        actual_revision_id: {type: string, format: uuid}
+        asset_ids:
+          type: array
+          minItems: 1
+          items: {type: string, format: uuid}
+        tool: {type: string}
+        tool_version: {type: string}
+        criteria_ref: {type: string}
+        test_profile: {type: string}
+        observed_at: {type: string, format: date-time}
+        conditions: {type: string}
+        samples: {type: integer, minimum: 1}
+        metrics:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/LifecycleTestMetric'}
+    LifecycleTestEvidenceCreate:
+      type: object
+      required: [reason]
+      properties:
+        report: {$ref: '#/components/schemas/LifecycleTestReport'}
+        artifact_name: {type: string}
+        artifact_text: {type: string, maxLength: 65536}
+        flow_execution_id: {type: string, format: uuid}
+        reason: {type: string}
+    LifecycleTestEvidence:
+      type: object
+      required: [id, report, source, artifact_sha256, reviewed_by, reviewed_at, reason, conclusion]
+      properties:
+        id: {type: string, format: uuid}
+        report: {$ref: '#/components/schemas/LifecycleTestReport'}
+        source: {type: string, enum: [reviewed_report, flows_execution]}
+        flow_execution_id: {type: string, format: uuid}
+        artifact_name: {type: string}
+        artifact_sha256: {type: string}
+        reviewed_by: {type: string, format: uuid}
+        reviewed_at: {type: string, format: date-time}
+        reason: {type: string}
+        conclusion: {type: string, enum: [passed, difference]}
+    LifecycleTestEvidencePage:
+      type: object
+      required: [items, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/LifecycleTestEvidence'}
+        has_more: {type: boolean}
+        next_cursor: {type: string}
+    LifecycleDeliveryPhase:
+      type: string
+      enum: [planning, network_implementation, installed]
+    LifecycleDeliveryScopeType:
+      type: string
+      enum: [project, rack, asset, fabric_delivery, provision_delivery, network_group, unplaced]
+    LifecycleDeliveryScope:
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          $ref: '#/components/schemas/LifecycleDeliveryScopeType'
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        member_count:
+          type: integer
+    LifecycleDeliveryRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        scope:
+          $ref: '#/components/schemas/LifecycleDeliveryScope'
+        phase:
+          $ref: '#/components/schemas/LifecycleDeliveryPhase'
+        check_key:
+          type: string
+        previous_run_id:
+          type: string
+          format: uuid
+    LifecycleDeliveryCell:
+      type: object
+      required: [family, checks]
+      properties:
+        family:
+          type: string
+          enum: [planning, network, hardware, gpu, software, performance]
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleDeliveryCheck'
+    LifecycleDeliveryRow:
+      type: object
+      required: [scope, cells]
+      properties:
+        scope:
+          $ref: '#/components/schemas/LifecycleDeliveryScope'
+        cells:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleDeliveryCell'
+    LifecycleDeliveryBaselines:
+      type: object
+      additionalProperties: false
+      properties:
+        planning:
+          $ref: '#/components/schemas/LifecycleSource'
+        fabric:
+          $ref: '#/components/schemas/LifecycleSource'
+        provision:
+          $ref: '#/components/schemas/LifecycleSource'
+        fabric_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleSource'
+        provision_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleSource'
+    LifecycleDeliveryCheck:
+      type: object
+      additionalProperties: false
+      required: [key, label, domain, state, action, required]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        domain:
+          $ref: '#/components/schemas/LifecycleDomain'
+        state:
+          type: string
+          enum: [ready, missing_evidence, not_applicable, passed, differences, insufficient_evidence]
+        reason:
+          type: string
+        action:
+          type: string
+          enum: [kickoff, fabric, provision, cmdb, topology]
+        required:
+          type: boolean
+        run_id:
+          type: string
+          format: uuid
+        eligible:
+          type: integer
+        compared:
+          type: integer
+        differences:
+          type: integer
+        inconclusive:
+          type: integer
+        blocked:
+          type: integer
+    LifecycleDeliveryWorkspace:
+      allOf:
+      - $ref: '#/components/schemas/LifecycleDeliveryBaselines'
+      - type: object
+        required: [checks, can_run, ready_to_sign]
+        properties:
+          checks:
+            type: array
+            items:
+              $ref: '#/components/schemas/LifecycleDeliveryCheck'
+          can_run:
+            type: boolean
+          ready_to_sign:
+            type: boolean
+          sign_reason:
+            type: string
+          latest_run:
+            $ref: '#/components/schemas/LifecycleRun'
+          latest_acceptance:
+            $ref: '#/components/schemas/LifecycleAcceptance'
+          scope:
+            $ref: '#/components/schemas/LifecycleDeliveryScope'
+          phase:
+            $ref: '#/components/schemas/LifecycleDeliveryPhase'
+          scope_options:
+            type: array
+            items:
+              $ref: '#/components/schemas/LifecycleDeliveryScope'
+          rows:
+            type: array
+            items:
+              $ref: '#/components/schemas/LifecycleDeliveryRow'
+          next_cursor:
+            type: string
     LifecycleDomain:
       type: string
       enum:
@@ -734,6 +1163,7 @@ components:
         label:
           type: string
         revision_id: *id004
+        input_revision_id: *id004
         release_id: *id004
         ipam_revision_id: *id004
         captured_at: *id017
@@ -984,6 +1414,27 @@ components:
           type: string
         message:
           type: string
+        delivery_checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleDeliveryCheck'
+        delivery_baselines:
+          $ref: '#/components/schemas/LifecycleDeliveryBaselines'
+        delivery_scope:
+          $ref: '#/components/schemas/LifecycleDeliveryScope'
+        delivery_phase:
+          $ref: '#/components/schemas/LifecycleDeliveryPhase'
+        delivery_check_key:
+          type: string
+        delivery_members_hash:
+          type: string
+        delivery_rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleDeliveryRow'
+        delivery_test_evidence_ids:
+          type: array
+          items: {type: string, format: uuid}
     LifecycleRunPage:
       type: object
       additionalProperties: false
@@ -1147,6 +1598,10 @@ components:
       properties:
         id: *id004
         run_id: *id004
+        delivery_check_key:
+          type: string
+        delivery_scope:
+          $ref: '#/components/schemas/LifecycleDeliveryScope'
         subject:
           $ref: '#/components/schemas/LifecycleSubject'
         domain:

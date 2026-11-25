@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
+  ArrowLeft,
   ArrowRight,
   CircleAlert,
   CircleStop,
@@ -18,6 +19,12 @@ import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Label } from "@keel/ui/components/label";
 import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@keel/ui/components/tabs";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -32,8 +39,18 @@ import {
   TableHeader,
   TableRow,
 } from "@keel/ui/components/table";
+import { cn } from "@keel/ui/lib/utils";
 import { Link, useLocation, useParams } from "@/routing";
 import { DateValue } from "../admin/common";
+import { DeliveryChecklist } from "./Delivery";
+import { DeliveryMatrix } from "./DeliveryMatrix";
+import {
+  DeliveryBaselines,
+  deliveryCheckName,
+  useComparisonTitle,
+  useStartDelivery,
+  withDeliveryScope,
+} from "./delivery-api";
 import { exportCopy, runReportHtml } from "./run-export";
 import {
   acceptancePath,
@@ -108,6 +125,8 @@ const allStatuses = [
   "reopened",
 ] as const satisfies readonly Schema["LifecycleDispositionState"][];
 const remediationStatuses = [
+  "open",
+  "acknowledged",
   "remediation_required",
   "remediation_linked",
   "fixed_pending_recheck",
@@ -128,6 +147,70 @@ function ratio(numerator: number, denominator: number) {
   return denominator
     ? `${Math.round((numerator * 1000) / denominator) / 10}%`
     : "—";
+}
+
+export function RecordHeader({
+  title,
+  back,
+  description,
+  action,
+}: {
+  title: string;
+  back?: { to: string; label: string };
+  description?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="space-y-3 border-b pb-4">
+      {back && (
+        <Link
+          to={back.to}
+          className="inline-flex items-center gap-2 rounded-sm text-sm font-medium text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <ArrowLeft aria-hidden className="size-4" />
+          {back.label}
+        </Link>
+      )}
+      <PageHeading title={title} description={description} action={action} />
+    </div>
+  );
+}
+
+export function historyDate(value: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+    new Date(value),
+  );
+}
+
+export function historyLink(
+  path: string,
+  cursor?: string | null,
+  key: "cursor" | "history_cursor" = "cursor",
+) {
+  if (!cursor) return path;
+  const params = new URLSearchParams({ [key]: cursor });
+  return path + "?" + params;
+}
+
+export function recordedScope(
+  run: Run,
+  t: ReturnType<typeof useCopy>,
+  label: ReturnType<typeof useLabel>,
+) {
+  const scope = run.delivery_scope;
+  if (scope) return scope.label || label("deliveryScopeTypes", scope.type);
+  const legacy = run.request.scope;
+  if (legacy.rack_id) return t("rack") + " · " + headingValue(legacy.rack_id);
+  if (legacy.group_id)
+    return t("group") + " · " + headingValue(legacy.group_id);
+  if (legacy.asset_ids?.length || legacy.component_ids?.length)
+    return t("deliveryMemberCount", {
+      count:
+        (legacy.asset_ids?.length ?? 0) + (legacy.component_ids?.length ?? 0),
+    });
+  if (legacy.asset_types?.length)
+    return legacy.asset_types.map((type) => label("asset", type)).join(" · ");
+  return t("projectWide");
 }
 
 export function CoverageStrip({
@@ -154,23 +237,18 @@ export function CoverageStrip({
     ["scopeTotal", coverage.scope_total, "", ""],
     ["differences", coverage.differences, "", ""],
     ["blocking", coverage.blocking, "", "blocking=true"],
-    [
-      "insufficient",
-      coverage.missing_evidence,
-      "",
-      "outcome=evidence_insufficient",
-    ],
+    ["insufficient", coverage.missing_evidence, "", ""],
     ["stale", coverage.stale_evidence, "", "outcome=source_stale"],
   ] as const;
   return (
-    <dl className="grid grid-cols-2 divide-y rounded-xl border bg-card sm:grid-cols-4 xl:grid-cols-7">
+    <dl className="flex flex-wrap gap-x-3 gap-y-1 border-y bg-muted/15 px-1 py-1.5">
       {entries.map(([name, count, denominator, filter]) => {
         const content = (
           <>
             <dt className="text-xs font-medium text-muted-foreground">
               {t(name)}
             </dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums">{count}</dd>
+            <dd className="font-semibold tabular-nums">{count}</dd>
             {denominator && (
               <dd className="text-xs tabular-nums text-muted-foreground">
                 {denominator}
@@ -178,10 +256,10 @@ export function CoverageStrip({
             )}
           </>
         );
-        return runId && name !== "scopeTotal" && name !== "differences" ? (
+        return runId && filter ? (
           <div key={name}>
             <Link
-              className="block h-full rounded-md px-4 py-3 transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex h-full flex-wrap items-baseline gap-x-2 rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-muted/40 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
               to={
                 runPath(runId) +
                 (filter.startsWith("#") ? filter : filter ? "?" + filter : "")
@@ -191,7 +269,10 @@ export function CoverageStrip({
             </Link>
           </div>
         ) : (
-          <div key={name} className="px-4 py-3">
+          <div
+            key={name}
+            className="flex flex-wrap items-baseline gap-x-2 px-2.5 py-1.5 text-sm"
+          >
             {content}
           </div>
         );
@@ -606,49 +687,90 @@ function CountLink({
   );
 }
 
-function RunRows({ runs }: { runs: Run[] }) {
+function RunRows({ runs, cursor }: { runs: Run[]; cursor?: string }) {
   const t = useCopy();
   const label = useLabel();
+  const { i18n } = useTranslation();
+  const title = useComparisonTitle();
   if (!runs.length) return <EmptyState title={t("noRuns")} />;
+  const dates = runs.map((run) =>
+    historyDate(run.created_at, i18n.resolvedLanguage ?? i18n.language),
+  );
   return (
-    <Table>
+    <Table className="min-w-[46rem] text-[13px]">
       <TableHeader>
-        <TableRow>
+        <TableRow className="bg-muted/25 hover:bg-muted/25 [&_th]:h-9">
+          <TableHead scope="col">{t("deliveryScope")}</TableHead>
           <TableHead scope="col">{t("type")}</TableHead>
           <TableHead scope="col">{t("state")}</TableHead>
           <TableHead scope="col">{t("coverage")}</TableHead>
-          <TableHead scope="col">{t("differences")}</TableHead>
+          <TableHead scope="col">{t("blocking")}</TableHead>
           <TableHead scope="col">{t("createdAt")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {runs.map((run) => (
-          <TableRow key={run.id}>
-            <TableCell>
-              <Link
-                to={runPath(run.id)}
-                className="font-medium text-primary hover:underline"
-              >
-                {label("types", run.request.comparison_type)}
-              </Link>
-              <p className="font-mono text-xs text-muted-foreground">
-                {headingValue(run.id)}
-              </p>
-            </TableCell>
-            <TableCell>
-              <StatusBadge value={run.state} />
-            </TableCell>
-            <TableCell className="tabular-nums">
-              {ratio(run.coverage.compared, run.coverage.eligible)}
-            </TableCell>
-            <TableCell className="tabular-nums">
-              {run.coverage.differences}
-            </TableCell>
-            <TableCell>
-              <DateValue value={run.created_at} />
-            </TableCell>
-          </TableRow>
-        ))}
+        {runs.map((run, index) => {
+          const ready = run.state === "complete" || run.state === "partial";
+          const count = run.delivery_scope?.member_count;
+          return (
+            <Fragment key={run.id}>
+              {dates[index] !== dates[index - 1] && (
+                <TableRow className="bg-muted/25 hover:bg-muted/25">
+                  <TableCell
+                    colSpan={6}
+                    className="py-1.5 text-xs font-medium text-muted-foreground"
+                  >
+                    {dates[index]}
+                  </TableCell>
+                </TableRow>
+              )}
+              <TableRow className="[&_td]:py-2.5">
+                <TableCell className="max-w-64 whitespace-normal">
+                  <Link
+                    to={historyLink(runPath(run.id), cursor, "history_cursor")}
+                    className="font-semibold text-foreground hover:text-primary hover:underline"
+                  >
+                    {recordedScope(run, t, label)}
+                  </Link>
+                  {count !== undefined && count > 1 && (
+                    <p className="text-xs tabular-nums text-muted-foreground">
+                      {t("deliveryMemberCount", { count })}
+                    </p>
+                  )}
+                </TableCell>
+                <TableCell>
+                  {title(run)}
+                  <div className="text-xs text-muted-foreground" title={run.id}>
+                    {run.delivery_phase
+                      ? label("deliveryPhases", run.delivery_phase)
+                      : headingValue(run.id)}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <StatusBadge value={run.state} />
+                </TableCell>
+                <TableCell className="tabular-nums">
+                  {ready && run.coverage.eligible > 0
+                    ? `${run.coverage.compared} / ${run.coverage.eligible}`
+                    : "—"}
+                </TableCell>
+                <TableCell
+                  className={cn(
+                    "tabular-nums",
+                    ready &&
+                      run.coverage.blocking > 0 &&
+                      "font-semibold text-destructive",
+                  )}
+                >
+                  {ready ? run.coverage.blocking : "—"}
+                </TableCell>
+                <TableCell>
+                  <DateValue value={run.created_at} />
+                </TableCell>
+              </TableRow>
+            </Fragment>
+          );
+        })}
       </TableBody>
     </Table>
   );
@@ -671,15 +793,22 @@ export function RunIndex() {
   });
   return (
     <div className="space-y-4">
-      <PageHeading
-        title={t("runs")}
+      <RecordHeader
+        title={t("deliveryHistory")}
         action={
-          scope.permissions.includes("validation.run") && (
-            <LinkButton to={lifecyclePath + "/runs/new"} primary>
-              <Plus />
-              {t("newRun")}
-            </LinkButton>
-          )
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="ghost">
+              <Link to={lifecyclePath + "/analysis"}>
+                {t("deliveryAdvancedOverview")}
+              </Link>
+            </Button>
+            {scope.permissions.includes("validation.run") && (
+              <LinkButton to={lifecyclePath + "/runs/new"} primary>
+                <Plus />
+                {t("deliveryAdvanced")}
+              </LinkButton>
+            )}
+          </div>
         }
       />
       <QueryMessage
@@ -689,7 +818,7 @@ export function RunIndex() {
       />
       {runs.data && (
         <Surface>
-          <RunRows runs={runs.data.items} />
+          <RunRows runs={runs.data.items} cursor={cursor} />
           <Pagination
             size={runs.data.items.length}
             next={runs.data.has_more ? runs.data.next_cursor : undefined}
@@ -705,6 +834,7 @@ export function RunDetail() {
   const scope = useValidationScope();
   const t = useCopy();
   const label = useLabel();
+  const title = useComparisonTitle();
   const query = useQuery({
     queryKey: [...scope.key, "run", runId],
     enabled: !!runId,
@@ -721,16 +851,29 @@ export function RunDetail() {
         : false,
   });
   const run = query.data;
+  const startDelivery = useStartDelivery();
+  const [filters, updateFilters] = useFilters();
+  const checkKey = filters.get("check_key") ?? undefined;
+  const isDelivery = !!run?.delivery_baselines;
   const { hash } = useLocation();
+  const view = selectFrom(
+    ["findings", "matrix", "evidence"] as const,
+    filters.get("view"),
+  );
+  const currentView =
+    view ?? (hash === "#comparison-coverage" ? "matrix" : "findings");
   const shownId = run?.id;
   const hasCoverage = run && run.state !== "queued" && run.state !== "running";
   useEffect(() => {
-    if (hasCoverage && hash === "#comparison-coverage") {
+    if (
+      hasCoverage &&
+      (hash === "#comparison-coverage" || hash === "#delivery-findings")
+    ) {
       document
-        .getElementById("comparison-coverage")
+        .getElementById(hash.slice(1))
         ?.scrollIntoView({ block: "start" });
     }
-  }, [shownId, hasCoverage, hash]);
+  }, [shownId, hasCoverage, hash, checkKey, currentView]);
   const client = useQueryClient();
   const canRun = scope.permissions.includes("validation.run");
   const previous = useQuery({
@@ -755,6 +898,7 @@ export function RunDetail() {
       client.setQueryData([...scope.key, "run", updated.id], updated);
       void client.invalidateQueries({ queryKey: [...scope.key, "runs"] });
       void client.invalidateQueries({ queryKey: [...scope.key, "summary"] });
+      void client.invalidateQueries({ queryKey: [...scope.key, "delivery"] });
     },
   });
   if (!run)
@@ -768,13 +912,24 @@ export function RunDetail() {
   const active = run.state === "queued" || run.state === "running";
   return (
     <div className="space-y-5">
-      <PageHeading
-        title={t("runDetail")}
+      <RecordHeader
+        title={title(run)}
+        back={{
+          to: withDeliveryScope(
+            historyLink(lifecyclePath + "/runs", filters.get("history_cursor")),
+            filters,
+            run,
+          ),
+          label: t("deliveryHistory"),
+        }}
         description={
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge value={run.state} />
-            <span>{label("types", run.request.comparison_type)}</span>
-            <code>{headingValue(run.id)}</code>
+            <span>{recordedScope(run, t, label)}</span>
+            {run.delivery_phase && (
+              <span>{label("deliveryPhases", run.delivery_phase)}</span>
+            )}
+            <span aria-hidden>·</span>
             <DateValue value={run.completed_at ?? run.created_at} />
           </div>
         }
@@ -791,48 +946,64 @@ export function RunDetail() {
           ) : (
             !active && (
               <div className="flex flex-wrap gap-2">
-                {scope.permissions.includes("validation.run") && (
-                  <LinkButton
-                    to={lifecyclePath + "/runs/new?previous_run_id=" + run.id}
-                  >
-                    <RotateCcw />
-                    {t("recompare")}
-                  </LinkButton>
-                )}
-                {run.state === "complete" && (
-                  <LinkButton
-                    to={acceptancePath + "?run_id=" + run.id}
-                    primary={scope.permissions.includes("validation.signoff")}
-                  >
-                    {t("signoffLink")}
-                  </LinkButton>
-                )}
+                {canRun &&
+                  (isDelivery ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        startDelivery.mutate({
+                          scope: run.delivery_scope
+                            ? {
+                                type: run.delivery_scope.type,
+                                id: run.delivery_scope.id,
+                              }
+                            : undefined,
+                          phase: run.delivery_phase,
+                          previous_run_id: run.id,
+                          check_key: run.delivery_check_key,
+                        })
+                      }
+                      disabled={startDelivery.isPending}
+                    >
+                      <RotateCcw aria-hidden />
+                      {t(
+                        startDelivery.isPending
+                          ? "deliverySubmitting"
+                          : "deliveryRecheck",
+                      )}
+                    </Button>
+                  ) : (
+                    <LinkButton
+                      to={lifecyclePath + "/runs/new?previous_run_id=" + run.id}
+                    >
+                      <RotateCcw />
+                      {t("recompare")}
+                    </LinkButton>
+                  ))}
+                {(run.state === "complete" || run.state === "partial") &&
+                  isDelivery && (
+                    <LinkButton
+                      to={withDeliveryScope(
+                        acceptancePath + "?run_id=" + run.id,
+                        filters,
+                        run,
+                      )}
+                      primary={scope.permissions.includes("validation.signoff")}
+                    >
+                      {t(
+                        run.delivery_phase === "planning"
+                          ? "deliveryConfirmPlanning"
+                          : "signoffLink",
+                      )}
+                    </LinkButton>
+                  )}
               </div>
             )
           )
         }
       />
-      <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">
-        <span>
-          {t("ruleSet")} · <code>{run.rule_set_revision}</code>
-        </span>
-        <span>
-          {t("engineVersion")} · <code>{run.engine_version}</code>
-        </span>
-        <span>
-          {t("creator")} ·{" "}
-          <code title={run.requested_by}>{headingValue(run.requested_by)}</code>
-        </span>
-        {run.previous_run_id && (
-          <Link
-            to={runPath(run.previous_run_id)}
-            className="text-primary hover:underline"
-          >
-            {t("previousRun")} · {headingValue(run.previous_run_id)}
-          </Link>
-        )}
-      </div>
-      <QueryMessage error={cancellation.error} />
+      <QueryMessage error={cancellation.error || startDelivery.error} />
       {run.previous_run_id && (
         <Surface title={t("recheckChanges")}>
           {previous.data ? (
@@ -854,29 +1025,114 @@ export function RunDetail() {
           {run.message}
         </p>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SourceDetails
-          title={t("left")}
-          source={run.left_source}
-          baseline={run.request.left_baseline}
-        />
-        <SourceDetails
-          title={t("right")}
-          source={run.right_source}
-          baseline={run.request.right_baseline}
-        />
-      </div>
       {active ? (
         <Surface>
           <EmptyState title={label("states", run.state)} />
         </Surface>
       ) : (
-        <>
-          <CoverageStrip coverage={run.coverage} runId={run.id} />
-          <CoverageMatrix domains={run.domains} run={run} />
-          <FindingResults run={run} />
-        </>
+        <CoverageStrip coverage={run.coverage} runId={run.id} />
       )}
+      <Tabs
+        value={active ? "evidence" : currentView}
+        onValueChange={(value) => updateFilters({ view: value })}
+      >
+        {!active && (
+          <TabsList
+            variant="line"
+            className="h-auto max-w-full flex-wrap justify-start"
+          >
+            <TabsTrigger value="findings">{t("findings")}</TabsTrigger>
+            <TabsTrigger value="matrix">{t("matrix")}</TabsTrigger>
+            <TabsTrigger value="evidence">
+              {t("pinnedDeliveryEvidence")}
+            </TabsTrigger>
+          </TabsList>
+        )}
+        {!active && (
+          <>
+            <TabsContent value="findings" className="min-w-0 pt-2">
+              <FindingResults run={run} />
+            </TabsContent>
+            <TabsContent value="matrix" className="min-w-0 pt-2">
+              <div
+                id={
+                  !run.delivery_rows && run.delivery_checks
+                    ? "comparison-coverage"
+                    : undefined
+                }
+              >
+                {run.delivery_rows ? (
+                  <DeliveryMatrix
+                    rows={run.delivery_rows}
+                    run={run}
+                    phase={run.delivery_phase}
+                    currentScope={run.delivery_scope}
+                    planningRevision={
+                      run.delivery_baselines?.planning?.revision_id
+                    }
+                    frozen
+                  />
+                ) : isDelivery && run.delivery_checks ? (
+                  <DeliveryChecklist
+                    checks={run.delivery_checks}
+                    runId={run.id}
+                    selected={checkKey}
+                  />
+                ) : (
+                  <CoverageMatrix domains={run.domains} run={run} />
+                )}
+              </div>
+            </TabsContent>
+          </>
+        )}
+        <TabsContent value="evidence" className="space-y-4 pt-2">
+          {isDelivery ? (
+            <DeliveryBaselines
+              baselines={run.delivery_baselines ?? {}}
+              frozen
+            />
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-2">
+              <SourceDetails
+                title={t("left")}
+                source={run.left_source}
+                baseline={run.request.left_baseline}
+              />
+              <SourceDetails
+                title={t("right")}
+                source={run.right_source}
+                baseline={run.request.right_baseline}
+              />
+            </div>
+          )}
+          <dl className="grid gap-4 border-t pt-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+            <div>
+              <dt className="text-muted-foreground">{t("runDetail")}</dt>
+              <dd>
+                <Identifier value={run.id} />
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("ruleSet")}</dt>
+              <dd>
+                <code>{run.rule_set_revision}</code>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("engineVersion")}</dt>
+              <dd>
+                <code>{run.engine_version}</code>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("creator")}</dt>
+              <dd>
+                <Identifier value={run.requested_by} />
+              </dd>
+            </div>
+          </dl>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
@@ -1101,20 +1357,30 @@ function FindingResults({
   const t = useCopy();
   const scope = useValidationScope();
   const label = useLabel();
-  const { i18n } = useTranslation();
+  const { i18n, t: translate } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const exportLabels = exportCopy(locale);
   const [params, update] = useFilters();
   const statusOptions = remediation ? remediationStatuses : allStatuses;
-  const status =
-    selectFrom(statusOptions, params.get("status")) ??
-    (remediation ? "remediation_required" : undefined);
+  const status = selectFrom(statusOptions, params.get("status"));
+  const check = run?.delivery_checks?.find(
+    (item) => item.key === params.get("check_key"),
+  );
   const query = {
     cursor: params.get("cursor") ?? undefined,
     limit: 30,
     domain: selectFrom(domains, params.get("domain")),
     outcome: selectFrom(outcomes, params.get("outcome")),
     status,
+    check_key: check?.key,
+    scope_type: (params.get("row_scope_type") ??
+      (remediation ? params.get("scope_type") : null) ??
+      undefined) as Schema["LifecycleDeliveryScopeType"] | undefined,
+    scope_id:
+      params.get("row_scope_id") ??
+      (remediation ? params.get("scope_id") : null) ??
+      undefined,
+    open_only: remediation || undefined,
     severity: selectFrom(severities, params.get("severity")),
     asset_id: params.get("asset_id") ?? undefined,
     blocking: params.has("blocking")
@@ -1176,6 +1442,10 @@ function FindingResults({
                     status: undefined,
                     severity: undefined,
                     asset_id: undefined,
+                    check_key: undefined,
+                    scope_type: undefined,
+                    scope_id: undefined,
+                    open_only: undefined,
                     blocking: undefined,
                     q: undefined,
                     source: undefined,
@@ -1284,6 +1554,7 @@ function FindingResults({
   ];
   return (
     <Surface
+      id={run?.delivery_checks ? "delivery-findings" : undefined}
       title={t(remediation ? "remediationItems" : "findings")}
       action={
         exportResults.isPending ? (
@@ -1361,6 +1632,34 @@ function FindingResults({
             if (event.key === "Enter") event.currentTarget.blur();
           }}
         />
+        {!!run?.delivery_checks?.length && (
+          <Select
+            value={check?.key ?? "all"}
+            onValueChange={(value) =>
+              update({
+                check_key: value === "all" ? undefined : value,
+                cursor: undefined,
+              })
+            }
+          >
+            <SelectTrigger
+              aria-label={t("deliveryCheckFilter")}
+              className="h-9 max-w-56"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                {t("deliveryCheckFilter")} · {t("all")}
+              </SelectItem>
+              {run.delivery_checks.map((item) => (
+                <SelectItem value={item.key} key={item.key}>
+                  {deliveryCheckName(item, translate)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         {filterFields.map(({ name, options, group, title, value }) => (
           <Select
             key={name}
@@ -1376,11 +1675,9 @@ function FindingResults({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {!(remediation && name === "status") && (
-                <SelectItem value="all">
-                  {title} · {t("all")}
-                </SelectItem>
-              )}
+              <SelectItem value="all">
+                {title} · {t("all")}
+              </SelectItem>
               {options.map((item) => (
                 <SelectItem key={item} value={item}>
                   {label(group, item)}
@@ -1409,13 +1706,18 @@ function FindingResults({
           query.source ||
           query.blocking ||
           query.severity ||
-          (!remediation && query.status)) && (
+          query.check_key ||
+          params.has("row_scope_type") ||
+          query.status) && (
           <Button
             size="sm"
             variant="ghost"
             onClick={() =>
               update({
                 asset_id: undefined,
+                check_key: undefined,
+                row_scope_type: undefined,
+                row_scope_id: undefined,
                 domain: undefined,
                 outcome: undefined,
                 status: undefined,

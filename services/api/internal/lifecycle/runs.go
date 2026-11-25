@@ -20,7 +20,7 @@ import (
 )
 
 const scopeSQL = "r.tenant_id=$1 AND r.project_id=$2 AND r.deployment_id IS NOT DISTINCT FROM $3::uuid"
-const runColumns = `r.document,CASE WHEN r.state IN ('queued','running') AND j.status IN ('failed','cancelled') THEN j.status ELSE r.state END,
+const runColumns = `r.document-'delivery_rows',CASE WHEN r.state IN ('queued','running') AND j.status IN ('failed','cancelled') THEN j.status ELSE r.state END,
  r.started_at,r.completed_at,coalesce(r.message,CASE WHEN r.state IN ('queued','running') AND j.status='failed' THEN 'Comparison worker exhausted its retries.' END)`
 const runTables = ` FROM validation.comparison_run r LEFT JOIN kickoff.job j ON j.job_id=r.job_id`
 
@@ -55,6 +55,9 @@ func (s *Service) getRun(w http.ResponseWriter, r *http.Request) error {
 	}
 	run, err := readRun(r.Context(), s.IAM.Pool, p, id)
 	if err != nil {
+		return err
+	}
+	if err := s.visibleDeliveryRun(r.Context(), p, run); err != nil {
 		return err
 	}
 	iam.JSON(w, 200, run)
@@ -198,11 +201,20 @@ func (s *Service) RunComparison(ctx context.Context, job jobs.Job, checkpoint fu
 	p := iam.Principal{UserID: run.RequestedBy, ProjectID: &job.ProjectID, TenantID: &job.TenantID, DeploymentID: run.DeploymentId}
 	readErr := s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, &p, *p.ProjectID, p.DeploymentID, "validation.run", false)
 	var left, right evidence.Snapshot
-	if readErr == nil && run.RuleSetRevision != ruleSetRevision {
+	var delivery deliveryInputs
+	version := ruleSetRevision
+	if run.DeliveryBaselines != nil {
+		version = deliveryRuleRevision
+	}
+	if readErr == nil && run.RuleSetRevision != version {
 		readErr = failure(409, "LIFECYCLE_RULES_CHANGED", "The queued rule version is unavailable. Create a new comparison.")
 	}
 	if readErr == nil {
-		left, right, readErr = s.loadPair(ctx, p, run.Request, frozen)
+		if run.DeliveryBaselines != nil {
+			delivery, readErr = s.loadDeliveryInputs(ctx, p, run)
+		} else {
+			left, right, readErr = s.loadPair(ctx, p, run.Request, frozen)
+		}
 	}
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -221,15 +233,28 @@ func (s *Service) RunComparison(ctx context.Context, job jobs.Job, checkpoint fu
 		}
 		run.Message = &message
 	} else {
-		result = compare(run.Id, run.CompletedAt.UTC(), run.Request, left, right)
+		if run.DeliveryBaselines != nil {
+			result = compareDelivery(&run, delivery, run.CompletedAt.UTC())
+			run.LeftSource = run.DeliveryBaselines.Planning
+			run.RightSource = run.DeliveryBaselines.Fabric
+			if run.DeliveryPhase != nil && *run.DeliveryPhase == "installed" && run.DeliveryBaselines.Provision != nil {
+				run.RightSource = run.DeliveryBaselines.Provision
+			}
+			if run.DeliveryPhase != nil && *run.DeliveryPhase == "planning" {
+				run.RightSource = nil
+			}
+		} else {
+			result = compare(run.Id, run.CompletedAt.UTC(), run.Request, left, right)
+			run.LeftSource, run.RightSource = sourceOf(left.Source), sourceOf(right.Source)
+		}
 		run.State = "complete"
 		if result.Coverage.Compared < result.Coverage.Eligible {
 			run.State = "partial"
 			run.Message = pointer("Some rules could not be evaluated. Review the recorded source coverage.")
 		}
-		run.LeftSource, run.RightSource = sourceOf(left.Source), sourceOf(right.Source)
 		run.Coverage, run.Domains = result.Coverage, result.Domains
-		run.EvidenceHash = pointer(jsonHash([]any{run.RuleSetRevision, run.Request, run.LeftSource, run.RightSource, result.Rows}))
+		run.EvidenceHash = pointer(jsonHash([]any{run.RuleSetRevision, run.Request, run.LeftSource, run.RightSource, run.DeliveryBaselines, run.DeliveryScope,
+			run.DeliveryPhase, run.DeliveryMembersHash, run.DeliveryTestEvidenceIds, result.Rows}))
 	}
 	return pgx.BeginFunc(ctx, s.IAM.Pool, func(tx pgx.Tx) error {
 		var claim uuid.UUID
@@ -354,6 +379,10 @@ func (s *Service) listRuns(w http.ResponseWriter, r *http.Request) error {
 	if out.HasMore {
 		out.Items = out.Items[:pg.limit]
 		out.NextCursor = pg.token(out.Items[pg.limit-1].Id.String())
+	}
+	out.Items, err = filterVisibleDelivery(r.Context(), s, p, out.Items, func(run h.LifecycleRun) h.LifecycleRun { return run })
+	if err != nil {
+		return err
 	}
 	iam.JSON(w, 200, out)
 	return nil

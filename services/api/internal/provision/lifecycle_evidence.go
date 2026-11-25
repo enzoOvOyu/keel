@@ -32,19 +32,19 @@ func (s *Service) ListLifecycleSources(ctx context.Context, p iam.Principal) ([]
 	}
 	canReadHardware := s.lifecycleAccess(ctx, p, "provision.oob.read") == nil
 	rows, err := s.IAM.Pool.Query(ctx, `(SELECT 'provision_baseline',x.baseline_id,t.display_name,m.cmdb_revision_id,
-		m.release_id,coalesce(x.collected_at,x.created_at)`+lifecycleBaselineFrom+scopedManifest+
+		m.release_id,coalesce(x.collected_at,x.created_at),m.cmdb_revision_id`+lifecycleBaselineFrom+scopedManifest+
 		` ORDER BY x.created_at DESC,x.baseline_id LIMIT 50)
 	 UNION ALL (SELECT 'provision_operation',operation_id,CASE kind WHEN 'bios' THEN 'BIOS operation' ELSE 'Firmware operation' END,
-		NULL::uuid,NULL::uuid,updated_at FROM provision.hardware_operation WHERE `+hardwareScope+
+		NULL::uuid,NULL::uuid,updated_at,NULL::uuid FROM provision.hardware_operation WHERE `+hardwareScope+
 		` AND $4 AND kind IN ('bios','firmware') ORDER BY created_at DESC,operation_id LIMIT 50)
-	 UNION ALL (SELECT 'provision_delivery',d.delivery_id,'Installation delivery',d.cmdb_revision_id,m.release_id,d.delivered_at`+
+	 UNION ALL (SELECT 'provision_delivery',d.delivery_id,'Installation delivery',d.cmdb_revision_id,m.release_id,d.delivered_at,m.cmdb_revision_id`+
 		deliveryJoins+` WHERE `+scopedManifest+` AND d.delivered_at IS NOT NULL ORDER BY d.delivered_at DESC,d.delivery_id LIMIT 50)
 	 ORDER BY 6 DESC,2`, p.TenantID, p.ProjectID, p.DeploymentID, canReadHardware)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (source evidence.Source, err error) {
-		err = row.Scan(&source.Kind, &source.ID, &source.Label, &source.RevisionID, &source.ReleaseID, &source.CapturedAt)
+		err = row.Scan(&source.Kind, &source.ID, &source.Label, &source.RevisionID, &source.ReleaseID, &source.CapturedAt, &source.InputRevisionID)
 		return
 	})
 }
@@ -101,16 +101,7 @@ func (s *Service) ReadLifecycleEvidence(ctx context.Context, p iam.Principal, re
 	case "provision_operation":
 		err = s.readLifecycleOperation(ctx, p, req, &out)
 	case "provision_delivery":
-		delivery, readErr := scanDelivery(s.IAM.Pool.QueryRow(ctx, `SELECT `+deliveryColumns+deliveryJoins+
-			` WHERE `+scopedManifest+` AND d.delivery_id=$4 AND d.delivered_at IS NOT NULL`,
-			p.TenantID, p.ProjectID, p.DeploymentID, req.Baseline.ID))
-		err = readErr
-		out.Source.Label, out.Source.CapturedAt = "Installation delivery", delivery.DeliveredAt
-		out.Source.RevisionID, out.Source.ReleaseID = &delivery.CmdbRevisionId, &delivery.ReleaseId
-		out.AssetIDs = delivery.AssetIds
-		for _, domain := range req.Domains {
-			out.Coverage[domain] = evidence.Coverage{State: "not_observed", Reason: "Read the pinned CMDB revision for delivered members; this delivery does not prove full discovery coverage"}
-		}
+		err = s.readLifecycleDelivery(ctx, p, req, &out)
 	default:
 		return out, iam.Invalid
 	}

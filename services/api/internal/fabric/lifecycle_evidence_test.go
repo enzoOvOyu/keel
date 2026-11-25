@@ -55,3 +55,29 @@ func TestLifecycleFabricUsesReadbackNotCommandSuccess(t *testing.T) {
 		t.Fatalf("the applied layer consumed later operational evidence: %+v", rows)
 	}
 }
+
+func TestLifecycleFabricDeliveryKeepsFrozenAssuranceAndExactDeviceScope(t *testing.T) {
+	at := time.Now().UTC()
+	asset, outside, changeID := uuid.New(), uuid.New(), uuid.New()
+	checks := []f.FabricOperationalCheck{{Code: "bgp_neighbors", Status: "pass", Checked: 1, Passed: 1}}
+	target := f.FabricConfigTarget{AssetId: asset, DisplayName: "leaf01", OperationalObservedAt: &at, OperationalChecks: &checks}
+	saved := freezeDeliveryAssurance(target, changeID, at)
+	saved.ConfigDiff = []f.FabricConfigDiff{{Path: "ports/uplink/mtu", Status: "unchanged", Current: float64(9000), Target: float64(9000)}}
+	runtime, runtimeRef := uuid.New(), "keel://flows/operational"
+	saved.RuntimeJob, saved.ReadbackRef = &runtime, &runtimeRef
+	checks[0].Status = "attention"
+	req := evidence.Request{Side: "right", Baseline: evidence.Baseline{ID: uuid.New()}, Scope: evidence.Scope{AssetIDs: []uuid.UUID{asset}}}
+	publication := func(assurance []frozenDeliveryAssurance) []evidence.Record {
+		return lifecycleDeliveryRecords(req, at, 1, []uuid.UUID{asset, outside}, []uuid.UUID{asset, outside}, []uuid.UUID{changeID}, assurance)
+	}
+	rows := publication([]frozenDeliveryAssurance{saved})
+	if len(rows) != 3 || rows[0].Outcome != "matched" || rows[0].Subject.AssetID != asset ||
+		rows[1].Outcome != "matched" || rows[1].Rule != "network.intent" || rows[1].Value.Number == nil || *rows[1].Value.Number != 9000 ||
+		rows[2].Outcome != "matched" || rows[2].Rule != "network.operational" || len(rows[2].Evidence) != 2 || rows[2].Evidence[1].ID != runtime {
+		t.Fatalf("delivery did not keep the frozen check or restricted device scope: %+v", rows)
+	}
+	rows = publication(nil)
+	if len(rows) != 2 || rows[0].Outcome != "matched" || rows[1].State != "not_observed" {
+		t.Fatalf("historical delivery should retain actual config qualification and unknown runtime: %+v", rows)
+	}
+}

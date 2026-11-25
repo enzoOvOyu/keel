@@ -42,10 +42,10 @@ func (s *Service) ListLifecycleSources(ctx context.Context, p iam.Principal) ([]
 	}
 	rows, err := s.IAM.Pool.Query(ctx, `(SELECT 'fabric_changeset',c.changeset_id,
 		coalesce((SELECT name FROM fabric.config_profile_revision r WHERE r.profile_id=c.profile_id AND r.revision=c.profile_revision),'Network configuration'),
-		i.cmdb_revision_id,i.kickoff_release_id,i.ip_plan_revision_id,c.created_at`+lifecycleChangeSetFrom+
+		i.cmdb_revision_id,i.kickoff_release_id,i.ip_plan_revision_id,c.created_at,i.cmdb_revision_id`+lifecycleChangeSetFrom+
 		` ORDER BY c.created_at DESC,c.changeset_id LIMIT 50)
 	 UNION ALL (SELECT 'fabric_delivery',d.delivery_id,'Network delivery',(d.cmdb_revision->>'revision_id')::uuid,
-		d.planning_release_id,i.ip_plan_revision_id,d.created_at FROM fabric.delivery d
+		d.planning_release_id,i.ip_plan_revision_id,d.created_at,d.planning_cmdb_revision_id FROM fabric.delivery d
 	 JOIN fabric.input_snapshot i ON i.workspace_id=d.workspace_id AND i.revision=d.workspace_revision
 	 WHERE d.tenant_id=$1 AND d.project_id=$2 AND d.deployment_id IS NOT DISTINCT FROM $3::uuid
 	 ORDER BY d.created_at DESC,d.delivery_id LIMIT 50)
@@ -54,7 +54,7 @@ func (s *Service) ListLifecycleSources(ctx context.Context, p iam.Principal) ([]
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (source evidence.Source, err error) {
-		err = row.Scan(&source.Kind, &source.ID, &source.Label, &source.RevisionID, &source.ReleaseID, &source.IPAMRevisionID, &source.CapturedAt)
+		err = row.Scan(&source.Kind, &source.ID, &source.Label, &source.RevisionID, &source.ReleaseID, &source.IPAMRevisionID, &source.CapturedAt, &source.InputRevisionID)
 		return
 	})
 }
@@ -113,22 +113,6 @@ func (s *Service) ReadLifecycleEvidence(ctx context.Context, p iam.Principal, re
 	hash := sha256.Sum256(raw)
 	out.Source.Hash = hex.EncodeToString(hash[:])
 	return out, nil
-}
-
-func (s *Service) readLifecycleDelivery(ctx context.Context, p iam.Principal, req evidence.Request, out *evidence.Snapshot) error {
-	var id uuid.UUID
-	err := s.IAM.Pool.QueryRow(ctx, `SELECT d.delivery_id,(d.cmdb_revision->>'revision_id')::uuid,d.planning_release_id,
-		i.ip_plan_revision_id,d.created_at,d.asset_ids FROM fabric.delivery d
-	 JOIN fabric.input_snapshot i ON i.workspace_id=d.workspace_id AND i.revision=d.workspace_revision
-	 WHERE d.tenant_id=$1 AND d.project_id=$2 AND d.deployment_id IS NOT DISTINCT FROM $3::uuid AND d.delivery_id=$4`,
-		p.TenantID, p.ProjectID, p.DeploymentID, req.Baseline.ID).
-		Scan(&id, &out.Source.RevisionID, &out.Source.ReleaseID, &out.Source.IPAMRevisionID, &out.Source.CapturedAt, &out.AssetIDs)
-	out.Source.Label = "Network delivery"
-	// The delivery identifies a published CMDB snapshot. Its members do not claim discovery of the entire project.
-	for _, domain := range req.Domains {
-		out.Coverage[domain] = evidence.Coverage{State: "not_observed", Reason: "Read the pinned CMDB revision for delivered members; this delivery does not prove full discovery coverage"}
-	}
-	return err
 }
 
 func (s *Service) readLifecycleChangeSet(ctx context.Context, p iam.Principal, req evidence.Request, out *evidence.Snapshot) error {

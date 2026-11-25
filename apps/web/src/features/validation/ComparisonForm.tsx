@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, Play } from "lucide-react";
+import { Play, ScanLine } from "lucide-react";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Badge } from "@keel/ui/components/badge";
@@ -16,21 +16,18 @@ import {
   SelectValue,
 } from "@keel/ui/components/select";
 import { Textarea } from "@keel/ui/components/textarea";
-import { cn } from "@keel/ui/lib/utils";
-import { Link, useNavigate, useSearchParams } from "@/routing";
-import { useTranslation } from "react-i18next";
+import { Navigate, useNavigate, useSearchParams } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
 import {
   CoverageMatrix,
   CoverageStrip,
-  SourceDetails,
+  RecordHeader,
   useProfileList,
 } from "./Results";
 import {
   headingValue,
   lifecyclePath,
   newRequestKey,
-  PageHeading,
   QueryMessage,
   runPath,
   Surface,
@@ -159,6 +156,9 @@ export function ComparisonForm() {
         retry={() => void previous.refetch()}
       />
     );
+  if (previous.data?.delivery_baselines) {
+    return <Navigate to={runPath(previous.data.id)} replace />;
+  }
   return (
     <ComparisonSteps
       key={previous.data?.id ?? "new"}
@@ -168,15 +168,11 @@ export function ComparisonForm() {
 }
 
 function ComparisonSteps({ previous }: { previous?: Schema["LifecycleRun"] }) {
-  const scope = useValidationScope();
   const t = useCopy();
   const label = useLabel();
-  const { t: i18n } = useTranslation();
-  const steps = i18n("validation.steps", { returnObjects: true }) as string[];
   const navigate = useNavigate();
   const profiles = useProfileList();
   const initial = previous?.request;
-  const [step, setStep] = useState(0);
   const [type, setType] = useState<Type>(
     initial?.comparison_type ?? "planned_observed",
   );
@@ -222,6 +218,7 @@ function ComparisonSteps({ previous }: { previous?: Schema["LifecycleRun"] }) {
   if (componentIDs.length) selectedScope.component_ids = componentIDs;
   if (types.length) selectedScope.asset_types = types;
   if (rackId.trim()) selectedScope.rack_id = rackId.trim();
+  if (initial?.scope.group_id) selectedScope.group_id = initial.scope.group_id;
   const scopeReady =
     validIDs(assetIDs) &&
     validIDs(componentIDs) &&
@@ -283,196 +280,91 @@ function ComparisonSteps({ previous }: { previous?: Schema["LifecycleRun"] }) {
     setLeft(nextLeft);
     setRight(nextRight);
   }
-  function advance() {
-    if (step === 3) preflight.mutate(input);
-    if (step === 5) save.mutate(input);
-    else setStep((current) => current + 1);
-  }
-  const nextAllowed = [
-    scopeReady,
-    !!profile,
-    baselineReady(left) && baselineReady(pairedRight),
-    domainsValid,
-    preflight.data?.can_run ?? false,
-    preflight.data?.can_run ?? false,
-  ][step];
+  const inputsReady =
+    scopeReady &&
+    !!profile &&
+    baselineReady(left) &&
+    baselineReady(pairedRight) &&
+    domainsValid;
+  const preflightMatches =
+    JSON.stringify(preflight.variables) === JSON.stringify(input);
+  const results = preflightMatches ? preflight.data : undefined;
+
   return (
-    <div className="space-y-5">
-      <PageHeading
-        title={t(previous ? "recompare" : "newRun")}
-        description={
-          previous && (
-            <Link
-              className="text-primary hover:underline"
-              to={runPath(previous.id)}
-            >
-              {t("previousRun")} · {headingValue(previous.id)}
-            </Link>
-          )
-        }
+    <div className="space-y-4">
+      <RecordHeader
+        title={t(previous ? "recompare" : "deliveryAdvanced")}
+        back={{
+          to: previous ? runPath(previous.id) : lifecyclePath + "/runs",
+          label: t(previous ? "previousRun" : "deliveryHistory"),
+        }}
       />
-      <Surface>
-        <ol
-          className="grid grid-cols-2 gap-2 border-b px-4 py-4 sm:grid-cols-3 lg:grid-cols-6"
-          aria-label={t("comparisonSteps")}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <form
+          className="min-w-0 space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (inputsReady && results?.can_run && !save.isPending) {
+              save.mutate(input);
+            }
+          }}
+          id="lifecycle-comparison"
         >
-          {steps.map((name, index) => (
-            <li
-              key={name}
-              aria-current={step === index ? "step" : undefined}
-              className={cn(
-                "flex min-w-0 items-center gap-2 rounded-md border px-2.5 py-2 text-xs",
-                step === index
-                  ? "border-primary/25 bg-primary/5 font-semibold text-primary"
-                  : "border-transparent text-muted-foreground",
-              )}
-            >
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs tabular-nums">
-                {index < step ? <Check size={13} aria-hidden /> : index + 1}
-              </span>
-              <span className="break-words">{name}</span>
-            </li>
-          ))}
-        </ol>
-        <section
-          className="min-h-60 space-y-4 px-4 py-5 sm:px-6"
-          aria-label={steps[step]}
-        >
-          {step === 0 && (
-            <div className="max-w-3xl space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-2">
-                  <Label htmlFor="lifecycle-assets">{t("chooseAssets")}</Label>
-                  <Textarea
-                    id="lifecycle-assets"
-                    rows={3}
-                    value={assetsText}
-                    onChange={(event) => setAssetsText(event.target.value)}
-                    placeholder={t("chooseAssetsHint")}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="lifecycle-components">
-                    {t("chooseComponents")}
-                  </Label>
-                  <Textarea
-                    id="lifecycle-components"
-                    rows={3}
-                    value={componentsText}
-                    onChange={(event) => setComponentsText(event.target.value)}
-                    placeholder={t("chooseComponentsHint")}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="lifecycle-rack">{t("rack")}</Label>
-                  <Input
-                    id="lifecycle-rack"
-                    value={rackId}
-                    onChange={(event) => setRackId(event.target.value)}
-                    placeholder={t("optionalId")}
-                  />
-                </div>
-              </div>
-              <fieldset>
-                <legend className="mb-2 text-sm font-medium">
-                  {t("assetTypes")}
-                </legend>
-                <div className="flex flex-wrap gap-3">
-                  {assetTypes.map((assetType) => (
-                    <label
-                      key={assetType}
-                      className="flex min-h-8 items-center gap-2 rounded-md border px-2.5 text-sm"
-                    >
-                      <Checkbox
-                        checked={types.includes(assetType)}
-                        onCheckedChange={(checked) =>
-                          setTypes((items) =>
-                            checked
-                              ? [...items, assetType]
-                              : items.filter((item) => item !== assetType),
-                          )
-                        }
-                      />
-                      {label("asset", assetType)}
-                    </label>
+          <QueryMessage
+            pending={profiles.isPending}
+            error={profiles.error}
+            retry={() => void profiles.refetch()}
+          />
+          <section className="grid items-end gap-4 border-b pb-4 md:grid-cols-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor="lifecycle-comparison-type">{t("type")}</Label>
+              <Select value={type} onValueChange={chooseType}>
+                <SelectTrigger
+                  id="lifecycle-comparison-type"
+                  className="w-full"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(typeSources) as Type[]).map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {label("types", item)}
+                    </SelectItem>
                   ))}
-                </div>
-              </fieldset>
-              <p className="text-sm text-muted-foreground">
-                {Object.keys(selectedScope).length
-                  ? t("objectScope", {
-                      assets: assetIDs.length,
-                      components: componentIDs.length,
-                    })
-                  : t("allAssets")}
-              </p>
-              {!scopeReady && (
-                <p className="text-sm text-destructive" role="alert">
-                  {t("invalidIds")}
-                </p>
-              )}
+                </SelectContent>
+              </Select>
             </div>
-          )}
-          {step === 1 && (
-            <>
-              <QueryMessage
-                pending={profiles.isPending}
-                error={profiles.error}
-                retry={() => void profiles.refetch()}
-              />
-              <div
-                className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3"
-                role="group"
-                aria-label={t("type")}
-              >
-                {(Object.keys(typeSources) as Type[]).map((item) => (
-                  <Button
-                    key={item}
-                    variant="outline"
-                    aria-pressed={type === item}
-                    className={cn(
-                      "h-auto min-h-12 justify-start whitespace-normal px-3 py-2 text-left",
-                      type === item &&
-                        "border-primary/35 bg-primary/5 text-primary",
-                    )}
-                    onClick={() => chooseType(item)}
-                  >
-                    {label("types", item)}
-                  </Button>
-                ))}
+            {profile && (
+              <div className="grid max-w-lg gap-2">
+                <Label htmlFor="lifecycle-profile">{t("profile")}</Label>
+                <Select
+                  value={profile.revision_id}
+                  onValueChange={(id) => {
+                    setProfileId(id);
+                    setDomains(undefined);
+                  }}
+                >
+                  <SelectTrigger id="lifecycle-profile" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableProfiles.map((item) => (
+                      <SelectItem
+                        key={item.revision_id}
+                        value={item.revision_id}
+                      >
+                        {item.label} · {item.rule_set_revision}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              {profile && (
-                <div className="grid max-w-lg gap-2">
-                  <Label htmlFor="lifecycle-profile">{t("profile")}</Label>
-                  <Select
-                    value={profile.revision_id}
-                    onValueChange={(id) => {
-                      setProfileId(id);
-                      setDomains(undefined);
-                    }}
-                  >
-                    <SelectTrigger id="lifecycle-profile" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableProfiles.map((item) => (
-                        <SelectItem
-                          key={item.revision_id}
-                          value={item.revision_id}
-                        >
-                          {item.label} · {item.rule_set_revision}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-              {profiles.data && !profile && (
-                <p className="text-sm text-warning">{t("noProfiles")}</p>
-              )}
-            </>
-          )}
-          {step === 2 && (
+            )}
+            {profiles.data && !profile && (
+              <p className="text-sm text-warning">{t("noProfiles")}</p>
+            )}
+          </section>
+          <section aria-label={t("selectBaseline")}>
             <div className="grid gap-4 lg:grid-cols-2">
               <BaselineChoice
                 side="left"
@@ -528,8 +420,81 @@ function ComparisonSteps({ previous }: { previous?: Schema["LifecycleRun"] }) {
                 />
               )}
             </div>
-          )}
-          {step === 3 && (
+          </section>
+          <Surface title={t("deliveryScope")}>
+            <div className="p-4">
+              <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="lifecycle-assets">
+                      {t("chooseAssets")}
+                    </Label>
+                    <Textarea
+                      id="lifecycle-assets"
+                      rows={3}
+                      value={assetsText}
+                      onChange={(event) => setAssetsText(event.target.value)}
+                      placeholder={t("chooseAssetsHint")}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="lifecycle-components">
+                      {t("chooseComponents")}
+                    </Label>
+                    <Textarea
+                      id="lifecycle-components"
+                      rows={3}
+                      value={componentsText}
+                      onChange={(event) =>
+                        setComponentsText(event.target.value)
+                      }
+                      placeholder={t("chooseComponentsHint")}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="lifecycle-rack">{t("rack")}</Label>
+                    <Input
+                      id="lifecycle-rack"
+                      value={rackId}
+                      onChange={(event) => setRackId(event.target.value)}
+                      placeholder={t("optionalId")}
+                    />
+                  </div>
+                </div>
+                <fieldset>
+                  <legend className="mb-2 text-sm font-medium">
+                    {t("assetTypes")}
+                  </legend>
+                  <div className="flex flex-wrap gap-3">
+                    {assetTypes.map((assetType) => (
+                      <label
+                        key={assetType}
+                        className="flex min-h-8 items-center gap-2 rounded-md border px-2.5 text-sm"
+                      >
+                        <Checkbox
+                          checked={types.includes(assetType)}
+                          onCheckedChange={(checked) =>
+                            setTypes((items) =>
+                              checked
+                                ? [...items, assetType]
+                                : items.filter((item) => item !== assetType),
+                            )
+                          }
+                        />
+                        {label("asset", assetType)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                {!scopeReady && (
+                  <p className="text-sm text-destructive" role="alert">
+                    {t("invalidIds")}
+                  </p>
+                )}
+              </div>
+            </div>
+          </Surface>
+          <section className="rounded-lg border bg-card p-4">
             <fieldset>
               <legend className="mb-3 text-sm font-medium">
                 {t("domains")}
@@ -554,91 +519,96 @@ function ComparisonSteps({ previous }: { previous?: Schema["LifecycleRun"] }) {
                 ))}
               </div>
             </fieldset>
-          )}
-          {(step === 4 || step === 5) && (
-            <>
-              <QueryMessage
-                pending={preflight.isPending}
-                error={preflight.error}
-                retry={() => preflight.mutate(input)}
-              />
-              {preflight.data && (
-                <div className="space-y-4">
-                  <CoverageStrip coverage={preflight.data.coverage} />
-                  {preflight.data.issues.length > 0 && (
-                    <Surface title={t("blockers")}>
-                      <ul className="list-disc space-y-2 px-8 py-4 text-sm text-warning">
-                        {preflight.data.issues.map((issue, index) => (
-                          <li key={index}>{issue}</li>
-                        ))}
-                      </ul>
-                    </Surface>
-                  )}
-                  {step === 4 ? (
-                    <CoverageMatrix domains={preflight.data.domains} />
-                  ) : (
-                    <>
-                      <div className="grid gap-4 lg:grid-cols-2">
-                        <SourceDetails
-                          title={t("left")}
-                          source={preflight.data.left_source}
-                        />
-                        <SourceDetails
-                          title={t("right")}
-                          source={preflight.data.right_source}
-                        />
-                      </div>
-                      <div className="flex flex-wrap gap-2 text-sm">
-                        <Badge variant="outline">{label("types", type)}</Badge>
-                        <Badge variant="outline">
-                          {t("ruleSet")} · {preflight.data.rule_set_revision}
-                        </Badge>
-                        {preflight.data.rule_count !== undefined && (
-                          <Badge variant="outline">
-                            {t("ruleCount")} · {preflight.data.rule_count}
-                          </Badge>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-            </>
-          )}
+          </section>
           <ErrorNotice error={save.error} />
-        </section>
-        <footer className="flex items-center justify-between gap-3 border-t px-4 py-3 sm:px-6">
-          {step === 0 ? (
-            <Button asChild variant="ghost">
-              <Link to={lifecyclePath}>{t("overview")}</Link>
+        </form>
+        <aside className="space-y-3 self-start rounded-lg border bg-card p-4 xl:sticky xl:top-4">
+          <h2 className="text-base font-semibold">{t("preflight")}</h2>
+          <dl className="grid gap-3 text-sm">
+            <div>
+              <dt className="text-xs text-muted-foreground">
+                {t("deliveryScope")}
+              </dt>
+              <dd>
+                {[
+                  selectedScope.rack_id &&
+                    t("rack") + " · " + headingValue(selectedScope.rack_id),
+                  selectedScope.group_id &&
+                    t("group") + " · " + headingValue(selectedScope.group_id),
+                  assetIDs.length + componentIDs.length > 0 &&
+                    t("deliveryMemberCount", {
+                      count: assetIDs.length + componentIDs.length,
+                    }),
+                  types.length > 0 &&
+                    types.map((value) => label("asset", value)).join(" · "),
+                ]
+                  .filter(Boolean)
+                  .join(" / ") || t("allAssets")}
+              </dd>
+            </div>
+            {profile && (
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {t("ruleSet")}
+                </dt>
+                <dd className="break-all font-mono text-xs">
+                  {profile.rule_set_revision}
+                </dd>
+              </div>
+            )}
+          </dl>
+          {preflightMatches && preflight.isError && (
+            <QueryMessage error={preflight.error} />
+          )}
+          {results?.issues.length ? (
+            <ul
+              className="list-disc space-y-1 pl-4 text-sm text-warning"
+              aria-label={t("blockers")}
+            >
+              {results.issues.map((issue, index) => (
+                <li key={index}>{issue}</li>
+              ))}
+            </ul>
+          ) : results?.can_run ? (
+            <p className="text-sm text-success" role="status">
+              {t("reviewReady")}
+            </p>
+          ) : (
+            !inputsReady && (
+              <p className="text-sm text-muted-foreground">
+                {t("selectBaseline")}
+              </p>
+            )
+          )}
+          {results?.can_run ? (
+            <Button
+              type="submit"
+              form="lifecycle-comparison"
+              disabled={save.isPending}
+              className="w-full"
+            >
+              <Play aria-hidden />
+              {t("run")}
             </Button>
           ) : (
             <Button
-              variant="outline"
-              disabled={save.isPending}
-              onClick={() => setStep((current) => current - 1)}
+              type="button"
+              onClick={() => preflight.mutate(input)}
+              disabled={!inputsReady || preflight.isPending}
+              className="w-full"
             >
-              <ArrowLeft />
-              {t("back")}
+              <ScanLine aria-hidden />
+              {preflight.isPending ? t("loading") : t("preflight")}
             </Button>
           )}
-          <Button
-            disabled={!nextAllowed || save.isPending || preflight.isPending}
-            onClick={advance}
-          >
-            {step === 5 ? <Play /> : <ArrowRight />}
-            {t(
-              step === 5
-                ? "run"
-                : step === 3
-                  ? "preflight"
-                  : step === 4
-                    ? "review"
-                    : "next",
-            )}
-          </Button>
-        </footer>
-      </Surface>
+        </aside>
+      </div>
+      {results && (
+        <div className="space-y-3">
+          <CoverageStrip coverage={results.coverage} />
+          <CoverageMatrix domains={results.domains} />
+        </div>
+      )}
     </div>
   );
 }

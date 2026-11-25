@@ -836,6 +836,16 @@ paths:
     $ref: './provision.yaml#/paths/~1provision~1command-batches'
   /provision/deliveries:
     $ref: ./provision.yaml#/paths/~1provision~1deliveries
+  /validation/delivery:
+    $ref: ./validation.yaml#/paths/~1validation~1delivery
+  /validation/delivery/checks:
+    $ref: ./validation.yaml#/paths/~1validation~1delivery~1checks
+  /validation/delivery/test-evidence:
+    $ref: ./validation.yaml#/paths/~1validation~1delivery~1test-evidence
+  /validation/delivery/test-launch:
+    $ref: ./validation.yaml#/paths/~1validation~1delivery~1test-launch
+  /validation/delivery/test-evidence/{evidence_id}/artifact:
+    $ref: ./validation.yaml#/paths/~1validation~1delivery~1test-evidence~1{evidence_id}~1artifact
   /validation/lifecycle/summary:
     $ref: './validation.yaml#/paths/~1validation~1lifecycle~1summary'
   /validation/lifecycle/sources:

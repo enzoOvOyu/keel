@@ -39,17 +39,43 @@ type Snapshot struct {
 	Coverage map[string]Coverage
 }
 
+// DeliveryTestExecution contains only the persisted result selected by its
+// owning Flows adapter and the scope frozen at execution submission.
+type DeliveryTestExecution struct {
+	Report      []byte
+	AssetIDs    []uuid.UUID
+	StartedAt   *time.Time
+	CompletedAt time.Time
+}
+
+type DeliveryTarget struct {
+	ID               uuid.UUID
+	Label            string
+	AssetType        string
+	Role             string
+	ModelRevisionID  *uuid.UUID
+	Group            string
+	ExpectedGPUCount *int
+	RackID           *uuid.UUID
+	RackLabel        string
+	ParentID         *uuid.UUID
+	ParentLabel      string
+	PlaneID          *uuid.UUID
+	PlaneLabel       string
+}
+
 type Source struct {
-	Kind           string
-	ID             uuid.UUID
-	Label          string
-	RevisionID     *uuid.UUID
-	ReleaseID      *uuid.UUID
-	IPAMRevisionID *uuid.UUID
-	CapturedAt     time.Time
-	ValidAt        *time.Time
-	KnownAt        *time.Time
-	Hash           string
+	Kind            string
+	ID              uuid.UUID
+	Label           string
+	RevisionID      *uuid.UUID
+	ReleaseID       *uuid.UUID
+	IPAMRevisionID  *uuid.UUID
+	InputRevisionID *uuid.UUID
+	CapturedAt      time.Time
+	ValidAt         *time.Time
+	KnownAt         *time.Time
+	Hash            string
 }
 
 type Coverage struct {

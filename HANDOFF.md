@@ -83,10 +83,9 @@
 
 ## 生命周期比较与交付验收
 
-- 项目侧栏「交付验收」进入 `/validation/lifecycle`。七种比较支持固定 CMDB Revision、Kickoff 规划发布、Fabric 配置及交付、Provision 基线及硬件操作、双时态历史。`validation.read`、`validation.run`、`validation.disposition`、`validation.signoff` 沿项目与部署权限。覆盖率和通过率分开计算，采集失败及未知证据显示为未能评估。 [HTTP 0.1.0](contracts/openapi/validation.yaml) · [消费契约](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md)
-- 比较复用 PostgreSQL 任务。Run 固定输入、规则版本、左右证据及结果摘要。整改与风险接受按原 Finding 追加，复核另开 Run，签署保存可重读的报告与证据。交付验收不会修改上游资产事实或原模块交付状态。 [浏览器与集成验收](docs/qa/lifecycle/)
-- 固定规划 IPAM 成员、授权设备组和 Provision 版本范围规则仍缺正式数据入口。历史 Fabric 批次仅在有独立运行回采时可分别对照 Applied 与 Operational。整项目生产规模、恢复检查点的域级分片和完整实地交付待验证。现有 Outbox 绑定 CMDB 事实变更，当前验收工作区直接读取结果。 [能力边界](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md#当前支持范围)
-- 待评审的 GPU 交付检查台按工程范围组织矩阵，使用三周期固定基线及五种观测值语义，覆盖实测、整改复查、扩容割接和按范围签署。 [消费提案](contracts/consumption/DELIVERY-VALIDATION-PROPOSAL.md) · [交互提案](contracts/design/validation/DELIVERY-WORKBENCH-UX-PROPOSAL.md)
+- 项目侧栏「交付验收」进入 `/validation/lifecycle`。工作台以范围结论、三阶段和六类检查矩阵为入口。单项详情并列固定预期与实际证据，复查可后台继续。比较历史、自定义比较及签署报告独立可访问。 [HTTP 0.2.0](contracts/openapi/validation.yaml) · [交互设计](contracts/design/validation/DELIVERY-WORKBENCH-UX-PROPOSAL.md)
+- Run 固定项目／机柜／对象／正式交付批次成员、规划 Revision、原生交付回执、规则版本和证据。保留五种观测值语义。处置追加到原 Finding，定向复查写新 Run，签署冻结范围和依据。Fabric 与 Provision 的新回执固定相关回采，专项实测可使用已批准的 Flows 工程任务并登记与该范围相符的报告。迁移 `00096`、`00097`。 [消费契约](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md)
+- 新项目验证已覆盖 B300 及 NVL72 的规划入库、固定范围和交付检查。新项目的 Provision 装机配置仍从部署目录提供，缺少适用配置时可查看精确计划目标。现场网络回采、装机完成、专项实测与最终签收需要各自的正式证据。整项目生产规模待测。 [贯穿验收与卡点](docs/qa/lifecycle/workbench/README.md)
 
 ## 当前缺口与验收边界
 

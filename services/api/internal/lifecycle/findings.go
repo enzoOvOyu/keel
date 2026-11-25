@@ -16,6 +16,9 @@ import (
 )
 
 const findingTables = " FROM validation.comparison_finding f JOIN validation.comparison_run r ON r.run_id=f.run_id"
+const openFindingSQL = `f.disposition NOT IN ('resolved','false_positive') AND (f.disposition<>'accepted_risk' OR NOT coalesce((
+ SELECT (d.document->>'expires_at')::timestamptz>now() FROM validation.finding_disposition d
+ WHERE d.finding_id=f.finding_id AND d.revision=f.revision),false))`
 const findingColumns = `f.document,f.disposition,f.revision,
  (SELECT d.document->'reference' FROM validation.finding_disposition d WHERE d.finding_id=f.finding_id AND d.document ? 'reference'
   ORDER BY d.revision DESC LIMIT 1)`
@@ -65,6 +68,9 @@ func (s *Service) getFinding(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if err = s.checkDeliveryRunByID(r.Context(), p, item.RunId); err != nil {
+		return err
+	}
 	if err = attachHistory(r.Context(), s.IAM.Pool, &item); err != nil {
 		return err
 	}
@@ -90,6 +96,18 @@ func (s *Service) listFindings(w http.ResponseWriter, r *http.Request) error {
 		run = &id
 	}
 	q := r.URL.Query()
+	if run == nil && q.Get("run_id") != "" {
+		id, err := uuid.Parse(q.Get("run_id"))
+		if err != nil || id == uuid.Nil {
+			return iam.Invalid
+		}
+		run = &id
+	}
+	if run != nil {
+		if err := s.checkDeliveryRunByID(r.Context(), p, *run); err != nil {
+			return err
+		}
+	}
 	if raw := q.Get("asset_id"); raw != "" {
 		id, err := uuid.Parse(raw)
 		if err != nil || id == uuid.Nil {
@@ -111,7 +129,33 @@ func (s *Service) listFindings(w http.ResponseWriter, r *http.Request) error {
 		}
 		blocking = &value
 	}
-	pg, err := parsePage(r, p, []any{run, asset, domain, status, severity, outcome, query, source, blocking})
+	selected, err := deliveryQueryScope(r)
+	if err != nil {
+		return err
+	}
+	if selected.Type == "asset" {
+		if asset != nil && *asset != *selected.Id {
+			return iam.Invalid
+		}
+		asset = selected.Id
+		selected = h.LifecycleDeliveryScope{Type: "project"}
+	}
+	if selected.Type != "project" && selected.Type != "rack" && selected.Type != "unplaced" {
+		return iam.Invalid
+	}
+	checkKey := q.Get("check_key")
+	if len(checkKey) > 50 {
+		return iam.Invalid
+	}
+	var openOnly bool
+	if raw := q.Get("open_only"); raw != "" {
+		value, err := strconv.ParseBool(raw)
+		if err != nil {
+			return iam.Invalid
+		}
+		openOnly = value
+	}
+	pg, err := parsePage(r, p, []any{run, asset, domain, status, severity, outcome, query, source, blocking, checkKey, openOnly, selected.Type, selected.Id})
 	if err != nil {
 		return err
 	}
@@ -133,8 +177,12 @@ func (s *Service) listFindings(w http.ResponseWriter, r *http.Request) error {
  AND ($10='' OR position(lower($10) in lower(f.label || ' ' || coalesce(f.asset_id::text,'') || ' ' || f.subject_key))>0)
  AND ($11='' OR $11=ANY(f.evidence_systems)) AND ($12::boolean IS NULL OR f.blocking=$12)
  AND ($13::uuid IS NULL OR (f.priority,f.finding_id)<($14,$13))
+ AND ($16='' OR f.document->>'delivery_check_key'=$16)
+ AND (NOT $17::boolean OR (f.outcome<>'not_applicable' AND `+openFindingSQL+`))
+ AND ($18='project' OR (f.document#>>'{delivery_scope,type}'=$18 AND coalesce(f.document#>>'{delivery_scope,id}','')=$19))
+ AND ($4::uuid IS NOT NULL OR NOT r.document ? 'delivery_baselines')
  ORDER BY f.priority DESC,f.finding_id DESC LIMIT $15`,
-		p.TenantID, p.ProjectID, p.DeploymentID, run, asset, domain, status, severity, outcome, query, source, blocking, after, rank, pg.limit+1)
+		p.TenantID, p.ProjectID, p.DeploymentID, run, asset, domain, status, severity, outcome, query, source, blocking, after, rank, pg.limit+1, checkKey, openOnly, selected.Type, scopeIDString(selected))
 	if err != nil {
 		return err
 	}
@@ -200,6 +248,9 @@ func (s *Service) disposition(w http.ResponseWriter, r *http.Request) error {
 		err := tx.QueryRow(ctx, "SELECT r.run_id,f.subject_key"+findingTables+" WHERE "+scopeSQL+" AND f.finding_id=$4 FOR UPDATE OF r", p.TenantID, p.ProjectID, p.DeploymentID, id).Scan(&runID, &subject)
 		if err != nil {
 			return scopeError(err)
+		}
+		if err = s.checkDeliveryRunByID(ctx, p, runID); err != nil {
+			return err
 		}
 		var retryHash string
 		err = tx.QueryRow(ctx, "SELECT request_hash FROM validation.finding_disposition WHERE finding_id=$1 AND actor_id=$2 AND request_key=$3",

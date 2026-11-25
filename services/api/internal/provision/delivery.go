@@ -23,6 +23,11 @@ type DeliveryEvidence struct {
 	GPUUUIDs    []string    `json:"gpu_uuids"`
 }
 
+type deliveryBaselineEvidence struct {
+	DeliveryEvidence
+	BaselineID uuid.UUID `json:"baseline_id"`
+}
+
 type frozenDelivery struct {
 	Delivery    h.ProvisionDelivery
 	ValidAt     time.Time
@@ -152,9 +157,9 @@ func (s *Service) freezeDelivery(r *http.Request, p *iam.Principal, id uuid.UUID
 		if err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT t.asset_id,t.installed_serial,run.result,run.discovery
+		rows, err := tx.Query(ctx, `SELECT t.asset_id,t.installed_serial,run.baseline_id,run.result,run.discovery
 		  FROM provision.install_target t
-		  JOIN LATERAL(SELECT result,discovery FROM provision.baseline_run WHERE target_id=t.target_id
+		  JOIN LATERAL(SELECT baseline_id,result,discovery FROM provision.baseline_run WHERE target_id=t.target_id
 		   ORDER BY created_at DESC,baseline_id DESC LIMIT 1) run ON true
 		  WHERE t.batch_id=$1 AND t.target_id=ANY($2) AND t.state='installed'
 		   AND run.result->>'state'='recorded' ORDER BY t.asset_id`, in.BatchId, in.TargetIds)
@@ -163,11 +168,12 @@ func (s *Service) freezeDelivery(r *http.Request, p *iam.Principal, id uuid.UUID
 		}
 		defer rows.Close()
 		evidence := []DeliveryEvidence{}
+		pinnedEvidence := []deliveryBaselineEvidence{}
 		assets := []uuid.UUID{}
 		for rows.Next() {
-			ev := DeliveryEvidence{GPUUUIDs: []string{}}
+			ev := deliveryBaselineEvidence{DeliveryEvidence: DeliveryEvidence{GPUUUIDs: []string{}}}
 			var result, raw json.RawMessage
-			if err = rows.Scan(&ev.AssetID, &ev.Serial, &result, &raw); err != nil {
+			if err = rows.Scan(&ev.AssetID, &ev.Serial, &ev.BaselineID, &result, &raw); err != nil {
 				return err
 			}
 			var record h.ProvisionBaselineRecord
@@ -185,7 +191,8 @@ func (s *Service) freezeDelivery(r *http.Request, p *iam.Principal, id uuid.UUID
 			for _, gpu := range discovery.GPU {
 				ev.GPUUUIDs = append(ev.GPUUUIDs, gpu.UUID)
 			}
-			evidence = append(evidence, ev)
+			evidence = append(evidence, ev.DeliveryEvidence)
+			pinnedEvidence = append(pinnedEvidence, ev)
 			assets = append(assets, ev.AssetID)
 		}
 		if err = rows.Err(); err != nil {
@@ -217,7 +224,7 @@ func (s *Service) freezeDelivery(r *http.Request, p *iam.Principal, id uuid.UUID
 			return err
 		}
 		valid := time.Now().UTC().Truncate(time.Microsecond)
-		facts, _ := json.Marshal(evidence)
+		facts, _ := json.Marshal(pinnedEvidence)
 		_, err = tx.Exec(ctx, `INSERT INTO provision.delivery(delivery_id,batch_id,asset_ids,target_ids,valid_at,published_by,request_hash,evidence)
 		 VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, id, in.BatchId, assets, in.TargetIds, valid, p.UserID, hash, facts)
 		if err != nil {

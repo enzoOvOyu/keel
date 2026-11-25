@@ -1214,6 +1214,7 @@ type FabricDelivery struct {
 	Reason                 string
 	CreatedBy              uuid.UUID
 	CreatedAt              pgtype.Timestamptz
+	Assurance              []byte
 }
 
 type FabricDevicePreparation struct {
@@ -2639,6 +2640,21 @@ type ValidationComparisonRun struct {
 	StartedAt     pgtype.Timestamptz
 	CompletedAt   pgtype.Timestamptz
 	Message       pgtype.Text
+}
+
+type ValidationFieldTestEvidence struct {
+	EvidenceID         uuid.UUID
+	TenantID           uuid.UUID
+	ProjectID          uuid.UUID
+	DeploymentID       pgtype.UUID
+	PlanningRevisionID uuid.UUID
+	ActualRevisionID   uuid.UUID
+	ReviewedBy         uuid.UUID
+	RequestKey         string
+	RequestHash        string
+	Document           []byte
+	ArtifactBytes      []byte
+	ReviewedAt         pgtype.Timestamptz
 }
 
 type ValidationFindingDisposition struct {

@@ -324,6 +324,7 @@ func run() error {
 	cmdbService.FleetProvision = provisionService.FleetStatus
 	validationService := &lifecycle.Service{IAM: identity, Projects: projects, Worker: worker, CMDB: cmdbService,
 		Kickoff: kickoffService, Fabric: fabricService, Provision: provisionService,
+		TestFlows: flowService,
 		ValidateReference: func(ctx context.Context, actor iam.Principal, kind string, id uuid.UUID) error {
 			switch kind {
 			case "fabric_changeset", "fabric_delivery":

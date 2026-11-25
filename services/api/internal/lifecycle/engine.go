@@ -106,9 +106,13 @@ type sidePair struct {
 }
 
 func compare(runID uuid.UUID, now time.Time, input h.LifecycleCreate, left, right evidence.Snapshot) comparison {
+	return compareRules(runID, now, input, left, right, rules)
+}
+
+func compareRules(runID uuid.UUID, now time.Time, input h.LifecycleCreate, left, right evidence.Snapshot, ruleTable []h.LifecycleRule) comparison {
 	pairs := make(map[string]sidePair)
-	byRule := make(map[string]h.LifecycleRule, len(rules))
-	for _, rule := range rules {
+	byRule := make(map[string]h.LifecycleRule, len(ruleTable))
+	for _, rule := range ruleTable {
 		byRule[rule.Key] = rule
 	}
 	add := func(snapshot evidence.Snapshot, leftSide bool) {

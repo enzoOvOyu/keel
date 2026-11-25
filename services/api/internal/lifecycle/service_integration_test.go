@@ -42,11 +42,35 @@ func (o lifecycleOwnerFixture) ReadLifecycleRelease(_ context.Context, p iam.Pri
 	return o.release, nil
 }
 
+func (o lifecycleOwnerFixture) ReadLifecyclePlanningSource(ctx context.Context, p iam.Principal, release *uuid.UUID) (evidence.Source, error) {
+	if release != nil {
+		return o.ReadLifecycleRelease(ctx, p, *release)
+	}
+	return o.ReadLifecycleRelease(ctx, p, o.release.ID)
+}
+
+func (o lifecycleOwnerFixture) ReadLifecycleDeliveryTargets(_ context.Context, p iam.Principal, id uuid.UUID) ([]evidence.DeliveryTarget, error) {
+	if p.ProjectID == nil || *p.ProjectID != o.project {
+		return nil, iam.Denied
+	}
+	snapshot, ok := o.snapshots[id]
+	if !ok {
+		return nil, iam.Missing
+	}
+	rack := uuid.NewSHA1(o.project, []byte("rack"))
+	model := uuid.NewSHA1(o.project, []byte("model"))
+	result := make([]evidence.DeliveryTarget, 0, len(snapshot.AssetIDs))
+	for _, asset := range snapshot.AssetIDs {
+		result = append(result, evidence.DeliveryTarget{ID: asset, Label: asset.String(), AssetType: "server", Group: "compute", RackID: &rack, RackLabel: "QA rack", ModelRevisionID: &model})
+	}
+	return result, nil
+}
+
 func (o lifecycleOwnerFixture) ReadLifecycleEvidence(_ context.Context, p iam.Principal, req evidence.Request) (evidence.Snapshot, error) {
 	if p.ProjectID == nil || *p.ProjectID != o.project {
 		return evidence.Snapshot{}, iam.Denied
 	}
-	if snapshot, ok := o.snapshots[req.Baseline.ID]; ok && req.Includes("inventory") {
+	if snapshot, ok := o.snapshots[req.Baseline.ID]; ok && (req.Includes("inventory") || req.Includes("scope")) {
 		return snapshot, nil
 	}
 	return evidence.Snapshot{}, iam.Missing
@@ -269,5 +293,35 @@ VALUES(gen_random_uuid(),$1,$2,'test',$3,now()+interval '1 hour')`, actor, iam.D
 	timeline := lifecycleDecode[h.LifecycleAcceptance](t, call("GET", acceptanceRoot+"/"+report.Id.String(), projectID, nil, 200, "", ""))
 	if !reflect.DeepEqual(report, timeline) {
 		t.Fatal("signed acceptance was not reproduced exactly")
+	}
+
+	workbench := "/api/v1/validation/delivery"
+	rackID := uuid.NewSHA1(projectID, []byte("rack"))
+	rackScope := h.LifecycleDeliveryScope{Type: "rack", Id: &rackID}
+	phase := h.LifecycleDeliveryPhase("planning")
+	scopeQuery := "?scope_type=rack&scope_id=" + rackID.String() + "&phase=planning"
+	view := lifecycleDecode[h.LifecycleDeliveryWorkspace](t, call("GET", workbench+scopeQuery, projectID, nil, 200, "", ""))
+	if !view.CanRun || view.Scope == nil || view.Scope.MemberCount == nil || *view.Scope.MemberCount != 8 {
+		t.Fatalf("workbench did not resolve the fixed rack targets: %+v", view)
+	}
+	delivery := lifecycleDecode[h.LifecycleRun](t, call("POST", workbench+"/checks", projectID,
+		h.LifecycleDeliveryRequest{Scope: &rackScope, Phase: &phase}, 202, "", "delivery-rack"))
+	delivery = awaitRun(delivery.Id)
+	if delivery.DeliveryScope == nil || delivery.State != "partial" || delivery.Coverage.Passed != 8 || delivery.Coverage.MissingEvidence != 8 {
+		t.Fatalf("unexpected rack evaluation: %+v", delivery)
+	}
+	view = lifecycleDecode[h.LifecycleDeliveryWorkspace](t, call("GET", workbench+scopeQuery, projectID, nil, 200, "", ""))
+	if !view.ReadyToSign || view.Rows == nil || len(*view.Rows) != 8 {
+		t.Fatalf("optional placement evidence blocked the scoped planning report: %+v", view)
+	}
+	acceptedRack := lifecycleDecode[h.LifecycleAcceptance](t, call("POST", acceptanceRoot, projectID,
+		h.LifecycleAcceptanceCreate{RunId: delivery.Id, Rationale: "Reviewed this rack's planning inputs"}, 201, "", "signed-rack"))
+	if acceptedRack.Run.DeliveryScope == nil || acceptedRack.Run.DeliveryScope.Type != "rack" ||
+		acceptedRack.Conclusion != "accepted" || acceptedRack.Run.DeliveryPhase == nil || *acceptedRack.Run.DeliveryPhase != "planning" {
+		t.Fatalf("signed report is not bound to the planning scope: %+v", acceptedRack)
+	}
+	projectView := lifecycleDecode[h.LifecycleDeliveryWorkspace](t, call("GET", workbench+"?phase=planning", projectID, nil, 200, "", ""))
+	if projectView.LatestAcceptance != nil || projectView.ReadyToSign {
+		t.Fatal("signing one rack incorrectly signed the full project")
 	}
 }

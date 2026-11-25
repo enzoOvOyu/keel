@@ -1,6 +1,6 @@
 # GPU 工程交付检查台交互提案
 
-状态为待评审。主流程是检查当前范围、定位异常、处理并复查、按实际范围签署。数据、适用条件和操作采用 [交付消费契约提案](../../consumption/DELIVERY-VALIDATION-PROPOSAL.md)。
+已批准。主流程是检查当前范围、定位异常、处理并复查、按实际范围签署。数据、适用条件和操作采用 [交付消费设计](../../consumption/DELIVERY-VALIDATION-PROPOSAL.md)。运行接口以 [正式 OpenAPI](../../openapi/validation.yaml) 为准。
 
 ## 1. 首页就是工程工作区
 

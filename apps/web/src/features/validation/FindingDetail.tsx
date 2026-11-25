@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -17,14 +17,18 @@ import {
 import { Link, useLocation, useParams, useSearchParams } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
 import { fabricDestination } from "../fabric/navigation";
-import { formatValue } from "./Results";
 import {
-  EmptyState,
+  deliveryCheckName,
+  DeliverySourceLink,
+  useStartDelivery,
+} from "./delivery-api";
+import { useTranslation } from "react-i18next";
+import { formatValue, RecordHeader } from "./Results";
+import {
   headingValue,
   Identifier,
   lifecyclePath,
   newRequestKey,
-  PageHeading,
   QueryMessage,
   runPath,
   StatusBadge,
@@ -41,6 +45,7 @@ type Side = Schema["LifecycleSide"];
 type Action = Schema["LifecycleDispositionAction"];
 type Reference = Schema["LifecycleReference"];
 type Disposition = Schema["LifecycleDispositionCreate"];
+type Run = Schema["LifecycleRun"];
 
 const referenceKinds = [
   "fabric_changeset",
@@ -115,6 +120,31 @@ export function ReferenceLink({ reference }: { reference: Reference }) {
 
 type TopologyTarget = "connection" | "endpoint" | "cable" | "lldpPort";
 type TopologyLink = (target: TopologyTarget, id: string) => string;
+
+function pinnedSide(
+  side: Side,
+  baselines: Schema["LifecycleDeliveryBaselines"],
+) {
+  const candidates = [
+    baselines.planning,
+    ...(baselines.fabric_history ??
+      (baselines.fabric ? [baselines.fabric] : [])),
+    ...(baselines.provision_history ??
+      (baselines.provision ? [baselines.provision] : [])),
+  ].filter((source) => !!source);
+  const exact = candidates.find((source) =>
+    side.evidence.some(
+      (item) => item.id === source.id && item.kind === source.kind,
+    ),
+  );
+  if (exact) return exact;
+  const revisions = candidates.filter(
+    (source) =>
+      !!source.revision_id &&
+      side.evidence.some((item) => item.source_revision === source.revision_id),
+  );
+  return revisions.length === 1 ? revisions[0] : undefined;
+}
 
 function topologyLink(
   source: Schema["LifecycleSource"] | undefined,
@@ -372,58 +402,60 @@ function SideDetails({
           {side.evidence.length === 0 ? (
             <p className="text-muted-foreground">{t("noEvidence")}</p>
           ) : (
-            side.evidence.map((item, index) => (
-              <dl
-                className="grid gap-1.5 rounded-md border px-3 py-2 text-xs"
-                key={index}
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <dt className="sr-only">{t("source")}</dt>
-                  <dd className="font-medium">
-                    {label("sources", item.system)} ·{" "}
-                    {label("sources", item.kind)}
-                  </dd>
-                  {item.provider && (
-                    <dd className="text-muted-foreground">{item.provider}</dd>
-                  )}
-                </div>
-                {(
-                  [
-                    [t("id"), item.id],
-                    [t("revision"), item.source_revision],
-                    [t("original"), item.evidence_ref],
-                    [t("hash"), item.hash],
-                  ] as const
-                )
-                  .filter(([, value]) => !!value)
-                  .map(([field, value]) => (
-                    <div
-                      className="flex min-w-0 flex-wrap items-start gap-x-2"
-                      key={field}
-                    >
-                      <dt className="text-muted-foreground">{field}</dt>
-                      <dd className="min-w-0 max-w-full break-all">
-                        <Identifier value={value!} />
-                      </dd>
-                    </div>
-                  ))}
-                {(
-                  [
-                    [t("observedAt"), item.observed_at],
-                    [t("receivedAt"), item.received_at],
-                  ] as const
-                )
-                  .filter(([, value]) => !!value)
-                  .map(([field, value]) => (
-                    <div className="flex flex-wrap gap-x-2" key={field}>
-                      <dt className="text-muted-foreground">{field}</dt>
-                      <dd>
-                        <DateValue value={value} />
-                      </dd>
-                    </div>
-                  ))}
-              </dl>
-            ))
+            <div className="divide-y">
+              {side.evidence.map((item, index) => (
+                <dl
+                  className="grid gap-1.5 py-2 text-xs first:pt-0 last:pb-0"
+                  key={index}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <dt className="sr-only">{t("source")}</dt>
+                    <dd className="font-medium">
+                      {label("sources", item.system)} ·{" "}
+                      {label("sources", item.kind)}
+                    </dd>
+                    {item.provider && (
+                      <dd className="text-muted-foreground">{item.provider}</dd>
+                    )}
+                  </div>
+                  {(
+                    [
+                      [t("id"), item.id],
+                      [t("revision"), item.source_revision],
+                      [t("original"), item.evidence_ref],
+                      [t("hash"), item.hash],
+                    ] as const
+                  )
+                    .filter(([, value]) => !!value)
+                    .map(([field, value]) => (
+                      <div
+                        className="flex min-w-0 flex-wrap items-start gap-x-2"
+                        key={field}
+                      >
+                        <dt className="text-muted-foreground">{field}</dt>
+                        <dd className="min-w-0 max-w-full break-all">
+                          <Identifier value={value!} />
+                        </dd>
+                      </div>
+                    ))}
+                  {(
+                    [
+                      [t("observedAt"), item.observed_at],
+                      [t("receivedAt"), item.received_at],
+                    ] as const
+                  )
+                    .filter(([, value]) => !!value)
+                    .map(([field, value]) => (
+                      <div className="flex flex-wrap gap-x-2" key={field}>
+                        <dt className="text-muted-foreground">{field}</dt>
+                        <dd>
+                          <DateValue value={value} />
+                        </dd>
+                      </div>
+                    ))}
+                </dl>
+              ))}
+            </div>
           )}
         </div>
       </div>
@@ -431,7 +463,7 @@ function SideDetails({
   );
 }
 
-function DispositionForm({ finding }: { finding: Finding }) {
+function DispositionForm({ finding, run }: { finding: Finding; run?: Run }) {
   const scope = useValidationScope();
   const label = useLabel();
   const t = useCopy();
@@ -444,6 +476,53 @@ function DispositionForm({ finding }: { finding: Finding }) {
   const [recheck, setRecheck] = useState("");
   const request = useRef({ key: "", fingerprint: "" });
   const queryKey = [...scope.key, "finding", finding.id];
+  const compare = action === "resolved";
+  const risk = action === "accepted_risk";
+  const links = action === "remediation_linked";
+  const recheckRuns = useQuery({
+    queryKey: [...scope.key, "recheck-options", finding.run_id],
+    enabled: compare,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/validation/lifecycle/comparisons", {
+          signal,
+          params: { query: { limit: 200 } },
+        }),
+      ),
+    select: (result) =>
+      result.items.filter(
+        (item) =>
+          item.previous_run_id === finding.run_id &&
+          (item.state === "complete" || item.state === "partial") &&
+          (!item.delivery_check_key ||
+            item.delivery_check_key === finding.delivery_check_key),
+      ),
+  });
+  const ownerRecords = useQuery({
+    queryKey: [...scope.key, "reference-options", kind],
+    enabled: links && !!kind && kind !== "flows_execution",
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/validation/lifecycle/sources", {
+          signal,
+          params: {
+            query: { kind: kind as Schema["LifecycleSourceKind"], limit: 50 },
+          },
+        }),
+      ),
+  });
+  const flows = useQuery({
+    queryKey: [...scope.key, "reference-options", "flows-executions"],
+    enabled: links && kind === "flows_execution",
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/auto-jobs/executions", {
+          signal,
+          params: { query: { limit: 50 } },
+        }),
+      ),
+  });
+  const start = useStartDelivery();
   const mutation = useMutation({
     mutationFn: async (body: Disposition) => {
       const fingerprint = JSON.stringify([finding.revision, body]);
@@ -469,21 +548,42 @@ function DispositionForm({ finding }: { finding: Finding }) {
     onSuccess: (updated) => {
       client.setQueryData(queryKey, updated);
       void client.invalidateQueries({ queryKey: scope.key });
+      setAction(undefined);
+      setReason("");
     },
   });
   const actions = dispositionActions(
     finding,
     scope.permissions.includes("validation.signoff"),
   );
-  const compare = action === "resolved";
-  const risk = action === "accepted_risk";
-  const links = action === "remediation_linked";
   const invalid =
     !action ||
+    !actions.includes(action) ||
     !reason.trim() ||
-    (risk && !(new Date(expires).getTime() > Date.now())) ||
+    (risk && !Number.isFinite(Date.parse(expires))) ||
     (links && (!kind || !uuid.test(reference.trim()))) ||
-    (compare && !uuid.test(recheck.trim()));
+    (compare && !recheckRuns.data?.some((item) => item.id === recheck));
+  const external = kind === "flows_execution";
+  const references = external
+    ? (flows.data?.items ?? []).map((item) => ({
+        id: item.keel_execution_id,
+        text: item.task_key,
+        when: item.created_at,
+      }))
+    : (ownerRecords.data?.items ?? []).flatMap((item) =>
+        item.id
+          ? [
+              {
+                id: item.id,
+                text:
+                  item.label === item.id
+                    ? label("sources", item.kind)
+                    : item.label,
+                when: item.captured_at,
+              },
+            ]
+          : [],
+      );
   return (
     <Surface title={t("disposition")}>
       <form
@@ -505,7 +605,7 @@ function DispositionForm({ finding }: { finding: Finding }) {
         <div className="grid gap-1.5">
           <Label htmlFor="disposition-action">{t("decision")}</Label>
           <Select
-            value={action}
+            value={action ?? ""}
             onValueChange={(value) => setAction(value as Action)}
           >
             <SelectTrigger id="disposition-action">
@@ -548,7 +648,10 @@ function DispositionForm({ finding }: { finding: Finding }) {
             <Label htmlFor="disposition-kind">{t("remediationKind")}</Label>
             <Select
               value={kind}
-              onValueChange={(value) => setKind(value as Reference["kind"])}
+              onValueChange={(value) => {
+                setReference("");
+                setKind(value as Reference["kind"]);
+              }}
             >
               <SelectTrigger id="disposition-kind">
                 <SelectValue placeholder={t("chooseReference")} />
@@ -561,24 +664,90 @@ function DispositionForm({ finding }: { finding: Finding }) {
                 ))}
               </SelectContent>
             </Select>
-            <Label htmlFor="disposition-reference">{t("remediationId")}</Label>
-            <Input
-              id="disposition-reference"
-              required
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-            />
+            {kind && (
+              <>
+                <QueryMessage
+                  pending={external ? flows.isPending : ownerRecords.isPending}
+                  error={external ? flows.error : ownerRecords.error}
+                />
+                {references.length > 0 ? (
+                  <Select value={reference} onValueChange={setReference}>
+                    <SelectTrigger aria-label={t("deliveryChooseOwnerRecord")}>
+                      <SelectValue
+                        placeholder={t("deliveryChooseOwnerRecord")}
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {references.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.text} · <DateValue value={item.when} /> ·{" "}
+                          {headingValue(item.id)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  (external ? flows.data : ownerRecords.data) && (
+                    <p className="text-sm text-muted-foreground">
+                      {t("deliveryNoOwnerRecords")}
+                    </p>
+                  )
+                )}
+              </>
+            )}
           </div>
         )}
         {compare && (
           <div className="grid gap-1.5">
             <Label htmlFor="disposition-recheck">{t("recheckRun")}</Label>
-            <Input
-              id="disposition-recheck"
-              required
-              value={recheck}
-              onChange={(e) => setRecheck(e.target.value)}
+            <QueryMessage
+              pending={recheckRuns.isPending}
+              error={recheckRuns.error || start.error}
             />
+            {recheckRuns.data?.length ? (
+              <Select value={recheck} onValueChange={setRecheck}>
+                <SelectTrigger id="disposition-recheck">
+                  <SelectValue placeholder={t("deliveryChooseRecheck")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {recheckRuns.data.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      <DateValue value={item.completed_at ?? item.created_at} />{" "}
+                      · {headingValue(item.id)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              recheckRuns.data && (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    {t("deliveryNoRecheck")}
+                  </p>
+                  {run?.delivery_scope &&
+                    scope.permissions.includes("validation.run") && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={start.isPending}
+                        onClick={() =>
+                          start.mutate({
+                            scope: {
+                              type: run.delivery_scope!.type,
+                              id: run.delivery_scope!.id,
+                            },
+                            phase: run.delivery_phase,
+                            previous_run_id: finding.run_id,
+                            check_key: finding.delivery_check_key,
+                          })
+                        }
+                      >
+                        {t("deliveryRecheckItem")}
+                      </Button>
+                    )}
+                </div>
+              )
+            )}
           </div>
         )}
         {mutation.isError && (
@@ -597,6 +766,7 @@ function DispositionForm({ finding }: { finding: Finding }) {
 
 export function FindingDetail() {
   const { findingId } = useParams();
+  const { t: translate } = useTranslation();
   const scope = useValidationScope();
   const label = useLabel();
   const t = useCopy();
@@ -639,12 +809,28 @@ export function FindingDetail() {
     scope.permissions.includes("cmdb.assets.read");
   const topologyReturnTo = "/projects/" + scope.project + pathname + search;
   const from = params.get("from");
+  const originRun = params.get("origin_run");
   const back = new URLSearchParams(params);
   back.delete("from");
+  back.delete("origin_run");
   const returnTo =
-    from === "remediation" || from === "findings"
-      ? lifecyclePath + "/" + from
-      : runPath(finding.run_id);
+    from === "delivery"
+      ? lifecyclePath
+      : from === "delivery_run" && originRun === finding.run_id
+        ? runPath(originRun)
+        : from === "remediation" || from === "findings"
+          ? lifecyclePath + "/" + from
+          : runPath(finding.run_id);
+  const deliveryCheck = run.data?.delivery_checks?.find(
+    (item) => item.key === finding.delivery_check_key,
+  );
+  const sources = run.data?.delivery_baselines;
+  const leftSource = sources
+    ? pinnedSide(finding.left, sources)
+    : run.data?.left_source;
+  const rightSource = sources
+    ? pinnedSide(finding.right, sources)
+    : run.data?.right_source;
   const fields = [
     ["findingId", finding.id],
     ["id", finding.subject.asset_id],
@@ -664,51 +850,100 @@ export function FindingDetail() {
       } as Partial<Record<Finding["domain"], string>>
     )[finding.domain] ?? "compareValues";
   return (
-    <div className="space-y-5">
-      <Link
-        to={returnTo + (back.size ? "?" + back : "")}
-        className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
-      >
-        <ArrowLeft aria-hidden className="size-4" />
-        {t(
-          from === "remediation"
-            ? "remediation"
-            : from === "findings"
-              ? "findings"
-              : "runDetail",
-        )}
-      </Link>
-      <PageHeading
+    <div className="space-y-4">
+      <RecordHeader
         title={finding.subject.label}
+        back={{
+          to: returnTo + (back.size ? "?" + back : ""),
+          label: t(
+            from === "delivery"
+              ? "deliveryWorkbench"
+              : from === "remediation"
+                ? "remediation"
+                : from === "findings"
+                  ? "findings"
+                  : "runDetail",
+          ),
+        }}
         description={
           <div className="flex flex-wrap items-center gap-2">
             <span>
-              {t("finding")} · {label("domains", finding.domain)}
+              {deliveryCheck
+                ? deliveryCheckName(deliveryCheck, translate)
+                : label("domains", finding.domain)}
             </span>
             <StatusBadge value={finding.outcome} group="findings" />
-            <StatusBadge value={finding.severity} group="severity" />
-            {finding.blocking && <StatusBadge value="blocked" />}
+            {finding.blocking ? (
+              <StatusBadge value="blocked" />
+            ) : (
+              <StatusBadge value={finding.severity} group="severity" />
+            )}
             <StatusBadge value={finding.disposition} />
           </div>
         }
         action={
-          finding.subject.asset_id && (
-            <Button asChild variant="outline">
-              <Link to={"/cmdb/assets/" + finding.subject.asset_id}>
-                {t("assetDetails")} <ArrowUpRight aria-hidden />
-              </Link>
-            </Button>
+          deliveryCheck ? (
+            <DeliverySourceLink
+              action={deliveryCheck.action}
+              assetId={finding.subject.asset_id}
+            />
+          ) : (
+            finding.subject.asset_id && (
+              <Button asChild variant="outline">
+                <Link to={"/cmdb/assets/" + finding.subject.asset_id}>
+                  {t("assetDetails")} <ArrowUpRight aria-hidden />
+                </Link>
+              </Button>
+            )
           )
         }
       />
+      {finding.explanation && (
+        <p className="whitespace-pre-wrap break-words border-l-2 border-primary/40 bg-muted/15 px-3 py-2.5 text-sm">
+          {finding.explanation}
+        </p>
+      )}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="space-y-4">
-          <Surface title={t("description")}>
+        <div className="flex min-w-0 flex-col gap-4">
+          <section aria-label={t(section)} className="space-y-2">
+            <h2 className="text-base font-semibold">{t(section)}</h2>
+            <div className="grid items-start gap-3 md:grid-cols-2">
+              <SideDetails
+                name={t("left")}
+                side={finding.left}
+                rule={finding.rule}
+                source={leftSource}
+                link={
+                  canLinkTopology
+                    ? topologyLink(
+                        leftSource,
+                        run.data?.request.left_baseline,
+                        topologyReturnTo,
+                      )
+                    : undefined
+                }
+              />
+              <SideDetails
+                name={t("right")}
+                side={finding.right}
+                rule={finding.rule}
+                source={rightSource}
+                link={
+                  canLinkTopology
+                    ? topologyLink(
+                        rightSource,
+                        run.data?.request.right_baseline,
+                        topologyReturnTo,
+                      )
+                    : undefined
+                }
+              />
+            </div>
+          </section>
+          <Surface title={t("rule")}>
             <div className="space-y-3 p-4 text-sm">
-              <p className="break-words">{finding.explanation}</p>
               <div className="grid gap-2 text-xs text-muted-foreground md:grid-cols-2">
                 <span>
-                  {t("rule")} ·{" "}
                   <code>
                     {finding.rule.key} / {finding.rule.version}
                   </code>
@@ -716,6 +951,11 @@ export function FindingDetail() {
                 <span>
                   {t("detectedAt")} · <DateValue value={finding.detected_at} />
                 </span>
+                {finding.blocking && (
+                  <span>
+                    {t("severity")} · {label("severity", finding.severity)}
+                  </span>
+                )}
                 <span>
                   {t("comparator")} ·{" "}
                   {label("comparators", finding.rule.comparator)}
@@ -755,48 +995,14 @@ export function FindingDetail() {
               )}
             </div>
           </Surface>
-          <section aria-label={t(section)} className="space-y-2">
-            <h2 className="text-base font-semibold">{t(section)}</h2>
-            <div className="grid items-start gap-3 md:grid-cols-2">
-              <SideDetails
-                name={t("left")}
-                side={finding.left}
-                rule={finding.rule}
-                source={run.data?.left_source}
-                link={
-                  canLinkTopology
-                    ? topologyLink(
-                        run.data?.left_source,
-                        run.data?.request.left_baseline,
-                        topologyReturnTo,
-                      )
-                    : undefined
-                }
-              />
-              <SideDetails
-                name={t("right")}
-                side={finding.right}
-                rule={finding.rule}
-                source={run.data?.right_source}
-                link={
-                  canLinkTopology
-                    ? topologyLink(
-                        run.data?.right_source,
-                        run.data?.request.right_baseline,
-                        topologyReturnTo,
-                      )
-                    : undefined
-                }
-              />
-            </div>
-          </section>
         </div>
-        <div className="space-y-4">
+        <aside className="min-w-0 space-y-4 xl:sticky xl:top-4">
           {finding.outcome !== "matched" &&
             finding.outcome !== "not_applicable" &&
             scope.permissions.includes("validation.disposition") && (
               <DispositionForm
                 finding={finding}
+                run={run.data}
                 key={finding.id + "/" + finding.revision}
               />
             )}
@@ -807,10 +1013,11 @@ export function FindingDetail() {
               </div>
             </Surface>
           )}
-          <Surface title={t("dispositionHistory")}>
-            {!finding.history?.length ? (
-              <EmptyState title={t("noHistory")} />
-            ) : (
+          {finding.history?.length ? (
+            <section className="space-y-1 border-t pt-3">
+              <h2 className="text-base font-semibold">
+                {t("dispositionHistory")}
+              </h2>
               <ol className="space-y-0 divide-y px-4 text-sm">
                 {finding.history.map((record) => (
                   <li key={record.id} className="space-y-1.5 py-3">
@@ -849,9 +1056,9 @@ export function FindingDetail() {
                   </li>
                 ))}
               </ol>
-            )}
-          </Surface>
-        </div>
+            </section>
+          ) : null}
+        </aside>
       </div>
     </div>
   );

@@ -11,7 +11,7 @@
 | Topology | 固定阶段快照、连接稳定 ID 和只读下钻 | 比较详情引用原连接和资产 ID。归属、物理关系与裁定由 CMDB 提供。 |
 | Fabric | 固定交付 Revision、ChangeSet 的配置 Diff、回读和运行核查 | ChangeSet 会增加回读。比较冻结所消费的回读和字段证据。缺少专业核查时显示证据不足。 |
 | Provision | 固定装机基线、实际回采、硬件操作前后证据和交付 Revision | 精确版本判定沿已批准基线。兼容矩阵未登记时没有兼容性结论。 |
-| Flows | 已持久化执行引用 | 整改链接只读核验。比较计算交给已存在的 PostgreSQL 工作队列。 |
+| Flows | 平台已批准的工程任务、持久化执行和结构化输出 | 专项实测通过已绑定的 `provision.delivery_check.v1` 提交。Validation 校验实际目标和固定版本，按报告度量和判定规则得出检查结果。 |
 
 待权威覆盖的内容包括完整现场设备盘点、缺少来源的物理端接和运行事实，以及未发布的版本兼容矩阵。缺口进入覆盖和 Finding，具体支持范围以当前实现记录为准。
 
@@ -22,6 +22,14 @@ HTTP 以 [validation.yaml](../openapi/validation.yaml) 为准。Validation 自�
 ## 复现和验收
 
 比较固定 Release、Revision 或明确的有效与记录时点。可变化来源记录检查所用字段和证据的摘要。运行结束后保留原始差异，复核是新 Run。Coverage 使用完成评估的规则对象数除以适用规则对象数，Pass Rate 使用评估通过数除以完成评估数。证据不足、来源不可用、新鲜度、冲突和不适用各自记录。签署只针对指定 Run 与签署时的处置记录，签署后按其冻结证据复现。
+
+## 交付检查台
+
+- `GET /validation/delivery` 按授权范围、工程阶段、查询条件和游标返回矩阵、当前输入、最近整组检查和签署条件。范围以项目、机柜、单个对象、已登记网络分组或 Fabric／Provision 正式交付批次选择。NVL72 托盘沿固定的整柜归属关联到机柜，具体 U 位使用实际落位证据。
+- `POST /validation/delivery/checks` 按固定成员运行整组检查或定向复查。逐项下钻沿比较 Findings 查询选择检查项和工程对象。成员、阶段证据或适用实测报告变动后，旧检查继续可查，当前范围重新核查后才能签署。
+- `/validation/delivery/test-launch` 预览并提交已批准的执行版本。真实输出可在 `/validation/delivery/test-evidence` 关联，也可登记经审核的现场报告。固定实际目标、计划及装机 Revision、执行时间、判定依据、指标单位和工件摘要。签署使用适用必验项与处置记录，报告保留原证据。
+
+执行边界和本地验收见 [贯穿测试记录](../../docs/qa/lifecycle/workbench/README.md)。工程视图、判定规则和来源要求见 [交付检查消费设计](DELIVERY-VALIDATION-PROPOSAL.md)。
 
 ## 当前支持范围
 
