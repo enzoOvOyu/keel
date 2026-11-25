@@ -3,7 +3,6 @@ package skill
 import (
 	"context"
 	"fmt"
-	"maps"
 	"net/url"
 	"slices"
 	"sort"
@@ -22,6 +21,17 @@ type planningKnowledge struct {
 	Missing   []string
 	Topics    []string
 	Retrieval *RetrievalEvidence
+}
+
+// PlanningReferenceIntentConflict identifies an explicit network choice that
+// cannot be planned with the selected product's published reference.
+type PlanningReferenceIntentConflict struct {
+	ReferenceID     string
+	ComputePatterns []string
+}
+
+func (e *PlanningReferenceIntentConflict) Error() string {
+	return fmt.Sprintf("当前组网要求与所选设备的 %s 参考方案不兼容，请调整工程输入。参考计算网模式：%s / The network choice conflicts with the selected device's %s reference. Change the engineering input. Reference compute patterns: %s", e.ReferenceID, strings.Join(e.ComputePatterns, ", "), e.ReferenceID, strings.Join(e.ComputePatterns, ", "))
 }
 
 func sameReferenceDocument(reference, source string) bool {
@@ -46,7 +56,7 @@ func sameReferenceDocument(reference, source string) bool {
 	return false
 }
 
-func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.PlanningSource) (planningKnowledge, []knowledge.PlanningQuery) {
+func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.PlanningSource) (planningKnowledge, []knowledge.PlanningQuery, error) {
 	catalog := EngineeringCatalog()
 	state := planningKnowledge{Catalog: catalog, Support: map[string][]uuid.UUID{}}
 	state.Catalog.References = nil
@@ -91,8 +101,7 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 		state.Topics = append(state.Topics, topic)
 	}
 	sort.Strings(state.Topics)
-	configured, _ := input["preferred_references"].(map[string]string)
-	preferred := maps.Clone(configured)
+	preferred, _ := input["preferred_references"].(map[string]string)
 	if len(preferred) == 0 {
 		preferred = map[string]string{}
 		if raw, ok := input["preferred_references"].(map[string]any); ok {
@@ -118,14 +127,6 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 		}
 		return false
 	}
-	// A named project mode takes precedence over an exact-family preference.
-	for platform, id := range preferred {
-		if !slices.ContainsFunc(catalog.References, func(ref c.KickoffEngineeringReference) bool {
-			return ref.ReferenceId == id && compatible(ref)
-		}) {
-			delete(preferred, platform)
-		}
-	}
 	queries := []knowledge.PlanningQuery{}
 	seen := map[string]bool{}
 	for _, ref := range catalog.References {
@@ -139,6 +140,16 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 			continue
 		}
 		if !compatible(ref) {
+			// 具体设备型号不兼容时，让操作者调整组网要求，避免候选切换到其它产品的资料。
+			if slices.ContainsFunc(platforms, func(family string) bool { return preferred[family] == ref.ReferenceId }) {
+				conflict := &PlanningReferenceIntentConflict{ReferenceID: ref.ReferenceId}
+				for _, pattern := range catalog.Patterns {
+					if pattern.NetworkPlane == "compute" && contains(ref.PatternIds, pattern.PatternId) {
+						conflict.ComputePatterns = append(conflict.ComputePatterns, pattern.PatternId)
+					}
+				}
+				return state, nil, conflict
+			}
 			continue
 		}
 		state.Catalog.References = append(state.Catalog.References, ref)
@@ -168,7 +179,7 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 		}
 		return queries[i].Source.String() < queries[j].Source.String()
 	})
-	return state, queries
+	return state, queries, nil
 }
 
 func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms []string) (planningKnowledge, error) {
@@ -180,7 +191,10 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 	for _, source := range sources {
 		sourceMetadata[source.Revision] = source
 	}
-	state, queries := planningKnowledgeQueries(*in, platforms, sources)
+	state, queries, err := planningKnowledgeQueries(*in, platforms, sources)
+	if err != nil {
+		return state, err
+	}
 	chunks, err := r.Knowledge.PlanningSearch(ctx, *in.PackRevision, queries)
 	if err != nil {
 		return state, err

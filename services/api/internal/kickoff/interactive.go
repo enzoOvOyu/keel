@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -339,6 +340,10 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 		metadata["model_id"] = result.ModelID
 		metadata["attempts"] = result.Attempts
 		if e != nil {
+			var conflict *skill.PlanningReferenceIntentConflict
+			if errors.As(e, &conflict) {
+				return planningError("ENGINEERING_REFERENCE_INTENT_CONFLICT", conflict.Error())
+			}
 			return &iam.Failure{Status: 503, Code: "ENGINEERING_PROPOSAL_UNAVAILABLE", Message: e.Error()}
 		}
 		if retrieval := result.Knowledge; retrieval != nil {

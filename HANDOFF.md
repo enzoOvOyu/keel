@@ -42,6 +42,8 @@
 - Fabric 依网络输入契约消费明确端口、接口、端接及角色，地址缺口在实施设备录入，正式 IPAM 按发布依赖处理。Provision 从两种开局接受固定 `provision_input`。 [Fabric 输入](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#13-当前-fabric-消费冻结2026-11-18) · [Provision HTTP](contracts/openapi/provision.yaml)
 - Fabric 首次接收或更新输入从当前项目的 Kickoff「场景准备 → 网络实施准备」进入。缺项计算完成后，通过「交接到 Fabric」确认当前报告的固定版本。有备件时可在这里批量确认，生成排除备件及关联端接的新版输入。 [交接契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#15-项目备件与网络实施范围) · [备件验收](docs/qa/fabric-spare-handoff/)
 
+- DGX B300 交付贯穿复测固定目录型号对应的官方参考。组网模式与型号参考冲突时返回可调整的工程输入项，兼容模式已通过真实 AI Provider 返回 DGX Spectrum。沿同一固定 CMDB Revision 验证了 Topology、Fabric 和 Provision 的本地交接。 [复测记录](docs/qa/dgx-b300-delivery-retest/)
+
 ## Topology
 
 - 五个 Planning 工作区以冻结实现 `a8fe18c` 及此后的已批准增量为基线。全局按实际位置层级聚合，项目有登记 Pod 时才显示这一层，未知位置进入未分组。网络架构使用登记角色、类型、语义束、正交通道和 Bipartite。束线采用兼容的平面、事实层和介质，线宽表达成员数。布线保留矩阵、BioFabric、Port Panel 和完整成员，区分缺端与矩阵外连接。追踪从已登记端点与证据读取物理路径，有合格转发证据时才解释逻辑路径。 [五工作区设计](keel-v2-master-spec/10-topology/TOPOLOGY-FIVE-WORKSPACES.md)

@@ -3,12 +3,14 @@ package skill
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/knowledge"
 	c "keel/services/api/internal/kickoffclient"
@@ -34,14 +36,35 @@ func TestPlanningReferenceDocumentScope(t *testing.T) {
 func TestPlanningKnowledgeQueriesRespectTechnologyAndReference(t *testing.T) {
 	source := knowledge.PlanningSource{Revision: uuid.New(), URL: "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/network-fabrics.html"}
 	input := PlanningContext(c.KickoffInteractiveInput{NetworkTechnology: "infiniband"}, nil)
-	state, queries := planningKnowledgeQueries(Input{Context: input}, []string{"h200"}, []knowledge.PlanningSource{source, {Revision: uuid.New(), URL: "https://docs.nvidia.com/dgx/dgx-os-7-user-guide/index.html"}})
-	if len(state.Catalog.References) != 1 || state.Catalog.References[0].ReferenceId != "dgx-h200-superpod-ib" || len(queries) == 0 {
-		t.Fatal(state, queries)
+	state, queries, err := planningKnowledgeQueries(Input{Context: input}, []string{"h200"}, []knowledge.PlanningSource{source, {Revision: uuid.New(), URL: "https://docs.nvidia.com/dgx/dgx-os-7-user-guide/index.html"}})
+	if err != nil || len(state.Catalog.References) != 1 || state.Catalog.References[0].ReferenceId != "dgx-h200-superpod-ib" || len(queries) == 0 {
+		t.Fatal(state, queries, err)
 	}
 	for _, q := range queries {
 		if q.Source != source.Revision {
 			t.Fatal("unrelated OS source entered planning context")
 		}
+	}
+}
+
+func TestPlanningKnowledgePreservesExactB300Product(t *testing.T) {
+	model := cm.CmdbModelRevision{ModelRevisionId: uuid.New(), ModelId: uuid.MustParse("22d2d008-7f9a-53a9-be9d-9c204bb69193")}
+	platform := c.KickoffInteractiveDeviceGroupPlatform("b300")
+	pattern := c.KickoffInteractiveInputComputePattern("roce-rail-leaf-spine")
+	in := c.KickoffInteractiveInput{
+		NetworkTechnology: "roce", ComputePattern: &pattern,
+		DeviceGroups: []c.KickoffInteractiveDeviceGroup{{AssetType: "server", Platform: &platform, ModelRevisionId: &model.ModelRevisionId}},
+	}
+	modelContext := map[string]any{model.ModelRevisionId.String(): model}
+	_, _, err := planningKnowledgeQueries(Input{Context: PlanningContext(in, modelContext)}, []string{"b300"}, nil)
+	var conflict *PlanningReferenceIntentConflict
+	if !errors.As(err, &conflict) || conflict.ReferenceID != "dgx-b300-spectrum" {
+		t.Fatalf("explicit RoCE rail input silently selected another product reference: %v", err)
+	}
+	pattern = "ethernet-dual-plane"
+	state, _, err := planningKnowledgeQueries(Input{Context: PlanningContext(in, modelContext)}, []string{"h200", "b300"}, nil)
+	if err != nil || len(state.Catalog.References) != 2 || state.Catalog.References[0].ReferenceId != "hgx-h100-h200-b200" || state.Catalog.References[1].ReferenceId != "dgx-b300-spectrum" {
+		t.Fatalf("valid dual-plane and mixed-family references were not preserved: %v, %v", state.Catalog.References, err)
 	}
 }
 
