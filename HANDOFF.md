@@ -89,7 +89,7 @@
 - 工程核查固定项目范围、规划 Revision、实际回执和原证据。新回执按稳定成员判断影响，保留未受影响范围的原结论。柜级和设备级设施读数支持人工记录、Provision 已核实 Redfish 和已校验的同版长稳站点数据。Fabric 阶段可基于确认的网络平面与双端物理端口独立运行 RDMA 和已批准的切换验证。PFC／ECN、IB 计数变化、Bond 回读和实际恢复证据采用各自口径。 [消费契约](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md)
 - B300、GB200 NVL72、GB300 NVL72 和独立 Fabric 有验收方案模板。批准标准和精确目标组后，套件后台执行，回执包含逐项状态，可复测未通过组。覆盖 CPU、STREAM、CUDA、精确软件版本、DCGM、NCCL、NVBandwidth、HPL／HPL-MxP、FIO 和站点负载。测量以独立数据集后台导入并校验摘要，按目标、GPU 对和时间窗口读取。签收可纳入运维接收、用户验收、移交材料和管理确认，报告冻结同一证据。迁移 `00098`、`00099`。 [现场执行配置](infra/dev/validation/README.md)
 - 专项实测由项目 Flow Binding、现场工具和授权设备映射驱动。PDU／CDU 自动数据需要现场采集器，控制路径切换需要站点批准的执行器。真机贯穿和生产规模验收由后续现场安排。 [当前桌面检查](docs/qa/lifecycle/qualification-suites/README.md) · [既有规划验收](docs/qa/lifecycle/professional/README.md)
-- B300 双入口模拟已签收 96 台装机基线（768 个模拟 GPU UUID）。资料组 30 台交换机完成模拟网络配置签收（8,156/8,156）。交互组增配两台 Spine，保留原 816 条端接和 51 个落位，达到 1,076 条端接、16 台 Leaf 各 32 条上联。新固定规划通过 Topology 核算和桌面检查，同版 Fabric 交付覆盖 20 台计算交换机和 2 台 OOB，模拟网络配置签收 2,360/2,360。原签收报告保留。模拟 NCCL 正例和混合路径拒绝已验证，现场网络运行测量和 GPU 通信性能待真机。 [双入口验收记录](docs/qa/b300-dual-entry-sim/README.md)
+- B300 双入口已贯穿到交付验收。两个当前固定规划落位分别通过 94/94、54/54 项。模拟网络配置签收分别覆盖 30 台交换机（8,156/8,156）和 22 台（2,360/2,360）。96 台装机基线已签收，核对了 768 个模拟 GPU UUID。交互组增配两台 Spine 后，新规划、网络和装机回执沿同一规划版本追溯。历史交付按自己的固定版本读取，精确签收成员以交付回执为准。现场物理链路、网络运行回采和 GPU 性能仍待实测。 [双入口验收记录](docs/qa/b300-dual-entry-sim/README.md)
 
 ## 当前缺口与验收边界
 
