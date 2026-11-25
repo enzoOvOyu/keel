@@ -14,7 +14,7 @@ import {
   Search,
   Server,
 } from "lucide-react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { api, APIError, unwrap } from "@keel/api-client/index";
 import type { components, paths } from "@keel/api-client/schema";
@@ -128,16 +128,12 @@ export function FleetWorkspace() {
         assetId={assetId}
       />
     );
-  if (!view)
-    return (
-      <Navigate
-        to={"/fleet/overview" + (params.size ? "?" + params : "")}
-        replace
-      />
-    );
-  if (!(views as readonly string[]).includes(view))
-    return <Navigate to="/fleet/overview" replace />;
-  return <FleetInventory view={view as View} scopes={scopes.data.items} />;
+  return (
+    <FleetInventory
+      view={views.find((page) => page === view) ?? "overview"}
+      scopes={scopes.data.items}
+    />
+  );
 }
 
 function FleetInventory({
@@ -218,7 +214,11 @@ function FleetInventory({
       (previous) => {
         const filtered = new URLSearchParams(previous);
         filtered.delete("read_at");
-        if (next.scope !== undefined && project) {
+        if (
+          next.scope !== undefined &&
+          project &&
+          !previous.has("workspace_project_id")
+        ) {
           filtered.set("workspace_project_id", project);
           if (deployment) filtered.set("workspace_deployment_id", deployment);
           else filtered.delete("workspace_deployment_id");

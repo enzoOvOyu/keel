@@ -17,6 +17,7 @@ import {
   deviceLocation,
   deviceTypeLabel,
   FleetMeasures,
+  keepFleetWorkspace,
   linkToServer,
   ProvisionEvidence,
 } from "./presentation";
@@ -246,6 +247,7 @@ export function ServerDetail({ assetId }: { assetId: string }) {
   });
   if (asset.deployment_id)
     memberParams.set("deployment_id", asset.deployment_id);
+  keepFleetWorkspace(memberParams, params);
   const membersURL = "/fleet/servers?" + memberParams;
   const unavailable = text("无可用观测", "No observation");
   const bmcEvidence = bmc.error ? undefined : bmc.data;

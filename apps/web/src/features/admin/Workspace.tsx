@@ -112,7 +112,7 @@ const planned = [
 ] as const;
 function Navigation() {
   const { t } = useTranslation();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const can = useCan();
   const { state, isMobile, setOpenMobile } = useSidebar();
   const { projectId, deploymentId } = useWorkspaceLocation();
@@ -142,6 +142,14 @@ function Navigation() {
             project_id: fleetProject.project_id,
           })
         : new URLSearchParams();
+  if (pathname === "/fleet" || pathname.startsWith("/fleet/")) {
+    const active = new URLSearchParams(search);
+    for (const name of ["scope", "project_id", "deployment_id"]) {
+      const value = active.get(name);
+      if (value) fleetQuery.set(name, value);
+      else fleetQuery.delete(name);
+    }
+  }
   if (projectId) {
     fleetQuery.set("workspace_project_id", projectId);
     if (deploymentId) fleetQuery.set("workspace_deployment_id", deploymentId);

@@ -57,6 +57,17 @@ export function deviceTypeLabel(asset: FleetServer, text: Text) {
   }
 }
 
+export function keepFleetWorkspace(
+  target: URLSearchParams,
+  origin: URLSearchParams,
+) {
+  const project = origin.get("workspace_project_id");
+  if (!project) return;
+  target.set("workspace_project_id", project);
+  const deployment = origin.get("workspace_deployment_id");
+  if (deployment) target.set("workspace_deployment_id", deployment);
+}
+
 export function linkToServer(
   project: string,
   deployment: string | undefined,
@@ -70,6 +81,7 @@ export function linkToServer(
     project_id: project,
     return_to: back,
   });
+  keepFleetWorkspace(query, new URLSearchParams(back.split("?")[1]));
   if (deployment) query.set("deployment_id", deployment);
   if (readAt) query.set("read_at", readAt);
   if (gpu) {

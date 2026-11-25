@@ -9,12 +9,23 @@ const Context = createContext<{
   error: unknown;
   replace: (session: Session | null) => void;
 }>({ session: null, pending: true, error: null, replace: () => {} });
-export function SessionProvider({ children }: { children: ReactNode }) {
+export function SessionProvider({
+  children,
+  projectId,
+  deploymentId,
+}: {
+  children: ReactNode;
+  projectId?: string;
+  deploymentId?: string;
+}) {
   const cache = useQueryClient();
   const query = useQuery({
     queryKey: ["session"],
-    queryFn: async () => {
-      const result = await api.GET("/auth/session");
+    queryFn: async ({ signal }) => {
+      const headers = new Headers();
+      if (projectId) headers.set("X-Project-ID", projectId);
+      if (deploymentId) headers.set("X-Deployment-ID", deploymentId);
+      const result = await api.GET("/auth/session", { headers, signal });
       if (result.response.status === 401) {
         setCSRF("");
         return null;

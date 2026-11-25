@@ -11,20 +11,31 @@ export function useWorkspaceLocation() {
   const { pathname, search } = Router.useLocation();
   const params = new URLSearchParams(search);
   const projectId = pathname.match(/^\/projects\/([^/]+)/)?.[1];
+  if (projectId) {
+    return {
+      projectId,
+      deploymentId: params.get("deployment_id") || undefined,
+    };
+  }
   const fleet = pathname === "/fleet" || pathname.startsWith("/fleet/");
-  const fleetScope = fleet && params.get("scope");
-  const scopedFleet = fleetScope === "project" || fleetScope === "deployment";
+  if (!fleet) return {};
+  const workspaceProject = params.get("workspace_project_id");
+  if (workspaceProject) {
+    return {
+      projectId: workspaceProject,
+      deploymentId: params.get("workspace_deployment_id") || undefined,
+    };
+  }
+  const fleetScope = params.get("scope");
   return {
     projectId:
-      projectId ||
-      (scopedFleet
+      fleetScope === "project" || fleetScope === "deployment"
         ? params.get("project_id") || undefined
-        : (fleet && params.get("workspace_project_id")) || undefined),
+        : undefined,
     deploymentId:
-      projectId || fleetScope === "deployment"
+      fleetScope === "deployment"
         ? params.get("deployment_id") || undefined
-        : (!scopedFleet && fleet && params.get("workspace_deployment_id")) ||
-          undefined,
+        : undefined,
   };
 }
 
