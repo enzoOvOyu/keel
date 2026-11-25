@@ -23,6 +23,7 @@ import {
   Plus,
   RefreshCw,
   CircleAlert,
+  ClipboardCheck,
 } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
@@ -470,6 +471,14 @@ function ProjectCockpit({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {can("validation.read") && (
+            <Button variant="outline" asChild>
+              <Link to="/validation/facilities">
+                <ClipboardCheck aria-hidden />
+                {w("交付验收", "Delivery qualification")}
+              </Link>
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"

@@ -54,6 +54,8 @@ type DeliveryTarget struct {
 	AssetType        string
 	Role             string
 	ModelRevisionID  *uuid.UUID
+	ModelLabel       string
+	ModelFamily      string
 	Group            string
 	ExpectedGPUCount *int
 	RackID           *uuid.UUID
@@ -63,6 +65,7 @@ type DeliveryTarget struct {
 	PlaneID          *uuid.UUID
 	PlaneLabel       string
 	NetworkGroups    []DeliveryNetworkGroup
+	NetworkPaths     []DeliveryNetworkPath
 }
 
 type Source struct {
@@ -123,6 +126,7 @@ type Record struct {
 	State        string
 	Evidence     []Reference
 	AssetMembers []uuid.UUID
+	PortMembers  []uuid.UUID
 	Explanation  string
 	// Outcome carries a determination from a semantic comparator owned by the source.
 	Outcome string

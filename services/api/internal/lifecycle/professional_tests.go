@@ -52,12 +52,23 @@ func normalizeProfessionalIDs(targets []uuid.UUID) error {
 }
 
 func professionalTarget(t evidence.DeliveryTarget) h.LifecycleProfessionalTarget {
-	return h.LifecycleProfessionalTarget{Id: t.ID, Label: t.Label, AssetType: t.AssetType,
+	out := h.LifecycleProfessionalTarget{Id: t.ID, Label: t.Label, AssetType: t.AssetType,
 		RackId: t.RackID, RackLabel: textRef(t.RackLabel), ExpectedGpuCount: t.ExpectedGPUCount}
+	if len(t.NetworkPaths) > 0 {
+		paths := make([]h.LifecycleProfessionalNetworkPath, 0, len(t.NetworkPaths))
+		for _, item := range t.NetworkPaths {
+			paths = append(paths, h.LifecycleProfessionalNetworkPath{
+				PlaneId: item.PlaneID, PlaneName: textRef(item.PlaneName), Transport: pointer(item.Transport),
+				LocalPortId: &item.LocalPortID, RemoteAssetId: &item.RemoteAssetID, RemotePortId: &item.RemotePortID, Observed: &item.Observed,
+			})
+		}
+		out.NetworkPaths = &paths
+	}
+	return out
 }
 
 func profileApplies(t evidence.DeliveryTarget, profile h.LifecycleProfessionalProfile) bool {
-	if t.Group != "compute" {
+	if t.Group != "compute" || !catalogSuiteTarget(profile, t) {
 		return false
 	}
 	switch profile.Kind {
@@ -66,10 +77,6 @@ func profileApplies(t evidence.DeliveryTarget, profile h.LifecycleProfessionalPr
 	default:
 		return true
 	}
-}
-
-func professionalActualSource(b h.LifecycleDeliveryBaselines) *h.LifecycleSource {
-	return b.Provision
 }
 
 func (s *Service) installedProfessionalMembers(ctx context.Context, p *iam.Principal, b h.LifecycleDeliveryBaselines, targets []evidence.DeliveryTarget) ([]evidence.DeliveryTarget, error) {
@@ -127,11 +134,21 @@ func (s *Service) professionalWorkspace(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		return err
 	}
-	targets, scope, err := s.deliveryTargets(ctx, p, b, scope)
+	var requestedPhase *h.LifecycleDeliveryPhase
+	if rawPhase := r.URL.Query().Get("phase"); rawPhase != "" {
+		phase := h.LifecycleDeliveryPhase(rawPhase)
+		if !phase.Valid() {
+			return iam.Invalid
+		}
+		requestedPhase = &phase
+	}
+	phase := professionalPhase(requestedPhase, b, workspace)
+	b = professionalBaselines(b, scope, workspace)
+	targets, scope, err := s.professionalTargetsFor(ctx, p, b, scope, phase, workspace)
 	if err != nil {
 		return err
 	}
-	out := h.LifecycleProfessionalWorkspace{Scope: scope, Targets: []h.LifecycleProfessionalTarget{},
+	out := h.LifecycleProfessionalWorkspace{Scope: scope, Phase: &phase, Targets: []h.LifecycleProfessionalTarget{},
 		Profiles: []h.LifecycleProfessionalProfile{}, Runs: []h.LifecycleProfessionalTest{}}
 	plan, err := activeQualificationPlan(ctx, s.IAM.Pool, p)
 	if err != nil {
@@ -150,12 +167,15 @@ func (s *Service) professionalWorkspace(w http.ResponseWriter, r *http.Request) 
 		return nil
 	}
 	out.PlanningRevisionId = b.Planning.RevisionId
-	actual := professionalActualSource(b)
+	actual := professionalActualSource(b, phase, workspace)
 	if actual != nil {
 		out.ActualRevisionId = actual.RevisionId
-		installed, err := s.installedProfessionalMembers(ctx, p, b, targets)
-		if err != nil {
-			return err
+		installed := slices.Clone(targets)
+		if workspace != "network" {
+			installed, err = s.installedProfessionalMembers(ctx, p, b, installed)
+			if err != nil {
+				return err
+			}
 		}
 		if len(out.Profiles) > 0 {
 			installed = slices.DeleteFunc(installed, func(t evidence.DeliveryTarget) bool {
@@ -169,7 +189,7 @@ func (s *Service) professionalWorkspace(w http.ResponseWriter, r *http.Request) 
 		tq.Set("cursor", after)
 		targetURL.RawQuery = tq.Encode()
 		targetPage.URL = &targetURL
-		pg, err := parsePage(&targetPage, p, []any{workspace, scope.Type, scope.Id, out.ActualRevisionId, "targets"})
+		pg, err := parsePage(&targetPage, p, []any{workspace, phase, scope.Type, scope.Id, out.ActualRevisionId, "targets"})
 		if err != nil {
 			return err
 		}
@@ -190,14 +210,18 @@ func (s *Service) professionalWorkspace(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	switch {
+	case out.ActualRevisionId == nil && workspace == "network":
+		out.Reason = pointer("professional_network_delivery_missing")
 	case out.ActualRevisionId == nil:
 		out.Reason = pointer("professional_installation_missing")
 	case len(out.Profiles) == 0:
 		out.Reason = pointer("professional_profile_missing")
+	case len(out.Targets) == 0 && workspace == "network":
+		out.Reason = pointer("professional_network_targets_missing")
 	case len(out.Targets) == 0:
 		out.Reason = pointer("professional_targets_missing")
 	}
-	pg, err := parsePage(r, p, []any{workspace, scope.Type, scope.Id, jsonHash(deliveryTargetIDs(targets)), "history"})
+	pg, err := parsePage(r, p, []any{workspace, phase, scope.Type, scope.Id, jsonHash(deliveryTargetIDs(targets)), "history"})
 	if err != nil {
 		return err
 	}
@@ -211,8 +235,9 @@ func (s *Service) professionalWorkspace(w http.ResponseWriter, r *http.Request) 
 	}
 	rows, err := s.IAM.Pool.Query(ctx, `SELECT document-'result'-'evaluations' FROM validation.professional_test
  WHERE `+qualificationScopeSQL+` AND workspace=$4 AND target_ids <@ $5::uuid[]
+ AND coalesce(document->>'phase','installed')=$8
  AND ($6::uuid IS NULL OR test_id<$6) ORDER BY test_id DESC LIMIT $7`,
-		p.TenantID, p.ProjectID, p.DeploymentID, workspace, deliveryTargetIDs(targets), after, pg.limit+1)
+		p.TenantID, p.ProjectID, p.DeploymentID, workspace, deliveryTargetIDs(targets), after, pg.limit+1, phase)
 	if err != nil {
 		return err
 	}
@@ -254,7 +279,7 @@ func validateProfessionalTargets(profile h.LifecycleProfessionalProfile, selecte
 			return failure(422, "PROFESSIONAL_UNIT_MISMATCH", "Select registered members across multiple racks.")
 		}
 	case "multi_node":
-		if len(selected) < 2 || profile.Kind == "rdma" && len(selected) != 2 {
+		if len(selected) < 2 || (profile.Kind == "rdma" || profile.Kind == "network_failover") && len(selected) != 2 {
 			return failure(422, "PROFESSIONAL_UNIT_MISMATCH", "Select the real nodes in this coordinated test group.")
 		}
 	}
@@ -278,107 +303,178 @@ func (s *Service) launchProfessionalTest(w http.ResponseWriter, r *http.Request)
 	if err := iam.Decode(r, &input); err != nil {
 		return err
 	}
-	if err := normalizeProfessionalIDs(input.TargetIds); err != nil {
+	test, err := s.startProfessionalTest(r.Context(), p, input, key)
+	if err != nil {
 		return err
+	}
+	iam.Audit(r, nil, map[string]any{"test_id": test.Id, "profile_id": test.Profile.Id, "targets": len(test.TargetIds)})
+	iam.JSON(w, 202, test)
+	return nil
+}
+
+func (s *Service) startProfessionalTest(ctx context.Context, p *iam.Principal, input h.LifecycleProfessionalLaunch, key string) (h.LifecycleProfessionalTest, error) {
+	var empty h.LifecycleProfessionalTest
+	if input.Phase != nil && !input.Phase.Valid() {
+		return empty, iam.Invalid
+	}
+	if err := normalizeProfessionalIDs(input.TargetIds); err != nil {
+		return empty, err
 	}
 	scope, err := normalizeDeliveryScope(&input.Scope)
 	if err != nil {
-		return err
+		return empty, err
 	}
-	ctx := r.Context()
 	plan, err := activeQualificationPlan(ctx, s.IAM.Pool, p)
 	if err != nil {
-		return err
+		return empty, err
 	}
 	if plan == nil {
-		return failure(422, "PROFESSIONAL_PROFILE_REQUIRED", "Approve an applicable qualification profile first.")
+		return empty, failure(422, "PROFESSIONAL_PROFILE_REQUIRED", "Approve an applicable qualification profile first.")
 	}
 	idx := slices.IndexFunc(plan.Profiles, func(v h.LifecycleProfessionalProfile) bool { return v.Id == input.ProfileId })
 	if idx < 0 {
-		return failure(409, "QUALIFICATION_PLAN_CHANGED", "Use a profile in the current approved qualification plan.")
+		return empty, failure(409, "QUALIFICATION_PLAN_CHANGED", "Use a profile in the current approved qualification plan.")
 	}
 	profile := plan.Profiles[idx]
 	b, err := s.chooseDeliveryBaselines(ctx, p)
 	if err != nil {
-		return err
+		return empty, err
 	}
+	phase := professionalPhase(input.Phase, b, profile.Workspace)
+	b = professionalBaselines(b, scope, profile.Workspace)
+	actual := professionalActualSource(b, phase, profile.Workspace)
 	if b.Planning == nil || b.Planning.RevisionId == nil || *b.Planning.RevisionId != input.PlanningRevisionId ||
-		b.Provision == nil || b.Provision.RevisionId == nil || *b.Provision.RevisionId != input.ActualRevisionId {
-		return failure(409, "PROFESSIONAL_INPUTS_CHANGED", "Refresh the fixed planning and installation evidence.")
+		actual == nil || actual.RevisionId == nil || *actual.RevisionId != input.ActualRevisionId {
+		return empty, failure(409, "PROFESSIONAL_INPUTS_CHANGED", "Refresh the fixed planning and stage evidence.")
 	}
-	targets, scope, err := s.deliveryTargets(ctx, p, b, scope)
+	targets, scope, err := s.professionalTargetsFor(ctx, p, b, scope, phase, profile.Workspace)
 	if err != nil {
-		return err
+		return empty, err
 	}
 	allowed := deliveryIDSet(input.TargetIds)
 	targets = slices.DeleteFunc(targets, func(t evidence.DeliveryTarget) bool { return !allowed[t.ID] })
 	if len(targets) != len(input.TargetIds) {
-		return failure(422, "PROFESSIONAL_TARGET_OUTSIDE_SCOPE", "Select targets in the current engineering scope.")
+		return empty, failure(422, "PROFESSIONAL_TARGET_OUTSIDE_SCOPE", "Select targets in the current engineering scope.")
 	}
-	installed, err := s.installedProfessionalMembers(ctx, p, b, targets)
-	if err != nil {
-		return err
-	}
-	if len(installed) != len(targets) {
-		return failure(422, "PROFESSIONAL_INSTALLATION_REQUIRED", "Every target needs its fixed installation delivery evidence.")
-	}
-	if err := validateProfessionalTargets(profile, installed); err != nil {
-		return err
+	var selectedPlane *uuid.UUID
+	var endpoints map[string]map[string]string
+	var primaryPorts, backupPorts *map[string]uuid.UUID
+	if profile.Workspace == "network" {
+		cfg, err := professionalConfigurationOf(profile)
+		if err != nil {
+			return empty, err
+		}
+		if err := validateProfessionalTargets(profile, targets); err != nil {
+			return empty, err
+		}
+		var paths, standbys map[string]evidence.DeliveryNetworkPath
+		if profile.Kind == "network_failover" {
+			paths, standbys, err = selectNetworkFailoverPaths(targets, cfg, input.NetworkPlaneId, input.NetworkPortIds, input.BackupNetworkPortIds)
+		} else {
+			paths, err = selectNetworkTestPaths(targets, cfg, input.NetworkPlaneId, input.NetworkPortIds)
+		}
+		if err != nil {
+			return empty, err
+		}
+		endpoints = make(map[string]map[string]string, len(paths))
+		pinned := make(map[string]uuid.UUID, len(paths))
+		primaryPorts = &pinned
+		standby := make(map[string]uuid.UUID, len(standbys))
+		for host, path := range paths {
+			pinned[host] = path.LocalPortID
+			selectedPlane = &path.PlaneID
+			endpoints[host] = map[string]string{
+				"plane_id": path.PlaneID.String(), "transport": path.Transport,
+				"local_port_id": path.LocalPortID.String(), "remote_port_id": path.RemotePortID.String(),
+				"remote_asset_id": path.RemoteAssetID.String(),
+			}
+			if backup, exists := standbys[host]; exists {
+				standby[host] = backup.LocalPortID
+				endpoints[host]["backup_local_port_id"] = backup.LocalPortID.String()
+				endpoints[host]["backup_remote_port_id"] = backup.RemotePortID.String()
+				endpoints[host]["backup_remote_asset_id"] = backup.RemoteAssetID.String()
+			}
+		}
+		if len(standby) > 0 {
+			backupPorts = &standby
+		}
+	} else {
+		installed, err := s.installedProfessionalMembers(ctx, p, b, targets)
+		if err != nil {
+			return empty, err
+		}
+		if len(installed) != len(targets) {
+			return empty, failure(422, "PROFESSIONAL_INSTALLATION_REQUIRED", "Every target needs its fixed installation delivery evidence.")
+		}
+		if err := validateProfessionalTargets(profile, installed); err != nil {
+			return empty, err
+		}
 	}
 	if input.PreviousId != nil {
 		prior, _, err := readProfessionalTest(ctx, s.IAM.Pool, p, *input.PreviousId)
 		if err != nil {
-			return err
+			return empty, err
 		}
 		if prior.Profile.Kind != profile.Kind || prior.Profile.Unit != profile.Unit ||
 			!sameTestAssets(prior.TargetIds, input.TargetIds) {
-			return failure(422, "PROFESSIONAL_RETEST_SCOPE_MISMATCH", "A retest must use the original test kind and exact member set.")
+			return empty, failure(422, "PROFESSIONAL_RETEST_SCOPE_MISMATCH", "A retest must use the original test kind and exact member set.")
+		}
+		if prior.NetworkPlaneId != nil && (selectedPlane == nil || *prior.NetworkPlaneId != *selectedPlane) {
+			return empty, failure(422, "PROFESSIONAL_RETEST_SCOPE_MISMATCH", "A network retest must use the original registered network plane.")
 		}
 	}
 	flow, ok := s.TestFlows.(professionalFlows)
 	if !ok {
-		return iam.Unavailable
+		return empty, iam.Unavailable
 	}
 	if !s.IAM.Allowed(ctx, p.UserID, "autojobs.execution.launch", p.TenantID, p.ProjectID, p.DeploymentID) {
-		return iam.Denied
+		return empty, iam.Denied
 	}
 	config := profile.Configuration
+	parameters := []any{profile.Id, input.PlanningRevisionId, input.ActualRevisionId, input.TargetIds, config}
+	if endpoints != nil || actual.ReleaseId != nil {
+		parameters = append(parameters, actual.ReleaseId, endpoints)
+	}
 	params := map[string]any{
 		"kind": profile.Kind, "protocol_revision_id": profile.Id.String(),
-		"parameter_digest":     jsonHash([]any{profile.Id, input.PlanningRevisionId, input.ActualRevisionId, input.TargetIds, config}),
+		"parameter_digest":     jsonHash(parameters),
 		"planning_revision_id": input.PlanningRevisionId.String(), "actual_revision_id": input.ActualRevisionId.String(),
 		"configuration": config,
 	}
+	if endpoints != nil {
+		params["network_endpoints"] = endpoints
+	}
+	if actual.ReleaseId != nil {
+		params["source_release_id"] = actual.ReleaseId.String()
+	}
 	def, binding, err := flow.TaskBinding(ctx, *p, professionalTaskKey, params)
 	if err != nil {
-		return err
+		return empty, err
 	}
 	requestID := uuid.NewSHA1(p.UserID, []byte(p.ProjectID.String()+"/"+uuidString(p.DeploymentID)+"/professional/"+key))
 	execution, err := flow.LaunchAutoJob(ctx, *p, requestID.String(), f.AutoJobLaunch{
 		TaskKey: def.TaskKey, InputSchemaVersion: def.InputSchemaVersion, ExpectedBindingRevision: &binding.BindingRevision,
-		RequestId: requestID, TargetAssets: input.TargetIds, Parameters: params, SourceReleaseId: b.Provision.ReleaseId,
+		RequestId: requestID, TargetAssets: input.TargetIds, Parameters: params,
 	})
 	if err != nil {
-		return err
+		return empty, err
 	}
 	test := h.LifecycleProfessionalTest{Id: execution.KeelExecutionId, Profile: profile, TargetIds: input.TargetIds, Scope: scope,
 		PlanningRevisionId: input.PlanningRevisionId, ActualRevisionId: input.ActualRevisionId, CreatedAt: time.Now().UTC(),
-		State: "queued", ExecutionStatus: pointer(string(execution.Status)), PreviousId: input.PreviousId}
+		State: "queued", RequestedBy: &p.UserID, Phase: &phase, NetworkPlaneId: selectedPlane, NetworkPortIds: primaryPorts, BackupNetworkPortIds: backupPorts, ExecutionStatus: pointer(string(execution.Status)), PreviousId: input.PreviousId}
 	// Flows 先持久化同一幂等请求。客户端重试时再补齐 Validation 记录，不会发起第二次实测。
 	_, err = s.IAM.Pool.Exec(ctx, `INSERT INTO validation.professional_test
  (test_id,tenant_id,project_id,deployment_id,profile_id,planning_revision_id,actual_revision_id,workspace,target_ids,document)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(test_id) DO NOTHING`,
 		test.Id, p.TenantID, p.ProjectID, p.DeploymentID, profile.Id, test.PlanningRevisionId, test.ActualRevisionId, profile.Workspace, input.TargetIds, marsh(test))
 	if err != nil {
-		return err
+		return empty, err
 	}
-	test, _, err = readProfessionalTest(ctx, s.IAM.Pool, p, test.Id)
-	if err != nil {
-		return err
+	test, done, err := readProfessionalTest(ctx, s.IAM.Pool, p, test.Id)
+	if err == nil && !done {
+		err = s.ensureProfessionalResultJob(ctx, p, test)
 	}
-	iam.Audit(r, nil, map[string]any{"test_id": test.Id, "profile_id": profile.Id, "targets": len(test.TargetIds)})
-	iam.JSON(w, 202, test)
-	return nil
+	return test, err
 }
 
 func readProfessionalTest(ctx context.Context, db queryRower, p *iam.Principal, id uuid.UUID) (h.LifecycleProfessionalTest, bool, error) {
@@ -410,7 +506,7 @@ func (s *Service) getProfessionalTest(w http.ResponseWriter, r *http.Request) er
 		return err
 	}
 	if !done {
-		if err := s.refreshProfessionalTest(ctx, p, &test); err != nil {
+		if err := s.observeProfessionalTest(ctx, p, &test); err != nil {
 			return err
 		}
 	}
@@ -467,28 +563,26 @@ func (s *Service) refreshProfessionalTest(ctx context.Context, p *iam.Principal,
 		if err := json.Unmarshal(raw, &result); err != nil {
 			return err
 		}
-		checks, state, err := evaluateProfessionalResult(test.Profile, test.TargetIds, result)
-		if err != nil {
+		if result.MeasurementCount != nil {
+			err := s.evaluateAndStoreProfessionalDataset(ctx, p, test, &result)
+			if err == nil {
+				return nil
+			}
+			var problem *iam.Failure
+			if !errors.As(err, &problem) || problem.Status != http.StatusUnprocessableEntity {
+				return err
+			}
 			test.Message = pointer("professional_result_invalid")
 		} else {
-			test.Result, test.Evaluations = &result, &checks
-			if test.State != "failed" && test.State != "cancelled" {
-				test.State = h.LifecycleProfessionalTestState(state)
-			}
-			if test.State == "passed" && result.Ranks != nil {
-				valid, err := s.professionalRankIdentities(ctx, p, *test, *result.Ranks)
-				if err != nil {
-					return err
-				}
-				if !valid {
-					test.State, test.Message = "insufficient_evidence", pointer("professional_gpu_identity_mismatch")
-				}
+			checks, state, err := evaluateProfessionalResult(test.Profile, test.TargetIds, result)
+			if err != nil {
+				test.Message = pointer("professional_result_invalid")
+			} else if err := s.applyProfessionalEvaluation(ctx, p, test, result, checks, state); err != nil {
+				return err
 			}
 		}
 	}
-	_, err = s.IAM.Pool.Exec(ctx, "UPDATE validation.professional_test SET document=$5,completed=true WHERE "+qualificationScopeSQL+
-		" AND test_id=$4 AND NOT completed", p.TenantID, p.ProjectID, p.DeploymentID, test.Id, marsh(test))
-	return err
+	return storeCompletedProfessional(ctx, s.IAM.Pool, p, test)
 }
 
 func (s *Service) professionalRankIdentities(ctx context.Context, p *iam.Principal, test h.LifecycleProfessionalTest, ranks []h.LifecycleProfessionalRank) (bool, error) {

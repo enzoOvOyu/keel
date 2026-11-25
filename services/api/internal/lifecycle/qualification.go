@@ -93,6 +93,7 @@ func (s *Service) qualification(ctx context.Context, db qualificationReader, p *
 		byCheck map[string]h.LifecycleRun
 	}
 	workspaces := map[h.LifecycleEngineeringWorkspace]workspaceRead{}
+	impact := newDeliveryImpact(b)
 	for _, req := range plan.Requirements {
 		if req.Phase != phase {
 			continue
@@ -121,12 +122,15 @@ func (s *Service) qualification(ctx context.Context, db qualificationReader, p *
 		if run, exists := read.byCheck[req.CheckKey]; exists {
 			out.runs[run.Id] = run
 			decision.RunId = &run.Id
-			hash := jsonHash(deliveryTargetIDs(read.targets))
 			needsRefresh, err := childCheckNeedsRefresh(ctx, db, p, run, req.CheckKey)
 			if err != nil {
 				return out, err
 			}
-			if needsRefresh || !runHasCurrentSources(run, phase, b, hash) {
+			scopedCurrent, err := impact.currentFor(ctx, s, p, run, phase, read.targets)
+			if err != nil {
+				return out, err
+			}
+			if needsRefresh || !scopedCurrent {
 				decision.Status, decision.Reason = "stale", pointer("delivery_inputs_changed")
 			} else {
 				var observationIDs []uuid.UUID
@@ -149,24 +153,47 @@ func (s *Service) qualification(ctx context.Context, db qualificationReader, p *
 		}
 		out.Decisions = append(out.Decisions, decision)
 	}
-	if phase == "installed" && b.Provision != nil && b.Provision.RevisionId != nil && b.Planning.RevisionId != nil {
-		var authorized map[uuid.UUID]bool
+	if b.Planning.RevisionId != nil {
+		type professionalScope struct {
+			targets    []evidence.DeliveryTarget
+			authorized map[uuid.UUID]bool
+			revision   uuid.UUID
+		}
+		stageScopes := map[h.LifecycleProfessionalWorkspaceType]professionalScope{}
 		for _, profile := range plan.Profiles {
-			if !profile.Required {
+			if !profile.Required || !suiteProfilePhase(profile, phase) && !(profile.Workspace == "network" && phase == "installed") {
 				continue
 			}
-			if authorized == nil {
-				authorized, err = s.qualificationTestMembers(ctx, p, memberIDs, *b.Provision.RevisionId)
+			scoped, exists := stageScopes[profile.Workspace]
+			if !exists {
+				actual := professionalActualSource(professionalBaselines(b, scope, profile.Workspace), phase, profile.Workspace)
+				if actual == nil || actual.RevisionId == nil {
+					continue
+				}
+				targets, _, err := s.professionalTargetsFor(ctx, p, b, scope, phase, profile.Workspace)
+				if err != nil && !errors.Is(err, iam.Missing) {
+					return out, err
+				}
+				// 已批准精确组缺实装时仍保留缺项。安装阶段沿规划成员计算预期。
+				if phase == "installed" && profile.Workspace != "network" {
+					targets = members
+				}
+				authorized, err := s.qualificationTestMembers(ctx, p, deliveryTargetIDs(targets), *actual.RevisionId)
 				if err != nil {
 					return out, err
 				}
+				scoped = professionalScope{targets: targets, authorized: authorized, revision: *actual.RevisionId}
+				stageScopes[profile.Workspace] = scoped
 			}
-			decision, applicable, err := s.professionalDecision(ctx, db, p, profile, members, authorized, *b.Planning.RevisionId, *b.Provision.RevisionId)
+			decision, applicable, err := s.professionalDecision(ctx, db, p, profile, scoped.targets, scoped.authorized, *b.Planning.RevisionId, scoped.revision)
 			if err != nil {
 				return out, err
 			}
 			if applicable {
 				out.Decisions = append(out.Decisions, decision)
+			} else if profile.Workspace == "network" {
+				out.Decisions = append(out.Decisions, h.LifecycleQualificationDecision{Workspace: "network", Key: profile.Id.String(), Label: profile.Label,
+					Status: "missing", Reason: pointer("professional_network_targets_missing")})
 			}
 		}
 	}
@@ -178,7 +205,20 @@ func (s *Service) qualification(ctx context.Context, db qualificationReader, p *
 		!slices.ContainsFunc(out.Decisions, func(d h.LifecycleQualificationDecision) bool {
 			return d.Status != "passed" && d.Status != "exception"
 		})
-	out.EvidenceHash = jsonHash([]any{out.Scope.Type, out.Scope.Id, out.Phase, plan.Id, memberIDs, out.Baselines, out.Decisions, out.exceptions})
+	basis := jsonHash([]any{out.Scope.Type, out.Scope.Id, out.Phase, plan.Id, memberIDs, out.Baselines, out.Decisions, out.exceptions})
+	out.EvidenceHash = basis
+	if phase != "planning" && plan.HandoverKinds != nil && len(*plan.HandoverKinds) > 0 {
+		handovers, err := qualificationHandover(ctx, db, p, plan.Id, basis)
+		if err != nil {
+			return out, err
+		}
+		out.HandoverBasis, out.Handover = &basis, &handovers
+		if out.CanSign && len(handovers) < len(*plan.HandoverKinds) {
+			out.CanSign = false
+			out.Reason = pointer("qualification_handover_waiting")
+		}
+		out.EvidenceHash = jsonHash([]any{basis, handovers})
+	}
 	return out, nil
 }
 
@@ -299,15 +339,53 @@ func (s *Service) professionalDecision(ctx context.Context, db queryReader, p *i
 	if len(groups) == 0 {
 		return out, false, nil
 	}
-	out.Eligible, out.Covered = pointer(len(groups)), pointer(0)
+	type slot struct {
+		members []uuid.UUID
+		plane   *uuid.UUID
+	}
+	slots := make([]slot, 0, len(groups))
+	if profile.Workspace == "network" {
+		cfg, err := professionalConfigurationOf(profile)
+		if err != nil {
+			return out, true, err
+		}
+		byTarget := map[uuid.UUID]evidence.DeliveryTarget{}
+		for _, target := range targets {
+			byTarget[target.ID] = target
+		}
+		for _, group := range groups {
+			var selected []evidence.DeliveryTarget
+			for _, id := range group {
+				if item, ok := byTarget[id]; ok {
+					selected = append(selected, item)
+				}
+			}
+			paths := []networkSuitePath{}
+			if len(selected) == len(group) {
+				paths = networkSuitePaths(selected, cfg, profile.Kind == "network_failover")
+			}
+			if len(paths) == 0 {
+				slots = append(slots, slot{members: group})
+				continue
+			}
+			for _, path := range paths {
+				slots = append(slots, slot{members: group, plane: &path.plane})
+			}
+		}
+	} else {
+		for _, group := range groups {
+			slots = append(slots, slot{members: group})
+		}
+	}
+	out.Eligible, out.Covered = pointer(len(slots)), pointer(0)
 	if len(authorized) == 0 {
 		out.Reason = pointer("qualification_test_source_permission")
 		return out, true, nil
 	}
 	scopeIDs := deliveryIDSet(deliveryTargetIDs(targets))
-	rows, err := db.Query(ctx, `SELECT DISTINCT ON (target_ids) document,completed FROM validation.professional_test
+	rows, err := db.Query(ctx, `SELECT DISTINCT ON (target_ids,coalesce(document->>'network_plane_id','')) document,completed FROM validation.professional_test
  WHERE `+qualificationScopeSQL+` AND profile_id=$4 AND planning_revision_id=$5 AND actual_revision_id=$6 AND target_ids <@ $7::uuid[]
- ORDER BY target_ids,test_id DESC`, p.TenantID, p.ProjectID, p.DeploymentID, profile.Id, planning, actual, deliveryTargetIDs(targets))
+ ORDER BY target_ids,coalesce(document->>'network_plane_id',''),test_id DESC`, p.TenantID, p.ProjectID, p.DeploymentID, profile.Id, planning, actual, deliveryTargetIDs(targets))
 	if err != nil {
 		return out, true, err
 	}
@@ -324,16 +402,23 @@ func (s *Service) professionalDecision(ctx context.Context, db queryReader, p *i
 	}
 	byMembers := map[string]savedTest{}
 	for _, result := range results {
-		byMembers[jsonHash(result.test.TargetIds)] = result
+		byMembers[jsonHash([]any{result.test.TargetIds, result.test.NetworkPlaneId})] = result
 	}
 	var testIDs []uuid.UUID
 	out.Status = "passed"
-	for _, group := range groups {
+	for _, required := range slots {
+		group := required.members
+		if profile.Workspace == "network" && required.plane == nil {
+			if out.Status != "difference" {
+				out.Status, out.Reason = "missing", pointer("professional_network_targets_missing")
+			}
+			continue
+		}
 		if slices.ContainsFunc(group, func(id uuid.UUID) bool { return !scopeIDs[id] }) {
 			out.Status, out.Reason = "missing", pointer("qualification_exact_test_group_required")
 			continue
 		}
-		value, found := byMembers[jsonHash(group)]
+		value, found := byMembers[jsonHash([]any{group, required.plane})]
 		if !found {
 			if out.Status != "difference" {
 				out.Status, out.Reason = "missing", pointer("qualification_test_missing")
@@ -349,7 +434,7 @@ func (s *Service) professionalDecision(ctx context.Context, db queryReader, p *i
 		}
 		if !value.done {
 			// 运行状态沿 Flows。只有标准所需的本组结果参与刷新。
-			if err := s.refreshProfessionalTest(ctx, p, &test); err != nil {
+			if err := s.observeProfessionalTest(ctx, p, &test); err != nil {
 				return out, true, err
 			}
 		}

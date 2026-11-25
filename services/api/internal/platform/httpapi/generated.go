@@ -9301,6 +9301,72 @@ func (e LifecycleFacilityCriterionSystem) Valid() bool {
 	}
 }
 
+// Defines values for LifecycleFacilityObservationSource.
+const (
+	LifecycleFacilityObservationSourceManual           LifecycleFacilityObservationSource = "manual"
+	LifecycleFacilityObservationSourceProfessionalTest LifecycleFacilityObservationSource = "professional_test"
+	LifecycleFacilityObservationSourceProvisionOob     LifecycleFacilityObservationSource = "provision_oob"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleFacilityObservationSource enum.
+func (e LifecycleFacilityObservationSource) Valid() bool {
+	switch e {
+	case LifecycleFacilityObservationSourceManual:
+		return true
+	case LifecycleFacilityObservationSourceProfessionalTest:
+		return true
+	case LifecycleFacilityObservationSourceProvisionOob:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleFacilityObservationInputSource.
+const (
+	LifecycleFacilityObservationInputSourceManual           LifecycleFacilityObservationInputSource = "manual"
+	LifecycleFacilityObservationInputSourceProfessionalTest LifecycleFacilityObservationInputSource = "professional_test"
+	LifecycleFacilityObservationInputSourceProvisionOob     LifecycleFacilityObservationInputSource = "provision_oob"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleFacilityObservationInputSource enum.
+func (e LifecycleFacilityObservationInputSource) Valid() bool {
+	switch e {
+	case LifecycleFacilityObservationInputSourceManual:
+		return true
+	case LifecycleFacilityObservationInputSourceProfessionalTest:
+		return true
+	case LifecycleFacilityObservationInputSourceProvisionOob:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleHandoverKind.
+const (
+	LifecycleHandoverKindDeliveryDocuments LifecycleHandoverKind = "delivery_documents"
+	LifecycleHandoverKindManagement        LifecycleHandoverKind = "management"
+	LifecycleHandoverKindOperations        LifecycleHandoverKind = "operations"
+	LifecycleHandoverKindUserAcceptance    LifecycleHandoverKind = "user_acceptance"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleHandoverKind enum.
+func (e LifecycleHandoverKind) Valid() bool {
+	switch e {
+	case LifecycleHandoverKindDeliveryDocuments:
+		return true
+	case LifecycleHandoverKindManagement:
+		return true
+	case LifecycleHandoverKindOperations:
+		return true
+	case LifecycleHandoverKindUserAcceptance:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LifecycleOutcome.
 const (
 	LifecycleOutcomeComparisonError      LifecycleOutcome = "comparison_error"
@@ -9376,6 +9442,30 @@ func (e LifecycleProfessionalCriterionOperator) Valid() bool {
 	}
 }
 
+// Defines values for LifecycleProfessionalDiagnosticState.
+const (
+	LifecycleProfessionalDiagnosticStateFailed  LifecycleProfessionalDiagnosticState = "failed"
+	LifecycleProfessionalDiagnosticStatePassed  LifecycleProfessionalDiagnosticState = "passed"
+	LifecycleProfessionalDiagnosticStateSkipped LifecycleProfessionalDiagnosticState = "skipped"
+	LifecycleProfessionalDiagnosticStateWarning LifecycleProfessionalDiagnosticState = "warning"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleProfessionalDiagnosticState enum.
+func (e LifecycleProfessionalDiagnosticState) Valid() bool {
+	switch e {
+	case LifecycleProfessionalDiagnosticStateFailed:
+		return true
+	case LifecycleProfessionalDiagnosticStatePassed:
+		return true
+	case LifecycleProfessionalDiagnosticStateSkipped:
+		return true
+	case LifecycleProfessionalDiagnosticStateWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LifecycleProfessionalEvaluationStatus.
 const (
 	LifecycleProfessionalEvaluationStatusDifference           LifecycleProfessionalEvaluationStatus = "difference"
@@ -9399,19 +9489,28 @@ func (e LifecycleProfessionalEvaluationStatus) Valid() bool {
 
 // Defines values for LifecycleProfessionalKind.
 const (
-	LifecycleProfessionalKindDcgm        LifecycleProfessionalKind = "dcgm"
-	LifecycleProfessionalKindFio         LifecycleProfessionalKind = "fio"
-	LifecycleProfessionalKindHpl         LifecycleProfessionalKind = "hpl"
-	LifecycleProfessionalKindHplMxp      LifecycleProfessionalKind = "hpl_mxp"
-	LifecycleProfessionalKindNccl        LifecycleProfessionalKind = "nccl"
-	LifecycleProfessionalKindNvbandwidth LifecycleProfessionalKind = "nvbandwidth"
-	LifecycleProfessionalKindRdma        LifecycleProfessionalKind = "rdma"
-	LifecycleProfessionalKindWorkload    LifecycleProfessionalKind = "workload"
+	LifecycleProfessionalKindCpu              LifecycleProfessionalKind = "cpu"
+	LifecycleProfessionalKindCudaFunctional   LifecycleProfessionalKind = "cuda_functional"
+	LifecycleProfessionalKindDcgm             LifecycleProfessionalKind = "dcgm"
+	LifecycleProfessionalKindFio              LifecycleProfessionalKind = "fio"
+	LifecycleProfessionalKindHpl              LifecycleProfessionalKind = "hpl"
+	LifecycleProfessionalKindHplMxp           LifecycleProfessionalKind = "hpl_mxp"
+	LifecycleProfessionalKindMemoryBandwidth  LifecycleProfessionalKind = "memory_bandwidth"
+	LifecycleProfessionalKindNccl             LifecycleProfessionalKind = "nccl"
+	LifecycleProfessionalKindNetworkFailover  LifecycleProfessionalKind = "network_failover"
+	LifecycleProfessionalKindNvbandwidth      LifecycleProfessionalKind = "nvbandwidth"
+	LifecycleProfessionalKindRdma             LifecycleProfessionalKind = "rdma"
+	LifecycleProfessionalKindSoftwarePackages LifecycleProfessionalKind = "software_packages"
+	LifecycleProfessionalKindWorkload         LifecycleProfessionalKind = "workload"
 )
 
 // Valid indicates whether the value is a known member of the LifecycleProfessionalKind enum.
 func (e LifecycleProfessionalKind) Valid() bool {
 	switch e {
+	case LifecycleProfessionalKindCpu:
+		return true
+	case LifecycleProfessionalKindCudaFunctional:
+		return true
 	case LifecycleProfessionalKindDcgm:
 		return true
 	case LifecycleProfessionalKindFio:
@@ -9420,11 +9519,17 @@ func (e LifecycleProfessionalKind) Valid() bool {
 		return true
 	case LifecycleProfessionalKindHplMxp:
 		return true
+	case LifecycleProfessionalKindMemoryBandwidth:
+		return true
 	case LifecycleProfessionalKindNccl:
+		return true
+	case LifecycleProfessionalKindNetworkFailover:
 		return true
 	case LifecycleProfessionalKindNvbandwidth:
 		return true
 	case LifecycleProfessionalKindRdma:
+		return true
+	case LifecycleProfessionalKindSoftwarePackages:
 		return true
 	case LifecycleProfessionalKindWorkload:
 		return true
@@ -9454,6 +9559,66 @@ func (e LifecycleProfessionalResultExecutionState) Valid() bool {
 	case LifecycleProfessionalResultExecutionStateIncomplete:
 		return true
 	case LifecycleProfessionalResultExecutionStateTimedOut:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleProfessionalSuiteRunState.
+const (
+	LifecycleProfessionalSuiteRunStateCompleted LifecycleProfessionalSuiteRunState = "completed"
+	LifecycleProfessionalSuiteRunStateFailed    LifecycleProfessionalSuiteRunState = "failed"
+	LifecycleProfessionalSuiteRunStatePartial   LifecycleProfessionalSuiteRunState = "partial"
+	LifecycleProfessionalSuiteRunStateQueued    LifecycleProfessionalSuiteRunState = "queued"
+	LifecycleProfessionalSuiteRunStateRunning   LifecycleProfessionalSuiteRunState = "running"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleProfessionalSuiteRunState enum.
+func (e LifecycleProfessionalSuiteRunState) Valid() bool {
+	switch e {
+	case LifecycleProfessionalSuiteRunStateCompleted:
+		return true
+	case LifecycleProfessionalSuiteRunStateFailed:
+		return true
+	case LifecycleProfessionalSuiteRunStatePartial:
+		return true
+	case LifecycleProfessionalSuiteRunStateQueued:
+		return true
+	case LifecycleProfessionalSuiteRunStateRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleProfessionalSuiteStepState.
+const (
+	LifecycleProfessionalSuiteStepStateCancelled            LifecycleProfessionalSuiteStepState = "cancelled"
+	LifecycleProfessionalSuiteStepStateDifference           LifecycleProfessionalSuiteStepState = "difference"
+	LifecycleProfessionalSuiteStepStateFailed               LifecycleProfessionalSuiteStepState = "failed"
+	LifecycleProfessionalSuiteStepStateInsufficientEvidence LifecycleProfessionalSuiteStepState = "insufficient_evidence"
+	LifecycleProfessionalSuiteStepStatePassed               LifecycleProfessionalSuiteStepState = "passed"
+	LifecycleProfessionalSuiteStepStateQueued               LifecycleProfessionalSuiteStepState = "queued"
+	LifecycleProfessionalSuiteStepStateRunning              LifecycleProfessionalSuiteStepState = "running"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleProfessionalSuiteStepState enum.
+func (e LifecycleProfessionalSuiteStepState) Valid() bool {
+	switch e {
+	case LifecycleProfessionalSuiteStepStateCancelled:
+		return true
+	case LifecycleProfessionalSuiteStepStateDifference:
+		return true
+	case LifecycleProfessionalSuiteStepStateFailed:
+		return true
+	case LifecycleProfessionalSuiteStepStateInsufficientEvidence:
+		return true
+	case LifecycleProfessionalSuiteStepStatePassed:
+		return true
+	case LifecycleProfessionalSuiteStepStateQueued:
+		return true
+	case LifecycleProfessionalSuiteStepStateRunning:
 		return true
 	default:
 		return false
@@ -22738,6 +22903,7 @@ type LifecycleEvidence struct {
 
 // LifecycleFacilityCriterion defines model for LifecycleFacilityCriterion.
 type LifecycleFacilityCriterion struct {
+	AssetId   *openapi_types.UUID              `json:"asset_id,omitempty"`
 	Criterion LifecycleProfessionalCriterion   `json:"criterion"`
 	RackId    *openapi_types.UUID              `json:"rack_id,omitempty"`
 	System    LifecycleFacilityCriterionSystem `json:"system"`
@@ -22748,23 +22914,33 @@ type LifecycleFacilityCriterionSystem string
 
 // LifecycleFacilityObservation defines model for LifecycleFacilityObservation.
 type LifecycleFacilityObservation struct {
-	ActualRevisionId openapi_types.UUID                 `json:"actual_revision_id"`
-	Id               openapi_types.UUID                 `json:"id"`
-	Measurements     []LifecycleProfessionalMeasurement `json:"measurements"`
-	ObservedAt       time.Time                          `json:"observed_at"`
-	RackId           openapi_types.UUID                 `json:"rack_id"`
-	Record           string                             `json:"record"`
-	ReviewedBy       openapi_types.UUID                 `json:"reviewed_by"`
+	ActualRevisionId openapi_types.UUID                  `json:"actual_revision_id"`
+	Id               openapi_types.UUID                  `json:"id"`
+	Measurements     []LifecycleProfessionalMeasurement  `json:"measurements"`
+	ObservedAt       time.Time                           `json:"observed_at"`
+	RackId           openapi_types.UUID                  `json:"rack_id"`
+	Record           string                              `json:"record"`
+	ReviewedBy       openapi_types.UUID                  `json:"reviewed_by"`
+	Source           *LifecycleFacilityObservationSource `json:"source,omitempty"`
+	TestId           *openapi_types.UUID                 `json:"test_id,omitempty"`
 }
+
+// LifecycleFacilityObservationSource defines model for LifecycleFacilityObservation.Source.
+type LifecycleFacilityObservationSource string
 
 // LifecycleFacilityObservationInput defines model for LifecycleFacilityObservationInput.
 type LifecycleFacilityObservationInput struct {
-	ActualRevisionId openapi_types.UUID                 `json:"actual_revision_id"`
-	Measurements     []LifecycleProfessionalMeasurement `json:"measurements"`
-	ObservedAt       time.Time                          `json:"observed_at"`
-	RackId           openapi_types.UUID                 `json:"rack_id"`
-	Record           string                             `json:"record"`
+	ActualRevisionId openapi_types.UUID                       `json:"actual_revision_id"`
+	Measurements     []LifecycleProfessionalMeasurement       `json:"measurements"`
+	ObservedAt       time.Time                                `json:"observed_at"`
+	RackId           openapi_types.UUID                       `json:"rack_id"`
+	Record           string                                   `json:"record"`
+	Source           *LifecycleFacilityObservationInputSource `json:"source,omitempty"`
+	TestId           *openapi_types.UUID                      `json:"test_id,omitempty"`
 }
+
+// LifecycleFacilityObservationInputSource defines model for LifecycleFacilityObservationInput.Source.
+type LifecycleFacilityObservationInputSource string
 
 // LifecycleFacilityObservations defines model for LifecycleFacilityObservations.
 type LifecycleFacilityObservations struct {
@@ -22801,6 +22977,34 @@ type LifecycleFindingPage struct {
 	NextCursor *string            `json:"next_cursor,omitempty"`
 }
 
+// LifecycleHandoverInput defines model for LifecycleHandoverInput.
+type LifecycleHandoverInput struct {
+	Basis     string                 `json:"basis"`
+	Kind      LifecycleHandoverKind  `json:"kind"`
+	Note      *string                `json:"note,omitempty"`
+	Phase     LifecycleDeliveryPhase `json:"phase"`
+	PlanId    openapi_types.UUID     `json:"plan_id"`
+	Reference string                 `json:"reference"`
+	Scope     LifecycleDeliveryScope `json:"scope"`
+}
+
+// LifecycleHandoverKind defines model for LifecycleHandoverKind.
+type LifecycleHandoverKind string
+
+// LifecycleHandoverRecord defines model for LifecycleHandoverRecord.
+type LifecycleHandoverRecord struct {
+	Basis      string                 `json:"basis"`
+	Id         openapi_types.UUID     `json:"id"`
+	Kind       LifecycleHandoverKind  `json:"kind"`
+	Note       *string                `json:"note,omitempty"`
+	Phase      LifecycleDeliveryPhase `json:"phase"`
+	PlanId     openapi_types.UUID     `json:"plan_id"`
+	RecordedAt time.Time              `json:"recorded_at"`
+	RecordedBy openapi_types.UUID     `json:"recorded_by"`
+	Reference  string                 `json:"reference"`
+	Scope      LifecycleDeliveryScope `json:"scope"`
+}
+
 // LifecycleIdList defines model for LifecycleIdList.
 type LifecycleIdList = []openapi_types.UUID
 
@@ -22833,6 +23037,20 @@ type LifecycleProfessionalCriterion struct {
 // LifecycleProfessionalCriterionOperator defines model for LifecycleProfessionalCriterion.Operator.
 type LifecycleProfessionalCriterionOperator string
 
+// LifecycleProfessionalDiagnostic defines model for LifecycleProfessionalDiagnostic.
+type LifecycleProfessionalDiagnostic struct {
+	AssetId   openapi_types.UUID                   `json:"asset_id"`
+	ErrorCode *string                              `json:"error_code,omitempty"`
+	GpuUuid   *string                              `json:"gpu_uuid,omitempty"`
+	Message   *string                              `json:"message,omitempty"`
+	Status    LifecycleProfessionalDiagnosticState `json:"status"`
+	Timestamp *time.Time                           `json:"timestamp,omitempty"`
+	ToolCheck string                               `json:"tool_check"`
+}
+
+// LifecycleProfessionalDiagnosticState defines model for LifecycleProfessionalDiagnosticState.
+type LifecycleProfessionalDiagnosticState string
+
 // LifecycleProfessionalEvaluation defines model for LifecycleProfessionalEvaluation.
 type LifecycleProfessionalEvaluation struct {
 	Criterion   LifecycleProfessionalCriterion        `json:"criterion"`
@@ -22856,27 +23074,60 @@ type LifecycleProfessionalKind string
 
 // LifecycleProfessionalLaunch defines model for LifecycleProfessionalLaunch.
 type LifecycleProfessionalLaunch struct {
-	ActualRevisionId   openapi_types.UUID     `json:"actual_revision_id"`
-	PlanningRevisionId openapi_types.UUID     `json:"planning_revision_id"`
-	PreviousId         *openapi_types.UUID    `json:"previous_id,omitempty"`
-	ProfileId          openapi_types.UUID     `json:"profile_id"`
-	Scope              LifecycleDeliveryScope `json:"scope"`
-	TargetIds          []openapi_types.UUID   `json:"target_ids"`
+	ActualRevisionId     openapi_types.UUID             `json:"actual_revision_id"`
+	BackupNetworkPortIds *map[string]openapi_types.UUID `json:"backup_network_port_ids,omitempty"`
+	NetworkPlaneId       *openapi_types.UUID            `json:"network_plane_id,omitempty"`
+	NetworkPortIds       *map[string]openapi_types.UUID `json:"network_port_ids,omitempty"`
+	Phase                *LifecycleDeliveryPhase        `json:"phase,omitempty"`
+	PlanningRevisionId   openapi_types.UUID             `json:"planning_revision_id"`
+	PreviousId           *openapi_types.UUID            `json:"previous_id,omitempty"`
+	ProfileId            openapi_types.UUID             `json:"profile_id"`
+	Scope                LifecycleDeliveryScope         `json:"scope"`
+	TargetIds            []openapi_types.UUID           `json:"target_ids"`
 }
 
 // LifecycleProfessionalMeasurement defines model for LifecycleProfessionalMeasurement.
 type LifecycleProfessionalMeasurement struct {
-	AssetId     *openapi_types.UUID `json:"asset_id,omitempty"`
-	Collective  *string             `json:"collective,omitempty"`
-	GpuUuid     *string             `json:"gpu_uuid,omitempty"`
-	Metric      string              `json:"metric"`
-	Mode        *string             `json:"mode,omitempty"`
-	PeerGpuUuid *string             `json:"peer_gpu_uuid,omitempty"`
-	PeerId      *openapi_types.UUID `json:"peer_id,omitempty"`
-	SizeBytes   *int64              `json:"size_bytes,omitempty"`
-	Timestamp   *time.Time          `json:"timestamp,omitempty"`
-	Unit        string              `json:"unit"`
-	Value       float64             `json:"value"`
+	AssetId          *openapi_types.UUID                   `json:"asset_id,omitempty"`
+	Collective       *string                               `json:"collective,omitempty"`
+	DiagnosticStatus *LifecycleProfessionalDiagnosticState `json:"diagnostic_status,omitempty"`
+	ErrorCode        *string                               `json:"error_code,omitempty"`
+	FacilityAssetId  *openapi_types.UUID                   `json:"facility_asset_id,omitempty"`
+	GpuUuid          *string                               `json:"gpu_uuid,omitempty"`
+	Message          *string                               `json:"message,omitempty"`
+	Metric           string                                `json:"metric"`
+	Mode             *string                               `json:"mode,omitempty"`
+	PeerGpuUuid      *string                               `json:"peer_gpu_uuid,omitempty"`
+	PeerId           *openapi_types.UUID                   `json:"peer_id,omitempty"`
+	SizeBytes        *int64                                `json:"size_bytes,omitempty"`
+	Timestamp        *time.Time                            `json:"timestamp,omitempty"`
+	ToolCheck        *string                               `json:"tool_check,omitempty"`
+	Unit             string                                `json:"unit"`
+	Value            float64                               `json:"value"`
+}
+
+// LifecycleProfessionalMeasurementPage defines model for LifecycleProfessionalMeasurementPage.
+type LifecycleProfessionalMeasurementPage struct {
+	Items            []LifecycleProfessionalMeasurement `json:"items"`
+	MeasurementCount *int64                             `json:"measurement_count,omitempty"`
+	NextCursor       *string                            `json:"next_cursor,omitempty"`
+}
+
+// LifecycleProfessionalMetric defines model for LifecycleProfessionalMetric.
+type LifecycleProfessionalMetric struct {
+	Metric string `json:"metric"`
+	Unit   string `json:"unit"`
+}
+
+// LifecycleProfessionalNetworkPath defines model for LifecycleProfessionalNetworkPath.
+type LifecycleProfessionalNetworkPath struct {
+	LocalPortId   *openapi_types.UUID `json:"local_port_id,omitempty"`
+	Observed      *bool               `json:"observed,omitempty"`
+	PlaneId       openapi_types.UUID  `json:"plane_id"`
+	PlaneName     *string             `json:"plane_name,omitempty"`
+	RemoteAssetId *openapi_types.UUID `json:"remote_asset_id,omitempty"`
+	RemotePortId  *openapi_types.UUID `json:"remote_port_id,omitempty"`
+	Transport     *string             `json:"transport,omitempty"`
 }
 
 // LifecycleProfessionalProfile defines model for LifecycleProfessionalProfile.
@@ -22887,6 +23138,7 @@ type LifecycleProfessionalProfile struct {
 	Kind          LifecycleProfessionalKind          `json:"kind"`
 	Label         string                             `json:"label"`
 	Required      bool                               `json:"required"`
+	SuiteKey      *string                            `json:"suite_key,omitempty"`
 	TargetGroups  *[][]openapi_types.UUID            `json:"target_groups,omitempty"`
 	Unit          LifecycleProfessionalUnit          `json:"unit"`
 	Workspace     LifecycleProfessionalWorkspaceType `json:"workspace"`
@@ -22899,6 +23151,7 @@ type LifecycleProfessionalProfileInput struct {
 	Kind          LifecycleProfessionalKind          `json:"kind"`
 	Label         string                             `json:"label"`
 	Required      bool                               `json:"required"`
+	SuiteKey      *string                            `json:"suite_key,omitempty"`
 	TargetGroups  *[][]openapi_types.UUID            `json:"target_groups,omitempty"`
 	Unit          LifecycleProfessionalUnit          `json:"unit"`
 	Workspace     LifecycleProfessionalWorkspaceType `json:"workspace"`
@@ -22915,47 +23168,116 @@ type LifecycleProfessionalRank struct {
 
 // LifecycleProfessionalResult defines model for LifecycleProfessionalResult.
 type LifecycleProfessionalResult struct {
-	ArtifactRef    *string                                   `json:"artifact_ref,omitempty"`
-	ArtifactSha256 *string                                   `json:"artifact_sha256,omitempty"`
-	ElapsedSeconds float64                                   `json:"elapsed_seconds"`
-	Events         *[]LifecycleProfessionalEvent             `json:"events,omitempty"`
-	ExecutionState LifecycleProfessionalResultExecutionState `json:"execution_state"`
-	Kind           LifecycleProfessionalKind                 `json:"kind"`
-	Measurements   []LifecycleProfessionalMeasurement        `json:"measurements"`
-	ObservedAt     time.Time                                 `json:"observed_at"`
-	Ranks          *[]LifecycleProfessionalRank              `json:"ranks,omitempty"`
-	Tool           string                                    `json:"tool"`
-	ToolVersion    string                                    `json:"tool_version"`
+	ArtifactRef        *string                                   `json:"artifact_ref,omitempty"`
+	ArtifactSha256     *string                                   `json:"artifact_sha256,omitempty"`
+	ArtifactVerified   *bool                                     `json:"artifact_verified,omitempty"`
+	Diagnostics        *[]LifecycleProfessionalDiagnostic        `json:"diagnostics,omitempty"`
+	ElapsedSeconds     float64                                   `json:"elapsed_seconds"`
+	Events             *[]LifecycleProfessionalEvent             `json:"events,omitempty"`
+	ExecutionState     LifecycleProfessionalResultExecutionState `json:"execution_state"`
+	Kind               LifecycleProfessionalKind                 `json:"kind"`
+	MeasurementCount   *int64                                    `json:"measurement_count,omitempty"`
+	MeasurementFrom    *time.Time                                `json:"measurement_from,omitempty"`
+	MeasurementMetrics *[]LifecycleProfessionalMetric            `json:"measurement_metrics,omitempty"`
+	MeasurementSha256  *string                                   `json:"measurement_sha256,omitempty"`
+	MeasurementUntil   *time.Time                                `json:"measurement_until,omitempty"`
+	Measurements       []LifecycleProfessionalMeasurement        `json:"measurements"`
+	ObservedAt         time.Time                                 `json:"observed_at"`
+	Ranks              *[]LifecycleProfessionalRank              `json:"ranks,omitempty"`
+	Tool               string                                    `json:"tool"`
+	ToolVersion        string                                    `json:"tool_version"`
 }
 
 // LifecycleProfessionalResultExecutionState defines model for LifecycleProfessionalResult.ExecutionState.
 type LifecycleProfessionalResultExecutionState string
 
+// LifecycleProfessionalSuite defines model for LifecycleProfessionalSuite.
+type LifecycleProfessionalSuite struct {
+	Key        string               `json:"key"`
+	Label      string               `json:"label"`
+	ProfileIds []openapi_types.UUID `json:"profile_ids"`
+}
+
+// LifecycleProfessionalSuiteLaunch defines model for LifecycleProfessionalSuiteLaunch.
+type LifecycleProfessionalSuiteLaunch struct {
+	Phase    LifecycleDeliveryPhase `json:"phase"`
+	Scope    LifecycleDeliveryScope `json:"scope"`
+	SuiteKey string                 `json:"suite_key"`
+}
+
+// LifecycleProfessionalSuiteRun defines model for LifecycleProfessionalSuiteRun.
+type LifecycleProfessionalSuiteRun struct {
+	CreatedAt  time.Time                          `json:"created_at"`
+	Id         openapi_types.UUID                 `json:"id"`
+	Label      string                             `json:"label"`
+	Phase      LifecycleDeliveryPhase             `json:"phase"`
+	PlanId     openapi_types.UUID                 `json:"plan_id"`
+	PreviousId *openapi_types.UUID                `json:"previous_id,omitempty"`
+	Scope      LifecycleDeliveryScope             `json:"scope"`
+	State      LifecycleProfessionalSuiteRunState `json:"state"`
+	Steps      []LifecycleProfessionalSuiteStep   `json:"steps"`
+	SuiteKey   string                             `json:"suite_key"`
+}
+
+// LifecycleProfessionalSuiteRunState defines model for LifecycleProfessionalSuiteRun.State.
+type LifecycleProfessionalSuiteRunState string
+
+// LifecycleProfessionalSuiteStep defines model for LifecycleProfessionalSuiteStep.
+type LifecycleProfessionalSuiteStep struct {
+	BackupNetworkPortIds *map[string]openapi_types.UUID      `json:"backup_network_port_ids,omitempty"`
+	Id                   openapi_types.UUID                  `json:"id"`
+	Label                string                              `json:"label"`
+	Message              *string                             `json:"message,omitempty"`
+	NetworkPlaneId       *openapi_types.UUID                 `json:"network_plane_id,omitempty"`
+	NetworkPortIds       *map[string]openapi_types.UUID      `json:"network_port_ids,omitempty"`
+	ProfileId            openapi_types.UUID                  `json:"profile_id"`
+	State                LifecycleProfessionalSuiteStepState `json:"state"`
+	TargetIds            []openapi_types.UUID                `json:"target_ids"`
+	TestId               *openapi_types.UUID                 `json:"test_id,omitempty"`
+	Workspace            LifecycleProfessionalWorkspaceType  `json:"workspace"`
+}
+
+// LifecycleProfessionalSuiteStepState defines model for LifecycleProfessionalSuiteStep.State.
+type LifecycleProfessionalSuiteStepState string
+
+// LifecycleProfessionalSuiteWorkspace defines model for LifecycleProfessionalSuiteWorkspace.
+type LifecycleProfessionalSuiteWorkspace struct {
+	NextCursor *string                         `json:"next_cursor,omitempty"`
+	Runs       []LifecycleProfessionalSuiteRun `json:"runs"`
+	Suites     []LifecycleProfessionalSuite    `json:"suites"`
+}
+
 // LifecycleProfessionalTarget defines model for LifecycleProfessionalTarget.
 type LifecycleProfessionalTarget struct {
-	AssetType        string              `json:"asset_type"`
-	ExpectedGpuCount *int                `json:"expected_gpu_count,omitempty"`
-	Id               openapi_types.UUID  `json:"id"`
-	Label            string              `json:"label"`
-	RackId           *openapi_types.UUID `json:"rack_id,omitempty"`
-	RackLabel        *string             `json:"rack_label,omitempty"`
+	AssetType        string                              `json:"asset_type"`
+	ExpectedGpuCount *int                                `json:"expected_gpu_count,omitempty"`
+	Id               openapi_types.UUID                  `json:"id"`
+	Label            string                              `json:"label"`
+	NetworkPaths     *[]LifecycleProfessionalNetworkPath `json:"network_paths,omitempty"`
+	RackId           *openapi_types.UUID                 `json:"rack_id,omitempty"`
+	RackLabel        *string                             `json:"rack_label,omitempty"`
 }
 
 // LifecycleProfessionalTest defines model for LifecycleProfessionalTest.
 type LifecycleProfessionalTest struct {
-	ActualRevisionId   openapi_types.UUID                 `json:"actual_revision_id"`
-	CreatedAt          time.Time                          `json:"created_at"`
-	Evaluations        *[]LifecycleProfessionalEvaluation `json:"evaluations,omitempty"`
-	ExecutionStatus    *string                            `json:"execution_status,omitempty"`
-	Id                 openapi_types.UUID                 `json:"id"`
-	Message            *string                            `json:"message,omitempty"`
-	PlanningRevisionId openapi_types.UUID                 `json:"planning_revision_id"`
-	PreviousId         *openapi_types.UUID                `json:"previous_id,omitempty"`
-	Profile            LifecycleProfessionalProfile       `json:"profile"`
-	Result             *LifecycleProfessionalResult       `json:"result,omitempty"`
-	Scope              LifecycleDeliveryScope             `json:"scope"`
-	State              LifecycleProfessionalTestState     `json:"state"`
-	TargetIds          []openapi_types.UUID               `json:"target_ids"`
+	ActualRevisionId     openapi_types.UUID                 `json:"actual_revision_id"`
+	BackupNetworkPortIds *map[string]openapi_types.UUID     `json:"backup_network_port_ids,omitempty"`
+	CreatedAt            time.Time                          `json:"created_at"`
+	Evaluations          *[]LifecycleProfessionalEvaluation `json:"evaluations,omitempty"`
+	ExecutionStatus      *string                            `json:"execution_status,omitempty"`
+	Id                   openapi_types.UUID                 `json:"id"`
+	Message              *string                            `json:"message,omitempty"`
+	NetworkPlaneId       *openapi_types.UUID                `json:"network_plane_id,omitempty"`
+	NetworkPortIds       *map[string]openapi_types.UUID     `json:"network_port_ids,omitempty"`
+	Phase                *LifecycleDeliveryPhase            `json:"phase,omitempty"`
+	PlanningRevisionId   openapi_types.UUID                 `json:"planning_revision_id"`
+	PreviousId           *openapi_types.UUID                `json:"previous_id,omitempty"`
+	Profile              LifecycleProfessionalProfile       `json:"profile"`
+	RequestedBy          *openapi_types.UUID                `json:"requested_by,omitempty"`
+	Result               *LifecycleProfessionalResult       `json:"result,omitempty"`
+	Scope                LifecycleDeliveryScope             `json:"scope"`
+	State                LifecycleProfessionalTestState     `json:"state"`
+	TargetIds            []openapi_types.UUID               `json:"target_ids"`
 }
 
 // LifecycleProfessionalTestState defines model for LifecycleProfessionalTest.State.
@@ -22968,6 +23290,7 @@ type LifecycleProfessionalUnit string
 type LifecycleProfessionalWorkspace struct {
 	ActualRevisionId   *openapi_types.UUID            `json:"actual_revision_id,omitempty"`
 	NextCursor         *string                        `json:"next_cursor,omitempty"`
+	Phase              *LifecycleDeliveryPhase        `json:"phase,omitempty"`
 	PlanningRevisionId *openapi_types.UUID            `json:"planning_revision_id,omitempty"`
 	Profiles           []LifecycleProfessionalProfile `json:"profiles"`
 	Reason             *string                        `json:"reason,omitempty"`
@@ -22998,15 +23321,17 @@ type LifecycleProfiles struct {
 
 // LifecycleQualification defines model for LifecycleQualification.
 type LifecycleQualification struct {
-	Baselines    *LifecycleDeliveryBaselines      `json:"baselines,omitempty"`
-	CanSign      bool                             `json:"can_sign"`
-	Decisions    []LifecycleQualificationDecision `json:"decisions"`
-	EvidenceHash string                           `json:"evidence_hash"`
-	MemberIds    *[]openapi_types.UUID            `json:"member_ids,omitempty"`
-	Phase        LifecycleDeliveryPhase           `json:"phase"`
-	Plan         *LifecycleQualificationPlan      `json:"plan,omitempty"`
-	Reason       *string                          `json:"reason,omitempty"`
-	Scope        LifecycleDeliveryScope           `json:"scope"`
+	Baselines     *LifecycleDeliveryBaselines      `json:"baselines,omitempty"`
+	CanSign       bool                             `json:"can_sign"`
+	Decisions     []LifecycleQualificationDecision `json:"decisions"`
+	EvidenceHash  string                           `json:"evidence_hash"`
+	Handover      *[]LifecycleHandoverRecord       `json:"handover,omitempty"`
+	HandoverBasis *string                          `json:"handover_basis,omitempty"`
+	MemberIds     *[]openapi_types.UUID            `json:"member_ids,omitempty"`
+	Phase         LifecycleDeliveryPhase           `json:"phase"`
+	Plan          *LifecycleQualificationPlan      `json:"plan,omitempty"`
+	Reason        *string                          `json:"reason,omitempty"`
+	Scope         LifecycleDeliveryScope           `json:"scope"`
 }
 
 // LifecycleQualificationCheckOption defines model for LifecycleQualificationCheckOption.
@@ -23042,6 +23367,7 @@ type LifecycleQualificationPlan struct {
 	ApprovedAt       time.Time                           `json:"approved_at"`
 	ApprovedBy       openapi_types.UUID                  `json:"approved_by"`
 	FacilityCriteria *[]LifecycleFacilityCriterion       `json:"facility_criteria,omitempty"`
+	HandoverKinds    *[]LifecycleHandoverKind            `json:"handover_kinds,omitempty"`
 	Id               openapi_types.UUID                  `json:"id"`
 	Profiles         []LifecycleProfessionalProfile      `json:"profiles"`
 	Requirements     []LifecycleQualificationRequirement `json:"requirements"`
@@ -23052,6 +23378,7 @@ type LifecycleQualificationPlan struct {
 // LifecycleQualificationPlanInput defines model for LifecycleQualificationPlanInput.
 type LifecycleQualificationPlanInput struct {
 	FacilityCriteria *[]LifecycleFacilityCriterion       `json:"facility_criteria,omitempty"`
+	HandoverKinds    *[]LifecycleHandoverKind            `json:"handover_kinds,omitempty"`
 	PreviousPlanId   *openapi_types.UUID                 `json:"previous_plan_id,omitempty"`
 	Profiles         []LifecycleProfessionalProfileInput `json:"profiles"`
 	Requirements     []LifecycleQualificationRequirement `json:"requirements"`
@@ -23062,6 +23389,15 @@ type LifecycleQualificationPlanInput struct {
 type LifecycleQualificationPlanWorkspace struct {
 	CheckOptions []LifecycleQualificationCheckOption `json:"check_options"`
 	Plan         *LifecycleQualificationPlan         `json:"plan,omitempty"`
+	Presets      *[]LifecycleQualificationPreset     `json:"presets,omitempty"`
+}
+
+// LifecycleQualificationPreset defines model for LifecycleQualificationPreset.
+type LifecycleQualificationPreset struct {
+	Input       LifecycleQualificationPlanInput `json:"input"`
+	Key         string                          `json:"key"`
+	Label       string                          `json:"label"`
+	ModelFamily string                          `json:"model_family"`
 }
 
 // LifecycleQualificationRequirement defines model for LifecycleQualificationRequirement.
@@ -29881,6 +30217,11 @@ type LifecycleRecordRackObservationParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// RecordLifecycleHandoverParams defines parameters for RecordLifecycleHandover.
+type RecordLifecycleHandoverParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // LifecyclePublishQualificationPlanParams defines parameters for LifecyclePublishQualificationPlan.
 type LifecyclePublishQualificationPlanParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
@@ -30004,18 +30345,52 @@ type LifecycleSourcesParams struct {
 	Kind   *LifecycleSourceKind `form:"kind,omitempty" json:"kind,omitempty"`
 }
 
+// ListLifecycleProfessionalSuitesParams defines parameters for ListLifecycleProfessionalSuites.
+type ListLifecycleProfessionalSuitesParams struct {
+	ScopeType *LifecycleDeliveryScopeType `form:"scope_type,omitempty" json:"scope_type,omitempty"`
+	ScopeId   *openapi_types.UUID         `form:"scope_id,omitempty" json:"scope_id,omitempty"`
+	Phase     *LifecycleDeliveryPhase     `form:"phase,omitempty" json:"phase,omitempty"`
+	Cursor    *string                     `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// LaunchLifecycleProfessionalSuiteParams defines parameters for LaunchLifecycleProfessionalSuite.
+type LaunchLifecycleProfessionalSuiteParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// RetryLifecycleProfessionalSuiteParams defines parameters for RetryLifecycleProfessionalSuite.
+type RetryLifecycleProfessionalSuiteParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // LifecycleProfessionalTestsParams defines parameters for LifecycleProfessionalTests.
 type LifecycleProfessionalTestsParams struct {
 	ScopeType    *LifecycleDeliveryScopeType        `form:"scope_type,omitempty" json:"scope_type,omitempty"`
 	ScopeId      *openapi_types.UUID                `form:"scope_id,omitempty" json:"scope_id,omitempty"`
 	Workspace    LifecycleProfessionalWorkspaceType `form:"workspace" json:"workspace"`
 	Cursor       *string                            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Phase        *LifecycleDeliveryPhase            `form:"phase,omitempty" json:"phase,omitempty"`
 	TargetCursor *string                            `form:"target_cursor,omitempty" json:"target_cursor,omitempty"`
 }
 
 // LifecycleLaunchProfessionalTestParams defines parameters for LifecycleLaunchProfessionalTest.
 type LifecycleLaunchProfessionalTestParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// ListLifecycleProfessionalMeasurementsParams defines parameters for ListLifecycleProfessionalMeasurements.
+type ListLifecycleProfessionalMeasurementsParams struct {
+	Metric           *string                               `form:"metric,omitempty" json:"metric,omitempty"`
+	AssetId          *openapi_types.UUID                   `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+	GpuUuid          *string                               `form:"gpu_uuid,omitempty" json:"gpu_uuid,omitempty"`
+	GpuUuids         *[]string                             `form:"gpu_uuids,omitempty" json:"gpu_uuids,omitempty"`
+	PeerGpuUuids     *[]string                             `form:"peer_gpu_uuids,omitempty" json:"peer_gpu_uuids,omitempty"`
+	Unit             *string                               `form:"unit,omitempty" json:"unit,omitempty"`
+	DiagnosticStatus *LifecycleProfessionalDiagnosticState `form:"diagnostic_status,omitempty" json:"diagnostic_status,omitempty"`
+	From             *time.Time                            `form:"from,omitempty" json:"from,omitempty"`
+	To               *time.Time                            `form:"to,omitempty" json:"to,omitempty"`
+	Cursor           *string                               `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit            *int                                  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // DiagnoseKickoffRAGFlowJSONRequestBody defines body for DiagnoseKickoffRAGFlow for application/json ContentType.
@@ -30633,6 +31008,9 @@ type LifecycleDeliveryCheckJSONRequestBody = LifecycleDeliveryRequest
 // LifecycleRecordRackObservationJSONRequestBody defines body for LifecycleRecordRackObservation for application/json ContentType.
 type LifecycleRecordRackObservationJSONRequestBody = LifecycleFacilityObservationInput
 
+// RecordLifecycleHandoverJSONRequestBody defines body for RecordLifecycleHandover for application/json ContentType.
+type RecordLifecycleHandoverJSONRequestBody = LifecycleHandoverInput
+
 // LifecyclePublishQualificationPlanJSONRequestBody defines body for LifecyclePublishQualificationPlan for application/json ContentType.
 type LifecyclePublishQualificationPlanJSONRequestBody = LifecycleQualificationPlanInput
 
@@ -30656,6 +31034,9 @@ type LifecycleRecompareJSONRequestBody = LifecycleCreate
 
 // LifecycleDispositionJSONRequestBody defines body for LifecycleDisposition for application/json ContentType.
 type LifecycleDispositionJSONRequestBody = LifecycleDispositionCreate
+
+// LaunchLifecycleProfessionalSuiteJSONRequestBody defines body for LaunchLifecycleProfessionalSuite for application/json ContentType.
+type LaunchLifecycleProfessionalSuiteJSONRequestBody = LifecycleProfessionalSuiteLaunch
 
 // LifecycleLaunchProfessionalTestJSONRequestBody defines body for LifecycleLaunchProfessionalTest for application/json ContentType.
 type LifecycleLaunchProfessionalTestJSONRequestBody = LifecycleProfessionalLaunch
@@ -34592,6 +34973,9 @@ type ServerInterface interface {
 	// LifecycleRecordRackObservation 登记现场设施核查证据 / Record reviewed facility evidence
 	// (POST /validation/delivery/facility-observations)
 	LifecycleRecordRackObservation(w http.ResponseWriter, r *http.Request, params LifecycleRecordRackObservationParams)
+	// RecordLifecycleHandover 登记交接确认及依据 / Record handover confirmation with evidence
+	// (POST /validation/delivery/handover)
+	RecordLifecycleHandover(w http.ResponseWriter, r *http.Request, params RecordLifecycleHandoverParams)
 	// LifecycleActiveQualificationPlan 当前批准的项目验收方案 / Current approved qualification plan
 	// (GET /validation/delivery/plan)
 	LifecycleActiveQualificationPlan(w http.ResponseWriter, r *http.Request)
@@ -34658,6 +35042,18 @@ type ServerInterface interface {
 	// LifecycleSummary 生命周期总览 / Lifecycle overview
 	// (GET /validation/lifecycle/summary)
 	LifecycleSummary(w http.ResponseWriter, r *http.Request)
+	// ListLifecycleProfessionalSuites 当前项目批准套件与执行记录 / List approved project suites and their runs
+	// (GET /validation/professional-suites)
+	ListLifecycleProfessionalSuites(w http.ResponseWriter, r *http.Request, params ListLifecycleProfessionalSuitesParams)
+	// LaunchLifecycleProfessionalSuite 执行已批准的验收套件 / Run an approved qualification suite
+	// (POST /validation/professional-suites)
+	LaunchLifecycleProfessionalSuite(w http.ResponseWriter, r *http.Request, params LaunchLifecycleProfessionalSuiteParams)
+	// GetLifecycleProfessionalSuite 读取验收套件进度 / Read qualification suite progress
+	// (GET /validation/professional-suites/{suite_id})
+	GetLifecycleProfessionalSuite(w http.ResponseWriter, r *http.Request, suiteId openapi_types.UUID)
+	// RetryLifecycleProfessionalSuite 复测未通过的测试组 / Rerun only the unresolved test groups
+	// (POST /validation/professional-suites/{suite_id}/retry)
+	RetryLifecycleProfessionalSuite(w http.ResponseWriter, r *http.Request, suiteId openapi_types.UUID, params RetryLifecycleProfessionalSuiteParams)
 	// LifecycleProfessionalTests 专业测试方案、目标与执行记录 / Approved profiles, fixed targets and tests
 	// (GET /validation/professional-tests)
 	LifecycleProfessionalTests(w http.ResponseWriter, r *http.Request, params LifecycleProfessionalTestsParams)
@@ -34667,6 +35063,9 @@ type ServerInterface interface {
 	// LifecycleProfessionalTest 专业实测详情 / Test state, decisions and artifact references
 	// (GET /validation/professional-tests/{test_id})
 	LifecycleProfessionalTest(w http.ResponseWriter, r *http.Request, testId openapi_types.UUID)
+	// ListLifecycleProfessionalMeasurements 分页读取固化实测样本 / Read pinned specialist measurement windows
+	// (GET /validation/professional-tests/{test_id}/measurements)
+	ListLifecycleProfessionalMeasurements(w http.ResponseWriter, r *http.Request, testId openapi_types.UUID, params ListLifecycleProfessionalMeasurementsParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -69388,6 +69787,51 @@ func (siw *ServerInterfaceWrapper) LifecycleRecordRackObservation(w http.Respons
 	handler.ServeHTTP(w, r)
 }
 
+// RecordLifecycleHandover operation middleware
+func (siw *ServerInterfaceWrapper) RecordLifecycleHandover(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RecordLifecycleHandoverParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordLifecycleHandover(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // LifecycleActiveQualificationPlan operation middleware
 func (siw *ServerInterfaceWrapper) LifecycleActiveQualificationPlan(w http.ResponseWriter, r *http.Request) {
 
@@ -70714,6 +71158,203 @@ func (siw *ServerInterfaceWrapper) LifecycleSummary(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// ListLifecycleProfessionalSuites operation middleware
+func (siw *ServerInterfaceWrapper) ListLifecycleProfessionalSuites(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListLifecycleProfessionalSuitesParams
+
+	// ------------- Optional query parameter "scope_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope_type", r.URL.Query(), &params.ScopeType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "scope_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope_id", r.URL.Query(), &params.ScopeId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "phase" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "phase", r.URL.Query(), &params.Phase, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "phase"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "phase", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListLifecycleProfessionalSuites(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LaunchLifecycleProfessionalSuite operation middleware
+func (siw *ServerInterfaceWrapper) LaunchLifecycleProfessionalSuite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LaunchLifecycleProfessionalSuiteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LaunchLifecycleProfessionalSuite(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLifecycleProfessionalSuite operation middleware
+func (siw *ServerInterfaceWrapper) GetLifecycleProfessionalSuite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "suite_id" -------------
+	var suiteId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "suite_id", r.PathValue("suite_id"), &suiteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "suite_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLifecycleProfessionalSuite(w, r, suiteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RetryLifecycleProfessionalSuite operation middleware
+func (siw *ServerInterfaceWrapper) RetryLifecycleProfessionalSuite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "suite_id" -------------
+	var suiteId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "suite_id", r.PathValue("suite_id"), &suiteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "suite_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RetryLifecycleProfessionalSuiteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetryLifecycleProfessionalSuite(w, r, suiteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // LifecycleProfessionalTests operation middleware
 func (siw *ServerInterfaceWrapper) LifecycleProfessionalTests(w http.ResponseWriter, r *http.Request) {
 
@@ -70771,6 +71412,19 @@ func (siw *ServerInterfaceWrapper) LifecycleProfessionalTests(w http.ResponseWri
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "phase" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "phase", r.URL.Query(), &params.Phase, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "phase"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "phase", Err: err})
 		}
 		return
 	}
@@ -70861,6 +71515,178 @@ func (siw *ServerInterfaceWrapper) LifecycleProfessionalTest(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.LifecycleProfessionalTest(w, r, testId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListLifecycleProfessionalMeasurements operation middleware
+func (siw *ServerInterfaceWrapper) ListLifecycleProfessionalMeasurements(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "test_id" -------------
+	var testId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "test_id", r.PathValue("test_id"), &testId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "test_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListLifecycleProfessionalMeasurementsParams
+
+	// ------------- Optional query parameter "metric" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "metric", r.URL.Query(), &params.Metric, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "metric"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "metric", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_id", r.URL.Query(), &params.AssetId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "gpu_uuid" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "gpu_uuid", r.URL.Query(), &params.GpuUuid, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "gpu_uuid"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "gpu_uuid", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "gpu_uuids" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "gpu_uuids", r.URL.Query(), &params.GpuUuids, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "gpu_uuids"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "gpu_uuids", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "peer_gpu_uuids" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "peer_gpu_uuids", r.URL.Query(), &params.PeerGpuUuids, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "peer_gpu_uuids"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "peer_gpu_uuids", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "unit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "unit", r.URL.Query(), &params.Unit, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "unit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "unit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "diagnostic_status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "diagnostic_status", r.URL.Query(), &params.DiagnosticStatus, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "diagnostic_status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "diagnostic_status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListLifecycleProfessionalMeasurements(w, r, testId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -71481,6 +72307,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/delivery/checks", wrapper.LifecycleDeliveryCheck)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/delivery/facility-observations", wrapper.LifecycleRackObservations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/delivery/facility-observations", wrapper.LifecycleRecordRackObservation)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/delivery/handover", wrapper.RecordLifecycleHandover)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/delivery/plan", wrapper.LifecycleActiveQualificationPlan)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/delivery/plan", wrapper.LifecyclePublishQualificationPlan)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/delivery/qualification", wrapper.LifecycleQualification)
@@ -71503,9 +72330,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/lifecycle/profiles", wrapper.LifecycleProfiles)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/lifecycle/sources", wrapper.LifecycleSources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/lifecycle/summary", wrapper.LifecycleSummary)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/professional-suites", wrapper.ListLifecycleProfessionalSuites)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/professional-suites", wrapper.LaunchLifecycleProfessionalSuite)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/professional-suites/{suite_id}", wrapper.GetLifecycleProfessionalSuite)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/professional-suites/{suite_id}/retry", wrapper.RetryLifecycleProfessionalSuite)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/professional-tests", wrapper.LifecycleProfessionalTests)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/professional-tests", wrapper.LifecycleLaunchProfessionalTest)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/professional-tests/{test_id}", wrapper.LifecycleProfessionalTest)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/professional-tests/{test_id}/measurements", wrapper.ListLifecycleProfessionalMeasurements)
 
 	return m
 }

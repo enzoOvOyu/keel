@@ -29,7 +29,7 @@ func engineeringDefinitions(workspace *h.LifecycleEngineeringWorkspace) []delive
 	case "network":
 		return deliveryDefinitions[2:6]
 	case "baseline":
-		return append([]deliveryDefinition{deliveryDefinitions[0]}, deliveryDefinitions[6:10]...)
+		return append([]deliveryDefinition{deliveryDefinitions[0]}, deliveryDefinitions[6:11]...)
 	}
 	return nil
 }
@@ -218,7 +218,7 @@ func (s *Service) engineeringProjection(ctx context.Context, p *iam.Principal, r
 			return err
 		}
 	}
-	hash := jsonHash(deliveryTargetIDs(targets))
+	impact := newDeliveryImpact(b)
 	valid := make([]h.LifecycleRun, 0, len(runs))
 	for _, run := range runs {
 		if out.LatestRun == nil || run.Id.String() > out.LatestRun.Id.String() {
@@ -226,7 +226,11 @@ func (s *Service) engineeringProjection(ctx context.Context, p *iam.Principal, r
 			summary.DeliveryRows = nil
 			out.LatestRun = &summary
 		}
-		if runHasCurrentSources(run, phase, b, hash) {
+		current, err := impact.currentFor(ctx, s, p, run, phase, targets)
+		if err != nil {
+			return err
+		}
+		if current {
 			valid = append(valid, run)
 		}
 	}

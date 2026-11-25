@@ -20,14 +20,68 @@ type facilityRackOwner interface {
 	ReadLifecycleDeliveryRacks(context.Context, iam.Principal, uuid.UUID) ([]evidence.DeliveryTarget, error)
 }
 
-var facilityMetrics = map[string]struct{ system, unit string }{
-	"available_power_kw":    {"power", "kW"},
-	"measured_power_kw":     {"power", "kW"},
-	"feed_a_available":      {"power", "count"},
-	"feed_b_available":      {"power", "count"},
-	"inlet_temp_c":          {"cooling", "C"},
-	"coolant_supply_temp_c": {"cooling", "C"},
-	"leak_alarm":            {"cooling", "count"},
+type facilitySubjectOwner interface {
+	ReadLifecycleFacilitySubjects(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) ([]evidence.DeliveryTarget, error)
+}
+
+type facilityOOBSource interface {
+	ReadLifecycleFacilityOOB(context.Context, iam.Principal, []uuid.UUID) ([]evidence.FacilityMeasurement, error)
+}
+
+type facilityMetric struct {
+	system string
+	unit   string
+	device string
+}
+
+var facilityMetrics = map[string]facilityMetric{
+	"available_power_kw":    {"power", "kW", ""},
+	"measured_power_kw":     {"power", "kW", ""},
+	"feed_a_available":      {"power", "count", ""},
+	"feed_b_available":      {"power", "count", ""},
+	"inlet_temp_c":          {"cooling", "C", ""},
+	"coolant_supply_temp_c": {"cooling", "C", ""},
+	"coolant_return_temp_c": {"cooling", "C", ""},
+	"coolant_flow_lpm":      {"cooling", "L/min", ""},
+	"leak_alarm":            {"cooling", "count", ""},
+	"bmc_reachable":         {"power", "count", "oob"},
+	"device_power_on":       {"power", "count", "oob"},
+	"power_shelf_online":    {"power", "count", "power_shelf"},
+	"power_shelf_redundant": {"power", "count", "power_shelf"},
+	"pdu_online":            {"power", "count", "pdu"},
+	"pdu_measured_power_kw": {"power", "kW", "pdu"},
+	"cdu_supply_temp_c":     {"cooling", "C", "cdu"},
+	"cdu_return_temp_c":     {"cooling", "C", "cdu"},
+	"cdu_flow_lpm":          {"cooling", "L/min", "cdu"},
+}
+
+func (spec facilityMetric) matchesAsset(kind string) bool {
+	if spec.device == "oob" {
+		return slices.Contains([]string{"server", "management_server", "storage", "storage_appliance", "compute_tray", "switch_tray"}, kind)
+	}
+	return spec.device == kind || spec.device == "cdu" && kind == "cooling_distribution_unit"
+}
+
+func (s *Service) facilitySubjects(ctx context.Context, p *iam.Principal, revision uuid.UUID, racks []uuid.UUID) ([]evidence.DeliveryTarget, error) {
+	owner, ok := s.CMDB.(facilitySubjectOwner)
+	if !ok {
+		return nil, nil
+	}
+	return owner.ReadLifecycleFacilitySubjects(ctx, *p, revision, racks)
+}
+
+func (s *Service) facilityOOBReadings(ctx context.Context, p *iam.Principal, targets []evidence.DeliveryTarget) ([]evidence.FacilityMeasurement, error) {
+	owner, ok := s.Provision.(facilityOOBSource)
+	if !ok {
+		return nil, iam.Unavailable
+	}
+	var ids []uuid.UUID
+	for _, target := range targets {
+		if facilityMetrics["bmc_reachable"].matchesAsset(target.AssetType) {
+			ids = append(ids, target.ID)
+		}
+	}
+	return owner.ReadLifecycleFacilityOOB(ctx, *p, ids)
 }
 
 func facilityMetricMatches(system, metric, unit string) bool {
@@ -73,25 +127,87 @@ func (s *Service) recordFacilityObservation(w http.ResponseWriter, r *http.Reque
 		return err
 	}
 	in.Record = strings.TrimSpace(in.Record)
-	if in.RackId == uuid.Nil || in.ActualRevisionId == uuid.Nil || in.Record == "" || len(in.Record) > 8192 ||
-		in.ObservedAt.IsZero() || in.ObservedAt.After(time.Now().UTC()) || len(in.Measurements) == 0 ||
-		len(in.Measurements) > len(facilityMetrics) {
+	source := "manual"
+	if in.Source != nil {
+		source = string(*in.Source)
+	}
+	fromTest := source == "professional_test"
+	if in.RackId == uuid.Nil || in.ActualRevisionId == uuid.Nil ||
+		(source != "manual" && source != "provision_oob" && !fromTest) ||
+		in.ObservedAt.IsZero() || in.ObservedAt.After(time.Now().UTC()) || len(in.Record) > 8192 ||
+		len(in.Measurements) > 512 || source == "manual" && (in.Record == "" || len(in.Measurements) == 0) ||
+		source != "manual" && len(in.Measurements) > 0 ||
+		fromTest && (in.TestId == nil || *in.TestId == uuid.Nil) || !fromTest && in.TestId != nil {
 		return iam.Invalid
 	}
-	seen := map[string]bool{}
-	for _, m := range in.Measurements {
-		spec, found := facilityMetrics[m.Metric]
-		if !found || seen[m.Metric] || spec.unit != m.Unit || math.IsInf(m.Value, 0) || math.IsNaN(m.Value) ||
-			m.AssetId != nil || m.PeerId != nil || m.SizeBytes != nil || m.Mode != nil || m.Collective != nil ||
-			m.GpuUuid != nil || m.PeerGpuUuid != nil || m.Timestamp != nil ||
-			(m.Unit == "count" && m.Value != 0 && m.Value != 1) || (m.Unit == "kW" && m.Value < 0) {
-			return failure(422, "FACILITY_MEASUREMENT_INVALID", "Use an explicit field value and matching facility unit.")
-		}
-		seen[m.Metric] = true
+	requestHash := jsonHash(in)
+	if source != "manual" {
+		requestHash = jsonHash([]any{in.RackId, in.ActualRevisionId, source, in.TestId})
 	}
 	ctx := r.Context()
 	if _, err := s.readFacilityRack(ctx, p, in.ActualRevisionId, in.RackId); err != nil {
 		return err
+	}
+	var known []evidence.DeliveryTarget
+	if source != "manual" || slices.ContainsFunc(in.Measurements, func(m h.LifecycleProfessionalMeasurement) bool { return m.AssetId != nil }) {
+		known, err = s.facilitySubjects(ctx, p, in.ActualRevisionId, []uuid.UUID{in.RackId})
+		if err != nil {
+			return err
+		}
+	}
+	if fromTest {
+		in.Measurements, err = s.facilityProfessionalReadings(ctx, p, *in.TestId, in.ActualRevisionId, in.RackId, known)
+		if err != nil {
+			return err
+		}
+		in.ObservedAt = time.Time{}
+		for _, reading := range in.Measurements {
+			if reading.Timestamp.After(in.ObservedAt) {
+				in.ObservedAt = *reading.Timestamp
+			}
+		}
+		in.Record = "keel://validation/professional-tests/" + in.TestId.String() + "/measurements"
+	} else if source == "provision_oob" {
+		samples, err := s.facilityOOBReadings(ctx, p, known)
+		if err != nil {
+			return err
+		}
+		if len(samples) == 0 {
+			return failure(422, "FACILITY_OOB_OBSERVATION_MISSING", "The rack has no recorded verified Redfish observations.")
+		}
+		in.ObservedAt = time.Time{}
+		var references []string
+		for _, sample := range samples {
+			in.Measurements = append(in.Measurements, h.LifecycleProfessionalMeasurement{
+				AssetId: &sample.AssetID, Metric: sample.Metric, Unit: sample.Unit, Value: sample.Value, Timestamp: &sample.ObservedAt,
+			})
+			if sample.ObservedAt.After(in.ObservedAt) {
+				in.ObservedAt = sample.ObservedAt
+			}
+			references = append(references, sample.Reference)
+		}
+		slices.Sort(references)
+		in.Record = strings.Join(slices.Compact(references), "\n")
+	} else {
+		byID := make(map[uuid.UUID]string, len(known))
+		for _, target := range known {
+			byID[target.ID] = target.AssetType
+		}
+		seen := map[facilityMeasurementKey]bool{}
+		for _, m := range in.Measurements {
+			spec, found := facilityMetrics[m.Metric]
+			k := facilityKey(m)
+			if !found || seen[k] || spec.unit != m.Unit || math.IsInf(m.Value, 0) || math.IsNaN(m.Value) ||
+				m.PeerId != nil || m.SizeBytes != nil || m.Mode != nil || m.Collective != nil ||
+				m.GpuUuid != nil || m.PeerGpuUuid != nil || m.Timestamp != nil || m.FacilityAssetId != nil ||
+				(spec.device == "" && m.AssetId != nil) ||
+				(spec.device != "" && (m.AssetId == nil || !spec.matchesAsset(byID[k.asset]))) ||
+				(m.Unit == "count" && m.Value != 0 && m.Value != 1) ||
+				((m.Unit == "kW" || m.Unit == "L/min") && m.Value < 0) {
+				return failure(422, "FACILITY_MEASUREMENT_INVALID", "Use a supported measurement and a device registered in this rack when required.")
+			}
+			seen[k] = true
+		}
 	}
 	b, err := s.chooseDeliveryBaselines(ctx, p)
 	if err != nil {
@@ -115,9 +231,8 @@ func (s *Service) recordFacilityObservation(w http.ResponseWriter, r *http.Reque
 	}
 	out := h.LifecycleFacilityObservation{
 		Id: id, RackId: in.RackId, ActualRevisionId: in.ActualRevisionId, ObservedAt: in.ObservedAt,
-		Measurements: in.Measurements, Record: in.Record, ReviewedBy: p.UserID,
+		Measurements: in.Measurements, Record: in.Record, ReviewedBy: p.UserID, Source: pointer(h.LifecycleFacilityObservationSource(source)), TestId: in.TestId,
 	}
-	hash := jsonHash(in)
 	err = s.IAM.Transaction(r, "validation.facility.observe", id.String(), func(tx pgx.Tx) error {
 		if err := qualificationLock(ctx, tx, p); err != nil {
 			return err
@@ -129,12 +244,12 @@ func (s *Service) recordFacilityObservation(w http.ResponseWriter, r *http.Reque
  (observation_id,tenant_id,project_id,deployment_id,rack_id,actual_revision_id,reviewed_by,request_key,request_hash,observed_at,document)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT (tenant_id,project_id,deployment_id,reviewed_by,request_key)
  DO NOTHING RETURNING observation_id`, id, p.TenantID, p.ProjectID, p.DeploymentID, in.RackId, in.ActualRevisionId,
-			p.UserID, key, hash, in.ObservedAt, marsh(out)).Scan(&id)
+			p.UserID, key, requestHash, in.ObservedAt, marsh(out)).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			var previous string
 			err = tx.QueryRow(ctx, "SELECT document,request_hash FROM validation.facility_observation WHERE "+qualificationScopeSQL+
 				" AND reviewed_by=$4 AND request_key=$5", p.TenantID, p.ProjectID, p.DeploymentID, p.UserID, key).Scan(&out, &previous)
-			if err == nil && previous != hash {
+			if err == nil && previous != requestHash {
 				return iam.Conflict
 			}
 			return err
@@ -212,10 +327,10 @@ func facilityInputIDs(ctx context.Context, db queryReader, p *iam.Principal, b h
 		return nil, nil
 	}
 	rows, err := db.Query(ctx, `SELECT DISTINCT observation_id FROM (
- SELECT DISTINCT ON (rack_id, field->>'metric') observation_id FROM validation.facility_observation,
+ SELECT DISTINCT ON (rack_id,field->>'asset_id',field->>'metric') observation_id FROM validation.facility_observation,
  jsonb_array_elements(document->'measurements') AS field
  WHERE `+qualificationScopeSQL+` AND actual_revision_id=$4 AND rack_id=ANY($5)
- ORDER BY rack_id,field->>'metric',observed_at DESC,observation_id DESC) latest ORDER BY observation_id`,
+ ORDER BY rack_id,field->>'asset_id',field->>'metric',coalesce((field->>'timestamp')::timestamptz,observed_at) DESC,observation_id DESC) latest ORDER BY observation_id`,
 		p.TenantID, p.ProjectID, p.DeploymentID, actual.RevisionId, facilityRackIDs(targets))
 	if err != nil {
 		return nil, err
@@ -262,81 +377,132 @@ func (s *Service) facilityInputs(ctx context.Context, p *iam.Principal, run h.Li
 	return criteria, records, err
 }
 
+type facilityMeasurementKey struct {
+	asset  uuid.UUID
+	metric string
+}
+
+func facilityKey(point h.LifecycleProfessionalMeasurement) facilityMeasurementKey {
+	key := facilityMeasurementKey{metric: point.Metric}
+	if point.AssetId != nil {
+		key.asset = *point.AssetId
+	}
+	return key
+}
+
 func facilityEvidencePairs(kind string, in deliveryInputs, plan h.LifecycleSource) deliveryPair {
 	out := deliveryPair{reason: "facility_observation_missing"}
 	type measurement struct {
 		value h.LifecycleProfessionalMeasurement
 		ref   evidence.Reference
 	}
-	byRack := make(map[uuid.UUID]map[string]measurement)
+	byRack := make(map[uuid.UUID]map[facilityMeasurementKey]measurement)
 	for _, obs := range in.facilityObservations {
 		if byRack[obs.RackId] == nil {
-			byRack[obs.RackId] = make(map[string]measurement)
+			byRack[obs.RackId] = make(map[facilityMeasurementKey]measurement)
 		}
 		for _, point := range obs.Measurements {
-			if _, exists := byRack[obs.RackId][point.Metric]; !exists {
-				byRack[obs.RackId][point.Metric] = measurement{value: point,
-					ref: evidence.Reference{System: "validation", Kind: "facility_observation", ID: obs.Id,
-						EvidenceRef: obs.Record, SourceRevision: obs.ActualRevisionId.String(), ObservedAt: &obs.ObservedAt}}
+			k := facilityKey(point)
+			at := &obs.ObservedAt
+			if point.Timestamp != nil {
+				at = point.Timestamp
 			}
+			previous, exists := byRack[obs.RackId][k]
+			if exists && !at.After(*previous.ref.ObservedAt) {
+				continue
+			}
+			ref := evidence.Reference{System: "validation", Kind: "facility_observation", ID: obs.Id,
+				EvidenceRef: obs.Record, SourceRevision: obs.ActualRevisionId.String(), ObservedAt: at}
+			if obs.Source != nil {
+				switch string(*obs.Source) {
+				case "provision_oob":
+					ref.Provider = "provision.redfish"
+				case "professional_test":
+					ref.Provider = "validation.specialist.site_telemetry"
+				}
+			}
+			byRack[obs.RackId][k] = measurement{value: point, ref: ref}
+		}
+	}
+	subjects := map[uuid.UUID][]evidence.DeliveryTarget{}
+	for _, asset := range in.facilitySubjects {
+		if asset.RackID != nil {
+			subjects[*asset.RackID] = append(subjects[*asset.RackID], asset)
 		}
 	}
 	standard := deliverySourceRef(plan, "cmdb")
 	if in.facilityPlanID != nil {
 		standard = []evidence.Reference{{System: "validation", Kind: "qualification_plan", ID: *in.facilityPlanID}}
 	}
-	for _, target := range in.targets {
-		if target.AssetType != "rack" {
+	for _, rack := range in.targets {
+		if rack.AssetType != "rack" {
 			continue
 		}
-		out.inScope = true
-		spec := map[string]h.LifecycleFacilityCriterion{}
+		type applied struct {
+			target   evidence.DeliveryTarget
+			rule     h.LifecycleFacilityCriterion
+			priority int
+		}
+		spec := map[facilityMeasurementKey]applied{}
 		for _, item := range in.facilityCriteria {
-			if string(item.System) != kind || item.RackId != nil && *item.RackId != target.ID {
+			if string(item.System) != kind || item.RackId != nil && *item.RackId != rack.ID {
 				continue
 			}
-			previous, seen := spec[item.Criterion.Metric]
-			if !seen || previous.RackId == nil {
-				spec[item.Criterion.Metric] = item
+			metric, ok := facilityMetrics[item.Criterion.Metric]
+			if !ok {
+				continue
+			}
+			candidates := subjects[rack.ID]
+			if metric.device == "" {
+				candidates = []evidence.DeliveryTarget{rack}
+			}
+			for _, target := range candidates {
+				if metric.device != "" && !metric.matchesAsset(target.AssetType) || item.AssetId != nil && *item.AssetId != target.ID {
+					continue
+				}
+				k := facilityMeasurementKey{metric: item.Criterion.Metric}
+				priority := 0
+				if item.AssetId != nil {
+					priority += 2
+				}
+				if item.RackId != nil {
+					priority++
+				}
+				if metric.device != "" {
+					k.asset = target.ID
+				}
+				if previous, seen := spec[k]; !seen || priority > previous.priority {
+					spec[k] = applied{target: target, rule: item, priority: priority}
+				}
 			}
 		}
-		measurements := byRack[target.ID]
 		if len(spec) == 0 {
-			expected := targetRecord(target, "delivery.facility", "placement", standard)
+			expected := targetRecord(rack, "delivery.facility", "placement", standard)
 			expected.State = "unknown"
 			actual := missingSide(expected)
 			actual.Outcome = "rule_not_found"
 			out.add(expected, actual)
 			out.reason = "facility_criteria_missing"
+			out.inScope = true
 			continue
 		}
-		for metric, field := range spec {
-			rule := field.Criterion
-			expected := targetRecord(target, "delivery.facility", "placement", standard)
-			expected.Key += ":" + metric
+		for key, field := range spec {
+			rule := field.rule.Criterion
+			expected := targetRecord(field.target, "delivery.facility", "placement", standard)
+			expected.Key += ":" + key.metric
 			expected.Value = evidence.Value{Number: &rule.Threshold, Unit: rule.Unit, Text: &rule.Metric}
 			actual := missingSide(expected)
-			if measured, exists := measurements[metric]; exists {
+			if measured, exists := byRack[rack.ID][key]; exists {
 				actual.State = "present"
 				actual.Value = evidence.Value{Number: &measured.value.Value, Unit: measured.value.Unit, Text: &rule.Metric}
 				actual.Evidence = []evidence.Reference{measured.ref}
 				actual.Outcome = "matched"
-				switch rule.Operator {
-				case "gte":
-					if measured.value.Value < rule.Threshold {
-						actual.Outcome = "value_changed"
-					}
-				case "lte":
-					if measured.value.Value > rule.Threshold {
-						actual.Outcome = "value_changed"
-					}
-				case "eq":
-					if measured.value.Value != rule.Threshold {
-						actual.Outcome = "value_changed"
-					}
+				if !professionalMeetsCriterion(rule, measured.value.Value) {
+					actual.Outcome = "value_changed"
 				}
 			}
 			out.add(expected, actual)
+			out.inScope = true
 		}
 	}
 	return out

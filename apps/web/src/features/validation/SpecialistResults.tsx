@@ -6,9 +6,9 @@ import {
   Download,
   Gauge,
 } from "lucide-react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
-import type { components } from "@keel/api-client/schema";
+import type { components, paths } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import {
   Select,
@@ -32,6 +32,7 @@ import {
   Identifier,
   QueryMessage,
   Surface,
+  useLabel,
   useValidationScope,
 } from "./shared";
 import {
@@ -48,6 +49,11 @@ type Measurement = Result["measurements"][number];
 type Criterion = ProfessionalTest["profile"]["criteria"][number];
 type Evaluation = NonNullable<ProfessionalTest["evaluations"]>[number];
 type Copy = ReturnType<typeof useSpecialistCopy>;
+type Target = Schema["LifecycleProfessionalTarget"];
+type Diagnostic = Schema["LifecycleProfessionalDiagnostic"];
+type MeasurementQuery = NonNullable<
+  paths["/validation/professional-tests/{test_id}/measurements"]["get"]["parameters"]["query"]
+>;
 
 const operatorSymbol: Record<string, string> = { gte: "≥", lte: "≤", eq: "=" };
 
@@ -80,6 +86,16 @@ const labels = {
   readbandwidth: "readBandwidth",
   readiops: "readIOPS",
   ioerrors: "ioErrors",
+  cpuoperationspersecond: "cpuOperations",
+  cpuerrors: "cpuErrors",
+  memorybandwidth: "memoryBandwidth",
+  memoryerrors: "memoryErrors",
+  cudaerrors: "cudaErrors",
+  packagemismatches: "packageMismatches",
+  diagnosticfailures: "diagnosticFailures",
+  networkfailoverinterruptionms: "failoverInterruption",
+  networkfailoverlostpackets: "failoverLostPackets",
+  networkfailoverrecoveryfailures: "failoverRecoveryFailures",
 } as const;
 
 function metricLabel(metric: string, t: Copy) {
@@ -90,6 +106,8 @@ function metricLabel(metric: string, t: Copy) {
 
 function bufferLabel(mode: string | undefined, t: Copy) {
   if (!mode) return t("modeUnknown");
+  if (mode === "bond") return t("failoverBond");
+  if (mode === "redundant_path") return t("failoverRedundant");
   const compact = mode.toLowerCase().replace(/[^a-z]/g, "");
   return compact === "inplace"
     ? t("inPlace")
@@ -148,6 +166,8 @@ export function ProfessionalState({ value }: { value?: string }) {
     insufficient_evidence: ["insufficient", "bg-warning/10 text-warning"],
     success: ["executionComplete", "bg-success/10 text-success"],
     warning: ["executionWarning", "bg-warning/10 text-warning"],
+    skipped: ["skipped", "bg-muted text-muted-foreground"],
+    partial: ["partial", "bg-warning/10 text-warning"],
   } as const;
   const state = states[value as keyof typeof states];
   return (
@@ -160,6 +180,90 @@ export function ProfessionalState({ value }: { value?: string }) {
       <span aria-hidden className="size-1.5 rounded-full bg-current" />
       {state ? t(state[0]) : value || t("unknown")}
     </span>
+  );
+}
+
+function useMeasurements(
+  runId: string,
+  query: MeasurementQuery,
+  enabled: boolean,
+) {
+  const scope = useValidationScope();
+  return useQuery({
+    queryKey: [...scope.key, "qualification-measurements", runId, query],
+    enabled,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/validation/professional-tests/{test_id}/measurements", {
+          signal,
+          params: { path: { test_id: runId }, query },
+        }),
+      ),
+  });
+}
+
+const firstPage = [undefined] as (string | undefined)[];
+
+function useMeasurePages() {
+  const [pages, setPages] = useState(firstPage);
+  const [position, setPosition] = useState(0);
+  return {
+    cursor: pages[position],
+    canGoBack: position > 0,
+    back: () => setPosition(Math.max(0, position - 1)),
+    next: (cursor: string) => {
+      setPages([...pages.slice(0, position + 1), cursor]);
+      setPosition(position + 1);
+    },
+    reset: () => {
+      setPages(firstPage);
+      setPosition(0);
+    },
+  };
+}
+
+function SamplePager({
+  canGoBack,
+  back,
+  next,
+  nextCursor,
+  visible,
+}: {
+  canGoBack: boolean;
+  back: () => void;
+  next: (cursor: string) => void;
+  nextCursor?: string;
+  visible: number;
+}) {
+  const t = useSpecialistCopy();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-1 border-t px-4 py-1.5">
+      <span className="text-xs tabular-nums text-muted-foreground">
+        {t("samplesOnPage", { count: visible })}
+      </span>
+      {(canGoBack || nextCursor) && (
+        <div className="flex gap-1">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={!canGoBack}
+            onClick={back}
+          >
+            {t("previous")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={!nextCursor}
+            onClick={() => nextCursor && next(nextCursor)}
+          >
+            {t("next")}
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -233,16 +337,41 @@ function CriteriaTable({
 }
 
 function CommunicationSweep({
+  runId,
   result,
   criteria,
 }: {
+  runId: string;
   result: Result;
   criteria: Criterion[];
 }) {
   const t = useSpecialistCopy();
-  const sized = result.measurements.filter(
+  const pages = useMeasurePages();
+  const [metricChoice, setMetric] = useState<string>();
+  const stored = typeof result.measurement_count === "number";
+  const legacy = result.measurements.filter(
     (m) => m.size_bytes !== undefined && m.size_bytes > 0,
   );
+  const metrics = result.measurement_metrics ?? [
+    ...new Map(legacy.map((m) => [metricKey(m), m])).values(),
+  ];
+  const metric =
+    metrics.find((m) => metricKey(m) === metricChoice) ??
+    metrics.find((m) => m.metric === "bus_bandwidth") ??
+    metrics[0];
+  const measurements = useMeasurements(
+    runId,
+    {
+      metric: metric?.metric,
+      unit: metric?.unit,
+      cursor: pages.cursor,
+      limit: 180,
+    },
+    stored && !!metric,
+  );
+  const sized = stored
+    ? (measurements.data?.items ?? []).filter((m) => !!m.size_bytes)
+    : legacy;
   const collectives = [...new Set(sized.map((m) => m.collective ?? ""))];
   const [collectiveChoice, setCollective] = useState<string>();
   const collective =
@@ -250,12 +379,6 @@ function CommunicationSweep({
       ? collectiveChoice
       : (collectives.find(Boolean) ?? collectives[0]);
   const group = sized.filter((m) => (m.collective ?? "") === collective);
-  const metrics = [...new Map(group.map((m) => [metricKey(m), m])).values()];
-  const [metricChoice, setMetric] = useState<string>();
-  const metric =
-    metrics.find((m) => metricKey(m) === metricChoice) ??
-    metrics.find((m) => metricLabel(m.metric, t) === t("averageBus")) ??
-    metrics[0];
   const series: SpecialistTrace[] = (() => {
     if (!metric) return [];
     const buckets = new Map<string, Array<[number, number]>>();
@@ -275,12 +398,14 @@ function CommunicationSweep({
       points: points.sort(([x], [y]) => x - y),
     }));
   })();
-  const visible = group.sort(
-    (a, b) =>
-      a.size_bytes! - b.size_bytes! ||
-      (a.mode ?? "").localeCompare(b.mode ?? "") ||
-      a.metric.localeCompare(b.metric),
-  );
+  const visible = group
+    .filter((item) => metric && metricKey(item) === metricKey(metric))
+    .sort(
+      (a, b) =>
+        a.size_bytes! - b.size_bytes! ||
+        (a.mode ?? "").localeCompare(b.mode ?? "") ||
+        a.metric.localeCompare(b.metric),
+    );
   const limitSeries: SpecialistTrace[] = (() => {
     if (!metric || !series.length) return [];
     // 曲线标出已批准、适用于当前集合操作和缓冲区模式的采样点。
@@ -317,7 +442,7 @@ function CommunicationSweep({
       reference: true,
     }));
   })();
-  if (!sized.length)
+  if (!metrics.length)
     return (
       <p className="px-4 py-5 text-sm text-muted-foreground">
         {t("noSizedSamples")}
@@ -348,7 +473,13 @@ function CommunicationSweep({
             </Select>
           )}
           {metric && (
-            <Select value={metricKey(metric)} onValueChange={setMetric}>
+            <Select
+              value={metricKey(metric)}
+              onValueChange={(value) => {
+                pages.reset();
+                setMetric(value);
+              }}
+            >
               <SelectTrigger aria-label={t("measurement")} size="sm">
                 <SelectValue />
               </SelectTrigger>
@@ -363,7 +494,12 @@ function CommunicationSweep({
           )}
         </div>
       </div>
-      {metric && (
+      <QueryMessage
+        pending={stored && !!metric && measurements.isPending}
+        error={measurements.error}
+        retry={() => void measurements.refetch()}
+      />
+      {metric && !!series.length && (
         <SpecialistChart
           name={metricLabel(metric.metric, t)}
           unit={metric.unit}
@@ -371,37 +507,46 @@ function CommunicationSweep({
           traces={[...series, ...limitSeries]}
         />
       )}
-      <div className="max-h-64 overflow-auto border-t">
-        <Table aria-label={t("bySize")} className="text-[13px]">
-          <TableHeader className="sticky top-0 z-10 bg-muted">
-            <TableRow>
-              <TableHead>{t("messageSize")}</TableHead>
-              <TableHead>{t("mode")}</TableHead>
-              <TableHead>{t("measurement")}</TableHead>
-              <TableHead className="text-right">
-                {t("availableResults")}
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {visible.map((m, i) => (
-              <TableRow key={i}>
-                <TableCell
-                  className="font-mono"
-                  title={String(m.size_bytes) + " B"}
-                >
-                  {shortBytes(m.size_bytes!)}
-                </TableCell>
-                <TableCell>{bufferLabel(m.mode, t)}</TableCell>
-                <TableCell>{metricLabel(m.metric, t)}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">
-                  {compactNumber(m.value)} {m.unit}
-                </TableCell>
+      {!!visible.length && (
+        <div className="max-h-64 overflow-auto border-t">
+          <Table aria-label={t("bySize")} className="text-[13px]">
+            <TableHeader className="sticky top-0 z-10 bg-muted">
+              <TableRow>
+                <TableHead>{t("messageSize")}</TableHead>
+                <TableHead>{t("mode")}</TableHead>
+                <TableHead>{t("measurement")}</TableHead>
+                <TableHead className="text-right">
+                  {t("availableResults")}
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+            </TableHeader>
+            <TableBody>
+              {visible.map((m, i) => (
+                <TableRow key={i}>
+                  <TableCell
+                    className="font-mono"
+                    title={String(m.size_bytes) + " B"}
+                  >
+                    {shortBytes(m.size_bytes!)}
+                  </TableCell>
+                  <TableCell>{bufferLabel(m.mode, t)}</TableCell>
+                  <TableCell>{metricLabel(m.metric, t)}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">
+                    {compactNumber(m.value)} {m.unit}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+      {stored && (
+        <SamplePager
+          {...pages}
+          nextCursor={measurements.data?.next_cursor}
+          visible={visible.length}
+        />
+      )}
     </>
   );
 }
@@ -468,17 +613,190 @@ function PairMatrix({ result }: { result: Result }) {
   );
 }
 
+const pairBatch = 8;
+
+function StoredPairMatrix({
+  runId,
+  result,
+  targets,
+}: {
+  runId: string;
+  result: Result;
+  targets: Target[];
+}) {
+  const t = useSpecialistCopy();
+  const [metricChoice, setMetric] = useState<string>();
+  const [rows, setRows] = useState({ group: "_", page: 0 });
+  const [peers, setPeers] = useState({ group: "_", page: 0 });
+  const groupTargets = new Map(targets.map((target) => [target.id, target]));
+  const ranks = [...(result.ranks ?? [])].sort((a, b) => a.rank - b.rank);
+  const groups = new Map<string, string>();
+  for (const rank of ranks) {
+    const target = groupTargets.get(rank.asset_id);
+    if (target?.rack_id)
+      groups.set("rack:" + target.rack_id, target.rack_label ?? target.rack_id);
+    groups.set(
+      "node:" + rank.asset_id,
+      target?.label ?? rank.asset_id.slice(0, 8),
+    );
+  }
+  const groupFilter = (group: string) =>
+    ranks.filter(
+      (rank) =>
+        group === "_" ||
+        group === "node:" + rank.asset_id ||
+        group === "rack:" + groupTargets.get(rank.asset_id)?.rack_id,
+    );
+  const sourceGroup = groupFilter(rows.group);
+  const peerGroup = groupFilter(peers.group);
+  const sourceIDs = sourceGroup
+    .slice(rows.page * pairBatch, (rows.page + 1) * pairBatch)
+    .map((rank) => rank.gpu_uuid);
+  const peerIDs = peerGroup
+    .slice(peers.page * pairBatch, (peers.page + 1) * pairBatch)
+    .map((rank) => rank.gpu_uuid);
+  const metrics = (result.measurement_metrics ?? []).filter(
+    (item) => item.metric === "bandwidth" || item.metric === "latency",
+  );
+  const metric =
+    metrics.find((item) => metricKey(item) === metricChoice) ?? metrics[0];
+  const query = useMeasurements(
+    runId,
+    {
+      metric: metric?.metric,
+      unit: metric?.unit,
+      gpu_uuids: sourceIDs,
+      peer_gpu_uuids: peerIDs,
+      limit: 256,
+    },
+    !!metric && !!sourceIDs.length && !!peerIDs.length,
+  );
+  const axis = (
+    label: "source" | "peer",
+    state: typeof rows,
+    count: number,
+    choose: (next: typeof rows) => void,
+  ) => (
+    <div className="min-w-0 space-y-1">
+      <p className="px-0.5 text-xs font-medium text-muted-foreground">
+        {t(label)}
+      </p>
+      <div className="flex min-w-0 flex-wrap items-center gap-1">
+        <Select
+          value={state.group}
+          onValueChange={(group) => choose({ group, page: 0 })}
+        >
+          <SelectTrigger size="sm" aria-label={t(label)} className="max-w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="_">{t("allGpus")}</SelectItem>
+            {Array.from(groups.entries()).map(([id, name]) => (
+              <SelectItem key={id} value={id}>
+                {t(id.startsWith("rack:") ? "scopeRack" : "scopeDevice")} ·{" "}
+                {name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {count > pairBatch && (
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={!state.page}
+              onClick={() => choose({ ...state, page: state.page - 1 })}
+            >
+              {t("previous")}
+            </Button>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {state.page * pairBatch + 1}–
+              {Math.min(count, (state.page + 1) * pairBatch)} / {count}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={(state.page + 1) * pairBatch >= count}
+              onClick={() => choose({ ...state, page: state.page + 1 })}
+            >
+              {t("next")}
+            </Button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+  if (!metric || !ranks.length)
+    return (
+      <p className="px-4 py-5 text-sm text-muted-foreground">
+        {t("pairEmpty")}
+      </p>
+    );
+  return (
+    <>
+      <div className="space-y-2 border-b px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold">{t("pairMatrix")}</h3>
+          {metrics.length > 1 && (
+            <Select value={metricKey(metric)} onValueChange={setMetric}>
+              <SelectTrigger aria-label={t("measurement")} size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {metrics.map((item) => (
+                  <SelectItem key={metricKey(item)} value={metricKey(item)}>
+                    {metricLabel(item.metric, t)} · {item.unit}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+        <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+          {axis("source", rows, sourceGroup.length, setRows)}
+          {axis("peer", peers, peerGroup.length, setPeers)}
+        </div>
+      </div>
+      <QueryMessage
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {query.data && (
+        <PairGrid
+          key={
+            metricKey(metric) +
+            "/" +
+            rows.group +
+            rows.page +
+            "/" +
+            peers.group +
+            peers.page
+          }
+          items={query.data.items}
+          ranks={result.ranks}
+          fixedAxes={{ rows: sourceIDs, columns: peerIDs }}
+        />
+      )}
+    </>
+  );
+}
+
 function PairGrid({
   items,
   ranks,
+  fixedAxes,
 }: {
   items: Measurement[];
   ranks: Result["ranks"];
+  fixedAxes?: { rows: string[]; columns: string[] };
 }) {
   const t = useSpecialistCopy();
   const [page, setPage] = useState({ source: 0, peer: 0 });
   const [focus, setFocus] = useState<Measurement[]>();
-  const batch = 8;
+  const batch = pairBatch;
   const rankMap = new Map(ranks?.map((entry) => [entry.gpu_uuid, entry.rank]));
   const sort = (ids: string[]) =>
     [...new Set(ids)].sort(
@@ -486,12 +804,14 @@ function PairGrid({
         (rankMap.get(a) ?? Infinity) - (rankMap.get(b) ?? Infinity) ||
         a.localeCompare(b),
     );
-  const rows = sort(
-    items.flatMap((item) => (item.gpu_uuid ? [item.gpu_uuid] : [])),
-  );
-  const columns = sort(
-    items.flatMap((item) => (item.peer_gpu_uuid ? [item.peer_gpu_uuid] : [])),
-  );
+  const rows =
+    fixedAxes?.rows ??
+    sort(items.flatMap((item) => (item.gpu_uuid ? [item.gpu_uuid] : [])));
+  const columns =
+    fixedAxes?.columns ??
+    sort(
+      items.flatMap((item) => (item.peer_gpu_uuid ? [item.peer_gpu_uuid] : [])),
+    );
   const pairs = new Map<string, Measurement[]>();
   for (const item of items) {
     const key = item.gpu_uuid + "\0" + item.peer_gpu_uuid;
@@ -598,13 +918,15 @@ function PairGrid({
           </TableBody>
         </Table>
       </div>
-      <p className="border-t px-4 py-2 text-xs tabular-nums text-muted-foreground">
-        {t("pairLegend", {
-          from: compactNumber(least),
-          to: compactNumber(most),
-          unit: items[0]?.unit ?? "",
-        })}
-      </p>
+      {!!items.length && (
+        <p className="border-t px-4 py-2 text-xs tabular-nums text-muted-foreground">
+          {t("pairLegend", {
+            from: compactNumber(least),
+            to: compactNumber(most),
+            unit: items[0]?.unit ?? "",
+          })}
+        </p>
+      )}
       {(rows.length > batch || columns.length > batch) && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
           <p className="text-xs tabular-nums text-muted-foreground">
@@ -673,81 +995,388 @@ function PairGrid({
   );
 }
 
-function RunTimeline({
+function Diagnostics({
+  runId,
   result,
   names,
+  targetIds,
 }: {
+  runId: string;
   result: Result;
+  names: Map<string, string>;
+  targetIds: string[];
+}) {
+  const t = useSpecialistCopy();
+  const [asset, setAsset] = useState<string>("_");
+  const [status, setStatus] = useState<Diagnostic["status"] | "_">(
+    result.diagnostics?.some((item) => item.status === "failed")
+      ? "failed"
+      : result.diagnostics?.some((item) => item.status === "warning")
+        ? "warning"
+        : "_",
+  );
+  const pages = useMeasurePages();
+  const stored =
+    result.measurement_metrics?.some(
+      (metric) => metric.metric === "diagnostic_check",
+    ) === true;
+  const diagnostics = useMeasurements(
+    runId,
+    {
+      metric: "diagnostic_check",
+      asset_id: asset === "_" ? undefined : asset,
+      diagnostic_status: status === "_" ? undefined : status,
+      cursor: pages.cursor,
+      limit: 100,
+    },
+    stored,
+  );
+  const preview = result.diagnostics ?? [];
+  const rows: Diagnostic[] =
+    stored && diagnostics.data
+      ? diagnostics.data.items.flatMap((item) =>
+          item.asset_id && item.tool_check && item.diagnostic_status
+            ? [
+                {
+                  asset_id: item.asset_id,
+                  tool_check: item.tool_check,
+                  status: item.diagnostic_status,
+                  gpu_uuid: item.gpu_uuid,
+                  error_code: item.error_code,
+                  message: item.message,
+                },
+              ]
+            : [],
+        )
+      : preview;
+  const targets = [
+    ...new Set([...targetIds, ...preview.map((row) => row.asset_id)]),
+  ];
+  const visible = rows.filter(
+    (row) =>
+      (asset === "_" || row.asset_id === asset) &&
+      (status === "_" || row.status === status),
+  );
+  return (
+    <Surface>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+        <h3 className="font-semibold">{t("diagnostics")}</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          {targets.length > 1 && (
+            <Select
+              value={asset}
+              onValueChange={(value) => {
+                pages.reset();
+                setAsset(value);
+              }}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label={t("target")}
+                className="max-w-64"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="_">{t("allTargets")}</SelectItem>
+                {targets.map((id) => (
+                  <SelectItem value={id} key={id}>
+                    {names.get(id) ?? id}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Select
+            value={status}
+            onValueChange={(value: typeof status) => {
+              pages.reset();
+              setStatus(value);
+            }}
+          >
+            <SelectTrigger size="sm" aria-label={t("result")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_">{t("allDiagnostics")}</SelectItem>
+              <SelectItem value="failed">{t("failed")}</SelectItem>
+              <SelectItem value="warning">{t("executionWarning")}</SelectItem>
+              <SelectItem value="skipped">{t("skipped")}</SelectItem>
+              <SelectItem value="passed">{t("passed")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <QueryMessage
+        pending={stored && diagnostics.isPending}
+        error={diagnostics.error}
+        retry={() => void diagnostics.refetch()}
+      />
+      {visible.length > 0 ? (
+        <div className="max-h-80 overflow-auto">
+          <Table
+            className="min-w-[38rem] text-[13px]"
+            aria-label={t("diagnostics")}
+          >
+            <TableHeader className="sticky top-0 z-10 bg-card">
+              <TableRow>
+                <TableHead className="pl-4">{t("scopeDevice")}</TableHead>
+                <TableHead>{t("measuredGpu")}</TableHead>
+                <TableHead>{t("diagnosticCheck")}</TableHead>
+                <TableHead>{t("result")}</TableHead>
+                <TableHead>{t("diagnosticDetail")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {visible.map((row, index) => (
+                <TableRow
+                  key={[row.asset_id, row.gpu_uuid, row.tool_check, index].join(
+                    "/",
+                  )}
+                >
+                  <TableCell className="max-w-44 whitespace-normal pl-4 font-medium">
+                    {names.get(row.asset_id) ?? row.asset_id}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs" title={row.gpu_uuid}>
+                    {row.gpu_uuid?.slice(-12) ?? "—"}
+                  </TableCell>
+                  <TableCell className="max-w-48 whitespace-normal">
+                    {row.tool_check}
+                  </TableCell>
+                  <TableCell>
+                    <ProfessionalState value={row.status} />
+                  </TableCell>
+                  <TableCell className="max-w-96 whitespace-normal break-words">
+                    {row.error_code && (
+                      <code
+                        className="mr-2 text-xs text-muted-foreground"
+                        title={t("diagnosticCode")}
+                      >
+                        {row.error_code}
+                      </code>
+                    )}
+                    {row.message ?? (!row.error_code ? "—" : null)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      ) : (
+        (!stored || !diagnostics.isPending) && (
+          <p className="px-4 py-3 text-sm text-muted-foreground">
+            {t("diagnosticNoMatches")}
+          </p>
+        )
+      )}
+      {stored && (
+        <SamplePager
+          {...pages}
+          nextCursor={diagnostics.data?.next_cursor}
+          visible={visible.length}
+        />
+      )}
+    </Surface>
+  );
+}
+
+const measurementWindows = [
+  ["all", "fullTime", 0],
+  ["5m", "shortTime", 5 * 60 * 1000],
+  ["1h", "hourTime", 60 * 60 * 1000],
+] as const;
+type WindowSize = (typeof measurementWindows)[number][0];
+
+function RunTimeline({
+  runId,
+  result,
+  targetIds,
+  names,
+}: {
+  runId: string;
+  result: Result;
+  targetIds: string[];
   names: Map<string, string>;
 }) {
   const t = useSpecialistCopy();
+  const pages = useMeasurePages();
   const [metricId, setMetricId] = useState<string>();
-  const [assetChoice, setAssetChoice] = useState<string>();
+  const [asset, setAsset] = useState("_");
+  const [gpu, setGpu] = useState("_");
+  const [windowSize, setWindowSize] = useState<WindowSize>("all");
+  const [windowIndex, setWindowIndex] = useState<number>();
   const [event, setEvent] = useState<number>();
-  const stamped = result.measurements.flatMap((m) => {
-    if (!m.timestamp) return [];
-    const time = Date.parse(m.timestamp);
-    return Number.isFinite(time) ? [{ measurement: m, time }] : [];
-  });
+  const stored = typeof result.measurement_count === "number";
+  const samplePreview = result.measurements.filter((item) => !!item.timestamp);
   const metrics = [
     ...new Map(
-      stamped.map(({ measurement }) => [metricKey(measurement), measurement]),
+      (result.measurement_metrics ?? samplePreview)
+        .filter((item) => item.metric !== "diagnostic_check")
+        .map((item) => [metricKey(item), item]),
     ).values(),
   ];
-  const metric = metrics.find((m) => metricKey(m) === metricId) ?? metrics[0];
-  const series = metric
-    ? stamped.filter(
-        ({ measurement }) => metricKey(measurement) === metricKey(metric),
-      )
-    : [];
-  const sources = [
-    ...new Set(series.map(({ measurement }) => measurement.asset_id ?? "_")),
-  ];
-  const source = sources.includes(assetChoice ?? "") ? assetChoice : sources[0];
+  const metric =
+    metrics.find((item) => metricKey(item) === metricId) ?? metrics[0];
+  const extentEnd = Date.parse(result.measurement_until ?? result.observed_at);
+  const assumedStart = extentEnd - result.elapsed_seconds * 1000;
+  const extentStart = result.measurement_from
+    ? Date.parse(result.measurement_from)
+    : samplePreview.reduce(
+        (begin, item) => Math.min(begin, Date.parse(item.timestamp!)),
+        assumedStart,
+      );
+  const span =
+    measurementWindows.find(([value]) => value === windowSize)?.[2] ?? 0;
+  const lastIndex = span
+    ? Math.max(0, Math.ceil((extentEnd - extentStart) / span) - 1)
+    : 0;
+  const position = Math.min(lastIndex, Math.max(0, windowIndex ?? lastIndex));
+  const from = span > 0 ? extentStart + position * span : undefined;
+  const to = from === undefined ? undefined : Math.min(extentEnd, from + span);
+  const asDate = (time?: number) =>
+    time !== undefined && Number.isFinite(time)
+      ? new Date(time).toISOString()
+      : undefined;
+  const measurements = useMeasurements(
+    runId,
+    {
+      metric: metric?.metric,
+      asset_id: asset === "_" ? undefined : asset,
+      gpu_uuid: gpu === "_" ? undefined : gpu,
+      from: asDate(from),
+      to: asDate(to),
+      cursor: pages.cursor,
+      limit: 240,
+    },
+    stored && !!metric,
+  );
+  const displayRows = (
+    stored ? (measurements.data?.items ?? []) : samplePreview
+  ).flatMap((item) => {
+    if (!metric || metricKey(item) !== metricKey(metric) || !item.timestamp)
+      return [];
+    if (
+      (asset !== "_" && item.asset_id !== asset) ||
+      (gpu !== "_" && item.gpu_uuid !== gpu)
+    )
+      return [];
+    const time = Date.parse(item.timestamp);
+    return Number.isFinite(time) &&
+      (from === undefined || time >= from) &&
+      (to === undefined || time <= to)
+      ? [{ item, time }]
+      : [];
+  });
   const sourceLabel = (id: string | undefined) =>
-    id && id !== "_" ? (names.get(id) ?? id.slice(0, 8)) : t("context");
-  const points = series
-    .filter(({ measurement }) => (measurement.asset_id ?? "_") === source)
-    .sort((a, b) => a.time - b.time)
-    .map(({ measurement, time }): [number, number] => [
-      time,
-      measurement.value,
-    ]);
+    id ? (names.get(id) ?? id.slice(0, 8)) : t("context");
+  const gpuIds = [
+    ...new Set([
+      ...(result.ranks ?? [])
+        .filter((rank) => asset === "_" || rank.asset_id === asset)
+        .map((rank) => rank.gpu_uuid),
+      ...displayRows.flatMap(({ item }) =>
+        item.gpu_uuid ? [item.gpu_uuid] : [],
+      ),
+    ]),
+  ];
+  const traces = new Map<string, SpecialistTrace>();
+  for (const { item, time } of [...displayRows].sort(
+    (a, b) => a.time - b.time,
+  )) {
+    // 每条曲线维持设备、GPU 与测量维度，不能将多 GPU 同时采样接成一条线。
+    const key = [
+      item.asset_id,
+      item.gpu_uuid,
+      item.peer_id,
+      item.peer_gpu_uuid,
+      item.collective,
+      item.mode,
+      item.size_bytes,
+    ].join("\0");
+    const trace = traces.get(key);
+    const point: [number, number] = [time, item.value];
+    if (trace) {
+      (trace.points as [number, number][]).push(point);
+    } else {
+      traces.set(key, {
+        name: [
+          sourceLabel(item.asset_id),
+          item.gpu_uuid?.slice(-8),
+          item.peer_gpu_uuid?.slice(-8),
+          dimensionLabel(item, t),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        points: [point],
+      });
+    }
+  }
   const events = [...(result.events ?? [])].sort((a, b) =>
     a.timestamp.localeCompare(b.timestamp),
   );
+  const setWindowPosition = (next: number) => {
+    pages.reset();
+    setWindowIndex(next);
+  };
+  const selectEvent = (next?: number) => {
+    setEvent(next);
+    if (next !== undefined && span > 0)
+      setWindowPosition(Math.floor((next - extentStart) / span));
+  };
   return (
     <div className="grid min-w-0 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,.45fr)]">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3.5">
-          <h3 className="font-semibold">{t("timeline")}</h3>
-          {metric && (
-            <div className="flex flex-wrap gap-2">
+        <div className="space-y-2 border-b px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold">{t("timeline")}</h3>
+            {metric && (
               <Select
                 value={metricKey(metric)}
-                onValueChange={(item) => {
-                  setMetricId(item);
-                  setAssetChoice(undefined);
+                onValueChange={(value) => {
+                  pages.reset();
+                  setMetricId(value);
+                  setAsset("_");
+                  setGpu("_");
                 }}
               >
-                <SelectTrigger aria-label={t("measurement")} size="sm">
+                <SelectTrigger
+                  aria-label={t("measurement")}
+                  size="sm"
+                  className="max-w-[min(18rem,100%)]"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {metrics.map((m) => (
-                    <SelectItem key={metricKey(m)} value={metricKey(m)}>
-                      {metricLabel(m.metric, t)} · {m.unit}
+                  {metrics.map((item) => (
+                    <SelectItem key={metricKey(item)} value={metricKey(item)}>
+                      {metricLabel(item.metric, t)} · {item.unit}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {sources.length > 1 && (
-                <Select value={source} onValueChange={setAssetChoice}>
-                  <SelectTrigger aria-label={t("target")} size="sm">
+            )}
+          </div>
+          {!!metric && (
+            <div className="flex flex-wrap items-center gap-2">
+              {!!targetIds.length && (
+                <Select
+                  value={asset}
+                  onValueChange={(value) => {
+                    pages.reset();
+                    setAsset(value);
+                    setGpu("_");
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label={t("target")}
+                    size="sm"
+                    className="max-w-[min(18rem,100%)]"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {sources.map((id) => (
+                    <SelectItem value="_">{t("allTargets")}</SelectItem>
+                    {targetIds.map((id) => (
                       <SelectItem value={id} key={id}>
                         {sourceLabel(id)}
                       </SelectItem>
@@ -755,21 +1384,98 @@ function RunTimeline({
                   </SelectContent>
                 </Select>
               )}
+              {!!gpuIds.length && (
+                <Select
+                  value={gpu}
+                  onValueChange={(value) => {
+                    pages.reset();
+                    setGpu(value);
+                  }}
+                >
+                  <SelectTrigger aria-label={t("measuredGpu")} size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="_">{t("allGpus")}</SelectItem>
+                    {gpuIds.map((id) => (
+                      <SelectItem value={id} key={id}>
+                        {id.slice(-12)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              <Select
+                value={windowSize}
+                onValueChange={(value: WindowSize) => {
+                  setWindowSize(value);
+                  pages.reset();
+                  setWindowIndex(undefined);
+                }}
+              >
+                <SelectTrigger aria-label={t("measurementWindow")} size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {measurementWindows.map(([id, label]) => (
+                    <SelectItem value={id} key={id}>
+                      {t(label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {asDate(from) && asDate(to) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>
+                <DateValue value={asDate(from)!} /> –{" "}
+                <DateValue value={asDate(to)!} />
+              </span>
+              <div className="flex gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={position === 0}
+                  onClick={() => setWindowPosition(position - 1)}
+                >
+                  {t("earlierWindow")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={position === lastIndex}
+                  onClick={() => setWindowPosition(position + 1)}
+                >
+                  {t("laterWindow")}
+                </Button>
+              </div>
             </div>
           )}
         </div>
-        {metric && points.length ? (
+        <QueryMessage
+          pending={stored && !!metric && measurements.isPending}
+          error={measurements.error}
+          retry={() => void measurements.refetch()}
+        />
+        {metric && traces.size ? (
           <>
             <SpecialistChart
               name={t("timeline")}
               unit={metric.unit}
               domain="time"
-              traces={[{ name: sourceLabel(source), points }]}
+              traces={Array.from(traces.values()).slice(0, 8)}
               cursor={event}
             />
+            {traces.size > 8 && (
+              <p className="px-4 pb-3 text-xs text-muted-foreground">
+                {t("chartSeriesLimit", { visible: 8, total: traces.size })}
+              </p>
+            )}
             <details className="border-t">
               <summary className="cursor-pointer px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring">
-                {t("sampleCount", { count: points.length })} ·{" "}
                 {t("showSamples")}
               </summary>
               <div className="max-h-56 overflow-auto border-t">
@@ -777,19 +1483,28 @@ function RunTimeline({
                   <TableHeader className="sticky top-0 bg-muted">
                     <TableRow>
                       <TableHead>{t("recordedAt")}</TableHead>
+                      <TableHead>{t("scopeDevice")}</TableHead>
+                      <TableHead>{t("measuredGpu")}</TableHead>
                       <TableHead className="text-right">
                         {t("measurement")} · {metric.unit}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {points.map(([time, value], index) => (
+                    {displayRows.map(({ item, time }, index) => (
                       <TableRow key={time + ":" + index}>
                         <TableCell>
                           <DateValue value={new Date(time).toISOString()} />
                         </TableCell>
+                        <TableCell>{sourceLabel(item.asset_id)}</TableCell>
+                        <TableCell
+                          className="font-mono text-xs"
+                          title={item.gpu_uuid}
+                        >
+                          {item.gpu_uuid?.slice(-12) ?? "—"}
+                        </TableCell>
                         <TableCell className="text-right font-mono tabular-nums">
-                          {compactNumber(value)}
+                          {compactNumber(item.value)}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -799,9 +1514,18 @@ function RunTimeline({
             </details>
           </>
         ) : (
-          <p className="px-4 py-5 text-sm text-muted-foreground">
-            {t("noTimeline")}
-          </p>
+          (!stored || !metric || !measurements.isPending) && (
+            <p className="px-4 py-5 text-sm text-muted-foreground">
+              {t("noTimeline")}
+            </p>
+          )
+        )}
+        {stored && !!metric && (
+          <SamplePager
+            {...pages}
+            nextCursor={measurements.data?.next_cursor}
+            visible={displayRows.length}
+          />
         )}
       </div>
       <div className="border-t xl:border-t-0 xl:border-l">
@@ -809,7 +1533,7 @@ function RunTimeline({
           events={events}
           names={names}
           selectedTime={event}
-          onSelect={setEvent}
+          onSelect={selectEvent}
         />
       </div>
     </div>
@@ -839,6 +1563,12 @@ function EventEvidence({
             const time = Date.parse(entry.timestamp);
             const name =
               entry.asset_id && (names.get(entry.asset_id) ?? entry.asset_id);
+            const label =
+              entry.kind === "network_failover_path_failed"
+                ? t("failoverPathFailed")
+                : entry.kind === "network_failover_standby_active"
+                  ? t("failoverPathRestored")
+                  : entry.kind;
             const content = (
               <>
                 <CalendarClock
@@ -851,7 +1581,7 @@ function EventEvidence({
                     {name && <span>{name}</span>}
                   </span>
                   <span className="mt-0.5 block break-words text-[13px]">
-                    <span className="font-medium">{entry.kind}</span> ·{" "}
+                    <span className="font-medium">{label}</span> ·{" "}
                     {entry.message}
                   </span>
                 </span>
@@ -892,13 +1622,16 @@ function EventEvidence({
 export function SpecialistResult({
   run,
   names,
+  targets,
   onSelectRun,
 }: {
   run: ProfessionalTest;
   names: Map<string, string>;
+  targets: Target[];
   onSelectRun: (id: string) => void;
 }) {
   const t = useSpecialistCopy();
+  const label = useLabel();
   const scope = useValidationScope();
   const result = run.result;
   const executions = scope.permissions.includes("autojobs.execution.read");
@@ -952,6 +1685,7 @@ export function SpecialistResult({
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground">
             <DateValue value={run.created_at} />
+            <span>{label("deliveryPhases", run.phase ?? "installed")}</span>
             <span>{t("members", { count: run.target_ids.length })}</span>
             <code title={run.actual_revision_id}>{installedDetail}</code>
             {(run.execution_status || result?.execution_state) && (
@@ -1008,10 +1742,14 @@ export function SpecialistResult({
               <div className="px-4 py-3">
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Gauge className="size-4" aria-hidden />
-                  {t("recordedSamples")}
+                  {t(
+                    result.measurement_count === undefined
+                      ? "recordedSamples"
+                      : "recordedMeasurements",
+                  )}
                 </div>
                 <div className="mt-1 font-mono text-xl font-semibold tabular-nums">
-                  {sampleCount || "—"}
+                  {(result.measurement_count ?? sampleCount).toLocaleString()}
                 </div>
               </div>
             </div>
@@ -1019,17 +1757,40 @@ export function SpecialistResult({
           {byTime || result.kind === "nccl" || result.kind === "nvbandwidth" ? (
             <Surface>
               {byTime ? (
-                <RunTimeline result={result} names={names} />
+                <RunTimeline
+                  runId={run.id}
+                  result={result}
+                  targetIds={run.target_ids}
+                  names={names}
+                />
               ) : result.kind === "nccl" ? (
                 <CommunicationSweep
+                  runId={run.id}
                   result={result}
                   criteria={run.profile.criteria}
+                />
+              ) : typeof result.measurement_count === "number" ? (
+                <StoredPairMatrix
+                  runId={run.id}
+                  result={result}
+                  targets={targets}
                 />
               ) : (
                 <PairMatrix result={result} />
               )}
             </Surface>
           ) : null}
+          {(!!result.diagnostics?.length ||
+            result.measurement_metrics?.some(
+              (metric) => metric.metric === "diagnostic_check",
+            )) && (
+            <Diagnostics
+              runId={run.id}
+              result={result}
+              names={names}
+              targetIds={run.target_ids}
+            />
+          )}
         </>
       ) : (
         <p className="rounded-xl border border-dashed bg-card px-4 py-5 text-sm text-muted-foreground">
@@ -1061,12 +1822,31 @@ export function SpecialistResult({
             <dt className="text-muted-foreground">{t("target")}</dt>
             <dd>
               <ul className="max-h-40 space-y-1.5 overflow-auto">
-                {run.target_ids.map((id) => (
-                  <li className="flex flex-wrap items-center gap-x-2" key={id}>
-                    {names.has(id) && <span>{names.get(id)}</span>}
-                    <Identifier value={id} />
-                  </li>
-                ))}
+                {run.target_ids.map((id) => {
+                  const primary = run.network_port_ids?.[id];
+                  const backup = run.backup_network_port_ids?.[id];
+                  return (
+                    <li
+                      className="flex flex-wrap items-center gap-x-2"
+                      key={id}
+                    >
+                      {names.has(id) && <span>{names.get(id)}</span>}
+                      <Identifier value={id} />
+                      {primary && (
+                        <span className="text-xs text-muted-foreground">
+                          {t(backup ? "primaryPort" : "measuredPort")}{" "}
+                          <code title={primary}>{primary.slice(0, 8)}</code>
+                        </span>
+                      )}
+                      {backup && (
+                        <span className="text-xs text-muted-foreground">
+                          {t("backupPort")}{" "}
+                          <code title={backup}>{backup.slice(0, 8)}</code>
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </dd>
             {result?.tool && (
@@ -1088,8 +1868,21 @@ export function SpecialistResult({
             {result?.artifact_sha256 && (
               <>
                 <dt className="text-muted-foreground">SHA-256</dt>
-                <dd>
+                <dd className="flex flex-wrap items-center gap-2">
                   <Identifier value={result.artifact_sha256} />
+                  <span
+                    className={
+                      result.artifact_verified
+                        ? "text-success"
+                        : "text-muted-foreground"
+                    }
+                  >
+                    {t(
+                      result.artifact_verified
+                        ? "artifactVerified"
+                        : "artifactUnverified",
+                    )}
+                  </span>
                 </dd>
               </>
             )}

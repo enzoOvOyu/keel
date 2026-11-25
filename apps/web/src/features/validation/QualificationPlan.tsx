@@ -55,6 +55,7 @@ import {
   newRequestKey,
   QueryMessage,
   Surface,
+  useCopy,
   useValidationScope,
   writeHeaders,
 } from "./shared";
@@ -68,6 +69,13 @@ type Profile = Schema["LifecycleProfessionalProfileInput"];
 type Kind = Profile["kind"];
 type Criterion = Profile["criteria"][number];
 type FacilityRule = Schema["LifecycleFacilityCriterion"];
+type Preset = Schema["LifecycleQualificationPreset"];
+const handoverKinds = [
+  "operations",
+  "user_acceptance",
+  "delivery_documents",
+  "management",
+] as const;
 type Copy = ReturnType<typeof useQualificationCopy>;
 
 const tools = {
@@ -79,6 +87,11 @@ const tools = {
   hpl_mxp: "HPL-MxP",
   fio: "fio",
   workload: "Workload",
+  cpu: "CPU",
+  memory_bandwidth: "STREAM",
+  cuda_functional: "CUDA",
+  software_packages: "Software inventory",
+  network_failover: "Network failover",
 } as const satisfies Record<Kind, string>;
 
 const workspaces: Record<Kind, readonly Profile["workspace"][]> = {
@@ -90,6 +103,11 @@ const workspaces: Record<Kind, readonly Profile["workspace"][]> = {
   hpl_mxp: ["stability"],
   fio: ["stability"],
   workload: ["stability"],
+  cpu: ["baseline"],
+  memory_bandwidth: ["baseline"],
+  cuda_functional: ["baseline"],
+  software_packages: ["baseline"],
+  network_failover: ["network"],
 };
 
 const units = {
@@ -152,6 +170,15 @@ const metrics: Record<Kind, readonly (readonly [string, string])[]> = {
     ["io_errors", "count"],
   ],
   workload: [],
+  cpu: [["cpu_operations_per_second", "ops/s"]],
+  memory_bandwidth: [["memory_bandwidth", "MB/s"]],
+  cuda_functional: [["cuda_failures", "count"]],
+  software_packages: [["package_mismatches", "count"]],
+  network_failover: [
+    ["network_failover_interruption_ms", "ms"],
+    ["network_failover_lost_packets", "count"],
+    ["network_failover_recovery_failures", "count"],
+  ],
 };
 const facilityMetrics = {
   power: [
@@ -159,11 +186,22 @@ const facilityMetrics = {
     ["measured_power_kw", "kW", "powerMeasured"],
     ["feed_a_available", "count", "feedA"],
     ["feed_b_available", "count", "feedB"],
+    ["tray_bmc_reachable", "count", "trayBMC"],
+    ["tray_power_on", "count", "trayPower"],
+    ["power_shelf_online", "count", "shelfOnline"],
+    ["power_shelf_redundant", "count", "shelfRedundant"],
+    ["pdu_online", "count", "pduOnline"],
+    ["pdu_measured_power_kw", "kW", "pduMeasuredPower"],
   ],
   cooling: [
     ["inlet_temp_c", "C", "inletTemp"],
     ["coolant_supply_temp_c", "C", "coolingTemp"],
     ["leak_alarm", "count", "leakAlarm"],
+    ["coolant_flow_lpm", "L/min", "coolantFlow"],
+    ["coolant_return_temp_c", "C", "coolantReturn"],
+    ["cdu_supply_temp_c", "C", "cduSupply"],
+    ["cdu_return_temp_c", "C", "cduReturn"],
+    ["cdu_flow_lpm", "L/min", "cduFlow"],
   ],
 } as const;
 
@@ -239,6 +277,7 @@ export function QualificationPlanEditor({
       key={activePlan?.id ?? "new"}
       activePlan={activePlan}
       options={query.data.check_options}
+      presets={query.data.presets ?? []}
       canApprove={canApprove}
       planningRevision={planningRevision}
       onApproved={onApproved}
@@ -256,13 +295,20 @@ function fromPlan(plan: Plan | undefined): InputPlan {
       return fields;
     }),
     facility_criteria: plan?.facility_criteria ?? [],
+    handover_kinds: plan?.handover_kinds ?? [],
     previous_plan_id: plan?.id,
   };
 }
 
 function freshCriterion(kind: Kind): Criterion {
   const [metric, unit] = metrics[kind][0] ?? ["", ""];
-  const zero = metric === "diagnostic_failures";
+  const zero = [
+    "diagnostic_failures",
+    "package_mismatches",
+    "cuda_failures",
+    "io_errors",
+    "correctness_errors",
+  ].includes(metric);
   return {
     metric,
     unit,
@@ -276,9 +322,15 @@ function freshProfile(kind: Kind): Profile {
     label: "",
     workspace: workspaces[kind][0]!,
     kind,
-    unit: kind === "rdma" ? "multi_node" : "node",
+    unit:
+      kind === "rdma" || kind === "network_failover" ? "multi_node" : "node",
     required: true,
-    configuration: kind === "nccl" ? { collective: "all_reduce" } : {},
+    configuration:
+      kind === "nccl"
+        ? { collective: "all_reduce" }
+        : kind === "network_failover"
+          ? { failover_mode: "bond", duration_seconds: 30 }
+          : {},
     criteria: [freshCriterion(kind)],
     target_groups: [],
   };
@@ -305,7 +357,7 @@ function profileValid(profile: Profile) {
   const minimumTargets =
     profile.unit === "multi_node" || profile.unit === "multi_rack" ? 2 : 1;
   const maximumTargets =
-    profile.kind === "rdma"
+    profile.kind === "rdma" || profile.kind === "network_failover"
       ? 2
       : profile.unit === "node" || profile.unit === "asset"
         ? 1
@@ -345,6 +397,7 @@ function profileValid(profile: Profile) {
 function PlanForm({
   activePlan,
   options,
+  presets,
   canApprove,
   planningRevision,
   onApproved,
@@ -352,21 +405,25 @@ function PlanForm({
 }: {
   activePlan?: Plan;
   options: CheckOption[];
+  presets: Preset[];
   canApprove: boolean;
   planningRevision?: string;
   onApproved: () => void;
   refresh: () => void;
 }) {
   const t = useQualificationCopy();
+  const checkLabel = useCopy();
   const scope = useValidationScope();
   const cache = useQueryClient();
-  const { control, register, setValue, handleSubmit } = useForm<InputPlan>({
-    defaultValues: fromPlan(activePlan),
-  });
+  const { control, register, setValue, getValues, handleSubmit } =
+    useForm<InputPlan>({
+      defaultValues: fromPlan(activePlan),
+    });
   const profiles = useFieldArray({ control, name: "profiles" });
   const facilities = useFieldArray({ control, name: "facility_criteria" });
   const requirements = useWatch({ control, name: "requirements" });
   const facilityPolicy = useWatch({ control, name: "facility_criteria" }) ?? [];
+  const handovers = useWatch({ control, name: "handover_kinds" }) ?? [];
   const [editing, setEditing] = useState(canApprove && !activePlan);
   const [newTool, setTool] = useState<Kind>("nccl");
   const [checkPhase, setPhase] =
@@ -421,6 +478,7 @@ function PlanForm({
       cache.setQueryData([...scope.key, "qualification-plan"], {
         plan,
         check_options: options,
+        presets,
       });
       void cache.invalidateQueries({ queryKey: scope.key });
       onApproved();
@@ -441,6 +499,33 @@ function PlanForm({
         : requirements.filter((item) => !matchRequirement(item, value)),
       { shouldDirty: true },
     );
+    setInputError(false);
+  };
+  const applyPreset = (preset: Preset) => {
+    const current = getValues();
+    const additions = preset.input.requirements.filter(
+      (item) =>
+        !current.requirements.some((req) => matchRequirement(req, item)),
+    );
+    setValue("requirements", [...current.requirements, ...additions], {
+      shouldDirty: true,
+    });
+    profiles.replace([
+      ...current.profiles.filter((item) => item.suite_key !== preset.key),
+      ...preset.input.profiles.map((item) => ({
+        ...item,
+        label:
+          tools[item.kind] +
+          " · " +
+          preset.model_family +
+          (item.kind === "nccl" ? " · " + t(units[item.unit]) : ""),
+        criteria: item.criteria.length
+          ? item.criteria
+          : [freshCriterion(item.kind)],
+      })),
+    ]);
+    if (!current.title.trim())
+      setValue("title", preset.label, { shouldDirty: true });
     setInputError(false);
   };
   const prepare = handleSubmit((value) => {
@@ -513,6 +598,34 @@ function PlanForm({
         )}
       </Surface>
 
+      {editing && presets.length > 0 && (
+        <Surface title={t("modelSuites")}>
+          <div className="grid gap-px overflow-hidden rounded-b-xl bg-border sm:grid-cols-2 xl:grid-cols-4">
+            {presets.map((preset) => (
+              <div
+                className="flex items-center justify-between gap-3 bg-card px-4 py-3"
+                key={preset.key}
+              >
+                <div>
+                  <p className="text-sm font-semibold">{preset.model_family}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {t("profileCount", { count: preset.input.profiles.length })}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => applyPreset(preset)}
+                >
+                  {t("addPreset")}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </Surface>
+      )}
+
       <Surface
         title={
           <span className="inline-flex items-center gap-2">
@@ -582,7 +695,12 @@ function PlanForm({
                                     )
                                   }
                                 />
-                                <span>{item.label}</span>
+                                <span>
+                                  {checkLabel(
+                                    "deliveryCheckMap." + item.check_key,
+                                    { defaultValue: item.label },
+                                  )}
+                                </span>
                               </label>
                             </li>
                           ))}
@@ -651,6 +769,32 @@ function PlanForm({
             ))}
           </div>
         )}
+      </Surface>
+
+      <Surface title={t("handover")}>
+        <div className="flex flex-wrap gap-4 px-4 py-3">
+          {handoverKinds.map((kind) => (
+            <label
+              className="inline-flex items-center gap-2 text-sm"
+              key={kind}
+            >
+              <Checkbox
+                disabled={!editing}
+                checked={handovers.includes(kind)}
+                onCheckedChange={(checked) =>
+                  setValue(
+                    "handover_kinds",
+                    checked
+                      ? [...handovers, kind]
+                      : handovers.filter((value) => value !== kind),
+                    { shouldDirty: true },
+                  )
+                }
+              />
+              {t(kind)}
+            </label>
+          ))}
+        </div>
       </Surface>
 
       <Surface
@@ -981,8 +1125,8 @@ function allowedUnits(
   kind: Kind,
   workspace: Profile["workspace"],
 ): Profile["unit"][] {
-  if (kind === "rdma") return ["multi_node"];
-  if (kind === "dcgm" && workspace === "baseline") return ["node", "asset"];
+  if (kind === "rdma" || kind === "network_failover") return ["multi_node"];
+  if (workspace === "baseline") return ["node", "asset"];
   if (kind === "nccl" || kind === "nvbandwidth")
     return ["node", "rack", "multi_node", "multi_rack"];
   return ["node", "rack", "multi_node", "multi_rack", "asset"];
@@ -1402,7 +1546,10 @@ function ConfigFields({
           />
         </EditorField>
       )}
-      {(stability || profile.kind === "rdma") &&
+      {(stability ||
+        profile.kind === "rdma" ||
+        profile.kind === "cpu" ||
+        profile.kind === "network_failover") &&
         numeric("duration_seconds", "duration", {
           max: 86400,
           required: stability,
@@ -1410,9 +1557,58 @@ function ConfigFields({
       {(stability || profile.kind === "nccl") &&
         numeric("min_duration_seconds", "minimumDuration", { max: 86400 })}
       {profile.kind === "rdma" && numeric("message_size", "size")}
+      {profile.kind === "network_failover" && (
+        <EditorField label={t("failoverMode")}>
+          <OptionSelect
+            disabled={!editable}
+            label={t("failoverMode")}
+            value={
+              config.failover_mode === "redundant_path"
+                ? "redundant_path"
+                : "bond"
+            }
+            options={[
+              ["bond", t("failoverBond")],
+              ["redundant_path", t("failoverRedundantPath")],
+            ]}
+            onChange={(value) => update("failover_mode", value)}
+          />
+        </EditorField>
+      )}
+      {profile.kind === "cpu" && numeric("threads", "cpuThreads")}
+      {profile.kind === "software_packages" && (
+        <EditorField label={t("packageManifest")}>
+          <textarea
+            className="min-h-20 w-full rounded-md border bg-background px-2 py-1 font-mono text-xs"
+            defaultValue={Object.entries(config.packages ?? {})
+              .map(([name, version]) => name + "=" + String(version))
+              .join("\n")}
+            placeholder={t("packageExample")}
+            readOnly={!editable}
+            onChange={(event) =>
+              update(
+                "packages",
+                Object.fromEntries(
+                  event.target.value.split("\n").flatMap((line) => {
+                    const separator = line.indexOf("=");
+                    return separator > 0 && line.slice(separator + 1).trim()
+                      ? [
+                          [
+                            line.slice(0, separator).trim(),
+                            line.slice(separator + 1).trim(),
+                          ],
+                        ]
+                      : [];
+                  }),
+                ),
+              )
+            }
+          />
+        </EditorField>
+      )}
       {profile.kind === "dcgm" &&
         numeric("diagnostic_level", "diagnostic", { min: 1, max: 4 })}
-      {(profile.kind === "hpl" || profile.kind === "hpl_mxp") &&
+      {stability &&
         numeric("sample_interval_seconds", "interval", { max: 300 })}
       {stability && numeric("min_samples", "samples")}
       {stability && numeric("max_sample_gap_seconds", "gap", { max: 86400 })}

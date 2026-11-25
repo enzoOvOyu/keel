@@ -100,6 +100,7 @@ type deliveryInputs struct {
 	facilityCriteria                        []h.LifecycleFacilityCriterion
 	facilityPlanID                          *uuid.UUID
 	facilityObservations                    []h.LifecycleFacilityObservation
+	facilitySubjects                        []evidence.DeliveryTarget
 	rackExpected, rackActual                []evidence.DeliveryRackComponent
 	ipPlan                                  []evidence.Record
 	workspace                               *h.LifecycleEngineeringWorkspace
@@ -169,7 +170,28 @@ func (s *Service) loadDeliveryInputs(ctx context.Context, p iam.Principal, run h
 			group.Go(func() error {
 				var err error
 				in.facilityCriteria, in.facilityObservations, err = s.facilityInputs(groupCtx, &p, run)
-				return err
+				if err != nil || !slices.ContainsFunc(in.facilityCriteria, func(item h.LifecycleFacilityCriterion) bool {
+					return facilityMetrics[item.Criterion.Metric].device != ""
+				}) {
+					return err
+				}
+				racks := facilityRackIDs(targets)
+				planned, err := s.facilitySubjects(groupCtx, &p, *b.Planning.RevisionId, racks)
+				if err != nil {
+					return err
+				}
+				actual := facilitySource(b, *run.DeliveryPhase)
+				if actual == nil || actual.RevisionId == nil {
+					in.facilitySubjects = planned
+					return nil
+				}
+				installed, err := s.facilitySubjects(groupCtx, &p, *actual.RevisionId, racks)
+				if err != nil {
+					return err
+				}
+				members := deliveryIDSet(deliveryTargetIDs(installed))
+				in.facilitySubjects = append(installed, slices.DeleteFunc(planned, func(t evidence.DeliveryTarget) bool { return members[t.ID] })...)
+				return nil
 			})
 			group.Go(func() error {
 				var err error
@@ -318,7 +340,14 @@ func runDeliveryPair(def deliveryDefinition, p deliveryInputs, plan h.LifecycleS
 		right := snapshotRecords("placement.location", p.fabric.actual, p.provision.actual)
 		return deliveryPair{left: left, right: right, inScope: len(p.targets) > 0, reason: "physical_readback_missing"}
 	case "network_delivery":
-		return nativePairs("network.delivery", "network", "fabric_delivery_missing", p.fabric, p.networkTargets, plan)
+		pair := nativePairs("network.delivery", "network", "fabric_delivery_missing", p.fabric, p.networkTargets, plan)
+		if p.workspace != nil {
+			// Keep configuration readback attached to the delivered target rather
+			// than treating delivery membership as proof of PFC, ECN or Bond settings.
+			pair.left = append(pair.left, snapshotRecords("network.intent", p.fabric.left)...)
+			pair.right = append(pair.right, snapshotRecords("network.intent", p.fabric.right)...)
+		}
+		return pair
 	case "network_assurance":
 		return nativePairs("network.operational", "network", "operational_readback_missing", p.fabric, p.networkTargets, plan)
 	case "physical_links":
@@ -523,6 +552,12 @@ func compareDelivery(run *h.LifecycleRun, input deliveryInputs, now time.Time) c
 		for _, target := range group.members {
 			groupOf[target.ID] = append(groupOf[target.ID], i)
 			targetOf[target.ID] = target
+		}
+	}
+	for _, member := range input.facilitySubjects {
+		targetOf[member.ID] = member
+		if member.RackID != nil {
+			groupOf[member.ID] = groupOf[*member.RackID]
 		}
 	}
 	rows := make([]h.LifecycleDeliveryRow, len(groups))

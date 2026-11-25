@@ -22,6 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@keel/ui/components/dialog";
+import { Input } from "@keel/ui/components/input";
 import { Label } from "@keel/ui/components/label";
 import {
   Select,
@@ -386,6 +387,13 @@ function QualificationSummary({
               </div>
             )}
           </div>
+          {data.handover_basis && data.plan?.handover_kinds?.length ? (
+            <HandoverPanel
+              key={data.handover_basis}
+              qualification={data}
+              editable={canSign}
+            />
+          ) : null}
           <Surface title={t("decision")}>
             {activeTotal === 0 ? (
               <EmptyState title={t("noDecision")} />
@@ -562,6 +570,163 @@ function QualificationSummary({
   );
 }
 
+function HandoverPanel({
+  qualification,
+  editable,
+}: {
+  qualification: Qualification;
+  editable: boolean;
+}) {
+  const t = useQualificationCopy();
+  const context = useValidationScope();
+  const cache = useQueryClient();
+  const [kind, setKind] = useState<Schema["LifecycleHandoverKind"]>();
+  const [reference, setReference] = useState("");
+  const [note, setNote] = useState("");
+  const request = useRef<{ body: string; key: string }>(undefined);
+  const save = useMutation({
+    mutationFn: async (body: Schema["LifecycleHandoverInput"]) => {
+      const json = JSON.stringify(body);
+      if (request.current?.body !== json)
+        request.current = { body: json, key: newRequestKey() };
+      return unwrap(
+        await api.POST("/validation/delivery/handover", {
+          params: { header: writeHeaders(request.current.key) },
+          body,
+        }),
+      );
+    },
+    onSuccess: () => {
+      request.current = undefined;
+      setKind(undefined);
+      setReference("");
+      setNote("");
+      void cache.invalidateQueries({
+        queryKey: [...context.key, "qualification"],
+      });
+    },
+  });
+  return (
+    <Surface title={t("handover")}>
+      <ul className="divide-y">
+        {qualification.plan?.handover_kinds?.map((step) => {
+          const item = qualification.handover?.find((row) => row.kind === step);
+          return (
+            <li
+              className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm"
+              key={step}
+            >
+              <span className="font-medium">{t(step)}</span>
+              {item ? (
+                <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <CheckCircle2
+                    className="size-4 text-success"
+                    aria-label={t("handoverSaved")}
+                  />
+                  <span>{item.reference}</span>
+                  <DateValue value={item.recorded_at} />
+                </span>
+              ) : editable ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setKind(step);
+                    setReference("");
+                    setNote("");
+                    save.reset();
+                  }}
+                >
+                  {t("handoverRecord")}
+                </Button>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  {t("handoverPending")}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <Dialog
+        open={!!kind}
+        onOpenChange={(open) => {
+          if (!open && !save.isPending) setKind(undefined);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{kind ? t(kind) : t("handover")}</DialogTitle>
+            <DialogDescription>
+              {qualification.scope.label ?? t("project")} ·{" "}
+              {t(qualification.phase)}
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (
+                !kind ||
+                !reference.trim() ||
+                !qualification.plan ||
+                !qualification.handover_basis
+              )
+                return;
+              save.mutate({
+                kind,
+                reference: reference.trim(),
+                note: note.trim() || undefined,
+                scope: {
+                  type: qualification.scope.type,
+                  id: qualification.scope.id,
+                },
+                phase: qualification.phase,
+                plan_id: qualification.plan.id,
+                basis: qualification.handover_basis,
+              });
+            }}
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="qualification-handover-reference">
+                {t("handoverReference")}
+              </Label>
+              <Input
+                id="qualification-handover-reference"
+                value={reference}
+                maxLength={2048}
+                required
+                onChange={(event) => setReference(event.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="qualification-handover-note">
+                {t("handoverNote")}
+              </Label>
+              <Textarea
+                id="qualification-handover-note"
+                value={note}
+                maxLength={3000}
+                onChange={(event) => setNote(event.target.value)}
+              />
+            </div>
+            <QueryMessage error={save.error} />
+            <DialogFooter>
+              <Button
+                type="submit"
+                disabled={save.isPending || !reference.trim()}
+              >
+                {t("handoverRecord")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </Surface>
+  );
+}
+
 function DecisionGroup({
   workspace,
   items,
@@ -689,6 +854,8 @@ function qualifyReason(
       return t("missingTest");
     case "qualification_test_difference":
       return t("testDifference");
+    case "qualification_handover_waiting":
+      return t("handoverWaiting");
     case "qualification_test_incomplete":
       return t("testIncomplete");
     default:

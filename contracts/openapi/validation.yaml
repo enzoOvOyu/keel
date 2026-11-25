@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Lifecycle Comparison and Acceptance
-  version: 0.3.0
+  version: 0.4.0
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
@@ -146,6 +146,9 @@ paths:
       - name: cursor
         in: query
         schema: {type: string}
+      - name: phase
+        in: query
+        schema: {$ref: '#/components/schemas/LifecycleDeliveryPhase'}
       - name: target_cursor
         in: query
         schema: {type: string}
@@ -197,6 +200,120 @@ paths:
               schema: {$ref: '#/components/schemas/LifecycleProfessionalTest'}
         '403': {$ref: './platform.yaml#/components/responses/Error'}
         '404': {$ref: './platform.yaml#/components/responses/Error'}
+  /validation/professional-tests/{test_id}/measurements:
+    get:
+      tags: [Validation]
+      operationId: listLifecycleProfessionalMeasurements
+      summary: 分页读取固化实测样本 / Read pinned specialist measurement windows
+      parameters:
+      - {name: test_id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: metric, in: query, schema: {type: string}}
+      - {name: asset_id, in: query, schema: {type: string, format: uuid}}
+      - {name: gpu_uuid, in: query, schema: {type: string}}
+      - {name: gpu_uuids, in: query, schema: {type: array, maxItems: 16, items: {type: string}}}
+      - {name: peer_gpu_uuids, in: query, schema: {type: array, maxItems: 16, items: {type: string}}}
+      - {name: unit, in: query, schema: {type: string}}
+      - {name: diagnostic_status, in: query, schema: {$ref: '#/components/schemas/LifecycleProfessionalDiagnosticState'}}
+      - {name: from, in: query, schema: {type: string, format: date-time}}
+      - {name: to, in: query, schema: {type: string, format: date-time}}
+      - {name: cursor, in: query, schema: {type: string}}
+      - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 1000}}
+      responses:
+        '200':
+          description: Authorized fixed measurement page
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LifecycleProfessionalMeasurementPage'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        default: {$ref: './platform.yaml#/components/responses/Error'}
+  /validation/professional-suites:
+    get:
+      tags: [Validation]
+      operationId: listLifecycleProfessionalSuites
+      summary: 当前项目批准套件与执行记录 / List approved project suites and their runs
+      parameters:
+      - {name: scope_type, in: query, schema: {$ref: '#/components/schemas/LifecycleDeliveryScopeType'}}
+      - {name: scope_id, in: query, schema: {type: string, format: uuid}}
+      - {name: phase, in: query, schema: {$ref: '#/components/schemas/LifecycleDeliveryPhase'}}
+      - {name: cursor, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: Approved suites and scoped runs
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LifecycleProfessionalSuiteWorkspace'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        default: {$ref: './platform.yaml#/components/responses/Error'}
+    post:
+      tags: [Validation]
+      operationId: launchLifecycleProfessionalSuite
+      summary: 执行已批准的验收套件 / Run an approved qualification suite
+      parameters:
+      - *qualificationWriteKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LifecycleProfessionalSuiteLaunch'}
+      responses:
+        '202':
+          description: Persisted suite run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LifecycleProfessionalSuiteRun'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        default: {$ref: './platform.yaml#/components/responses/Error'}
+  /validation/professional-suites/{suite_id}:
+    get:
+      tags: [Validation]
+      operationId: getLifecycleProfessionalSuite
+      summary: 读取验收套件进度 / Read qualification suite progress
+      parameters:
+      - {name: suite_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Authorized suite run and individual step progress
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LifecycleProfessionalSuiteRun'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        default: {$ref: './platform.yaml#/components/responses/Error'}
+  /validation/professional-suites/{suite_id}/retry:
+    post:
+      tags: [Validation]
+      operationId: retryLifecycleProfessionalSuite
+      summary: 复测未通过的测试组 / Rerun only the unresolved test groups
+      parameters:
+      - {name: suite_id, in: path, required: true, schema: {type: string, format: uuid}}
+      - *qualificationWriteKey
+      responses:
+        '202':
+          description: Persisted revision preserving the previous suite results
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LifecycleProfessionalSuiteRun'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        default: {$ref: './platform.yaml#/components/responses/Error'}
+  /validation/delivery/handover:
+    post:
+      tags: [Validation]
+      operationId: recordLifecycleHandover
+      summary: 登记交接确认及依据 / Record handover confirmation with evidence
+      parameters:
+      - *qualificationWriteKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LifecycleHandoverInput'}
+      responses:
+        '201':
+          description: Append-only handover confirmation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LifecycleHandoverRecord'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        default: {$ref: './platform.yaml#/components/responses/Error'}
   /validation/delivery/facility-observations:
     get:
       operationId: lifecycleRackObservations
@@ -1924,7 +2041,7 @@ components:
           $ref: '#/components/schemas/LifecycleAcceptance'
     LifecycleEngineeringWorkspace: {type: string, enum: [facilities, network, baseline]}
     LifecycleProfessionalWorkspaceType: {type: string, enum: [network, baseline, gpu_communication, stability]}
-    LifecycleProfessionalKind: {type: string, enum: [nccl, nvbandwidth, rdma, dcgm, hpl, hpl_mxp, fio, workload]}
+    LifecycleProfessionalKind: {type: string, enum: [nccl, nvbandwidth, rdma, dcgm, hpl, hpl_mxp, fio, workload, cpu, memory_bandwidth, cuda_functional, software_packages, network_failover]}
     LifecycleProfessionalUnit: {type: string, enum: [node, rack, multi_node, multi_rack, asset]}
     LifecycleProfessionalCriterion:
       type: object
@@ -1953,6 +2070,7 @@ components:
           maxItems: 128
           items: {$ref: '#/components/schemas/LifecycleProfessionalCriterion'}
         required: {type: boolean}
+        suite_key: {type: string, minLength: 1, maxLength: 48}
         target_groups:
           type: array
           items:
@@ -1993,6 +2111,7 @@ components:
           maxItems: 24
           items: {$ref: '#/components/schemas/LifecycleProfessionalProfileInput'}
         previous_plan_id: {type: string, format: uuid}
+        handover_kinds: {type: array, uniqueItems: true, items: {$ref: '#/components/schemas/LifecycleHandoverKind'}}
         facility_criteria:
           type: array
           items: {$ref: '#/components/schemas/LifecycleFacilityCriterion'}
@@ -2011,6 +2130,7 @@ components:
         profiles:
           type: array
           items: {$ref: '#/components/schemas/LifecycleProfessionalProfile'}
+        handover_kinds: {type: array, uniqueItems: true, items: {$ref: '#/components/schemas/LifecycleHandoverKind'}}
         facility_criteria:
           type: array
           items: {$ref: '#/components/schemas/LifecycleFacilityCriterion'}
@@ -2019,6 +2139,7 @@ components:
       required: [check_options]
       properties:
         plan: {$ref: '#/components/schemas/LifecycleQualificationPlan'}
+        presets: {type: array, items: {$ref: '#/components/schemas/LifecycleQualificationPreset'}}
         check_options:
           type: array
           items: {$ref: '#/components/schemas/LifecycleQualificationCheckOption'}
@@ -2032,10 +2153,12 @@ components:
         rack_id: {type: string, format: uuid}
         rack_label: {type: string}
         expected_gpu_count: {type: integer}
+        network_paths: {type: array, items: {$ref: '#/components/schemas/LifecycleProfessionalNetworkPath'}}
     LifecycleProfessionalWorkspace:
       type: object
       required: [scope, targets, profiles, runs]
       properties:
+        phase: {$ref: '#/components/schemas/LifecycleDeliveryPhase'}
         scope: {$ref: '#/components/schemas/LifecycleDeliveryScope'}
         planning_revision_id: {type: string, format: uuid}
         actual_revision_id: {type: string, format: uuid}
@@ -2050,10 +2173,14 @@ components:
       required: [profile_id, scope, target_ids, planning_revision_id, actual_revision_id]
       properties:
         profile_id: {type: string, format: uuid}
+        phase: {$ref: '#/components/schemas/LifecycleDeliveryPhase'}
         scope: {$ref: '#/components/schemas/LifecycleDeliveryScope'}
         target_ids: {type: array, minItems: 1, items: {type: string, format: uuid}}
         planning_revision_id: {type: string, format: uuid}
         actual_revision_id: {type: string, format: uuid}
+        network_port_ids: {type: object, additionalProperties: {type: string, format: uuid}}
+        backup_network_port_ids: {type: object, additionalProperties: {type: string, format: uuid}}
+        network_plane_id: {type: string, format: uuid}
         previous_id: {type: string, format: uuid}
     LifecycleProfessionalRank:
       type: object
@@ -2075,10 +2202,15 @@ components:
         size_bytes: {type: integer, format: int64}
         mode: {type: string}
         timestamp: {type: string, format: date-time}
+        facility_asset_id: {type: string, format: uuid}
         asset_id: {type: string, format: uuid}
         peer_id: {type: string, format: uuid}
         gpu_uuid: {type: string}
         peer_gpu_uuid: {type: string}
+        tool_check: {type: string}
+        diagnostic_status: {$ref: '#/components/schemas/LifecycleProfessionalDiagnosticState'}
+        error_code: {type: string}
+        message: {type: string}
     LifecycleProfessionalEvent:
       type: object
       required: [timestamp, kind, message]
@@ -2099,6 +2231,15 @@ components:
         elapsed_seconds: {type: number, format: double, minimum: 0}
         ranks: {type: array, items: {$ref: '#/components/schemas/LifecycleProfessionalRank'}}
         measurements: {type: array, items: {$ref: '#/components/schemas/LifecycleProfessionalMeasurement'}}
+        measurement_count: {type: integer, format: int64, minimum: 0}
+        measurement_from: {type: string, format: date-time}
+        measurement_until: {type: string, format: date-time}
+        measurement_sha256: {type: string}
+        measurement_metrics:
+          type: array
+          items: {$ref: '#/components/schemas/LifecycleProfessionalMetric'}
+        artifact_verified: {type: boolean}
+        diagnostics: {type: array, items: {$ref: '#/components/schemas/LifecycleProfessionalDiagnostic'}}
         events: {type: array, items: {$ref: '#/components/schemas/LifecycleProfessionalEvent'}}
         artifact_ref: {type: string}
         artifact_sha256: {type: string}
@@ -2119,12 +2260,17 @@ components:
         scope: {$ref: '#/components/schemas/LifecycleDeliveryScope'}
         planning_revision_id: {type: string, format: uuid}
         actual_revision_id: {type: string, format: uuid}
+        requested_by: {type: string, format: uuid}
         created_at: {type: string, format: date-time}
         state: {type: string, enum: [queued, running, failed, cancelled, passed, difference, insufficient_evidence]}
         execution_status: {type: string}
         message: {type: string}
         result: {$ref: '#/components/schemas/LifecycleProfessionalResult'}
         evaluations: {type: array, items: {$ref: '#/components/schemas/LifecycleProfessionalEvaluation'}}
+        phase: {$ref: '#/components/schemas/LifecycleDeliveryPhase'}
+        network_port_ids: {type: object, additionalProperties: {type: string, format: uuid}}
+        backup_network_port_ids: {type: object, additionalProperties: {type: string, format: uuid}}
+        network_plane_id: {type: string, format: uuid}
         previous_id: {type: string, format: uuid}
     LifecycleFacilityCriterion:
       type: object
@@ -2132,18 +2278,20 @@ components:
       properties:
         system: {type: string, enum: [power, cooling]}
         rack_id: {type: string, format: uuid}
+        asset_id: {type: string, format: uuid}
         criterion: {$ref: '#/components/schemas/LifecycleProfessionalCriterion'}
     LifecycleFacilityObservationInput:
       type: object
       required: [rack_id, actual_revision_id, observed_at, measurements, record]
       properties: &facilityObservationProps
+        source: {type: string, enum: [manual, provision_oob, professional_test]}
+        test_id: {type: string, format: uuid}
         rack_id: {type: string, format: uuid}
         actual_revision_id: {type: string, format: uuid}
         observed_at: {type: string, format: date-time}
         record: {type: string, maxLength: 8192}
         measurements:
           type: array
-          minItems: 1
           items: {$ref: '#/components/schemas/LifecycleProfessionalMeasurement'}
     LifecycleFacilityObservation:
       type: object
@@ -2183,6 +2331,8 @@ components:
         plan: {$ref: '#/components/schemas/LifecycleQualificationPlan'}
         baselines: {$ref: '#/components/schemas/LifecycleDeliveryBaselines'}
         member_ids: {type: array, items: {type: string, format: uuid}}
+        handover: {type: array, items: {$ref: '#/components/schemas/LifecycleHandoverRecord'}}
+        handover_basis: {type: string}
         evidence_hash: {type: string}
         reason: {type: string}
     LifecycleQualificationSign:
@@ -2194,5 +2344,119 @@ components:
         plan_id: {type: string, format: uuid}
         evidence_hash: {type: string}
         rationale: {type: string, minLength: 1, maxLength: 3000}
+    LifecycleProfessionalNetworkPath:
+      type: object
+      required: [plane_id]
+      properties:
+        plane_id: {type: string, format: uuid}
+        plane_name: {type: string}
+        transport: {type: string}
+        local_port_id: {type: string, format: uuid}
+        remote_asset_id: {type: string, format: uuid}
+        remote_port_id: {type: string, format: uuid}
+        observed: {type: boolean}
+    LifecycleProfessionalDiagnosticState: {type: string, enum: [passed, failed, warning, skipped]}
+    LifecycleProfessionalDiagnostic:
+      type: object
+      required: [asset_id, tool_check, status]
+      properties:
+        asset_id: {type: string, format: uuid}
+        tool_check: {type: string}
+        status: {$ref: '#/components/schemas/LifecycleProfessionalDiagnosticState'}
+        timestamp: {type: string, format: date-time}
+        gpu_uuid: {type: string}
+        error_code: {type: string}
+        message: {type: string}
+    LifecycleProfessionalMetric:
+      type: object
+      required: [metric, unit]
+      properties:
+        metric: {type: string}
+        unit: {type: string}
+    LifecycleProfessionalMeasurementPage:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/LifecycleProfessionalMeasurement'}}
+        next_cursor: {type: string}
+        measurement_count: {type: integer, format: int64}
+    LifecycleQualificationPreset:
+      type: object
+      required: [key, label, model_family, input]
+      properties:
+        key: {type: string}
+        label: {type: string}
+        model_family: {type: string}
+        input: {$ref: '#/components/schemas/LifecycleQualificationPlanInput'}
+    LifecycleProfessionalSuite:
+      type: object
+      required: [key, label, profile_ids]
+      properties:
+        key: {type: string}
+        label: {type: string}
+        profile_ids: {type: array, items: {type: string, format: uuid}}
+    LifecycleProfessionalSuiteLaunch:
+      type: object
+      required: [scope, phase, suite_key]
+      properties:
+        scope: {$ref: '#/components/schemas/LifecycleDeliveryScope'}
+        phase: {$ref: '#/components/schemas/LifecycleDeliveryPhase'}
+        suite_key: {type: string}
+    LifecycleProfessionalSuiteStep:
+      type: object
+      required: [id, label, workspace, state, profile_id, target_ids]
+      properties:
+        id: {type: string, format: uuid}
+        label: {type: string}
+        workspace: {$ref: '#/components/schemas/LifecycleProfessionalWorkspaceType'}
+        state: {type: string, enum: [queued, running, failed, cancelled, passed, difference, insufficient_evidence]}
+        profile_id: {type: string, format: uuid}
+        target_ids: {type: array, items: {type: string, format: uuid}}
+        backup_network_port_ids: {type: object, additionalProperties: {type: string, format: uuid}}
+        network_plane_id: {type: string, format: uuid}
+        network_port_ids: {type: object, additionalProperties: {type: string, format: uuid}}
+        test_id: {type: string, format: uuid}
+        message: {type: string}
+    LifecycleProfessionalSuiteRun:
+      type: object
+      required: [id, suite_key, label, state, phase, scope, plan_id, created_at, steps]
+      properties:
+        id: {type: string, format: uuid}
+        suite_key: {type: string}
+        label: {type: string}
+        state: {type: string, enum: [queued, running, completed, partial, failed]}
+        phase: {$ref: '#/components/schemas/LifecycleDeliveryPhase'}
+        scope: {$ref: '#/components/schemas/LifecycleDeliveryScope'}
+        plan_id: {type: string, format: uuid}
+        created_at: {type: string, format: date-time}
+        previous_id: {type: string, format: uuid}
+        steps: {type: array, items: {$ref: '#/components/schemas/LifecycleProfessionalSuiteStep'}}
+    LifecycleProfessionalSuiteWorkspace:
+      type: object
+      required: [suites, runs]
+      properties:
+        suites: {type: array, items: {$ref: '#/components/schemas/LifecycleProfessionalSuite'}}
+        runs: {type: array, items: {$ref: '#/components/schemas/LifecycleProfessionalSuiteRun'}}
+        next_cursor: {type: string}
+    LifecycleHandoverKind: {type: string, enum: [operations, user_acceptance, delivery_documents, management]}
+    LifecycleHandoverInput:
+      type: object
+      required: [scope, phase, plan_id, basis, kind, reference]
+      properties: &handoverInputProps
+        scope: {$ref: '#/components/schemas/LifecycleDeliveryScope'}
+        phase: {$ref: '#/components/schemas/LifecycleDeliveryPhase'}
+        plan_id: {type: string, format: uuid}
+        basis: {type: string}
+        kind: {$ref: '#/components/schemas/LifecycleHandoverKind'}
+        reference: {type: string, minLength: 1, maxLength: 2048}
+        note: {type: string, maxLength: 3000}
+    LifecycleHandoverRecord:
+      type: object
+      required: [id, scope, phase, plan_id, basis, kind, reference, recorded_by, recorded_at]
+      properties:
+        <<: *handoverInputProps
+        id: {type: string, format: uuid}
+        recorded_by: {type: string, format: uuid}
+        recorded_at: {type: string, format: date-time}
     LifecycleStableID: {type: string, format: uuid}
     LifecycleIdList: {type: array, items: {type: string, format: uuid}}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -229,6 +230,13 @@ func lifecycleFrozenOperationalCheck(req evidence.Request, subject evidence.Subj
 	item := evidence.Record{Key: snap.AssetID.String() + ":" + string(check.Code),
 		Rule: "network.operational", Domain: "network", Subject: subject, Evidence: refs,
 		State: "present", Value: evidence.Value{Number: &expected, Unit: "checks"}, Explanation: string(check.Code)}
+	if check.Code == "roce_counters" {
+		item.Value.Unit = "ports"
+		item.Explanation = "RoCE counter collection coverage. Health or saturation requires a measured change over a known window."
+	}
+	if check.Detail != nil && strings.TrimSpace(*check.Detail) != "" {
+		item.Explanation += " · " + strings.TrimSpace(*check.Detail)
+	}
 	if req.Side == "right" {
 		item.Value.Number = &value
 		switch {

@@ -846,6 +846,16 @@ paths:
     $ref: ./validation.yaml#/paths/~1validation~1professional-tests
   /validation/professional-tests/{test_id}:
     $ref: ./validation.yaml#/paths/~1validation~1professional-tests~1{test_id}
+  /validation/professional-tests/{test_id}/measurements:
+    $ref: ./validation.yaml#/paths/~1validation~1professional-tests~1{test_id}~1measurements
+  /validation/professional-suites:
+    $ref: ./validation.yaml#/paths/~1validation~1professional-suites
+  /validation/professional-suites/{suite_id}:
+    $ref: ./validation.yaml#/paths/~1validation~1professional-suites~1{suite_id}
+  /validation/professional-suites/{suite_id}/retry:
+    $ref: ./validation.yaml#/paths/~1validation~1professional-suites~1{suite_id}~1retry
+  /validation/delivery/handover:
+    $ref: ./validation.yaml#/paths/~1validation~1delivery~1handover
   /validation/delivery/facility-observations:
     $ref: ./validation.yaml#/paths/~1validation~1delivery~1facility-observations
   /validation/delivery/qualification:

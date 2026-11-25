@@ -334,6 +334,7 @@ func queryLifecycleConnections(ctx context.Context, db database.DBTX, out *evide
 		}
 		record := lifecycleRecord("connectivity.endpoints", key, subject, evidence.Value{IDs: ids, Text: &technology}, lifecycleRefs(out.Source, "connection", id, provenance))
 		record.AssetMembers = []uuid.UUID{a, b}
+		record.PortMembers = []uuid.UUID{portA, portB}
 		out.Records = append(out.Records, record)
 		// CMDB’s canonical connection stores the physical Port IDs even when the
 		// entered endpoint was an Interface. LLDP applies to Ethernet ports.

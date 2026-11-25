@@ -23,6 +23,7 @@ import {
 } from "@keel/ui/components/dropdown-menu";
 import {
   SidebarMenuButton,
+  SidebarMenuAction,
   SidebarMenuItem,
   SidebarMenuSub,
   SidebarMenuSubButton,
@@ -102,15 +103,22 @@ export function ValidationNavigation() {
       className="group/validation"
     >
       <SidebarMenuItem>
-        <CollapsibleTrigger asChild>
-          <SidebarMenuButton tooltip={title} isActive={active}>
+        <SidebarMenuButton asChild tooltip={title} isActive={active}>
+          <Link to={destination("facilities")} onClick={close}>
             <ClipboardCheck />
             <span>{title}</span>
+          </Link>
+        </SidebarMenuButton>
+        <CollapsibleTrigger asChild>
+          <SidebarMenuAction
+            aria-label={t("validation.toggleWorkspaces")}
+            title={t("validation.toggleWorkspaces")}
+          >
             <ChevronRight
-              className="ml-auto size-4 transition-transform group-data-[state=open]/validation:rotate-90"
+              className="size-4 transition-transform group-data-[state=open]/validation:rotate-90 motion-reduce:transition-none"
               aria-hidden
             />
-          </SidebarMenuButton>
+          </SidebarMenuAction>
         </CollapsibleTrigger>
         <CollapsibleContent>
           <SidebarMenuSub>

@@ -59,14 +59,14 @@ func (s *Service) getQualificationPlan(w http.ResponseWriter, r *http.Request) e
 	if err != nil {
 		return err
 	}
-	iam.JSON(w, 200, h.LifecycleQualificationPlanWorkspace{Plan: plan, CheckOptions: qualificationOptions()})
+	iam.JSON(w, 200, h.LifecycleQualificationPlanWorkspace{Plan: plan, CheckOptions: qualificationOptions(), Presets: pointer(qualificationPresets())})
 	return nil
 }
 
 func parseQualificationPlan(in h.LifecycleQualificationPlanInput, actor, planID uuid.UUID) (h.LifecycleQualificationPlan, error) {
 	out := h.LifecycleQualificationPlan{
 		Id: planID, Title: strings.TrimSpace(in.Title), ApprovedAt: time.Now().UTC(), ApprovedBy: actor,
-		Requirements: in.Requirements, Profiles: []h.LifecycleProfessionalProfile{}, FacilityCriteria: in.FacilityCriteria,
+		Requirements: in.Requirements, Profiles: []h.LifecycleProfessionalProfile{}, FacilityCriteria: in.FacilityCriteria, HandoverKinds: in.HandoverKinds,
 	}
 	options := qualificationOptions()
 	if out.Title == "" || len([]rune(out.Title)) > 120 || len(in.Requirements) < 1 ||
@@ -87,7 +87,10 @@ func parseQualificationPlan(in h.LifecycleQualificationPlanInput, actor, planID 
 		profile := h.LifecycleProfessionalProfile{
 			Id: uuid.NewSHA1(planID, []byte(strings.TrimSpace(input.Label))), Label: strings.TrimSpace(input.Label),
 			Kind: input.Kind, Workspace: input.Workspace, Unit: input.Unit, Required: input.Required,
-			Configuration: input.Configuration, Criteria: input.Criteria, TargetGroups: input.TargetGroups,
+			Configuration: input.Configuration, Criteria: input.Criteria, TargetGroups: input.TargetGroups, SuiteKey: input.SuiteKey,
+		}
+		if profile.SuiteKey != nil && !qualificationSuiteKey.MatchString(*profile.SuiteKey) {
+			return out, iam.Invalid
 		}
 		if names[profile.Label] || len([]rune(profile.Label)) > 120 || profile.Label == "" ||
 			!profile.Kind.Valid() || !profile.Unit.Valid() || !profile.Workspace.Valid() || !professionalKindWorkspace(profile) {
@@ -120,14 +123,23 @@ func parseQualificationPlan(in h.LifecycleQualificationPlanInput, actor, planID 
 		seen := map[string]bool{}
 		for _, item := range *in.FacilityCriteria {
 			criterion := item.Criterion
-			key := jsonHash([]any{item.System, item.RackId, criterion.Metric})
+			key := jsonHash([]any{item.System, item.RackId, item.AssetId, criterion.Metric})
 			if seen[key] || !item.System.Valid() || !criterion.Operator.Valid() || !facilityMetricMatches(string(item.System), criterion.Metric, criterion.Unit) ||
 				math.IsNaN(criterion.Threshold) || math.IsInf(criterion.Threshold, 0) ||
 				criterion.Collective != nil || criterion.SizeBytes != nil || criterion.Mode != nil ||
-				(item.RackId != nil && *item.RackId == uuid.Nil) {
+				(item.RackId != nil && *item.RackId == uuid.Nil) || (item.AssetId != nil && *item.AssetId == uuid.Nil) {
 				return out, failure(422, "QUALIFICATION_INVALID_FACILITY_CRITERION", "Each facility criterion must identify a supported measurement and unit.")
 			}
 			seen[key] = true
+		}
+	}
+	if in.HandoverKinds != nil {
+		seen := map[h.LifecycleHandoverKind]bool{}
+		for _, kind := range *in.HandoverKinds {
+			if !kind.Valid() || seen[kind] {
+				return out, iam.Invalid
+			}
+			seen[kind] = true
 		}
 	}
 	return out, nil
@@ -138,8 +150,10 @@ func professionalKindWorkspace(profile h.LifecycleProfessionalProfile) bool {
 	case "nccl", "nvbandwidth":
 		return profile.Workspace == "gpu_communication" && profile.Unit != "asset" ||
 			profile.Kind == "nccl" && profile.Workspace == "stability" && profile.Unit != "asset"
-	case "rdma":
+	case "rdma", "network_failover":
 		return profile.Workspace == "network" && profile.Unit == "multi_node"
+	case "cpu", "memory_bandwidth", "cuda_functional", "software_packages":
+		return profile.Workspace == "baseline" && (profile.Unit == "asset" || profile.Unit == "node")
 	case "dcgm":
 		return profile.Workspace == "baseline" && (profile.Unit == "asset" || profile.Unit == "node") ||
 			profile.Workspace == "stability"

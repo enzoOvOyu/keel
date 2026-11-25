@@ -63,6 +63,7 @@ import {
   writeDuration,
   type ProfessionalTest,
 } from "./SpecialistResults";
+import { QualificationSuites } from "./QualificationSuites";
 
 type Schema = components["schemas"];
 type WorkspaceType = Schema["LifecycleProfessionalWorkspaceType"];
@@ -70,7 +71,13 @@ type WorkspaceData = Schema["LifecycleProfessionalWorkspace"];
 type Profile = Schema["LifecycleProfessionalProfile"];
 type Target = Schema["LifecycleProfessionalTarget"];
 type Scope = Schema["LifecycleDeliveryScope"];
+type Phase = Schema["LifecycleDeliveryPhase"];
 type Launch = Schema["LifecycleProfessionalLaunch"];
+type NetworkPath = Schema["LifecycleProfessionalNetworkPath"];
+type NetworkSelection = Pick<
+  Launch,
+  "network_plane_id" | "network_port_ids" | "backup_network_port_ids"
+>;
 
 const scopeTypes = [
   "project",
@@ -101,22 +108,32 @@ const toolNames: Record<Profile["kind"], string> = {
   nccl: "NCCL",
   nvbandwidth: "NVBandwidth",
   rdma: "RDMA",
+  network_failover: "Failover",
   dcgm: "DCGM",
   hpl: "HPL",
   hpl_mxp: "HPL-MxP",
   fio: "fio",
   workload: "Workload",
+  cpu: "CPU",
+  memory_bandwidth: "STREAM",
+  cuda_functional: "CUDA",
+  software_packages: "SBOM",
 };
 
 const active = (state?: string) => state === "queued" || state === "running";
-const sameMembers = (a: string[], b: string[]) =>
-  a.length === b.length && a.every((id) => b.includes(id));
+const networkKind = (kind: Profile["kind"]) =>
+  kind === "rdma" || kind === "network_failover";
+const sameMembers = (a: string[], b: string[]) => {
+  const members = new Set(b);
+  return a.length === b.length && a.every((id) => members.has(id));
+};
 
 function workspaceQuery(
   workspace: WorkspaceType,
   scope?: Pick<Scope, "type" | "id">,
+  phase?: Phase,
 ) {
-  return { workspace, scope_type: scope?.type, scope_id: scope?.id };
+  return { workspace, scope_type: scope?.type, scope_id: scope?.id, phase };
 }
 
 export function GpuCommunicationWorkspace() {
@@ -130,11 +147,13 @@ export function LoadStabilityWorkspace() {
 export function SpecialistTestPanel({
   workspace,
   scope: suppliedScope,
+  phase: suppliedPhase,
   compact = false,
   readOnly = false,
 }: {
   workspace: WorkspaceType;
   scope?: Scope;
+  phase?: Phase;
   compact?: boolean;
   readOnly?: boolean;
 }) {
@@ -147,12 +166,26 @@ export function SpecialistTestPanel({
     (queryType
       ? { type: queryType, id: params.get("scope_id") ?? undefined }
       : undefined);
-  const queryContext = workspaceQuery(workspace, scope);
+  const phase =
+    suppliedPhase ??
+    selected(
+      ["planning", "network_implementation", "installed"] as const,
+      params.get("phase"),
+    ) ??
+    (workspace === "network" ? "network_implementation" : "installed");
+  const queryContext = workspaceQuery(workspace, scope, phase);
   const rootKey = useMemo(
     () => [...context.key, "professional-tests"],
     [context.key],
   );
-  const key = [...rootKey, "workspace", workspace, scope?.type, scope?.id];
+  const key = [
+    ...rootKey,
+    "workspace",
+    workspace,
+    phase,
+    scope?.type,
+    scope?.id,
+  ];
   const cache = useQueryClient();
   const base = useInfiniteQuery({
     queryKey: key,
@@ -185,14 +218,19 @@ export function SpecialistTestPanel({
   const history = testCursor ? archive.data : workspaceData;
   const desiredRunId =
     params.get("test_workspace") === workspace ? params.get("test_id") : null;
-  const panel = useRef<HTMLElement>(null);
-  const focusLinkedRun = useRef(compact && !!desiredRunId);
+  const resultPanel = useRef<HTMLDivElement>(null);
+  const lastFocusedRun = useRef<string | null>(null);
   useEffect(() => {
-    if (!workspaceData || !focusLinkedRun.current) return;
-    focusLinkedRun.current = false;
-    panel.current?.focus({ preventScroll: true });
-    panel.current?.scrollIntoView({ block: "start" });
-  }, [workspaceData]);
+    if (
+      !workspaceData ||
+      !desiredRunId ||
+      lastFocusedRun.current === desiredRunId
+    )
+      return;
+    lastFocusedRun.current = desiredRunId;
+    resultPanel.current?.focus({ preventScroll: true });
+    resultPanel.current?.scrollIntoView({ block: "start" });
+  }, [workspaceData, desiredRunId]);
   const currentId = desiredRunId || history?.runs[0]?.id;
   const runQueryKey = [...rootKey, "run", currentId];
   const details = useQuery({
@@ -231,10 +269,12 @@ export function SpecialistTestPanel({
     details.data &&
     workspaceData &&
     details.data.profile.workspace === workspace &&
-    (workspaceData.scope.type === "project" ||
-      scopeKey(workspaceData.scope) === scopeKey(details.data.scope) ||
-      history?.runs.some((run) => run.id === details.data.id) ||
-      details.data.target_ids.every((id) => names.has(id)))
+    (desiredRunId === details.data.id ||
+      ((details.data.phase ?? "installed") === (workspaceData.phase ?? phase) &&
+        (workspaceData.scope.type === "project" ||
+          scopeKey(workspaceData.scope) === scopeKey(details.data.scope) ||
+          history?.runs.some((run) => run.id === details.data.id) ||
+          details.data.target_ids.every((id) => names.has(id)))))
       ? details.data
       : undefined;
   const selectRun = (id: string) =>
@@ -250,6 +290,7 @@ export function SpecialistTestPanel({
     plan: Launch;
     profile: Profile;
     oldRevision?: string;
+    planeLabel?: string;
   }>();
   const [cancelId, setCancelId] = useState<string>();
   const trigger = useRef<HTMLElement>(null);
@@ -308,6 +349,7 @@ export function SpecialistTestPanel({
     profile: Profile,
     targetIds: string[],
     previous?: ProfessionalTest,
+    selectedPaths?: NetworkSelection,
   ) => {
     if (
       !workspaceData?.actual_revision_id ||
@@ -319,13 +361,30 @@ export function SpecialistTestPanel({
         ? document.activeElement
         : null;
     launchTest.reset();
+    const networkPlane = networkKind(profile.kind)
+      ? (selectedPaths?.network_plane_id ??
+        previous?.network_plane_id ??
+        (workspaceData.scope.type === "network_group"
+          ? workspaceData.scope.id
+          : undefined))
+      : undefined;
     setSubmission({
       profile,
       oldRevision: previous?.actual_revision_id,
+      planeLabel: targets
+        .flatMap((target) => target.network_paths ?? [])
+        .find((path) => path.plane_id === networkPlane)?.plane_name,
       plan: {
         profile_id: profile.id,
         scope: { type: workspaceData.scope.type, id: workspaceData.scope.id },
         target_ids: targetIds,
+        phase: workspaceData.phase ?? phase,
+        network_plane_id: networkPlane,
+        network_port_ids:
+          selectedPaths?.network_port_ids ?? previous?.network_port_ids,
+        backup_network_port_ids:
+          selectedPaths?.backup_network_port_ids ??
+          previous?.backup_network_port_ids,
         planning_revision_id: workspaceData.planning_revision_id,
         actual_revision_id: workspaceData.actual_revision_id,
         previous_id: previous?.id,
@@ -364,10 +423,15 @@ export function SpecialistTestPanel({
     scopedRun &&
     matchedRetryProfile &&
     workspaceData?.actual_revision_id &&
+    (scopedRun.phase ?? "installed") === (workspaceData.phase ?? phase) &&
     scopeKey(scopedRun.scope) === scopeKey(workspaceData.scope) &&
     !active(scopedRun.state);
   const result = (
-    <div className="min-w-0 space-y-3">
+    <div
+      ref={resultPanel}
+      tabIndex={-1}
+      className="min-w-0 space-y-3 scroll-mt-4 focus-visible:outline-1 focus-visible:outline-ring"
+    >
       <QueryMessage
         pending={!!currentId && details.isPending}
         error={details.error}
@@ -380,6 +444,27 @@ export function SpecialistTestPanel({
       )}
       {scopedRun && (
         <>
+          {(scopedRun.phase ?? "installed") !==
+            (workspaceData?.phase ?? phase) && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                update(
+                  {
+                    phase: scopedRun.phase ?? "installed",
+                    test_cursor: undefined,
+                    suite_cursor: undefined,
+                    suite_id: undefined,
+                  },
+                  false,
+                )
+              }
+            >
+              {t("openRecordedPhase")}
+              <ArrowRight aria-hidden />
+            </Button>
+          )}
           {((canRun && retryable) ||
             (canCancel && active(scopedRun.state))) && (
             <div className="flex flex-wrap justify-end gap-2">
@@ -443,6 +528,7 @@ export function SpecialistTestPanel({
             key={scopedRun.id}
             run={scopedRun}
             names={names}
+            targets={targets}
             onSelectRun={selectRun}
           />
         </>
@@ -478,8 +564,6 @@ export function SpecialistTestPanel({
 
   return (
     <section
-      ref={panel}
-      tabIndex={-1}
       className="min-w-0 space-y-4 scroll-mt-4"
       aria-label={t(route.title)}
     >
@@ -515,6 +599,27 @@ export function SpecialistTestPanel({
                   {headingValue(workspaceData.actual_revision_id)}
                 </code>
               )}
+              {phase !== "installed" && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    update(
+                      {
+                        phase: "installed",
+                        test_id: undefined,
+                        test_cursor: undefined,
+                        suite_id: undefined,
+                        suite_cursor: undefined,
+                      },
+                      false,
+                    )
+                  }
+                >
+                  {t("useInstalledPhase")}
+                  <ArrowRight aria-hidden />
+                </Button>
+              )}
               {!suppliedScope && scope && scope.type !== "project" && (
                 <Button
                   size="sm"
@@ -526,6 +631,8 @@ export function SpecialistTestPanel({
                         scope_id: undefined,
                         test_id: undefined,
                         test_cursor: undefined,
+                        suite_cursor: undefined,
+                        suite_id: undefined,
                       },
                       false,
                     )
@@ -543,6 +650,15 @@ export function SpecialistTestPanel({
         error={!workspaceData ? base.error : undefined}
         retry={() => void base.refetch()}
       />
+      {workspaceData && (
+        <QualificationSuites
+          scope={workspaceData.scope}
+          phase={workspaceData.phase ?? phase}
+          names={names}
+          canRun={canRun && !!workspaceData.actual_revision_id}
+          workspace={workspace}
+        />
+      )}
       {workspaceData &&
         (workspace === "gpu_communication" && !compact ? (
           <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">
@@ -583,6 +699,18 @@ export function SpecialistTestPanel({
               <dd>
                 {t("members", { count: submission.plan.target_ids.length })}
               </dd>
+              {submission.plan.network_plane_id && (
+                <>
+                  <dt className="text-muted-foreground">{t("plane")}</dt>
+                  <dd
+                    className="break-words"
+                    title={submission.plan.network_plane_id}
+                  >
+                    {submission.planeLabel ??
+                      headingValue(submission.plan.network_plane_id)}
+                  </dd>
+                </>
+              )}
               <dt className="text-muted-foreground">
                 {t("testTargetSnapshot")}
               </dt>
@@ -595,11 +723,28 @@ export function SpecialistTestPanel({
               </dd>
             </dl>
             <ul className="max-h-40 divide-y overflow-auto rounded-lg border px-3 text-sm">
-              {submission.plan.target_ids.map((id) => (
-                <li key={id} className="break-words py-1.5" title={id}>
-                  {names.get(id) ?? id}
-                </li>
-              ))}
+              {submission.plan.target_ids.map((id) => {
+                const primary = submission.plan.network_port_ids?.[id];
+                const backup = submission.plan.backup_network_port_ids?.[id];
+                return (
+                  <li key={id} className="break-words py-1.5" title={id}>
+                    {names.get(id) ?? id}
+                    {primary && (
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        {t(backup ? "primaryPort" : "measuredPort")}{" "}
+                        <code title={primary}>{headingValue(primary)}</code>
+                        {backup && (
+                          <>
+                            {" "}
+                            · {t("backupPort")}{" "}
+                            <code title={backup}>{headingValue(backup)}</code>
+                          </>
+                        )}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             {submission.oldRevision &&
               submission.oldRevision !== submission.plan.actual_revision_id && (
@@ -686,7 +831,12 @@ function Composer({
   loadMore: () => void;
   loadError: unknown;
   canRun: boolean;
-  onLaunch: (profile: Profile, targetIds: string[]) => void;
+  onLaunch: (
+    profile: Profile,
+    targetIds: string[],
+    previous?: ProfessionalTest,
+    paths?: NetworkSelection,
+  ) => void;
   compact: boolean;
 }) {
   const t = useSpecialistCopy();
@@ -709,11 +859,15 @@ function Composer({
           title={
             data.reason === "professional_planning_missing"
               ? t("noPlanning")
-              : data.reason === "professional_installation_missing"
-                ? t("noActual")
-                : data.reason === "professional_targets_missing"
-                  ? t("noTargets")
-                  : t(!profile ? "profilesMissing" : "noActual")
+              : data.reason === "professional_network_delivery_missing"
+                ? t("noNetworkDelivery")
+                : data.reason === "professional_network_targets_missing"
+                  ? t("noNetworkTargets")
+                  : data.reason === "professional_installation_missing"
+                    ? t("noActual")
+                    : data.reason === "professional_targets_missing"
+                      ? t("noTargets")
+                      : t(!profile ? "profilesMissing" : "noActual")
           }
         >
           {showPlanLink && (
@@ -746,7 +900,10 @@ function Composer({
           <SelectContent>
             {data.profiles.map((p) => (
               <SelectItem key={p.id} value={p.id}>
-                {p.label} · {toolNames[p.kind]}
+                {p.label} ·{" "}
+                {p.kind === "network_failover"
+                  ? t("failover")
+                  : toolNames[p.kind]}
               </SelectItem>
             ))}
           </SelectContent>
@@ -761,7 +918,10 @@ function Composer({
           loadError={loadError}
           runs={data.runs}
           canRun={canRun}
-          onLaunch={(ids) => onLaunch(profile, ids)}
+          activePlane={
+            data.scope.type === "network_group" ? data.scope.id : undefined
+          }
+          onLaunch={(ids, paths) => onLaunch(profile, ids, undefined, paths)}
         />
       </div>
     </Surface>
@@ -779,6 +939,38 @@ function targetGroups(targets: Target[]) {
   return racks;
 }
 
+type PortPath = NetworkPath & { local_port_id: string; remote_port_id: string };
+
+const differentPaths = (primary: PortPath, backup: PortPath) =>
+  primary.local_port_id !== backup.local_port_id &&
+  primary.remote_port_id !== backup.remote_port_id &&
+  primary.transport === backup.transport;
+
+function hostPorts(target: Target, transport: unknown) {
+  const planes = new Map<string, Map<string, PortPath>>();
+  for (const path of target.network_paths ?? []) {
+    if (
+      !path.observed ||
+      !path.local_port_id ||
+      !path.remote_port_id ||
+      !path.transport ||
+      (typeof transport === "string" &&
+        transport &&
+        transport !== "rdma" &&
+        transport !== path.transport)
+    )
+      continue;
+    const ports = planes.get(path.plane_id) ?? new Map();
+    ports.set(path.local_port_id, {
+      ...path,
+      local_port_id: path.local_port_id,
+      remote_port_id: path.remote_port_id,
+    });
+    planes.set(path.plane_id, ports);
+  }
+  return planes;
+}
+
 function TargetPicker({
   profile,
   targets,
@@ -788,6 +980,7 @@ function TargetPicker({
   loadError,
   runs,
   canRun,
+  activePlane,
   onLaunch,
 }: {
   profile: Profile;
@@ -798,13 +991,18 @@ function TargetPicker({
   loadError: unknown;
   runs: ProfessionalTest[];
   canRun: boolean;
-  onLaunch: (ids: string[]) => void;
+  activePlane?: string;
+  onLaunch: (ids: string[], paths?: NetworkSelection) => void;
 }) {
   const t = useSpecialistCopy();
   const [chosenGroup, setGroup] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [rackScope, setRackScope] = useState("_");
+  const [planeId, setPlane] = useState<string>();
+  const [portChoices, setPortChoices] = useState<
+    Record<string, { primary?: string; backup?: string }>
+  >({});
   const groups = profile.target_groups ?? [];
   const pinned = groups.length > 0;
   const ids = pinned ? (groups[chosenGroup] ?? groups[0] ?? []) : selectedIds;
@@ -825,6 +1023,90 @@ function TargetPicker({
   );
   const allSelected = new Set(ids);
   const pickedTargets = targets.filter((target) => allSelected.has(target.id));
+  const network = networkKind(profile.kind);
+  const failover = profile.kind === "network_failover";
+  const endpointPorts =
+    network && pickedTargets.length === 2
+      ? pickedTargets.map((target) => ({
+          target,
+          planes: hostPorts(target, profile.configuration.transport),
+        }))
+      : [];
+  const commonPlanes = new Map<string, PortPath>();
+  for (const [candidate, first] of endpointPorts[0]?.planes ?? []) {
+    const other = endpointPorts[1]?.planes.get(candidate);
+    if (!other) continue;
+    const eligible = (ports: PortPath[]) =>
+      failover
+        ? ports.filter((primary) =>
+            ports.some((standby) => differentPaths(primary, standby)),
+          )
+        : ports;
+    const left = eligible(Array.from(first.values()));
+    const right = eligible(Array.from(other.values()));
+    const representative = left.find((path) =>
+      right.some((peer) => peer.transport === path.transport),
+    );
+    if (representative) commonPlanes.set(candidate, representative);
+  }
+  const plane =
+    planeId && commonPlanes.has(planeId)
+      ? planeId
+      : commonPlanes.size === 1
+        ? commonPlanes.keys().next().value
+        : activePlane && commonPlanes.has(activePlane)
+          ? activePlane
+          : undefined;
+  const planeTransport = plane ? commonPlanes.get(plane)?.transport : undefined;
+  const endpointRows = plane
+    ? endpointPorts.map(({ target, planes }) => {
+        const all = Array.from(planes.get(plane)?.values() ?? [])
+          .filter((path) => path.transport === planeTransport)
+          .sort((a, b) => a.local_port_id.localeCompare(b.local_port_id));
+        const options = failover
+          ? all.filter((primary) =>
+              all.some((backup) => differentPaths(primary, backup)),
+            )
+          : all;
+        const key = plane + "/" + target.id;
+        const choice = portChoices[key];
+        const primary =
+          options.find((item) => item.local_port_id === choice?.primary) ??
+          (options.length === (failover ? 2 : 1) ? options[0] : undefined);
+        const backups =
+          failover && primary
+            ? all.filter((backup) => differentPaths(primary, backup))
+            : [];
+        const backup =
+          backups.find((item) => item.local_port_id === choice?.backup) ??
+          (backups.length === 1 ? backups[0] : undefined);
+        return { target, key, options, primary, backups, backup };
+      })
+    : [];
+  const exactPorts =
+    endpointRows.length === 2 &&
+    endpointRows.every(
+      ({ primary, backup }) => primary && (!failover || backup),
+    );
+  const networkSelection: NetworkSelection | undefined = exactPorts
+    ? {
+        network_plane_id: plane,
+        network_port_ids: Object.fromEntries(
+          endpointRows.map(({ target, primary }) => [
+            target.id,
+            primary!.local_port_id,
+          ]),
+        ),
+        backup_network_port_ids: failover
+          ? Object.fromEntries(
+              endpointRows.map(({ target, backup }) => [
+                target.id,
+                backup!.local_port_id,
+              ]),
+            )
+          : undefined,
+      }
+    : undefined;
   const knownExpectedGPUs =
     pickedTargets.length === ids.length &&
     pickedTargets.every((target) => target.expected_gpu_count !== undefined);
@@ -842,23 +1124,39 @@ function TargetPicker({
   const rackComplete = [...racks].every((rack) =>
     units.get(rack!)?.targets.every((target) => allSelected.has(target.id)),
   );
-  const missing = pinned
-    ? undefined
-    : single && ids.length !== 1
-      ? "singleTarget"
-      : profile.unit === "rack" &&
-          (racks.size !== 1 || !rackComplete || hasMore)
-        ? "singleRack"
-        : profile.unit === "multi_rack" &&
-            (racks.size < 2 || !rackComplete || hasMore)
-          ? "multipleRacks"
-          : profile.unit === "multi_node" && ids.length < 2
-            ? "multipleNodes"
-            : undefined;
+  const missing = network
+    ? ids.length !== 2
+      ? "rdmaPair"
+      : endpointPorts.length !== 2
+        ? "loadEndpoints"
+        : !plane
+          ? failover && !commonPlanes.size
+            ? "redundancyMissing"
+            : "planeMissing"
+          : !exactPorts
+            ? "portsMissing"
+            : undefined
+    : pinned
+      ? undefined
+      : single && ids.length !== 1
+        ? "singleTarget"
+        : profile.unit === "rack" &&
+            (racks.size !== 1 || !rackComplete || hasMore)
+          ? "singleRack"
+          : profile.unit === "multi_rack" &&
+              (racks.size < 2 || !rackComplete || hasMore)
+            ? "multipleRacks"
+            : profile.unit === "multi_node" && ids.length < 2
+              ? "multipleNodes"
+              : undefined;
   const existing = runs.some(
     (item) =>
       item.profile.id === profile.id &&
       active(item.state) &&
+      (!network ||
+        !plane ||
+        !item.network_plane_id ||
+        item.network_plane_id === plane) &&
       sameMembers(item.target_ids, ids),
   );
 
@@ -867,7 +1165,7 @@ function TargetPicker({
       checked
         ? single
           ? [id]
-          : [...new Set([...old, id])]
+          : [...new Set([...old, id])].slice(network ? -2 : 0)
         : old.filter((current) => current !== id),
     );
   const switchRack = (members: Target[], checked: boolean) => {
@@ -887,7 +1185,9 @@ function TargetPicker({
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 font-medium">
           <Terminal className="size-3.5" aria-hidden />
-          {toolNames[profile.kind]}
+          {profile.kind === "network_failover"
+            ? t("failover")
+            : toolNames[profile.kind]}
         </span>
         <span className="text-muted-foreground">
           {t(`unit_${profile.unit}`)}
@@ -1028,6 +1328,24 @@ function TargetPicker({
                             {target.rack_label}
                           </span>
                         )}
+                        {!!target.network_paths?.length && (
+                          <span className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                            {Array.from(
+                              new Set(
+                                target.network_paths.map((path) =>
+                                  [
+                                    path.plane_name,
+                                    path.transport?.toUpperCase(),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · "),
+                                ),
+                              ),
+                            ).map((label) => (
+                              <span key={label}>{label}</span>
+                            ))}
+                          </span>
+                        )}
                       </span>
                       {target.expected_gpu_count !== undefined && (
                         <small className="text-xs tabular-nums text-muted-foreground">
@@ -1062,6 +1380,107 @@ function TargetPicker({
         </Button>
       )}
       <QueryMessage error={loadError} retry={loadMore} />
+      {commonPlanes.size > 1 && (
+        <Select value={plane ?? ""} onValueChange={setPlane}>
+          <SelectTrigger aria-label={t("plane")} className="w-full" size="sm">
+            <SelectValue placeholder={t("plane")} />
+          </SelectTrigger>
+          <SelectContent>
+            {[...commonPlanes.values()].map((path) => (
+              <SelectItem key={path.plane_id} value={path.plane_id}>
+                {path.plane_name ?? path.plane_id}{" "}
+                {path.transport ? "· " + path.transport.toUpperCase() : ""}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      {endpointRows.some(
+        ({ options, backups }) =>
+          options.length > (failover ? 2 : 1) || backups.length > 1,
+      ) && (
+        <div className="grid gap-2 rounded-md border bg-muted/20 p-3 sm:grid-cols-2">
+          {endpointRows.map(
+            ({ target, key, options, primary, backups, backup }) => {
+              const choosePrimary = options.length > (failover ? 2 : 1);
+              if (!choosePrimary && backups.length <= 1) return null;
+              const label = failover ? "primaryPort" : "measuredPort";
+              return (
+                <div className="min-w-0 space-y-2" key={key}>
+                  <p
+                    className="truncate text-xs font-medium"
+                    title={target.label}
+                  >
+                    {target.label}
+                  </p>
+                  {choosePrimary && (
+                    <Select
+                      value={primary?.local_port_id ?? ""}
+                      onValueChange={(value) =>
+                        setPortChoices((old) => ({
+                          ...old,
+                          [key]: { primary: value },
+                        }))
+                      }
+                    >
+                      <SelectTrigger
+                        size="sm"
+                        className="w-full"
+                        aria-label={t(label) + " " + target.label}
+                      >
+                        <SelectValue placeholder={t(label)} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {options.map((item) => (
+                          <SelectItem
+                            key={item.local_port_id}
+                            value={item.local_port_id}
+                            title={item.local_port_id}
+                          >
+                            {headingValue(item.local_port_id)} →{" "}
+                            {headingValue(item.remote_port_id)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  {backups.length > 1 && (
+                    <Select
+                      value={backup?.local_port_id ?? ""}
+                      onValueChange={(value) =>
+                        setPortChoices((old) => ({
+                          ...old,
+                          [key]: { ...old[key], backup: value },
+                        }))
+                      }
+                    >
+                      <SelectTrigger
+                        size="sm"
+                        className="w-full"
+                        aria-label={t("backupPort") + " " + target.label}
+                      >
+                        <SelectValue placeholder={t("backupPort")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {backups.map((item) => (
+                          <SelectItem
+                            key={item.local_port_id}
+                            value={item.local_port_id}
+                            title={item.local_port_id}
+                          >
+                            {headingValue(item.local_port_id)} →{" "}
+                            {headingValue(item.remote_port_id)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+              );
+            },
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs tabular-nums text-muted-foreground">
           {t("selected", { count: ids.length })}
@@ -1073,7 +1492,7 @@ function TargetPicker({
         <Button
           size="sm"
           disabled={!canRun || !!missing || !ids.length || existing}
-          onClick={() => onLaunch(ids)}
+          onClick={() => onLaunch(ids, networkSelection)}
         >
           <Play aria-hidden />
           {t("launch")}
@@ -1095,6 +1514,7 @@ const parameterNames = {
   iterations: "parameterIterations",
   warmup_iterations: "parameterWarmup",
   transport: "parameterTransport",
+  failover_mode: "failoverMode",
   test_case: "parameterCase",
   duration_seconds: "plannedDuration",
   sample_interval_seconds: "parameterInterval",
@@ -1109,6 +1529,10 @@ function ProtocolParameters({ profile }: { profile: Profile }) {
     return name ? t(name) : key;
   };
   const value = (key: string, raw: unknown) => {
+    if (key === "failover_mode") {
+      if (raw === "bond") return t("failoverBond");
+      if (raw === "redundant_path") return t("failoverRedundant");
+    }
     if (key === "message_sizes" && Array.isArray(raw))
       return raw
         .map((size) =>

@@ -57,8 +57,12 @@ SELECT v.ci_id,v.display_name,v.asset_type,
  coalesce(mb.model_revision_id,compatibility.model_revision_id),
  CASE WHEN v.asset_type IN `+lifecycleInstallAssetTypes+` THEN 'compute' ELSE 'network' END,
  CASE WHEN mb.model_revision_id IS NOT NULL THEN direct_gpu.quantity ELSE compatibility.gpu_quantity END,
- v.parent_asset_id,coalesce(parent.display_name,''),rack.ci_id,coalesce(rack.display_name,'')
+ v.parent_asset_id,coalesce(parent.display_name,''),rack.ci_id,coalesce(rack.display_name,''),
+ coalesce(product.model_name,inherited_product.model_name,''),coalesce(family.name,'')
 FROM eligible rm `+provisionAssetJoin+provisionExpectationJoins+`
+LEFT JOIN cmdb.model_revision inherited_model ON inherited_model.model_revision_id=compatibility.model_revision_id AND (inherited_model.tenant_id IS NULL OR inherited_model.tenant_id=$1)
+LEFT JOIN cmdb.product_model inherited_product ON inherited_product.model_id=inherited_model.model_id
+LEFT JOIN cmdb.product_family family ON family.family_id=coalesce(product.family_id,inherited_product.family_id)
 LEFT JOIN placements placed ON placed.asset_id=v.ci_id
 LEFT JOIN placements containing ON containing.asset_id=v.parent_asset_id
 LEFT JOIN parents parent ON parent.ci_id=v.parent_asset_id
@@ -70,7 +74,7 @@ ORDER BY v.ci_id`, p.TenantID, revision, p.ProjectID, p.DeploymentID)
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (out evidence.DeliveryTarget, err error) {
 		err = row.Scan(&out.ID, &out.Label, &out.AssetType, &out.Role, &out.ModelRevisionID, &out.Group, &out.ExpectedGPUCount,
-			&out.ParentID, &out.ParentLabel, &out.RackID, &out.RackLabel)
+			&out.ParentID, &out.ParentLabel, &out.RackID, &out.RackLabel, &out.ModelLabel, &out.ModelFamily)
 		return
 	})
 }

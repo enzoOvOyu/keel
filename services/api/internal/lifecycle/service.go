@@ -53,6 +53,7 @@ const acceptanceRoot = "/api/v1/validation/acceptance"
 func (s *Service) Register(mux *http.ServeMux) {
 	s.registerFieldTests(mux)
 	s.registerProfessionalWorkspaces(mux)
+	s.registerQualificationExtensions(mux)
 	s.IAM.Route(mux, "GET /api/v1/validation/delivery", "", s.deliveryWorkspace)
 	s.IAM.Route(mux, "POST /api/v1/validation/delivery/checks", "", s.createDeliveryRun)
 	s.IAM.Route(mux, "GET "+root+"/summary", "", s.summary)

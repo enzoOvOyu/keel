@@ -121,6 +121,7 @@ const views = {
       "installation_delivery",
       "hardware_inventory",
       "gpu_identity",
+      "gpu_fabric",
       "software_baseline",
     ],
   },
@@ -139,6 +140,7 @@ const checkFields: Record<string, [string, string]> = {
   installation_delivery: ["plannedAsset", "recordedAsset"],
   hardware_inventory: ["modelExpected", "installedHardware"],
   gpu_identity: ["modelExpected", "installedHardware"],
+  gpu_fabric: ["modelExpected", "installedHardware"],
   software_baseline: ["approvedBaseline", "liveBaseline"],
 };
 
@@ -615,6 +617,7 @@ function EngineeringWorkspace({ kind }: { kind: EngineeringWorkspaceKind }) {
               key={scopeKey(data.scope)}
               workspace={kind}
               scope={data.scope}
+              phase={phase}
               compact
             />
           )}
@@ -719,7 +722,7 @@ function CheckStrip({
     <div
       className={cn(
         "grid grid-cols-2 overflow-hidden rounded-lg border bg-card sm:grid-cols-4",
-        kind === "baseline" && "xl:grid-cols-5",
+        kind === "baseline" && "xl:grid-cols-6",
       )}
       role="group"
       aria-label={t("checks")}

@@ -3,6 +3,7 @@
 
 import base64
 import csv
+import ctypes
 import hashlib
 import ipaddress
 import json
@@ -16,6 +17,7 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import UUID
 
 
 COLLECTIVE_BINARIES = {
@@ -28,6 +30,7 @@ COLLECTIVE_BINARIES = {
     "send_recv": "sendrecv_perf",
 }
 HOST = re.compile(r"^[0-9A-Za-z][0-9A-Za-z_.-]*$")
+PACKAGE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9+._:-]{0,127}$")
 BUS = r"(?:(?:[a-fA-F0-9]{4,8}:)?[a-fA-F0-9]{2}:[a-fA-F0-9]{2}(?:\.[0-7])?|0x[a-fA-F0-9]+)"
 RANK = re.compile(rf"^#\s*Rank\s+(\d+)\s+.*?\bon\s+(\S+)\s+device\s+\d+\s+\[({BUS})\]", re.M)
 STAMP = "%Y-%m-%dT%H:%M:%S.%fZ"
@@ -61,6 +64,32 @@ def path(root, name):
     return root
 
 
+class Measurements:
+    """Keep a bounded receive-side preview and an exact on-disk measurement stream."""
+    def __init__(self):
+        self.path = Path("qualification-measurements.ndjson")
+        self.file = self.path.open("wb")
+        self.preview = []
+        self.count = 0
+        self.digest = hashlib.sha256()
+
+    def append(self, item):
+        line = json.dumps(item, allow_nan=False, separators=(",", ":")).encode() + b"\n"
+        self.file.write(line)
+        self.digest.update(line)
+        self.count += 1
+        if len(self.preview) < 128:
+            self.preview.append(item)
+
+    def extend(self, items):
+        for item in items:
+            self.append(item)
+
+    def publish(self, result):
+        self.file.close()
+        result.update(measurements=self.preview, measurement_count=self.count, measurement_sha256=self.digest.hexdigest())
+
+
 def short_host(name):
     return name.rstrip(".").lower().split(".", maxsplit=1)[0]
 
@@ -82,8 +111,9 @@ def run_process(command, output, timeout, environment=None):
 
 class SpecialistRun:
     def __init__(self, request, site):
-        self.cfg = request["parameters"]["configuration"]
-        self.kind = request["parameters"]["kind"]
+        params = request["parameters"]
+        self.cfg = params["configuration"]
+        self.kind = params["kind"]
         self.tool = site["tools"][self.kind]
         self.targets = request["target_assets"]
         self.nodes = [dict(site["nodes"][asset], asset=asset) for asset in self.targets]
@@ -94,9 +124,18 @@ class SpecialistRun:
         self.launcher_args = site.get("launcher_args", [])
         self.tool_args = self.tool.get("args", [])
         self.timeout = integer(self.tool, "timeout_seconds", 1, 172800, 3600)
+        self.measurements = Measurements()
+        self.diagnostics = []
+        self.measure_started_at = now()
+        self.measure_ended_at = None
+        self.gpu_samples = {}
+        self.observer = site.get("measurement_exporter")
+        self.network_endpoints = params.get("network_endpoints", {})
         self.raw_paths = []
-        self.result = {key: request["parameters"][key] for key in
+        self.result = {key: params[key] for key in
                        ("kind", "protocol_revision_id", "planning_revision_id", "actual_revision_id", "parameter_digest")}
+        if params.get("source_release_id"):
+            self.result["source_release_id"] = params["source_release_id"]
         self.result.update(target_ids=self.targets, tool=self.kind, tool_version=self.tool["version"],
                            execution_state="incomplete", elapsed_seconds=0, ranks=[], measurements=[], events=[])
 
@@ -112,7 +151,7 @@ class SpecialistRun:
             slurm += ["--label"]
         return [*slurm, *command]
 
-    def execute(self, name, command, *, environment=None, accepted_codes=(0,), deadline=None):
+    def execute(self, name, command, *, environment=None, accepted_codes=(0,), deadline=None, stream=False, sample=False):
         file = Path(f"{len(self.raw_paths):03d}-{name}.log")
         self.raw_paths.append(file)
         started_at = now()
@@ -122,15 +161,57 @@ class SpecialistRun:
         except subprocess.TimeoutExpired:
             self.result["execution_state"] = "timed_out"
             self.result["events"].append(dict(timestamp=now(), kind="timeout", message=f"{name} exceeded the approved runtime limit"))
+            if sample:
+                with file.open(errors="replace") as captured:
+                    self.measurements.extend(self.telemetry(captured))
             raise
         self.result["events"].append(dict(timestamp=started_at, kind="started", message=name))
         self.result["events"].append(dict(timestamp=now(), kind="finished", message=f"{name} exited with status {code}"))
         if code not in accepted_codes:
             self.result["execution_state"] = "failed"
+        if sample:
+            with file.open(errors="replace") as captured:
+                self.measurements.extend(self.telemetry(captured))
+        if stream:
+            return file, code
+        if sample:
+            # 长稳采样随原始日志完整落盘。工具正文解析无需把采样读回内存。
+            with file.open(errors="replace") as captured:
+                content = []
+                size = 0
+                for line in captured:
+                    if "KEEL_GPU_SAMPLE " in line:
+                        continue
+                    size += len(line)
+                    if size > 32 << 20:
+                        raise ValueError("command output exceeded the structured parsing limit; consult the raw artifact")
+                    content.append(line)
+            return "".join(content), code
         # Preserve complete command output in its file; avoid loading arbitrary-sized logs into the JSON schema.
         if file.stat().st_size > 32 << 20:
             raise ValueError("command output exceeded the structured parsing limit; consult the raw artifact")
         return file.read_text(errors="replace"), code
+
+    def observe_command(self, argv):
+        sampling = self.cfg.get("sample_interval_seconds")
+        if not sampling:
+            return argv
+        runner = path(self.tool.get("rank_runner", "/opt/keel/validation/specialist_runner.py"), "Rank runner")
+        return ["python3", runner, "--telemetry", str(sampling), *argv]
+
+    def add_diagnostic(self, asset, check, status, **details):
+        stamp = now()
+        row = dict(asset_id=asset, tool_check=check, status=status, timestamp=stamp, **details)
+        self.measurements.append(quantity("diagnostic_check", "count",
+            1 if status == "failed" else 0, asset_id=asset, timestamp=stamp, tool_check=check,
+            diagnostic_status=status, **details))
+        if len(self.diagnostics) < 256:
+            self.diagnostics.append(row)
+        elif status != "passed":
+            # 保留失败和警告的首屏线索，完整明细保存在可分页测量流中。
+            index = next((i for i, item in enumerate(self.diagnostics) if item["status"] == "passed"), None)
+            if index is not None:
+                self.diagnostics[index] = row
 
     def gpu_inventory(self, count):
         # Host labels are read inside the actual Slurm step, independently of UI labels and request ordering.
@@ -182,8 +263,11 @@ class SpecialistRun:
         environment = dict(os.environ, **self.tool.get("environment", {}))
         environment["NCCL_DEBUG"] = "INFO"
         transport = self.cfg.get("transport")
-        if transport in ("ib", "roce") and not self.confirm_rdma_layer(transport):
-            raise ValueError("selected hosts lack complete active NIC evidence for the approved fabric")
+        if transport in ("ib", "roce", "rdma"):
+            actual_layer = self.rdma_link_layer()
+            if actual_layer is None or (transport != "rdma" and actual_layer != transport):
+                raise ValueError("selected hosts lack complete active NIC evidence for the approved fabric")
+            self.result["events"].append(dict(timestamp=now(), kind="rdma_link_layer", message=actual_layer))
         if transport == "nvlink" and not (self.confirm_local_nvlink(inventory) if len(self.nodes) == 1 else self.confirm_nvlink_fabric(count)):
             raise ValueError("selected GPUs do not share the approved healthy NVLink fabric")
         steps = []
@@ -192,7 +276,7 @@ class SpecialistRun:
                          "-g", "1", "-w", str(warmup), "-n", str(iterations), "-c", "1"]
             if factor:
                 arguments += ["-f", str(factor)]
-            steps.append((self.launch(arguments, tasks_per_node=count, gpu_per_task=1),
+            steps.append((self.launch(self.observe_command(arguments), tasks_per_node=count, gpu_per_task=1),
                           {size for size in sizes if first <= size <= last}))
         started = time.monotonic()
         while self.nccl_sweep(steps, collective, count, inventory, environment, transport, started + self.timeout):
@@ -205,7 +289,8 @@ class SpecialistRun:
     def nccl_sweep(self, steps, collective, count, inventory, environment, transport, deadline):
         complete = True
         for command, sizes in steps:
-            output, code = self.execute("nccl", command, environment=environment, accepted_codes=(0, 1), deadline=deadline)
+            output, code = self.execute("nccl", command, environment=environment, accepted_codes=(0, 1),
+                                        deadline=deadline, sample=bool(self.cfg.get("sample_interval_seconds")))
             this_rank = [self.resolve_gpu(inventory, rank, host, bus) for rank, host, bus in RANK.findall(output)]
             this_rank = sorted((row for row in this_rank if row), key=lambda row: row["rank"])
             if len(this_rank) != count * len(self.nodes) or (self.result["ranks"] and self.result["ranks"] != this_rank):
@@ -216,10 +301,7 @@ class SpecialistRun:
             observed_at = now()
             for measurement in found:
                 measurement["timestamp"] = observed_at
-            self.result["measurements"].extend(found)
-            if len(self.result["measurements"]) > 200000:
-                del self.result["measurements"][200000:]
-                raise ValueError("the structured sample limit was reached; complete observations remain in the raw log")
+            self.measurements.extend(found)
             complete = complete and reported_final and (code == 0 or any(row["metric"] == "wrong_elements" and row["value"] > 0 for row in found))
             observed_transport = re.search(r"via (?:NET/(IB|OFI|Socket)|P2P/(CUMEM|IPC))\b", output)
             if transport in ("ib", "roce", "rdma", "socket", "nvlink"):
@@ -239,21 +321,31 @@ class SpecialistRun:
         return complete
 
     def confirm_rdma_layer(self, transport):
-        expected = "InfiniBand" if transport == "ib" else "Ethernet"
+        return self.rdma_link_layer() == transport
+
+    def rdma_link_layer(self):
         device_groups = {}
         for node in self.nodes:
             device = node.get("rdma_device", "")
             port = integer(node, "rdma_port", 1, 255, 1)
             if not HOST.fullmatch(device):
-                return False
+                return None
             device_groups.setdefault((device, port), []).append(node)
+        transports = set()
         for (device, port), nodes in device_groups.items():
             fields, code = self.execute("rdma-link-layer", self.launch(["cat",
                 f"/sys/class/infiniband/{device}/ports/{port}/link_layer",
                 f"/sys/class/infiniband/{device}/ports/{port}/state"], nodes=nodes))
-            if code or fields.splitlines().count(expected) != len(nodes) or len(re.findall(r"^4:\s+ACTIVE\s*$", fields, re.M)) != len(nodes):
-                return False
-        return True
+            if code or len(re.findall(r"^4:\s+ACTIVE\s*$", fields, re.M)) != len(nodes):
+                return None
+            lines = fields.splitlines()
+            if lines.count("InfiniBand") == len(nodes):
+                transports.add("ib")
+            elif lines.count("Ethernet") == len(nodes):
+                transports.add("roce")
+            else:
+                return None
+        return next(iter(transports)) if len(transports) == 1 else None
 
     def confirm_nvlink_fabric(self, gpus_per_node):
         text, code = self.execute("nvlink-fabric", self.launch(["nvidia-smi", "-q"], gpu_per_task=gpus_per_node, label=True))
@@ -326,7 +418,7 @@ class SpecialistRun:
                 if gpu:
                     ranks[gpu["rank"]] = gpu
         self.result["ranks"] = [ranks[key] for key in sorted(ranks)]
-        measured = []
+        measured = 0
         for case in doc.get("testcases", []):
             if case.get("status") != "Passed" or case.get("name") != name:
                 continue
@@ -339,10 +431,10 @@ class SpecialistRun:
             for a, values in enumerate(case.get("bandwidth_matrix", [])):
                 for b, value in enumerate(values):
                     if a != b and a in ranks and b in ranks and value != "N/A":
-                        measured.append(quantity(metric, unit, value, mode=name,
+                        self.measurements.append(quantity(metric, unit, value, mode=name,
                             asset_id=ranks[a]["asset_id"], peer_id=ranks[b]["asset_id"],
                             gpu_uuid=ranks[a]["gpu_uuid"], peer_gpu_uuid=ranks[b]["gpu_uuid"]))
-        self.result["measurements"] = measured
+                        measured += 1
         self.result["tool_version"] = doc.get("version") or self.result["tool_version"]
         if code == 0 and measured and len(ranks) >= 2 and len({item["asset_id"] for item in ranks.values()}) == len(self.nodes):
             self.result["execution_state"] = "completed"
@@ -351,7 +443,37 @@ class SpecialistRun:
         if len(self.nodes) != 2:
             raise ValueError("an RDMA pair requires two approved endpoints")
         # 按显式批准的端点部署测试，不沿管理网络自动猜测可用的 RDMA 网卡。
+        transport = self.cfg.get("transport")
+        if self.network_endpoints:
+            if set(self.network_endpoints) != set(self.targets):
+                raise ValueError("the frozen RDMA path does not cover both selected endpoint assets")
+            planes = {(item["plane_id"], item["transport"]) for item in self.network_endpoints.values()}
+            if len(planes) != 1:
+                raise ValueError("both RDMA hosts must belong to the same frozen network plane")
+            _, observed_transport = planes.pop()
+            if transport and transport != observed_transport:
+                raise ValueError("the approved transport differs from the recorded network plane")
+            transport = observed_transport
+            for node in self.nodes:
+                endpoint = self.network_endpoints[node["asset"]]
+                binding = node.get("rdma_ports", {}).get(endpoint["local_port_id"])
+                if not binding:
+                    raise ValueError(f"no site RDMA binding for CMDB port {endpoint['local_port_id']}")
+                node.update(rdma_device=binding["device"], rdma_port=binding["port"], rdma_address=binding["address"],
+                            rdma_gid_index=binding.get("gid_index"), rdma_netdev=binding.get("netdev"),
+                            lossless_priority=binding.get("lossless_priority"))
+                if transport == "roce" and node["rdma_gid_index"] is None:
+                    raise ValueError("an approved RoCE binding must identify the GID used by that physical port")
         client, server = self.nodes
+        if transport in {"roce", "ib"}:
+            if not self.confirm_rdma_layer(transport):
+                raise ValueError("RDMA endpoints do not expose the approved active transport")
+            self.result["events"].append(dict(timestamp=now(), kind="transport_verified", message=transport))
+            for node in self.nodes:
+                binding = self.network_endpoints.get(node["asset"])
+                if binding:
+                    self.result["events"].append(dict(timestamp=now(), kind="rdma_fabric_port", asset_id=node["asset"],
+                        message=f"{binding['plane_id']} / {binding['local_port_id']} → {binding['remote_port_id']}"))
         port = integer(self.tool, "server_port", 1024, 65535)
         size = integer(self.cfg, "message_size", 1, (1 << 31) - 1, 65536)
         duration = integer(self.cfg, "duration_seconds", 1, 86400, 10)
@@ -363,12 +485,20 @@ class SpecialistRun:
             if not HOST.fullmatch(node["rdma_device"]):
                 raise ValueError("RDMA targets require an approved interface binding")
         peer_ip = str(ipaddress.ip_address(server["rdma_address"]))
+        before = self.read_rdma_counters(transport)
         args = ["/usr/bin/stdbuf", "-oL", "-eL", path(self.tool["executable"], "RDMA perftest"), *self.tool_args,
                 "-p", str(port), "-s", str(size), "-D", str(process_duration), "-f", str(margin), "--report_gbits"]
+
+        def port_args(node):
+            options = ["-d", node["rdma_device"], "-i", str(integer(node, "rdma_port", 1, 255, 1))]
+            if node.get("rdma_gid_index") is not None:
+                options += ["-x", str(integer(node, "rdma_gid_index", 0, 255))]
+            return options
+
         server_out = Path("rdma-server.log")
         self.raw_paths.append(server_out)
         with server_out.open("wb") as fd:
-            process = subprocess.Popen(self.launch([*args, "-d", server["rdma_device"], "-i", str(integer(server, "rdma_port", 1, 255, 1))], nodes=[server]),
+            process = subprocess.Popen(self.launch([*args, *port_args(server)], nodes=[server]),
                                        stdout=fd, stderr=subprocess.STDOUT, start_new_session=True)
             try:
                 # The peer's printed listen prompt is the evidence that the server reached the requested step.
@@ -377,8 +507,7 @@ class SpecialistRun:
                     if process.poll() is not None or time.monotonic() >= deadline:
                         raise ValueError("the approved RDMA peer did not enter listen state")
                     time.sleep(0.2)
-                data, code = self.execute("rdma-client", self.launch([*args, "-d", client["rdma_device"],
-                    "-i", str(integer(client, "rdma_port", 1, 255, 1)), peer_ip], nodes=[client]))
+                data, code = self.execute("rdma-client", self.launch([*args, *port_args(client), peer_ip], nodes=[client]))
             finally:
                 if process.poll() is None:
                     os.killpg(process.pid, signal.SIGTERM)
@@ -388,18 +517,126 @@ class SpecialistRun:
                         os.killpg(process.pid, signal.SIGKILL)
                         process.wait()
         measurements, elapsed = parse_rdma(data, size, client["asset"], server["asset"])
-        self.result["measurements"] = measurements
+        self.measurements.extend(measurements)
+        for asset, counters in self.read_rdma_counters(transport).items():
+            for key, total in counters.items():
+                prior = before.get(asset, {}).get(key)
+                if prior is not None and total >= prior:
+                    metric, _, direction = key.partition(":")
+                    dims = {"mode": direction} if direction else {}
+                    self.measurements.append(quantity(metric, "count", total - prior, asset_id=asset, timestamp=now(), **dims))
         if code == 0 and measurements and elapsed > 0:
             self.result.update(execution_state="completed", elapsed_seconds=elapsed)
+
+    def read_rdma_counters(self, transport):
+        if transport not in {"roce", "ib"}:
+            return {}
+        runner = path(self.tool.get("rank_runner", "/opt/keel/validation/specialist_runner.py"), "Rank runner")
+        reported = {}
+        for node in self.nodes:
+            args = [transport, node["rdma_device"], str(integer(node, "rdma_port", 1, 255, 1)),
+                    node.get("rdma_netdev") or "", str(node.get("lossless_priority", ""))]
+            output, code = self.execute("rdma-counters", self.launch(["python3", runner, "--rdma-counters", *args],
+                nodes=[node]), accepted_codes=range(256))
+            if not code:
+                reported[node["asset"]] = json.loads(output)
+        return reported
+
+    def network_failover(self):
+        duration = integer(self.cfg, "duration_seconds", 5, 86400)
+        mode = self.cfg["failover_mode"]
+        if mode not in {"bond", "redundant_path"} or len(self.targets) != 2 or set(self.network_endpoints) != set(self.targets):
+            raise ValueError("failover requires two approved endpoints with fixed primary and standby paths")
+        planes = {(item["plane_id"], item["transport"]) for item in self.network_endpoints.values()}
+        if len(planes) != 1 or next(iter(planes))[1] not in {"ib", "roce"}:
+            raise ValueError("failover target paths must be in one recorded RoCE or InfiniBand plane")
+        _, transport = next(iter(planes))
+        if self.cfg.get("transport", transport) != transport:
+            raise ValueError("the approved transport differs from the recorded failover plane")
+        frozen = {}
+        endpoint_fields = ("local_port_id", "remote_asset_id", "remote_port_id", "backup_local_port_id",
+                           "backup_remote_asset_id", "backup_remote_port_id")
+        for node in self.nodes:
+            endpoint = self.network_endpoints[node["asset"]]
+            if any(not isinstance(endpoint.get(field), str) or UUID(endpoint[field]).int == 0 for field in endpoint_fields):
+                raise ValueError("the approved primary and standby paths must identify exact physical ports")
+            primary = endpoint["local_port_id"]
+            standby = endpoint["backup_local_port_id"]
+            if primary == standby or endpoint["remote_port_id"] == endpoint["backup_remote_port_id"]:
+                raise ValueError("failover requires distinct primary and standby physical endpoints")
+            ports = node.get("rdma_ports", {})
+            if primary not in ports or standby not in ports:
+                raise ValueError(f"site bindings do not cover both approved ports for {node['asset']}")
+            active, alternate = ports[primary], ports[standby]
+            if (active["device"], active["port"]) == (alternate["device"], alternate["port"]):
+                raise ValueError("the two frozen CMDB ports resolve to the same physical site interface")
+            frozen[node["asset"]] = {**endpoint, "host": node["host"], "primary": active, "standby": alternate}
+        environment = dict(os.environ, KEEL_VALIDATION_FAILOVER_SCOPE=json.dumps({
+            "mode": mode, "duration_seconds": duration, "target_paths": frozen,
+        }))
+        raw, code = self.execute("network-failover", [path(self.tool["executable"], "site failover driver"), *self.tool_args],
+                                 environment=environment, accepted_codes=(0, 1))
+        report = json.loads(raw)
+        start, finish = (sample_time(report[field]) for field in ("started_at", "finished_at"))
+        if not sample_time(self.measure_started_at) <= start < finish <= sample_time(now()):
+            raise ValueError("failover report is outside the actual execution window")
+        transitions = {}
+        for observed in report["paths"]:
+            asset = observed["asset_id"]
+            if asset not in frozen or asset in transitions or any(observed.get(field) != frozen[asset][field] for field in endpoint_fields):
+                raise ValueError("failover transition did not identify a unique frozen physical path")
+            failed_at = sample_time(observed["failed_at"])
+            switched_at = sample_time(observed["standby_active_at"]) if observed.get("standby_active_at") else None
+            if not start <= failed_at <= finish or (switched_at is not None and not failed_at <= switched_at <= finish):
+                raise ValueError("the reported path transition has an invalid timestamp")
+            transitions[asset] = failed_at, switched_at
+            self.result["events"].append(dict(timestamp=failed_at.strftime(STAMP), kind="network_failover_path_failed",
+                asset_id=asset, message=observed["local_port_id"]))
+            if switched_at:
+                self.result["events"].append(dict(timestamp=switched_at.strftime(STAMP), kind="network_failover_standby_active",
+                    asset_id=asset, message=observed["backup_local_port_id"]))
+        if not transitions:
+            raise ValueError("the approved site driver did not observe a primary physical path transition")
+        directed = {(a, b) for a in self.targets for b in self.targets if a != b}
+        recovery_failed = False
+        for flow in report["flows"]:
+            asset, peer = flow["asset_id"], flow["peer_id"]
+            if (asset, peer) not in directed:
+                raise ValueError("failover traffic does not match a unique ordered measurement pair")
+            directed.remove((asset, peer))
+            before = sample_time(flow["last_primary_packet_at"])
+            after = sample_time(flow["first_standby_packet_at"]) if flow.get("first_standby_packet_at") else None
+            tx = integer(flow, "packets_sent", 1, (1 << 53) - 1)
+            rx = integer(flow, "packets_received", 1, tx)
+            if not start <= before <= finish or after and not before <= after <= finish:
+                raise ValueError("failover probe times are outside the measured window")
+            compatible = any(before <= failed and (after is None or switched is not None and switched <= after)
+                             for endpoint, (failed, switched) in transitions.items() if endpoint in {asset, peer})
+            if not compatible or after is not None and rx < 2:
+                raise ValueError("traffic recovery time lacks measured evidence of a standby path")
+            details = dict(asset_id=asset, peer_id=peer, timestamp=finish.strftime(STAMP), mode=mode)
+            self.measurements.append(quantity("network_failover_lost_packets", "count", tx - rx, **details))
+            self.measurements.append(quantity("network_failover_recovery_failures", "count", int(after is None), **details))
+            if after is not None:
+                self.measurements.append(quantity("network_failover_interruption_ms", "ms", (after - before).total_seconds() * 1000, **details))
+            else:
+                recovery_failed = True
+                self.add_diagnostic(asset, "network_failover_recovery", "failed", message="Traffic did not recover on the standby path")
+        self.result["elapsed_seconds"] = (finish - start).total_seconds()
+        if (code == 0 or code == 1 and recovery_failed) and not directed:
+            self.result["execution_state"] = "completed"
 
     def dcgm(self):
         level = integer(self.cfg, "diagnostic_level", 1, 4, 2)
         duration = integer(self.cfg, "duration_seconds", 0, 86400, 0)
         executable = path(self.tool["executable"], "DCGM")
         # Preserve exit status per node because completed diagnostic findings can produce a nonzero code.
-        wrapper = 'printf "HOST %s\n" "$(hostname)"; "$@"; code=$?; printf "KEEL_STATUS %s\n" "$code"; exit "$code"'
-        command = self.launch(["/bin/sh", "-c", wrapper, "dcgm", executable, "diag", "-r", str(level), "-j", *self.tool_args],
-                              label=True, kill_on_bad_exit=False)
+        wrapper = ('printf "HOST %s\n" "$(hostname)"; '
+                   'nvidia-smi --query-gpu=index,uuid --format=csv,noheader | sed "s/^/KEEL_GPU_MAP /"; '
+                   '"$@"; code=$?; printf "KEEL_STATUS %s\n" "$code"; exit "$code"')
+        argv = self.observe_command([executable, "diag", "-r", str(level), "-j", *self.tool_args])
+        command = self.launch(["/bin/sh", "-c", wrapper, "dcgm", *argv],
+                              gpu_per_task=self.cfg.get("gpus_per_node"), label=True, kill_on_bad_exit=False)
         started = time.monotonic()
         while self.dcgm_sweep(command, started + self.timeout):
             self.result["elapsed_seconds"] = time.monotonic() - started
@@ -409,7 +646,8 @@ class SpecialistRun:
         self.result["elapsed_seconds"] = time.monotonic() - started
 
     def dcgm_sweep(self, command, deadline):
-        output, _ = self.execute("dcgm", command, accepted_codes=range(256), deadline=deadline)
+        output, _ = self.execute("dcgm", command, accepted_codes=range(256), deadline=deadline,
+                                 sample=bool(self.cfg.get("sample_interval_seconds")))
         reported = labelled_host_output(output)
         complete = True
         for node in self.nodes:
@@ -418,18 +656,28 @@ class SpecialistRun:
                 complete = False
                 continue
             code = int(lines[-1].split()[1])
+            indices = {}
+            body = []
+            for line in lines[:-1]:
+                if line.startswith("KEEL_GPU_MAP "):
+                    index, _, gpu = line.removeprefix("KEEL_GPU_MAP ").partition(",")
+                    if index.strip().isdigit() and gpu.strip().startswith("GPU-"):
+                        indices[int(index)] = gpu.strip()
+                else:
+                    body.append(line)
             try:
-                tests = dcgm_statuses(json.loads("\n".join(lines[:-1])))
+                tests = list(dcgm_results(json.loads("\n".join(body)), indices))
             except json.JSONDecodeError:
                 complete = False
                 continue
-            if not any(status in {"PASS", "FAIL"} for status in tests):
+            if not any(status in {"passed", "failed"} for _, status, _ in tests):
                 complete = False
                 continue
-            failures = tests.count("FAIL")
-            self.result["measurements"].append(quantity("diagnostic_failures", "count", failures,
-                                                       timestamp=now(), asset_id=node["asset"]))
-            unavailable = sum(status in {"SKIP", "NOT RUN", "WARN"} for status in tests)
+            for check, status, details in tests:
+                self.add_diagnostic(node["asset"], check, status, **details)
+            failures = sum(status == "failed" for _, status, _ in tests)
+            self.measurements.append(quantity("diagnostic_failures", "count", failures, timestamp=now(), asset_id=node["asset"]))
+            unavailable = sum(status in {"skipped", "warning"} for _, status, _ in tests)
             if unavailable:
                 self.result["events"].append(dict(timestamp=now(), kind="diagnostic_incomplete",
                                                   message=f"{unavailable} DCGM results were skipped, unrun, or reported a warning",
@@ -441,17 +689,17 @@ class SpecialistRun:
         minimum = integer(self.cfg, "duration_seconds", 1, 86400)
         gpu_tasks = integer(self.cfg, "gpus_per_node", 0, 128, 0)
         argv = [path(self.tool["executable"], self.kind), *self.tool_args]
-        sampling = integer(self.cfg, "sample_interval_seconds", 1, 300, 10)
-        if gpu_tasks:
-            rank_runner = path(self.tool.get("rank_runner", "/opt/keel/validation/specialist_runner.py"), "Rank runner")
-            argv = ["python3", rank_runner, "--telemetry", str(sampling), *argv]
+        if gpu_tasks and not self.cfg.get("sample_interval_seconds"):
+            self.cfg = {**self.cfg, "sample_interval_seconds": 10}
+        argv = self.observe_command(argv)
         total = 0
         wall_deadline = time.monotonic() + self.timeout
         while total < minimum and time.monotonic() < wall_deadline:
-            output, code = self.execute(self.kind, self.launch(argv, tasks_per_node=gpu_tasks or 1, gpu_per_task=1 if gpu_tasks else None))
-            measured, duration = parse_hpl(output)
-            self.result["measurements"].extend(measured)
-            self.result["measurements"].extend(self.telemetry(output))
+            output, code = self.execute(self.kind, self.launch(argv, tasks_per_node=gpu_tasks or 1, gpu_per_task=1 if gpu_tasks else None),
+                                        deadline=wall_deadline, stream=True, sample=bool(self.cfg.get("sample_interval_seconds")))
+            with output.open(errors="replace") as captured:
+                measured, duration = parse_hpl(captured)
+            self.measurements.extend(measured)
             total += duration
             self.result["elapsed_seconds"] = total
             if code or not measured or duration <= 0:
@@ -460,57 +708,226 @@ class SpecialistRun:
             self.result["execution_state"] = "completed"
 
     def telemetry(self, output):
-        seen = set()
-        samples = []
-        for line in output.splitlines():
-            if not line.startswith("KEEL_GPU_SAMPLE "):
+        for line in output:
+            _, marker, report = line.partition("KEEL_GPU_SAMPLE ")
+            if not marker:
                 continue
-            moment, host, gpu, *values = json.loads(line.removeprefix("KEEL_GPU_SAMPLE "))
+            moment, host, gpu, *values = json.loads(report)
             asset = self.host_ids.get(short_host(host))
             if not asset or not gpu.startswith("GPU-") or len(values) != len(TELEMETRY):
                 continue
             # Multiple local tasks may see the same device, but it contributes one actual observed sample per second.
-            key = (moment[:19], gpu)
-            if key in seen:
+            if self.gpu_samples.get(gpu, "") >= moment[:19]:
                 continue
-            seen.add(key)
+            self.gpu_samples[gpu] = moment[:19]
             for (metric, unit), value in zip(TELEMETRY, values):
                 try:
-                    samples.append(quantity(metric, unit, value, timestamp=moment, asset_id=asset, gpu_uuid=gpu))
+                    yield quantity(metric, unit, value, timestamp=moment, asset_id=asset, gpu_uuid=gpu)
                 except ValueError:
                     continue
-        return samples
 
     def fio(self):
         duration = integer(self.cfg, "duration_seconds", 1, 86400)
-        complete, elapsed = True, []
+        elapsed = []
         # The installed job file identifies isolated site-approved test storage. No browser-supplied paths are executed.
-        for node in self.nodes:
-            argv = [path(self.tool["executable"], "fio"), "--readonly", "--output-format=json", "--time_based",
-                    f"--runtime={duration}", path(self.tool["job_file"], "fio profile job file")]
-            output, code = self.execute("fio", self.launch(argv, nodes=[node]))
-            measurements, runtime = parse_fio(output, node["asset"])
-            self.result["measurements"].extend(measurements)
+        argv = [path(self.tool["executable"], "fio"), "--readonly", "--output-format=json", "--time_based",
+                f"--runtime={duration}", path(self.tool["job_file"], "fio profile job file")]
+
+        def interpret(asset, output, code):
+            try:
+                measurements, runtime = parse_fio(output, asset)
+            except (ValueError, KeyError):
+                self.add_diagnostic(asset, "fio_read", "warning", message="The read-only workload did not return parseable measurements")
+                return False
+            self.measurements.extend(measurements)
             elapsed.append(runtime)
-            complete = complete and code == 0 and runtime > 0
+            return code == 0 and runtime > 0
+
+        self.checked_nodes(self.observe_command(argv), interpret, sample=bool(self.cfg.get("sample_interval_seconds")))
         self.result["elapsed_seconds"] = min(elapsed, default=0)
-        if complete:
-            self.result["execution_state"] = "completed"
 
     def workload(self):
         # Site-owned workload driver receives approved targets by the scheduler and emits measured-only records.
         duration = integer(self.cfg, "duration_seconds", 1, 86400)
         environment = dict(os.environ, KEEL_VALIDATION_DURATION_SECONDS=str(duration))
-        raw, code = self.execute("workload", self.launch([path(self.tool["executable"], "workload driver"), *self.tool_args]),
-                                 environment=environment)
+        argv = [path(self.tool["executable"], "workload driver"), *self.tool_args]
+        raw, code = self.execute("workload", self.launch(self.observe_command(argv)), environment=environment,
+                                 sample=bool(self.cfg.get("sample_interval_seconds")))
         report = json.loads(raw)
-        self.result["measurements"] = report["measurements"]
+        self.measurements.extend(report["measurements"])
         self.result["elapsed_seconds"] = report["elapsed_seconds"]
-        if code == 0 and self.result["measurements"]:
+        if code == 0 and report["measurements"]:
             self.result["execution_state"] = "completed"
 
+    def checked_nodes(self, argv, interpret, *, ranks=1, duration=None, sample=False):
+        wrapper = ('printf "HOST %s\n" "$(hostname)"; '
+                   '"$@"; code=$?; printf "KEEL_STATUS %s\n" "$code"; exit "$code"')
+        started = time.monotonic()
+        output, _ = self.execute(self.kind, self.launch(["/bin/sh", "-c", wrapper, self.kind, *argv],
+            tasks_per_node=ranks, gpu_per_task=1 if self.kind == "cuda_functional" else None,
+            label=True, kill_on_bad_exit=False), accepted_codes=range(256), sample=sample)
+        host_reports = labelled_task_output(output)
+        completed = True
+        for node in self.nodes:
+            results = host_reports.get(short_host(node["host"]), [])
+            if len(results) != ranks or any(not data or not data[-1].startswith("KEEL_STATUS ") for data in results):
+                completed = False
+                continue
+            for window in results:
+                code = int(window[-1].split()[1])
+                if not interpret(node["asset"], "\n".join(window[:-1]), code):
+                    completed = False
+        self.result["elapsed_seconds"] = time.monotonic() - started
+        if completed and (duration is None or self.result["elapsed_seconds"] >= duration):
+            self.result["execution_state"] = "completed"
+
+    def cpu(self):
+        duration = integer(self.cfg, "duration_seconds", 1, 86400, 10)
+        threads = integer(self.cfg, "cpu_threads", 1, 1024, 1)
+        prime_limit = integer(self.cfg, "cpu_max_prime", 2, 10_000_000, 20000)
+        argv = [path(self.tool["executable"], "sysbench"), "cpu", *self.tool_args,
+                f"--threads={threads}", f"--time={duration}", f"--cpu-max-prime={prime_limit}", "run"]
+
+        def interpret(asset, output, code):
+            rate = re.search(r"^\s*events per second:\s*([0-9.]+)\s*$", output, re.M)
+            runtime = re.search(r"^\s*total time:\s*([0-9.]+)s\s*$", output, re.M)
+            if code or not rate or not runtime:
+                self.add_diagnostic(asset, "sysbench_cpu", "warning", message="CPU benchmark did not complete")
+                return False
+            self.measurements.append(quantity("cpu_operations_per_second", "ops/s", rate[1], timestamp=now(), asset_id=asset))
+            self.measurements.append(quantity("cpu_errors", "count", 0, timestamp=now(), asset_id=asset))
+            self.add_diagnostic(asset, "sysbench_cpu", "passed")
+            return float(runtime[1]) >= duration
+
+        self.checked_nodes(argv, interpret, duration=duration)
+
+    def memory_bandwidth(self):
+        argv = [path(self.tool["executable"], "STREAM"), *self.tool_args]
+
+        def interpret(asset, output, code):
+            bandwidth = {mode.lower(): rate for mode, rate in re.findall(
+                r"^\s*(Copy|Scale|Add|Triad):\s+([0-9.]+)\s+", output, re.M)}
+            failed = bool(re.search(r"^\s*Failed Validation", output, re.M))
+            verified = "Solution Validates" in output
+            if not failed and (code or not verified or len(bandwidth) != 4):
+                self.add_diagnostic(asset, "stream_solution", "warning", message="STREAM results or validation marker are unavailable")
+                return False
+            for mode, rate in bandwidth.items():
+                self.measurements.append(quantity("memory_bandwidth", "MB/s", rate, mode=mode, timestamp=now(), asset_id=asset))
+            self.measurements.append(quantity("memory_errors", "count", int(failed), timestamp=now(), asset_id=asset))
+            self.add_diagnostic(asset, "stream_solution", "failed" if failed else "passed")
+            return True
+
+        self.checked_nodes(argv, interpret)
+
+    def cuda_functional(self):
+        count = integer(self.cfg, "gpus_per_node", 1, 128)
+        inventory = self.gpu_inventory(count)
+        if any(len(inventory.get(host, [])) != count for host in self.host_ids):
+            raise ValueError("the CUDA sample requires the approved GPU count on every target")
+        runner = path(self.tool.get("rank_runner", "/opt/keel/validation/specialist_runner.py"), "Rank runner")
+        argv = ["python3", runner, "--cuda-sample", path(self.tool["executable"], "CUDA vectorAdd"), *self.tool_args]
+        remaining = {self.host_ids[host]: {gpu.lower() for _, gpu in observed} for host, observed in inventory.items()}
+
+        def interpret(asset, output, code):
+            device = re.search(r"^KEEL_CUDA_UUID (GPU-[0-9a-fA-F-]{36})\s*$", output, re.M)
+            if not device or device[1].lower() not in remaining[asset]:
+                self.add_diagnostic(asset, "cuda_vector_add", "warning", message="The Slurm task did not report a distinct approved CUDA device")
+                return False
+            gpu = device[1]
+            remaining[asset].remove(gpu.lower())
+            passed = code == 0 and bool(re.search(r"^\s*Test PASSED\s*$", output, re.M))
+            observed_failure = bool(re.search(r"Result verification failed|Test FAILED|CUDA error", output, re.I))
+            if not passed and not observed_failure:
+                self.add_diagnostic(asset, "cuda_vector_add", "warning", gpu_uuid=gpu, message="CUDA kernel completion could not be verified")
+                return False
+            self.measurements.append(quantity("cuda_errors", "count", 0 if passed else 1, timestamp=now(), asset_id=asset, gpu_uuid=gpu))
+            self.add_diagnostic(asset, "cuda_vector_add", "passed" if passed else "failed", gpu_uuid=gpu)
+            return True
+
+        self.checked_nodes(argv, interpret, ranks=count)
+
+    def software_packages(self):
+        manager = self.tool["manager"]
+        packages = self.cfg.get("packages")
+        if manager not in {"dpkg", "rpm"} or not isinstance(packages, dict) or not packages:
+            raise ValueError("select an approved exact package manifest and site package manager")
+        if any(not PACKAGE.fullmatch(name) or not version.strip() for name, version in packages.items()):
+            raise ValueError("the approved manifest contains an invalid package name or version")
+        if manager == "dpkg":
+            options = ["--show", "--showformat=${binary:Package}\t${Version}\t${db:Status-Abbrev}\n"]
+        else:
+            options = ["-q", "--qf", "%{NAME}\t%{EPOCHNUM}:%{VERSION}-%{RELEASE}\n"]
+        argv = [path(self.tool["executable"], manager), *options, "--", *sorted(packages)]
+
+        def interpret(asset, output, code):
+            if code not in {0, 1}:
+                self.add_diagnostic(asset, "package_inventory", "warning", message="The node package database could not be queried")
+                return False
+            installed = {}
+            missing = set()
+            for line in output.splitlines():
+                fields = line.split("\t")
+                if len(fields) >= 2 and PACKAGE.fullmatch(fields[0]):
+                    if manager == "rpm" or len(fields) == 3 and fields[2].startswith("ii"):
+                        installed[fields[0]] = fields[1]
+                failure = re.search(r"(?:no packages found matching (\S+)|package (\S+) is not installed)", line)
+                if failure:
+                    missing.add(failure[1] or failure[2])
+            errors = 0
+            complete = True
+            for name, expected in packages.items():
+                value = installed.get(name)
+                if value is None and manager == "dpkg" and ":" not in name:
+                    variants = [version for entry, version in installed.items() if entry.startswith(name + ":")]
+                    if len(variants) == 1:
+                        value = variants[0]
+                if value is None and name not in missing and code:
+                    complete = False
+                    self.add_diagnostic(asset, name, "warning", message="Package database response could not be interpreted")
+                    continue
+                mismatch = value != expected
+                errors += mismatch
+                self.add_diagnostic(asset, name, "failed" if mismatch else "passed",
+                                    message=f"Expected {expected}, observed {value or 'not installed'}"[:700])
+            if complete:
+                self.measurements.append(quantity("package_mismatches", "count", errors, timestamp=now(), asset_id=asset))
+            return complete
+
+        self.checked_nodes(argv, interpret)
+
+    def site_measurements(self):
+        if not self.observer:
+            return
+        end = self.measure_ended_at
+        env = dict(os.environ, KEEL_VALIDATION_OBSERVATION_SCOPE=json.dumps({
+            "asset_ids": self.targets, "from": self.measure_started_at, "to": end,
+        }))
+        data, code = self.execute("site-telemetry", [path(self.observer["executable"], "site telemetry exporter"),
+                                 *self.observer.get("args", [])], environment=env, stream=True, accepted_codes=range(256))
+        if code:
+            self.result["events"].append(dict(timestamp=now(), kind="site_telemetry_unavailable",
+                                              message="Site telemetry exporter did not complete"))
+            return
+        targets = set(self.targets)
+        metrics = self.observer["metrics"]
+        with data.open(errors="replace") as report:
+            for line in report:
+                point = json.loads(line)
+                stamp = datetime.fromisoformat(point["timestamp"].replace("Z", "+00:00"))
+                if (point.get("asset_id") in targets and metrics.get(point["metric"]) == point["unit"]
+                        and self.measure_started_at <= stamp.astimezone(timezone.utc).strftime(STAMP) <= end):
+                    facility = point.get("facility_asset_id")
+                    facility_target = {"facility_asset_id": str(UUID(facility))} if facility else {}
+                    self.measurements.append(quantity(point["metric"], point["unit"], point["value"],
+                                                      asset_id=point["asset_id"], timestamp=stamp.astimezone(timezone.utc).strftime(STAMP),
+                                                      **facility_target))
+
     def finish(self):
-        self.result["observed_at"] = now()
+        self.result["observed_at"] = self.measure_ended_at
+        self.measurements.publish(self.result)
+        if self.diagnostics:
+            self.result["diagnostics"] = self.diagnostics
         artifact = Path("qualification.log")
         with artifact.open("wb") as combined:
             for raw in self.raw_paths:
@@ -547,6 +964,10 @@ def parse_nccl(output, collective, sizes):
 
 
 def labelled_host_output(data):
+    return {host: [line for task in tasks for line in task] for host, tasks in labelled_task_output(data).items()}
+
+
+def labelled_task_output(data):
     task_hosts = {}
     output = {}
     for line in data.splitlines():
@@ -555,9 +976,11 @@ def labelled_host_output(data):
             continue
         task, value = match.groups()
         if value.startswith("HOST "):
-            task_hosts[task] = short_host(value[5:])
+            lines = []
+            task_hosts[task] = lines
+            output.setdefault(short_host(value[5:]), []).append(lines)
         elif task in task_hosts:
-            output.setdefault(task_hosts[task], []).append(value)
+            task_hosts[task].append(value)
     return output
 
 
@@ -580,36 +1003,128 @@ def parse_rdma(data, size, asset, peer):
     return rows, min(windows, default=0)
 
 
-def dcgm_statuses(doc):
-    if isinstance(doc, dict):
-        status = str(doc.get("status", "")).upper().replace("_", " ")
-        if status in {"PASS", "FAIL", "SKIP", "NOT RUN", "WARN"}:
-            return [status]
-        if isinstance(doc.get("results"), list) and doc["results"]:
-            # Prefer per-entity results so a nested summary cannot count the same error twice.
-            return dcgm_statuses(doc["results"])
-        return [state for item in doc.values() for state in dcgm_statuses(item)]
-    if isinstance(doc, list):
-        return [state for item in doc for state in dcgm_statuses(item)]
-    return []
+DCGM_STATUS = {"PASS": "passed", "FAIL": "failed", "WARN": "warning", "WARNING": "warning",
+               "SKIP": "skipped", "NOT RUN": "skipped"}
+
+
+def dcgm_results(doc, indices):
+    def fields(value):
+        if isinstance(value, dict):
+            if isinstance(value.get("tests"), list):
+                yield from value["tests"]
+                return
+            for item in value.values():
+                yield from fields(item)
+        elif isinstance(value, list):
+            for item in value:
+                yield from fields(item)
+
+    for test in fields(doc):
+        name = test.get("name") or test.get("test_name")
+        if not name:
+            continue
+        # 实体结果优先，避免把父级总结与逐 GPU 报错重复计数。
+        results = test.get("results") or [test.get("test_summary") or test]
+        for result in results:
+            state = DCGM_STATUS.get(str(result.get("status", "")).upper().replace("_", " "))
+            if not state:
+                continue
+            details = {}
+            entity = result.get("entity_id", result.get("gpu_id", result.get("gpu_ids")))
+            if isinstance(entity, list) and len(entity) == 1:
+                entity = entity[0]
+            if (str(result.get("entity_group", "GPU")).upper() == "GPU"
+                    and str(entity).isdigit() and int(entity) in indices):
+                details["gpu_uuid"] = indices[int(entity)]
+            warnings = result.get("warnings") or result.get("errors") or []
+            if isinstance(warnings, (dict, str)):
+                warnings = [warnings]
+            codes = []
+            messages = []
+            for value in warnings:
+                if isinstance(value, str):
+                    messages.append(value)
+                    continue
+                if not isinstance(value, dict):
+                    continue
+                code = value.get("error_id", value.get("error_code", value.get("code")))
+                if code is not None:
+                    codes.append(str(code))
+                message = value.get("warning") or value.get("message") or value.get("msg")
+                if isinstance(message, str) and message:
+                    messages.append(message)
+            if codes:
+                details["error_code"] = ", ".join(dict.fromkeys(codes))[:300]
+            if messages:
+                details["message"] = "; ".join(dict.fromkeys(messages))[:700]
+            yield name, state, details
 
 
 def parse_hpl(output):
     token = r"[0-9]+(?:\.[0-9]+)?(?:[Ee][+-]?\d+)?"
-    measurements, runtime = [], 0
-    for sec, gflops in re.findall(rf"^\s*W\w+\s+(?:\S+\s+)?\d+\s+\d+\s+\d+\s+\d+\s+({token})\s+({token})\s*$", output, re.M):
-        measurements.append(quantity("compute_performance", "GFLOP/s", gflops, timestamp=now()))
-        runtime += float(sec)
-    errors = re.search(r"^\s*(\d+)\s+tests completed and failed residual checks", output, re.M)
-    if errors:
-        measurements.append(quantity("correctness_errors", "count", int(errors[1]), timestamp=now()))
-    else:
-        # Some HPL-MxP drivers report one residual decision per solve instead of a total.
-        residuals = re.findall(r"^.*(?:residual|\|\|Ax).*(?:\.{2,}|\s)\s*(PASSED|FAILED)\s*$", output, re.I | re.M)
-        if residuals:
-            measurements.append(quantity("correctness_errors", "count",
-                                         sum(item.upper() == "FAILED" for item in residuals), timestamp=now()))
+    performance = re.compile(rf"^\s*W\w+\s+(?:\S+\s+)?\d+\s+\d+\s+\d+\s+\d+\s+({token})\s+({token})\s*$")
+    summary = re.compile(r"^\s*(\d+)\s+tests completed and failed residual checks")
+    residual = re.compile(r"(?:residual|\|\|Ax).*(?:\.{2,}|\s)\s*(PASSED|FAILED)\s*$", re.I)
+    measurements, runtime, residuals, failures = [], 0, [], None
+    for line in output:
+        if measured := performance.match(line):
+            sec, gflops = measured.groups()
+            measurements.append(quantity("compute_performance", "GFLOP/s", gflops, timestamp=now()))
+            runtime += float(sec)
+        elif count := summary.match(line):
+            failures = (failures or 0) + int(count[1])
+        elif check := residual.search(line):
+            residuals.append(check[1].upper() == "FAILED")
+    if failures is not None or residuals:
+        measurements.append(quantity("correctness_errors", "count",
+                                     failures if failures is not None else sum(residuals), timestamp=now()))
     return measurements, runtime
+
+
+def rdma_counters(transport, device, port, netdev, priority):
+    if not HOST.fullmatch(device) or not port.isdecimal() or int(port) <= 0:
+        raise ValueError("invalid site RDMA port")
+    root = Path("/sys/class/infiniband") / device / "ports" / port
+    reported = {}
+    drivers = ({"ib_symbol_errors": "counters/symbol_error", "ib_link_downed": "counters/link_downed",
+               "ib_port_rcv_errors": "counters/port_rcv_errors"} if transport == "ib"
+               else {"roce_ecn_marks": "hw_counters/np_ecn_marked_roce_packets"})
+    for metric, filename in drivers.items():
+        try:
+            value = (root / filename).read_text().strip()
+            if value.isdecimal():
+                reported[metric] = int(value)
+        except FileNotFoundError:
+            continue
+    if transport == "roce" and HOST.fullmatch(netdev) and priority in {str(i) for i in range(8)}:
+        try:
+            result = subprocess.run(["ethtool", "-S", netdev], check=False, capture_output=True, text=True)
+            if result.returncode == 0:
+                for direction, value in re.findall(rf"^\s*(rx|tx)_prio{priority}_pause:\s*(\d+)\s*$", result.stdout, re.M):
+                    reported["roce_pfc_pause_frames:" + direction] = int(value)
+        except FileNotFoundError:
+            pass
+    print(json.dumps(reported))
+
+
+def cuda_sample(job):
+    driver = ctypes.CDLL("libcuda.so.1")
+    devices = ctypes.c_int()
+    device = ctypes.c_int()
+    identifier = (ctypes.c_ubyte * 16)()
+    read_uuid = getattr(driver, "cuDeviceGetUuid_v2", None) or driver.cuDeviceGetUuid
+    if (driver.cuInit(0) or driver.cuDeviceGetCount(ctypes.byref(devices)) or devices.value != 1
+            or driver.cuDeviceGet(ctypes.byref(device), 0) or read_uuid(ctypes.byref(identifier), device)):
+        raise ValueError("CUDA sample requires exactly one bound physical GPU")
+    print("KEEL_CUDA_UUID GPU-" + str(UUID(bytes=bytes(identifier))), flush=True)
+    return subprocess.call(job)
+
+
+def sample_time(value):
+    stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if stamp.tzinfo is None:
+        raise ValueError("sample timestamp requires a time zone")
+    return stamp.astimezone(timezone.utc)
 
 
 def parse_fio(output, asset):
@@ -634,7 +1149,10 @@ def main():
     site = json.loads(site_file.read_text())["projects"][request["project_id"]]
     run = SpecialistRun(request, site)
     jobs = {"nccl": run.nccl, "nvbandwidth": run.nvbandwidth, "rdma": run.rdma,
-            "dcgm": run.dcgm, "hpl": run.hpl, "hpl_mxp": run.hpl, "fio": run.fio, "workload": run.workload}
+            "network_failover": run.network_failover,
+            "dcgm": run.dcgm, "hpl": run.hpl, "hpl_mxp": run.hpl, "fio": run.fio, "workload": run.workload,
+            "cpu": run.cpu, "memory_bandwidth": run.memory_bandwidth, "cuda_functional": run.cuda_functional,
+            "software_packages": run.software_packages}
     try:
         jobs[run.kind]()
     except KeyboardInterrupt:
@@ -642,6 +1160,12 @@ def main():
         run.result["events"].append(dict(timestamp=now(), kind="cancelled", message="The site runner interrupted the measurement"))
     except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as problem:
         run.result["events"].append(dict(timestamp=now(), kind="execution_issue", message=str(problem)[:700]))
+    run.measure_ended_at = now()
+    if run.result["execution_state"] != "cancelled":
+        try:
+            run.site_measurements()
+        except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as problem:
+            run.result["events"].append(dict(timestamp=now(), kind="site_telemetry_unavailable", message=str(problem)[:700]))
     run.finish()
 
 
@@ -679,6 +1203,10 @@ def with_gpu_telemetry(interval, job):
 if __name__ == "__main__":
     if len(sys.argv) >= 4 and sys.argv[1] == "--telemetry":
         sys.exit(with_gpu_telemetry(int(sys.argv[2]), sys.argv[3:]))
+    elif len(sys.argv) == 7 and sys.argv[1] == "--rdma-counters":
+        rdma_counters(*sys.argv[2:])
+    elif len(sys.argv) >= 3 and sys.argv[1] == "--cuda-sample":
+        sys.exit(cuda_sample(sys.argv[2:]))
     else:
         def interrupt_run(_number, _frame):
             raise KeyboardInterrupt

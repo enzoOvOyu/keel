@@ -16,23 +16,33 @@ import (
 var ncclCollectives = []string{"all_reduce", "all_gather", "reduce_scatter", "all_to_all", "broadcast", "reduce", "send_recv"}
 var ncclModes = []string{"out_of_place", "in_place"}
 var ncclMeasurements = map[string]string{"bus_bandwidth": "GB/s", "algorithm_bandwidth": "GB/s", "latency": "us", "wrong_elements": "count"}
+var networkFailoverMeasurements = map[string]string{
+	"network_failover_interruption_ms":   "ms",
+	"network_failover_lost_packets":      "count",
+	"network_failover_recovery_failures": "count",
+}
+var installedPackage = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9+._:-]{0,127}$`)
 var nvBandwidthCase = regexp.MustCompile(`^(multinode_)?device_to_device_[a-z0-9_]+$`)
 
 type professionalConfiguration struct {
-	Collective       string  `json:"collective"`
-	MessageSizes     []int64 `json:"message_sizes"`
-	GPUsPerNode      int     `json:"gpus_per_node"`
-	Iterations       int     `json:"iterations"`
-	WarmupIterations int     `json:"warmup_iterations"`
-	Duration         float64 `json:"duration_seconds"`
-	MinDuration      float64 `json:"min_duration_seconds"`
-	MinSamples       int     `json:"min_samples"`
-	MaxSampleGap     float64 `json:"max_sample_gap_seconds"`
-	SampleInterval   int     `json:"sample_interval_seconds"`
-	DiagnosticLevel  int     `json:"diagnostic_level"`
-	TestCase         string  `json:"test_case"`
-	Transport        string  `json:"transport"`
-	ToolVersion      string  `json:"tool_version"`
+	Collective       string            `json:"collective"`
+	MessageSizes     []int64           `json:"message_sizes"`
+	GPUsPerNode      int               `json:"gpus_per_node"`
+	Iterations       int               `json:"iterations"`
+	WarmupIterations int               `json:"warmup_iterations"`
+	Duration         float64           `json:"duration_seconds"`
+	MinDuration      float64           `json:"min_duration_seconds"`
+	MinSamples       int               `json:"min_samples"`
+	MaxSampleGap     float64           `json:"max_sample_gap_seconds"`
+	SampleInterval   int               `json:"sample_interval_seconds"`
+	DiagnosticLevel  int               `json:"diagnostic_level"`
+	TestCase         string            `json:"test_case"`
+	Transport        string            `json:"transport"`
+	ToolVersion      string            `json:"tool_version"`
+	CPUThreads       int               `json:"cpu_threads"`
+	CPUMaxPrime      int               `json:"cpu_max_prime"`
+	Packages         map[string]string `json:"packages"`
+	FailoverMode     string            `json:"failover_mode"`
 }
 
 func professionalConfigurationOf(profile h.LifecycleProfessionalProfile) (out professionalConfiguration, err error) {
@@ -78,6 +88,13 @@ func validateProfessionalProfile(profile h.LifecycleProfessionalProfile) error {
 	if kind == "nvbandwidth" && cfg.Transport != "" && cfg.Transport != "nvlink" {
 		return professionalProfileError("NVBandwidth profiles can require a verified NVLink fabric.")
 	}
+	if kind == "rdma" && cfg.Transport != "" && !slices.Contains([]string{"roce", "ib", "rdma"}, cfg.Transport) {
+		return professionalProfileError("RDMA profiles use the recorded RoCE or InfiniBand transport.")
+	}
+	if kind == "network_failover" && (profile.Unit != "multi_node" || cfg.Duration < 5 ||
+		!slices.Contains([]string{"bond", "redundant_path"}, cfg.FailoverMode)) {
+		return professionalProfileError("Failover requires two selected hosts, an approved path type and a measurement of at least five seconds.")
+	}
 	if kind == "nccl" {
 		if !slices.Contains(ncclCollectives, cfg.Collective) || cfg.GPUsPerNode < 1 || cfg.Iterations < 1 ||
 			len(cfg.MessageSizes) == 0 || len(cfg.MessageSizes) > 64 {
@@ -89,10 +106,31 @@ func validateProfessionalProfile(profile h.LifecycleProfessionalProfile) error {
 			}
 		}
 	}
+	switch kind {
+	case "cpu":
+		if cfg.CPUThreads < 0 || cfg.CPUThreads > 1024 || cfg.CPUMaxPrime < 0 || cfg.CPUMaxPrime == 1 || cfg.CPUMaxPrime > 10000000 {
+			return professionalProfileError("CPU thread and prime bounds must match the supported sysbench settings.")
+		}
+	case "cuda_functional":
+		if cfg.GPUsPerNode < 1 {
+			return professionalProfileError("The CUDA functional test requires the exact GPU count per node.")
+		}
+	case "software_packages":
+		if len(cfg.Packages) == 0 || len(cfg.Packages) > 200 {
+			return professionalProfileError("Approve one to 200 package names and exact installed versions.")
+		}
+		for name, version := range cfg.Packages {
+			if !installedPackage.MatchString(name) || strings.TrimSpace(version) == "" || len(version) > 300 ||
+				strings.ContainsAny(version, "\n\r\t") {
+				return professionalProfileError("Each approved package must identify an exact installed version.")
+			}
+		}
+	}
 	if len(profile.Criteria) == 0 || len(profile.Criteria) > 128 {
 		return professionalProfileError("Set at least one approved measurement criterion.")
 	}
 	var hasNCCLPerformanceRule bool
+	var hasFailoverPerformanceRule bool
 	keys := map[string]struct{}{}
 	for _, rule := range profile.Criteria {
 		key := professionalCriterionKey(rule)
@@ -117,12 +155,24 @@ func validateProfessionalProfile(profile h.LifecycleProfessionalProfile) error {
 			}
 			hasNCCLPerformanceRule = hasNCCLPerformanceRule || rule.Metric != "wrong_elements"
 		}
+		if kind == "network_failover" {
+			if networkFailoverMeasurements[rule.Metric] != rule.Unit || rule.Collective != nil || rule.SizeBytes != nil ||
+				(rule.Mode != nil && *rule.Mode != cfg.FailoverMode) ||
+				(rule.Metric != "network_failover_recovery_failures" && rule.Operator != "lte") ||
+				rule.Threshold < 0 {
+				return professionalProfileError("Approve an upper interruption or packet-loss bound for the selected failover mode.")
+			}
+			hasFailoverPerformanceRule = hasFailoverPerformanceRule || rule.Metric != "network_failover_recovery_failures"
+		}
 		if intrinsicallyZero(kind, rule.Metric) && (rule.Unit != "count" || rule.Operator != "eq" || rule.Threshold != 0) {
 			return professionalProfileError("Tool correctness criteria require zero observed errors.")
 		}
 	}
 	if kind == "nccl" && !hasNCCLPerformanceRule {
 		return professionalProfileError("Set an independent NCCL performance criterion alongside the zero-error requirement.")
+	}
+	if kind == "network_failover" && !hasFailoverPerformanceRule {
+		return professionalProfileError("Approve at least one maximum interruption or packet-loss limit.")
 	}
 	return nil
 }
@@ -135,6 +185,16 @@ func correctnessMetric(kind string) string {
 		return "diagnostic_failures"
 	case "fio":
 		return "io_errors"
+	case "cpu":
+		return "cpu_errors"
+	case "memory_bandwidth":
+		return "memory_errors"
+	case "cuda_functional":
+		return "cuda_errors"
+	case "software_packages":
+		return "package_mismatches"
+	case "network_failover":
+		return "network_failover_recovery_failures"
 	}
 	return ""
 }
@@ -152,6 +212,17 @@ func professionalResultError(message string) error {
 }
 
 func evaluateProfessionalResult(profile h.LifecycleProfessionalProfile, targets []uuid.UUID, result h.LifecycleProfessionalResult) ([]h.LifecycleProfessionalEvaluation, string, error) {
+	return evaluateProfessionalResultStream(profile, targets, result, func(each func(h.LifecycleProfessionalMeasurement) error) error {
+		for _, sample := range result.Measurements {
+			if err := each(sample); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func evaluateProfessionalResultStream(profile h.LifecycleProfessionalProfile, targets []uuid.UUID, result h.LifecycleProfessionalResult, samples func(func(h.LifecycleProfessionalMeasurement) error) error) ([]h.LifecycleProfessionalEvaluation, string, error) {
 	if err := validateProfessionalProfile(profile); err != nil {
 		return nil, "", err
 	}
@@ -162,61 +233,9 @@ func evaluateProfessionalResult(profile h.LifecycleProfessionalProfile, targets 
 	}
 	cfg, _ := professionalConfigurationOf(profile)
 	members := deliveryIDSet(targets)
-	measurementLimit := 200000 // 正式曲线可分窗返回，此处不接收无限增长的结构化报告。
-	if len(result.Measurements) > measurementLimit {
-		return nil, "", professionalResultError("The result contains too many measurement rows.")
-	}
 	rankCoverage, knownGPUs, err := professionalRanks(profile, cfg, members, result)
 	if err != nil {
 		return nil, "", err
-	}
-	measurements := make(map[string][]h.LifecycleProfessionalMeasurement)
-	for _, measured := range result.Measurements {
-		if measured.Metric == "" || measured.Unit == "" || math.IsNaN(measured.Value) || math.IsInf(measured.Value, 0) ||
-			(measured.Timestamp != nil && measured.Timestamp.After(result.ObservedAt)) {
-			return nil, "", professionalResultError("Each measurement requires a named quantity, unit, and finite observed value.")
-		}
-		if (measured.AssetId != nil && !members[*measured.AssetId]) || (measured.PeerId != nil && !members[*measured.PeerId]) {
-			return nil, "", professionalResultError("The result includes a target outside the actual execution scope.")
-		}
-		if len(knownGPUs) > 0 &&
-			((measured.GpuUuid != nil && !knownGPUs[strings.ToLower(*measured.GpuUuid)]) ||
-				(measured.PeerGpuUuid != nil && !knownGPUs[strings.ToLower(*measured.PeerGpuUuid)])) {
-			return nil, "", professionalResultError("A measured GPU pair is outside the observed rank set.")
-		}
-		if string(profile.Kind) == "nccl" {
-			unit, known := ncclMeasurements[measured.Metric]
-			if !known || unit != measured.Unit || measured.Value < 0 || measured.Collective == nil ||
-				*measured.Collective != cfg.Collective || measured.SizeBytes == nil || !slices.Contains(cfg.MessageSizes, *measured.SizeBytes) ||
-				measured.Mode == nil || !slices.Contains(ncclModes, *measured.Mode) ||
-				(measured.Metric == "wrong_elements" && measured.Value != math.Trunc(measured.Value)) {
-				return nil, "", professionalResultError("An NCCL measurement has an unexpected unit, collective, message size, mode, or error count.")
-			}
-		}
-		measurements[measured.Metric] = append(measurements[measured.Metric], measured)
-	}
-	if string(profile.Kind) == "nvbandwidth" {
-		coverage := map[string]bool{}
-		for _, rows := range measurements {
-			for _, row := range rows {
-				if row.GpuUuid != nil && row.PeerGpuUuid != nil && row.Mode != nil && *row.Mode == cfg.TestCase &&
-					!strings.EqualFold(*row.GpuUuid, *row.PeerGpuUuid) {
-					coverage[strings.ToLower(*row.GpuUuid)+"/"+strings.ToLower(*row.PeerGpuUuid)] = true
-				}
-			}
-		}
-		rankCoverage = rankCoverage && len(coverage) == len(knownGPUs)*(len(knownGPUs)-1)
-	}
-	state := string(result.ExecutionState)
-	complete := state == "completed" && rankCoverage && result.ElapsedSeconds >= cfg.MinDuration &&
-		(cfg.ToolVersion == "" || cfg.ToolVersion == result.ToolVersion) && hasProfessionalArtifact(result)
-	if cfg.Transport != "" && (profile.Kind == "nccl" || profile.Kind == "nvbandwidth") {
-		complete = complete && result.Events != nil &&
-			slices.ContainsFunc(*result.Events, func(event h.LifecycleProfessionalEvent) bool {
-				return event.Kind == "transport_verified" && event.Message == cfg.Transport
-			}) && !slices.ContainsFunc(*result.Events, func(event h.LifecycleProfessionalEvent) bool {
-			return event.Kind == "transport_unverified"
-		})
 	}
 	criteria := slices.Clone(profile.Criteria)
 	if metric := correctnessMetric(string(profile.Kind)); metric != "" &&
@@ -225,48 +244,145 @@ func evaluateProfessionalResult(profile h.LifecycleProfessionalProfile, targets 
 		}) {
 		criteria = append(criteria, h.LifecycleProfessionalCriterion{Metric: metric, Unit: "count", Operator: "eq", Threshold: 0})
 	}
-	if string(profile.Kind) == "nccl" {
-		present := map[string]bool{}
-		for _, samples := range measurements {
-			for _, row := range samples {
-				criterion := h.LifecycleProfessionalCriterion{Metric: row.Metric, Unit: row.Unit, Collective: row.Collective, SizeBytes: row.SizeBytes, Mode: row.Mode}
-				present[professionalCriterionKey(criterion)] = true
-			}
-		}
-		// 模式和消息尺寸需要逐项覆盖。每个测点的零错误标准由验收规则规定。
-		seen := map[string]bool{}
+	nccl := profile.Kind == "nccl"
+	nvPairs := profile.Kind == "nvbandwidth"
+	failover := profile.Kind == "network_failover"
+	failoverPairs := map[string]map[[2]uuid.UUID]bool{}
+	requiredNCCL := map[collectiveSample]bool{}
+	if nccl {
+		registry := map[string]bool{}
 		for _, criterion := range criteria {
-			seen[professionalCriterionKey(criterion)] = true
+			registry[professionalCriterionKey(criterion)] = true
 		}
 		for _, size := range cfg.MessageSizes {
 			for _, mode := range ncclModes {
-				for metric, unit := range ncclMeasurements {
-					rule := h.LifecycleProfessionalCriterion{Metric: metric, Unit: unit, Collective: &cfg.Collective, SizeBytes: &size, Mode: &mode}
-					key := professionalCriterionKey(rule)
-					if !present[key] {
-						complete = false
-					}
-					if metric == "wrong_elements" && !seen[key] {
-						rule.Operator, rule.Threshold = "eq", 0
-						criteria = append(criteria, rule)
-					}
+				for _, metric := range []string{"latency", "algorithm_bandwidth", "bus_bandwidth", "wrong_elements"} {
+					requiredNCCL[collectiveSample{size, mode, metric}] = false
+				}
+				rule := h.LifecycleProfessionalCriterion{Metric: "wrong_elements", Unit: "count",
+					Collective: &cfg.Collective, SizeBytes: &size, Mode: &mode, Operator: "eq", Threshold: 0}
+				if !registry[professionalCriterionKey(rule)] {
+					criteria = append(criteria, rule)
 				}
 			}
 		}
+	}
+	byMetric := map[string][]*professionalSampleTracker{}
+	trackers := make([]*professionalSampleTracker, 0, len(criteria))
+	for _, criterion := range criteria {
+		tracker := &professionalSampleTracker{rule: criterion, groups: map[sampleIdentity]*professionalSampleGroup{},
+			devices: map[uuid.UUID]map[string]bool{}}
+		trackers = append(trackers, tracker)
+		byMetric[criterion.Metric] = append(byMetric[criterion.Metric], tracker)
+	}
+	gpuIndices := make(map[string]uint64, len(knownGPUs))
+	for gpu := range knownGPUs {
+		gpuIndices[gpu] = uint64(len(gpuIndices))
+	}
+	gpuOwner := make(map[string]uuid.UUID, len(knownGPUs))
+	if result.Ranks != nil {
+		for _, rank := range *result.Ranks {
+			gpuOwner[strings.ToLower(rank.GpuUuid)] = rank.AssetId
+		}
+	}
+	peerCoverage := new(professionalPeerCoverage)
+	err = samples(func(measured h.LifecycleProfessionalMeasurement) error {
+		if measured.Metric == "" || measured.Unit == "" || math.IsNaN(measured.Value) || math.IsInf(measured.Value, 0) ||
+			(measured.Timestamp != nil && measured.Timestamp.After(result.ObservedAt)) {
+			return professionalResultError("Each measurement requires a named quantity, unit, and finite observed value.")
+		}
+		if (measured.AssetId != nil && !members[*measured.AssetId]) || (measured.PeerId != nil && !members[*measured.PeerId]) {
+			return professionalResultError("The result includes a target outside the actual execution scope.")
+		}
+		var src, dst string
+		if measured.GpuUuid != nil {
+			src = strings.ToLower(*measured.GpuUuid)
+		}
+		if measured.PeerGpuUuid != nil {
+			dst = strings.ToLower(*measured.PeerGpuUuid)
+		}
+		if len(knownGPUs) > 0 && ((src != "" && !knownGPUs[src]) || (dst != "" && !knownGPUs[dst])) {
+			return professionalResultError("A measured GPU pair is outside the observed rank set.")
+		}
+		if (src != "" && measured.AssetId != nil && gpuOwner[src] != uuid.Nil && gpuOwner[src] != *measured.AssetId) ||
+			(dst != "" && measured.PeerId != nil && gpuOwner[dst] != uuid.Nil && gpuOwner[dst] != *measured.PeerId) {
+			return professionalResultError("A GPU measurement does not belong to its labeled endpoint.")
+		}
+		if unit, core := ncclMeasurements[measured.Metric]; nccl && core {
+			if unit != measured.Unit || measured.Value < 0 || measured.Collective == nil ||
+				*measured.Collective != cfg.Collective || measured.SizeBytes == nil || !slices.Contains(cfg.MessageSizes, *measured.SizeBytes) ||
+				measured.Mode == nil || !slices.Contains(ncclModes, *measured.Mode) ||
+				(measured.Metric == "wrong_elements" && measured.Value != math.Trunc(measured.Value)) {
+				return professionalResultError("An NCCL measurement has an unexpected unit, collective, message size, mode, or error count.")
+			}
+			requiredNCCL[collectiveSample{*measured.SizeBytes, *measured.Mode, measured.Metric}] = true
+		}
+		if nvPairs && src != "" && dst != "" && src != dst && measured.Mode != nil && *measured.Mode == cfg.TestCase &&
+			measured.AssetId != nil && measured.PeerId != nil && measured.Value >= 0 &&
+			(measured.Metric == "bandwidth" && measured.Unit == "GB/s" ||
+				measured.Metric == "latency" && (measured.Unit == "us" || measured.Unit == "ns")) {
+			peerCoverage.add(gpuIndices[src]*uint64(len(gpuIndices)) + gpuIndices[dst])
+		}
+		if failover {
+			if expected, measuredFailover := networkFailoverMeasurements[measured.Metric]; measuredFailover {
+				if measured.Unit != expected || measured.AssetId == nil || measured.PeerId == nil ||
+					*measured.AssetId == *measured.PeerId || measured.Mode == nil || *measured.Mode != cfg.FailoverMode ||
+					measured.Value < 0 || measured.Timestamp == nil || (expected == "count" && measured.Value != math.Trunc(measured.Value)) ||
+					(measured.Metric == "network_failover_recovery_failures" && measured.Value > 1) {
+					return professionalResultError("A failover observation does not match its approved directed path, unit or time.")
+				}
+				if failoverPairs[measured.Metric] == nil {
+					failoverPairs[measured.Metric] = map[[2]uuid.UUID]bool{}
+				}
+				pair := [2]uuid.UUID{*measured.AssetId, *measured.PeerId}
+				if failoverPairs[measured.Metric][pair] {
+					return professionalResultError("The report repeats a directional failover observation.")
+				}
+				failoverPairs[measured.Metric][pair] = true
+			}
+		}
+		for _, tracker := range byMetric[measured.Metric] {
+			tracker.add(measured, cfg)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, "", err
+	}
+	if nvPairs {
+		rankCoverage = rankCoverage && peerCoverage.count == len(knownGPUs)*(len(knownGPUs)-1)
+	}
+	complete := result.ExecutionState == "completed" && rankCoverage && result.ElapsedSeconds >= cfg.MinDuration &&
+		(cfg.ToolVersion == "" || cfg.ToolVersion == result.ToolVersion) && hasProfessionalArtifact(result)
+	for _, covered := range requiredNCCL {
+		complete = complete && covered
+	}
+	if failover {
+		complete = complete && len(targets) == 2 && len(failoverPairs["network_failover_lost_packets"]) == 2 &&
+			len(failoverPairs["network_failover_recovery_failures"]) == 2 && len(failoverPairs["network_failover_interruption_ms"]) == 2 &&
+			result.Events != nil && slices.ContainsFunc(*result.Events, func(event h.LifecycleProfessionalEvent) bool {
+			return event.Kind == "network_failover_standby_active" && event.AssetId != nil && members[*event.AssetId]
+		})
+	}
+	if cfg.Transport != "" && (nccl || nvPairs || profile.Kind == "rdma" && cfg.Transport != "rdma") {
+		complete = complete && result.Events != nil &&
+			slices.ContainsFunc(*result.Events, func(event h.LifecycleProfessionalEvent) bool {
+				return event.Kind == "transport_verified" && event.Message == cfg.Transport
+			}) && !slices.ContainsFunc(*result.Events, func(event h.LifecycleProfessionalEvent) bool {
+			return event.Kind == "transport_unverified"
+		})
 	}
 	conclusion := "passed"
 	if !complete {
 		conclusion = "insufficient_evidence"
 	}
-	evaluations := make([]h.LifecycleProfessionalEvaluation, 0, len(criteria))
-	for _, rule := range criteria {
-		selected, coverage := professionalMatchingSamples(rule, measurements[rule.Metric], cfg, members, result.ObservedAt)
-		out := h.LifecycleProfessionalEvaluation{Criterion: rule, Status: "insufficient_evidence"}
-		if selected != nil {
-			out.Measurement = selected
-			if !professionalMeetsCriterion(rule, selected.Value) {
+	evaluations := make([]h.LifecycleProfessionalEvaluation, 0, len(trackers))
+	for _, tracker := range trackers {
+		out := h.LifecycleProfessionalEvaluation{Criterion: tracker.rule, Status: "insufficient_evidence", Measurement: tracker.worst}
+		if tracker.worst != nil {
+			if !professionalMeetsCriterion(tracker.rule, tracker.worst.Value) {
 				out.Status, conclusion = "difference", "difference"
-			} else if coverage {
+			} else if tracker.covered(cfg, members, result.ObservedAt) {
 				out.Status = "passed"
 			}
 		}
@@ -278,8 +394,38 @@ func evaluateProfessionalResult(profile h.LifecycleProfessionalProfile, targets 
 	return evaluations, conclusion, nil
 }
 
+type collectiveSample struct {
+	size       int64
+	mode, name string
+}
+
+// Peer coverage uses sparse fixed-sized bitsets so the complete directed matrix can
+// be evaluated without retaining all measurements or large hash-table keys.
+type professionalPeerCoverage struct {
+	blocks map[uint64]*[64]uint64
+	count  int
+}
+
+func (p *professionalPeerCoverage) add(index uint64) {
+	if p.blocks == nil {
+		p.blocks = make(map[uint64]*[64]uint64)
+	}
+	block := p.blocks[index/4096]
+	if block == nil {
+		block = new([64]uint64)
+		p.blocks[index/4096] = block
+	}
+	word := &block[(index/64)%64]
+	mask := uint64(1) << (index % 64)
+	if *word&mask == 0 {
+		*word |= mask
+		p.count++
+	}
+}
+
 func hasProfessionalArtifact(result h.LifecycleProfessionalResult) bool {
-	if result.ArtifactRef == nil || strings.TrimSpace(*result.ArtifactRef) == "" || result.ArtifactSha256 == nil {
+	if result.ArtifactRef == nil || strings.TrimSpace(*result.ArtifactRef) == "" || result.ArtifactSha256 == nil ||
+		result.ArtifactVerified == nil || !*result.ArtifactVerified {
 		return false
 	}
 	digest, err := hex.DecodeString(*result.ArtifactSha256)
@@ -322,77 +468,95 @@ func professionalRanks(profile h.LifecycleProfessionalProfile, cfg professionalC
 	return true, gpus, nil
 }
 
-func professionalMatchingSamples(rule h.LifecycleProfessionalCriterion, samples []h.LifecycleProfessionalMeasurement, cfg professionalConfiguration, members map[uuid.UUID]bool, end time.Time) (*h.LifecycleProfessionalMeasurement, bool) {
-	// 对范围级规则，最差实测值返回给 UI，完整样本仍属于原工件。
-	var worst *h.LifecycleProfessionalMeasurement
-	type sampleGroup struct {
-		count      int
-		timestamps []time.Time
+type sampleIdentity struct {
+	asset uuid.UUID
+	gpu   string
+}
+
+type professionalSampleGroup struct {
+	count      int
+	timestamps []time.Time
+}
+
+type professionalSampleTracker struct {
+	rule    h.LifecycleProfessionalCriterion
+	worst   *h.LifecycleProfessionalMeasurement
+	groups  map[sampleIdentity]*professionalSampleGroup
+	devices map[uuid.UUID]map[string]bool
+}
+
+func (t *professionalSampleTracker) add(sample h.LifecycleProfessionalMeasurement, cfg professionalConfiguration) {
+	rule := t.rule
+	if sample.Unit != rule.Unit ||
+		(rule.SizeBytes != nil && (sample.SizeBytes == nil || *rule.SizeBytes != *sample.SizeBytes)) ||
+		(rule.Mode != nil && (sample.Mode == nil || *rule.Mode != *sample.Mode)) ||
+		(rule.Collective != nil && (sample.Collective == nil || *rule.Collective != *sample.Collective)) {
+		return
 	}
-	keyed := map[string]*sampleGroup{}
-	devices := map[uuid.UUID]map[string]bool{}
-	for _, sample := range samples {
-		if sample.Unit != rule.Unit ||
-			(rule.SizeBytes != nil && (sample.SizeBytes == nil || *rule.SizeBytes != *sample.SizeBytes)) ||
-			(rule.Mode != nil && (sample.Mode == nil || *rule.Mode != *sample.Mode)) ||
-			(rule.Collective != nil && (sample.Collective == nil || *rule.Collective != *sample.Collective)) {
-			continue
-		}
-		if worst == nil || professionalDeviation(rule, sample.Value) > professionalDeviation(rule, worst.Value) {
-			worst = &sample
-		}
-		var key string
-		if sample.AssetId != nil && sample.PeerId == nil {
-			gpu := ""
-			if sample.GpuUuid != nil {
-				gpu = strings.ToLower(*sample.GpuUuid)
-			}
-			key = sample.AssetId.String() + "/" + gpu
-			if devices[*sample.AssetId] == nil {
-				devices[*sample.AssetId] = map[string]bool{}
-			}
-			devices[*sample.AssetId][gpu] = true
-		}
-		if keyed[key] == nil {
-			keyed[key] = &sampleGroup{}
-		}
-		keyed[key].count++
-		if sample.Timestamp != nil {
-			keyed[key].timestamps = append(keyed[key].timestamps, *sample.Timestamp)
-		}
+	if t.worst == nil || professionalDeviation(rule, sample.Value) > professionalDeviation(rule, t.worst.Value) {
+		t.worst = &sample
 	}
-	coverage := len(keyed) > 0 && (len(devices) == 0 || len(devices) == len(members))
-	for _, gpus := range devices {
+	var key sampleIdentity
+	if sample.AssetId != nil && sample.PeerId == nil {
+		key.asset = *sample.AssetId
+		if sample.GpuUuid != nil {
+			key.gpu = strings.ToLower(*sample.GpuUuid)
+		}
+		if t.devices[key.asset] == nil {
+			t.devices[key.asset] = map[string]bool{}
+		}
+		t.devices[key.asset][key.gpu] = true
+	}
+	group := t.groups[key]
+	if group == nil {
+		group = new(professionalSampleGroup)
+		t.groups[key] = group
+	}
+	group.count++
+	if cfg.MaxSampleGap > 0 && sample.Timestamp != nil {
+		group.timestamps = append(group.timestamps, *sample.Timestamp)
+	}
+}
+
+func (t *professionalSampleTracker) covered(cfg professionalConfiguration, members map[uuid.UUID]bool, end time.Time) bool {
+	if len(t.groups) == 0 || len(t.devices) != 0 && len(t.devices) != len(members) {
+		return false
+	}
+	for _, gpus := range t.devices {
 		if cfg.GPUsPerNode > 0 && !gpus[""] && len(gpus) != cfg.GPUsPerNode {
-			coverage = false
+			return false
 		}
 	}
-	if rule.Metric == "correctness_errors" || rule.Metric == "diagnostic_failures" || rule.Metric == "io_errors" {
-		// 诊断结束时的结论是终值，不要求其在负载窗口内重复采样。
-		return worst, coverage
+	switch t.rule.Metric {
+	case "correctness_errors", "diagnostic_failures", "io_errors", "cpu_errors", "memory_errors", "cuda_errors", "package_mismatches",
+		"network_failover_recovery_failures":
+		// 终值判定不要求在整段负载时窗内重复采样。
+		return true
 	}
-	for _, group := range keyed {
-		coverage = coverage && group.count >= cfg.MinSamples
+	for _, group := range t.groups {
+		if group.count < cfg.MinSamples {
+			return false
+		}
 		if cfg.MaxSampleGap <= 0 {
 			continue
 		}
 		timestamps := group.timestamps
 		slices.SortFunc(timestamps, func(a, b time.Time) int { return a.Compare(b) })
 		timestamps = slices.CompactFunc(timestamps, func(a, b time.Time) bool { return a.Equal(b) })
-		coverage = coverage && len(timestamps) >= max(2, cfg.MinSamples)
+		if len(timestamps) < max(2, cfg.MinSamples) {
+			return false
+		}
 		for i := 1; i < len(timestamps); i++ {
 			if timestamps[i].Sub(timestamps[i-1]).Seconds() > cfg.MaxSampleGap {
-				coverage = false
+				return false
 			}
 		}
-		if cfg.MinDuration > 0 && len(timestamps) > 0 {
-			if end.Sub(timestamps[len(timestamps)-1]).Seconds() > cfg.MaxSampleGap ||
-				timestamps[len(timestamps)-1].Sub(timestamps[0]).Seconds()+2*cfg.MaxSampleGap < cfg.MinDuration {
-				coverage = false
-			}
+		if cfg.MinDuration > 0 && (end.Sub(timestamps[len(timestamps)-1]).Seconds() > cfg.MaxSampleGap ||
+			timestamps[len(timestamps)-1].Sub(timestamps[0]).Seconds()+2*cfg.MaxSampleGap < cfg.MinDuration) {
+			return false
 		}
 	}
-	return worst, coverage
+	return true
 }
 
 func professionalDeviation(rule h.LifecycleProfessionalCriterion, v float64) float64 {

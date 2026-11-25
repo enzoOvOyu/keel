@@ -16,6 +16,7 @@ import (
 
 const KindProvisionBoot = "provision_boot"
 const KindLifecycleComparison = "lifecycle_comparison"
+const KindLifecycleSuite = "lifecycle_suite"
 
 var ErrYield = errors.New("checkpoint completed; continue next file")
 
@@ -51,7 +52,7 @@ func (w *Worker) enqueue(ctx context.Context, db interface {
 		return uuid.Nil, errors.New("invalid kickoff job")
 	}
 	switch kind {
-	case "import", "projection", "fabric", KindProvisionBoot, KindLifecycleComparison:
+	case "import", "projection", "fabric", KindProvisionBoot, KindLifecycleComparison, KindLifecycleSuite:
 	default:
 		return uuid.Nil, errors.New("invalid kickoff job")
 	}
@@ -90,7 +91,11 @@ func (w *Worker) checkpoint(ctx context.Context, j Job, value json.RawMessage) e
 }
 func (w *Worker) finish(ctx context.Context, j Job, runErr error) error {
 	if errors.Is(runErr, ErrYield) {
-		_, err := w.Pool.Exec(ctx, `UPDATE kickoff.job SET status='queued',attempts=0,available_at=now(),lease_token=NULL,lease_until=NULL,updated_at=now() WHERE job_id=$1 AND lease_token=$2 AND status='running' AND lease_until>now() AND NOT cancel_requested`, j.ID, j.Token)
+		delay := 0
+		if j.Kind == KindLifecycleSuite {
+			delay = 5
+		}
+		_, err := w.Pool.Exec(ctx, `UPDATE kickoff.job SET status='queued',attempts=0,available_at=now()+$3*interval '1 second',lease_token=NULL,lease_until=NULL,updated_at=now() WHERE job_id=$1 AND lease_token=$2 AND status='running' AND lease_until>now() AND NOT cancel_requested`, j.ID, j.Token, delay)
 		return err
 	}
 	ok := runErr == nil
@@ -126,7 +131,7 @@ func (w *Worker) Run(ctx context.Context) error {
 			return errors.New("unsupported job handler")
 		}
 		switch k {
-		case "import", "projection", "knowledge_ingest", "knowledge_pack", "fabric", KindProvisionBoot, KindLifecycleComparison:
+		case "import", "projection", "knowledge_ingest", "knowledge_pack", "fabric", KindProvisionBoot, KindLifecycleComparison, KindLifecycleSuite:
 		default:
 			return errors.New("unsupported job handler")
 		}

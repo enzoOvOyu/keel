@@ -339,6 +339,7 @@ func run() error {
 		},
 	}
 	worker.Handlers[jobs.KindLifecycleComparison] = validationService.RunComparison
+	worker.Handlers[jobs.KindLifecycleSuite] = validationService.RunProfessionalSuite
 	identity.RegisterExtra = func(mux *http.ServeMux) {
 		validationService.Register(mux)
 		provisionService.Register(mux)

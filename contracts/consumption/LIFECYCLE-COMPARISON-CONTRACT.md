@@ -40,6 +40,14 @@ HTTP 以 [validation.yaml](../openapi/validation.yaml) 为准。Validation 自�
 - `GET|POST /validation/professional-tests` 和 `GET /validation/professional-tests/{test_id}` 固定批准测试版本、实际已交付成员、规划及装机 Revision、测量和工件校验摘要。任务成功、实测判定及数据不足各自呈现。原始工件沿 Flows 已授权的文件接口取得。
 - `GET|POST /validation/delivery/qualification` 预览当前判定，提交时复核证据摘要。签收凝固批准标准、范围成员、三阶段来源、适用检查、实际专项结果、例外及签收人。历史 Run、比较、现场报告及签收记录保留。
 
+### 专业验收套件、测量与交接
+
+- 验收标准返回 B300、GB200 NVL72、GB300 NVL72 与 Fabric 模板草稿。实际运行使用项目批准的指标、目标和固定版本。套件接口只编排已批准的 Profile，执行仍经 Flows。适用目标以 CMDB 型号和稳定身份为准。一次执行保留逐目标组、平面和实际端口；复测优先选择未通过组，工程版本变化后按当前标准重新确定必要组。
+- RDMA 和冗余切换可基于 Fabric 正式实施回执运行，使用同一已登记平面和已证实的双端物理口。计数增量、实际中断、丢包和恢复独立评估。Bond 配置回读仅表示配置和成员事实。完整 IPAM 规划以所属版本发布为准。
+- 设施记录可引用人工测量、Provision 已核实的 Redfish，或已通过数据集核验的同一实际 Revision 专项测量。PDU 和 CDU 使用独立设施 CI，测试主机仍保有自己的 CI。按批准单位和原始时点汇总。
+- 样本由站点执行器保存为 SHA-256 绑定的数据集。后台逐批核验并索引。结果详情仅包含有界预览，完整数据按设备、GPU 对和时间窗使用 `GET /validation/professional-tests/{test_id}/measurements`。原始日志经 Flows 解析授权和重新计算摘要。模型套件或设施源缺失时保留缺证据状态。
+- 签收方案可要求运维接收、用户验收、移交材料和管理确认。各项登记核对项目、范围、阶段、批准方案及工程证据基线，追加操作者、时间和依据信息。签收报告冻结当时有效的交接记录。工程范围变化时重新确认受影响的依据。
+
 运行器与现场条件见 [Validation 现场执行](../../infra/dev/validation/README.md)。布局、操作及范围语义见 [专业工作区设计](../design/validation/DELIVERY-WORKBENCH-UX-PROPOSAL.md)。
 
 ## 当前支持范围

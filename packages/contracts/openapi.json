@@ -43860,6 +43860,13 @@
             }
           },
           {
+            "name": "phase",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleDeliveryPhase"
+            }
+          },
+          {
             "name": "target_cursor",
             "in": "query",
             "schema": {
@@ -43972,6 +43979,374 @@
             "$ref": "#/components/responses/Error"
           },
           "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/professional-tests/{test_id}/measurements": {
+      "get": {
+        "tags": [
+          "Validation"
+        ],
+        "operationId": "listLifecycleProfessionalMeasurements",
+        "summary": "分页读取固化实测样本 / Read pinned specialist measurement windows",
+        "parameters": [
+          {
+            "name": "test_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gpu_uuid",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gpu_uuids",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "maxItems": 16,
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "peer_gpu_uuids",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "maxItems": 16,
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "unit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "diagnostic_status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleProfessionalDiagnosticState"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized fixed measurement page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleProfessionalMeasurementPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/professional-suites": {
+      "get": {
+        "tags": [
+          "Validation"
+        ],
+        "operationId": "listLifecycleProfessionalSuites",
+        "summary": "当前项目批准套件与执行记录 / List approved project suites and their runs",
+        "parameters": [
+          {
+            "name": "scope_type",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleDeliveryScopeType"
+            }
+          },
+          {
+            "name": "scope_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "phase",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleDeliveryPhase"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Approved suites and scoped runs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleProfessionalSuiteWorkspace"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Validation"
+        ],
+        "operationId": "launchLifecycleProfessionalSuite",
+        "summary": "执行已批准的验收套件 / Run an approved qualification suite",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifecycleProfessionalSuiteLaunch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Persisted suite run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleProfessionalSuiteRun"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/professional-suites/{suite_id}": {
+      "get": {
+        "tags": [
+          "Validation"
+        ],
+        "operationId": "getLifecycleProfessionalSuite",
+        "summary": "读取验收套件进度 / Read qualification suite progress",
+        "parameters": [
+          {
+            "name": "suite_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized suite run and individual step progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleProfessionalSuiteRun"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/professional-suites/{suite_id}/retry": {
+      "post": {
+        "tags": [
+          "Validation"
+        ],
+        "operationId": "retryLifecycleProfessionalSuite",
+        "summary": "复测未通过的测试组 / Rerun only the unresolved test groups",
+        "parameters": [
+          {
+            "name": "suite_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Persisted revision preserving the previous suite results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleProfessionalSuiteRun"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/delivery/handover": {
+      "post": {
+        "tags": [
+          "Validation"
+        ],
+        "operationId": "recordLifecycleHandover",
+        "summary": "登记交接确认及依据 / Record handover confirmation with evidence",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifecycleHandoverInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Append-only handover confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleHandoverRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
             "$ref": "#/components/responses/Error"
           }
         }
@@ -88573,7 +88948,12 @@
           "hpl",
           "hpl_mxp",
           "fio",
-          "workload"
+          "workload",
+          "cpu",
+          "memory_bandwidth",
+          "cuda_functional",
+          "software_packages",
+          "network_failover"
         ]
       },
       "LifecycleProfessionalWorkspaceType": {
@@ -88677,6 +89057,11 @@
           "required": {
             "type": "boolean"
           },
+          "suite_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          },
           "target_groups": {
             "type": "array",
             "items": {
@@ -88694,6 +89079,15 @@
           }
         }
       },
+      "LifecycleHandoverKind": {
+        "type": "string",
+        "enum": [
+          "operations",
+          "user_acceptance",
+          "delivery_documents",
+          "management"
+        ]
+      },
       "LifecycleFacilityCriterion": {
         "type": "object",
         "required": [
@@ -88709,6 +89103,10 @@
             ]
           },
           "rack_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
             "type": "string",
             "format": "uuid"
           },
@@ -88760,11 +89158,71 @@
               "$ref": "#/components/schemas/LifecycleProfessionalProfile"
             }
           },
+          "handover_kinds": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/LifecycleHandoverKind"
+            }
+          },
           "facility_criteria": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LifecycleFacilityCriterion"
             }
+          }
+        }
+      },
+      "LifecycleHandoverRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "scope",
+          "phase",
+          "plan_id",
+          "basis",
+          "kind",
+          "reference",
+          "recorded_by",
+          "recorded_at"
+        ],
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/LifecycleDeliveryScope"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/LifecycleDeliveryPhase"
+          },
+          "plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LifecycleHandoverKind"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 3000
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recorded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -88805,6 +89263,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "handover": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleHandoverRecord"
+            }
+          },
+          "handover_basis": {
+            "type": "string"
           },
           "evidence_hash": {
             "type": "string"
@@ -89351,46 +89818,6 @@
           }
         }
       },
-      "LifecycleQualificationCheckOption": {
-        "type": "object",
-        "required": [
-          "workspace",
-          "phase",
-          "check_key",
-          "label"
-        ],
-        "properties": {
-          "workspace": {
-            "$ref": "#/components/schemas/LifecycleEngineeringWorkspace"
-          },
-          "phase": {
-            "$ref": "#/components/schemas/LifecycleDeliveryPhase"
-          },
-          "check_key": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          }
-        }
-      },
-      "LifecycleQualificationPlanWorkspace": {
-        "type": "object",
-        "required": [
-          "check_options"
-        ],
-        "properties": {
-          "plan": {
-            "$ref": "#/components/schemas/LifecycleQualificationPlan"
-          },
-          "check_options": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LifecycleQualificationCheckOption"
-            }
-          }
-        }
-      },
       "LifecycleProfessionalProfileInput": {
         "type": "object",
         "additionalProperties": false,
@@ -89432,6 +89859,11 @@
           },
           "required": {
             "type": "boolean"
+          },
+          "suite_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
           },
           "target_groups": {
             "type": "array",
@@ -89478,11 +89910,120 @@
             "type": "string",
             "format": "uuid"
           },
+          "handover_kinds": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/LifecycleHandoverKind"
+            }
+          },
           "facility_criteria": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LifecycleFacilityCriterion"
             }
+          }
+        }
+      },
+      "LifecycleQualificationPreset": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "model_family",
+          "input"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "model_family": {
+            "type": "string"
+          },
+          "input": {
+            "$ref": "#/components/schemas/LifecycleQualificationPlanInput"
+          }
+        }
+      },
+      "LifecycleQualificationCheckOption": {
+        "type": "object",
+        "required": [
+          "workspace",
+          "phase",
+          "check_key",
+          "label"
+        ],
+        "properties": {
+          "workspace": {
+            "$ref": "#/components/schemas/LifecycleEngineeringWorkspace"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/LifecycleDeliveryPhase"
+          },
+          "check_key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleQualificationPlanWorkspace": {
+        "type": "object",
+        "required": [
+          "check_options"
+        ],
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/LifecycleQualificationPlan"
+          },
+          "presets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleQualificationPreset"
+            }
+          },
+          "check_options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleQualificationCheckOption"
+            }
+          }
+        }
+      },
+      "LifecycleProfessionalNetworkPath": {
+        "type": "object",
+        "required": [
+          "plane_id"
+        ],
+        "properties": {
+          "plane_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plane_name": {
+            "type": "string"
+          },
+          "transport": {
+            "type": "string"
+          },
+          "local_port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "remote_asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "remote_port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "observed": {
+            "type": "boolean"
           }
         }
       },
@@ -89513,6 +90054,12 @@
           },
           "expected_gpu_count": {
             "type": "integer"
+          },
+          "network_paths": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleProfessionalNetworkPath"
+            }
           }
         }
       },
@@ -89543,6 +90090,15 @@
             "format": "uuid"
           }
         }
+      },
+      "LifecycleProfessionalDiagnosticState": {
+        "type": "string",
+        "enum": [
+          "passed",
+          "failed",
+          "warning",
+          "skipped"
+        ]
       },
       "LifecycleProfessionalMeasurement": {
         "type": "object",
@@ -89576,6 +90132,10 @@
             "type": "string",
             "format": "date-time"
           },
+          "facility_asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "asset_id": {
             "type": "string",
             "format": "uuid"
@@ -89588,6 +90148,66 @@
             "type": "string"
           },
           "peer_gpu_uuid": {
+            "type": "string"
+          },
+          "tool_check": {
+            "type": "string"
+          },
+          "diagnostic_status": {
+            "$ref": "#/components/schemas/LifecycleProfessionalDiagnosticState"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleProfessionalMetric": {
+        "type": "object",
+        "required": [
+          "metric",
+          "unit"
+        ],
+        "properties": {
+          "metric": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleProfessionalDiagnostic": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "tool_check",
+          "status"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tool_check": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LifecycleProfessionalDiagnosticState"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "gpu_uuid": {
+            "type": "string"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "message": {
             "type": "string"
           }
         }
@@ -89668,6 +90288,37 @@
               "$ref": "#/components/schemas/LifecycleProfessionalMeasurement"
             }
           },
+          "measurement_count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "measurement_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "measurement_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "measurement_sha256": {
+            "type": "string"
+          },
+          "measurement_metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleProfessionalMetric"
+            }
+          },
+          "artifact_verified": {
+            "type": "boolean"
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleProfessionalDiagnostic"
+            }
+          },
           "events": {
             "type": "array",
             "items": {
@@ -89743,6 +90394,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
@@ -89774,6 +90429,27 @@
               "$ref": "#/components/schemas/LifecycleProfessionalEvaluation"
             }
           },
+          "phase": {
+            "$ref": "#/components/schemas/LifecycleDeliveryPhase"
+          },
+          "network_port_ids": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "backup_network_port_ids": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "network_plane_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "previous_id": {
             "type": "string",
             "format": "uuid"
@@ -89789,6 +90465,9 @@
           "runs"
         ],
         "properties": {
+          "phase": {
+            "$ref": "#/components/schemas/LifecycleDeliveryPhase"
+          },
           "scope": {
             "$ref": "#/components/schemas/LifecycleDeliveryScope"
           },
@@ -89843,6 +90522,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "phase": {
+            "$ref": "#/components/schemas/LifecycleDeliveryPhase"
+          },
           "scope": {
             "$ref": "#/components/schemas/LifecycleDeliveryScope"
           },
@@ -89862,9 +90544,283 @@
             "type": "string",
             "format": "uuid"
           },
+          "network_port_ids": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "backup_network_port_ids": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "network_plane_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "previous_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "LifecycleProfessionalMeasurementPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleProfessionalMeasurement"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          },
+          "measurement_count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LifecycleProfessionalSuite": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "profile_ids"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "profile_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "LifecycleProfessionalSuiteStep": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "workspace",
+          "state",
+          "profile_id",
+          "target_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "workspace": {
+            "$ref": "#/components/schemas/LifecycleProfessionalWorkspaceType"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "failed",
+              "cancelled",
+              "passed",
+              "difference",
+              "insufficient_evidence"
+            ]
+          },
+          "profile_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "backup_network_port_ids": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "network_plane_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "network_port_ids": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "test_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleProfessionalSuiteRun": {
+        "type": "object",
+        "required": [
+          "id",
+          "suite_key",
+          "label",
+          "state",
+          "phase",
+          "scope",
+          "plan_id",
+          "created_at",
+          "steps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "suite_key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "partial",
+              "failed"
+            ]
+          },
+          "phase": {
+            "$ref": "#/components/schemas/LifecycleDeliveryPhase"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/LifecycleDeliveryScope"
+          },
+          "plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previous_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleProfessionalSuiteStep"
+            }
+          }
+        }
+      },
+      "LifecycleProfessionalSuiteWorkspace": {
+        "type": "object",
+        "required": [
+          "suites",
+          "runs"
+        ],
+        "properties": {
+          "suites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleProfessionalSuite"
+            }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleProfessionalSuiteRun"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleProfessionalSuiteLaunch": {
+        "type": "object",
+        "required": [
+          "scope",
+          "phase",
+          "suite_key"
+        ],
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/LifecycleDeliveryScope"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/LifecycleDeliveryPhase"
+          },
+          "suite_key": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleHandoverInput": {
+        "type": "object",
+        "required": [
+          "scope",
+          "phase",
+          "plan_id",
+          "basis",
+          "kind",
+          "reference"
+        ],
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/LifecycleDeliveryScope"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/LifecycleDeliveryPhase"
+          },
+          "plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LifecycleHandoverKind"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 3000
           }
         }
       },
@@ -89880,6 +90836,18 @@
           "reviewed_by"
         ],
         "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "provision_oob",
+              "professional_test"
+            ]
+          },
+          "test_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "rack_id": {
             "type": "string",
             "format": "uuid"
@@ -89898,7 +90866,6 @@
           },
           "measurements": {
             "type": "array",
-            "minItems": 1,
             "items": {
               "$ref": "#/components/schemas/LifecycleProfessionalMeasurement"
             }
@@ -89940,6 +90907,18 @@
           "record"
         ],
         "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "provision_oob",
+              "professional_test"
+            ]
+          },
+          "test_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "rack_id": {
             "type": "string",
             "format": "uuid"
@@ -89958,7 +90937,6 @@
           },
           "measurements": {
             "type": "array",
-            "minItems": 1,
             "items": {
               "$ref": "#/components/schemas/LifecycleProfessionalMeasurement"
             }

@@ -83,9 +83,10 @@
 
 ## 生命周期比较与交付验收
 
-- 项目「交付验收」分为机房与整柜、网络验收、软硬件基线、GPU 通信验收、负载与长稳、交付签收六个子路由。原 `/validation/lifecycle` 导向机房与整柜。共用授权范围、三个固定交付阶段、稳定资产标识和证据；历史、自定义比较、问题处置及签收记录继续可访问。 [HTTP 0.3.0](contracts/openapi/validation.yaml) · [交互设计](contracts/design/validation/DELIVERY-WORKBENCH-UX-PROPOSAL.md)
-- 工程 Run 固定成员、规划 Revision、实际交付回执、规则版本与原证据。机柜使用型号预期与实物装配，电力和冷却接收带来源的实测。网络读取正式 Fabric 成员、端接、配置和观测；正式 IPAM 规划版本尚未发布的项目可查看适用的冻结地址意图。Provision 回采用于软硬件基线。处置追加到原 Finding，复查使用独立 Run。 [消费契约](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md)
-- 专项实测由项目已批准标准及 Flows `validation.specialist.v1` 驱动。签收冻结范围、阶段、各项依据与未过期例外，报告可导出。迁移 `00098`。现场需配置项目 Flow Binding、实际节点映射和生产工具。既有规划验收覆盖 B300 与 NVL72；本次完整工程贯穿、真机实测及规模性能留待后续验收。 [执行部署](infra/dev/validation/README.md) · [桌面页面检查](docs/qa/lifecycle/professional/README.md) · [既有规划验收](docs/qa/lifecycle/workbench/README.md)
+- 项目侧栏「交付验收」下有机房与整柜、网络验收、软硬件基线、GPU 通信验收、负载与长稳、交付签收。工程驾驶舱可直接进入。原 `/validation/lifecycle` 导向机房与整柜。历史比较、问题处置和原签收报告继续可访问。 [HTTP 0.4.0](contracts/openapi/validation.yaml) · [交互设计](contracts/design/validation/DELIVERY-WORKBENCH-UX-PROPOSAL.md)
+- 工程核查固定项目范围、规划 Revision、实际回执和原证据。新回执按稳定成员判断影响，保留未受影响范围的原结论。柜级和设备级设施读数支持人工记录、Provision 已核实 Redfish 和已校验的同版长稳站点数据。Fabric 阶段可基于确认的网络平面与双端物理端口独立运行 RDMA 和已批准的切换验证。PFC／ECN、IB 计数变化、Bond 回读和实际恢复证据采用各自口径。 [消费契约](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md)
+- B300、GB200 NVL72、GB300 NVL72 和独立 Fabric 有验收方案模板。批准标准和精确目标组后，套件后台执行，回执包含逐项状态，可复测未通过组。覆盖 CPU、STREAM、CUDA、精确软件版本、DCGM、NCCL、NVBandwidth、HPL／HPL-MxP、FIO 和站点负载。测量以独立数据集后台导入并校验摘要，按目标、GPU 对和时间窗口读取。签收可纳入运维接收、用户验收、移交材料和管理确认，报告冻结同一证据。迁移 `00098`、`00099`。 [现场执行配置](infra/dev/validation/README.md)
+- 专项实测由项目 Flow Binding、现场工具和授权设备映射驱动。PDU／CDU 自动数据需要现场采集器，控制路径切换需要站点批准的执行器。真机贯穿和生产规模验收由后续现场安排。 [当前桌面检查](docs/qa/lifecycle/qualification-suites/README.md) · [既有规划验收](docs/qa/lifecycle/professional/README.md)
 
 ## 当前缺口与验收边界
 

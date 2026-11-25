@@ -1,12 +1,18 @@
 import i18n from "@/i18n";
 
 const zh = {
+  signedHandover: "已登记交接",
+  handover_operations: "运维接收",
+  handover_user_acceptance: "用户验收",
+  handover_delivery_documents: "交付材料",
+  handover_management: "管理确认",
   sidebarFacilities: "机房与整柜",
   sidebarNetwork: "网络验收",
   sidebarBaseline: "软硬件基线",
   sidebarGpuCommunication: "GPU 通信验收",
   sidebarStability: "负载与长稳",
   sidebarSignoff: "交付签收",
+  toggleWorkspaces: "展开或收起验收工作区",
   approvedQualification: "批准的验收方案",
   signedDecisions: "签收的专业结论",
   testExecution: "实测详情",
@@ -313,12 +319,18 @@ const zh = {
 };
 
 const en: Record<keyof typeof zh, string | string[]> = {
+  signedHandover: "Confirmed handover",
+  handover_operations: "Operations acceptance",
+  handover_user_acceptance: "User acceptance",
+  handover_delivery_documents: "Handover documents",
+  handover_management: "Management approval",
   sidebarFacilities: "Facilities and racks",
   sidebarNetwork: "Network qualification",
   sidebarBaseline: "Hardware and software baseline",
   sidebarGpuCommunication: "GPU communication",
   sidebarStability: "Load and stability",
   sidebarSignoff: "Delivery sign-off",
+  toggleWorkspaces: "Expand or collapse qualification workspaces",
   approvedQualification: "Approved qualification plan",
   signedDecisions: "Signed professional decisions",
   testExecution: "Test details",
@@ -686,6 +698,9 @@ const labels: Record<string, Record<string, readonly [string, string]>> = {
   deliveryCheckMap: {
     planning_scope: ["规划设备与型号", "Planned equipment and model"],
     placement: ["机柜与安装位置", "Rack and mount placement"],
+    rack_assembly: ["整柜装配", "Rack assembly"],
+    facility_power: ["供电与配电", "Power and distribution"],
+    facility_cooling: ["冷却与漏液", "Cooling and leak detection"],
     network_delivery: [
       "网络交付与配置回读",
       "Network delivery and configuration readback",

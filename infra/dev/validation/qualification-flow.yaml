@@ -17,6 +17,7 @@ tasks:
       - python3 /opt/keel/validation/specialist_runner.py
     outputFiles:
       - qualification.log
+      - qualification-measurements.ndjson
 outputs:
   - id: keel_specialist_result
     type: JSON
@@ -24,3 +25,6 @@ outputs:
   - id: keel_specialist_artifact
     type: STRING
     value: "{{ outputs.measure.outputFiles['qualification.log'] }}"
+  - id: keel_specialist_measurements
+    type: STRING
+    value: "{{ outputs.measure.outputFiles['qualification-measurements.ndjson'] }}"

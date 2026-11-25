@@ -2681,6 +2681,48 @@ type ValidationFindingDisposition struct {
 	Document      []byte
 }
 
+type ValidationHandoverRecord struct {
+	HandoverID   uuid.UUID
+	TenantID     uuid.UUID
+	ProjectID    uuid.UUID
+	DeploymentID pgtype.UUID
+	ActorID      uuid.UUID
+	PlanID       uuid.UUID
+	Basis        string
+	Kind         string
+	RequestKey   string
+	RequestHash  string
+	Document     []byte
+}
+
+type ValidationProfessionalMeasurement struct {
+	TestID           uuid.UUID
+	Ordinal          int64
+	Metric           string
+	AssetID          pgtype.UUID
+	GpuUuid          pgtype.Text
+	PeerGpuUuid      pgtype.Text
+	Unit             string
+	DiagnosticStatus pgtype.Text
+	MeasuredAt       pgtype.Timestamptz
+	Document         []byte
+}
+
+type ValidationProfessionalSuiteRun struct {
+	SuiteID      uuid.UUID
+	TenantID     uuid.UUID
+	ProjectID    uuid.UUID
+	DeploymentID pgtype.UUID
+	ActorID      uuid.UUID
+	JobID        uuid.UUID
+	RequestKey   string
+	RequestHash  string
+	ScopeKey     string
+	Phase        string
+	State        string
+	Document     []byte
+}
+
 type ValidationProfessionalTest struct {
 	TestID             uuid.UUID
 	TenantID           uuid.UUID

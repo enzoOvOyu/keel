@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/netip"
 	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -143,6 +144,13 @@ func (s *Service) ReadLifecycleNetworkGroups(ctx context.Context, p iam.Principa
 			add(device.PlaneId, label, []uuid.UUID{device.AssetId})
 		}
 	}
+	if frozen.Plan.PortIntents != nil {
+		for _, port := range *frozen.Plan.PortIntents {
+			if label, known := planes[port.PlaneId]; known {
+				add(port.PlaneId, label, []uuid.UUID{port.AssetId})
+			}
+		}
+	}
 
 	out := make([]evidence.DeliveryNetworkGroup, 0, len(groups))
 	for _, group := range groups {
@@ -154,6 +162,81 @@ func (s *Service) ReadLifecycleNetworkGroups(ctx context.Context, p iam.Principa
 	}
 	slices.SortFunc(out, func(a, b evidence.DeliveryNetworkGroup) int {
 		return slices.Compare(a.ID[:], b.ID[:])
+	})
+	return out, nil
+}
+
+// ReadLifecycleQualificationPlanes exposes revision-bound membership and explicit
+// port ownership. Link state and actual endpoint CIs are resolved by CMDB.
+func (s *Service) ReadLifecycleQualificationPlanes(ctx context.Context, p iam.Principal, b evidence.Source) ([]evidence.DeliveryNetworkPlane, error) {
+	if b.Kind != "fabric_delivery" {
+		return nil, nil
+	}
+	frozen, err := s.readLifecycleEngineeringPlan(ctx, p, b)
+	if err != nil || frozen == nil {
+		return nil, err
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT r.asset_id
+ FROM fabric.device_progress_record r JOIN fabric.delivery d ON d.delivery_id=r.delivery_id
+ WHERE d.tenant_id=$1 AND d.project_id=$2 AND d.deployment_id IS NOT DISTINCT FROM $3
+ AND d.delivery_id=$4 AND r.tenant_id=d.tenant_id AND r.project_id=d.project_id
+ AND r.deployment_id IS NOT DISTINCT FROM d.deployment_id AND r.state='network_complete' AND r.asset_id=ANY(d.asset_ids)`,
+		p.TenantID, p.ProjectID, p.DeploymentID, b.ID)
+	if err != nil {
+		return nil, err
+	}
+	completed, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil || len(completed) == 0 {
+		return nil, err
+	}
+	delivered := make(map[uuid.UUID]bool, len(completed))
+	for _, id := range completed {
+		delivered[id] = true
+	}
+	byID := make(map[uuid.UUID]*evidence.DeliveryNetworkPlane, len(frozen.Plan.Planes))
+	ports := map[uuid.UUID]uuid.UUID{}
+	for _, plane := range frozen.Plan.Planes {
+		item := &evidence.DeliveryNetworkPlane{ID: plane.PlaneId, Label: plane.Name, PortToPlane: ports}
+		switch plane.Purpose {
+		case f.FabricPlanePurposeCompute, f.FabricPlanePurposeClusterInterconnect, f.FabricPlanePurposeStorage:
+			switch plane.Technology {
+			case f.FabricPlaneTechnologyInfiniband:
+				item.Transport = "ib"
+			case f.FabricPlaneTechnologyEthernet:
+				item.Transport = "roce"
+			}
+		}
+		byID[plane.PlaneId] = item
+	}
+	for _, device := range frozen.Plan.Devices {
+		if item := byID[device.PlaneId]; item != nil && delivered[device.AssetId] {
+			item.Switches = append(item.Switches, device.AssetId)
+		}
+	}
+	if frozen.Plan.PortIntents != nil {
+		for _, port := range *frozen.Plan.PortIntents {
+			// 管理、交换机上联或未分类的端口不能成为 RDMA 主机测点。
+			plane := uuid.Nil
+			if port.Purpose == f.FabricPortIntentPurposeServerDownlink || port.Purpose == f.FabricPortIntentPurposeStorage {
+				plane = port.PlaneId
+			}
+			if previous, exists := ports[port.PortId]; exists && previous != plane {
+				plane = uuid.Nil
+			}
+			ports[port.PortId] = plane
+			if item := byID[plane]; item != nil && delivered[port.AssetId] {
+				item.Switches = append(item.Switches, port.AssetId)
+			}
+		}
+	}
+	out := make([]evidence.DeliveryNetworkPlane, 0, len(byID))
+	for _, item := range byID {
+		sortPlanningAssetIDs(item.Switches)
+		item.Switches = slices.Compact(item.Switches)
+		out = append(out, *item)
+	}
+	slices.SortFunc(out, func(a, b evidence.DeliveryNetworkPlane) int {
+		return strings.Compare(a.ID.String(), b.ID.String())
 	})
 	return out, nil
 }

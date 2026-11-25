@@ -463,6 +463,12 @@ function reportHtml(
             : "—",
         ],
         [t("signedScopeMembers"), (qualification.member_ids ?? []).join("\n")],
+        ...(qualification.handover ?? []).map((item) => [
+          t("handover_" + item.kind),
+          [item.reference, item.note, item.recorded_at, item.recorded_by]
+            .filter(Boolean)
+            .join("\n"),
+        ]),
         ...(["planning", "fabric", "provision"] as const).map((stage) => [
           t(`deliveryStage_${stage}`),
           JSON.stringify(qualification.baselines?.[stage] ?? null),
@@ -800,6 +806,36 @@ export function AcceptanceDetail() {
             <DeliveryChecklist checks={run.delivery_checks} runId={run.id} />
           ) : (
             <CoverageMatrix domains={run.domains} run={run} />
+          )}
+          {!!qualification?.handover?.length && (
+            <Surface title={t("signedHandover")}>
+              <dl className="divide-y">
+                {qualification.handover.map((item) => (
+                  <div
+                    className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]"
+                    key={item.id}
+                  >
+                    <dt className="font-medium">
+                      {t("handover_" + item.kind)}
+                    </dt>
+                    <dd className="min-w-0 space-y-1">
+                      <div className="break-words">{item.reference}</div>
+                      {item.note && (
+                        <p className="break-words text-xs text-muted-foreground">
+                          {item.note}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                        <DateValue value={item.recorded_at} />
+                        <code title={item.recorded_by}>
+                          {headingValue(item.recorded_by)}
+                        </code>
+                      </div>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Surface>
           )}
           <section className="space-y-2">
             <h2 className="text-base font-semibold">{t("signingRationale")}</h2>
