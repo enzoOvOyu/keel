@@ -268,7 +268,7 @@ func childCheckNeedsRefresh(ctx context.Context, db queryRower, p *iam.Principal
  WHERE child.tenant_id=$1 AND child.project_id=$2 AND child.deployment_id IS NOT DISTINCT FROM $3
  AND child.previous_run_id=$4 AND child.state IN ('complete','partial')
  AND child.document->>'delivery_check_key'=$5
- AND child.document->'delivery_scope' - 'label' IS DISTINCT FROM $6::jsonb - 'label')`,
+ AND ((child.document->'delivery_scope') - 'label') IS DISTINCT FROM ($6::jsonb - 'label'))`,
 		p.TenantID, p.ProjectID, p.DeploymentID, run.Id, key, marsh(run.DeliveryScope)).Scan(&exists)
 	return exists, err
 }
