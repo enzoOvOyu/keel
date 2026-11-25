@@ -1,0 +1,298 @@
+{
+  "cockpitAction": "/projects/7dd74507-a263-434b-9566-d32597a190cd/validation/acceptance?phase=installed&scope_type=provision_delivery&scope_id=4798e40c-6f2f-5cfd-a4a2-2019e6213241",
+  "cockpit-1440": {
+    "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/overview",
+    "api": [
+      {
+        "pathname": "/api/v1/auth/session",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fleet/scopes",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/auth/engineering-context",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd/delivery-overview",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/mode",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/scenarios/fabric/releases",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/cmdb/projects/7dd74507-a263-434b-9566-d32597a190cd/delivery-progress",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/flows/script-batches",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/cmdb/overview",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/interactive/plans",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/scenarios/topology",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/provision/deliveries",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/topology/context",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/imports/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4",
+        "status": 200
+      }
+    ],
+    "main": 1
+  },
+  "firstAssetRowPx": 69,
+  "assets-1440": {
+    "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/cmdb/assets",
+    "api": [
+      {
+        "pathname": "/api/v1/auth/session",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/auth/engineering-context",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fleet/scopes",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/cmdb/assets",
+        "status": 200
+      }
+    ],
+    "main": 1
+  },
+  "fabric-1440": {
+    "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/fabric/workbench/results?changeset=7d2b1394-8416-5cfa-9c48-ece853cea703",
+    "api": [
+      {
+        "pathname": "/api/v1/auth/session",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/auth/engineering-context",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fleet/scopes",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fabric/workspace",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fabric/configuration/changesets/7d2b1394-8416-5cfa-9c48-ece853cea703/commands",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fabric/configuration/changesets/7d2b1394-8416-5cfa-9c48-ece853cea703",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fabric/plan",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fabric/configuration/changesets/7d2b1394-8416-5cfa-9c48-ece853cea703/targets",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fabric/task-records",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fabric/configuration/changesets/7d2b1394-8416-5cfa-9c48-ece853cea703/commands",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/flows/script-batches/a1c8d26f-b802-472f-91a3-3bade0b2ad98",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fabric/background-tasks/8992727e-ccd5-4e64-87cd-14f5cce06a7d",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/flows/script-batches/a1c8d26f-b802-472f-91a3-3bade0b2ad98/record",
+        "status": 200
+      }
+    ],
+    "main": 1
+  },
+  "kickoff-sources-1440": {
+    "url": "/projects/b859772a-f2aa-4b6b-bd44-6c9f3b3dbb49/kickoff/results?view=processing",
+    "api": [
+      {
+        "pathname": "/api/v1/auth/session",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fleet/scopes",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/auth/engineering-context",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/projects/b859772a-f2aa-4b6b-bd44-6c9f3b3dbb49",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/mode",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/imports",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363/sections",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363/files",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/review-queues",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363/review-tasks",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/review-queues",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363/files",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363/sections",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/review-queues",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/imports",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/imports/01a2121c-318f-7515-bdb6-750a2162d363",
+        "status": 200
+      }
+    ],
+    "main": 1
+  },
+  "cockpit-1920": {
+    "url": "/projects/7dd74507-a263-434b-9566-d32597a190cd/overview",
+    "api": [
+      {
+        "pathname": "/api/v1/auth/session",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/auth/engineering-context",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/fleet/scopes",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/projects/7dd74507-a263-434b-9566-d32597a190cd/delivery-overview",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/mode",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/scenarios/fabric/releases",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/cmdb/projects/7dd74507-a263-434b-9566-d32597a190cd/delivery-progress",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/flows/script-batches",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/interactive/plans",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/cmdb/overview",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/scenarios/topology",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/kickoff/imports/707b96e0-8d6b-41f7-aaeb-75d1d5266ae4",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/provision/deliveries",
+        "status": 200
+      },
+      {
+        "pathname": "/api/v1/topology/context",
+        "status": 200
+      }
+    ],
+    "main": 1
+  }
+}

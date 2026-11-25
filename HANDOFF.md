@@ -91,6 +91,12 @@
 - 专项实测由项目 Flow Binding、现场工具和授权设备映射驱动。PDU／CDU 自动数据需要现场采集器，控制路径切换需要站点批准的执行器。真机贯穿和生产规模验收由后续现场安排。 [当前桌面检查](docs/qa/lifecycle/qualification-suites/README.md) · [既有规划验收](docs/qa/lifecycle/professional/README.md)
 - B300 双入口已贯穿到交付验收。两个当前固定规划落位分别通过 94/94、54/54 项。模拟网络配置签收分别覆盖 30 台交换机（8,156/8,156）和 22 台（2,360/2,360）。96 台装机基线已签收，核对了 768 个模拟 GPU UUID。交互组增配两台 Spine 后，新规划、网络和装机回执沿同一规划版本追溯。历史交付按自己的固定版本读取，精确签收成员以交付回执为准。现场物理链路、网络运行回采和 GPU 性能仍待实测。 [双入口验收记录](docs/qa/b300-dual-entry-sim/README.md)
 
+## 代码质量治理
+
+- Phase B 已修正驾驶舱和 Topology 固定装机回执、统一工作区主区域并优化 CMDB 清单。Fabric 执行结果和 Kickoff 来源／证据从编排组件拆出。CI 和浏览器用例已对齐现行账号／项目入口。 [Phase B 与实屏](docs/quality-review/CLEANUP-CHANGELOG.md)
+- 线缆重算复用生效端口索引，B300 和 NVL72 的完整结果与基线对账。Worker 可记录数据库阶段错误。已验证旧工作台本地产物可清理，当前资源与兼容 API 保留。 [后端复验](docs/quality-review/CLEANUP-CHANGELOG.md#代码与界面)
+- Validation OpenAPI 会话引用的既有 lint 失败保留为待确认，Flows 逐目标终态仍从 Kestra 获取。Phase C／D 尚未执行。 [审查与候选](docs/quality-review/CODE-QUALITY-REVIEW.md)
+
 ## 当前缺口与验收边界
 
 - **预期与实物关联**。已审核回采经 CMDB 复用现有身份裁决定义和关联命令。无冲突的强身份可登记实物，型号和预期位置能唯一确定时自动关联。无稳定身份、重复或歧义项保留原回采供人核对。进入新实际快照的对应关系用于 Topology「已关联」统计，历史 Planning 保持固定版本。NVL72 专用管理、互联及整柜健康仍取现场授权证据。 [身份与实物回写](services/api/internal/cmdb/provision_inventory.go) · [关联](services/api/internal/cmdb/provision_realization.go)

@@ -1,0 +1,9 @@
+goos: linux
+goarch: amd64
+pkg: keel/services/api/internal/kickoff/planning
+cpu: Intel(R) Xeon(R) Platinum 8259CL CPU @ 2.50GHz
+BenchmarkPhaseBCableRecalculation-2   	       4	  89479733 ns/op	42132660 B/op	  233168 allocs/op
+BenchmarkPhaseBCableRecalculation-2   	       5	  67912864 ns/op	42132742 B/op	  233170 allocs/op
+BenchmarkPhaseBCableRecalculation-2   	       4	  75935604 ns/op	42132758 B/op	  233170 allocs/op
+PASS
+ok  	keel/services/api/internal/kickoff/planning	2.123s

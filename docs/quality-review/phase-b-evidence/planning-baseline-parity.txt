@@ -1,0 +1,6 @@
+=== RUN   TestPhaseBOutputEquivalence
+PARITY b300 connections=512 sha256=261038ae0a95419261d0dee8ac0f54409771eebc74c599f4988bcf2bdf73d912
+PARITY gb300 connections=4 sha256=fb7ee7dbb676b2c30804d751027a5d554995d07c6e42220f1212dc028af5d33d
+--- PASS: TestPhaseBOutputEquivalence (0.80s)
+PASS
+ok  	keel/services/api/internal/kickoff/planning	0.830s
