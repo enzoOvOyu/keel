@@ -146,9 +146,9 @@ export function PxeWorkspace({
   ).length;
   const bootService = detail.data?.boot_service;
   const simulated = targets.length > 0 && targets.every(isSimulation);
-  const [prepareBmc, setPrepareBmc] = useState<string>();
   const create = canExecute && params.get("new") === "1";
   const createRelease = params.get("release_id") || undefined;
+  const prepareBmc = canManageBmc && params.get("panel") === "bmc";
   const selected = targets.find(
     (target) => target.target_id === params.get("target_id"),
   );
@@ -171,11 +171,11 @@ export function PxeWorkspace({
   }
 
   function openBatch(id: string) {
-    setPrepareBmc(undefined);
     change({
       batch_id: id,
       new: null,
       release_id: null,
+      panel: null,
       target_id: null,
       q: null,
       state: null,
@@ -191,6 +191,8 @@ export function PxeWorkspace({
 
   const preparation = new URLSearchParams(params);
   preparation.delete("new");
+  preparation.delete("panel");
+  preparation.delete("target_id");
   preparation.set("prepare", "1");
   if (active) preparation.set("batch_id", active.batch_id);
   const preparationHref = "/provision/pxe?" + preparation;
@@ -237,6 +239,8 @@ export function PxeWorkspace({
                   batch_id: active?.batch_id ?? batchID ?? null,
                   new: "1",
                   release_id: null,
+                  panel: null,
+                  target_id: null,
                 })
               }
             >
@@ -329,6 +333,7 @@ export function PxeWorkspace({
                     q: null,
                     state: null,
                     page: null,
+                    panel: null,
                     target_id: null,
                   },
                   true,
@@ -450,6 +455,7 @@ export function PxeWorkspace({
                       targetTrigger.current = trigger;
                       change({
                         batch_id: active.batch_id,
+                        panel: null,
                         target_id: target.target_id,
                       });
                     }}
@@ -460,7 +466,13 @@ export function PxeWorkspace({
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setPrepareBmc(active.batch_id)}
+                          onClick={() =>
+                            change({
+                              batch_id: active.batch_id,
+                              panel: "bmc",
+                              target_id: null,
+                            })
+                          }
                         >
                           <Plug />
                           {w("准备带外", "Prepare BMC")} · {pendingBmc}
@@ -474,41 +486,42 @@ export function PxeWorkspace({
           )}
         </div>
       </div>
-      {active && prepareBmc === active.batch_id && !create && (
-        <BatchBmcPreparation
-          key={active.batch_id}
-          batchID={active.batch_id}
-          targets={bmcTargets}
-          plans={plan.data}
-          w={w}
-          refresh={refresh}
-          close={() => {
-            setPrepareBmc(undefined);
-            requestAnimationFrame(() =>
-              (bmcTrigger.current ?? createTrigger.current)?.focus(),
-            );
-          }}
-        />
-      )}
-      {active && selected && !create && !prepareBmc && (
-        <TargetSheet
-          key={selected.target_id}
-          target={selected}
-          batch={active}
-          surface="pxe"
-          scope={scope}
-          cacheKey={cacheKey}
-          pinnedPlan={plan.data?.get(selected.asset_id)}
-          w={w}
-          refresh={refresh}
-          close={() => {
-            change({ target_id: null }, true);
-            requestAnimationFrame(() =>
-              (targetTrigger.current ?? createTrigger.current)?.focus(),
-            );
-          }}
-        />
-      )}
+      {active &&
+        !create &&
+        (prepareBmc ? (
+          <BatchBmcPreparation
+            key={`bmc:${active.batch_id}`}
+            batchID={active.batch_id}
+            targets={bmcTargets}
+            plans={plan.data}
+            w={w}
+            refresh={refresh}
+            close={() => {
+              change({ panel: null, target_id: null }, true);
+              requestAnimationFrame(() =>
+                (bmcTrigger.current ?? createTrigger.current)?.focus(),
+              );
+            }}
+          />
+        ) : selected ? (
+          <TargetSheet
+            key={`target:${selected.target_id}`}
+            target={selected}
+            batch={active}
+            surface="pxe"
+            scope={scope}
+            cacheKey={cacheKey}
+            pinnedPlan={plan.data?.get(selected.asset_id)}
+            w={w}
+            refresh={refresh}
+            close={() => {
+              change({ target_id: null }, true);
+              requestAnimationFrame(() =>
+                (targetTrigger.current ?? createTrigger.current)?.focus(),
+              );
+            }}
+          />
+        ) : null)}
     </main>
   );
 }
