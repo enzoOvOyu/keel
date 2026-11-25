@@ -80,6 +80,7 @@ func freshBaseline(id uuid.UUID) h.ProvisionBaselineRecord {
 type baselineState struct {
 	Record           h.ProvisionBaselineRecord
 	AssetID          uuid.UUID
+	DisplayName      string
 	Config           InstallConfig
 	Command          baselineCommand
 	ReadyBy          uuid.UUID
@@ -93,13 +94,20 @@ type baselineState struct {
 }
 
 func readBaseline(r *http.Request, db queryRow, p *iam.Principal, id uuid.UUID, lock string) (out baselineState, err error) {
+	out, err = scanBaseline(db.QueryRow(r.Context(), baselineSelection+` WHERE `+scopedManifest+` AND x.baseline_id=$4`+lock,
+		p.TenantID, p.ProjectID, p.DeploymentID, id))
+	return out, visibleRowError(err)
+}
+
+const baselineSelection = `SELECT x.result,x.dispatch,t.asset_id,t.display_name,t.config,t.installed_serial,t.installed_at,x.created_by,x.discovery,m.cmdb_revision_id
+ FROM provision.baseline_run x JOIN provision.install_target t USING(target_id) JOIN provision.install_batch b USING(batch_id)
+ JOIN provision.install_manifest m USING(manifest_id)`
+
+func scanBaseline(row pgx.Row) (out baselineState, err error) {
 	var raw, dispatch, config, discovery json.RawMessage
-	err = db.QueryRow(r.Context(), `SELECT x.result,x.dispatch,t.asset_id,t.config,t.installed_serial,t.installed_at,x.created_by,x.discovery,m.cmdb_revision_id
-	 FROM provision.baseline_run x JOIN provision.install_target t USING(target_id) JOIN provision.install_batch b USING(batch_id)
-	 JOIN provision.install_manifest m USING(manifest_id) WHERE `+scopedManifest+` AND x.baseline_id=$4`+lock,
-		p.TenantID, p.ProjectID, p.DeploymentID, id).Scan(&raw, &dispatch, &out.AssetID, &config, &out.InstalledSerial, &out.InstalledAt, &out.ReadyBy, &discovery, &out.PlanningRevision)
+	err = row.Scan(&raw, &dispatch, &out.AssetID, &out.DisplayName, &config, &out.InstalledSerial, &out.InstalledAt, &out.ReadyBy, &discovery, &out.PlanningRevision)
 	if err != nil {
-		return out, visibleRowError(err)
+		return out, err
 	}
 	for _, entry := range []struct {
 		raw json.RawMessage
@@ -137,8 +145,9 @@ func (s *Service) getBaseline(w http.ResponseWriter, r *http.Request) error {
 }
 
 func baselineInventory(d DiscoveryResult) *[]h.ProvisionInventoryComponent {
-	rows := make([]h.ProvisionInventoryComponent, 0, len(d.GPU)+len(d.Hardware))
-	for _, g := range d.GPU {
+	gpus, _ := discoveryGPUInventory(d)
+	rows := make([]h.ProvisionInventoryComponent, 0, len(gpus)+len(d.Hardware))
+	for _, g := range gpus {
 		rows = append(rows, h.ProvisionInventoryComponent{ComponentType: "gpu", Source: "nvidia-smi",
 			Model: nonempty(g.Name), PciBdf: nonempty(g.PCIBDF), GpuUuid: nonempty(g.UUID), Slot: nonempty(g.Slot)})
 	}
@@ -171,8 +180,7 @@ func (s *Service) startBaseline(w http.ResponseWriter, r *http.Request) error {
 	if err = iam.Decode(r, &in); err != nil {
 		return err
 	}
-	in.Username = strings.TrimSpace(in.Username)
-	if in.Username == "" || strings.TrimSpace(in.CredentialRef) == "" || (in.Port != nil && (*in.Port < 1 || *in.Port > 65535)) {
+	if !normalizeBaselineAccess(&in) {
 		return iam.Invalid
 	}
 	row, err := readTarget(r, s.IAM.Pool, p, target, "")
@@ -218,15 +226,17 @@ func (s *Service) startBaseline(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+func normalizeBaselineAccess(in *h.ProvisionBaselineStart) bool {
+	in.Username = strings.TrimSpace(in.Username)
+	in.CredentialRef = strings.TrimSpace(in.CredentialRef)
+	return in.Username != "" && in.CredentialRef != "" && (in.Port == nil || (*in.Port >= 1 && *in.Port <= 65535))
+}
+
 func (s *Service) dispatchBaseline(r *http.Request, p *iam.Principal, id, asset uuid.UUID, request baselineCommand) (h.ProvisionBaselineRecord, error) {
 	out := freshBaseline(id)
 	ref := "provision/baselines/" + id.String()
-	schema := collectorVersion
-	summary, err := s.Flows.SubmitScriptBatch(r.Context(), *p, "provision", "provision-baseline:"+id.String(), f.ScriptBatchSubmit{
-		Name: "Provision baseline", BusinessRef: &ref, CredentialRef: request.Options.CredentialRef, ResultSchemaVersion: &schema,
-		Script:  f.ScriptBatchScript{Language: "python", Content: &baselineCollector},
-		Targets: []f.ScriptBatchNode{{AssetId: asset, Host: request.Host, Username: request.Options.Username, Port: request.Options.Port}},
-	})
+	nodes := []f.ScriptBatchNode{{AssetId: asset, Host: request.Host, Username: request.Options.Username, Port: request.Options.Port}}
+	summary, err := s.submitBaseline(r.Context(), *p, id, ref, request.Options.CredentialRef, nodes)
 	if err != nil {
 		return out, err
 	}
@@ -242,6 +252,15 @@ func (s *Service) dispatchBaseline(r *http.Request, p *iam.Principal, id, asset 
 		err = json.Unmarshal(raw, &out)
 	}
 	return out, err
+}
+
+func (s *Service) submitBaseline(ctx context.Context, p iam.Principal, id uuid.UUID, ref, credential string, nodes []f.ScriptBatchNode) (f.ScriptBatchSummary, error) {
+	schema := collectorVersion
+	return s.Flows.SubmitScriptBatch(ctx, p, "provision", "provision-baseline:"+id.String(), f.ScriptBatchSubmit{
+		Name: "Provision baseline", BusinessRef: &ref, CredentialRef: credential, ResultSchemaVersion: &schema,
+		Script:  f.ScriptBatchScript{Language: "python", Content: &baselineCollector},
+		Targets: nodes,
+	})
 }
 
 func (s *Service) reconcileBaseline(w http.ResponseWriter, r *http.Request) error {
@@ -260,7 +279,7 @@ func (s *Service) reconcileBaseline(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return err
 	}
-	if run.Record.State != "pending" {
+	if run.Record.State != "pending" || run.Record.CollectionId != nil {
 		iam.JSON(w, 200, run.Record)
 		return nil
 	}
@@ -288,32 +307,21 @@ func (s *Service) reconcileBaseline(w http.ResponseWriter, r *http.Request) erro
 			if item.TargetId != run.AssetID.String() || !item.Completed {
 				continue
 			}
-			if item.Status != "success" || item.ScriptOutput == nil || item.ScriptOutput.SchemaVersion != collectorVersion {
-				out.State = "failed"
-				out.Message = nonempty("The device baseline collection failed or returned no compatible result")
-				break
+			var asset c.CmdbAsset
+			if item.Status == "success" && item.ScriptOutput != nil && item.ScriptOutput.SchemaVersion == collectorVersion {
+				assets, err := s.Targets(r.Context(), *p, run.PlanningRevision, []uuid.UUID{run.AssetID})
+				if err != nil {
+					return err
+				}
+				if len(assets) != 1 {
+					return iam.Conflict
+				}
+				asset = assets[0]
 			}
-			raw, err := json.Marshal(item.ScriptOutput.Data)
+			out, discovery, err = compareBaselineOutput(run, item, asset)
 			if err != nil {
 				return err
 			}
-			var collected DiscoveryResult
-			if err = json.Unmarshal(raw, &collected); err != nil {
-				return err
-			}
-			assets, err := s.Targets(r.Context(), *p, run.PlanningRevision, []uuid.UUID{run.AssetID})
-			if err != nil {
-				return err
-			}
-			if len(assets) != 1 {
-				return iam.Conflict
-			}
-			run.ExpectedGPU, run.GPURequired, run.GPUNotApplicable = installationGPUPlan(assets[0])
-			out, err = evaluateBaseline(run, collected, item.EndedAt)
-			if err != nil {
-				return err
-			}
-			discovery = &collected
 			break
 		}
 	}
@@ -351,6 +359,29 @@ func (s *Service) reconcileBaseline(w http.ResponseWriter, r *http.Request) erro
 	return nil
 }
 
+func compareBaselineOutput(run baselineState, item f.WorkbenchBatchTarget, asset c.CmdbAsset) (h.ProvisionBaselineRecord, *DiscoveryResult, error) {
+	out := run.Record
+	if item.Status != "success" || item.ScriptOutput == nil || item.ScriptOutput.SchemaVersion != collectorVersion {
+		out.State = "failed"
+		out.Message = nonempty("The device baseline collection failed or returned no compatible result")
+		if item.Error != nil && *item.Error != "" {
+			out.Message = item.Error
+		}
+		return out, nil, nil
+	}
+	raw, err := json.Marshal(item.ScriptOutput.Data)
+	if err != nil {
+		return out, nil, err
+	}
+	var collected DiscoveryResult
+	if err = json.Unmarshal(raw, &collected); err != nil {
+		return out, nil, err
+	}
+	run.ExpectedGPU, run.GPURequired, run.GPUNotApplicable = installationGPUPlan(asset)
+	out, err = evaluateBaseline(run, collected, item.EndedAt)
+	return out, &collected, err
+}
+
 func installationGPUPlan(asset c.CmdbAsset) (expected *int, required, inapplicable bool) {
 	role := ""
 	if asset.DeviceRole != nil {
@@ -359,7 +390,8 @@ func installationGPUPlan(asset c.CmdbAsset) (expected *int, required, inapplicab
 	expected = asset.ProvisionExpectedGpuCount
 	required = expected != nil || asset.AssetType == "compute_tray" || role == "gpu_compute"
 	inapplicable = !required && (asset.AssetType == "management_server" || asset.AssetType == "storage" ||
-		asset.AssetType == "storage_appliance" || role == "cpu_compute" || role == "storage" || role == "management")
+		asset.AssetType == "storage_appliance" || role == "cpu_compute" || role == "storage" || role == "management" ||
+		role == "storage_server" || role == "storage_compute" || role == "management_server")
 	return
 }
 
@@ -381,15 +413,12 @@ func evaluateBaseline(run baselineState, collected DiscoveryResult, endedAt *tim
 	}
 	out.Differences = map[string]string{}
 	out.ExpectedGpuCount = run.ExpectedGPU
-	probe := h.ProvisionBaselineRecordGpuInventoryState("not_collected")
-	if run.GPUNotApplicable && len(collected.GPU) == 0 {
+	gpus, probe := discoveryGPUInventory(collected)
+	count := len(gpus)
+	out.ObservedGpuCount = nil
+	if run.GPUNotApplicable && count == 0 {
 		probe = "not_applicable"
-	} else if collected.GPUInventoryState == "empty" || len(collected.GPU) > 0 {
-		probe = "empty"
-		if len(collected.GPU) > 0 {
-			probe = "observed"
-		}
-		count := len(collected.GPU)
+	} else if probe == "observed" || probe == "empty" {
 		out.ObservedGpuCount = &count
 	}
 	out.GpuInventoryState = &probe
@@ -397,8 +426,8 @@ func evaluateBaseline(run baselineState, collected DiscoveryResult, endedAt *tim
 	for _, hardware := range collected.Hardware {
 		counts[hardware.ComponentType]++
 	}
-	if out.ObservedGpuCount != nil {
-		counts["gpu"] = *out.ObservedGpuCount
+	if count > 0 || probe == "empty" {
+		counts["gpu"] = count
 	}
 	out.InventoryCoverage = &h.ProvisionInventoryCoverage{Counts: counts, Truncated: &collected.HardwareTruncated}
 	for _, family := range []string{"os", "kernel"} {
@@ -416,7 +445,7 @@ func evaluateBaseline(run baselineState, collected DiscoveryResult, endedAt *tim
 	if run.GPURequired {
 		if probe == "not_collected" {
 			out.Differences["gpu_inventory"] = "not_observed"
-		} else if count := len(collected.GPU); count == 0 || (run.ExpectedGPU != nil && count != *run.ExpectedGPU) {
+		} else if count == 0 || (run.ExpectedGPU != nil && count != *run.ExpectedGPU) {
 			out.Differences["gpu_inventory"] = strconv.Itoa(count)
 		}
 	}
@@ -452,7 +481,9 @@ func (s *Service) recordBaselineFacts(w http.ResponseWriter, r *http.Request) er
 	if s.CommitBaselineFacts == nil {
 		return iam.Unavailable
 	}
-	receipt, err := s.CommitBaselineFacts(r.Context(), *p, BaselineFacts{AssetID: run.AssetID, BaselineID: id, FlowID: *out.FlowBatchId, ObservedAt: *out.CollectedAt, Discovery: *run.Discovery})
+	discovery := *run.Discovery
+	discovery.GPU, _ = discoveryGPUInventory(discovery)
+	receipt, err := s.CommitBaselineFacts(r.Context(), *p, BaselineFacts{AssetID: run.AssetID, BaselineID: id, FlowID: *out.FlowBatchId, ObservedAt: *out.CollectedAt, Discovery: discovery})
 	if err != nil {
 		return err
 	}

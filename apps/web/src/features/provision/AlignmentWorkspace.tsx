@@ -1,20 +1,17 @@
-import { useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
-  ArrowUpRight,
-  CheckCircle2,
-  ChevronRight,
-  CircleAlert,
   ClipboardCheck,
-  GitCompareArrows,
-  RefreshCw,
+  ListFilter,
+  Play,
   Search,
-  Server,
 } from "lucide-react";
+import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
+import { Checkbox } from "@keel/ui/components/checkbox";
 import { Input } from "@keel/ui/components/input";
 import {
   Select,
@@ -23,132 +20,66 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@keel/ui/components/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@keel/ui/components/dialog";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import { Link, useSearchParams } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
+import { AlignmentCollection } from "./AlignmentCollection";
 import { AlignmentDelivery } from "./AlignmentDelivery";
 import { AlignmentExecution } from "./AlignmentExecution";
-import { isSimulation } from "./AlignmentModel";
 import {
-  usePinnedProvisionTarget,
+  alignmentState,
+  canCollectAlignment,
+  isSimulation,
+} from "./AlignmentModel";
+import {
+  useProvisionBaseline,
   useProvisionBatch,
   useProvisionBatches,
+  useProvisionTargetEvents,
 } from "./Execution";
-import { hasRecordableBaseline, short, State } from "./ExecutionShared";
-import type { Action, Batch, Scope, Target, Words } from "./ExecutionShared";
-import { TargetSheet } from "./TargetSheet";
+import { hasRecordableBaseline } from "./ExecutionShared";
+import type { Scope, Target, Words } from "./ExecutionShared";
 import { InventoryEvidence } from "./InventoryEvidence";
-import { PlanTargetKind } from "./TargetKind";
+import { TargetKind } from "./TargetKind";
 
-const fields = {
-  os: ["操作系统", "Operating system"],
-  os_version: ["操作系统版本", "OS version"],
-  kernel: ["内核", "Kernel"],
-  kernel_version: ["内核版本", "Kernel version"],
-  bios: ["BIOS", "BIOS"],
-  bios_version: ["BIOS 版本", "BIOS version"],
-  nvidia_driver: ["GPU 驱动", "GPU driver"],
-  gpu_driver: ["GPU 驱动", "GPU driver"],
-  gpu_count: ["GPU 数量", "GPU count"],
-  gpu_inventory: ["GPU 盘点", "GPU inventory"],
-  nvidia_container_toolkit: [
-    "NVIDIA Container Toolkit",
-    "NVIDIA Container Toolkit",
-  ],
-  cuda: ["CUDA", "CUDA"],
-  cuda_version: ["CUDA 版本", "CUDA version"],
-  ofed: ["OFED", "OFED"],
-  ofed_version: ["OFED 版本", "OFED version"],
-  dcgm: ["DCGM", "DCGM"],
-  dcgm_version: ["DCGM 版本", "DCGM version"],
-  firmware_version: ["固件版本", "Firmware version"],
-} satisfies Record<string, [string, string]>;
-
-const groupLabels = {
+const statuses = {
+  mismatch: ["有差异", "Differences"],
   failed: ["采集失败", "Collection failed"],
-  pending: ["等待采集或核对", "Awaiting collection or reconciliation"],
-  noBaseline: ["待采集", "Ready to collect"],
-  passed: ["基线已核验", "Baseline verified"],
-  recorded: ["工程事实已记录", "Facts recorded"],
-  delivered: ["已正式交付", "Delivered"],
-  preinstall: ["等待安装完成", "Awaiting installation"],
-} satisfies Record<string, [string, string]>;
+  noAccess: ["缺少首启信息", "Missing first-boot information"],
+  uncollected: ["待采集", "Ready to collect"],
+  pending: ["采集中", "Collecting"],
+  passed: ["待写入 CMDB", "Ready to record"],
+  recordIssues: ["观测待处理", "Observation issues"],
+  recorded: ["待交付", "Ready to deliver"],
+  delivered: ["已交付", "Delivered"],
+  simulated: ["模拟", "Simulation"],
+  preinstall: ["待装机", "Awaiting installation"],
+} as const;
 
-type Group = {
-  id: string;
-  difference?: [string, string];
-  status: keyof typeof groupLabels | "mismatch";
-  targets: Target[];
+function statusLabel(state: keyof typeof statuses, w: Words) {
+  return w(statuses[state][0], statuses[state][1]);
+}
+
+const softwareFields: Record<string, [string, string]> = {
+  os: ["操作系统", "Operating system"],
+  kernel: ["内核", "Kernel"],
+  gpu_driver: ["GPU 驱动", "GPU driver"],
+  bios: ["BIOS", "BIOS"],
+  bmc_firmware: ["BMC 固件", "BMC firmware"],
+  cuda: ["CUDA", "CUDA"],
+  nccl: ["NCCL", "NCCL"],
+  ofed: ["OFED / RDMA", "OFED / RDMA"],
+  doca: ["DOCA", "DOCA"],
+  gpu_inventory: ["GPU 盘点", "GPU inventory"],
 };
-
-function fieldName(key: string, w: Words) {
-  const name = fields[key as keyof typeof fields];
-  return name ? w(...name) : key;
-}
-
-function actualValue(value: string | undefined, w: Words) {
-  if (value === undefined) return "—";
-  return value === "not_observed" ? w("未观测", "Not observed") : value;
-}
-
-function makeGroups(targets: Target[]) {
-  const groups = new Map<string, Group>();
-  const add = (
-    target: Target,
-    status: Group["status"],
-    difference?: [string, string],
-  ) => {
-    const id = difference ? JSON.stringify(difference) : status;
-    const group = groups.get(id);
-    if (group) group.targets.push(target);
-    else groups.set(id, { id, status, difference, targets: [target] });
-  };
-  for (const target of targets) {
-    if (target.delivered_revision_id) {
-      add(target, "delivered");
-      continue;
-    }
-    const baseline = target.baseline;
-    const differences = Object.entries(baseline?.differences ?? {});
-    if (baseline?.state === "mismatch" && differences.length) {
-      for (const difference of differences) add(target, "mismatch", difference);
-    } else {
-      add(
-        target,
-        baseline?.state ??
-          (target.state === "installed" ? "noBaseline" : "preinstall"),
-      );
-    }
-  }
-  const order: Group["status"][] = [
-    "mismatch",
-    "failed",
-    "pending",
-    "noBaseline",
-    "passed",
-    "recorded",
-    "delivered",
-    "preinstall",
-  ];
-  return [...groups.values()].sort(
-    (a, b) =>
-      order.indexOf(a.status) - order.indexOf(b.status) ||
-      b.targets.length - a.targets.length,
-  );
-}
-
-function groupName(group: Group, w: Words) {
-  if (group.difference) return fieldName(group.difference[0], w);
-  if (group.status === "mismatch") return w("基线有差异", "Baseline differs");
-  return w(...groupLabels[group.status]);
-}
-
-function targetStatus(target: Target) {
-  return target.delivered_revision_id
-    ? "delivered"
-    : (target.baseline?.state ??
-        (target.state === "installed" ? "noBaseline" : target.state));
-}
 
 export function AlignmentWorkspace({
   scope,
@@ -159,54 +90,19 @@ export function AlignmentWorkspace({
 }) {
   const { i18n } = useTranslation();
   const w: Words = (zh, en) => (i18n.language.startsWith("zh") ? zh : en);
-  const queryClient = useQueryClient();
+  const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const delivery = params.get("section") === "delivery";
   const list = useProvisionBatches(cacheKey);
   const batches = list.data?.pages.flatMap((page) => page.items) ?? [];
   const batchID = params.get("batch_id") || batches[0]?.batch_id;
   const detail = useProvisionBatch(cacheKey, batchID);
   const batch = detail.data?.batch;
-  const targets = detail.data?.targets ?? [];
-  const search = params.get("q") ?? "";
-  const needle = search.trim().toLowerCase();
-  const attention = targets.filter(
-    (target) =>
-      target.baseline?.state === "mismatch" ||
-      target.baseline?.state === "failed",
-  ).length;
-  const simulated = targets.filter(isSimulation).length;
-  const filtered = targets.filter((target) =>
-    [target.display_name, target.asset_id, target.target_id].some((value) =>
-      value.toLowerCase().includes(needle),
-    ),
-  );
-  const groups = makeGroups(filtered);
-  const targetID = params.get("target_id");
-  const requested = params.get("issue");
-  const group =
-    (requested &&
-      groups.find(
-        (item) =>
-          item.id === requested &&
-          (!targetID ||
-            item.targets.some((target) => target.target_id === targetID)),
-      )) ||
-    (targetID &&
-      groups.find((item) =>
-        item.targets.some((target) => target.target_id === targetID),
-      )) ||
-    groups[0];
-  const target =
-    group?.targets.find((item) => item.target_id === targetID) ??
-    group?.targets[0];
-  const [sheet, setSheet] = useState<{ targetID: string; action?: Action }>();
-  const sheetTrigger = useRef<HTMLElement | null>(null);
-  const change = (patch: Record<string, string | undefined>, replace = false) =>
+  const delivery = params.get("section") === "delivery";
+  const patch = (values: Record<string, string | undefined>, replace = false) =>
     setParams(
       (previous) => {
         const next = new URLSearchParams(previous);
-        for (const [key, value] of Object.entries(patch)) {
+        for (const [key, value] of Object.entries(values)) {
           if (value) next.set(key, value);
           else next.delete(key);
         }
@@ -214,85 +110,61 @@ export function AlignmentWorkspace({
       },
       { replace },
     );
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: cacheKey });
-  };
-  const selectTarget = (item: Target) =>
-    change({
-      batch_id: batchID,
-      issue: group?.id,
-      target_id: item.target_id,
-    });
-  function openTarget(item: Target, action?: Action) {
-    sheetTrigger.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    setSheet({ targetID: item.target_id, action });
-    selectTarget(item);
-  }
-  function closeTarget() {
-    setSheet(undefined);
-    requestAnimationFrame(() => sheetTrigger.current?.focus());
-  }
-  const reviewingTarget =
-    sheet && targets.find((item) => item.target_id === sheet.targetID);
+  const refresh = () => void cache.invalidateQueries({ queryKey: cacheKey });
 
   return (
     <div className="mx-auto max-w-[100rem] min-w-0 space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {w("配置拉齐", "Configuration alignment")}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {w(
-              "核对装机后的实际配置，处理差异并发布符合条件的设备。",
-              "Compare installed configuration, review differences, and deliver eligible devices.",
-            )}
-          </p>
-        </div>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {w("配置拉齐", "Configuration alignment")}
+        </h1>
         <Button
-          variant="outline"
+          variant={delivery ? "secondary" : "outline"}
           size="sm"
-          onClick={refresh}
-          disabled={list.isFetching || detail.isFetching}
+          onClick={() =>
+            patch({
+              section: delivery ? undefined : "delivery",
+              batch_id: batchID,
+            })
+          }
         >
-          <RefreshCw /> {w("刷新", "Refresh")}
+          {delivery ? <ListFilter /> : <ClipboardCheck />}
+          {delivery
+            ? w("返回设备核验", "Back to devices")
+            : w("交付设备", "Deliver devices")}
         </Button>
       </header>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+      {(batches.length > 0 || batchID) && (
+        <div className="flex flex-wrap items-center gap-3 border-b pb-3">
           <label htmlFor="alignment-batch" className="text-sm font-medium">
             {w("装机批次", "Installation batch")}
           </label>
           <Select
             value={batchID}
-            disabled={!batches.length && !batchID}
-            onValueChange={(id) => {
-              setSheet(undefined);
-              change({
+            onValueChange={(id) =>
+              patch({
                 batch_id: id,
-                issue: undefined,
                 target_id: undefined,
-                state: undefined,
+                alignment_state: undefined,
+                issue: undefined,
                 q: undefined,
-              });
-            }}
+              })
+            }
           >
             <SelectTrigger id="alignment-batch" className="min-w-40">
-              <SelectValue placeholder={w("选择批次", "Select a batch")} />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {batchID &&
                 !batches.some((item) => item.batch_id === batchID) && (
-                  <SelectItem value={batchID}>{short(batchID)}</SelectItem>
+                  <SelectItem value={batchID}>
+                    {w("当前批次", "Current batch")}
+                  </SelectItem>
                 )}
               {batches.map((item) => (
                 <SelectItem key={item.batch_id} value={item.batch_id}>
-                  {short(item.batch_id)} · <DateValue value={item.created_at} />{" "}
-                  · {item.target_count}
+                  <DateValue value={item.created_at} /> · {item.target_count}{" "}
+                  {w("台", "devices")}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -308,78 +180,36 @@ export function AlignmentWorkspace({
             </Button>
           )}
         </div>
-        {batch && (
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <span title={batch.cmdb_revision_id}>
-              {w("规划版本", "Planning revision")}{" "}
-              <code>{short(batch.cmdb_revision_id)}</code>
-            </span>
-            <span>
-              {targets.length} {w("台设备", "devices")}
-            </span>
-            {attention > 0 && (
-              <span className="text-destructive">
-                {attention} {w("台待处理", "need attention")}
-              </span>
-            )}
-            {simulated > 0 && (
-              <Badge variant="outline">
-                {simulated} {w("台模拟", "simulated")}
-              </Badge>
-            )}
-          </div>
-        )}
-      </div>
+      )}
       <ErrorNotice error={list.error} retry={() => list.refetch()} />
       <ErrorNotice error={detail.error} retry={() => detail.refetch()} />
-
-      <nav
-        aria-label={w("配置拉齐视图", "Alignment views")}
-        className="flex flex-wrap gap-2 border-b"
-      >
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-current={delivery ? undefined : "page"}
-          className={
-            !delivery
-              ? "rounded-b-none border-b-2 border-primary text-primary"
-              : undefined
-          }
-          onClick={() => change({ section: undefined, batch_id: batchID })}
-        >
-          <GitCompareArrows /> {w("问题与核验", "Issues and verification")}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-current={delivery ? "page" : undefined}
-          className={
-            delivery
-              ? "rounded-b-none border-b-2 border-primary text-primary"
-              : undefined
-          }
-          onClick={() => change({ section: "delivery", batch_id: batchID })}
-        >
-          <ClipboardCheck /> {w("正式交付", "Formal delivery")}
-        </Button>
-      </nav>
-
-      {delivery ? (
-        <AlignmentDelivery
-          key={batchID}
-          scope={scope}
-          cacheKey={cacheKey}
-          batch={batch}
-          targets={targets}
-          loading={!!batchID && detail.isPending}
-          refresh={refresh}
-          w={w}
-        />
-      ) : (list.isPending && !batchID) || (batchID && detail.isPending) ? (
+      {(list.isPending && !batchID) || (batchID && detail.isPending) ? (
         <Skeleton className="h-72" />
+      ) : batch && detail.data ? (
+        delivery ? (
+          <AlignmentDelivery
+            key={batch.batch_id}
+            scope={scope}
+            cacheKey={cacheKey}
+            batch={batch}
+            targets={detail.data.targets}
+            loading={false}
+            refresh={refresh}
+            w={w}
+          />
+        ) : (
+          <AlignmentReview
+            key={batch.batch_id}
+            scope={scope}
+            cacheKey={cacheKey}
+            batchID={batch.batch_id}
+            targets={detail.data.targets}
+            refresh={refresh}
+            w={w}
+          />
+        )
       ) : !batchID && !list.isError ? (
-        <section className="rounded-lg border bg-card p-6 text-sm">
+        <section className="rounded-xl border bg-card p-6">
           <h2 className="font-semibold">
             {w("暂无装机批次", "No installation batches")}
           </h2>
@@ -389,432 +219,599 @@ export function AlignmentWorkspace({
             </Link>
           </Button>
         </section>
-      ) : (
-        batch && (
-          <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(12rem,0.75fr)_minmax(0,1.65fr)] xl:grid-cols-[minmax(12rem,0.8fr)_minmax(0,1.7fr)_minmax(14rem,0.95fr)]">
-            <section
-              className="min-w-0 overflow-hidden rounded-lg border bg-card"
-              aria-labelledby="alignment-groups"
-            >
-              <div className="border-b px-3 py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 id="alignment-groups" className="font-semibold">
-                    {w("问题分组", "Issue groups")}
-                  </h2>
-                  <span className="text-sm tabular-nums text-muted-foreground">
-                    {groups.length}
-                  </span>
-                </div>
-                <div className="relative mt-2">
-                  <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-                  <Input
-                    type="search"
-                    value={search}
-                    aria-label={w("搜索设备", "Search devices")}
-                    placeholder={w("搜索设备", "Search devices")}
-                    className="h-9 pl-8"
-                    onChange={(event) =>
-                      change({ q: event.target.value, batch_id: batchID }, true)
-                    }
-                  />
-                </div>
-              </div>
-              <div className="max-h-72 divide-y overflow-y-auto lg:max-h-[32rem]">
-                {groups.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={item.id === group?.id}
-                    className="flex w-full items-start gap-2 border-l-2 border-transparent px-3 py-2.5 text-left text-sm hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-primary/5"
-                    onClick={() =>
-                      change({
-                        batch_id: batchID,
-                        issue: item.id,
-                        target_id: item.targets[0]?.target_id,
-                      })
-                    }
-                  >
-                    {item.status === "mismatch" || item.status === "failed" ? (
-                      <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
-                    ) : ["passed", "recorded", "delivered"].includes(
-                        item.status,
-                      ) ? (
-                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
-                    ) : (
-                      <Server className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium">
-                        {groupName(item, w)}
-                      </span>
-                      {item.difference && (
-                        <span className="block break-words text-xs text-muted-foreground">
-                          {w("采集值", "Collected value")} ·{" "}
-                          {actualValue(item.difference[1], w)}
-                        </span>
-                      )}
-                    </span>
-                    <span className="tabular-nums text-muted-foreground">
-                      {item.targets.length}
-                    </span>
-                  </button>
-                ))}
-                {!groups.length && (
-                  <p className="p-3 text-sm text-muted-foreground">
-                    {w("没有匹配的设备。", "No matching devices.")}
-                  </p>
-                )}
-              </div>
-            </section>
-            {group && target && (
-              <>
-                <AlignmentComparison
-                  cacheKey={cacheKey}
-                  scope={scope}
-                  batch={batch}
-                  group={group}
-                  target={target}
-                  selectTarget={selectTarget}
-                  openTarget={openTarget}
-                  w={w}
-                />
-                <AlignmentExecution
-                  key={
-                    target.target_id +
-                    ":" +
-                    (target.baseline?.flow_batch_id ?? "")
-                  }
-                  cacheKey={cacheKey}
-                  scope={scope}
-                  batch={batch}
-                  target={target}
-                  targets={filtered}
-                  w={w}
-                />
-              </>
-            )}
-          </div>
-        )
-      )}
-
-      {reviewingTarget && batch && !delivery && (
-        <TargetSheet
-          key={reviewingTarget.target_id}
-          initialAction={sheet?.action}
-          target={reviewingTarget}
-          batch={batch}
-          surface="os-gpu"
-          scope={scope}
-          cacheKey={cacheKey}
-          w={w}
-          close={closeTarget}
-          refresh={refresh}
-        />
-      )}
+      ) : null}
     </div>
   );
 }
 
-function AlignmentComparison({
-  cacheKey,
+function AlignmentReview({
   scope,
-  batch,
-  group,
-  target,
-  selectTarget,
-  openTarget,
+  cacheKey,
+  batchID,
+  targets,
+  refresh,
   w,
 }: {
-  cacheKey: unknown[];
   scope: Scope;
-  batch: Batch;
-  group: Group;
-  target: Target;
-  selectTarget: (target: Target) => void;
-  openTarget: (target: Target, action?: Action) => void;
+  cacheKey: unknown[];
+  batchID: string;
+  targets: Target[];
+  refresh: () => void;
   w: Words;
 }) {
-  const planned = usePinnedProvisionTarget(cacheKey, batch, target.asset_id);
-  const desired = planned.data?.baseline ?? {};
-  const baseline = target.baseline;
-  const actual = baseline?.actual ?? {};
-  const differences = baseline?.differences ?? {};
-  const focus = group.difference?.[0];
-  const keys = [
-    ...new Set(
-      focus
-        ? [
-            focus,
-            ...Object.keys(differences),
-            ...Object.keys(desired),
-            ...Object.keys(actual),
-          ]
-        : [
-            ...Object.keys(differences),
-            ...Object.keys(desired),
-            ...Object.keys(actual),
-          ],
-    ),
-  ];
-  const simulation = isSimulation(target);
-  const canExecute = scope.permissions.includes("provision.execute");
-  const canApprove = scope.permissions.includes("provision.approve");
-  const canReadFlows = scope.permissions.includes("autojobs.execution.read");
-  let next: { action: Action; text: string } | undefined;
-  if (!simulation && !target.delivered_revision_id) {
-    if (baseline?.state === "pending" && canExecute)
-      next = {
-        action: "reconcile",
-        text: w("核对采集结果", "Reconcile collection"),
-      };
-    else if (hasRecordableBaseline(baseline) && canApprove)
-      next = {
-        action: "record",
-        text: w("审核并记录观测", "Review and record observations"),
-      };
-    else if (
-      target.state === "installed" &&
-      (!baseline ||
-        baseline.state === "failed" ||
-        baseline.state === "mismatch") &&
-      canExecute
-    )
-      next = {
-        action: "collect",
-        text: baseline
-          ? w("重新发起只读采集", "Collect again (read-only)")
-          : w("发起只读采集", "Start read-only collection"),
-      };
+  const [params, setParams] = useSearchParams();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [collection, setCollection] = useState<string[]>();
+  const query = params.get("q") ?? "";
+  const filter = params.get("alignment_state") ?? "all";
+  const id = params.get("target_id");
+  const term = query.trim().toLowerCase();
+  const counts = new Map<string, number>();
+  for (const item of targets) {
+    const state = alignmentState(item);
+    counts.set(state, (counts.get(state) ?? 0) + 1);
   }
+  const rows = targets.filter(
+    (item) =>
+      (filter === "all" || alignmentState(item) === filter) &&
+      [
+        item.display_name,
+        item.asset_id,
+        item.target_id,
+        item.installed_management_address,
+        item.installed_serial_number,
+      ].some((value) => value?.toLowerCase().includes(term)),
+  );
+  const target =
+    rows.find((item) => item.target_id === id) ??
+    ["mismatch", "failed", "noAccess", "recordIssues", "uncollected", "passed"]
+      .map((state) => rows.find((item) => alignmentState(item) === state))
+      .find(Boolean) ??
+    rows[0];
+  const canExecute = scope.permissions.includes("provision.execute");
+  const selectable = rows.filter(canCollectAlignment);
+  const selectableIDs = new Set(selectable.map((item) => item.target_id));
+  const chosen = selected.filter((key) => selectableIDs.has(key));
+  const allSelected =
+    selectable.length > 0 && chosen.length === selectable.length;
+  const update = (key: string, value?: string) =>
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.set("batch_id", batchID);
+        if (value) next.set(key, value);
+        else next.delete(key);
+        if (key !== "target_id") next.delete("target_id");
+        next.delete("issue");
+        return next;
+      },
+      { replace: key === "q" },
+    );
 
   return (
-    <section
-      className="min-w-0 overflow-hidden rounded-lg border bg-card"
-      aria-labelledby="alignment-scope"
-    >
-      <header className="border-b px-4 py-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 id="alignment-scope" className="font-semibold">
-              {groupName(group, w)}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {w("问题范围", "Issue scope")} · {group.targets.length}{" "}
-              {w("台设备", "devices")}
-            </p>
-          </div>
-          {group.difference && <State value="mismatch" w={w} />}
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <label htmlFor="alignment-target" className="text-sm font-medium">
-            {w("核对设备", "Device to review")}
-          </label>
-          <Select
-            value={target.target_id}
-            onValueChange={(value) => {
-              const selected = group.targets.find(
-                (item) => item.target_id === value,
-              );
-              if (selected) selectTarget(selected);
-            }}
-          >
-            <SelectTrigger
-              id="alignment-target"
-              className="max-w-full min-w-36"
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        {(["all", ...Object.keys(statuses)] as const)
+          .filter(
+            (state) => state === "all" || state === filter || counts.has(state),
+          )
+          .map((state) => (
+            <Button
+              key={state}
+              size="sm"
+              variant={filter === state ? "secondary" : "ghost"}
+              aria-pressed={filter === state}
+              onClick={() =>
+                update("alignment_state", state === "all" ? undefined : state)
+              }
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {group.targets.map((item) => (
-                <SelectItem key={item.target_id} value={item.target_id}>
-                  {item.display_name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button variant="ghost" size="sm" onClick={() => openTarget(target)}>
-            {w("设备记录", "Device record")} <ChevronRight />
-          </Button>
-        </div>
-      </header>
-
-      <div className="space-y-3 px-4 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">
-            {w("基线对照", "Baseline comparison")}
-          </h3>
-          <div className="flex flex-wrap items-center gap-2">
-            <PlanTargetKind target={planned.data ?? target} />
-            <State w={w} value={targetStatus(target)} />
-            {simulation && (
-              <Badge variant="outline">{w("模拟", "Simulated")}</Badge>
+              {state === "all"
+                ? w("全部设备", "All devices")
+                : statusLabel(state as keyof typeof statuses, w)}
+              <span className="tabular-nums text-muted-foreground">
+                {state === "all" ? targets.length : (counts.get(state) ?? 0)}
+              </span>
+            </Button>
+          ))}
+      </div>
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(17rem,0.8fr)_minmax(0,2fr)]">
+        <section
+          className="min-w-0 overflow-hidden rounded-xl border bg-card"
+          aria-label={w("装机设备", "Installation devices")}
+        >
+          <div className="grid gap-3 border-b p-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+              <Input
+                type="search"
+                className="pl-8"
+                aria-label={w("搜索设备", "Search devices")}
+                placeholder={w(
+                  "搜索设备、序列号或管理地址",
+                  "Search device, serial or address",
+                )}
+                value={query}
+                onChange={(event) => update("q", event.target.value)}
+              />
+            </div>
+            {canExecute && selectable.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="flex items-center gap-2 text-xs font-medium">
+                  <Checkbox
+                    checked={
+                      allSelected || (chosen.length > 0 && "indeterminate")
+                    }
+                    onCheckedChange={(checked) =>
+                      setSelected(checked === true ? [...selectableIDs] : [])
+                    }
+                  />
+                  {w("选择本组可采集设备", "Select collectible devices")}
+                </label>
+                <Button
+                  size="sm"
+                  disabled={!chosen.length}
+                  onClick={() => setCollection(chosen)}
+                >
+                  <Play /> {w("批量采集", "Collect selected")}
+                  {chosen.length > 0 ? ` · ${chosen.length}` : ""}
+                </Button>
+              </div>
             )}
           </div>
-        </div>
-        {baseline?.message && (
-          <p
-            className="break-words text-sm text-muted-foreground"
-            role="status"
-          >
-            {baseline.message}
-          </p>
-        )}
-        {baseline?.collected_at && (
-          <p className="text-sm text-muted-foreground">
-            {w("采集时间", "Collected")} ·{" "}
-            <DateValue value={baseline.collected_at} />
-          </p>
-        )}
-        {baseline?.state === "mismatch" && baseline.observation_batch_id && (
-          <p className="text-sm text-muted-foreground">
-            {w(
-              "观测已提交给 CMDB。处理配置差异后可重新采集和核对。",
-              "Observations were submitted to CMDB. Collect and check again after resolving the differences.",
-            )}
-          </p>
-        )}
-        <ErrorNotice error={planned.error} retry={() => planned.refetch()} />
-        {planned.isPending && <Skeleton className="h-16" />}
-        {planned.isSuccess && planned.data === null && (
-          <p className="text-sm text-muted-foreground">
-            {w(
-              "固定规划版本中未找到该设备的基线。",
-              "This device has no baseline in the pinned planning revision.",
-            )}
-          </p>
-        )}
-        {baseline && (
-          <InventoryEvidence
-            baseline={baseline}
-            expectedGPUCount={planned.data?.expected_gpu_count}
+          <ul className="max-h-[34rem] divide-y overflow-y-auto">
+            {rows.map((item) => (
+              <li
+                key={item.target_id}
+                className="flex min-w-0 items-center gap-2 px-3 py-2.5 has-[button[aria-pressed=true]]:bg-primary/5"
+              >
+                {canExecute && canCollectAlignment(item) && (
+                  <Checkbox
+                    aria-label={w("选中 ", "Select ") + item.display_name}
+                    checked={selected.includes(item.target_id)}
+                    onCheckedChange={(checked) =>
+                      setSelected((current) =>
+                        checked === true
+                          ? [...current, item.target_id]
+                          : current.filter((key) => key !== item.target_id),
+                      )
+                    }
+                  />
+                )}
+                <button
+                  type="button"
+                  aria-pressed={target?.target_id === item.target_id}
+                  onClick={() => update("target_id", item.target_id)}
+                  className="min-w-0 flex-1 rounded-md p-1 text-left hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <span
+                    className="block truncate text-sm font-medium"
+                    title={item.display_name}
+                  >
+                    {item.display_name}
+                  </span>
+                  <span
+                    className={`mt-0.5 block text-xs ${["failed", "mismatch"].includes(alignmentState(item)) ? "text-destructive" : "text-muted-foreground"}`}
+                  >
+                    {statusLabel(alignmentState(item), w)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {!rows.length && (
+            <p className="p-4 text-sm text-muted-foreground">
+              {w("没有符合条件的设备。", "No matching devices.")}
+            </p>
+          )}
+        </section>
+        {target && (
+          <AlignmentDevice
+            key={target.target_id}
+            target={target}
+            cacheKey={cacheKey}
+            scope={scope}
+            w={w}
+            refresh={refresh}
+            collect={() => setCollection([target.target_id])}
+            deliver={() =>
+              setParams((previous) => {
+                const next = new URLSearchParams(previous);
+                next.set("batch_id", batchID);
+                next.set("section", "delivery");
+                return next;
+              })
+            }
           />
         )}
-        {keys.length > 0 && (
-          <div className="overflow-x-auto rounded-md border">
-            <table className="w-full table-fixed text-left text-sm">
+      </div>
+      {collection && (
+        <AlignmentCollection
+          scope={scope}
+          cacheKey={cacheKey}
+          batchID={batchID}
+          targets={targets.filter((item) =>
+            collection.includes(item.target_id),
+          )}
+          onClose={() => setCollection(undefined)}
+          onSubmitted={() => {
+            setCollection(undefined);
+            setSelected([]);
+            refresh();
+          }}
+          w={w}
+        />
+      )}
+    </>
+  );
+}
+
+function AlignmentDevice({
+  target,
+  cacheKey,
+  scope,
+  w,
+  refresh,
+  collect,
+  deliver,
+}: {
+  target: Target;
+  cacheKey: unknown[];
+  scope: Scope;
+  w: Words;
+  refresh: () => void;
+  collect: () => void;
+  deliver: () => void;
+}) {
+  const state = alignmentState(target);
+  const simulated = isSimulation(target);
+  const [recordOpen, setRecordOpen] = useState(false);
+  const [showComponents, setShowComponents] = useState(false);
+  const baseline = target.baseline;
+  const inventory = useProvisionBaseline(
+    cacheKey,
+    showComponents ? baseline?.baseline_id : undefined,
+  );
+  const desired = target.desired_software ?? {};
+  const boot = useProvisionTargetEvents(
+    cacheKey,
+    target,
+    target.state === "installed" && !baseline?.collected_at,
+  );
+  const firstBoot = boot.data?.items.find(
+    ({ report, attempt }) =>
+      attempt === target.attempt && report.stage === "installed",
+  )?.report;
+  const observed = baseline?.collected_at
+    ? baseline.actual
+    : ({
+        ...(firstBoot?.os_version ? { os: firstBoot.os_version } : null),
+        ...(firstBoot?.kernel_version
+          ? { kernel: firstBoot.kernel_version }
+          : null),
+      } as Record<string, string>);
+  const differences = baseline?.differences ?? {};
+  const fieldSet = new Set([...Object.keys(desired), ...Object.keys(observed)]);
+  const fields = [
+    ...new Set([
+      ...Object.keys(differences),
+      ...Object.keys(softwareFields).filter((key) => fieldSet.has(key)),
+      ...fieldSet,
+    ]),
+  ];
+  const pendingObservations =
+    baseline?.observations?.filter((item) =>
+      ["candidate", "conflict", "rejected"].includes(item.status),
+    ).length ?? 0;
+  const mayExecute = scope.permissions.includes("provision.execute");
+  const mayApprove = scope.permissions.includes("provision.approve");
+  const canRecord = !simulated && mayApprove && hasRecordableBaseline(baseline);
+  const canReconcileLegacy =
+    !simulated &&
+    mayExecute &&
+    baseline?.state === "pending" &&
+    !baseline.collection_id;
+  const action = useMutation({
+    mutationFn: (kind: "record" | "reconcile") => {
+      const params = {
+        path: { baseline_id: baseline!.baseline_id },
+        header: csrfHeaders(),
+      };
+      return kind === "record"
+        ? api
+            .POST("/provision/baselines/{baseline_id}/record-facts", { params })
+            .then(unwrap)
+        : api
+            .POST("/provision/baselines/{baseline_id}/reconcile", { params })
+            .then(unwrap);
+    },
+    onSuccess: () => {
+      setRecordOpen(false);
+      refresh();
+    },
+  });
+
+  return (
+    <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b p-4">
+        <div className="min-w-0">
+          <h2 className="break-words text-lg font-semibold">
+            {target.display_name}
+          </h2>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <TargetKind
+              assetType={target.asset_type}
+              role={target.device_role}
+              expectedGPUCount={baseline?.expected_gpu_count}
+            />
+            <Badge
+              variant={
+                state === "failed" || state === "mismatch"
+                  ? "destructive"
+                  : "secondary"
+              }
+            >
+              {statusLabel(state, w)}
+            </Badge>
+            {simulated && target.delivered_revision_id && (
+              <span className="text-xs text-muted-foreground">
+                {w("演示交付", "Simulated delivery")}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {mayExecute && canCollectAlignment(target) && (
+            <Button size="sm" onClick={collect}>
+              <Play />{" "}
+              {baseline
+                ? w("重新采集", "Collect again")
+                : w("发起采集", "Collect")}
+            </Button>
+          )}
+          {canReconcileLegacy && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={action.isPending}
+              onClick={() => action.mutate("reconcile")}
+            >
+              {w("同步早期任务结果", "Sync earlier task result")}
+            </Button>
+          )}
+          {canRecord && (
+            <Button
+              size="sm"
+              variant={state === "passed" ? "default" : "outline"}
+              onClick={() => setRecordOpen(true)}
+            >
+              {w("确认写入 CMDB", "Confirm and record in CMDB")}
+            </Button>
+          )}
+          {!simulated && state === "recorded" && mayApprove && (
+            <Button size="sm" onClick={deliver}>
+              {w("进入交付", "Review delivery")}
+            </Button>
+          )}
+        </div>
+      </header>
+      <div className="space-y-4 p-4">
+        <dl className="grid gap-3 text-sm sm:grid-cols-3">
+          {[
+            [
+              w("管理地址", "Management address"),
+              target.installed_management_address,
+            ],
+            [w("设备序列号", "Serial number"), target.installed_serial_number],
+            [
+              w("安装完成", "Installation completed"),
+              <DateValue value={target.installed_at} />,
+            ],
+          ].map(([label, value], index) => (
+            <div
+              key={index}
+              className="min-w-0 rounded-lg bg-muted/35 px-3 py-2.5"
+            >
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="mt-1 break-words font-medium">{value || "—"}</dd>
+            </div>
+          ))}
+        </dl>
+        {state === "pending" && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {w(
+              "正在后台采集，完成后自动更新核验结果。",
+              "Collection runs in the background. Verification updates automatically.",
+            )}
+          </p>
+        )}
+        {baseline?.message &&
+          ["mismatch", "failed"].includes(baseline.state) && (
+            <p
+              role="status"
+              className="rounded-lg border border-destructive/25 p-3 text-sm"
+            >
+              {baseline.message}
+            </p>
+          )}
+        {state === "mismatch" && (
+          <p className="text-sm text-muted-foreground">
+            {w(
+              "请按下方差异处理设备配置，完成后重新采集核验。",
+              "Resolve the differences below, then collect again to verify the result.",
+            )}
+          </p>
+        )}
+        {state === "uncollected" && (
+          <p className="text-sm text-muted-foreground">
+            {w(
+              "设备已完成安装。采集后可核对实际系统、驱动及硬件。",
+              "The device is installed. Collect software, drivers and hardware to check the installed configuration.",
+            )}
+          </p>
+        )}
+        {state === "preinstall" && (
+          <p className="text-sm text-muted-foreground">
+            {w(
+              "首次启动回报后可发起采集。",
+              "Collection starts after the first boot report.",
+            )}
+          </p>
+        )}
+        {state === "noAccess" && (
+          <p className="text-sm text-muted-foreground">
+            {w(
+              "核对 PXE 的首次启动回报，确认管理地址和设备序列号后再采集。",
+              "Check the PXE first-boot report for the management address and serial number before collecting.",
+            )}
+          </p>
+        )}
+        <ErrorNotice error={boot.error} retry={() => boot.refetch()} />
+        {fields.length > 0 && (
+          <div className="overflow-auto rounded-lg border">
+            <table className="w-full min-w-[25rem] text-left text-sm">
+              <caption className="sr-only">
+                {w("目标与实际配置", "Expected and installed configuration")}
+              </caption>
               <thead className="border-b bg-muted/50">
                 <tr>
-                  <th scope="col" className="w-[30%] px-2 py-2 font-medium">
-                    {w("项目", "Item")}
+                  <th scope="col" className="px-3 py-2.5">
+                    {w("配置项", "Setting")}
                   </th>
-                  <th scope="col" className="w-[32%] px-2 py-2 font-medium">
-                    {w("固定目标", "Pinned target")}
+                  <th scope="col" className="px-3 py-2.5">
+                    {w("目标配置", "Expected")}
                   </th>
-                  <th scope="col" className="px-2 py-2 font-medium">
-                    {w("实际采集", "Collected")}
+                  <th scope="col" className="px-3 py-2.5">
+                    {w("实际采集", "Installed")}
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {keys.map((key) => (
-                  <tr
-                    key={key}
-                    className={
-                      key in differences ? "bg-destructive/5" : undefined
-                    }
-                  >
-                    <th
-                      scope="row"
-                      className="break-words px-2 py-2 align-top font-medium"
+                {fields.map((key) => {
+                  const differs = key in differences;
+                  const expected =
+                    desired[key] ??
+                    (key === "gpu_inventory"
+                      ? baseline?.expected_gpu_count
+                      : undefined);
+                  const actual =
+                    observed[key] ?? (differs ? differences[key] : undefined);
+                  const label = softwareFields[key];
+                  return (
+                    <tr
+                      key={key}
+                      className={differs ? "bg-destructive/5" : undefined}
                     >
-                      {fieldName(key, w)}
-                    </th>
-                    <td className="break-words px-2 py-2 align-top text-muted-foreground">
-                      {desired[key] ??
-                        (key === "gpu_count"
-                          ? baseline?.expected_gpu_count
-                          : undefined) ??
-                        "—"}
-                    </td>
-                    <td className="break-words px-2 py-2 align-top">
-                      {actualValue(actual[key] ?? differences[key], w)}
-                      {key in differences && (
-                        <span className="block text-xs text-destructive">
-                          {w("差异", "Difference")}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                      <th
+                        scope="row"
+                        className="break-words px-3 py-2.5 font-medium"
+                      >
+                        {label ? w(...label) : key}
+                      </th>
+                      <td className="break-words px-3 py-2.5">
+                        {expected ?? "—"}
+                      </td>
+                      <td className="break-words px-3 py-2.5">
+                        {actual === "not_observed"
+                          ? w("未采集", "Not collected")
+                          : (actual ?? "—")}
+                        {differs && (
+                          <span className="ml-2 text-xs text-destructive">
+                            {w("差异", "Difference")}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
-        {!baseline && (
-          <p className="text-sm text-muted-foreground">
-            {target.state === "installed"
-              ? w(
-                  "尚无只读采集记录。",
-                  "No read-only collection has been recorded.",
-                )
-              : w(
-                  "首次启动回报后可发起采集。",
-                  "Collection becomes available after a first-boot report.",
-                )}
-          </p>
-        )}
-        {!!baseline?.observations?.length && (
-          <details className="rounded-md border px-3 py-2 text-sm">
-            <summary className="cursor-pointer font-medium">
-              {w("CMDB 观测裁决", "CMDB observation dispositions")} ·{" "}
-              {baseline.observations.length}
-            </summary>
-            <ul className="mt-2 divide-y">
-              {baseline.observations.map((item) => (
-                <li key={item.item_id} className="break-words py-2">
-                  <Badge variant="outline">{item.status}</Badge> {item.message}
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-        {canReadFlows && baseline?.flow_batch_id && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2">
-            <span className="text-sm font-medium">
-              {w("已提交的只读采集", "Submitted read-only collection")}
-            </span>
-            <Button size="sm" variant="ghost" asChild>
-              <Link
-                to={
-                  "/flows/jobs/" +
-                  baseline.flow_batch_id +
-                  "?device=" +
-                  encodeURIComponent(target.asset_id)
-                }
-              >
-                {w("查看脚本和输入", "Review script and inputs")}{" "}
-                <ArrowUpRight />
-              </Link>
+        {baseline?.collected_at && (
+          <div className="space-y-2">
+            <InventoryEvidence
+              baseline={inventory.data ?? baseline}
+              full={showComponents && !!inventory.data}
+            />
+            <ErrorNotice
+              error={inventory.error}
+              retry={() => inventory.refetch()}
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-expanded={showComponents}
+              onClick={() => setShowComponents(!showComponents)}
+            >
+              {showComponents
+                ? w("收起部件清单", "Hide hardware components")
+                : w("查看部件清单", "Show hardware components")}
             </Button>
           </div>
         )}
-      </div>
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/25 px-4 py-3">
-        {next ? (
-          <Button size="sm" onClick={() => openTarget(target, next.action)}>
-            {next.text}
-          </Button>
-        ) : !simulation &&
-          target.state === "installed" &&
-          ((!canExecute &&
-            !target.delivered_revision_id &&
-            baseline?.state !== "recorded") ||
-            (baseline?.state === "passed" && !canApprove)) ? (
-          <span className="text-sm text-muted-foreground">
-            {w(
-              "当前账号仅可查看此设备的结果。",
-              "Your access to this device result is read-only.",
+        {!simulated && baseline?.observation_batch_id && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm">
+            <span>
+              {pendingObservations
+                ? w(
+                    `CMDB 有 ${pendingObservations} 项待处理`,
+                    `${pendingObservations} unresolved observations in CMDB`,
+                  )
+                : w(
+                    "实际配置已提交给 CMDB",
+                    "Actual configuration submitted to CMDB",
+                  )}
+            </span>
+            {scope.permissions.includes("cmdb.read") && (
+              <Button asChild variant="link" size="sm" className="px-0">
+                <Link to={`/cmdb/assets/${target.asset_id}?tab=hardware`}>
+                  {pendingObservations
+                    ? w("查看待处理项", "Review observations")
+                    : w("查看设备资产", "View asset")}
+                </Link>
+              </Button>
             )}
-          </span>
-        ) : null}
-        {scope.permissions.includes("cmdb.read") && (
-          <Button variant="ghost" size="sm" asChild>
-            <Link to={"/cmdb/assets/" + target.asset_id}>
-              {w("CMDB 资产", "CMDB asset")} <ArrowUpRight />
-            </Link>
-          </Button>
+          </div>
         )}
-      </footer>
+        <ErrorNotice error={action.error} />
+        <AlignmentExecution
+          cacheKey={cacheKey}
+          scope={scope}
+          target={target}
+          w={w}
+        />
+      </div>
+      <Dialog open={recordOpen} onOpenChange={setRecordOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {w("确认实际配置", "Confirm installed configuration")}
+            </DialogTitle>
+            <DialogDescription>
+              {w(
+                "把此设备已采集的软件和硬件数据提交给 CMDB。配置差异仍需处理后复核。",
+                "Submit the device's collected software and hardware to CMDB. Resolve configuration differences and verify them again.",
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <ErrorNotice error={action.error} />
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={action.isPending}
+              onClick={() => setRecordOpen(false)}
+            >
+              {w("取消", "Cancel")}
+            </Button>
+            <Button
+              disabled={action.isPending}
+              onClick={() => action.mutate("record")}
+            >
+              {w("确认写入", "Record in CMDB")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

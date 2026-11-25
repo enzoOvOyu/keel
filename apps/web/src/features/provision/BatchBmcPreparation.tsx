@@ -166,8 +166,8 @@ export function BatchBmcPreparation({
           <SheetTitle>{w("准备带外连接", "Prepare BMC access")}</SheetTitle>
           <SheetDescription>
             {w(
-              "选中本批目标，核对已登记的带外地址与设备身份。共用凭据可一次提供。",
-              "Check registered management addresses and device identity for selected targets. Shared credentials can be provided once.",
+              "远程带外启动的目标需要验证此处的管理连接。通过现场启动的目标可直接核对 DHCP 和引导。",
+              "Verify the management connection for targets started remotely through BMC. For on-site boot, proceed with DHCP and boot preparation.",
             )}
           </SheetDescription>
         </SheetHeader>

@@ -40,7 +40,9 @@ import {
   BootState,
   downloadBootReport,
   expiredBoot,
+  hasImageDigest,
   isBootMAC,
+  normalizeBootMAC,
   PxeHandoff,
   pxeStatus,
 } from "./PxeBoot";
@@ -145,6 +147,22 @@ export function PxeWorkspace({
   ).length;
   const bootService = detail.data?.boot_service;
   const simulated = targets.length > 0 && targets.every(isSimulation);
+  const networkTargets = targets.filter((target) =>
+    supportsNetworkBoot(
+      target.boot_method ?? plan.data?.get(target.asset_id)?.boot_method,
+    ),
+  );
+  const awaitingSite = targets.filter(
+    (target) => target.state === "armed" && !expiredBoot(target, now),
+  ).length;
+  const installing = targets.filter(
+    (target) => target.state === "installing",
+  ).length;
+  const preparing = targets.filter(
+    (target) =>
+      target.boot_preparation_state === "queued" ||
+      target.boot_preparation_state === "running",
+  ).length;
   const create = canExecute && params.get("new") === "1";
   const createRelease = params.get("release_id") || undefined;
   const prepareBmc = canManageBmc && params.get("panel") === "bmc";
@@ -208,12 +226,6 @@ export function PxeWorkspace({
           <h1 className="text-2xl font-semibold tracking-tight">
             {t("provisionUI.pxe")}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {w(
-              "在同一批次准备设备、交接引导和查看安装回报。",
-              "Prepare devices, hand off boot authorization, and read installation reports in one batch.",
-            )}
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" onClick={refresh}>
@@ -370,9 +382,7 @@ export function PxeWorkspace({
                           </code>
                         </h2>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {w("发布", "Release")} {short(active.release_id)} ·{" "}
-                          {w("快照", "Revision")}{" "}
-                          {short(active.cmdb_revision_id)}
+                          <DateValue value={active.created_at} />
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -387,7 +397,7 @@ export function PxeWorkspace({
                           {w("下载装机结果", "Download installation report")}
                         </Button>
                         {installed > 0 && (
-                          <Button variant="outline" size="sm" asChild>
+                          <Button size="sm" asChild>
                             <Link to={"/provision/os-gpu?" + next}>
                               {w(
                                 "继续系统核验",
@@ -399,27 +409,71 @@ export function PxeWorkspace({
                         )}
                       </div>
                     </div>
-                    {simulated ? (
-                      <p className="mt-3 border-t pt-3 text-sm text-muted-foreground">
-                        {w(
-                          "模拟批次 · 可查看安装记录和下载结果",
-                          "Simulation batch · inspect and export installation records",
-                        )}
-                      </p>
-                    ) : (
-                      bootService?.configured === false &&
-                      targets.some(
-                        (target) =>
-                          target.state !== "installed" &&
-                          target.state !== "cancelled",
-                      ) && (
-                        <p className="mt-3 border-t pt-3 text-sm text-muted-foreground">
-                          {w(
-                            "站点引导服务尚未配置。仍可保存启动 MAC，服务就绪后可直接准备引导。",
-                            "Site boot service is unconfigured. Save boot MACs now and prepare boot once the service is configured.",
-                          )}
-                        </p>
-                      )
+                    {!simulated && (
+                      <div className="mt-3 grid gap-4 border-t pt-3 text-sm sm:grid-cols-3">
+                        <div>
+                          <p className="font-medium">
+                            {w("准备引导", "Boot preparation")}
+                          </p>
+                          <p className="mt-1 text-muted-foreground">
+                            {networkTargets.length === 0
+                              ? w(
+                                  "本批由现场启动",
+                                  "Site-managed boot for this batch",
+                                )
+                              : bootService?.configured === true
+                                ? preparing > 0
+                                  ? w(
+                                      `${preparing} 台正在准备引导工件`,
+                                      `Staging boot artifacts for ${preparing} devices`,
+                                    )
+                                  : w("HTTP 引导已配置", "HTTP boot configured")
+                                : w(
+                                    "HTTP 引导未配置，可先补启动 MAC",
+                                    "HTTP boot not configured. Boot MACs can still be saved.",
+                                  )}
+                          </p>
+                          {bootService?.message &&
+                            !bootService.configured &&
+                            networkTargets.length > 0 && (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {bootService.message}
+                              </p>
+                            )}
+                        </div>
+                        <div>
+                          <p className="font-medium">
+                            {w("现场启动", "Site boot")}
+                          </p>
+                          <p className="mt-1 text-muted-foreground">
+                            {awaitingSite > 0
+                              ? w(
+                                  `${awaitingSite} 台引导已准备，等待现场确认 DHCP 并启动`,
+                                  `${awaitingSite} prepared, awaiting site DHCP and device boot`,
+                                )
+                              : w(
+                                  "引导准备后，核对装机网 DHCP 并启动设备",
+                                  "After staging, verify installation DHCP and boot the targets",
+                                )}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="font-medium">
+                            {w("安装回报", "Installer reports")}
+                          </p>
+                          <p className="mt-1 text-muted-foreground">
+                            {installed || installing
+                              ? w(
+                                  `${installing} 台安装中 · ${installed} 台首启完成`,
+                                  `${installing} installing · ${installed} completed first boot`,
+                                )
+                              : w(
+                                  "等待安装程序回传",
+                                  "Waiting for installer reports",
+                                )}
+                          </p>
+                        </div>
+                      </div>
                     )}
                     <ErrorNotice
                       error={plan.error}
@@ -442,7 +496,7 @@ export function PxeWorkspace({
                     batchID={active.batch_id}
                     plans={plan.data}
                     canExecute={canExecute}
-                    bootConfigured={bootService?.configured !== false}
+                    bootConfigured={bootService?.configured === true}
                     now={now}
                     w={w}
                     q={params.get("q") ?? ""}
@@ -474,7 +528,8 @@ export function PxeWorkspace({
                           }
                         >
                           <Plug />
-                          {w("准备带外", "Prepare BMC")} · {pendingBmc}
+                          {w("准备带外接入", "Prepare BMC access")} ·{" "}
+                          {pendingBmc}
                         </Button>
                       ) : undefined
                     }
@@ -507,12 +562,9 @@ export function PxeWorkspace({
             key={`target:${selected.target_id}`}
             target={selected}
             batch={active}
-            surface="pxe"
-            scope={scope}
             cacheKey={cacheKey}
             pinnedPlan={plan.data?.get(selected.asset_id)}
             w={w}
-            refresh={refresh}
             close={() => {
               change({ target_id: null }, true);
               requestAnimationFrame(() =>
@@ -569,6 +621,8 @@ function PxeTargetQueue({
     const boot = target.boot_method ?? plan?.boot_method;
     const requiresBmc = target.requires_bmc ?? plan?.requires_bmc;
     const bmc = target.bmc ?? plan?.bmc;
+    const disk = target.target_disk ?? plan?.target_disk;
+    const image = target.image_digest ?? plan?.image_digest;
     const mac =
       macs[target.target_id] ?? target.boot_mac ?? plan?.boot_mac ?? "";
     const status = pxeStatus(
@@ -576,11 +630,14 @@ function PxeTargetQueue({
       now,
       boot,
       target.boot_mac ?? plan?.boot_mac,
-      target.target_disk ?? plan?.target_disk,
+      disk,
+      image,
     );
     const problem = [
       "missing_mac",
       "unknown",
+      "missing_disk",
+      "missing_image",
       "failed",
       "preparation_failed",
       "expired",
@@ -590,7 +647,6 @@ function PxeTargetQueue({
       !isSimulation(target) &&
       !queued &&
       supportsNetworkBoot(boot) &&
-      !!(target.target_disk ?? plan?.target_disk) &&
       (["prepared", "failed"].includes(target.state) || expired);
     return {
       target,
@@ -602,25 +658,30 @@ function PxeTargetQueue({
       armable,
       mac,
       status,
+      configReady: !!disk && hasImageDigest(image),
     };
   });
   const selected = rows.filter(
     (row) => row.armable && chosen.has(row.target.target_id),
   );
-  const valid =
-    selected.length > 0 && selected.every((row) => isBootMAC(row.mac));
-  const dirty = selected.some(
-    ({ target, mac }) => mac.trim() !== (target.boot_mac ?? ""),
+  const savable = selected.filter(
+    ({ target, mac }) =>
+      isBootMAC(mac) && normalizeBootMAC(mac) !== (target.boot_mac ?? ""),
+  );
+  const preparable = selected.filter(
+    (row) => row.configReady && isBootMAC(row.mac),
   );
   const hasActions = rows.some((row) => row.armable);
   const arm = useMutation({
     mutationFn: async (prepareBoot: boolean) => {
       const body = {
         prepare_boot: prepareBoot,
-        targets: selected.map(({ target, mac }) => ({
-          target_id: target.target_id,
-          boot_mac: mac.trim(),
-        })),
+        targets: (prepareBoot ? preparable : savable).map(
+          ({ target, mac }) => ({
+            target_id: target.target_id,
+            boot_mac: normalizeBootMAC(mac),
+          }),
+        ),
       };
       const hash = JSON.stringify(body);
       if (request.current?.hash !== hash)
@@ -637,13 +698,12 @@ function PxeTargetQueue({
     },
     onSuccess: (result) => {
       request.current = undefined;
-      setChosen(
-        new Set(
-          result.items
-            .filter((item) => item.state === "failed")
-            .map((item) => item.target_id),
-        ),
-      );
+      setChosen((current) => {
+        const remaining = new Set(current);
+        for (const item of result.items)
+          if (item.state !== "failed") remaining.delete(item.target_id);
+        return remaining;
+      });
       refresh();
     },
   });
@@ -679,7 +739,7 @@ function PxeTargetQueue({
     },
     {
       id: "waiting",
-      label: w("等待启动", "Waiting for boot"),
+      label: w("待现场启动", "Awaiting site boot"),
       count: rows.filter((row) => row.status === "waiting").length,
     },
     {
@@ -794,38 +854,41 @@ function PxeTargetQueue({
           <span>
             {w(`已选 ${selected.length} 台`, `${selected.length} selected`)}
           </span>
-          {!valid && (
+          {preparable.length < selected.length && (
             <span className="text-muted-foreground">
               {w(
-                "补齐选中设备的启动 MAC",
-                "Enter a boot MAC for each selected device",
+                `${selected.length - preparable.length} 台缺启动 MAC、镜像校验或目标盘`,
+                `${selected.length - preparable.length} need a boot MAC, image checksum, or disk`,
               )}
             </span>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            {dirty && (
+            {savable.length > 0 && (
               <Button
                 variant={bootConfigured ? "outline" : "default"}
                 size="sm"
                 type="button"
-                disabled={!valid || arm.isPending}
+                disabled={arm.isPending}
                 onClick={() => arm.mutate(false)}
               >
-                {w("保存启动 MAC", "Save boot MACs")}
+                {w(
+                  `保存 ${savable.length} 台的启动 MAC`,
+                  `Save ${savable.length} boot MACs`,
+                )}
               </Button>
             )}
             {bootConfigured && (
               <Button
                 size="sm"
                 type="button"
-                disabled={!valid || arm.isPending}
+                disabled={preparable.length === 0 || arm.isPending}
                 onClick={() => arm.mutate(true)}
               >
                 {arm.isPending
                   ? w("正在提交…", "Submitting…")
                   : w(
-                      "准备选中设备的引导",
-                      "Prepare boot for selected devices",
+                      `准备 ${preparable.length} 台的引导`,
+                      `Prepare boot for ${preparable.length} devices`,
                     )}
               </Button>
             )}

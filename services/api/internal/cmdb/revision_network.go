@@ -83,15 +83,16 @@ func (s *Service) CaptureFabricDeliveryRevision(ctx context.Context, p iam.Princ
 	key := "fabric-delivery:" + delivery.String()
 	in := c.CmdbRevisionCreate{ProjectId: *p.ProjectID, DeploymentId: p.DeploymentID, ValidAt: valid,
 		SourceRevisionIds: []string{key, "kickoff:" + release.String()}}
-	return s.captureEngineeringRevision(ctx, p, key, in, "fabric.deploy", "cmdb.assets.read")
+	return s.captureEngineeringRevision(ctx, p, key, in, "fabric.deploy", "cmdb.assets.read", false)
 }
 
-// CaptureEngineeringRevision preserves the existing installation delivery path.
+// CaptureEngineeringRevision includes the rack context needed to read the same
+// Provision delivery in Topology. The delivered device set belongs to Provision.
 func (s *Service) CaptureEngineeringRevision(ctx context.Context, p iam.Principal, key string, in c.CmdbRevisionCreate) (c.CmdbRevisionManifest, error) {
-	return s.captureEngineeringRevision(ctx, p, key, in, "cmdb.assets.update", "cmdb.assets.update")
+	return s.captureEngineeringRevision(ctx, p, key, in, "cmdb.assets.update", "cmdb.assets.update", true)
 }
 
-func (s *Service) captureEngineeringRevision(ctx context.Context, p iam.Principal, key string, in c.CmdbRevisionCreate, permission, visibility string) (c.CmdbRevisionManifest, error) {
+func (s *Service) captureEngineeringRevision(ctx context.Context, p iam.Principal, key string, in c.CmdbRevisionCreate, permission, visibility string, placementContext bool) (c.CmdbRevisionManifest, error) {
 	r := importContext(ctx, &p)
 	// This internal delivery command captures now on its first call. Reusing the
 	// durable business key returns that exact first snapshot after a Fabric retry;
@@ -119,7 +120,7 @@ func (s *Service) captureEngineeringRevision(ctx context.Context, p iam.Principa
 		_, err := s.revisionAccess(r, tx, id, visibility == "cmdb.assets.update")
 		return err
 	}, func(tx pgx.Tx) (commandResult, error) {
-		return s.captureRevision(r, tx, in, permission, visibility)
+		return s.captureRevision(r, tx, in, permission, visibility, placementContext)
 	}, true)
 	var response c.CmdbRevisionResponse
 	if e == nil {

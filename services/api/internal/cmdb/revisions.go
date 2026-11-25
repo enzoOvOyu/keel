@@ -185,10 +185,10 @@ func (s *Service) captureCMDBRevision(w http.ResponseWriter, r *http.Request) er
 }
 
 func (s *Service) applyRevisionCapture(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate) (commandResult, error) {
-	return s.captureRevision(r, tx, in, "cmdb.assets.update", "cmdb.assets.update")
+	return s.captureRevision(r, tx, in, "cmdb.assets.update", "cmdb.assets.update", false)
 }
 
-func (s *Service) captureRevision(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate, permission, visibility string) (commandResult, error) {
+func (s *Service) captureRevision(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate, permission, visibility string, placementContext bool) (commandResult, error) {
 	var result commandResult
 	p := iam.Current(r)
 	if e := s.Projects.CheckEngineeringScope(r.Context(), tx, p, in.ProjectId, in.DeploymentId, permission, true); e != nil {
@@ -210,11 +210,21 @@ func (s *Service) captureRevision(r *http.Request, tx pgx.Tx, in contract.CmdbRe
 	if in.AssetIds != nil {
 		requested = *in.AssetIds
 	}
+	assetFilter := `($10::uuid[] IS NULL OR a.ci_id=ANY($10))`
+	if placementContext && in.AssetIds != nil {
+		// 同一时间截面的机柜是交付视图的上下文。落位保留原事实层，交付成员仍由 Provision 冻结。
+		assetFilter = `(a.ci_id=ANY($10::uuid[]) OR a.ci_id IN (
+ SELECT p.rack_id FROM cmdb.rack_placement_period p
+ WHERE p.tenant_id=$1 AND p.asset_id=ANY($10)
+ AND tstzrange(p.valid_from,p.valid_to,'[)') @> $6::timestamptz
+ AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $7::timestamptz
+ ))`
+	}
 	// 先确定项目成员，再为每个 CI 按索引取唯一版本，避免排序所有历史版本的大字段。
 	rows, e := tx.Query(r.Context(), `WITH project_assets AS MATERIALIZED (
  SELECT DISTINCT a.ci_id FROM cmdb.project_ci_assignment a
  WHERE a.tenant_id=$1 AND a.project_id=$8 AND ($9::uuid IS NULL OR a.deployment_id=$9)
- AND ($10::uuid[] IS NULL OR a.ci_id=ANY($10))
+ AND `+assetFilter+`
  AND tstzrange(a.valid_from,a.valid_to,'[)') @> $6::timestamptz
  AND tstzrange(a.recorded_from,a.recorded_to,'[)') @> $7::timestamptz
 )
@@ -232,8 +242,23 @@ WHERE `+directVisibleCI, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Gra
 	if e != nil {
 		return result, e
 	}
-	if in.AssetIds != nil && len(assets) != len(*in.AssetIds) {
-		return result, failure(422, "REVISION_ASSET_SCOPE_MISMATCH", "Every selected asset must belong to the requested scope and be authorized")
+	if in.AssetIds != nil {
+		visible := len(assets)
+		if placementContext {
+			requestedSet := make(map[uuid.UUID]struct{}, len(requested))
+			for _, assetID := range requested {
+				requestedSet[assetID] = struct{}{}
+			}
+			visible = 0
+			for _, asset := range assets {
+				if _, selected := requestedSet[asset.Object]; selected {
+					visible++
+				}
+			}
+		}
+		if visible != len(requested) {
+			return result, failure(422, "REVISION_ASSET_SCOPE_MISMATCH", "Every selected asset must belong to the requested scope and be authorized")
+		}
 	}
 	m := contract.CmdbRevisionManifest{TenantId: *p.TenantID, ProjectId: in.ProjectId, DeploymentId: in.DeploymentId, ValidAt: valid, KnownAt: known, SourceRevisionIds: in.SourceRevisionIds, ModelRevisionIds: []uuid.UUID{}, IpPlanRevisionIds: []uuid.UUID{}}
 	add := func(name string, tuples []revisionTuple) {

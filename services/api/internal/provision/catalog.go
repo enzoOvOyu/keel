@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -48,10 +49,16 @@ type InstallConfig struct {
 	Model    uuid.UUID  `json:"model_revision_id"`
 	Group    *uuid.UUID `json:"group_id"`
 	Hostname string     `json:"hostname"`
+	BootMAC  string     `json:"boot_mac,omitempty"`
 	Profile  Profile    `json:"profile"`
 }
 
 var digest = regexp.MustCompile(`^[a-f0-9]{64}$`)
+
+func (p Profile) PXEArtifactReferencesValid() bool {
+	return filepath.IsLocal(p.ImageSource) && digest.MatchString(p.ImageDigest) &&
+		filepath.IsLocal(p.BootScript) && digest.MatchString(p.BootScriptSHA256)
+}
 
 func LoadCatalog(path string) (*Catalog, error) {
 	if path == "" {
@@ -96,11 +103,11 @@ func (p Profile) inScope(project uuid.UUID, deployment *uuid.UUID) bool {
 	return p.Project == project && ((p.Deployment == nil && deployment == nil) || (p.Deployment != nil && deployment != nil && *p.Deployment == *deployment))
 }
 
-func Freeze(asset, model uuid.UUID, group *uuid.UUID, hostname string, profile Profile) InstallConfig {
+func Freeze(asset, model uuid.UUID, group *uuid.UUID, hostname, bootMAC string, profile Profile) InstallConfig {
 	// Group membership is authoring input, not part of the target configuration.
 	profile.Groups = nil
 	out := InstallConfig{Ref: uuid.NewSHA1(asset, profile.Revision[:]), Asset: asset,
-		Model: model, Group: group, Hostname: hostname, Profile: profile}
+		Model: model, Group: group, Hostname: hostname, BootMAC: bootMAC, Profile: profile}
 	raw, _ := json.Marshal(out)
 	sum := sha256.Sum256(raw)
 	out.Revision = uuid.NewSHA1(out.Ref, sum[:])

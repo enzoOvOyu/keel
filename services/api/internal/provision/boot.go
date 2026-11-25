@@ -114,7 +114,8 @@ func (b *BootArtifacts) stage(source, want string) error {
 	return err
 }
 
-func normalizeBootMAC(raw string) (string, error) {
+// NormalizeBootMAC accepts the unicast Ethernet address of the selected boot port.
+func NormalizeBootMAC(raw string) (string, error) {
 	mac, err := net.ParseMAC(strings.TrimSpace(raw))
 	if err != nil || len(mac) != 6 || mac[0]&1 != 0 || mac.String() == "00:00:00:00:00:00" {
 		return "", iam.Invalid
@@ -160,7 +161,7 @@ func (s *Service) armTarget(w http.ResponseWriter, r *http.Request) error {
 	if err = iam.Decode(r, &in); err != nil {
 		return err
 	}
-	mac, err := normalizeBootMAC(in.BootMac)
+	mac, err := NormalizeBootMAC(in.BootMac)
 	if err != nil {
 		return err
 	}
@@ -366,7 +367,7 @@ func (s *Service) installerReport(w http.ResponseWriter, r *http.Request) error 
 		!validReportText(in.OsVersion, 256) || !validReportText(in.KernelVersion, 256) || !validReportText(in.TargetDisk, 256) || !validReportText(in.Message, 1024) {
 		return iam.Invalid
 	}
-	mac, err := normalizeBootMAC(in.BootMac)
+	mac, err := NormalizeBootMAC(in.BootMac)
 	if err != nil {
 		return err
 	}

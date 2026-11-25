@@ -7464,6 +7464,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/provision/batches/{batch_id}/baseline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 批量发起只读基线采集 / Start batch read-only baseline collection
+         * @description 同一装机批次的已安装目标共享一次 Flows 提交，逐设备保存回采和基线比较。 后台自动回收，正式记录观测仍经单独审核。 Installed targets in the same installation batch share one Flows execution. Provision applies each node result to its own baseline in the background. Recording reviewed observations remains a separate operation.
+         */
+        post: operations["provisionStartBatchBaselineCollection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/provision/targets/{target_id}/events": {
         parameters: {
             query?: never;
@@ -17781,6 +17801,11 @@ export interface components {
         ProvisionBaselineRecord: {
             /** Format: uuid */
             baseline_id: string;
+            /**
+             * Format: uuid
+             * @description Persisted background Provision collection shared by all selected nodes.
+             */
+            collection_id?: string;
             /** Format: uuid */
             flow_batch_id?: string;
             /** @enum {string} */
@@ -17836,6 +17861,19 @@ export interface components {
             /** Format: uuid */
             parent_asset_id?: string;
             assembly_template_path?: string;
+            /**
+             * Format: date-time
+             * @description Time the first successful OS boot report was accepted.
+             */
+            installed_at?: string;
+            /** @description Device serial confirmed by the installer and first boot. */
+            installed_serial_number?: string;
+            /** @description Management address reported after the successful OS boot. */
+            installed_management_address?: string;
+            /** @description Software targets from the installation configuration frozen for this device. */
+            desired_software?: {
+                [key: string]: string;
+            };
             baseline?: components["schemas"]["ProvisionBaselineRecord"];
             /** Format: uuid */
             delivered_revision_id?: string;
@@ -17889,6 +17927,20 @@ export interface components {
                     data: string;
                 }[];
             };
+        };
+        ProvisionBaselineBatchStart: {
+            target_ids: string[];
+            credential_ref: string;
+            username: string;
+            port?: number;
+        };
+        ProvisionBaselineBatchItem: {
+            /** Format: uuid */
+            target_id: string;
+            baseline: components["schemas"]["ProvisionBaselineRecord"];
+        };
+        ProvisionBaselineBatchReceipt: {
+            items: components["schemas"]["ProvisionBaselineBatchItem"][];
         };
         ProvisionInstallerReport: {
             /** Format: uuid */
@@ -39643,6 +39695,41 @@ export interface operations {
             };
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    provisionStartBatchBaselineCollection: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                batch_id: components["parameters"]["ProvisionBatchID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionBaselineBatchStart"];
+            };
+        };
+        responses: {
+            /** @description 逐装机目标的持久采集回执 / Persisted collection receipts for each installation target */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionBaselineBatchReceipt"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     provisionGetInstallTargetEvents: {

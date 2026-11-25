@@ -294,6 +294,7 @@ func run() error {
 		},
 	}
 	worker.Handlers[jobs.KindProvisionBoot] = provisionService.HandleBootPreparation
+	worker.Handlers[jobs.KindProvisionBaseline] = provisionService.HandleBaselineCollection
 
 	provisionService.Hardware, err = provisionHardware(cmdbService, secrets, configuration.ObjectStorage)
 	if err != nil {

@@ -72,9 +72,9 @@
 ## Provision
 
 - 项目装机入口为 `/projects/:projectId/provision/pxe` 与 `/projects/:projectId/provision/os-gpu`。固定输入可建批、准备 PXE/iPXE 镜像及工件、处理逐目标回报、重试和异常。NVL72 计算托盘以独立 CI 为目标，沿同版装配路径解析其型号配置。
-- PXE 工作台按批次组织创建、引导准备、现场启动交接和安装结果。创建读取固定发布、镜像与目标盘，识别已有活动批次、设备参数缺项和站点引导配置。具备相应权限时，固定输入、确认清单、建批和消费回执在一笔事务提交。启动 MAC 随设备保存，可独立于引导准备和重试。批次按实际阶段筛选，存在有效许可时提供 iPXE／Kea 现场交接，装机结果独立下载。已开始安装的同一次设备回报可在工件许可到期后接续。 [工作台](apps/web/src/features/provision/PxeWorkspace.tsx) · [HTTP 契约](contracts/openapi/provision.yaml) · [验收](docs/qa/nextstage/README.md#pxe-批次工作台复测)
+- Kickoff 装机准备按设备补充实际启动网卡 MAC 和目标盘，可将已确认值随发布传给 PXE；缺 MAC 时在装机批次补录一次。具备相应权限时，可从场景准备直接建批。PXE 以批次显示引导准备、现场启动与真实安装回报。网络启动需要可从装机网络访问的 DHCP 和引导服务、有效镜像及明确目标盘。通过带外控制启动时才需要可用 BMC。 [工作台](apps/web/src/features/provision/PxeWorkspace.tsx) · [HTTP 契约](contracts/openapi/provision.yaml)
 - PXE 带外准备与设备详情共用单一抽屉。切换时更新当前批次的 URL 选择，关闭后保留批次和筛选。 [工作台](apps/web/src/features/provision/PxeWorkspace.tsx)
-- Flows 回采实际 OS、Kernel、BIOS、GPU 软件及身份，与所选基线比对。CMDB 审核后的软件事实与设备／GPU 身份用于正式交付。Delivery 绑定确切实际 Revision，供 Topology Installed 和已交付命令目标消费。隔离验收覆盖启动工件、设备回报、受控 Flows 回采和部分交付，现场串联仍待验收。 [任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md) · [装机 HTTP](contracts/openapi/provision.yaml) · [消费契约](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#22-provision-实际装机交付消费)
+- Provision 0.9.0 的配置拉齐按设备查看安装结果、实际配置与差异。一次选择共用执行配置的设备，由一个 Flows 工程任务只读采集并自动核对逐台结果。审核后的软件与硬件观测写回原 CMDB CI，交付绑定实际 Revision，供 Topology Installed、Fleet 和已交付命令目标消费。现场网络启动、安装与带外控制仍需真机验证。 [任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md) · [验收](docs/qa/provision-handoff-batch/) · [消费契约](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#22-provision-实际装机交付消费)
 
 ## 实施后设备工作区与 Provision 硬件维护
 

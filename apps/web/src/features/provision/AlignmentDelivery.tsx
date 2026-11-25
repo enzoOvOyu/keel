@@ -18,8 +18,7 @@ import { Link } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
 import { newPlanningID } from "../kickoff/interactive-api";
 import { useProvisionDeliveries } from "./Execution";
-import { HandoverPreviews } from "./ExecutionEvidence";
-import { executeHeaders, short, State } from "./ExecutionShared";
+import { executeHeaders, State } from "./ExecutionShared";
 import type { Batch, S, Scope, Target, Words } from "./ExecutionShared";
 import { isSimulation } from "./AlignmentModel";
 
@@ -55,15 +54,15 @@ export function AlignmentDelivery({
   w: Words;
 }) {
   const canApprove = scope.permissions.includes("provision.approve");
-  const canReadFlows = scope.permissions.includes("autojobs.execution.read");
   const deliveries = useProvisionDeliveries(cacheKey);
   const [ids, setIDs] = useState<string[]>([]);
   const [review, setReview] = useState<Review>();
   const requestKeys = useRef(new Map<string, string>());
   const [published, setPublished] = useState<S["ProvisionDelivery"]>();
   const didDeliver = (target: Target) =>
-    target.delivered_revision_id ||
-    published?.asset_ids.includes(target.asset_id);
+    !isSimulation(target) &&
+    (target.delivered_revision_id ||
+      published?.asset_ids.includes(target.asset_id));
   const candidates = targets.filter(
     (target) => eligible(target) && !didDeliver(target),
   );
@@ -72,7 +71,8 @@ export function AlignmentDelivery({
   );
   const priorCount = targets.filter(didDeliver).length;
   const waiting = targets.filter(
-    (target) => !didDeliver(target) && !eligible(target),
+    (target) =>
+      !isSimulation(target) && !didDeliver(target) && !eligible(target),
   );
   const publish = useMutation({
     mutationFn: (input: Review) =>
@@ -93,6 +93,9 @@ export function AlignmentDelivery({
     },
   });
   const history = deliveries.data?.pages.flatMap((page) => page.items) ?? [];
+  const simulatedAssets = new Set(
+    targets.filter(isSimulation).map((target) => target.asset_id),
+  );
   const shown =
     published &&
     !history.some((item) => item.delivery_id === published.delivery_id)
@@ -166,14 +169,8 @@ export function AlignmentDelivery({
                 >
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
                   <span>
-                    {w(
-                      "已发布实际工程版本",
-                      "Actual engineering revision published",
-                    )}{" "}
-                    ·{" "}
-                    <code title={published.cmdb_revision_id}>
-                      {short(published.cmdb_revision_id)}
-                    </code>
+                    {w("已交付", "Delivered")} {published.asset_ids.length}{" "}
+                    {w("台设备", "devices")}
                   </span>
                 </p>
               )}
@@ -344,6 +341,12 @@ export function AlignmentDelivery({
                       {item.asset_ids.length} / {item.planned_target_count}{" "}
                       {w("台设备", "devices")}
                     </strong>
+                    {item.batch_id === batch?.batch_id &&
+                      item.asset_ids.some((id) => simulatedAssets.has(id)) && (
+                        <Badge variant="outline">
+                          {w("包含模拟设备", "Includes simulated devices")}
+                        </Badge>
+                      )}
                     {item.asset_ids.length < item.planned_target_count && (
                       <Badge variant="outline">
                         {w("部分交付", "Partial delivery")}
@@ -353,14 +356,6 @@ export function AlignmentDelivery({
                       <DateValue value={item.delivered_at} />
                     </span>
                   </div>
-                  <p className="break-words text-xs text-muted-foreground">
-                    {w("批次", "Batch")}{" "}
-                    <code title={item.batch_id}>{short(item.batch_id)}</code> ·{" "}
-                    {w("实际版本", "Actual revision")}{" "}
-                    <code title={item.cmdb_revision_id}>
-                      {short(item.cmdb_revision_id)}
-                    </code>
-                  </p>
                   {scope.permissions.includes("topology.read") && (
                     <Button variant="outline" size="sm" asChild>
                       <Link
@@ -395,10 +390,6 @@ export function AlignmentDelivery({
         </section>
       </div>
 
-      {canReadFlows && (
-        <HandoverPreviews project={scope.project} cacheKey={cacheKey} w={w} />
-      )}
-
       <Dialog
         open={!!review}
         onOpenChange={(open) => {
@@ -412,8 +403,8 @@ export function AlignmentDelivery({
             </DialogTitle>
             <DialogDescription>
               {w(
-                "此操作发布所选设备的正式交付，并固定实际工程版本。",
-                "This publishes the selected devices as a formal delivery and pins the actual engineering revision.",
+                "交付所选设备后，可在 Topology 查看实装结果。",
+                "After delivery, the selected devices can be viewed in the installed topology.",
               )}
             </DialogDescription>
           </DialogHeader>

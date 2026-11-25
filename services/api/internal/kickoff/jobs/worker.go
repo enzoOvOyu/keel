@@ -1,4 +1,4 @@
-// Package jobs 运行已注册的资料、知识、Fabric 和 Provision 启动准备任务。
+// Package jobs 运行已注册的资料、知识、Fabric 和 Provision 工程任务。
 package jobs
 
 import (
@@ -16,6 +16,7 @@ import (
 )
 
 const KindProvisionBoot = "provision_boot"
+const KindProvisionBaseline = "provision_baseline"
 const KindLifecycleComparison = "lifecycle_comparison"
 const KindLifecycleSuite = "lifecycle_suite"
 
@@ -27,7 +28,7 @@ type Job struct {
 	ID, TenantID, ProjectID, Token uuid.UUID
 	Kind                           string
 	Payload, Checkpoint            json.RawMessage
-	Attempts                       int
+	Attempts, MaxAttempts          int
 	QueueWaitMS                    int64
 }
 type Handler func(context.Context, Job, func(json.RawMessage) error) error
@@ -54,7 +55,7 @@ func (w *Worker) enqueue(ctx context.Context, db interface {
 		return uuid.Nil, errors.New("invalid kickoff job")
 	}
 	switch kind {
-	case "import", "projection", "fabric", KindProvisionBoot, KindLifecycleComparison, KindLifecycleSuite:
+	case "import", "projection", "fabric", KindProvisionBoot, KindProvisionBaseline, KindLifecycleComparison, KindLifecycleSuite:
 	default:
 		return uuid.Nil, errors.New("invalid kickoff job")
 	}
@@ -74,8 +75,8 @@ func (w *Worker) claim(ctx context.Context) (Job, error) {
  FROM kickoff.job WHERE kind=ANY($1) AND NOT cancel_requested AND attempts<max_attempts AND
  ((status='queued' AND available_at<=now()) OR (status='running' AND lease_until<now())) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)
  UPDATE kickoff.job j SET status='running',attempts=attempts+1,lease_token=$2,lease_until=now()+$3*interval '1 millisecond',updated_at=now()
- FROM candidate c WHERE j.job_id=c.job_id RETURNING j.job_id,tenant_id,project_id,kind,payload,checkpoint,attempts,lease_token,
- (extract(epoch FROM now()-c.eligible_at)*1000)::bigint`, kinds, uuid.New(), w.Lease.Milliseconds()).Scan(&j.ID, &j.TenantID, &j.ProjectID, &j.Kind, &j.Payload, &j.Checkpoint, &j.Attempts, &j.Token, &j.QueueWaitMS)
+ FROM candidate c WHERE j.job_id=c.job_id RETURNING j.job_id,tenant_id,project_id,kind,payload,checkpoint,attempts,max_attempts,lease_token,
+ (extract(epoch FROM now()-c.eligible_at)*1000)::bigint`, kinds, uuid.New(), w.Lease.Milliseconds()).Scan(&j.ID, &j.TenantID, &j.ProjectID, &j.Kind, &j.Payload, &j.Checkpoint, &j.Attempts, &j.MaxAttempts, &j.Token, &j.QueueWaitMS)
 	return j, err
 }
 func (w *Worker) checkpoint(ctx context.Context, j Job, value json.RawMessage) error {
@@ -94,7 +95,7 @@ func (w *Worker) checkpoint(ctx context.Context, j Job, value json.RawMessage) e
 func (w *Worker) finish(ctx context.Context, j Job, runErr error) error {
 	if errors.Is(runErr, ErrYield) {
 		delay := 0
-		if j.Kind == KindLifecycleSuite {
+		if j.Kind == KindLifecycleSuite || j.Kind == KindProvisionBaseline {
 			delay = 5
 		}
 		_, err := w.Pool.Exec(ctx, `UPDATE kickoff.job SET status='queued',attempts=0,available_at=now()+$3*interval '1 second',lease_token=NULL,lease_until=NULL,updated_at=now() WHERE job_id=$1 AND lease_token=$2 AND status='running' AND lease_until>now() AND NOT cancel_requested`, j.ID, j.Token, delay)
@@ -133,7 +134,7 @@ func (w *Worker) Run(ctx context.Context) error {
 			return errors.New("unsupported job handler")
 		}
 		switch k {
-		case "import", "projection", "knowledge_ingest", "knowledge_pack", "fabric", KindProvisionBoot, KindLifecycleComparison, KindLifecycleSuite:
+		case "import", "projection", "knowledge_ingest", "knowledge_pack", "fabric", KindProvisionBoot, KindProvisionBaseline, KindLifecycleComparison, KindLifecycleSuite:
 		default:
 			return errors.New("unsupported job handler")
 		}

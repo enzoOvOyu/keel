@@ -23924,11 +23924,33 @@ type ProvisionArmTarget struct {
 	BootMac string `json:"boot_mac"`
 }
 
+// ProvisionBaselineBatchItem defines model for ProvisionBaselineBatchItem.
+type ProvisionBaselineBatchItem struct {
+	Baseline ProvisionBaselineRecord `json:"baseline"`
+	TargetId openapi_types.UUID      `json:"target_id"`
+}
+
+// ProvisionBaselineBatchReceipt defines model for ProvisionBaselineBatchReceipt.
+type ProvisionBaselineBatchReceipt struct {
+	Items []ProvisionBaselineBatchItem `json:"items"`
+}
+
+// ProvisionBaselineBatchStart defines model for ProvisionBaselineBatchStart.
+type ProvisionBaselineBatchStart struct {
+	CredentialRef string               `json:"credential_ref"`
+	Port          *int                 `json:"port,omitempty"`
+	TargetIds     []openapi_types.UUID `json:"target_ids"`
+	Username      string               `json:"username"`
+}
+
 // ProvisionBaselineRecord defines model for ProvisionBaselineRecord.
 type ProvisionBaselineRecord struct {
-	Actual             map[string]string                         `json:"actual"`
-	BaselineId         openapi_types.UUID                        `json:"baseline_id"`
-	CollectedAt        *time.Time                                `json:"collected_at"`
+	Actual      map[string]string  `json:"actual"`
+	BaselineId  openapi_types.UUID `json:"baseline_id"`
+	CollectedAt *time.Time         `json:"collected_at"`
+
+	// CollectionId Persisted background Provision collection shared by all selected nodes.
+	CollectionId       *openapi_types.UUID                       `json:"collection_id,omitempty"`
 	Differences        map[string]string                         `json:"differences"`
 	ExpectedGpuCount   *int                                      `json:"expected_gpu_count,omitempty"`
 	FlowBatchId        *openapi_types.UUID                       `json:"flow_batch_id,omitempty"`
@@ -24359,17 +24381,29 @@ type ProvisionInstallTarget struct {
 	BootPreparationMessage *string                                     `json:"boot_preparation_message,omitempty"`
 	BootPreparationState   *ProvisionInstallTargetBootPreparationState `json:"boot_preparation_state,omitempty"`
 	DeliveredRevisionId    *openapi_types.UUID                         `json:"delivered_revision_id,omitempty"`
-	DeviceRole             *string                                     `json:"device_role,omitempty"`
-	DisplayName            string                                      `json:"display_name"`
-	ImageDigest            *string                                     `json:"image_digest,omitempty"`
-	Message                *string                                     `json:"message,omitempty"`
-	ParentAssetId          *openapi_types.UUID                         `json:"parent_asset_id,omitempty"`
-	ProfileName            *string                                     `json:"profile_name,omitempty"`
-	RequiresBmc            *bool                                       `json:"requires_bmc,omitempty"`
-	State                  ProvisionInstallTargetState                 `json:"state"`
-	TargetDisk             *string                                     `json:"target_disk,omitempty"`
-	TargetId               openapi_types.UUID                          `json:"target_id"`
-	UpdatedAt              time.Time                                   `json:"updated_at"`
+
+	// DesiredSoftware Software targets from the installation configuration frozen for this device.
+	DesiredSoftware *map[string]string `json:"desired_software,omitempty"`
+	DeviceRole      *string            `json:"device_role,omitempty"`
+	DisplayName     string             `json:"display_name"`
+	ImageDigest     *string            `json:"image_digest,omitempty"`
+
+	// InstalledAt Time the first successful OS boot report was accepted.
+	InstalledAt *time.Time `json:"installed_at,omitempty"`
+
+	// InstalledManagementAddress Management address reported after the successful OS boot.
+	InstalledManagementAddress *string `json:"installed_management_address,omitempty"`
+
+	// InstalledSerialNumber Device serial confirmed by the installer and first boot.
+	InstalledSerialNumber *string                     `json:"installed_serial_number,omitempty"`
+	Message               *string                     `json:"message,omitempty"`
+	ParentAssetId         *openapi_types.UUID         `json:"parent_asset_id,omitempty"`
+	ProfileName           *string                     `json:"profile_name,omitempty"`
+	RequiresBmc           *bool                       `json:"requires_bmc,omitempty"`
+	State                 ProvisionInstallTargetState `json:"state"`
+	TargetDisk            *string                     `json:"target_disk,omitempty"`
+	TargetId              openapi_types.UUID          `json:"target_id"`
+	UpdatedAt             time.Time                   `json:"updated_at"`
 }
 
 // ProvisionInstallTargetBootPreparationState defines model for ProvisionInstallTarget.BootPreparationState.
@@ -29495,6 +29529,13 @@ type ProvisionPrepareInstallBatchParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// ProvisionStartBatchBaselineCollectionParams defines parameters for ProvisionStartBatchBaselineCollection.
+type ProvisionStartBatchBaselineCollectionParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken     CSRF           `json:"X-CSRF-Token"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // ProvisionPrepareBatchOobParams defines parameters for ProvisionPrepareBatchOob.
 type ProvisionPrepareBatchOobParams struct {
 	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
@@ -30950,6 +30991,9 @@ type ProvisionCreateInstallBatchJSONRequestBody = ProvisionBatchCreate
 
 // ProvisionPrepareInstallBatchJSONRequestBody defines body for ProvisionPrepareInstallBatch for application/json ContentType.
 type ProvisionPrepareInstallBatchJSONRequestBody = ProvisionBootPreparation
+
+// ProvisionStartBatchBaselineCollectionJSONRequestBody defines body for ProvisionStartBatchBaselineCollection for application/json ContentType.
+type ProvisionStartBatchBaselineCollectionJSONRequestBody = ProvisionBaselineBatchStart
 
 // ProvisionPrepareBatchOobJSONRequestBody defines body for ProvisionPrepareBatchOob for application/json ContentType.
 type ProvisionPrepareBatchOobJSONRequestBody = ProvisionInstallBmcPreparation
@@ -34793,6 +34837,9 @@ type ServerInterface interface {
 	// ProvisionPrepareInstallBatch 保存启动参数、准备或重试 PXE 引导 / Save boot inputs, queue or retry PXE preparation
 	// (POST /provision/batches/{batch_id}/arm)
 	ProvisionPrepareInstallBatch(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID, params ProvisionPrepareInstallBatchParams)
+	// ProvisionStartBatchBaselineCollection 批量发起只读基线采集 / Start batch read-only baseline collection
+	// (POST /provision/batches/{batch_id}/baseline)
+	ProvisionStartBatchBaselineCollection(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID, params ProvisionStartBatchBaselineCollectionParams)
 	// ProvisionGetBatchBootReservations 读取仍有效的批次引导交接 / Read active boot handoff for an installation batch
 	// (GET /provision/batches/{batch_id}/boot-reservations)
 	ProvisionGetBatchBootReservations(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID)
@@ -64834,6 +64881,83 @@ func (siw *ServerInterfaceWrapper) ProvisionPrepareInstallBatch(w http.ResponseW
 	handler.ServeHTTP(w, r)
 }
 
+// ProvisionStartBatchBaselineCollection operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionStartBatchBaselineCollection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "batch_id" -------------
+	var batchId ProvisionBatchID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "batch_id", r.PathValue("batch_id"), &batchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "batch_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionStartBatchBaselineCollectionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionStartBatchBaselineCollection(w, r, batchId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProvisionGetBatchBootReservations operation middleware
 func (siw *ServerInterfaceWrapper) ProvisionGetBatchBootReservations(w http.ResponseWriter, r *http.Request) {
 
@@ -72247,6 +72371,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/batches", wrapper.ProvisionCreateInstallBatch)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches/{batch_id}", wrapper.ProvisionGetInstallBatch)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/batches/{batch_id}/arm", wrapper.ProvisionPrepareInstallBatch)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/batches/{batch_id}/baseline", wrapper.ProvisionStartBatchBaselineCollection)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches/{batch_id}/boot-reservations", wrapper.ProvisionGetBatchBootReservations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/batches/{batch_id}/oob", wrapper.ProvisionPrepareBatchOob)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/boot/{token}/report", wrapper.ProvisionReportInstallation)

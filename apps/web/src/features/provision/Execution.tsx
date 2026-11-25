@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
-import type { Batch, S } from "./ExecutionShared";
+import type { Batch, S, Target } from "./ExecutionShared";
 
 const batchKey = (cacheKey: unknown[]) => [...cacheKey, "batches"];
 export function useProvisionBatches(cacheKey: unknown[], enabled = true) {
@@ -54,7 +54,9 @@ export function useProvisionBatch(cacheKey: unknown[], batchID?: string) {
               Date.parse(target.boot_expires_at) > Date.now())) ||
           target.state === "installing" ||
           target.boot_preparation_state === "queued" ||
-          target.boot_preparation_state === "running",
+          target.boot_preparation_state === "running" ||
+          (target.baseline?.state === "pending" &&
+            !!target.baseline.collection_id),
       )
         ? 6000
         : false,
@@ -76,6 +78,26 @@ export function useProvisionBaseline(
           signal,
           headers,
           params: { path: { baseline_id: baselineID! } },
+        })
+        .then(unwrap),
+  });
+}
+
+export function useProvisionTargetEvents(
+  cacheKey: unknown[],
+  target: Target,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: [...cacheKey, "target-events", target.target_id],
+    enabled,
+    refetchInterval:
+      enabled && ["armed", "installing"].includes(target.state) ? 6000 : false,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/provision/targets/{target_id}/events", {
+          signal,
+          params: { path: { target_id: target.target_id } },
         })
         .then(unwrap),
   });

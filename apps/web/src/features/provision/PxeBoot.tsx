@@ -10,13 +10,21 @@ import { short } from "./ExecutionShared";
 import { supportsNetworkBoot } from "./TargetKind";
 import type { Target, Words } from "./ExecutionShared";
 
+export function normalizeBootMAC(value: string) {
+  return value.trim().replaceAll("-", ":").toLowerCase();
+}
+
 export function isBootMAC(value: string) {
-  const mac = value.trim();
+  const mac = normalizeBootMAC(value);
   return (
     /^(?:[\da-f]{2}:){5}[\da-f]{2}$/i.test(mac) &&
     Number.parseInt(mac.slice(0, 2), 16) % 2 === 0 &&
     mac !== "00:00:00:00:00:00"
   );
+}
+
+export function hasImageDigest(value?: string) {
+  return !!value && /^[a-f0-9]{64}$/.test(value);
 }
 
 export function expiredBoot(target: Target, now: number) {
@@ -29,14 +37,16 @@ export function expiredBoot(target: Target, now: number) {
 
 export const pxeStatusLabels = {
   missing_mac: ["缺启动 MAC", "Missing boot MAC"],
-  ready: ["可准备引导", "Ready to prepare"],
+  ready: ["引导参数齐全", "Boot inputs complete"],
   onsite: ["由现场启动", "On-site boot"],
-  unknown: ["装机配置有缺项", "Installation settings incomplete"],
+  unknown: ["缺启动方式", "Missing boot method"],
+  missing_disk: ["缺目标盘", "Missing target disk"],
+  missing_image: ["镜像校验信息缺失", "Missing image checksum"],
   queued: ["准备排队中", "Queued for preparation"],
   preparing: ["正在准备引导", "Preparing boot"],
   preparation_failed: ["引导准备失败", "Boot preparation failed"],
   expired: ["引导许可已到期", "Boot authorization expired"],
-  waiting: ["等待设备启动", "Waiting for device boot"],
+  waiting: ["引导待现场启动", "Boot prepared, awaiting site start"],
   installing: ["安装中", "Installing"],
   installed: ["已安装", "Installed"],
   failed: ["安装失败", "Installation failed"],
@@ -49,6 +59,7 @@ export function pxeStatus(
   method = target.boot_method,
   mac = target.boot_mac,
   disk = target.target_disk,
+  image = target.image_digest,
 ): keyof typeof pxeStatusLabels {
   if (target.boot_preparation_state === "queued") return "queued";
   if (target.boot_preparation_state === "running") return "preparing";
@@ -58,7 +69,8 @@ export function pxeStatus(
   if (target.state !== "prepared") return target.state;
   if (!method) return "unknown";
   if (!supportsNetworkBoot(method)) return "onsite";
-  if (!disk) return "unknown";
+  if (!disk) return "missing_disk";
+  if (!hasImageDigest(image)) return "missing_image";
   return isBootMAC(mac ?? "") ? "ready" : "missing_mac";
 }
 
@@ -182,8 +194,8 @@ export function PxeHandoff({
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {w(
-              "保持在此批次中查看有效的 iPXE 引导地址与 DHCP 预留数据。",
-              "Review active iPXE boot addresses and DHCP reservations in this batch.",
+              "将 DHCP 预留应用到装机网络，从目标网口启动设备后在本批查看安装回报。",
+              "Apply the DHCP reservations on the installation network, boot each device from its selected port, then track its installer reports here.",
             )}
           </p>
         </div>
@@ -225,6 +237,14 @@ export function PxeHandoff({
             >
               <Download /> {w("下载 Kea 预留数据", "Download Kea reservations")}
             </Button>
+          )}
+          {!!items.length && kea.length < items.length && (
+            <p className="text-xs text-muted-foreground">
+              {w(
+                "无 Kea 子网的设备使用现场 DHCP 配置中的启动地址。",
+                "Use the boot address in site DHCP for devices without a Kea subnet.",
+              )}
+            </p>
           )}
           {!!items.length && (
             <ul className="max-h-80 divide-y overflow-auto rounded-md border">

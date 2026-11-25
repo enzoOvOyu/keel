@@ -67,7 +67,7 @@ func (s *Service) prepareBatchBoot(w http.ResponseWriter, r *http.Request) error
 	prepare := in.PrepareBoot == nil || *in.PrepareBoot
 	macs := make(map[uuid.UUID]string, len(in.Targets))
 	for _, target := range in.Targets {
-		mac, err := normalizeBootMAC(target.BootMac)
+		mac, err := NormalizeBootMAC(target.BootMac)
 		if err != nil || target.TargetId == uuid.Nil || macs[target.TargetId] != "" {
 			return businessFailure(422, "BOOT_TARGET_INVALID", "Enter a valid boot MAC once for each target")
 		}

@@ -121,12 +121,16 @@ export function InventoryEvidence({
   expectedGPUCount?: number | null;
   full?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tr = (name: string) => t("provisionUI." + name);
   const inventory = baseline.inventory ?? [];
   const coverage = baseline.gpu_inventory_state;
   const expected = baseline.expected_gpu_count ?? expectedGPUCount;
   const found = baseline.observed_gpu_count;
+  const partialGPU =
+    coverage === "not_collected"
+      ? (baseline.inventory_coverage?.counts.gpu ?? 0)
+      : 0;
   const groups = new Map(
     Object.entries(baseline.inventory_coverage?.counts ?? {}),
   );
@@ -137,7 +141,7 @@ export function InventoryEvidence({
       const key = component.component_type;
       groups.set(key, (groups.get(key) ?? 0) + 1);
     }
-  if (found != null) groups.delete("gpu");
+  if (found != null || partialGPU > 0) groups.delete("gpu");
   const label = (type: string) =>
     inventoryLabels[type] ? tr(inventoryLabels[type]) : type;
   if (!baseline.collected_at && !coverage && !inventory.length) return null;
@@ -148,8 +152,16 @@ export function InventoryEvidence({
       {(coverage || expected != null) && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-muted-foreground">GPU</span>
-          {coverage && (
-            <Badge variant="outline">{tr(`gpuInventory_${coverage}`)}</Badge>
+          {partialGPU > 0 ? (
+            <Badge variant="outline">
+              {i18n.language.startsWith("zh")
+                ? `识别到 ${partialGPU} 张，盘点未完成`
+                : `${partialGPU} identified; inventory incomplete`}
+            </Badge>
+          ) : (
+            coverage && (
+              <Badge variant="outline">{tr(`gpuInventory_${coverage}`)}</Badge>
+            )
           )}
           {expected != null && coverage !== "not_applicable" && (
             <span>

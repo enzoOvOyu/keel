@@ -117,7 +117,7 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 			if !slices.Contains(in.AssetIds, target.AssetId) || bootMACs[target.AssetId] != "" {
 				return iam.Invalid
 			}
-			mac, err := normalizeBootMAC(target.BootMac)
+			mac, err := NormalizeBootMAC(target.BootMac)
 			if err != nil {
 				return businessFailure(422, "BOOT_MAC_INVALID", "Enter a valid boot MAC for each included target")
 			}
@@ -158,8 +158,16 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 		byID[config.Asset] = config
 	}
 	for _, asset := range in.AssetIds {
-		if _, exists := byID[asset]; !exists {
+		config, exists := byID[asset]
+		if !exists {
 			return businessFailure(422, "TARGET_OUTSIDE_INSTALL_MANIFEST", "An installation target is not in the confirmed manifest")
+		}
+		if in.BootTargets == nil && config.BootMAC != "" {
+			if seenMACs[config.BootMAC] {
+				return businessFailure(422, "DUPLICATE_BOOT_MAC", "Each device in this batch needs its own boot MAC")
+			}
+			bootMACs[asset] = config.BootMAC
+			seenMACs[config.BootMAC] = true
 		}
 	}
 	assets, err := s.Targets(r.Context(), *p, revision, in.AssetIds)
@@ -374,6 +382,7 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+targetColumns+`,last.result,d.cmdb_revision_id,
 		v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}'),v.parent_asset_id,v.assembly_template_path,
 		t.expires_at,coalesce(t.expected_serial,t.installed_serial),t.config->'profile',
+		t.installed_at,t.installed_serial,host(t.report_address),
 		CASE WHEN t.boot_prepare_message IS NOT NULL OR j.status IN ('failed','cancelled') THEN 'failed'
 		 WHEN j.status IN ('queued','running') THEN j.status END,
 		coalesce(t.boot_prepare_message,CASE WHEN j.status IN ('failed','cancelled') THEN 'Boot preparation did not finish. Retry preparation.' END)`+targetJoins+
@@ -397,11 +406,16 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 		var serial *string
 		if err = rows.Scan(targetDest(&item, &raw, &item.DeliveredRevisionId,
 			&item.AssetType, &item.DeviceRole, &item.ParentAssetId, &item.AssemblyTemplatePath,
-			&item.BootExpiresAt, &serial, &profile, &item.BootPreparationState, &item.BootPreparationMessage)...); err != nil {
+			&item.BootExpiresAt, &serial, &profile,
+			&item.InstalledAt, &item.InstalledSerialNumber, &item.InstalledManagementAddress,
+			&item.BootPreparationState, &item.BootPreparationMessage)...); err != nil {
 			return err
 		}
 		item.ProfileName, item.ImageDigest = nonempty(profile.Name), nonempty(profile.ImageDigest)
 		item.TargetDisk, item.BootMethod, item.BootNetwork = nonempty(profile.TargetDisk), nonempty(profile.BootMethod), nonempty(profile.BootNetwork)
+		if len(profile.Baseline) > 0 {
+			item.DesiredSoftware = &profile.Baseline
+		}
 		if raw != nil {
 			item.Baseline = &h.ProvisionBaselineRecord{}
 			if err = json.Unmarshal(raw, item.Baseline); err != nil {

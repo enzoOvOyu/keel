@@ -55,6 +55,13 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		exec(`INSERT INTO project.member(member_id,project_id,user_id,invited_by) VALUES($1,$2,$3,$3)`, uuid.New(), id, user)
 		exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id,tenant_id,project_id) SELECT $1,$2,role_id,$3,$4 FROM iam.role WHERE protected AND name='DL'`, uuid.New(), user, tenant, id)
 	}
+	defer func() {
+		for _, id := range []uuid.UUID{projectID, other} {
+			if _, err := pool.Exec(ctx, `SELECT project.purge_project($1)`, id); err != nil {
+				t.Error(err)
+			}
+		}
+	}()
 	deployment := uuid.New()
 	exec(`INSERT INTO project.deployment(deployment_id,project_id,code,name) VALUES($1,$2,'provision-fixture','Provision fixture deployment')`, deployment, projectID)
 	token := iam.Random()
@@ -66,7 +73,13 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	exec(`INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope) VALUES($1,$2,'fixture','server_system','global')`, variant, model)
 	exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope) VALUES($1,$2,$3,'fixture','global')`, modelRev, model, variant)
 	exec(`INSERT INTO cmdb.component_template(model_revision_id,template_path,component_type,quantity,catalog_scope) VALUES($1,'gpu','gpu',$2,'global')`, modelRev, fixtureGPUCount)
-	exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, modelRev, user)
+	dimm, dimmVariant, dimmRevision := uuid.New(), uuid.New(), uuid.New()
+	exec(`INSERT INTO cmdb.product_model(model_id,manufacturer_id,model_name,catalog_scope,model_type) VALUES($1,$2,'fixture DIMM','global','memory')`, dimm, manufacturer)
+	exec(`INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope) VALUES($1,$2,'fixture','memory','global')`, dimmVariant, dimm)
+	exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope) VALUES($1,$2,$3,'fixture','global')`, dimmRevision, dimm, dimmVariant)
+	exec(`INSERT INTO cmdb.component_template(model_revision_id,template_path,component_type,component_model_revision_id,quantity,catalog_scope)
+	 VALUES($1,'dimm','memory',$2,1,'global')`, modelRev, dimmRevision)
+	exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$3 WHERE model_revision_id IN ($1,$2)`, modelRev, dimmRevision, user)
 
 	identity := &iam.Service{Pool: pool}
 	projects := &project.Service{IAM: identity}
@@ -100,16 +113,22 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		for _, gpu := range in.Discovery.GPU {
 			gpus = append(gpus, cmdb.ProvisionGPUFact{UUID: gpu.UUID, PCIBDF: gpu.PCIBDF, Name: gpu.Name, Slot: gpu.Slot})
 		}
+		hardware := make([]cmdb.ProvisionComponentFact, 0, len(in.Discovery.Hardware))
+		for _, item := range in.Discovery.Hardware {
+			hardware = append(hardware, cmdb.ProvisionComponentFact{ComponentType: item.ComponentType, Source: item.Source,
+				Vendor: item.Vendor, Model: item.Model, PartNumber: item.PartNumber, Serial: item.Serial, Slot: item.Slot, PCIBDF: item.PCIBDF, IBGUID: item.IBGUID})
+		}
 		return facts.ApplyReviewedProvisionDiscovery(ctx, p, cmdb.ReviewedProvisionDiscovery{
 			AssetID: in.AssetID, FlowID: in.FlowID, ReviewID: in.BaselineID, ObservedAt: in.ObservedAt,
 			Serial: in.Discovery.Serial, Software: in.Discovery.Software, Manufacturer: in.Discovery.Manufacturer,
-			BootID: in.Discovery.BootID, GPU: gpus,
+			BootID: in.Discovery.BootID, GPU: gpus, Hardware: hardware,
 		})
 	}
 	installation.CheckDeliveryEvidence = func(ctx context.Context, p iam.Principal, in []provision.DeliveryEvidence) error {
 		return facts.CheckProvisionDeliveryEvidence(ctx, p, []cmdb.ProvisionDeliveryEvidence{cmdb.ProvisionDeliveryEvidence(in[0])})
 	}
 	facts.ProvisionTopologyDelivery = installation.ReadTopologyInstallDelivery
+	facts.FleetProvision = installation.FleetStatus
 	identity.RegisterExtra = func(m *http.ServeMux) { svc.Register(m); facts.Register(m); installation.Register(m) }
 	mux := http.NewServeMux()
 	identity.Register(mux)
@@ -145,24 +164,32 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	}
 	now := time.Now().UTC()
 	policy := uuid.MustParse("14ec8826-7a61-5f34-8d75-d6847ed5d260")
+	provenance := []any{map[string]any{"source_system": "manual", "source_revision_id": "fixture", "evidence_ref": "fixture:planning", "observed_at": now, "received_at": now, "authority_policy_revision": policy}}
 	ids := []string{}
 	for _, name := range []string{"first", "second", "outside selection"} {
 		asset := call("POST", "/cmdb/assets", map[string]any{"display_name": name, "asset_type": "server", "fact_state": "planned",
-			"provenance": []any{map[string]any{"source_system": "manual", "source_revision_id": "fixture", "evidence_ref": "fixture:planning", "observed_at": now, "received_at": now, "authority_policy_revision": policy}}}, "", 201)
+			"provenance": provenance}, "", 201)
 		id := asset["data"].(map[string]any)["asset_id"].(string)
 		call("POST", "/cmdb/assets/"+id+"/model-binding", map[string]any{"model_revision_id": modelRev}, "", 200)
 		call("POST", "/cmdb/ci/"+id+"/project-assignments", map[string]any{"project_id": projectID, "valid_from": now}, "", 201)
 		ids = append(ids, id)
 	}
+	rack := call("POST", "/cmdb/assets", map[string]any{"display_name": "Provision fixture rack", "asset_type": "rack", "fact_state": "planned", "provenance": provenance}, "", 201)["data"].(map[string]any)["asset_id"].(string)
+	call("POST", "/cmdb/ci/"+rack+"/project-assignments", map[string]any{"project_id": projectID, "valid_from": now}, "", 201)
+	call("POST", "/cmdb/placements", map[string]any{"rack_ci_id": rack, "asset_ci_id": ids[0], "u_start": 1,
+		"u_height": 1, "mounting_face": "front", "fact_state": "planned", "valid_from": time.Now().UTC(), "evidence_ref": "fixture:planning"}, "", 201)
 	capture := func(source string) string {
-		body := call("POST", "/cmdb/revisions", map[string]any{"project_id": projectID, "asset_ids": ids, "valid_at": time.Now().UTC(), "source_revision_ids": []string{source}}, "", 201)
+		body := call("POST", "/cmdb/revisions", map[string]any{"project_id": projectID, "asset_ids": append(ids, rack), "valid_at": time.Now().UTC(), "source_revision_ids": []string{source}}, "", 201)
 		return body["data"].(map[string]any)["cmdb_revision"].(map[string]any)["revision_id"].(string)
 	}
 	revision := capture("fixture-first")
 	base := "/kickoff/scenarios/provisioning"
 	scope := "?project_id=" + projectID.String()
-	save := func(expected any, profileRev any) map[string]any {
-		return call("PATCH", base+scope, map[string]any{"expected_revision": expected, "preparation": map[string]any{"scenario_key": "provisioning", "device_ids": ids[:2], "project_profile_revision_id": profileRev, "group_bindings": []any{}, "device_overrides": []any{}, "network_dependency_release_ids": []any{}}}, "", 200)
+	save := func(expected any, profileRev any, overrides ...map[string]any) map[string]any {
+		if overrides == nil {
+			overrides = []map[string]any{}
+		}
+		return call("PATCH", base+scope, map[string]any{"expected_revision": expected, "preparation": map[string]any{"scenario_key": "provisioning", "device_ids": ids[:2], "project_profile_revision_id": profileRev, "group_bindings": []any{}, "device_overrides": overrides, "network_dependency_release_ids": []any{}}}, "", 200)
 	}
 	validate := func(draft map[string]any) map[string]any {
 		return call("POST", base+"/validate"+scope, map[string]any{"expected_revision": draft["revision"], "cmdb_revision_id": revision}, "", 200)
@@ -176,7 +203,12 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	if items := results["items"].([]any); len(items) != 1 || items[0].(map[string]any)["rule_id"] != "PROVISION_PROFILE_REQUIRED" {
 		t.Fatal(results)
 	}
-	readyDraft := save(first["revision"], profile.Revision)
+	macPrefix := fmt.Sprintf("02:%02x:%02x:%02x:%02x:", projectID[0], projectID[1], projectID[2], projectID[3])
+	bootMAC := macPrefix + "01"
+	readyDraft := save(first["revision"], profile.Revision, map[string]any{
+		"asset_id": ids[0], "field_path": "boot_mac", "value": strings.ToUpper(strings.ReplaceAll(bootMAC, ":", "-")),
+		"reason": "Fixture boot port", "evidence_refs": []string{},
+	})
 	ready := validate(readyDraft)
 	if ready["state"] != "ready" {
 		t.Fatal(ready)
@@ -203,6 +235,13 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	pageTwo := call("GET", preflight+"&limit=1&cursor="+preview["next_cursor"].(string), nil, "", 200)
 	if pageTwo["next_cursor"] != nil || len(pageTwo["items"].([]any)) != 1 || pageTwo["items"].([]any)[0].(map[string]any)["asset_id"] == preview["items"].([]any)[0].(map[string]any)["asset_id"] {
 		t.Fatal(pageTwo)
+	}
+	for _, page := range []map[string]any{preview, pageTwo} {
+		item := page["items"].([]any)[0].(map[string]any)
+		if item["asset_id"] == ids[0] && item["boot_mac"] != bootMAC ||
+			item["asset_id"] == ids[1] && item["boot_mac"] != nil {
+			t.Fatal(item)
+		}
 	}
 	newManifest := map[string]any{"release_id": releaseID, "cmdb_revision_id": revision}
 	frozen := call("POST", "/provision/manifests", newManifest, "freeze-manifest", 201)
@@ -237,9 +276,9 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		want := 0
 		switch section {
 		case "model_revisions":
-			want = 1
-		case "expected_components":
 			want = 2
+		case "expected_components":
+			want = 4
 		}
 		if got := len(out["items"].([]any)); got != want {
 			t.Fatalf("%s: got %d want %d", section, got, want)
@@ -256,14 +295,10 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	if status["freshness"] != "stale" {
 		t.Fatal(status)
 	}
-	bootMAC := "02:4a:00:ab:cd:01"
 	batchInput := map[string]any{
 		"release_id":       releaseID,
 		"cmdb_revision_id": revision,
 		"asset_ids":        ids[:2],
-		"boot_targets": []map[string]any{
-			{"asset_id": ids[0], "boot_mac": bootMAC},
-		},
 	}
 	call("POST", "/provision/batches", map[string]any{"manifest_id": frozenID, "asset_ids": ids[:2]}, "install-unconfirmed", 409)
 	batch := call("POST", "/provision/batches", batchInput, "install-batch", 201)
@@ -293,7 +328,7 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	if queued := call("POST", batchPath+"/arm", prepare, "install-batch", 202); queued["items"].([]any)[0].(map[string]any)["state"] != "queued" {
 		t.Fatal(queued)
 	}
-	conflicting := map[string]any{"targets": []map[string]any{{"target_id": targetID, "boot_mac": "02:4a:00:ab:cd:03"}}}
+	conflicting := map[string]any{"targets": []map[string]any{{"target_id": targetID, "boot_mac": macPrefix + "03"}}}
 	if result := call("POST", batchPath+"/arm", conflicting, "install-conflict", 202); result["items"].([]any)[0].(map[string]any)["state"] != "failed" {
 		t.Fatal(result)
 	}
@@ -306,7 +341,7 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		t.Fatal(runtime)
 	}
 	call("POST", batchPath+"/arm", prepare, "install-unconfigured", 503)
-	secondMAC := "02:4a:00:ab:cd:02"
+	secondMAC := macPrefix + "02"
 	saveMAC := map[string]any{"prepare_boot": false, "targets": []map[string]any{{"target_id": second["target_id"], "boot_mac": secondMAC}}}
 	if result := call("POST", batchPath+"/arm", saveMAC, "install-save-mac", 202); result["items"].([]any)[0].(map[string]any)["state"] != "saved" {
 		t.Fatal(result)
@@ -416,6 +451,16 @@ func TestProvisionFrozenRelease(t *testing.T) {
 
 	deliveryInput := map[string]any{"batch_id": batchID, "target_ids": []string{targetID}}
 	call("POST", "/provision/deliveries", deliveryInput, "deliver", 409)
+	flow.incompleteInventory = true
+	incompleteJob := call("POST", targetPath+"/baseline", map[string]any{"credential_ref": "fixture-credential", "username": "keel"}, "baseline-incomplete", 202)
+	incompletePath := "/provision/baselines/" + incompleteJob["baseline_id"].(string)
+	if out := call("POST", incompletePath+"/reconcile", nil, "", 200); out["state"] != "mismatch" ||
+		out["gpu_inventory_state"] != "not_collected" || out["observed_gpu_count"] != nil ||
+		out["inventory_coverage"].(map[string]any)["counts"].(map[string]any)["gpu"] != float64(fixtureGPUCount-1) {
+		t.Fatal(out)
+	}
+	flow.incompleteInventory = false
+	flow.id = uuid.New()
 	job := call("POST", targetPath+"/baseline", map[string]any{"credential_ref": "fixture-credential", "username": "keel"}, "baseline", 202)
 	jobPath := "/provision/baselines/" + job["baseline_id"].(string)
 	if out := call("POST", jobPath+"/reconcile", nil, "", 200); out["state"] != "passed" ||
@@ -443,8 +488,49 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	delivery := call("POST", "/provision/deliveries", deliveryInput, "deliver", 201)
 	actual := delivery["cmdb_revision_id"].(string)
 	deliveryID := delivery["delivery_id"].(string)
-	if actual == revision {
+	if members := delivery["asset_ids"].([]any); actual == revision || len(members) != 1 || members[0] != assetID {
 		t.Fatal(delivery)
+	}
+	revisionRead := func(id, section string) []any {
+		t.Helper()
+		out := call("GET", "/cmdb/revisions/"+id+"/engineering?section="+section, nil, "", 200)
+		if out["cmdb_revision"].(map[string]any)["revision_id"] != id {
+			t.Fatal("revision drift", out)
+		}
+		return out["items"].([]any)
+	}
+	if planned := revisionRead(revision, "components"); len(planned) != 0 {
+		t.Fatal("actual hardware leaked into the planning revision", planned)
+	}
+	physical := revisionRead(actual, "components")
+	if len(physical) != fixtureGPUCount+1 {
+		t.Fatal("actual revision component coverage", physical)
+	}
+	var memoryID any
+	for _, item := range physical {
+		component := item.(map[string]any)
+		if component["component_type"] == "memory" && component["model_revision_id"] == dimmRevision.String() {
+			memoryID = component["component_id"]
+		}
+	}
+	realizations := revisionRead(actual, "realizations")
+	if memoryID == nil || len(realizations) != 1 || realizations[0].(map[string]any)["component_id"] != memoryID {
+		t.Fatal("actual revision must contain the expected DIMM link", realizations)
+	}
+	fleetScope := "/fleet/inventory?scope=project&project_id=" + projectID.String() + "&asset_id=" + assetID
+	fleet := call("GET", fleetScope+"&view=servers", nil, "", 200)["items"].([]any)
+	if len(fleet) != 1 {
+		t.Fatal("Fleet must preserve the original stable asset ID", fleet)
+	}
+	server := fleet[0].(map[string]any)
+	if server["asset_id"] != assetID || server["fleet_kind"] != "gpu_server" ||
+		server["expected_gpu_count"] != float64(fixtureGPUCount) || server["gpu_count"] != float64(fixtureGPUCount) ||
+		server["memory_count"] != float64(1) || server["software"].(map[string]any)["os"] != "fixture OS" ||
+		server["provision"].(map[string]any)["delivery_revision_id"] != actual {
+		t.Fatal("Fleet lost realized facts or the exact delivery revision", server)
+	}
+	if gpus := call("GET", fleetScope+"&view=gpus", nil, "", 200)["gpus"].([]any); len(gpus) != fixtureGPUCount {
+		t.Fatal("Fleet must expose every individual GPU from Provision", gpus)
 	}
 	if replay := call("POST", "/provision/deliveries", deliveryInput, "deliver", 201); replay["delivery_id"] != deliveryID {
 		t.Fatal(replay)
@@ -453,19 +539,29 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	if actualContext := call("GET", actualQuery+actual, nil, "", 200); actualContext["installed"] != "partial" || actualContext["stage"] != "installed" {
 		t.Fatal(actualContext)
 	}
+	topologyRack := strings.Replace(actualQuery+actual, "/topology/context", "/topology/racks/"+rack+"/detail", 1)
+	rackDevices := call("GET", topologyRack, nil, "", 200)["devices"].([]any)
+	if len(rackDevices) != 1 || rackDevices[0].(map[string]any)["placement"].(map[string]any)["fact_state"] != "planned" {
+		t.Fatal("rack context must retain the original location fact state and delivery scope", rackDevices)
+	}
+	mapping := call("GET", topologyRack+"&view=components&asset_id="+assetID, nil, "", 200)["mapping"].(map[string]any)
+	if mapping["asset_id"] != assetID || len(mapping["components"].([]any)) != fixtureGPUCount+1 {
+		t.Fatal("Topology Installed must render the actual components", mapping)
+	}
+	t.Logf("verified one delivered node with %d GPUs, one realized DIMM, and OS readback in Fleet and exact Installed topology revision", fixtureGPUCount)
 	call("GET", actualQuery+revision, nil, "", 409)
 	requestProject = other
 	call("GET", "/provision/batches/"+batchID, nil, "", 404)
 	requestProject = projectID
 
-	exec(`SELECT project.purge_project($1)`, projectID)
 }
 
 type fixtureProvisionFlow struct {
-	t            *testing.T
-	id           uuid.UUID
-	asset        string
-	manufacturer string
+	t                   *testing.T
+	id                  uuid.UUID
+	asset               string
+	manufacturer        string
+	incompleteInventory bool
 }
 
 func (fxt *fixtureProvisionFlow) SubmitScriptBatch(_ context.Context, _ iam.Principal, caller string, _ string, in f.ScriptBatchSubmit) (f.ScriptBatchSummary, error) {
@@ -486,12 +582,19 @@ func (fxt *fixtureProvisionFlow) ReadScriptBatch(_ context.Context, _ iam.Princi
 			Name:   "Fixture GPU",
 		}
 	}
+	gpuState := "observed"
+	if fxt.incompleteInventory {
+		gpus[len(gpus)-1].UUID = strings.ToUpper(gpus[0].UUID)
+		gpuState = "not_collected"
+	}
 	now := time.Now().UTC()
 	return f.ScriptBatchDetail{Progress: &f.WorkbenchBatchPage{Items: []f.WorkbenchBatchTarget{{
 		Completed: true, TargetId: fxt.asset, Status: "success", EndedAt: &now,
 		ScriptOutput: &f.ScriptBatchOutput{SchemaVersion: "provision.baseline.v1", Data: map[string]any{
 			"boot_id": uuid.NewSHA1(fxt.id, []byte("boot")).String(), "serial_number": "FIXTURE-SERVER", "manufacturer": fxt.manufacturer,
-			"software": map[string]string{"os": "fixture OS", "kernel": "6.1"}, "gpu": gpus, "gpu_inventory_state": "observed",
+			"software": map[string]string{"os": "fixture OS", "kernel": "6.1"}, "gpu": gpus, "gpu_inventory_state": gpuState,
+			"hardware": []provision.DiscoveryHardware{{ComponentType: "memory", Source: "smbios.memory_device",
+				Vendor: fxt.manufacturer, Model: "fixture DIMM", Serial: "FIXTURE-DIMM", Slot: "DIMM A1"}},
 		}},
 	}}}}, nil
 }

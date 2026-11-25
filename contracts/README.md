@@ -16,7 +16,7 @@
 | Kickoff | 1.28.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
 | Fabric | 0.28.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
 | Topology | 1.10.1 | [openapi/topology.yaml](openapi/topology.yaml)，含实际装机交付固定 Revision 读取 |
-| Provision | 0.8.0 | [openapi/provision.yaml](openapi/provision.yaml)；冻结清单、装机批次、PXE 工件和设备回报、回采核验与固定实际交付 |
+| Provision | 0.9.0 | [openapi/provision.yaml](openapi/provision.yaml)；明确的启动 MAC 可随装机清单继承，基线按批次提交、逐节点自动回收，实际交付固定版本 |
 | Flows / Auto Jobs | 2.11.0 | [openapi/flows.yaml](openapi/flows.yaml)；[已交付接入基线](FLOWS-API-BASELINE.md) |
 | Lifecycle Comparison / Acceptance | 0.4.0 | [openapi/validation.yaml](openapi/validation.yaml) |
 

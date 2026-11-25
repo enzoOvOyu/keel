@@ -33,7 +33,7 @@ import { DateValue, ErrorNotice } from "../admin/common";
 import { newPlanningID } from "../kickoff/interactive-api";
 import { executeHeaders, short } from "./ExecutionShared";
 import type { Manifest, S, Scope, Words } from "./ExecutionShared";
-import { isBootMAC } from "./PxeBoot";
+import { hasImageDigest, isBootMAC, normalizeBootMAC } from "./PxeBoot";
 import { PlanTargetKind, supportsNetworkBoot } from "./TargetKind";
 
 type Release = Extract<
@@ -293,12 +293,12 @@ function BatchTargets({
   const chosen = new Set(ids);
   const rows = records.map((target) => {
     const enteredMac = macs[target.asset_id] ?? target.boot_mac ?? "";
-    const mac = enteredMac.trim().replaceAll("-", ":").toLowerCase();
+    const mac = normalizeBootMAC(enteredMac);
     const active = !!target.active_install_batch_id;
     const networkBoot = supportsNetworkBoot(target.boot_method);
     const validMAC = isBootMAC(mac);
     const disk = target.target_disk?.trim();
-    const validImage = /^[a-f0-9]{64}$/.test(target.image_digest);
+    const validImage = hasImageDigest(target.image_digest);
     return {
       target,
       enteredMac,
@@ -330,6 +330,12 @@ function BatchTargets({
   );
   const activeSelected = selected.some((row) => row.active);
   const readySelected = selected.filter((row) => row.ready).length;
+  const missingMAC = selected.filter(
+    (row) => row.networkBoot && !row.validMAC,
+  ).length;
+  const missingProfile = selected.filter(
+    (row) => row.networkBoot && (!row.disk || !row.validImage),
+  ).length;
   const queueBoot = bootConfigured && prepareBoot && readySelected > 0;
   const selectable = visible.filter((row) => !row.active);
   const selectableIDs = selectable.map(({ target }) => target.asset_id);
@@ -360,7 +366,7 @@ function BatchTargets({
           ? { manifest_id: manifest.manifest_id }
           : { release_id: releaseID, cmdb_revision_id: revision }),
         asset_ids: [...ids].sort(),
-        boot_targets: bootTargets.length ? bootTargets : undefined,
+        boot_targets: bootTargets,
         prepare_boot: queueBoot,
       };
       const hash = JSON.stringify(body);
@@ -436,10 +442,15 @@ function BatchTargets({
           </p>
           <p className="mt-1 text-muted-foreground">
             {w(
-              "可先保存批次和启动 MAC，待服务可用后从该批次准备引导。",
-              "Save the batch and boot MACs now, then prepare boot in this batch when the service becomes available.",
+              "可先保存批次及启动 MAC。部署人员需配置可达的 HTTP 引导地址、工件目录和缓存。",
+              "Save the batch and boot MACs now. The site operator needs to configure the reachable HTTP boot origin, artifact root and cache.",
             )}
           </p>
+          {bootService?.message && (
+            <p className="text-xs text-muted-foreground">
+              {bootService.message}
+            </p>
+          )}
         </div>
       )}
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -447,10 +458,6 @@ function BatchTargets({
           <h3 className="text-sm font-semibold">
             {w("设备与启动参数", "Devices and boot inputs")}
           </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {w("规划快照", "Planning snapshot")}{" "}
-            <code title={revision}>{short(revision)}</code>
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -708,6 +715,24 @@ function BatchTargets({
               `${ids.length} selected · ${readySelected} with boot inputs`,
             )}
           </p>
+          {(missingMAC > 0 || missingProfile > 0) && (
+            <p className="text-xs text-muted-foreground">
+              {[
+                missingMAC &&
+                  w(
+                    `${missingMAC} 台需补启动 MAC`,
+                    `${missingMAC} need a boot MAC`,
+                  ),
+                missingProfile &&
+                  w(
+                    `${missingProfile} 台需补镜像或目标盘`,
+                    `${missingProfile} need an image or disk`,
+                  ),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
           {readySelected > 0 && bootConfigured && (
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               <Checkbox

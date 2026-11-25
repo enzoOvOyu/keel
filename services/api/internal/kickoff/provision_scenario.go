@@ -23,7 +23,7 @@ type provisionFacts interface {
 	ProvisionRackCompatibility(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) (map[uuid.UUID]uuid.UUID, error)
 }
 
-const provisionRuleRevision = "provision-input-v1"
+const provisionRuleRevision = "provision-input-v2"
 
 type provisionDraft struct {
 	ID          uuid.UUID
@@ -272,7 +272,12 @@ func mergeProvisionPreparation(old, in k.KickoffProvisionPreparation, remove *[]
 				if override.FieldPath == "" || strings.TrimSpace(override.Reason) == "" {
 					return in, iam.Invalid
 				}
-				overrides[override.AssetId.String()+":"+override.FieldPath] = override
+				key := override.AssetId.String() + ":" + override.FieldPath
+				if override.Value == nil && (override.FieldPath == "target_disk" || override.FieldPath == "boot_mac") {
+					delete(overrides, key)
+				} else {
+					overrides[key] = override
+				}
 			}
 		}
 	}
@@ -425,6 +430,7 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 	for _, override := range v.Preparation.DeviceOverrides {
 		overrides[override.AssetId] = append(overrides[override.AssetId], override)
 	}
+	bootMACs := map[string]bool{}
 	for _, asset := range assets {
 		id := asset.AssetId
 		if ambiguous[id] {
@@ -448,7 +454,7 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 		if profile.ProductionBoot && len(v.Preparation.NetworkDependencyReleaseIds) == 0 {
 			add(id, "PROVISION_NETWORK_RELEASE_REQUIRED", "network_dependency_release_ids", "The selected boot path uses the production network and requires its published network input")
 		}
-		hostname := ""
+		hostname, bootMAC := "", ""
 		for _, override := range overrides[id] {
 			value, ok := override.Value.(string)
 			if !ok || strings.TrimSpace(value) == "" {
@@ -461,12 +467,30 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 			case "boot_network":
 				profile.BootNetwork = value
 			case "target_disk":
-				profile.TargetDisk = value
+				profile.TargetDisk = strings.TrimSpace(value)
+			case "boot_mac":
+				var err error
+				bootMAC, err = provision.NormalizeBootMAC(value)
+				if err != nil {
+					add(id, "PROVISION_BOOT_MAC_INVALID", "boot_mac", "Enter the MAC of the device’s confirmed Ethernet boot port")
+				} else if bootMACs[bootMAC] {
+					add(id, "PROVISION_BOOT_MAC_DUPLICATE", "boot_mac", "The boot MAC is used by more than one selected target")
+				} else {
+					bootMACs[bootMAC] = true
+				}
 			default:
 				add(id, "PROVISION_OVERRIDE_UNSUPPORTED", override.FieldPath, "Set this value in a versioned installation profile")
 			}
 		}
-		out.Configs = append(out.Configs, provision.Freeze(id, model, group, hostname, profile))
+		if profile.BootMethod == "pxe" || profile.BootMethod == "ipxe" {
+			if strings.TrimSpace(profile.TargetDisk) == "" {
+				add(id, "PROVISION_TARGET_DISK_REQUIRED", "target_disk", "Set the target disk for this device")
+			}
+			if !profile.PXEArtifactReferencesValid() {
+				add(id, "PROVISION_BOOT_ARTIFACT_REQUIRED", "project_profile_revision_id", "Choose a configuration with a boot script, image and both SHA-256 digests")
+			}
+		}
+		out.Configs = append(out.Configs, provision.Freeze(id, model, group, hostname, bootMAC, profile))
 	}
 	return out, findings, nil
 }

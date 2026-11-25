@@ -14,6 +14,7 @@ import { Link } from "@/routing";
 import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
 import { Checkbox } from "@keel/ui/components/checkbox";
+import { Input } from "@keel/ui/components/input";
 import { Label } from "@keel/ui/components/label";
 import {
   Select,
@@ -36,10 +37,13 @@ import { useSession } from "../auth/session";
 import { newPlanningID } from "../kickoff/interactive-api";
 import { useEngineering } from "../project/context";
 import { supportsNetworkBoot, TargetKind } from "./TargetKind";
+import { isBootMAC, normalizeBootMAC } from "./PxeBoot";
 
 type S = components["schemas"];
 type Scope = { project_id: string; deployment_id?: string };
 type Profile = S["ProvisionProfileOption"];
+type BootField = "boot_mac" | "target_disk";
+type DeviceInputs = Record<string, Partial<Record<BootField, string>>>;
 const path = { scenarioKey: "provisioning" } as const;
 const deviceTypes = new Set([
   "server",
@@ -165,7 +169,10 @@ function ScopedPreparation({
           if (item.scenario_key !== "provisioning") continue;
           if (!preparation)
             preparation = { ...item, device_ids: [...item.device_ids] };
-          else preparation.device_ids.push(...item.device_ids);
+          else {
+            preparation.device_ids.push(...item.device_ids);
+            preparation.device_overrides.push(...item.device_overrides);
+          }
         }
         cursor = page.next_cursor ?? undefined;
       } while (cursor);
@@ -214,6 +221,8 @@ function ScopedPreparation({
       scenario={state}
       saved={saved.data}
       profiles={workspace.data.profiles}
+      manifest={workspace.data.latest_manifest}
+      bootService={workspace.data.boot_service}
     />
   );
 }
@@ -225,6 +234,8 @@ function InputForm({
   scenario,
   saved,
   profiles,
+  manifest,
+  bootService,
   committedRevision,
 }: {
   query: Scope;
@@ -233,17 +244,33 @@ function InputForm({
   scenario: S["KickoffScenario"];
   saved?: S["KickoffProvisionPreparation"] | null;
   profiles: Profile[];
+  manifest?: S["ProvisionManifest"] | null;
+  bootService?: S["ProvisionBootService"];
   committedRevision?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tr = (key: string) => t("provisionUI." + key);
+  const w = (zh: string, en: string) =>
+    i18n.language.startsWith("zh") ? zh : en;
   const cache = useQueryClient();
   const [edited, setEdited] = useState<{
     revision: string;
     profile: string;
     network: string;
     ids: string[];
+    overrides: DeviceInputs;
   }>();
+  const [editing, setEditing] = useState<{ id: string; label: string }>();
+  const savedInputs: DeviceInputs = {};
+  for (const item of saved?.device_overrides ?? []) {
+    if (
+      (item.field_path === "boot_mac" || item.field_path === "target_disk") &&
+      typeof item.value === "string"
+    ) {
+      const fields = (savedInputs[item.asset_id] ??= {});
+      fields[item.field_path] = item.value;
+    }
+  }
   const current = edited || {
     revision: committedRevision ?? scenario.cmdb_revision_id ?? "",
     profile: saved?.project_profile_revision_id ?? "",
@@ -252,6 +279,7 @@ function InputForm({
       !committedRevision || committedRevision === scenario.cmdb_revision_id
         ? (saved?.device_ids ?? [])
         : [],
+    overrides: savedInputs,
   };
   const [assetCursor, setAssetCursor] = useState<string>();
   const chosen = profiles.find((x) => x.revision_id === current.profile);
@@ -384,10 +412,32 @@ function InputForm({
         const desired = new Set(current.ids);
         const add = current.ids.filter((id) => !existing.has(id));
         const remove = [...existing].filter((id) => !desired.has(id));
-        const size = Math.max(
-          1,
+        const overrides: S["KickoffOverride"][] = [];
+        for (const id of current.ids) {
+          for (const field of ["boot_mac", "target_disk"] as const) {
+            const before = savedInputs[id]?.[field] ?? "";
+            const raw = current.overrides[id]?.[field] ?? "";
+            const after =
+              field === "boot_mac" ? normalizeBootMAC(raw) : raw.trim();
+            if (before !== after)
+              overrides.push({
+                asset_id: id,
+                field_path: field,
+                value: after || null,
+                reason: "Operator confirmed installation input",
+                evidence_refs: [],
+              });
+          }
+        }
+        const targetPages = Math.max(
           Math.ceil(add.length / 200),
           Math.ceil(remove.length / 200),
+        );
+        const firstOverridePage = Math.max(0, targetPages - 1);
+        const size = Math.max(
+          1,
+          targetPages,
+          firstOverridePage + Math.ceil(overrides.length / 200),
         );
         try {
           for (let i = 0; i < size; i++) {
@@ -412,7 +462,13 @@ function InputForm({
                       ? [current.network]
                       : [],
                     group_bindings: [],
-                    device_overrides: [],
+                    device_overrides:
+                      i < firstOverridePage
+                        ? []
+                        : overrides.slice(
+                            (i - firstOverridePage) * 200,
+                            (i + 1 - firstOverridePage) * 200,
+                          ),
                   },
                 },
               }),
@@ -481,12 +537,38 @@ function InputForm({
       ? publish.data.release_id
       : scenario.current_release_id;
   const busy = check.isPending || publish.isPending;
+  const isNetworkBoot = supportsNetworkBoot(chosen?.boot_method);
+  const plannedMACs = current.ids
+    .map((id) => normalizeBootMAC(current.overrides[id]?.boot_mac ?? ""))
+    .filter(Boolean);
+  const invalidMACs = plannedMACs.filter((mac) => !isBootMAC(mac)).length;
+  const inputGaps = [
+    !current.revision && w("缺工程快照", "Engineering snapshot missing"),
+    !chosen && w("缺适用装机配置", "Compatible installation profile missing"),
+    !current.ids.length &&
+      w("未选择装机目标", "Installation targets not selected"),
+    chosen?.production_network_boot &&
+      !current.network &&
+      w("缺生产网络发布", "Production network release missing"),
+    invalidMACs > 0 &&
+      w(
+        `${invalidMACs} 条启动 MAC 格式无效`,
+        `${invalidMACs} boot MACs are invalid`,
+      ),
+  ].filter(Boolean);
   const canCheck =
     canEdit &&
     !!current.revision &&
     !!chosen &&
     current.ids.length > 0 &&
+    invalidMACs === 0 &&
     (!chosen.production_network_boot || !!current.network);
+  const canStartBatch =
+    permissions.includes("provision.execute") &&
+    ((manifest?.release_id === published && !!manifest?.confirmed_at) ||
+      (permissions.includes("provision.approve") &&
+        (manifest?.release_id === published ||
+          permissions.includes("provision.plan.write"))));
   const edit = (delta: Partial<typeof current>) => {
     setEdited({ ...current, ...delta });
     publish.reset();
@@ -503,6 +585,22 @@ function InputForm({
     }
     edit({ ids: [...set] });
   }
+  function editBootField(id: string, field: BootField, value: string) {
+    edit({
+      overrides: {
+        ...current.overrides,
+        [id]: { ...current.overrides[id], [field]: value },
+      },
+    });
+  }
+  function locateInput(id: string, label: string) {
+    setEditing({ id, label });
+    requestAnimationFrame(() => {
+      document.getElementById("provision-install-inputs")?.scrollIntoView({
+        block: "nearest",
+      });
+    });
+  }
 
   return (
     <section className="space-y-4">
@@ -512,9 +610,19 @@ function InputForm({
             <ClipboardCheck className="size-5 text-primary" />
             {tr("published")}
           </div>
-          <Button variant="outline" asChild>
-            <Link to={"/provision/pxe?prepare=1&release_id=" + published}>
-              {tr("openPreparation")}
+          <Button asChild>
+            <Link
+              to={
+                "/provision/pxe?" +
+                new URLSearchParams({
+                  release_id: published,
+                  [canStartBatch ? "new" : "prepare"]: "1",
+                })
+              }
+            >
+              {canStartBatch
+                ? w("创建装机批次", "Create installation batch")
+                : tr("openPreparation")}
               <ArrowRight />
             </Link>
           </Button>
@@ -606,10 +714,7 @@ function InputForm({
                   <SelectContent>
                     {profiles.map((p) => (
                       <SelectItem value={p.revision_id} key={p.revision_id}>
-                        {p.name}{" "}
-                        <span className="text-xs text-muted-foreground">
-                          {p.revision_id.slice(0, 8)}
-                        </span>
+                        {p.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -669,6 +774,46 @@ function InputForm({
                   }
                 />
               </div>
+              {chosen && (
+                <div className="space-y-1 border-t pt-3 text-sm sm:col-span-2">
+                  <p>
+                    {w(
+                      "发布所需：稳定设备身份、适用型号、固定镜像及配置、适用目标盘。",
+                      "Required to publish: stable device identity, compatible model, pinned image and profile, and the applicable target disk.",
+                    )}
+                  </p>
+                  {isNetworkBoot && (
+                    <>
+                      <p className="text-muted-foreground">
+                        {current.ids.length
+                          ? w(
+                              `已填写启动 MAC ${plannedMACs.length} / ${current.ids.length} 台。其余在建批时优先复用已验证的历史值，再补缺少的地址。`,
+                              `Boot MAC entered for ${plannedMACs.length} of ${current.ids.length} selected devices. Batch creation reuses verified history and asks for the remaining addresses.`,
+                            )
+                          : w(
+                              "选中设备后可补录已核实的启动网口 MAC。",
+                              "Select targets to enter a confirmed boot-port MAC.",
+                            )}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {bootService?.configured
+                          ? w(
+                              "HTTP 引导已配置，现场 DHCP 和网络启动在 PXE 批次核对。",
+                              "HTTP boot is configured. Verify site DHCP and device boot from the PXE batch.",
+                            )
+                          : w(
+                              "HTTP 引导未就绪，需在现场配置工件目录、缓存和可达地址。",
+                              "HTTP boot is not ready. Configure the site's artifact directory, cache, and reachable origin.",
+                            )}{" "}
+                        {w(
+                          "仅通过 BMC 远程启动时需要准备带外。",
+                          "BMC access is needed when using remote BMC boot.",
+                        )}
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         {assets.isEnabled && (
@@ -690,6 +835,74 @@ function InputForm({
                 </Badge>
               )}
             </div>
+            {editing && current.ids.includes(editing.id) && (
+              <div
+                id="provision-install-inputs"
+                className="grid gap-3 border-b bg-muted/25 p-4 sm:grid-cols-2"
+              >
+                <div className="flex items-center justify-between gap-2 sm:col-span-2">
+                  <h4 className="text-sm font-semibold">{editing.label}</h4>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    onClick={() => setEditing(undefined)}
+                  >
+                    {w("收起", "Close")}
+                  </Button>
+                </div>
+                {isNetworkBoot && (
+                  <div className="space-y-1">
+                    <Label htmlFor="provision-boot-mac">
+                      {w("实际启动网口 MAC", "Actual boot-port MAC")}
+                    </Label>
+                    <Input
+                      id="provision-boot-mac"
+                      className="font-mono"
+                      disabled={busy}
+                      value={current.overrides[editing.id]?.boot_mac ?? ""}
+                      aria-invalid={
+                        !!current.overrides[editing.id]?.boot_mac &&
+                        !isBootMAC(
+                          normalizeBootMAC(
+                            current.overrides[editing.id]?.boot_mac ?? "",
+                          ),
+                        )
+                      }
+                      onChange={(event) =>
+                        editBootField(
+                          editing.id,
+                          "boot_mac",
+                          event.target.value,
+                        )
+                      }
+                    />
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <Label htmlFor="provision-target-disk">
+                    {w("适用目标盘", "Applicable target disk")}
+                  </Label>
+                  <Input
+                    id="provision-target-disk"
+                    className="font-mono"
+                    disabled={busy}
+                    placeholder={w(
+                      "沿用已选装机配置",
+                      "Use the selected profile’s disk",
+                    )}
+                    value={current.overrides[editing.id]?.target_disk ?? ""}
+                    onChange={(event) =>
+                      editBootField(
+                        editing.id,
+                        "target_disk",
+                        event.target.value,
+                      )
+                    }
+                  />
+                </div>
+              </div>
+            )}
             <ErrorNotice error={assets.error} retry={() => assets.refetch()} />
             {assets.isPending ? (
               <Skeleton className="m-4 h-28" />
@@ -774,7 +987,24 @@ function InputForm({
                             </Link>
                           </Button>
                         ) : (
-                          tr(reason ?? "compatibleTarget")
+                          <>
+                            {tr(reason ?? "compatibleTarget")}
+                            {canEdit &&
+                              !reason &&
+                              current.ids.includes(a.asset_id) && (
+                                <Button
+                                  variant="link"
+                                  type="button"
+                                  size="sm"
+                                  className="ml-2 h-auto p-0"
+                                  onClick={() =>
+                                    locateInput(a.asset_id, a.display_name)
+                                  }
+                                >
+                                  {w("启动参数", "Boot inputs")}
+                                </Button>
+                              )}
+                          </>
                         )}
                       </TableCell>
                     </TableRow>
@@ -816,7 +1046,14 @@ function InputForm({
         {canEdit && profiles.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
-              {edited ? tr("modification") : ""}
+              {inputGaps.length > 0
+                ? w(
+                    `发布前先补 ${inputGaps.length} 项 · `,
+                    `${inputGaps.length} prerequisites · `,
+                  ) + inputGaps.join(" · ")
+                : edited
+                  ? tr("modification")
+                  : ""}
             </p>
             <Button
               variant={
@@ -828,7 +1065,9 @@ function InputForm({
               onClick={() => check.mutate()}
             >
               <ClipboardCheck />
-              {tr("checkInput")}
+              {edited
+                ? w("保存并检查装机输入", "Save and check installation inputs")
+                : tr("checkInput")}
             </Button>
           </div>
         )}
@@ -863,7 +1102,16 @@ function InputForm({
               ))}
           </div>
           {readiness.data.state === "blocked" && (
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+            <ul
+              aria-label={w("发布缺项", "Items blocking publication")}
+              className="mt-3 space-y-2 text-sm text-muted-foreground"
+            >
+              <li className="font-medium text-foreground">
+                {w(
+                  `${readiness.data.blocking_count} 项需处理`,
+                  `${readiness.data.blocking_count} items to resolve`,
+                )}
+              </li>
               {findings.data?.pages
                 .flatMap((page) => page.items)
                 .map((item) => {
@@ -876,11 +1124,70 @@ function InputForm({
                     PROVISION_NETWORK_RELEASE_UNAVAILABLE: "networkUnavailable",
                     PROVISION_NETWORK_RELEASE_REQUIRED: "networkRequired",
                   };
+                  const name = devices.find(
+                    ({ asset }) => asset.asset_id === item.entity_ref,
+                  )?.asset.display_name;
+                  const bootField =
+                    item.field_path === "target_disk" ||
+                    item.field_path === "boot_mac";
+                  const focusFields: Record<string, string> = {
+                    project_profile_revision_id: "provision-input-profile",
+                    model_revision_id: "provision-input-profile",
+                    network_dependency_release_ids: "provision-network-release",
+                  };
+                  const focusId = focusFields[item.field_path];
+                  const bootMessages: Record<string, string> = {
+                    PROVISION_TARGET_DISK_REQUIRED: w(
+                      "缺少适用目标盘",
+                      "Applicable target disk is missing",
+                    ),
+                    PROVISION_BOOT_MAC_DUPLICATE: w(
+                      "启动 MAC 被多个目标使用",
+                      "Boot MAC is assigned to multiple targets",
+                    ),
+                    PROVISION_BOOT_ARTIFACT_REQUIRED: w(
+                      "所选配置缺镜像、引导脚本或 SHA-256 摘要",
+                      "Selected profile is missing an image, boot script, or SHA-256 digest",
+                    ),
+                  };
                   return (
                     <li key={item.result_id}>
-                      {keys[item.rule_id]
-                        ? tr(keys[item.rule_id])
-                        : item.message}
+                      {name ? name + " · " : ""}
+                      {bootMessages[item.rule_id] ??
+                        (keys[item.rule_id]
+                          ? tr(keys[item.rule_id])
+                          : item.message)}
+                      {canEdit &&
+                        bootField &&
+                        current.ids.includes(item.entity_ref) && (
+                          <Button
+                            variant="link"
+                            type="button"
+                            size="sm"
+                            className="ml-2 h-auto p-0"
+                            onClick={() =>
+                              locateInput(
+                                item.entity_ref,
+                                name ?? item.entity_ref,
+                              )
+                            }
+                          >
+                            {w("补齐此设备", "Complete this device")}
+                          </Button>
+                        )}
+                      {canEdit && focusId && (
+                        <Button
+                          variant="link"
+                          type="button"
+                          size="sm"
+                          className="ml-2 h-auto p-0"
+                          onClick={() =>
+                            document.getElementById(focusId)?.focus()
+                          }
+                        >
+                          {w("修改所选配置", "Edit selection")}
+                        </Button>
+                      )}
                     </li>
                   );
                 })}

@@ -68,6 +68,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 		}
 	})
 	s.IAM.Route(mux, "POST /api/v1/provision/targets/{target_id}/baseline", "", s.startBaseline)
+	s.IAM.Route(mux, "POST /api/v1/provision/batches/{batch_id}/baseline", "", s.startBatchBaseline)
 	s.IAM.Route(mux, "POST /api/v1/provision/baselines/{baseline_id}/reconcile", "", s.reconcileBaseline)
 	s.IAM.Route(mux, "POST /api/v1/provision/baselines/{baseline_id}/record-facts", "", s.recordBaselineFacts)
 	s.IAM.Route(mux, "GET /api/v1/provision/deliveries", "", s.listDeliveries)
@@ -246,7 +247,9 @@ func (s *Service) preflight(w http.ResponseWriter, r *http.Request) error {
 		if batch, exists := active[config.Asset]; exists {
 			entry.ActiveInstallBatchId = &batch
 		}
-		if prior, exists := knownMACs[config.Asset]; exists && asset.PrimarySerial != nil && strings.EqualFold(*asset.PrimarySerial, prior.serial) {
+		if config.BootMAC != "" {
+			entry.BootMac = &config.BootMAC
+		} else if prior, exists := knownMACs[config.Asset]; exists && asset.PrimarySerial != nil && strings.EqualFold(*asset.PrimarySerial, prior.serial) {
 			entry.BootMac = &prior.mac
 		}
 		if len(config.Profile.Baseline) > 0 {

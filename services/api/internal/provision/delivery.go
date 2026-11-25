@@ -170,6 +170,7 @@ func (s *Service) freezeDelivery(r *http.Request, p *iam.Principal, id uuid.UUID
 		evidence := []DeliveryEvidence{}
 		pinnedEvidence := []deliveryBaselineEvidence{}
 		assets := []uuid.UUID{}
+		incompleteGPUInventory := make(map[uuid.UUID]bool)
 		for rows.Next() {
 			ev := deliveryBaselineEvidence{DeliveryEvidence: DeliveryEvidence{GPUUUIDs: []string{}}}
 			var result, raw json.RawMessage
@@ -188,7 +189,9 @@ func (s *Service) freezeDelivery(r *http.Request, p *iam.Principal, id uuid.UUID
 				return iam.Conflict
 			}
 			ev.SoftwareIDs = *record.ObservationIds
-			for _, gpu := range discovery.GPU {
+			gpus, coverage := discoveryGPUInventory(discovery)
+			incompleteGPUInventory[ev.AssetID] = coverage != "observed"
+			for _, gpu := range gpus {
 				ev.GPUUUIDs = append(ev.GPUUUIDs, gpu.UUID)
 			}
 			evidence = append(evidence, ev.DeliveryEvidence)
@@ -215,9 +218,9 @@ func (s *Service) freezeDelivery(r *http.Request, p *iam.Principal, id uuid.UUID
 		for _, asset := range planned {
 			expected, required, _ := installationGPUPlan(asset)
 			count := gpuCounts[asset.AssetId]
-			if required && (count == 0 || (expected != nil && count != *expected)) {
+			if required && (incompleteGPUInventory[asset.AssetId] || (expected != nil && count != *expected)) {
 				return businessFailure(409, "INSTALL_DELIVERY_GPU_INVENTORY_MISMATCH",
-					fmt.Sprintf("%s has %d reconciled GPU observations. Repeat collection against the frozen installation target.", asset.DisplayName, count))
+					fmt.Sprintf("%s has %d reconciled GPU observations and requires complete inventory matching its installation target.", asset.DisplayName, count))
 			}
 		}
 		if err = s.CheckDeliveryEvidence(ctx, *p, evidence); err != nil {
