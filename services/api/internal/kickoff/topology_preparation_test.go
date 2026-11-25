@@ -110,6 +110,10 @@ func TestTopologyPreparationFrozenContract(t *testing.T) {
 	sourceAttrs := map[string]any{"endpoint_a_device": "source-node", "endpoint_a_port": "eth2", "endpoint_b_device": "outside", "endpoint_b_port": "p1"}
 	addCandidate("accepted", "physical_connection", sourceAttrs, &committedRef, true)
 	addCandidate("needs_input", "physical_connection", map[string]any{"endpoint_a_device": "source-node", "endpoint_a_port": "unconfirmed"}, nil, false)
+	otherPlan, otherChunk := uuid.New(), uuid.New()
+	exec(`INSERT INTO kickoff.import_job(import_id,tenant_id,project_id,created_by,display_name,mode,state,origin_mode,versions) VALUES($1,$2,$3,$4,'other plan','incremental','partially_committed','interactive_engineering','{}')`, otherPlan, tenant, projectID, user)
+	exec(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count) VALUES($1,$2,$3,'normalize','succeeded','test',0,1)`, otherChunk, otherPlan, source)
+	exec(`INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,issue_type,content) VALUES($1,$2,$3,$4,'accepted','test',$5)`, uuid.New(), otherPlan, source, otherChunk, marsh(map[string]any{"entity_type": "physical_connection", "attributes": pending}))
 	ids := []uuid.UUID{existing, uuid.MustParse(rack), uuid.MustParse(cable)}
 	pinned := call("POST", "/cmdb/revisions", map[string]any{"project_id": projectID, "asset_ids": ids, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"test"}}, 201)
 	revision := uuid.MustParse(pinned["data"].(map[string]any)["cmdb_revision"].(map[string]any)["revision_id"].(string))

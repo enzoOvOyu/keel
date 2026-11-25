@@ -135,6 +135,8 @@ func (s *Service) topologySourceRecordGaps(r *http.Request, project uuid.UUID, d
  c.domain_plan->>'action' action,c.domain_plan->>'end_connection_id' removed_connection,c.domain_plan->>'end_placement_id' removed_placement FROM kickoff.candidate c
  JOIN kickoff.import_job j USING(import_id) LEFT JOIN kickoff.review_decision d ON d.decision_id=c.decision_id
  WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3)
+ -- 交互式方案完整入库后才能交接，未入库的其他方案不属于固定规划。
+ AND (j.origin_mode='source_import' OR c.committed_at IS NOT NULL)
  AND c.review_state='accepted' AND coalesce(d.created_at,c.created_at)<=$5
 ), removed AS (
  SELECT value::uuid id FROM scoped c CROSS JOIN LATERAL jsonb_each_text(jsonb_strip_nulls(jsonb_build_object(
