@@ -272,6 +272,9 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 			vs[pos].Plan = pending[i].Plan
 		}
 	}
+	if e = s.refreshCommitRelationPlans(ctx, tx, p, j.ProjectID, dep, input.ImportID, vs); e != nil {
+		return e
+	}
 	if e = s.materializeSourceConnections(ctx, tx, p, j.ProjectID, dep, vs); e != nil {
 		return e
 	}
@@ -315,6 +318,34 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 	if e != nil {
 		return e
 	}
+	replacementCreates := map[uuid.UUID]ports.ImportRelationPlan{}
+	if adapter, ok := s.CMDB.(ports.CMDBImportRelations); ok {
+		for _, v := range vs {
+			if v.Plan == nil {
+				continue
+			}
+			closePlan, createPlan, replace := placementReplacementPhases(*v.Plan)
+			if !replace {
+				continue
+			}
+			closePlan.Revisions = map[string]int64{}
+			for id, revision := range v.Plan.Revisions {
+				current, err := advance(id, revision)
+				if err != nil {
+					return err
+				}
+				closePlan.Revisions[id] = current
+			}
+			applied, err := adapter.ApplyImportRelation(ctx, tx, p, evidenceByCandidate[v.ID], j.ProjectID, dep, closePlan)
+			if err != nil {
+				return err
+			}
+			for id, revision := range applied.Revisions {
+				advanced[id] = revision
+			}
+			replacementCreates[v.ID] = createPlan
+		}
+	}
 	for _, v := range vs {
 		evidence := evidenceByCandidate[v.ID]
 		change := ports.ImportChange{Identity: v.Identity, ProjectID: j.ProjectID, DeploymentID: dep, TargetID: v.Target, Assign: true, ModelRevisionID: modelBindingChange(v)}
@@ -339,6 +370,10 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 					return err
 				}
 				plan.Revisions[id] = current
+			}
+			if createPlan, replacing := replacementCreates[v.ID]; replacing {
+				createPlan.Revisions = plan.Revisions
+				plan = createPlan
 			}
 			applied, e = adapter.ApplyImportRelation(ctx, tx, p, evidence, j.ProjectID, dep, plan)
 		} else {
@@ -380,6 +415,9 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 			advanced[id] = revision
 		}
 		entry := map[string]any{"candidate_id": v.ID, "decision_id": v.Decision, "ci_id": applied.CIID, "revision": applied.Revision, "change_kind": v.Kind}
+		if v.Plan != nil && v.Plan.Action != "" {
+			entry["relation_action"] = v.Plan.Action
+		}
 		if applied.SkippedModelRevisionID != nil {
 			entry["unavailable_model_revision_id"] = applied.SkippedModelRevisionID
 			entry["model_binding_status"] = "unavailable_source_preserved"
