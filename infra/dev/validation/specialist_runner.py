@@ -303,17 +303,33 @@ class SpecialistRun:
                 measurement["timestamp"] = observed_at
             self.measurements.extend(found)
             complete = complete and reported_final and (code == 0 or any(row["metric"] == "wrong_elements" and row["value"] > 0 for row in found))
-            observed_transport = re.search(r"via (?:NET/(IB|OFI|Socket)|P2P/(CUMEM|IPC))\b", output)
+            # Only NCCL channel route lines describe the collective's transport.
+            # Bootstrap/plugin banners can mention NET/IB without carrying collective data.
+            channel_routes = re.findall(
+                r"(?m)^.*\bChannel\s+\d+(?:/\d+)?\s*:\s*.*?\bvia\s+([A-Za-z0-9_/-]+)",
+                output,
+            )
+            observed_transport = channel_routes[0] if channel_routes else None
             if transport in ("ib", "roce", "rdma", "socket", "nvlink"):
-                pattern = (r"via NET/(?:IB|OFI)\b" if transport in ("ib", "roce", "rdma")
-                           else r"via NET/Socket\b" if transport == "socket" else r"via P2P/(?:CUMEM|IPC)\b")
-                if not re.search(pattern, output) or (transport != "socket" and re.search(r"via NET/Socket\b", output)):
+                routes = channel_routes
+                if transport in ("ib", "roce", "rdma"):
+                    is_approved_net = lambda route: route.startswith("NET/IB") or route.startswith("NET/OFI")
+                    verified = any(is_approved_net(route) for route in routes)
+                    verified = verified and all(route.startswith("P2P/") or is_approved_net(route) for route in routes)
+                elif transport == "socket":
+                    is_socket = lambda route: route.startswith("NET/Socket")
+                    verified = any(is_socket(route) for route in routes)
+                    verified = verified and all(route.startswith("P2P/") or is_socket(route) for route in routes)
+                else:
+                    # NVLink is an all-channel claim: any collective channel using NET disproves it.
+                    verified = bool(routes) and all(route.startswith("P2P/") for route in routes)
+                if not verified:
                     complete = False
                     self.result["events"].append(dict(timestamp=now(), kind="transport_unverified", message="Report did not verify the approved transport on the collective paths"))
                 else:
                     self.result["events"].append(dict(timestamp=now(), kind="transport_verified", message=transport))
             if observed_transport:
-                self.result["events"].append(dict(timestamp=now(), kind="transport_observed", message=observed_transport[0]))
+                self.result["events"].append(dict(timestamp=now(), kind="transport_observed", message=observed_transport))
             if code and not reported_final:
                 complete = False
                 self.result["execution_state"] = "failed"
@@ -381,8 +397,12 @@ class SpecialistRun:
         count = len(next(iter(inventory.values())))
         topology, code = self.execute("nvlink-topology", self.launch(["nvidia-smi", "topo", "-m"], gpu_per_task=count))
         paths = []
+        header = [f"GPU{i}" for i in range(count)]
         for row in topology.splitlines():
             cells = row.split()
+            # nvidia-smi's column header begins with GPU0 too; do not count it as a data row.
+            if cells[:count] == header:
+                continue
             if cells and re.fullmatch(r"GPU\d+", cells[0]) and len(cells) > count:
                 paths.append(cells[1:count + 1])
         return code == 0 and len(paths) == count and all(
