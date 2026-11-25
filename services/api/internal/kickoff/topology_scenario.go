@@ -11,6 +11,7 @@ import (
 	"keel/services/api/internal/kickoff/ports"
 	k "keel/services/api/internal/kickoffclient"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -278,26 +279,29 @@ func (s *Service) checkTopologyMembers(r *http.Request, p uuid.UUID, d *uuid.UUI
 	if s.CMDB == nil {
 		return iam.Unavailable
 	}
-	inputs := []ports.ImportLookup{}
-	for _, id := range ids {
-		v := id
-		inputs = append(inputs, ports.ImportLookup{ItemID: id.String(), AssetID: &v})
-	}
-	found, e := s.CMDB.LookupImports(r.Context(), *iam.Current(r), p, d, inputs)
-	if e != nil {
-		return e
-	}
-	matches := map[string]bool{}
-	for _, v := range found {
-		for _, a := range v.Assets {
-			if v.Assigned[a.CiId] {
-				matches[a.CiId.String()] = true
+	// CMDB 的导入查询单批最多接收 200 个 ID，固定快照需要核对全部成员。
+	const lookupLimit = 200
+	for batch := range slices.Chunk(ids, lookupLimit) {
+		inputs := make([]ports.ImportLookup, 0, len(batch))
+		for _, id := range batch {
+			inputs = append(inputs, ports.ImportLookup{ItemID: id.String(), AssetID: &id})
+		}
+		found, err := s.CMDB.LookupImports(r.Context(), *iam.Current(r), p, d, inputs)
+		if err != nil {
+			return err
+		}
+		matches := make(map[uuid.UUID]bool, len(batch))
+		for _, item := range found {
+			for _, asset := range item.Assets {
+				if item.Assigned[asset.CiId] {
+					matches[asset.CiId] = true
+				}
 			}
 		}
-	}
-	for _, id := range ids {
-		if !matches[id.String()] {
-			return iam.Missing
+		for _, id := range batch {
+			if !matches[id] {
+				return iam.Missing
+			}
 		}
 	}
 	return nil
