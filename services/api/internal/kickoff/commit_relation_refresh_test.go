@@ -9,7 +9,7 @@ import (
 	"keel/services/api/internal/kickoff/ports"
 )
 
-func TestSameRelationPlanIntentIgnoresOnlyRevisions(t *testing.T) {
+func TestSameRelationPlanIntentIgnoresRevisionsAndDisplayText(t *testing.T) {
 	asset, rack := uuid.New(), uuid.New()
 	a := ports.ImportRelationPlan{
 		Action:               "add",
@@ -22,6 +22,8 @@ func TestSameRelationPlanIntentIgnoresOnlyRevisions(t *testing.T) {
 	b := a
 	b.Revisions = map[string]int64{asset.String(): 5, rack.String(): 9}
 	b.EndPlacementRevision = 3
+	b.Summary = "renamed display summary"
+	b.Previous = "renamed previous display text"
 	if !sameRelationPlanIntent(a, b) {
 		t.Fatal("revision-only refresh changed the frozen relation intent")
 	}
@@ -43,6 +45,18 @@ func TestSameRelationPlanIntentRequiresStableConnectionEndpointsAndAction(t *tes
 	changedAction.Action = "replace"
 	if sameRelationPlanIntent(plan, changedAction) {
 		t.Fatal("changed relation action must require review")
+	}
+}
+
+func TestChangedRelationRevisionIDsSkipsReceiptLookupWhenStable(t *testing.T) {
+	idA, idB := uuid.NewString(), uuid.NewString()
+	frozen := map[string]int64{idA: 3, idB: 8}
+	if got := changedRelationRevisionIDs(frozen, map[string]int64{idA: 3, idB: 8}); len(got) != 0 {
+		t.Fatalf("stable revisions should need no receipts, got %v", got)
+	}
+	got := changedRelationRevisionIDs(frozen, map[string]int64{idA: 4, idB: 8})
+	if len(got) != 1 || got[0] != idA {
+		t.Fatalf("receipt lookup should be limited to changed CI IDs, got %v", got)
 	}
 }
 
@@ -80,6 +94,8 @@ func TestReceiptTrailCoversOnlyContiguousSameImportAdvances(t *testing.T) {
 		want    bool
 	}{
 		{name: "two prior chunks", frozen: 4, current: 6, trail: []int64{5, 6}, want: true},
+		{name: "older same-import history is before frozen", frozen: 4, current: 6, trail: []int64{2, 3, 4, 5, 6}, want: true},
+		{name: "older history does not fill a gap after frozen", frozen: 4, current: 7, trail: []int64{2, 3, 5, 7}, want: false},
 		{name: "no change receipt between writes", frozen: 4, current: 6, trail: []int64{4, 5, 5, 6}, want: true},
 		{name: "external update before first chunk", frozen: 4, current: 6, trail: []int64{6}, want: false},
 		{name: "external update between chunks", frozen: 4, current: 7, trail: []int64{5, 7}, want: false},
