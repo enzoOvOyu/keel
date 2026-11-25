@@ -16,8 +16,8 @@ import (
 
 var networkRevisionSections = []struct{ name, table, ref, owner string }{
 	{"network_software", "network_software_period", "software_ref", "p.asset_id"},
-	{"network_interface_states", "network_interface_state_period", "interface_state_ref", "(SELECT owner_asset_id FROM cmdb.revision_member owner JOIN cmdb.network_interface_period i ON i.tenant_id=owner.tenant_id AND i.period_id=owner.interfaces_ref WHERE owner.revision_id=$2 AND owner.section='interfaces' AND i.tenant_id=p.tenant_id AND i.ci_id=p.interface_id LIMIT 1)"},
-	{"network_adjacencies", "network_adjacency_period", "adjacency_ref", "(SELECT owner_asset_id FROM cmdb.revision_member owner JOIN cmdb.network_port_period i ON i.tenant_id=owner.tenant_id AND i.period_id=owner.ports_ref WHERE owner.revision_id=$2 AND owner.section='ports' AND i.tenant_id=p.tenant_id AND i.ci_id=p.local_port_id LIMIT 1)"},
+	{"network_interface_states", "network_interface_state_period", "interface_state_ref", "(SELECT i.owner_asset_id FROM cmdb.revision_member owner JOIN cmdb.network_interface_period i ON i.tenant_id=owner.tenant_id AND i.period_id=owner.interfaces_ref WHERE owner.revision_id=$2 AND owner.section='interfaces' AND owner.tenant_id=p.tenant_id AND owner.object_id=p.interface_id LIMIT 1)"},
+	{"network_adjacencies", "network_adjacency_period", "adjacency_ref", "(SELECT i.owner_asset_id FROM cmdb.revision_member owner JOIN cmdb.network_port_period i ON i.tenant_id=owner.tenant_id AND i.period_id=owner.ports_ref WHERE owner.revision_id=$2 AND owner.section='ports' AND owner.tenant_id=p.tenant_id AND owner.object_id=p.local_port_id LIMIT 1)"},
 	{"network_baselines", "network_baseline_period", "baseline_ref", "p.asset_id"},
 	{"network_port_configurations", "network_port_configuration_period", "port_config_ref", "p.asset_id"},
 	{"network_routing", "network_routing_configuration_period", "routing_ref", "p.asset_id"},
