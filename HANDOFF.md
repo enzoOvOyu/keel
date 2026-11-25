@@ -89,6 +89,7 @@
 - 工程核查固定项目范围、规划 Revision、实际回执和原证据。新回执按稳定成员判断影响，保留未受影响范围的原结论。柜级和设备级设施读数支持人工记录、Provision 已核实 Redfish 和已校验的同版长稳站点数据。Fabric 阶段可基于确认的网络平面与双端物理端口独立运行 RDMA 和已批准的切换验证。PFC／ECN、IB 计数变化、Bond 回读和实际恢复证据采用各自口径。 [消费契约](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md)
 - B300、GB200 NVL72、GB300 NVL72 和独立 Fabric 有验收方案模板。批准标准和精确目标组后，套件后台执行，回执包含逐项状态，可复测未通过组。覆盖 CPU、STREAM、CUDA、精确软件版本、DCGM、NCCL、NVBandwidth、HPL／HPL-MxP、FIO 和站点负载。测量以独立数据集后台导入并校验摘要，按目标、GPU 对和时间窗口读取。签收可纳入运维接收、用户验收、移交材料和管理确认，报告冻结同一证据。迁移 `00098`、`00099`。 [现场执行配置](infra/dev/validation/README.md)
 - 专项实测由项目 Flow Binding、现场工具和授权设备映射驱动。PDU／CDU 自动数据需要现场采集器，控制路径切换需要站点批准的执行器。真机贯穿和生产规模验收由后续现场安排。 [当前桌面检查](docs/qa/lifecycle/qualification-suites/README.md) · [既有规划验收](docs/qa/lifecycle/professional/README.md)
+- B300 双入口本地模拟覆盖 64 台资料开局与 32 台交互开局。两组 Topology 已发布并读取五视图。Provision 与验收台核对 96 台服务器、768 个模拟 GPU UUID。Fabric 回采两组共 49 台模拟交换机，代表 OOB 完成下发、回读和部分交付，网络核查 22/22 项通过。NCCL 已走通 Kestra 和工件回读，仍缺互联传输证据。 [双入口验收记录](docs/qa/b300-dual-entry-sim/README.md)
 
 ## 当前缺口与验收边界
 
