@@ -34,7 +34,13 @@ export function snapshotPublication(
     context?.fabric_delivery &&
     source.source.stage === "network_implementation"
   )
-    return "availableDelivery";
+    return context.network_implementation === "partial"
+      ? "partialDelivery"
+      : "availableDelivery";
+  if (context?.provision_delivery && source.source.stage === "installed")
+    return context.installed === "partial"
+      ? "partialDelivery"
+      : "availableDelivery";
   if (context?.release_id) return "published";
   if (source.release.isSuccess && !source.source.release_id)
     return "unpublished";
@@ -50,7 +56,7 @@ export function SnapshotSwitcher({
   context?: S["TopologyContext"];
   set: SetView;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const current = source.scenario.data?.cmdb_revision_id;
   const selected = source.source.cmdb_revision_id;
@@ -99,11 +105,13 @@ export function SnapshotSwitcher({
           <Badge variant="outline">
             {t(
               "topo." +
-                (isCurrent
-                  ? "snapshotCurrent"
-                  : current
-                    ? "snapshotHistory"
-                    : "snapshotViewing"),
+                (source.source.stage !== "planning"
+                  ? "snapshotViewing"
+                  : isCurrent
+                    ? "snapshotCurrent"
+                    : current
+                      ? "snapshotHistory"
+                      : "snapshotViewing"),
             )}
           </Badge>
         )}
@@ -120,7 +128,9 @@ export function SnapshotSwitcher({
             <History className="size-4" />
             {context ? (
               <time dateTime={context.known_at}>
-                {new Date(context.known_at).toLocaleString()}
+                {new Date(context.known_at).toLocaleString(
+                  i18n.resolvedLanguage,
+                )}
               </time>
             ) : (
               t("topo.snapshotSwitch")

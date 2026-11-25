@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import { useSession } from "../auth/session";
+import { planningProvisionDeliveryQuery } from "../provision/delivery-query";
+import { projectSummaryQuery } from "./context";
 
 export function useCockpit(projectId: string, deployment?: string) {
   const { session } = useSession();
@@ -17,18 +19,7 @@ export function useCockpit(projectId: string, deployment?: string) {
   const path = { project_id: projectId };
   const query = { project_id: projectId, deployment_id: deployment };
   const read = { staleTime: 30_000, retry: false } as const;
-  const project = useQuery({
-    ...read,
-    queryKey: [...scope, "project"],
-    queryFn: ({ signal }) =>
-      api
-        .GET("/projects/{project_id}", {
-          signal,
-          headers,
-          params: { path },
-        })
-        .then(unwrap),
-  });
+  const project = useQuery(projectSummaryQuery(projectId, deployment));
   const overview = useQuery({
     ...read,
     queryKey: [...scope, "delivery"],
@@ -129,7 +120,9 @@ export function useCockpit(projectId: string, deployment?: string) {
   const planning = useQuery({
     ...read,
     queryKey: [...scope, "planning-topology"],
-    enabled: can("kickoff.scenario.read") && can("topology.read"),
+    enabled:
+      can("kickoff.scenario.read") &&
+      (can("topology.read") || can("provision.read")),
     queryFn: ({ signal }) =>
       api
         .GET("/kickoff/scenarios/{scenarioKey}", {
@@ -194,6 +187,47 @@ export function useCockpit(projectId: string, deployment?: string) {
         })
         .then(unwrap),
   });
+  const provisionPlanningRevision =
+    revision ?? deliveries.data?.items[0]?.planning_cmdb_revision_id;
+  const provision = useQuery(
+    planningProvisionDeliveryQuery({
+      projectId,
+      deploymentId: deployment,
+      planningRevision: provisionPlanningRevision,
+      authorization: [
+        session?.user.user_id,
+        overview.data?.context.permissions.join("|"),
+      ],
+      enabled: can("provision.read"),
+    }),
+  );
+  const provisionID = provision.data?.delivery_id;
+  const acceptance = useQuery({
+    ...read,
+    queryKey: [...scope, "acceptance", provisionID],
+    enabled: !!provisionID && can("validation.read"),
+    queryFn: async ({ signal }) => {
+      const result = unwrap(
+        await api.GET("/validation/acceptance", {
+          signal,
+          headers,
+          params: { query: { limit: 10 } },
+        }),
+      );
+      return (
+        result.items.find((report) => {
+          const baselines =
+            report.qualification?.baselines ?? report.run.delivery_baselines;
+          return (
+            (report.qualification?.phase ?? report.run.delivery_phase) ===
+              "installed" &&
+            baselines?.planning?.revision_id === provisionPlanningRevision &&
+            baselines?.provision?.id === provisionID
+          );
+        }) ?? null
+      );
+    },
+  });
   const batches = useQuery({
     ...read,
     queryKey: [...scope, "batches"],
@@ -235,5 +269,7 @@ export function useCockpit(projectId: string, deployment?: string) {
     fabricInput,
     deliveries,
     batches,
+    provision,
+    acceptance,
   };
 }

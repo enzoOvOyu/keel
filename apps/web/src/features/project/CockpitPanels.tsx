@@ -40,12 +40,14 @@ export function EngineeringOutputs({
   data,
   planningTopology,
   actualTopology,
+  installedTopology,
   delivery,
   w,
 }: {
   data: Snapshot;
   planningTopology?: string;
   actualTopology?: string;
+  installedTopology?: string;
   delivery?: components["schemas"]["FabricDelivery"];
   w: Words;
 }) {
@@ -158,7 +160,13 @@ export function EngineeringOutputs({
                     }
                   />
                 )}
-                {!planningTopology && !actualTopology && (
+                {installedTopology && (
+                  <ActionRow
+                    href={installedTopology}
+                    label={w("查看装机拓扑", "Open installed topology")}
+                  />
+                )}
+                {!planningTopology && !actualTopology && !installedTopology && (
                   <p className="py-2 text-sm text-muted-foreground">
                     {planning.error || topologyContext.error || deliveries.error
                       ? w("快照读取失败", "Could not load snapshots")

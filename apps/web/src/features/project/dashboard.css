@@ -118,7 +118,7 @@
 
 .dashboard-rail {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0;
   padding: 0 clamp(1rem, 3vw, 2.25rem) 1.25rem;
   list-style: none;

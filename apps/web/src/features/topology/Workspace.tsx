@@ -1,4 +1,5 @@
-import { SnapshotSwitcher, snapshotPublication } from "./SnapshotSwitcher";
+import { SnapshotSwitcher } from "./SnapshotSwitcher";
+import { LifecycleStrip } from "./LifecycleStrip";
 import "./i18n";
 import "./topology.css";
 import { CopyValue, DateValue } from "../admin/common";
@@ -97,91 +98,22 @@ export function TopologyWorkspace() {
   return (
     <div className="topology-workspace -m-4 md:-m-6">
       <header className="border-b bg-surface px-4 py-3 md:px-6">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {returnTo && (
             <Button variant="ghost" size="sm" asChild>
               <Link to={returnTo}>{t("topo.returnPrevious")}</Link>
             </Button>
           )}
-          <h1 className="text-xl">{t("topo." + view)}</h1>
+          <h1 className="text-xl font-semibold">{t("topo." + view)}</h1>
           <SnapshotSwitcher source={source} context={c} set={set} />
         </div>
       </header>
-      <div className="topo-lifecycle flex flex-wrap gap-2 border-b bg-surface px-4 py-1 text-xs md:px-6">
-        {(
-          [
-            ["planning", "Planning"],
-            ["network_implementation", "Network Implementation"],
-            ["installed", "Installed"],
-          ] as const
-        ).map(([stage, label]) => {
-          const availability = c?.stage_availability?.find(
-            (a) => a.stage === stage,
-          );
-          const disabled =
-            stage !== "planning" &&
-            (!availability || availability.state === "unavailable");
-          return (
-            <Button
-              key={stage}
-              size="sm"
-              variant={source.source.stage === stage ? "secondary" : "ghost"}
-              disabled={disabled}
-              title={availability?.reason ?? undefined}
-              onClick={() =>
-                set({
-                  stage,
-                  revision:
-                    stage === "network_implementation"
-                      ? (c?.fabric_delivery?.cmdb_revision.revision_id ?? null)
-                      : stage === "planning" &&
-                          (c?.fabric_delivery || c?.provision_delivery)
-                        ? (c.fabric_delivery?.planning_cmdb_revision_id ??
-                          c.provision_delivery?.planning_revision_id ??
-                          null)
-                        : (source.source.cmdb_revision_id ?? null),
-                  fabric_delivery_id:
-                    stage === "network_implementation"
-                      ? (c?.fabric_delivery?.delivery_id ?? null)
-                      : null,
-                  provision_delivery_id:
-                    stage === "installed"
-                      ? (c?.provision_delivery?.delivery_id ??
-                        source.source.provision_delivery_id ??
-                        null)
-                      : null,
-                  release:
-                    stage === "planning" && !c?.fabric_delivery
-                      ? (source.source.release_id ?? c?.release_id ?? null)
-                      : null,
-                  member: null,
-                  member_cursor: null,
-                  branch_cursor: null,
-                  cursor: null,
-                  bundle_cursor: null,
-                  row_cursor: null,
-                  column_cursor: null,
-                  selected: null,
-                  mapping_cursor: null,
-                })
-              }
-            >
-              {label}
-              <span className="text-xs text-muted-foreground">
-                {stage === "planning"
-                  ? t("topo." + snapshotPublication(source, c))
-                  : disabled
-                    ? stage === "installed"
-                      ? t("topo.notDelivered")
-                      : t("topo.notDelivered")
-                    : availability?.state === "partial"
-                      ? t("topo.partialDelivery")
-                      : t("topo.availableDelivery")}
-              </span>
-            </Button>
-          );
-        })}
-      </div>
+      <LifecycleStrip
+        source={source}
+        context={c}
+        returnTo={returnTo}
+        set={set}
+      />
       <div className="space-y-4 p-4 md:p-6">
         {!source.enabled && (
           <QueryState
@@ -214,7 +146,7 @@ export function TopologyWorkspace() {
                   : "")
               }
             >
-              <main className="min-w-0">
+              <div className="min-w-0">
                 {view === "global" && (
                   <QueryGlobal source={displaySource} set={set} />
                 )}
@@ -245,7 +177,7 @@ export function TopologyWorkspace() {
                     set={set}
                   />
                 )}
-              </main>
+              </div>
               {p.get("selected") &&
                 view !== "racks" &&
                 (mobile ? (
@@ -260,8 +192,10 @@ export function TopologyWorkspace() {
                       showCloseButton={false}
                     >
                       <SheetHeader className="sr-only">
-                        <SheetTitle>对象详情</SheetTitle>
-                        <SheetDescription>设备与连接详情</SheetDescription>
+                        <SheetTitle>{t("topo.objectDetails")}</SheetTitle>
+                        <SheetDescription>
+                          {t("topo.evidenceDetails")}
+                        </SheetDescription>
                       </SheetHeader>
                       <Evidence
                         key={p.get("selected")}
@@ -284,6 +218,7 @@ export function TopologyWorkspace() {
     </div>
   );
 }
+
 function Evidence({
   source,
   set,

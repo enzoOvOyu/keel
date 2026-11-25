@@ -32,22 +32,32 @@ export function useEngineering() {
     retry: false,
   });
 }
+export function projectSummaryQuery(
+  projectId: string | undefined,
+  deploymentId?: string,
+) {
+  return {
+    queryKey: ["project", "summary", projectId, deploymentId],
+    enabled: !!projectId,
+    staleTime: 30_000,
+    retry: false as const,
+    queryFn: async ({ signal }: { signal: AbortSignal }) =>
+      unwrap(
+        await api.GET("/projects/{project_id}", {
+          signal,
+          params: { path: { project_id: projectId! } },
+        }),
+      ),
+  };
+}
+
 export function EngineeringSelectors() {
   const { t } = useTranslation();
   const context = useEngineering();
   const navigate = useNavigate();
   const id = context.data?.project_id;
-  const project = useQuery({
-    queryKey: ["project", "selected", id],
-    enabled: !!id,
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/projects/{project_id}", {
-          params: { path: { project_id: id! } },
-        }),
-      ),
-    retry: false,
-  });
+  const { deploymentId } = useWorkspaceLocation();
+  const project = useQuery(projectSummaryQuery(id || undefined, deploymentId));
   return (
     <div className="w-40 min-w-0 max-w-full">
       <Choice

@@ -59,6 +59,12 @@ const stages = [
     Icon: Network,
   },
   { key: "provision", zh: "装机交付", en: "Provision & deliver", Icon: Server },
+  {
+    key: "validation",
+    zh: "交付验收",
+    en: "Delivery qualification",
+    Icon: ClipboardCheck,
+  },
   { key: "operations", zh: "持续运维", en: "Operations", Icon: Activity },
 ] as const;
 function useWords() {
@@ -310,7 +316,10 @@ function ProjectCockpit({
   const w = useWords();
   const data = useCockpit(projectId, deployment);
   const cache = useQueryClient();
-  const fetching = useIsFetching({ queryKey: data.scope }) > 0;
+  const fetching =
+    useIsFetching({ queryKey: data.scope }) > 0 ||
+    data.project.isFetching ||
+    data.provision.isFetching;
   const { project, overview, network, fabricInput, deliveries, batches, can } =
     data;
 
@@ -388,15 +397,82 @@ function ProjectCockpit({
               : w("核对规划设备与地址", "Review planned devices and addresses"),
       }
     : undefined;
+  const installed = data.provision.data;
+  const installedTopology =
+    installed && can("topology.read") && can("cmdb.assets.read")
+      ? `/topology/global?${new URLSearchParams({
+          stage: "installed",
+          revision: installed.cmdb_revision_id,
+          provision_delivery_id: installed.delivery_id,
+        })}`
+      : undefined;
+  const signed = data.acceptance.data;
+  const acceptanceAction: NextAction | undefined =
+    installed && can("validation.read")
+      ? {
+          label: signed
+            ? w("查看已签署的交付记录", "View signed delivery record")
+            : w("查看装机交付验收", "Review installation qualification"),
+          href: signed
+            ? `/validation/acceptance/${signed.id}`
+            : `/validation/acceptance?${new URLSearchParams({
+                phase: "installed",
+                scope_type: "provision_delivery",
+                scope_id: installed.delivery_id,
+              })}`,
+          detail: signed
+            ? new Intl.DateTimeFormat(undefined, {
+                dateStyle: "medium",
+              }).format(new Date(signed.signed_at))
+            : w(
+                "核对本次装机交付范围与证据",
+                "Review the scope and evidence of this delivery",
+              ),
+        }
+      : undefined;
   const provisionAction: NextAction | undefined = can("provision.read")
-    ? {
-        label: w("装机准备", "Installation preparation"),
-        href: "/provision/pxe",
-        detail: w("查看装机计划", "Review installation plan"),
-      }
+    ? installed
+      ? {
+          label: w("查看装机交付", "View installation delivery"),
+          href:
+            installedTopology ||
+            `/provision/os-gpu?${new URLSearchParams({
+              section: "delivery",
+              batch_id: installed.batch_id,
+            })}`,
+          detail: w(
+            `本次交付 ${installed.asset_ids.length}/${installed.planned_target_count} 台`,
+            `${installed.asset_ids.length}/${installed.planned_target_count} targets in this delivery`,
+          ),
+        }
+      : {
+          label: w("装机准备", "Installation preparation"),
+          href: "/provision/pxe",
+          detail: data.provision.isError
+            ? w(
+                "装机交付状态暂不可用",
+                "Installation delivery status unavailable",
+              )
+            : data.provision.isEnabled && data.provision.isPending
+              ? w("正在读取装机交付", "Loading installation delivery")
+              : w("查看装机计划", "Review installation plan"),
+        }
     : undefined;
-  const current = readyForFabric && can("fabric.read") ? "fabric" : "kickoff";
-  const next = current === "fabric" ? networkAction : nextKickoff;
+  const current = acceptanceAction
+    ? "validation"
+    : (installed || delivery) && provisionAction
+      ? "provision"
+      : readyForFabric && networkAction
+        ? "fabric"
+        : "kickoff";
+  const actions = {
+    kickoff: nextKickoff,
+    fabric: networkAction,
+    provision: provisionAction,
+    validation: acceptanceAction,
+    operations: undefined,
+  };
+  const next = actions[current];
   const latestImport = data.plan
     ? data.planImport.data
     : data.imports.data?.items[0];
@@ -453,7 +529,15 @@ function ProjectCockpit({
           : fabricInput.error || network.error
             ? w("实施状态暂不可用", "Implementation status unavailable")
             : w("等待实施输入", "Awaiting implementation inputs"),
-    provision: provisionAction?.detail ?? w("待接入", "Awaiting integration"),
+    provision:
+      provisionAction?.detail ?? w("当前范围不可读", "Outside your access"),
+    validation: signed
+      ? w("本次交付有签署记录", "Signed record for this delivery")
+      : acceptanceAction
+        ? w("查看本次交付证据", "Review delivery evidence")
+        : can("validation.read")
+          ? w("待装机交付", "Awaiting installation delivery")
+          : w("当前范围不可读", "Outside your access"),
     operations: w("待接入", "Awaiting integration"),
   };
 
@@ -486,10 +570,11 @@ function ProjectCockpit({
             title={w("刷新驾驶舱", "Refresh cockpit")}
             disabled={fetching}
             onClick={() =>
-              void cache.refetchQueries({
-                queryKey: data.scope,
-                type: "active",
-              })
+              void Promise.all([
+                cache.refetchQueries({ queryKey: data.scope, type: "active" }),
+                data.project.refetch(),
+                ...(data.provision.isEnabled ? [data.provision.refetch()] : []),
+              ])
             }
           >
             <RefreshCw
@@ -547,16 +632,8 @@ function ProjectCockpit({
         </div>
         <ol className="dashboard-rail">
           {stages.map(({ key, zh, en, Icon }) => {
-            const action =
-              key === "kickoff"
-                ? nextKickoff
-                : key === "fabric"
-                  ? networkAction
-                  : key === "provision"
-                    ? provisionAction
-                    : undefined;
-            const future =
-              key === "operations" || (key === "provision" && !provisionAction);
+            const action = actions[key];
+            const future = key === "operations";
             const active = !!next && key === current;
             const body = (
               <>
@@ -601,6 +678,7 @@ function ProjectCockpit({
             data={data}
             planningTopology={planningTopology}
             actualTopology={actualTopology}
+            installedTopology={installedTopology}
             delivery={delivery}
             w={w}
           />
