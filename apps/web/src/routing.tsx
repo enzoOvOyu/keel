@@ -5,7 +5,7 @@ export * from "react-router-dom";
 export const projectFromURL = () =>
   window.location.pathname.match(/^\/projects\/([^/]+)/)?.[1];
 const engineering =
-  /^\/(cmdb|kickoff|topology|fabric|provision|flows)(\/|\?|$)/;
+  /^\/(cmdb|kickoff|topology|fabric|provision|flows|validation)(\/|\?|$)/;
 
 export function useWorkspaceLocation() {
   const { pathname, search } = Router.useLocation();
@@ -96,7 +96,7 @@ export function useLocation() {
   return {
     ...location,
     pathname: location.pathname.replace(
-      /^\/projects\/[^/]+(?=\/(cmdb|kickoff|topology|fabric|provision|flows)(\/|$))/,
+      /^\/projects\/[^/]+(?=\/(cmdb|kickoff|topology|fabric|provision|flows|validation)(\/|$))/,
       "",
     ),
   };

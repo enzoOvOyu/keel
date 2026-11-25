@@ -43614,6 +43614,1053 @@
           }
         }
       }
+    },
+    "/validation/lifecycle/summary": {
+      "get": {
+        "operationId": "lifecycleSummary",
+        "summary": "生命周期总览 / Lifecycle overview",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.read",
+        "responses": {
+          "200": {
+            "description": "生命周期总览 / Lifecycle overview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/lifecycle/sources": {
+      "get": {
+        "operationId": "lifecycleSources",
+        "summary": "已授权的固定证据来源 / Authorized baseline sources",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.read",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleSourceKind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已授权的固定证据来源 / Authorized baseline sources",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleSourcePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/lifecycle/profiles": {
+      "get": {
+        "operationId": "lifecycleProfiles",
+        "summary": "已发布比较方案 / Published comparison profiles",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.read",
+        "responses": {
+          "200": {
+            "description": "已发布比较方案 / Published comparison profiles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleProfiles"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/lifecycle/comparisons/preflight": {
+      "post": {
+        "operationId": "lifecyclePreflight",
+        "summary": "比较预检 / Preview comparison coverage",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.run",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifecycleCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "比较预检 / Preview comparison coverage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecyclePreflight"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/lifecycle/comparisons": {
+      "post": {
+        "operationId": "lifecycleCreate",
+        "summary": "创建固定比较 Run / Queue an immutable comparison",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.run",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifecycleCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "创建固定比较 Run / Queue an immutable comparison",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "get": {
+        "operationId": "lifecycleList",
+        "summary": "比较历史 / Comparison history",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.read",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "比较历史 / Comparison history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleRunPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/lifecycle/comparisons/{run_id}": {
+      "get": {
+        "operationId": "lifecycleRun",
+        "summary": "比较结果 / Comparison result",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.read",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "比较结果 / Comparison result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/lifecycle/comparisons/{run_id}/recompare": {
+      "post": {
+        "operationId": "lifecycleRecompare",
+        "summary": "使用新基线复核 / Compare again with a new baseline",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.run",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifecycleCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "比较任务取消请求 / Comparison cancellation request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/lifecycle/comparisons/{run_id}/findings": {
+      "get": {
+        "operationId": "lifecycleRunFindings",
+        "summary": "读取冻结差异 / Read findings for a run",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.read",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleDomain"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleOutcome"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleDispositionState"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleSeverity"
+            }
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "blocking",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 150
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "读取冻结差异 / Read findings for a run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleFindingPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/lifecycle/findings": {
+      "get": {
+        "operationId": "lifecycleFindings",
+        "summary": "当前范围差异与设备历史 / Scoped findings and asset history",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.read",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleDomain"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleOutcome"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleDispositionState"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LifecycleSeverity"
+            }
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "blocking",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 150
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "当前范围差异与设备历史 / Scoped findings and asset history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleFindingPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/lifecycle/findings/{finding_id}": {
+      "get": {
+        "operationId": "lifecycleFinding",
+        "summary": "差异详情和处置历史 / Finding and disposition history",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.read",
+        "parameters": [
+          {
+            "name": "finding_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "差异详情和处置历史 / Finding and disposition history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleFinding"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/lifecycle/findings/{finding_id}/dispositions": {
+      "post": {
+        "operationId": "lifecycleDisposition",
+        "summary": "追加差异处置 / Append a finding disposition",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.disposition",
+        "parameters": [
+          {
+            "name": "finding_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifecycleDispositionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "追加差异处置 / Append a finding disposition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleFinding"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/acceptance": {
+      "get": {
+        "operationId": "lifecycleAcceptances",
+        "summary": "已签署验收记录 / Signed acceptance records",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.read",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已签署验收记录 / Signed acceptance records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleAcceptancePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "lifecycleSign",
+        "summary": "签署指定 Run / Sign a pinned run",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.signoff",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifecycleAcceptanceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "签署指定 Run / Sign a pinned run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleAcceptance"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/acceptance/{acceptance_id}": {
+      "get": {
+        "operationId": "lifecycleAcceptance",
+        "summary": "验收及冻结证据 / Acceptance with frozen evidence",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.read",
+        "parameters": [
+          {
+            "name": "acceptance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "验收及冻结证据 / Acceptance with frozen evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleAcceptance"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/validation/lifecycle/comparisons/{run_id}/cancel": {
+      "post": {
+        "operationId": "lifecycleCancel",
+        "summary": "取消未完成的比较 / Cancel a queued or running comparison",
+        "tags": [
+          "validation"
+        ],
+        "x-permission-code": "validation.run",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "比较任务取消请求 / Comparison cancellation request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -85926,6 +86973,1130 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "LifecycleSubject": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "component_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relationship_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "interface_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "LifecycleDomain": {
+        "type": "string",
+        "enum": [
+          "inventory",
+          "hardware",
+          "placement",
+          "connectivity",
+          "ipam",
+          "network",
+          "software",
+          "gpu",
+          "lifecycle",
+          "evidence"
+        ]
+      },
+      "LifecycleSeverity": {
+        "type": "string",
+        "enum": [
+          "critical",
+          "high",
+          "medium",
+          "low",
+          "info"
+        ]
+      },
+      "LifecycleRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "version",
+          "domain",
+          "comparator",
+          "severity",
+          "blocking",
+          "explanation"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/LifecycleDomain"
+          },
+          "comparator": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/LifecycleSeverity"
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "authority_policy": {
+            "type": "string"
+          },
+          "freshness_policy": {
+            "type": "string"
+          },
+          "identity_strategy": {
+            "type": "string"
+          },
+          "missing_policy": {
+            "type": "string"
+          },
+          "tolerance": {
+            "type": "number"
+          }
+        }
+      },
+      "LifecycleOutcome": {
+        "type": "string",
+        "enum": [
+          "matched",
+          "value_changed",
+          "missing_on_right",
+          "extra_on_right",
+          "relationship_changed",
+          "version_mismatch",
+          "identity_conflict",
+          "identity_unresolved",
+          "evidence_insufficient",
+          "source_stale",
+          "source_unavailable",
+          "not_applicable",
+          "rule_not_found",
+          "comparison_error"
+        ]
+      },
+      "LifecycleValueState": {
+        "type": "string",
+        "enum": [
+          "present",
+          "missing",
+          "unknown",
+          "not_observed",
+          "source_unavailable",
+          "stale",
+          "conflict",
+          "not_applicable",
+          "explicit_clear",
+          "tombstone"
+        ]
+      },
+      "LifecycleEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "system",
+          "kind"
+        ],
+        "properties": {
+          "system": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidence_ref": {
+            "type": "string"
+          },
+          "source_revision": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LifecycleValue": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "boolean": {
+            "type": "boolean"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LifecycleSide": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "state",
+          "evidence"
+        ],
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/LifecycleValueState"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleEvidence"
+            }
+          },
+          "value": {
+            "$ref": "#/components/schemas/LifecycleValue"
+          },
+          "normalized": {
+            "$ref": "#/components/schemas/LifecycleValue"
+          }
+        }
+      },
+      "LifecycleDispositionState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "acknowledged",
+          "confirmed_issue",
+          "false_positive",
+          "accepted_risk",
+          "remediation_required",
+          "remediation_linked",
+          "fixed_pending_recheck",
+          "resolved",
+          "reopened"
+        ]
+      },
+      "LifecycleDispositionAction": {
+        "type": "string",
+        "enum": [
+          "acknowledged",
+          "confirmed_issue",
+          "false_positive",
+          "accepted_risk",
+          "remediation_required",
+          "remediation_linked",
+          "fixed_pending_recheck",
+          "resolved",
+          "reopened"
+        ]
+      },
+      "LifecycleReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "id"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fabric_changeset",
+              "fabric_delivery",
+              "provision_operation",
+              "provision_baseline",
+              "flows_execution"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "LifecycleDisposition": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "action",
+          "reason",
+          "previous_state",
+          "actor_id",
+          "created_at",
+          "revision"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "$ref": "#/components/schemas/LifecycleDispositionAction"
+          },
+          "previous_state": {
+            "$ref": "#/components/schemas/LifecycleDispositionState"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reference": {
+            "$ref": "#/components/schemas/LifecycleReference"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recheck_run_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "LifecycleFinding": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "run_id",
+          "subject",
+          "domain",
+          "rule",
+          "outcome",
+          "severity",
+          "blocking",
+          "left",
+          "right",
+          "explanation",
+          "disposition",
+          "revision",
+          "detected_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/LifecycleSubject"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/LifecycleDomain"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/LifecycleRule"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/LifecycleOutcome"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/LifecycleSeverity"
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "left": {
+            "$ref": "#/components/schemas/LifecycleSide"
+          },
+          "right": {
+            "$ref": "#/components/schemas/LifecycleSide"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "disposition": {
+            "$ref": "#/components/schemas/LifecycleDispositionState"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "detected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleDisposition"
+            }
+          },
+          "reference": {
+            "$ref": "#/components/schemas/LifecycleReference"
+          }
+        }
+      },
+      "LifecycleComparisonType": {
+        "type": "string",
+        "enum": [
+          "planned_observed",
+          "expected_observed",
+          "desired_operational",
+          "baseline_installed",
+          "before_after",
+          "revision_as_of",
+          "cross_stage"
+        ]
+      },
+      "LifecycleScope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 1000
+          },
+          "component_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 1000
+          },
+          "asset_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10
+          },
+          "rack_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "group_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "LifecycleSourceKind": {
+        "type": "string",
+        "enum": [
+          "cmdb_revision",
+          "kickoff_release",
+          "as_of",
+          "fabric_changeset",
+          "provision_baseline",
+          "provision_operation",
+          "fabric_delivery",
+          "provision_delivery"
+        ]
+      },
+      "LifecycleBaseline": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LifecycleSourceKind"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "layer": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "expected",
+              "observed",
+              "verified",
+              "desired",
+              "applied",
+              "operational",
+              "target",
+              "installed",
+              "before",
+              "after",
+              "recorded"
+            ]
+          },
+          "valid_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "known_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LifecycleCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "comparison_type",
+          "scope",
+          "left_baseline",
+          "right_baseline",
+          "domains"
+        ],
+        "properties": {
+          "comparison_type": {
+            "$ref": "#/components/schemas/LifecycleComparisonType"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/LifecycleScope"
+          },
+          "left_baseline": {
+            "$ref": "#/components/schemas/LifecycleBaseline"
+          },
+          "right_baseline": {
+            "$ref": "#/components/schemas/LifecycleBaseline"
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleDomain"
+            },
+            "minItems": 1,
+            "maxItems": 10,
+            "uniqueItems": true
+          },
+          "profile_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "LifecycleCoverage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scope_total",
+          "eligible",
+          "compared",
+          "passed",
+          "differences",
+          "blocking",
+          "not_applicable",
+          "missing_evidence",
+          "stale_evidence",
+          "unresolved",
+          "failed"
+        ],
+        "properties": {
+          "scope_total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "eligible": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "compared": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "passed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "differences": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "blocking": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "not_applicable": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing_evidence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stale_evidence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unresolved": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "LifecycleDomainSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "domain",
+          "coverage"
+        ],
+        "properties": {
+          "domain": {
+            "$ref": "#/components/schemas/LifecycleDomain"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/LifecycleCoverage"
+          },
+          "left_state": {
+            "$ref": "#/components/schemas/LifecycleValueState"
+          },
+          "right_state": {
+            "$ref": "#/components/schemas/LifecycleValueState"
+          },
+          "left_reason": {
+            "type": "string"
+          },
+          "right_reason": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleSource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "label"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LifecycleSourceKind"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "release_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ipam_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "known_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hash": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleRun": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "project_id",
+          "state",
+          "request",
+          "profile_revision_id",
+          "rule_set_revision",
+          "engine_version",
+          "coverage",
+          "domains",
+          "requested_by",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "complete",
+              "partial",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "request": {
+            "$ref": "#/components/schemas/LifecycleCreate"
+          },
+          "profile_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rule_set_revision": {
+            "type": "string"
+          },
+          "engine_version": {
+            "type": "string"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/LifecycleCoverage"
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleDomainSummary"
+            }
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previous_run_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "left_source": {
+            "$ref": "#/components/schemas/LifecycleSource"
+          },
+          "right_source": {
+            "$ref": "#/components/schemas/LifecycleSource"
+          },
+          "evidence_hash": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleAcceptance": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "project_id",
+          "run",
+          "signed_by",
+          "signed_at",
+          "conclusion",
+          "rationale",
+          "evidence_hash",
+          "findings"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "run": {
+            "$ref": "#/components/schemas/LifecycleRun"
+          },
+          "signed_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "signed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "conclusion": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "accepted_with_risk"
+            ]
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "evidence_hash": {
+            "type": "string"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleFinding"
+            }
+          }
+        }
+      },
+      "LifecycleSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "priorities",
+          "open_blocking",
+          "open_remediation",
+          "accepted_risks"
+        ],
+        "properties": {
+          "priorities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleFinding"
+            }
+          },
+          "open_blocking": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "open_remediation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "accepted_risks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "latest_run": {
+            "$ref": "#/components/schemas/LifecycleRun"
+          },
+          "latest_acceptance": {
+            "$ref": "#/components/schemas/LifecycleAcceptance"
+          }
+        }
+      },
+      "LifecycleSourcePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleSource"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "revision_id",
+          "comparison_type",
+          "label",
+          "rule_set_revision",
+          "domains",
+          "rules"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "comparison_type": {
+            "$ref": "#/components/schemas/LifecycleComparisonType"
+          },
+          "label": {
+            "type": "string"
+          },
+          "rule_set_revision": {
+            "type": "string"
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleDomain"
+            }
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleRule"
+            }
+          }
+        }
+      },
+      "LifecycleProfiles": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleProfile"
+            }
+          }
+        }
+      },
+      "LifecyclePreflight": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "can_run",
+          "rule_set_revision",
+          "coverage",
+          "issues",
+          "domains"
+        ],
+        "properties": {
+          "can_run": {
+            "type": "boolean"
+          },
+          "rule_set_revision": {
+            "type": "string"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/LifecycleCoverage"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleDomainSummary"
+            }
+          },
+          "left_source": {
+            "$ref": "#/components/schemas/LifecycleSource"
+          },
+          "right_source": {
+            "$ref": "#/components/schemas/LifecycleSource"
+          },
+          "rule_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "LifecycleRunPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleRun"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleFindingPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleFinding"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleDispositionCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "reason"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/LifecycleDispositionAction"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 3000
+          },
+          "reference": {
+            "$ref": "#/components/schemas/LifecycleReference"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recheck_run_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "LifecycleAcceptancePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleAcceptance"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "LifecycleAcceptanceCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "run_id",
+          "rationale"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 3000
           }
         }
       }

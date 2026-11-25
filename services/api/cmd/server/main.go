@@ -16,6 +16,7 @@ import (
 	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/kickoff/knowledge"
 	"keel/services/api/internal/kickoff/skill"
+	"keel/services/api/internal/lifecycle"
 	"keel/services/api/internal/platform/admin"
 	"keel/services/api/internal/platform/aigateway"
 	"keel/services/api/internal/platform/database"
@@ -321,7 +322,24 @@ func run() error {
 
 	cmdbService.ProvisionTopologyDelivery = provisionService.ReadTopologyInstallDelivery
 	cmdbService.FleetProvision = provisionService.FleetStatus
+	validationService := &lifecycle.Service{IAM: identity, Projects: projects, Worker: worker, CMDB: cmdbService,
+		Kickoff: kickoffService, Fabric: fabricService, Provision: provisionService,
+		ValidateReference: func(ctx context.Context, actor iam.Principal, kind string, id uuid.UUID) error {
+			switch kind {
+			case "fabric_changeset", "fabric_delivery":
+				return fabricService.ValidateLifecycleReference(ctx, actor, kind, id)
+			case "provision_operation", "provision_baseline":
+				return provisionService.ValidateLifecycleReference(ctx, actor, kind, id)
+			case "flows_execution":
+				return flowService.ValidateLifecycleReference(ctx, actor, kind, id)
+			default:
+				return iam.Invalid
+			}
+		},
+	}
+	worker.Handlers[jobs.KindLifecycleComparison] = validationService.RunComparison
 	identity.RegisterExtra = func(mux *http.ServeMux) {
+		validationService.Register(mux)
 		provisionService.Register(mux)
 		fabricService.Register(mux)
 		flowService.Register(mux)

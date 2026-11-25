@@ -8899,6 +8899,444 @@ func (e KickoffTopologyPreparationViewScope) Valid() bool {
 	}
 }
 
+// Defines values for LifecycleAcceptanceConclusion.
+const (
+	LifecycleAcceptanceConclusionAccepted         LifecycleAcceptanceConclusion = "accepted"
+	LifecycleAcceptanceConclusionAcceptedWithRisk LifecycleAcceptanceConclusion = "accepted_with_risk"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleAcceptanceConclusion enum.
+func (e LifecycleAcceptanceConclusion) Valid() bool {
+	switch e {
+	case LifecycleAcceptanceConclusionAccepted:
+		return true
+	case LifecycleAcceptanceConclusionAcceptedWithRisk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleBaselineLayer.
+const (
+	LifecycleBaselineLayerAfter       LifecycleBaselineLayer = "after"
+	LifecycleBaselineLayerApplied     LifecycleBaselineLayer = "applied"
+	LifecycleBaselineLayerBefore      LifecycleBaselineLayer = "before"
+	LifecycleBaselineLayerDesired     LifecycleBaselineLayer = "desired"
+	LifecycleBaselineLayerExpected    LifecycleBaselineLayer = "expected"
+	LifecycleBaselineLayerInstalled   LifecycleBaselineLayer = "installed"
+	LifecycleBaselineLayerObserved    LifecycleBaselineLayer = "observed"
+	LifecycleBaselineLayerOperational LifecycleBaselineLayer = "operational"
+	LifecycleBaselineLayerPlanned     LifecycleBaselineLayer = "planned"
+	LifecycleBaselineLayerRecorded    LifecycleBaselineLayer = "recorded"
+	LifecycleBaselineLayerTarget      LifecycleBaselineLayer = "target"
+	LifecycleBaselineLayerVerified    LifecycleBaselineLayer = "verified"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleBaselineLayer enum.
+func (e LifecycleBaselineLayer) Valid() bool {
+	switch e {
+	case LifecycleBaselineLayerAfter:
+		return true
+	case LifecycleBaselineLayerApplied:
+		return true
+	case LifecycleBaselineLayerBefore:
+		return true
+	case LifecycleBaselineLayerDesired:
+		return true
+	case LifecycleBaselineLayerExpected:
+		return true
+	case LifecycleBaselineLayerInstalled:
+		return true
+	case LifecycleBaselineLayerObserved:
+		return true
+	case LifecycleBaselineLayerOperational:
+		return true
+	case LifecycleBaselineLayerPlanned:
+		return true
+	case LifecycleBaselineLayerRecorded:
+		return true
+	case LifecycleBaselineLayerTarget:
+		return true
+	case LifecycleBaselineLayerVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleComparisonType.
+const (
+	BaselineInstalled  LifecycleComparisonType = "baseline_installed"
+	BeforeAfter        LifecycleComparisonType = "before_after"
+	CrossStage         LifecycleComparisonType = "cross_stage"
+	DesiredOperational LifecycleComparisonType = "desired_operational"
+	ExpectedObserved   LifecycleComparisonType = "expected_observed"
+	PlannedObserved    LifecycleComparisonType = "planned_observed"
+	RevisionAsOf       LifecycleComparisonType = "revision_as_of"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleComparisonType enum.
+func (e LifecycleComparisonType) Valid() bool {
+	switch e {
+	case BaselineInstalled:
+		return true
+	case BeforeAfter:
+		return true
+	case CrossStage:
+		return true
+	case DesiredOperational:
+		return true
+	case ExpectedObserved:
+		return true
+	case PlannedObserved:
+		return true
+	case RevisionAsOf:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleDispositionAction.
+const (
+	LifecycleDispositionActionAcceptedRisk        LifecycleDispositionAction = "accepted_risk"
+	LifecycleDispositionActionAcknowledged        LifecycleDispositionAction = "acknowledged"
+	LifecycleDispositionActionConfirmedIssue      LifecycleDispositionAction = "confirmed_issue"
+	LifecycleDispositionActionFalsePositive       LifecycleDispositionAction = "false_positive"
+	LifecycleDispositionActionFixedPendingRecheck LifecycleDispositionAction = "fixed_pending_recheck"
+	LifecycleDispositionActionRemediationLinked   LifecycleDispositionAction = "remediation_linked"
+	LifecycleDispositionActionRemediationRequired LifecycleDispositionAction = "remediation_required"
+	LifecycleDispositionActionReopened            LifecycleDispositionAction = "reopened"
+	LifecycleDispositionActionResolved            LifecycleDispositionAction = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleDispositionAction enum.
+func (e LifecycleDispositionAction) Valid() bool {
+	switch e {
+	case LifecycleDispositionActionAcceptedRisk:
+		return true
+	case LifecycleDispositionActionAcknowledged:
+		return true
+	case LifecycleDispositionActionConfirmedIssue:
+		return true
+	case LifecycleDispositionActionFalsePositive:
+		return true
+	case LifecycleDispositionActionFixedPendingRecheck:
+		return true
+	case LifecycleDispositionActionRemediationLinked:
+		return true
+	case LifecycleDispositionActionRemediationRequired:
+		return true
+	case LifecycleDispositionActionReopened:
+		return true
+	case LifecycleDispositionActionResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleDispositionState.
+const (
+	LifecycleDispositionStateAcceptedRisk        LifecycleDispositionState = "accepted_risk"
+	LifecycleDispositionStateAcknowledged        LifecycleDispositionState = "acknowledged"
+	LifecycleDispositionStateConfirmedIssue      LifecycleDispositionState = "confirmed_issue"
+	LifecycleDispositionStateFalsePositive       LifecycleDispositionState = "false_positive"
+	LifecycleDispositionStateFixedPendingRecheck LifecycleDispositionState = "fixed_pending_recheck"
+	LifecycleDispositionStateOpen                LifecycleDispositionState = "open"
+	LifecycleDispositionStateRemediationLinked   LifecycleDispositionState = "remediation_linked"
+	LifecycleDispositionStateRemediationRequired LifecycleDispositionState = "remediation_required"
+	LifecycleDispositionStateReopened            LifecycleDispositionState = "reopened"
+	LifecycleDispositionStateResolved            LifecycleDispositionState = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleDispositionState enum.
+func (e LifecycleDispositionState) Valid() bool {
+	switch e {
+	case LifecycleDispositionStateAcceptedRisk:
+		return true
+	case LifecycleDispositionStateAcknowledged:
+		return true
+	case LifecycleDispositionStateConfirmedIssue:
+		return true
+	case LifecycleDispositionStateFalsePositive:
+		return true
+	case LifecycleDispositionStateFixedPendingRecheck:
+		return true
+	case LifecycleDispositionStateOpen:
+		return true
+	case LifecycleDispositionStateRemediationLinked:
+		return true
+	case LifecycleDispositionStateRemediationRequired:
+		return true
+	case LifecycleDispositionStateReopened:
+		return true
+	case LifecycleDispositionStateResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleDomain.
+const (
+	LifecycleDomainConnectivity LifecycleDomain = "connectivity"
+	LifecycleDomainEvidence     LifecycleDomain = "evidence"
+	LifecycleDomainGpu          LifecycleDomain = "gpu"
+	LifecycleDomainHardware     LifecycleDomain = "hardware"
+	LifecycleDomainInventory    LifecycleDomain = "inventory"
+	LifecycleDomainIpam         LifecycleDomain = "ipam"
+	LifecycleDomainLifecycle    LifecycleDomain = "lifecycle"
+	LifecycleDomainNetwork      LifecycleDomain = "network"
+	LifecycleDomainPlacement    LifecycleDomain = "placement"
+	LifecycleDomainSoftware     LifecycleDomain = "software"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleDomain enum.
+func (e LifecycleDomain) Valid() bool {
+	switch e {
+	case LifecycleDomainConnectivity:
+		return true
+	case LifecycleDomainEvidence:
+		return true
+	case LifecycleDomainGpu:
+		return true
+	case LifecycleDomainHardware:
+		return true
+	case LifecycleDomainInventory:
+		return true
+	case LifecycleDomainIpam:
+		return true
+	case LifecycleDomainLifecycle:
+		return true
+	case LifecycleDomainNetwork:
+		return true
+	case LifecycleDomainPlacement:
+		return true
+	case LifecycleDomainSoftware:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleOutcome.
+const (
+	LifecycleOutcomeComparisonError      LifecycleOutcome = "comparison_error"
+	LifecycleOutcomeEvidenceInsufficient LifecycleOutcome = "evidence_insufficient"
+	LifecycleOutcomeExtraOnRight         LifecycleOutcome = "extra_on_right"
+	LifecycleOutcomeIdentityConflict     LifecycleOutcome = "identity_conflict"
+	LifecycleOutcomeIdentityUnresolved   LifecycleOutcome = "identity_unresolved"
+	LifecycleOutcomeMatched              LifecycleOutcome = "matched"
+	LifecycleOutcomeMissingOnRight       LifecycleOutcome = "missing_on_right"
+	LifecycleOutcomeNotApplicable        LifecycleOutcome = "not_applicable"
+	LifecycleOutcomeRelationshipChanged  LifecycleOutcome = "relationship_changed"
+	LifecycleOutcomeRuleNotFound         LifecycleOutcome = "rule_not_found"
+	LifecycleOutcomeSourceStale          LifecycleOutcome = "source_stale"
+	LifecycleOutcomeSourceUnavailable    LifecycleOutcome = "source_unavailable"
+	LifecycleOutcomeValueChanged         LifecycleOutcome = "value_changed"
+	LifecycleOutcomeVersionMismatch      LifecycleOutcome = "version_mismatch"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleOutcome enum.
+func (e LifecycleOutcome) Valid() bool {
+	switch e {
+	case LifecycleOutcomeComparisonError:
+		return true
+	case LifecycleOutcomeEvidenceInsufficient:
+		return true
+	case LifecycleOutcomeExtraOnRight:
+		return true
+	case LifecycleOutcomeIdentityConflict:
+		return true
+	case LifecycleOutcomeIdentityUnresolved:
+		return true
+	case LifecycleOutcomeMatched:
+		return true
+	case LifecycleOutcomeMissingOnRight:
+		return true
+	case LifecycleOutcomeNotApplicable:
+		return true
+	case LifecycleOutcomeRelationshipChanged:
+		return true
+	case LifecycleOutcomeRuleNotFound:
+		return true
+	case LifecycleOutcomeSourceStale:
+		return true
+	case LifecycleOutcomeSourceUnavailable:
+		return true
+	case LifecycleOutcomeValueChanged:
+		return true
+	case LifecycleOutcomeVersionMismatch:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleReferenceKind.
+const (
+	LifecycleReferenceKindFabricChangeset    LifecycleReferenceKind = "fabric_changeset"
+	LifecycleReferenceKindFabricDelivery     LifecycleReferenceKind = "fabric_delivery"
+	LifecycleReferenceKindFlowsExecution     LifecycleReferenceKind = "flows_execution"
+	LifecycleReferenceKindProvisionBaseline  LifecycleReferenceKind = "provision_baseline"
+	LifecycleReferenceKindProvisionOperation LifecycleReferenceKind = "provision_operation"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleReferenceKind enum.
+func (e LifecycleReferenceKind) Valid() bool {
+	switch e {
+	case LifecycleReferenceKindFabricChangeset:
+		return true
+	case LifecycleReferenceKindFabricDelivery:
+		return true
+	case LifecycleReferenceKindFlowsExecution:
+		return true
+	case LifecycleReferenceKindProvisionBaseline:
+		return true
+	case LifecycleReferenceKindProvisionOperation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleRunState.
+const (
+	LifecycleRunStateCancelled LifecycleRunState = "cancelled"
+	LifecycleRunStateComplete  LifecycleRunState = "complete"
+	LifecycleRunStateFailed    LifecycleRunState = "failed"
+	LifecycleRunStatePartial   LifecycleRunState = "partial"
+	LifecycleRunStateQueued    LifecycleRunState = "queued"
+	LifecycleRunStateRunning   LifecycleRunState = "running"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleRunState enum.
+func (e LifecycleRunState) Valid() bool {
+	switch e {
+	case LifecycleRunStateCancelled:
+		return true
+	case LifecycleRunStateComplete:
+		return true
+	case LifecycleRunStateFailed:
+		return true
+	case LifecycleRunStatePartial:
+		return true
+	case LifecycleRunStateQueued:
+		return true
+	case LifecycleRunStateRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleSeverity.
+const (
+	LifecycleSeverityCritical LifecycleSeverity = "critical"
+	LifecycleSeverityHigh     LifecycleSeverity = "high"
+	LifecycleSeverityInfo     LifecycleSeverity = "info"
+	LifecycleSeverityLow      LifecycleSeverity = "low"
+	LifecycleSeverityMedium   LifecycleSeverity = "medium"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleSeverity enum.
+func (e LifecycleSeverity) Valid() bool {
+	switch e {
+	case LifecycleSeverityCritical:
+		return true
+	case LifecycleSeverityHigh:
+		return true
+	case LifecycleSeverityInfo:
+		return true
+	case LifecycleSeverityLow:
+		return true
+	case LifecycleSeverityMedium:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleSourceKind.
+const (
+	LifecycleSourceKindAsOf               LifecycleSourceKind = "as_of"
+	LifecycleSourceKindCmdbRevision       LifecycleSourceKind = "cmdb_revision"
+	LifecycleSourceKindFabricChangeset    LifecycleSourceKind = "fabric_changeset"
+	LifecycleSourceKindFabricDelivery     LifecycleSourceKind = "fabric_delivery"
+	LifecycleSourceKindKickoffRelease     LifecycleSourceKind = "kickoff_release"
+	LifecycleSourceKindProvisionBaseline  LifecycleSourceKind = "provision_baseline"
+	LifecycleSourceKindProvisionDelivery  LifecycleSourceKind = "provision_delivery"
+	LifecycleSourceKindProvisionOperation LifecycleSourceKind = "provision_operation"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleSourceKind enum.
+func (e LifecycleSourceKind) Valid() bool {
+	switch e {
+	case LifecycleSourceKindAsOf:
+		return true
+	case LifecycleSourceKindCmdbRevision:
+		return true
+	case LifecycleSourceKindFabricChangeset:
+		return true
+	case LifecycleSourceKindFabricDelivery:
+		return true
+	case LifecycleSourceKindKickoffRelease:
+		return true
+	case LifecycleSourceKindProvisionBaseline:
+		return true
+	case LifecycleSourceKindProvisionDelivery:
+		return true
+	case LifecycleSourceKindProvisionOperation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LifecycleValueState.
+const (
+	LifecycleValueStateConflict          LifecycleValueState = "conflict"
+	LifecycleValueStateExplicitClear     LifecycleValueState = "explicit_clear"
+	LifecycleValueStateMissing           LifecycleValueState = "missing"
+	LifecycleValueStateNotApplicable     LifecycleValueState = "not_applicable"
+	LifecycleValueStateNotObserved       LifecycleValueState = "not_observed"
+	LifecycleValueStatePresent           LifecycleValueState = "present"
+	LifecycleValueStateSourceUnavailable LifecycleValueState = "source_unavailable"
+	LifecycleValueStateStale             LifecycleValueState = "stale"
+	LifecycleValueStateTombstone         LifecycleValueState = "tombstone"
+	LifecycleValueStateUnknown           LifecycleValueState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the LifecycleValueState enum.
+func (e LifecycleValueState) Valid() bool {
+	switch e {
+	case LifecycleValueStateConflict:
+		return true
+	case LifecycleValueStateExplicitClear:
+		return true
+	case LifecycleValueStateMissing:
+		return true
+	case LifecycleValueStateNotApplicable:
+		return true
+	case LifecycleValueStateNotObserved:
+		return true
+	case LifecycleValueStatePresent:
+		return true
+	case LifecycleValueStateSourceUnavailable:
+		return true
+	case LifecycleValueStateStale:
+		return true
+	case LifecycleValueStateTombstone:
+		return true
+	case LifecycleValueStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProjectCreateStatus.
 const (
 	ProjectCreateStatusActive    ProjectCreateStatus = "active"
@@ -21559,6 +21997,323 @@ type KickoffVersions struct {
 	SchemaVersion   string `json:"schema_version"`
 }
 
+// LifecycleAcceptance defines model for LifecycleAcceptance.
+type LifecycleAcceptance struct {
+	Conclusion   LifecycleAcceptanceConclusion `json:"conclusion"`
+	DeploymentId *openapi_types.UUID           `json:"deployment_id,omitempty"`
+	EvidenceHash string                        `json:"evidence_hash"`
+	Findings     []LifecycleFinding            `json:"findings"`
+	Id           openapi_types.UUID            `json:"id"`
+	ProjectId    openapi_types.UUID            `json:"project_id"`
+	Rationale    string                        `json:"rationale"`
+	Run          LifecycleRun                  `json:"run"`
+	SignedAt     time.Time                     `json:"signed_at"`
+	SignedBy     openapi_types.UUID            `json:"signed_by"`
+}
+
+// LifecycleAcceptanceConclusion defines model for LifecycleAcceptance.Conclusion.
+type LifecycleAcceptanceConclusion string
+
+// LifecycleAcceptanceCreate defines model for LifecycleAcceptanceCreate.
+type LifecycleAcceptanceCreate struct {
+	Rationale string             `json:"rationale"`
+	RunId     openapi_types.UUID `json:"run_id"`
+}
+
+// LifecycleAcceptancePage defines model for LifecycleAcceptancePage.
+type LifecycleAcceptancePage struct {
+	HasMore    bool                  `json:"has_more"`
+	Items      []LifecycleAcceptance `json:"items"`
+	NextCursor *string               `json:"next_cursor,omitempty"`
+}
+
+// LifecycleBaseline defines model for LifecycleBaseline.
+type LifecycleBaseline struct {
+	Id      *openapi_types.UUID     `json:"id,omitempty"`
+	Kind    LifecycleSourceKind     `json:"kind"`
+	KnownAt *time.Time              `json:"known_at,omitempty"`
+	Layer   *LifecycleBaselineLayer `json:"layer,omitempty"`
+	ValidAt *time.Time              `json:"valid_at,omitempty"`
+}
+
+// LifecycleBaselineLayer defines model for LifecycleBaseline.Layer.
+type LifecycleBaselineLayer string
+
+// LifecycleComparisonType defines model for LifecycleComparisonType.
+type LifecycleComparisonType string
+
+// LifecycleCoverage defines model for LifecycleCoverage.
+type LifecycleCoverage struct {
+	Blocking        int `json:"blocking"`
+	Compared        int `json:"compared"`
+	Differences     int `json:"differences"`
+	Eligible        int `json:"eligible"`
+	Failed          int `json:"failed"`
+	MissingEvidence int `json:"missing_evidence"`
+	NotApplicable   int `json:"not_applicable"`
+	Passed          int `json:"passed"`
+	ScopeTotal      int `json:"scope_total"`
+	StaleEvidence   int `json:"stale_evidence"`
+	Unresolved      int `json:"unresolved"`
+}
+
+// LifecycleCreate defines model for LifecycleCreate.
+type LifecycleCreate struct {
+	ComparisonType    LifecycleComparisonType `json:"comparison_type"`
+	Domains           []LifecycleDomain       `json:"domains"`
+	LeftBaseline      LifecycleBaseline       `json:"left_baseline"`
+	ProfileRevisionId *openapi_types.UUID     `json:"profile_revision_id,omitempty"`
+	RightBaseline     LifecycleBaseline       `json:"right_baseline"`
+	Scope             LifecycleScope          `json:"scope"`
+}
+
+// LifecycleDisposition defines model for LifecycleDisposition.
+type LifecycleDisposition struct {
+	Action        LifecycleDispositionAction `json:"action"`
+	ActorId       openapi_types.UUID         `json:"actor_id"`
+	CreatedAt     time.Time                  `json:"created_at"`
+	ExpiresAt     *time.Time                 `json:"expires_at,omitempty"`
+	Id            openapi_types.UUID         `json:"id"`
+	PreviousState LifecycleDispositionState  `json:"previous_state"`
+	Reason        string                     `json:"reason"`
+	RecheckRunId  *openapi_types.UUID        `json:"recheck_run_id,omitempty"`
+	Reference     *LifecycleReference        `json:"reference,omitempty"`
+	Revision      int                        `json:"revision"`
+}
+
+// LifecycleDispositionAction defines model for LifecycleDispositionAction.
+type LifecycleDispositionAction string
+
+// LifecycleDispositionCreate defines model for LifecycleDispositionCreate.
+type LifecycleDispositionCreate struct {
+	Action       LifecycleDispositionAction `json:"action"`
+	ExpiresAt    *time.Time                 `json:"expires_at,omitempty"`
+	Reason       string                     `json:"reason"`
+	RecheckRunId *openapi_types.UUID        `json:"recheck_run_id,omitempty"`
+	Reference    *LifecycleReference        `json:"reference,omitempty"`
+}
+
+// LifecycleDispositionState defines model for LifecycleDispositionState.
+type LifecycleDispositionState string
+
+// LifecycleDomain defines model for LifecycleDomain.
+type LifecycleDomain string
+
+// LifecycleDomainSummary defines model for LifecycleDomainSummary.
+type LifecycleDomainSummary struct {
+	Coverage    LifecycleCoverage    `json:"coverage"`
+	Domain      LifecycleDomain      `json:"domain"`
+	LeftReason  *string              `json:"left_reason,omitempty"`
+	LeftState   *LifecycleValueState `json:"left_state,omitempty"`
+	RightReason *string              `json:"right_reason,omitempty"`
+	RightState  *LifecycleValueState `json:"right_state,omitempty"`
+}
+
+// LifecycleEvidence defines model for LifecycleEvidence.
+type LifecycleEvidence struct {
+	EvidenceRef    *string             `json:"evidence_ref,omitempty"`
+	Hash           *string             `json:"hash,omitempty"`
+	Id             *openapi_types.UUID `json:"id,omitempty"`
+	Kind           string              `json:"kind"`
+	ObservedAt     *time.Time          `json:"observed_at,omitempty"`
+	Provider       *string             `json:"provider,omitempty"`
+	ReceivedAt     *time.Time          `json:"received_at,omitempty"`
+	SourceRevision *string             `json:"source_revision,omitempty"`
+	System         string              `json:"system"`
+}
+
+// LifecycleFinding defines model for LifecycleFinding.
+type LifecycleFinding struct {
+	Blocking    bool                      `json:"blocking"`
+	DetectedAt  time.Time                 `json:"detected_at"`
+	Disposition LifecycleDispositionState `json:"disposition"`
+	Domain      LifecycleDomain           `json:"domain"`
+	Explanation string                    `json:"explanation"`
+	History     *[]LifecycleDisposition   `json:"history,omitempty"`
+	Id          openapi_types.UUID        `json:"id"`
+	Left        LifecycleSide             `json:"left"`
+	Outcome     LifecycleOutcome          `json:"outcome"`
+	Reference   *LifecycleReference       `json:"reference,omitempty"`
+	Revision    int                       `json:"revision"`
+	Right       LifecycleSide             `json:"right"`
+	Rule        LifecycleRule             `json:"rule"`
+	RunId       openapi_types.UUID        `json:"run_id"`
+	Severity    LifecycleSeverity         `json:"severity"`
+	Subject     LifecycleSubject          `json:"subject"`
+}
+
+// LifecycleFindingPage defines model for LifecycleFindingPage.
+type LifecycleFindingPage struct {
+	HasMore    bool               `json:"has_more"`
+	Items      []LifecycleFinding `json:"items"`
+	NextCursor *string            `json:"next_cursor,omitempty"`
+}
+
+// LifecycleOutcome defines model for LifecycleOutcome.
+type LifecycleOutcome string
+
+// LifecyclePreflight defines model for LifecyclePreflight.
+type LifecyclePreflight struct {
+	CanRun          bool                     `json:"can_run"`
+	Coverage        LifecycleCoverage        `json:"coverage"`
+	Domains         []LifecycleDomainSummary `json:"domains"`
+	Issues          []string                 `json:"issues"`
+	LeftSource      *LifecycleSource         `json:"left_source,omitempty"`
+	RightSource     *LifecycleSource         `json:"right_source,omitempty"`
+	RuleCount       *int                     `json:"rule_count,omitempty"`
+	RuleSetRevision string                   `json:"rule_set_revision"`
+}
+
+// LifecycleProfile defines model for LifecycleProfile.
+type LifecycleProfile struct {
+	ComparisonType  LifecycleComparisonType `json:"comparison_type"`
+	Domains         []LifecycleDomain       `json:"domains"`
+	Id              openapi_types.UUID      `json:"id"`
+	Label           string                  `json:"label"`
+	RevisionId      openapi_types.UUID      `json:"revision_id"`
+	RuleSetRevision string                  `json:"rule_set_revision"`
+	Rules           []LifecycleRule         `json:"rules"`
+}
+
+// LifecycleProfiles defines model for LifecycleProfiles.
+type LifecycleProfiles struct {
+	Items []LifecycleProfile `json:"items"`
+}
+
+// LifecycleReference defines model for LifecycleReference.
+type LifecycleReference struct {
+	Id   openapi_types.UUID     `json:"id"`
+	Kind LifecycleReferenceKind `json:"kind"`
+}
+
+// LifecycleReferenceKind defines model for LifecycleReference.Kind.
+type LifecycleReferenceKind string
+
+// LifecycleRule defines model for LifecycleRule.
+type LifecycleRule struct {
+	AuthorityPolicy  *string           `json:"authority_policy,omitempty"`
+	Blocking         bool              `json:"blocking"`
+	Comparator       string            `json:"comparator"`
+	Domain           LifecycleDomain   `json:"domain"`
+	Explanation      string            `json:"explanation"`
+	FreshnessPolicy  *string           `json:"freshness_policy,omitempty"`
+	IdentityStrategy *string           `json:"identity_strategy,omitempty"`
+	Key              string            `json:"key"`
+	MissingPolicy    *string           `json:"missing_policy,omitempty"`
+	Severity         LifecycleSeverity `json:"severity"`
+	Tolerance        *float32          `json:"tolerance,omitempty"`
+	Version          string            `json:"version"`
+}
+
+// LifecycleRun defines model for LifecycleRun.
+type LifecycleRun struct {
+	CompletedAt       *time.Time               `json:"completed_at,omitempty"`
+	Coverage          LifecycleCoverage        `json:"coverage"`
+	CreatedAt         time.Time                `json:"created_at"`
+	DeploymentId      *openapi_types.UUID      `json:"deployment_id,omitempty"`
+	Domains           []LifecycleDomainSummary `json:"domains"`
+	EngineVersion     string                   `json:"engine_version"`
+	EvidenceHash      *string                  `json:"evidence_hash,omitempty"`
+	Id                openapi_types.UUID       `json:"id"`
+	LeftSource        *LifecycleSource         `json:"left_source,omitempty"`
+	Message           *string                  `json:"message,omitempty"`
+	PreviousRunId     *openapi_types.UUID      `json:"previous_run_id,omitempty"`
+	ProfileRevisionId openapi_types.UUID       `json:"profile_revision_id"`
+	ProjectId         openapi_types.UUID       `json:"project_id"`
+	Request           LifecycleCreate          `json:"request"`
+	RequestedBy       openapi_types.UUID       `json:"requested_by"`
+	RightSource       *LifecycleSource         `json:"right_source,omitempty"`
+	RuleSetRevision   string                   `json:"rule_set_revision"`
+	StartedAt         *time.Time               `json:"started_at,omitempty"`
+	State             LifecycleRunState        `json:"state"`
+}
+
+// LifecycleRunState defines model for LifecycleRun.State.
+type LifecycleRunState string
+
+// LifecycleRunPage defines model for LifecycleRunPage.
+type LifecycleRunPage struct {
+	HasMore    bool           `json:"has_more"`
+	Items      []LifecycleRun `json:"items"`
+	NextCursor *string        `json:"next_cursor,omitempty"`
+}
+
+// LifecycleScope defines model for LifecycleScope.
+type LifecycleScope struct {
+	AssetIds     *[]openapi_types.UUID `json:"asset_ids,omitempty"`
+	AssetTypes   *[]string             `json:"asset_types,omitempty"`
+	ComponentIds *[]openapi_types.UUID `json:"component_ids,omitempty"`
+	GroupId      *openapi_types.UUID   `json:"group_id,omitempty"`
+	RackId       *openapi_types.UUID   `json:"rack_id,omitempty"`
+}
+
+// LifecycleSeverity defines model for LifecycleSeverity.
+type LifecycleSeverity string
+
+// LifecycleSide defines model for LifecycleSide.
+type LifecycleSide struct {
+	Evidence   []LifecycleEvidence `json:"evidence"`
+	Normalized *LifecycleValue     `json:"normalized,omitempty"`
+	State      LifecycleValueState `json:"state"`
+	Value      *LifecycleValue     `json:"value,omitempty"`
+}
+
+// LifecycleSource defines model for LifecycleSource.
+type LifecycleSource struct {
+	CapturedAt     *time.Time          `json:"captured_at,omitempty"`
+	Hash           *string             `json:"hash,omitempty"`
+	Id             *openapi_types.UUID `json:"id,omitempty"`
+	IpamRevisionId *openapi_types.UUID `json:"ipam_revision_id,omitempty"`
+	Kind           LifecycleSourceKind `json:"kind"`
+	KnownAt        *time.Time          `json:"known_at,omitempty"`
+	Label          string              `json:"label"`
+	ReleaseId      *openapi_types.UUID `json:"release_id,omitempty"`
+	RevisionId     *openapi_types.UUID `json:"revision_id,omitempty"`
+	ValidAt        *time.Time          `json:"valid_at,omitempty"`
+}
+
+// LifecycleSourceKind defines model for LifecycleSourceKind.
+type LifecycleSourceKind string
+
+// LifecycleSourcePage defines model for LifecycleSourcePage.
+type LifecycleSourcePage struct {
+	HasMore    bool              `json:"has_more"`
+	Items      []LifecycleSource `json:"items"`
+	NextCursor *string           `json:"next_cursor,omitempty"`
+}
+
+// LifecycleSubject defines model for LifecycleSubject.
+type LifecycleSubject struct {
+	AssetId        *openapi_types.UUID `json:"asset_id,omitempty"`
+	ComponentId    *openapi_types.UUID `json:"component_id,omitempty"`
+	InterfaceId    *openapi_types.UUID `json:"interface_id,omitempty"`
+	Label          string              `json:"label"`
+	RelationshipId *openapi_types.UUID `json:"relationship_id,omitempty"`
+}
+
+// LifecycleSummary defines model for LifecycleSummary.
+type LifecycleSummary struct {
+	AcceptedRisks    int                  `json:"accepted_risks"`
+	LatestAcceptance *LifecycleAcceptance `json:"latest_acceptance,omitempty"`
+	LatestRun        *LifecycleRun        `json:"latest_run,omitempty"`
+	OpenBlocking     int                  `json:"open_blocking"`
+	OpenRemediation  int                  `json:"open_remediation"`
+	Priorities       []LifecycleFinding   `json:"priorities"`
+}
+
+// LifecycleValue defines model for LifecycleValue.
+type LifecycleValue struct {
+	Boolean *bool                 `json:"boolean,omitempty"`
+	Ids     *[]openapi_types.UUID `json:"ids,omitempty"`
+	Items   *[]string             `json:"items,omitempty"`
+	Number  *float32              `json:"number,omitempty"`
+	Text    *string               `json:"text,omitempty"`
+	Unit    *string               `json:"unit,omitempty"`
+}
+
+// LifecycleValueState defines model for LifecycleValueState.
+type LifecycleValueState string
+
 // LogEntry defines model for LogEntry.
 type LogEntry struct {
 	Message   string `json:"message"`
@@ -28081,6 +28836,94 @@ type TopologyTraceParamsStage string
 // TopologyTraceJSONBodyMode defines parameters for TopologyTrace.
 type TopologyTraceJSONBodyMode string
 
+// LifecycleAcceptancesParams defines parameters for LifecycleAcceptances.
+type LifecycleAcceptancesParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// LifecycleSignParams defines parameters for LifecycleSign.
+type LifecycleSignParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken     CSRF           `json:"X-CSRF-Token"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// LifecycleListParams defines parameters for LifecycleList.
+type LifecycleListParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// LifecycleCreateParams defines parameters for LifecycleCreate.
+type LifecycleCreateParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken     CSRF           `json:"X-CSRF-Token"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// LifecyclePreflightParams defines parameters for LifecyclePreflight.
+type LifecyclePreflightParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// LifecycleCancelParams defines parameters for LifecycleCancel.
+type LifecycleCancelParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// LifecycleRunFindingsParams defines parameters for LifecycleRunFindings.
+type LifecycleRunFindingsParams struct {
+	Cursor   *string                    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit    *int                       `form:"limit,omitempty" json:"limit,omitempty"`
+	Domain   *LifecycleDomain           `form:"domain,omitempty" json:"domain,omitempty"`
+	Outcome  *LifecycleOutcome          `form:"outcome,omitempty" json:"outcome,omitempty"`
+	Status   *LifecycleDispositionState `form:"status,omitempty" json:"status,omitempty"`
+	Severity *LifecycleSeverity         `form:"severity,omitempty" json:"severity,omitempty"`
+	AssetId  *openapi_types.UUID        `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+	Blocking *bool                      `form:"blocking,omitempty" json:"blocking,omitempty"`
+	Q        *string                    `form:"q,omitempty" json:"q,omitempty"`
+	Source   *string                    `form:"source,omitempty" json:"source,omitempty"`
+}
+
+// LifecycleRecompareParams defines parameters for LifecycleRecompare.
+type LifecycleRecompareParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken     CSRF           `json:"X-CSRF-Token"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// LifecycleFindingsParams defines parameters for LifecycleFindings.
+type LifecycleFindingsParams struct {
+	Cursor   *string                    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit    *int                       `form:"limit,omitempty" json:"limit,omitempty"`
+	Domain   *LifecycleDomain           `form:"domain,omitempty" json:"domain,omitempty"`
+	Outcome  *LifecycleOutcome          `form:"outcome,omitempty" json:"outcome,omitempty"`
+	Status   *LifecycleDispositionState `form:"status,omitempty" json:"status,omitempty"`
+	Severity *LifecycleSeverity         `form:"severity,omitempty" json:"severity,omitempty"`
+	AssetId  *openapi_types.UUID        `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+	Blocking *bool                      `form:"blocking,omitempty" json:"blocking,omitempty"`
+	Q        *string                    `form:"q,omitempty" json:"q,omitempty"`
+	Source   *string                    `form:"source,omitempty" json:"source,omitempty"`
+}
+
+// LifecycleDispositionParams defines parameters for LifecycleDisposition.
+type LifecycleDispositionParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken     CSRF           `json:"X-CSRF-Token"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+	IfMatch        string         `json:"If-Match"`
+}
+
+// LifecycleSourcesParams defines parameters for LifecycleSources.
+type LifecycleSourcesParams struct {
+	Cursor *string              `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int                 `form:"limit,omitempty" json:"limit,omitempty"`
+	Kind   *LifecycleSourceKind `form:"kind,omitempty" json:"kind,omitempty"`
+}
+
 // DiagnoseKickoffRAGFlowJSONRequestBody defines body for DiagnoseKickoffRAGFlow for application/json ContentType.
 type DiagnoseKickoffRAGFlowJSONRequestBody = KickoffRAGFlowDiagnosticRequest
 
@@ -28686,6 +29529,21 @@ type GrantTenantRoleJSONRequestBody = BindingWrite
 
 // TopologyTraceJSONRequestBody defines body for TopologyTrace for application/json ContentType.
 type TopologyTraceJSONRequestBody TopologyTraceJSONBody
+
+// LifecycleSignJSONRequestBody defines body for LifecycleSign for application/json ContentType.
+type LifecycleSignJSONRequestBody = LifecycleAcceptanceCreate
+
+// LifecycleCreateJSONRequestBody defines body for LifecycleCreate for application/json ContentType.
+type LifecycleCreateJSONRequestBody = LifecycleCreate
+
+// LifecyclePreflightJSONRequestBody defines body for LifecyclePreflight for application/json ContentType.
+type LifecyclePreflightJSONRequestBody = LifecycleCreate
+
+// LifecycleRecompareJSONRequestBody defines body for LifecycleRecompare for application/json ContentType.
+type LifecycleRecompareJSONRequestBody = LifecycleCreate
+
+// LifecycleDispositionJSONRequestBody defines body for LifecycleDisposition for application/json ContentType.
+type LifecycleDispositionJSONRequestBody = LifecycleDispositionCreate
 
 // Getter for additional properties for KickoffSection_Metadata. Returns the specified
 // element and whether it was found
@@ -32598,6 +33456,54 @@ type ServerInterface interface {
 	// TopologyTrace topologyTrace
 	// (POST /topology/trace)
 	TopologyTrace(w http.ResponseWriter, r *http.Request, params TopologyTraceParams)
+	// LifecycleAcceptances 已签署验收记录 / Signed acceptance records
+	// (GET /validation/acceptance)
+	LifecycleAcceptances(w http.ResponseWriter, r *http.Request, params LifecycleAcceptancesParams)
+	// LifecycleSign 签署指定 Run / Sign a pinned run
+	// (POST /validation/acceptance)
+	LifecycleSign(w http.ResponseWriter, r *http.Request, params LifecycleSignParams)
+	// LifecycleAcceptance 验收及冻结证据 / Acceptance with frozen evidence
+	// (GET /validation/acceptance/{acceptance_id})
+	LifecycleAcceptance(w http.ResponseWriter, r *http.Request, acceptanceId openapi_types.UUID)
+	// LifecycleList 比较历史 / Comparison history
+	// (GET /validation/lifecycle/comparisons)
+	LifecycleList(w http.ResponseWriter, r *http.Request, params LifecycleListParams)
+	// LifecycleCreate 创建固定比较 Run / Queue an immutable comparison
+	// (POST /validation/lifecycle/comparisons)
+	LifecycleCreate(w http.ResponseWriter, r *http.Request, params LifecycleCreateParams)
+	// LifecyclePreflight 比较预检 / Preview comparison coverage
+	// (POST /validation/lifecycle/comparisons/preflight)
+	LifecyclePreflight(w http.ResponseWriter, r *http.Request, params LifecyclePreflightParams)
+	// LifecycleRun 比较结果 / Comparison result
+	// (GET /validation/lifecycle/comparisons/{run_id})
+	LifecycleRun(w http.ResponseWriter, r *http.Request, runId openapi_types.UUID)
+	// LifecycleCancel 取消未完成的比较 / Cancel a queued or running comparison
+	// (POST /validation/lifecycle/comparisons/{run_id}/cancel)
+	LifecycleCancel(w http.ResponseWriter, r *http.Request, runId openapi_types.UUID, params LifecycleCancelParams)
+	// LifecycleRunFindings 读取冻结差异 / Read findings for a run
+	// (GET /validation/lifecycle/comparisons/{run_id}/findings)
+	LifecycleRunFindings(w http.ResponseWriter, r *http.Request, runId openapi_types.UUID, params LifecycleRunFindingsParams)
+	// LifecycleRecompare 使用新基线复核 / Compare again with a new baseline
+	// (POST /validation/lifecycle/comparisons/{run_id}/recompare)
+	LifecycleRecompare(w http.ResponseWriter, r *http.Request, runId openapi_types.UUID, params LifecycleRecompareParams)
+	// LifecycleFindings 当前范围差异与设备历史 / Scoped findings and asset history
+	// (GET /validation/lifecycle/findings)
+	LifecycleFindings(w http.ResponseWriter, r *http.Request, params LifecycleFindingsParams)
+	// LifecycleFinding 差异详情和处置历史 / Finding and disposition history
+	// (GET /validation/lifecycle/findings/{finding_id})
+	LifecycleFinding(w http.ResponseWriter, r *http.Request, findingId openapi_types.UUID)
+	// LifecycleDisposition 追加差异处置 / Append a finding disposition
+	// (POST /validation/lifecycle/findings/{finding_id}/dispositions)
+	LifecycleDisposition(w http.ResponseWriter, r *http.Request, findingId openapi_types.UUID, params LifecycleDispositionParams)
+	// LifecycleProfiles 已发布比较方案 / Published comparison profiles
+	// (GET /validation/lifecycle/profiles)
+	LifecycleProfiles(w http.ResponseWriter, r *http.Request)
+	// LifecycleSources 已授权的固定证据来源 / Authorized baseline sources
+	// (GET /validation/lifecycle/sources)
+	LifecycleSources(w http.ResponseWriter, r *http.Request, params LifecycleSourcesParams)
+	// LifecycleSummary 生命周期总览 / Lifecycle overview
+	// (GET /validation/lifecycle/summary)
+	LifecycleSummary(w http.ResponseWriter, r *http.Request)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -66932,6 +67838,984 @@ func (siw *ServerInterfaceWrapper) TopologyTrace(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// LifecycleAcceptances operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleAcceptances(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LifecycleAcceptancesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleAcceptances(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleSign operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleSign(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LifecycleSignParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleSign(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleAcceptance operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleAcceptance(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "acceptance_id" -------------
+	var acceptanceId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "acceptance_id", r.PathValue("acceptance_id"), &acceptanceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "acceptance_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleAcceptance(w, r, acceptanceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleList operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleList(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LifecycleListParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleList(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleCreate operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleCreate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LifecycleCreateParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleCreate(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecyclePreflight operation middleware
+func (siw *ServerInterfaceWrapper) LifecyclePreflight(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LifecyclePreflightParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecyclePreflight(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleRun operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleRun(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "run_id" -------------
+	var runId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "run_id", r.PathValue("run_id"), &runId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "run_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleRun(w, r, runId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleCancel operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleCancel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "run_id" -------------
+	var runId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "run_id", r.PathValue("run_id"), &runId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "run_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LifecycleCancelParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleCancel(w, r, runId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleRunFindings operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleRunFindings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "run_id" -------------
+	var runId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "run_id", r.PathValue("run_id"), &runId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "run_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LifecycleRunFindingsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "domain" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "domain", r.URL.Query(), &params.Domain, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "domain"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "domain", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "outcome" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "outcome", r.URL.Query(), &params.Outcome, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "outcome"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outcome", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "severity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "severity", r.URL.Query(), &params.Severity, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "severity"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "severity", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_id", r.URL.Query(), &params.AssetId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "blocking" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "blocking", r.URL.Query(), &params.Blocking, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "blocking"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "blocking", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "source" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "source", r.URL.Query(), &params.Source, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "source"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleRunFindings(w, r, runId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleRecompare operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleRecompare(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "run_id" -------------
+	var runId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "run_id", r.PathValue("run_id"), &runId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "run_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LifecycleRecompareParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleRecompare(w, r, runId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleFindings operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleFindings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LifecycleFindingsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "domain" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "domain", r.URL.Query(), &params.Domain, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "domain"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "domain", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "outcome" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "outcome", r.URL.Query(), &params.Outcome, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "outcome"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outcome", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "severity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "severity", r.URL.Query(), &params.Severity, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "severity"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "severity", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_id", r.URL.Query(), &params.AssetId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "blocking" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "blocking", r.URL.Query(), &params.Blocking, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "blocking"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "blocking", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "source" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "source", r.URL.Query(), &params.Source, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "source"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleFindings(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleFinding operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleFinding(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "finding_id" -------------
+	var findingId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "finding_id", r.PathValue("finding_id"), &findingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "finding_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleFinding(w, r, findingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleDisposition operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleDisposition(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "finding_id" -------------
+	var findingId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "finding_id", r.PathValue("finding_id"), &findingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "finding_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LifecycleDispositionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleDisposition(w, r, findingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleProfiles operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleProfiles(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleProfiles(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleSources operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleSources(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LifecycleSourcesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleSources(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LifecycleSummary operation middleware
+func (siw *ServerInterfaceWrapper) LifecycleSummary(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LifecycleSummary(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -67536,6 +69420,22 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/racks/{rack_id}/detail", wrapper.TopologyGetRackDetail)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/subgraph", wrapper.TopologyGetSubgraph)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/topology/trace", wrapper.TopologyTrace)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/acceptance", wrapper.LifecycleAcceptances)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/acceptance", wrapper.LifecycleSign)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/acceptance/{acceptance_id}", wrapper.LifecycleAcceptance)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/lifecycle/comparisons", wrapper.LifecycleList)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/lifecycle/comparisons", wrapper.LifecycleCreate)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/lifecycle/comparisons/preflight", wrapper.LifecyclePreflight)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/lifecycle/comparisons/{run_id}", wrapper.LifecycleRun)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/lifecycle/comparisons/{run_id}/cancel", wrapper.LifecycleCancel)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/lifecycle/comparisons/{run_id}/findings", wrapper.LifecycleRunFindings)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/lifecycle/comparisons/{run_id}/recompare", wrapper.LifecycleRecompare)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/lifecycle/findings", wrapper.LifecycleFindings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/lifecycle/findings/{finding_id}", wrapper.LifecycleFinding)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/lifecycle/findings/{finding_id}/dispositions", wrapper.LifecycleDisposition)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/lifecycle/profiles", wrapper.LifecycleProfiles)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/lifecycle/sources", wrapper.LifecycleSources)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/lifecycle/summary", wrapper.LifecycleSummary)
 
 	return m
 }

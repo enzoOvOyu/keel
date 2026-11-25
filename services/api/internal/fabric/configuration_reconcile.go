@@ -298,7 +298,7 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 					} else {
 						pending = true
 						_, _ = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET
-							raw_result=$3::jsonb||`+commandExecutionEvidenceJSON+`||jsonb_strip_nulls(jsonb_build_object('switchport_readback',raw_result->'switchport_readback')),
+							raw_result=$3::jsonb||`+commandExecutionEvidenceJSON+`||jsonb_strip_nulls(jsonb_build_object('switchport_readback',raw_result->'switchport_readback','operational_configuration',raw_result->'operational_configuration')),
 							message=$4 WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, result, e.Error())
 						continue
 					}
@@ -317,7 +317,7 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 			}
 			diff := configurationDiff(result.Configuration, target.Configuration)
 			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET status=$3,message=nullif($4,''),
-				raw_result=$5::jsonb||`+commandExecutionEvidenceJSON+`||CASE
+				raw_result=$5::jsonb||`+commandExecutionEvidenceJSON+`||jsonb_strip_nulls(jsonb_build_object('operational_configuration',raw_result->'operational_configuration'))||CASE
 					WHEN raw_result->'switchport_readback' IS NOT NULL AND ($7::jsonb IS NULL OR
 						(raw_result->'switchport_readback'->>'observed_at')::timestamptz > $8::timestamptz)
 					THEN jsonb_build_object('switchport_readback',raw_result->'switchport_readback')

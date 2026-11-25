@@ -313,6 +313,11 @@ func (s *Service) recordConfigurationReadback(ctx context.Context, p iam.Princip
 	if observed := observedSwitchports(result, expected); observed != nil {
 		switchports = jsonBytes(observed)
 	}
+	diff := configurationDiff(result.Configuration, expected)
+	readback := configurationOperationalReadback{
+		Diff: diff, ObservedAt: result.ObservedAt, ExecutionID: receipt.id,
+		EvidenceRef: receipt.evidence + "/devices/" + result.AssetId.String(),
+	}
 	_, err := s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET diff=$3,expected_serial=coalesce(nullif($4,''),expected_serial),
 		expected_management_mac=coalesce(nullif($5,''),expected_management_mac),eligible=CASE WHEN status='unsupported' THEN eligible ELSE $6 END,
 		status=CASE WHEN status IN('ready','unchanged','missing_information') AND $6 THEN $7 ELSE status END,
@@ -324,8 +329,11 @@ func (s *Service) recordConfigurationReadback(ctx context.Context, p iam.Princip
 			ELSE coalesce(raw_result,'{}'::jsonb) END) ||
 			CASE WHEN $10::jsonb IS NOT NULL AND (raw_result->'switchport_readback' IS NULL OR
 				(raw_result->'switchport_readback'->>'observed_at')::timestamptz <= $9::timestamptz)
-			THEN jsonb_build_object('switchport_readback',$10::jsonb) ELSE '{}'::jsonb END,'{}'::jsonb)
-		WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, configurationDiff(result.Configuration, expected),
-		configurationString(result.SerialNumber), configurationString(result.ManagementMac), eligible, status, operational, result.ObservedAt, switchports)
+			THEN jsonb_build_object('switchport_readback',$10::jsonb) ELSE '{}'::jsonb END ||
+			CASE WHEN raw_result->'operational_configuration' IS NULL OR
+				(raw_result->'operational_configuration'->>'observed_at')::timestamptz <= $9::timestamptz
+			THEN jsonb_build_object('operational_configuration',$11::jsonb) ELSE '{}'::jsonb END,'{}'::jsonb)
+		WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, diff,
+		configurationString(result.SerialNumber), configurationString(result.ManagementMac), eligible, status, operational, result.ObservedAt, switchports, jsonBytes(readback))
 	return err == nil
 }

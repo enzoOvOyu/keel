@@ -836,6 +836,35 @@ paths:
     $ref: './provision.yaml#/paths/~1provision~1command-batches'
   /provision/deliveries:
     $ref: ./provision.yaml#/paths/~1provision~1deliveries
+  /validation/lifecycle/summary:
+    $ref: './validation.yaml#/paths/~1validation~1lifecycle~1summary'
+  /validation/lifecycle/sources:
+    $ref: './validation.yaml#/paths/~1validation~1lifecycle~1sources'
+  /validation/lifecycle/profiles:
+    $ref: './validation.yaml#/paths/~1validation~1lifecycle~1profiles'
+  /validation/lifecycle/comparisons/preflight:
+    $ref: './validation.yaml#/paths/~1validation~1lifecycle~1comparisons~1preflight'
+  /validation/lifecycle/comparisons:
+    $ref: './validation.yaml#/paths/~1validation~1lifecycle~1comparisons'
+  /validation/lifecycle/comparisons/{run_id}:
+    $ref: './validation.yaml#/paths/~1validation~1lifecycle~1comparisons~1{run_id}'
+  /validation/lifecycle/comparisons/{run_id}/recompare:
+    $ref: './validation.yaml#/paths/~1validation~1lifecycle~1comparisons~1{run_id}~1recompare'
+  /validation/lifecycle/comparisons/{run_id}/findings:
+    $ref: './validation.yaml#/paths/~1validation~1lifecycle~1comparisons~1{run_id}~1findings'
+  /validation/lifecycle/findings:
+    $ref: './validation.yaml#/paths/~1validation~1lifecycle~1findings'
+  /validation/lifecycle/findings/{finding_id}:
+    $ref: './validation.yaml#/paths/~1validation~1lifecycle~1findings~1{finding_id}'
+  /validation/lifecycle/findings/{finding_id}/dispositions:
+    $ref: './validation.yaml#/paths/~1validation~1lifecycle~1findings~1{finding_id}~1dispositions'
+  /validation/acceptance:
+    $ref: './validation.yaml#/paths/~1validation~1acceptance'
+  /validation/acceptance/{acceptance_id}:
+    $ref: './validation.yaml#/paths/~1validation~1acceptance~1{acceptance_id}'
+  /validation/lifecycle/comparisons/{run_id}/cancel:
+    $ref: './validation.yaml#/paths/~1validation~1lifecycle~1comparisons~1{run_id}~1cancel'
+
 components:
   schemas:
     FabricCollectParameters:

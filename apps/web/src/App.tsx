@@ -13,6 +13,11 @@ const ProvisionWorkspace = lazy(() =>
     default: m.ProvisionWorkspace,
   })),
 );
+const ValidationWorkspace = lazy(() =>
+  import("./features/validation/Workspace").then((m) => ({
+    default: m.ValidationWorkspace,
+  })),
+);
 const FabricWorkspace = lazy(() =>
   import("./features/fabric/Workspace").then((m) => ({
     default: m.FabricWorkspace,
@@ -169,7 +174,11 @@ export function App() {
   if (session.user.must_change_password || pathname === "/change-password")
     return <CredentialPage />;
   if (pathname === "/login") return <Navigate to="/" replace />;
-  if (/^\/(cmdb|kickoff|topology|fabric|provision|flows)(\/|$)/.test(pathname))
+  if (
+    /^\/(cmdb|kickoff|topology|fabric|provision|flows|validation)(\/|$)/.test(
+      pathname,
+    )
+  )
     return <Navigate to="/projects" replace />;
   const first = adminPages.find((x) => can(x[2]))?.[1] || "/";
   return (
@@ -299,6 +308,10 @@ export function App() {
           <Route
             path="/projects/:workspaceProjectId/flows/*"
             element={<FlowsWorkspace />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/validation/*"
+            element={<ValidationWorkspace />}
           />
           <Route path="/fleet" element={<FleetWorkspace />} />
           <Route path="/fleet/:view" element={<FleetWorkspace />} />

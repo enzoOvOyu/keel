@@ -11,34 +11,43 @@ import (
 )
 
 func (s *Service) listCMDBRevisions(w http.ResponseWriter, r *http.Request) error {
+	page, err := s.revisionListPage(r)
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, http.StatusOK, page)
+	return nil
+}
+
+func (s *Service) revisionListPage(r *http.Request) (out contract.CmdbRevisionListResponse, err error) {
 	project, err := queryUUID(r, "project_id")
 	if err != nil || project == uuid.Nil {
-		return iam.Invalid
+		return out, iam.Invalid
 	}
 	deployment, err := queryUUID(r, "deployment_id")
 	if err != nil {
-		return err
+		return out, err
 	}
 	var dep *uuid.UUID
 	if deployment != uuid.Nil {
 		dep = &deployment
 	}
 	if err = s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, iam.Current(r), project, dep, "cmdb.assets.read", false); err != nil {
-		return err
+		return out, err
 	}
 	scope, err := s.scope(r, "cmdb.assets.read")
 	if err != nil {
-		return err
+		return out, err
 	}
 	cursor, binding, limit, err := catalogCursor(r, "revision-list:"+revisionHash([]any{project, dep, scope.TenantGrant, json.RawMessage(scope.Grants), json.RawMessage(scope.Pending)}))
 	if err != nil {
-		return err
+		return out, err
 	}
 	var after *time.Time
 	if cursor.Key != "" {
 		t, err := time.Parse(time.RFC3339Nano, cursor.Key)
 		if err != nil {
-			return iam.Invalid
+			return out, iam.Invalid
 		}
 		after = &t
 	}
@@ -54,14 +63,14 @@ func (s *Service) listCMDBRevisions(w http.ResponseWriter, r *http.Request) erro
  WHERE rm.tenant_id=rev.tenant_id AND rm.revision_id=rev.revision_id AND rm.section='assets' AND NOT `+directVisibleCI+`)
  ORDER BY rev.created_at DESC,rev.revision_id DESC LIMIT $10`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, project, dep, after, cursor.ID, limit+1)
 	if err != nil {
-		return err
+		return out, err
 	}
 	defer rows.Close()
-	out := contract.CmdbRevisionListResponse{Items: []contract.CmdbRevisionSummary{}}
+	out.Items = []contract.CmdbRevisionSummary{}
 	for rows.Next() {
 		var raw []byte
 		if err = rows.Scan(&raw); err != nil {
-			return err
+			return out, err
 		}
 		if len(out.Items) == limit {
 			out.HasMore = true
@@ -69,17 +78,16 @@ func (s *Service) listCMDBRevisions(w http.ResponseWriter, r *http.Request) erro
 		}
 		var item contract.CmdbRevisionSummary
 		if err = json.Unmarshal(raw, &item); err != nil {
-			return err
+			return out, err
 		}
 		out.Items = append(out.Items, item)
 	}
 	if err = rows.Err(); err != nil {
-		return err
+		return out, err
 	}
 	if out.HasMore {
 		last := out.Items[len(out.Items)-1].CmdbRevision
 		out.NextCursor = nextCatalogCursor(binding, last.CreatedAt.Format(time.RFC3339Nano), last.RevisionId)
 	}
-	iam.JSON(w, http.StatusOK, out)
-	return nil
+	return out, nil
 }

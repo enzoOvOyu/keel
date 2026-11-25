@@ -2595,3 +2595,58 @@ type ProvisionOobCredential struct {
 	CreatedAt    pgtype.Timestamptz
 	VerifiedAt   pgtype.Timestamptz
 }
+
+type ValidationAcceptanceRecord struct {
+	AcceptanceID uuid.UUID
+	RunID        uuid.UUID
+	ActorID      uuid.UUID
+	RequestKey   string
+	RequestHash  string
+	Document     []byte
+}
+
+type ValidationComparisonFinding struct {
+	FindingID       uuid.UUID
+	RunID           uuid.UUID
+	SubjectKey      string
+	AssetID         pgtype.UUID
+	Label           string
+	Domain          string
+	Outcome         string
+	Severity        string
+	Priority        int16
+	Blocking        bool
+	Disposition     string
+	Revision        int32
+	EvidenceSystems []string
+	Document        []byte
+}
+
+type ValidationComparisonRun struct {
+	RunID         uuid.UUID
+	TenantID      uuid.UUID
+	ProjectID     uuid.UUID
+	DeploymentID  pgtype.UUID
+	ActorID       uuid.UUID
+	JobID         pgtype.UUID
+	PreviousRunID pgtype.UUID
+	RequestKey    string
+	RequestHash   string
+	ScopeHash     string
+	State         string
+	Document      []byte
+	FrozenInputs  []byte
+	StartedAt     pgtype.Timestamptz
+	CompletedAt   pgtype.Timestamptz
+	Message       pgtype.Text
+}
+
+type ValidationFindingDisposition struct {
+	DispositionID uuid.UUID
+	FindingID     uuid.UUID
+	ActorID       uuid.UUID
+	RequestKey    string
+	RequestHash   string
+	Revision      int32
+	Document      []byte
+}

@@ -7672,6 +7672,246 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/validation/lifecycle/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 生命周期总览 / Lifecycle overview */
+        get: operations["lifecycleSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/lifecycle/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 已授权的固定证据来源 / Authorized baseline sources */
+        get: operations["lifecycleSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/lifecycle/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 已发布比较方案 / Published comparison profiles */
+        get: operations["lifecycleProfiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/lifecycle/comparisons/preflight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 比较预检 / Preview comparison coverage */
+        post: operations["lifecyclePreflight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/lifecycle/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 比较历史 / Comparison history */
+        get: operations["lifecycleList"];
+        put?: never;
+        /** 创建固定比较 Run / Queue an immutable comparison */
+        post: operations["lifecycleCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/lifecycle/comparisons/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 比较结果 / Comparison result */
+        get: operations["lifecycleRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/lifecycle/comparisons/{run_id}/recompare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 使用新基线复核 / Compare again with a new baseline */
+        post: operations["lifecycleRecompare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/lifecycle/comparisons/{run_id}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取冻结差异 / Read findings for a run */
+        get: operations["lifecycleRunFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/lifecycle/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前范围差异与设备历史 / Scoped findings and asset history */
+        get: operations["lifecycleFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/lifecycle/findings/{finding_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 差异详情和处置历史 / Finding and disposition history */
+        get: operations["lifecycleFinding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/lifecycle/findings/{finding_id}/dispositions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 追加差异处置 / Append a finding disposition */
+        post: operations["lifecycleDisposition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 已签署验收记录 / Signed acceptance records */
+        get: operations["lifecycleAcceptances"];
+        put?: never;
+        /** 签署指定 Run / Sign a pinned run */
+        post: operations["lifecycleSign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/acceptance/{acceptance_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 验收及冻结证据 / Acceptance with frozen evidence */
+        get: operations["lifecycleAcceptance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation/lifecycle/comparisons/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 取消未完成的比较 / Cancel a queued or running comparison */
+        post: operations["lifecycleCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -17446,6 +17686,303 @@ export interface components {
             /** Format: uuid */
             batch_id: string;
             target_ids: string[];
+        };
+        LifecycleSubject: {
+            label: string;
+            /** Format: uuid */
+            asset_id?: string;
+            /** Format: uuid */
+            component_id?: string;
+            /** Format: uuid */
+            relationship_id?: string;
+            /** Format: uuid */
+            interface_id?: string;
+        };
+        /** @enum {string} */
+        LifecycleDomain: "inventory" | "hardware" | "placement" | "connectivity" | "ipam" | "network" | "software" | "gpu" | "lifecycle" | "evidence";
+        /** @enum {string} */
+        LifecycleSeverity: "critical" | "high" | "medium" | "low" | "info";
+        LifecycleRule: {
+            key: string;
+            version: string;
+            domain: components["schemas"]["LifecycleDomain"];
+            comparator: string;
+            severity: components["schemas"]["LifecycleSeverity"];
+            blocking: boolean;
+            explanation: string;
+            authority_policy?: string;
+            freshness_policy?: string;
+            identity_strategy?: string;
+            missing_policy?: string;
+            tolerance?: number;
+        };
+        /** @enum {string} */
+        LifecycleOutcome: "matched" | "value_changed" | "missing_on_right" | "extra_on_right" | "relationship_changed" | "version_mismatch" | "identity_conflict" | "identity_unresolved" | "evidence_insufficient" | "source_stale" | "source_unavailable" | "not_applicable" | "rule_not_found" | "comparison_error";
+        /** @enum {string} */
+        LifecycleValueState: "present" | "missing" | "unknown" | "not_observed" | "source_unavailable" | "stale" | "conflict" | "not_applicable" | "explicit_clear" | "tombstone";
+        LifecycleEvidence: {
+            system: string;
+            kind: string;
+            /** Format: uuid */
+            id?: string;
+            evidence_ref?: string;
+            source_revision?: string;
+            hash?: string;
+            provider?: string;
+            /** Format: date-time */
+            observed_at?: string;
+            /** Format: date-time */
+            received_at?: string;
+        };
+        LifecycleValue: {
+            text?: string;
+            number?: number;
+            unit?: string;
+            boolean?: boolean;
+            ids?: string[];
+            items?: string[];
+        };
+        LifecycleSide: {
+            state: components["schemas"]["LifecycleValueState"];
+            evidence: components["schemas"]["LifecycleEvidence"][];
+            value?: components["schemas"]["LifecycleValue"];
+            normalized?: components["schemas"]["LifecycleValue"];
+        };
+        /** @enum {string} */
+        LifecycleDispositionState: "open" | "acknowledged" | "confirmed_issue" | "false_positive" | "accepted_risk" | "remediation_required" | "remediation_linked" | "fixed_pending_recheck" | "resolved" | "reopened";
+        /** @enum {string} */
+        LifecycleDispositionAction: "acknowledged" | "confirmed_issue" | "false_positive" | "accepted_risk" | "remediation_required" | "remediation_linked" | "fixed_pending_recheck" | "resolved" | "reopened";
+        LifecycleReference: {
+            /** @enum {string} */
+            kind: "fabric_changeset" | "fabric_delivery" | "provision_operation" | "provision_baseline" | "flows_execution";
+            /** Format: uuid */
+            id: string;
+        };
+        LifecycleDisposition: {
+            /** Format: uuid */
+            id: string;
+            action: components["schemas"]["LifecycleDispositionAction"];
+            previous_state: components["schemas"]["LifecycleDispositionState"];
+            reason: string;
+            /** Format: uuid */
+            actor_id: string;
+            /** Format: date-time */
+            created_at: string;
+            revision: number;
+            reference?: components["schemas"]["LifecycleReference"];
+            /** Format: date-time */
+            expires_at?: string;
+            /** Format: uuid */
+            recheck_run_id?: string;
+        };
+        LifecycleFinding: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            run_id: string;
+            subject: components["schemas"]["LifecycleSubject"];
+            domain: components["schemas"]["LifecycleDomain"];
+            rule: components["schemas"]["LifecycleRule"];
+            outcome: components["schemas"]["LifecycleOutcome"];
+            severity: components["schemas"]["LifecycleSeverity"];
+            blocking: boolean;
+            left: components["schemas"]["LifecycleSide"];
+            right: components["schemas"]["LifecycleSide"];
+            explanation: string;
+            disposition: components["schemas"]["LifecycleDispositionState"];
+            revision: number;
+            /** Format: date-time */
+            detected_at: string;
+            history?: components["schemas"]["LifecycleDisposition"][];
+            reference?: components["schemas"]["LifecycleReference"];
+        };
+        /** @enum {string} */
+        LifecycleComparisonType: "planned_observed" | "expected_observed" | "desired_operational" | "baseline_installed" | "before_after" | "revision_as_of" | "cross_stage";
+        LifecycleScope: {
+            asset_ids?: string[];
+            component_ids?: string[];
+            asset_types?: string[];
+            /** Format: uuid */
+            rack_id?: string;
+            /** Format: uuid */
+            group_id?: string;
+        };
+        /** @enum {string} */
+        LifecycleSourceKind: "cmdb_revision" | "kickoff_release" | "as_of" | "fabric_changeset" | "provision_baseline" | "provision_operation" | "fabric_delivery" | "provision_delivery";
+        LifecycleBaseline: {
+            kind: components["schemas"]["LifecycleSourceKind"];
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            layer?: "planned" | "expected" | "observed" | "verified" | "desired" | "applied" | "operational" | "target" | "installed" | "before" | "after" | "recorded";
+            /** Format: date-time */
+            valid_at?: string;
+            /** Format: date-time */
+            known_at?: string;
+        };
+        LifecycleCreate: {
+            comparison_type: components["schemas"]["LifecycleComparisonType"];
+            scope: components["schemas"]["LifecycleScope"];
+            left_baseline: components["schemas"]["LifecycleBaseline"];
+            right_baseline: components["schemas"]["LifecycleBaseline"];
+            domains: components["schemas"]["LifecycleDomain"][];
+            /** Format: uuid */
+            profile_revision_id?: string;
+        };
+        LifecycleCoverage: {
+            scope_total: number;
+            eligible: number;
+            compared: number;
+            passed: number;
+            differences: number;
+            blocking: number;
+            not_applicable: number;
+            missing_evidence: number;
+            stale_evidence: number;
+            unresolved: number;
+            failed: number;
+        };
+        LifecycleDomainSummary: {
+            domain: components["schemas"]["LifecycleDomain"];
+            coverage: components["schemas"]["LifecycleCoverage"];
+            left_state?: components["schemas"]["LifecycleValueState"];
+            right_state?: components["schemas"]["LifecycleValueState"];
+            left_reason?: string;
+            right_reason?: string;
+        };
+        LifecycleSource: {
+            kind: components["schemas"]["LifecycleSourceKind"];
+            /** Format: uuid */
+            id?: string;
+            label: string;
+            /** Format: uuid */
+            revision_id?: string;
+            /** Format: uuid */
+            release_id?: string;
+            /** Format: uuid */
+            ipam_revision_id?: string;
+            /** Format: date-time */
+            captured_at?: string;
+            /** Format: date-time */
+            valid_at?: string;
+            /** Format: date-time */
+            known_at?: string;
+            hash?: string;
+        };
+        LifecycleRun: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id?: string;
+            /** @enum {string} */
+            state: "queued" | "running" | "complete" | "partial" | "failed" | "cancelled";
+            request: components["schemas"]["LifecycleCreate"];
+            /** Format: uuid */
+            profile_revision_id: string;
+            rule_set_revision: string;
+            engine_version: string;
+            coverage: components["schemas"]["LifecycleCoverage"];
+            domains: components["schemas"]["LifecycleDomainSummary"][];
+            /** Format: uuid */
+            requested_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            completed_at?: string;
+            /** Format: uuid */
+            previous_run_id?: string;
+            left_source?: components["schemas"]["LifecycleSource"];
+            right_source?: components["schemas"]["LifecycleSource"];
+            evidence_hash?: string;
+            message?: string;
+        };
+        LifecycleAcceptance: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id?: string;
+            run: components["schemas"]["LifecycleRun"];
+            /** Format: uuid */
+            signed_by: string;
+            /** Format: date-time */
+            signed_at: string;
+            /** @enum {string} */
+            conclusion: "accepted" | "accepted_with_risk";
+            rationale: string;
+            evidence_hash: string;
+            findings: components["schemas"]["LifecycleFinding"][];
+        };
+        LifecycleSummary: {
+            priorities: components["schemas"]["LifecycleFinding"][];
+            open_blocking: number;
+            open_remediation: number;
+            accepted_risks: number;
+            latest_run?: components["schemas"]["LifecycleRun"];
+            latest_acceptance?: components["schemas"]["LifecycleAcceptance"];
+        };
+        LifecycleSourcePage: {
+            items: components["schemas"]["LifecycleSource"][];
+            has_more: boolean;
+            next_cursor?: string;
+        };
+        LifecycleProfile: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            revision_id: string;
+            comparison_type: components["schemas"]["LifecycleComparisonType"];
+            label: string;
+            rule_set_revision: string;
+            domains: components["schemas"]["LifecycleDomain"][];
+            rules: components["schemas"]["LifecycleRule"][];
+        };
+        LifecycleProfiles: {
+            items: components["schemas"]["LifecycleProfile"][];
+        };
+        LifecyclePreflight: {
+            can_run: boolean;
+            rule_set_revision: string;
+            coverage: components["schemas"]["LifecycleCoverage"];
+            issues: string[];
+            domains: components["schemas"]["LifecycleDomainSummary"][];
+            left_source?: components["schemas"]["LifecycleSource"];
+            right_source?: components["schemas"]["LifecycleSource"];
+            rule_count?: number;
+        };
+        LifecycleRunPage: {
+            items: components["schemas"]["LifecycleRun"][];
+            has_more: boolean;
+            next_cursor?: string;
+        };
+        LifecycleFindingPage: {
+            items: components["schemas"]["LifecycleFinding"][];
+            has_more: boolean;
+            next_cursor?: string;
+        };
+        LifecycleDispositionCreate: {
+            action: components["schemas"]["LifecycleDispositionAction"];
+            reason: string;
+            reference?: components["schemas"]["LifecycleReference"];
+            /** Format: date-time */
+            expires_at?: string;
+            /** Format: uuid */
+            recheck_run_id?: string;
+        };
+        LifecycleAcceptancePage: {
+            items: components["schemas"]["LifecycleAcceptance"][];
+            has_more: boolean;
+            next_cursor?: string;
+        };
+        LifecycleAcceptanceCreate: {
+            /** Format: uuid */
+            run_id: string;
+            rationale: string;
         };
     };
     responses: {
@@ -38602,6 +39139,511 @@ export interface operations {
                 };
             };
             409: components["responses"]["Error"];
+        };
+    };
+    lifecycleSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 生命周期总览 / Lifecycle overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleSummary"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleSources: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                kind?: components["schemas"]["LifecycleSourceKind"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已授权的固定证据来源 / Authorized baseline sources */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleSourcePage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已发布比较方案 / Published comparison profiles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleProfiles"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecyclePreflight: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleCreate"];
+            };
+        };
+        responses: {
+            /** @description 比较预检 / Preview comparison coverage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecyclePreflight"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleList: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 比较历史 / Comparison history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleRunPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleCreate"];
+            };
+        };
+        responses: {
+            /** @description 创建固定比较 Run / Queue an immutable comparison */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleRun"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 比较结果 / Comparison result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleRun"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleRecompare: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleCreate"];
+            };
+        };
+        responses: {
+            /** @description 比较任务取消请求 / Comparison cancellation request */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleRun"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleRunFindings: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                domain?: components["schemas"]["LifecycleDomain"];
+                outcome?: components["schemas"]["LifecycleOutcome"];
+                status?: components["schemas"]["LifecycleDispositionState"];
+                severity?: components["schemas"]["LifecycleSeverity"];
+                asset_id?: string;
+                blocking?: boolean;
+                q?: string;
+                source?: string;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 读取冻结差异 / Read findings for a run */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleFindingPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleFindings: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                domain?: components["schemas"]["LifecycleDomain"];
+                outcome?: components["schemas"]["LifecycleOutcome"];
+                status?: components["schemas"]["LifecycleDispositionState"];
+                severity?: components["schemas"]["LifecycleSeverity"];
+                asset_id?: string;
+                blocking?: boolean;
+                q?: string;
+                source?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前范围差异与设备历史 / Scoped findings and asset history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleFindingPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 差异详情和处置历史 / Finding and disposition history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleFinding"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleDisposition: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "If-Match": string;
+            };
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleDispositionCreate"];
+            };
+        };
+        responses: {
+            /** @description 追加差异处置 / Append a finding disposition */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleFinding"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleAcceptances: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已签署验收记录 / Signed acceptance records */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleAcceptancePage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleSign: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleAcceptanceCreate"];
+            };
+        };
+        responses: {
+            /** @description 签署指定 Run / Sign a pinned run */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleAcceptance"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleAcceptance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                acceptance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 验收及冻结证据 / Acceptance with frozen evidence */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleAcceptance"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    lifecycleCancel: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 比较任务取消请求 / Comparison cancellation request */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleRun"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
 }

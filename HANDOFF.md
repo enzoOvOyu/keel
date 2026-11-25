@@ -1,8 +1,8 @@
 # Keel V2.1.8 当前开发交接
 
-**收口日期 2026-11-24。** 从当前模块和用户任务继续，旧阶段、历史实现和验收过程可在 Git 及各模块证据中查阅。工作方式见 [AGENTS.md](AGENTS.md)。
+**收口日期 2026-11-25。** 从当前模块和用户任务继续，旧阶段、历史实现和验收过程可在 Git 及各模块证据中查阅。工作方式见 [AGENTS.md](AGENTS.md)。
 
-- 本地开发入口为前端 `8999`、后端 `8082`、数据库 `keel_dev`、Kestra OSS `2.0.7`。仓库数据库迁移至 `00089`。外部访问与热更新沿现有代理和 `KEEL_VITE_CLIENT_PORT` 配置。 [开发环境](infra/dev/README.md)
+- 本地开发入口为前端 `8999`、后端 `8082`、数据库 `keel_dev`、Kestra OSS `2.0.7`。仓库数据库迁移至 `00095`。外部访问与热更新沿现有代理和 `KEEL_VITE_CLIENT_PORT` 配置。 [开发环境](infra/dev/README.md)
 - 正式 HTTP 版本、生成客户端和消费规范集中在契约总表。`2aa314f` 已同步九模块版本、两处 CMDB 兼容入口与打包产物，并修正 Kickoff 既有请求头和 Provision 独立契约的会话引用。本地九模块代表性只读接口已验证。 [契约总表](contracts/README.md)
 - 工程链路沿 **Kickoff 确认入库 → CMDB 固定 Revision → 三个场景按用途消费**。Fabric／Provision 回写实际事实并分别形成交付，Topology 在相应周期读取精确版本，Flows 承担模块发起的执行。规划、型号预期、观测和核验各有独立含义。 [交付状态规则](contracts/governance/API-CONTRACT-GOVERNANCE.md#14-交付阶段状态与消费基线2026-11-16已批准)
 
@@ -80,6 +80,12 @@
 - Fleet 入口与驾驶舱之间复用所携带工作空间的会话和项目缓存。Fleet 查询范围可独立切换并随侧栏入口恢复，`/fleet` 直接渲染总览。最新浏览器复测记录了导航期间的应用壳、会话和范围请求。 [复测](docs/qa/nextstage/README.md#fleet-入口导航回归)
 - Provision 0.8.0 的固定 Revision 目标读取支持整柜托盘型号兼容和 GPU 预期数量。装机和已审批回采分别记录完成度。GPU 采集覆盖、实际数量及差异独立呈现，准确观测可先入库，存在差异的目标继续待核对。硬件管理沿原 BMC 绑定读取设备公布的 Redfish 资源，分别显示物理磁盘、逻辑卷、控制器、供电与可用性证据。批次带外核验复用已验证关系，需补充时按设备序列号验证端点并使用现有 SecretStore。 [HTTP 契约](contracts/openapi/provision.yaml) · [SIM 和启动配置](infra/dev/provision-redfish/README.md)
 - 固件升级从目标设备选择或上传固件，上传可按已验证的 Redfish 清单补全同类设备兼容属性并计算摘要。经 Kestra 受控编排，在批次逐台显示变更前、计划与实际回读版本及 CMDB 回执。既有隔离验收覆盖三台 SIM 的 Canary 和后续波次、独立审批、S3 上传及恢复。现场启用仍要求已验证的机型／BMC 版本和适用动作。 [执行回执](docs/qa/nextstage/provision-firmware-result.json) · [边界与验收](docs/qa/nextstage/README.md)
+
+## 生命周期比较与交付验收
+
+- 项目侧栏「交付验收」进入 `/validation/lifecycle`。七种比较支持固定 CMDB Revision、Kickoff 规划发布、Fabric 配置及交付、Provision 基线及硬件操作、双时态历史。`validation.read`、`validation.run`、`validation.disposition`、`validation.signoff` 沿项目与部署权限。覆盖率和通过率分开计算，采集失败及未知证据显示为未能评估。 [HTTP 0.1.0](contracts/openapi/validation.yaml) · [消费契约](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md)
+- 比较复用 PostgreSQL 任务。Run 固定输入、规则版本、左右证据及结果摘要。整改与风险接受按原 Finding 追加，复核另开 Run，签署保存可重读的报告与证据。交付验收不会修改上游资产事实或原模块交付状态。 [浏览器与集成验收](docs/qa/lifecycle/)
+- 固定规划 IPAM 成员、授权设备组和 Provision 版本范围规则仍缺正式数据入口。历史 Fabric 批次仅在有独立运行回采时可分别对照 Applied 与 Operational。整项目生产规模、恢复检查点的域级分片和完整实地交付待验证。现有 Outbox 绑定 CMDB 事实变更，当前验收工作区直接读取结果。 [能力边界](contracts/consumption/LIFECYCLE-COMPARISON-CONTRACT.md#当前支持范围)
 
 ## 当前缺口与验收边界
 

@@ -10,10 +10,12 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const KindProvisionBoot = "provision_boot"
+const KindLifecycleComparison = "lifecycle_comparison"
 
 var ErrYield = errors.New("checkpoint completed; continue next file")
 
@@ -49,7 +51,7 @@ func (w *Worker) enqueue(ctx context.Context, db interface {
 		return uuid.Nil, errors.New("invalid kickoff job")
 	}
 	switch kind {
-	case "import", "projection", "fabric", KindProvisionBoot:
+	case "import", "projection", "fabric", KindProvisionBoot, KindLifecycleComparison:
 	default:
 		return uuid.Nil, errors.New("invalid kickoff job")
 	}
@@ -96,7 +98,17 @@ func (w *Worker) finish(ctx context.Context, j Job, runErr error) error {
 	return err
 }
 func (w *Worker) Cancel(ctx context.Context, id, tenant, project uuid.UUID) error {
-	tag, err := w.Pool.Exec(ctx, `UPDATE kickoff.job SET cancel_requested=true,status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END WHERE job_id=$1 AND tenant_id=$2 AND project_id=$3 AND status IN ('queued','running')`, id, tenant, project)
+	return cancelJob(ctx, w.Pool, id, tenant, project)
+}
+
+func (w *Worker) CancelTx(ctx context.Context, tx pgx.Tx, id, tenant, project uuid.UUID) error {
+	return cancelJob(ctx, tx, id, tenant, project)
+}
+
+func cancelJob(ctx context.Context, db interface {
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+}, id, tenant, project uuid.UUID) error {
+	tag, err := db.Exec(ctx, `UPDATE kickoff.job SET cancel_requested=true,status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END WHERE job_id=$1 AND tenant_id=$2 AND project_id=$3 AND status IN ('queued','running')`, id, tenant, project)
 	if err != nil {
 		return err
 	}
@@ -114,7 +126,7 @@ func (w *Worker) Run(ctx context.Context) error {
 			return errors.New("unsupported job handler")
 		}
 		switch k {
-		case "import", "projection", "knowledge_ingest", "knowledge_pack", "fabric", KindProvisionBoot:
+		case "import", "projection", "knowledge_ingest", "knowledge_pack", "fabric", KindProvisionBoot, KindLifecycleComparison:
 		default:
 			return errors.New("unsupported job handler")
 		}

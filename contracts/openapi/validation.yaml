@@ -1,0 +1,1270 @@
+openapi: 3.1.0
+info:
+  title: Keel Lifecycle Comparison and Acceptance
+  version: 0.1.0
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+- url: /api/v1
+security:
+- sessionCookie: []
+tags:
+- name: validation
+  description: Project lifecycle comparison and signed acceptance
+paths:
+  /validation/lifecycle/summary:
+    get:
+      operationId: lifecycleSummary
+      summary: 生命周期总览 / Lifecycle overview
+      tags:
+      - validation
+      x-permission-code: validation.read
+      responses:
+        '200':
+          description: 生命周期总览 / Lifecycle overview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleSummary'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/lifecycle/sources:
+    get:
+      operationId: lifecycleSources
+      summary: 已授权的固定证据来源 / Authorized baseline sources
+      tags:
+      - validation
+      x-permission-code: validation.read
+      parameters:
+      - &id001
+        name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - &id002
+        name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+      - name: kind
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/LifecycleSourceKind'
+      responses:
+        '200':
+          description: 已授权的固定证据来源 / Authorized baseline sources
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleSourcePage'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/lifecycle/profiles:
+    get:
+      operationId: lifecycleProfiles
+      summary: 已发布比较方案 / Published comparison profiles
+      tags:
+      - validation
+      x-permission-code: validation.read
+      responses:
+        '200':
+          description: 已发布比较方案 / Published comparison profiles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleProfiles'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/lifecycle/comparisons/preflight:
+    post:
+      operationId: lifecyclePreflight
+      summary: 比较预检 / Preview comparison coverage
+      tags:
+      - validation
+      x-permission-code: validation.run
+      parameters:
+      - $ref: ./cmdb-facts.yaml#/components/parameters/CSRF
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LifecycleCreate'
+      responses:
+        '200':
+          description: 比较预检 / Preview comparison coverage
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecyclePreflight'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/lifecycle/comparisons:
+    post:
+      operationId: lifecycleCreate
+      summary: 创建固定比较 Run / Queue an immutable comparison
+      tags:
+      - validation
+      x-permission-code: validation.run
+      parameters:
+      - $ref: ./cmdb-facts.yaml#/components/parameters/CSRF
+      - $ref: ./cmdb-facts.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LifecycleCreate'
+      responses:
+        '202':
+          description: 创建固定比较 Run / Queue an immutable comparison
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleRun'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+    get:
+      operationId: lifecycleList
+      summary: 比较历史 / Comparison history
+      tags:
+      - validation
+      x-permission-code: validation.read
+      parameters:
+      - *id001
+      - *id002
+      responses:
+        '200':
+          description: 比较历史 / Comparison history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleRunPage'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/lifecycle/comparisons/{run_id}:
+    get:
+      operationId: lifecycleRun
+      summary: 比较结果 / Comparison result
+      tags:
+      - validation
+      x-permission-code: validation.read
+      parameters:
+      - &id003
+        name: run_id
+        in: path
+        required: true
+        schema: &id004
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 比较结果 / Comparison result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleRun'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/lifecycle/comparisons/{run_id}/recompare:
+    post:
+      operationId: lifecycleRecompare
+      summary: 使用新基线复核 / Compare again with a new baseline
+      tags: &id014
+      - validation
+      x-permission-code: validation.run
+      parameters:
+      - *id003
+      - &id015
+        $ref: ./cmdb-facts.yaml#/components/parameters/CSRF
+      - $ref: ./cmdb-facts.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LifecycleCreate'
+      responses: &id016
+        '202':
+          description: 比较任务取消请求 / Comparison cancellation request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleRun'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/lifecycle/comparisons/{run_id}/findings:
+    get:
+      operationId: lifecycleRunFindings
+      summary: 读取冻结差异 / Read findings for a run
+      tags:
+      - validation
+      x-permission-code: validation.read
+      parameters:
+      - *id003
+      - *id001
+      - *id002
+      - &id005
+        name: domain
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/LifecycleDomain'
+      - &id006
+        name: outcome
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/LifecycleOutcome'
+      - &id007
+        name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/LifecycleDispositionState'
+      - &id008
+        name: severity
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/LifecycleSeverity'
+      - &id009
+        name: asset_id
+        in: query
+        required: false
+        schema: *id004
+      - &id010
+        name: blocking
+        in: query
+        required: false
+        schema: &id018
+          type: boolean
+      - &id011
+        name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 150
+      - &id012
+        name: source
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 40
+      responses:
+        '200':
+          description: 读取冻结差异 / Read findings for a run
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleFindingPage'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/lifecycle/findings:
+    get:
+      operationId: lifecycleFindings
+      summary: 当前范围差异与设备历史 / Scoped findings and asset history
+      tags:
+      - validation
+      x-permission-code: validation.read
+      parameters:
+      - *id001
+      - *id002
+      - *id005
+      - *id006
+      - *id007
+      - *id008
+      - *id009
+      - *id010
+      - *id011
+      - *id012
+      responses:
+        '200':
+          description: 当前范围差异与设备历史 / Scoped findings and asset history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleFindingPage'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/lifecycle/findings/{finding_id}:
+    get:
+      operationId: lifecycleFinding
+      summary: 差异详情和处置历史 / Finding and disposition history
+      tags:
+      - validation
+      x-permission-code: validation.read
+      parameters:
+      - &id013
+        name: finding_id
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: 差异详情和处置历史 / Finding and disposition history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleFinding'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/lifecycle/findings/{finding_id}/dispositions:
+    post:
+      operationId: lifecycleDisposition
+      summary: 追加差异处置 / Append a finding disposition
+      tags:
+      - validation
+      x-permission-code: validation.disposition
+      parameters:
+      - *id013
+      - $ref: ./cmdb-facts.yaml#/components/parameters/CSRF
+      - $ref: ./cmdb-facts.yaml#/components/parameters/IdempotencyKey
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LifecycleDispositionCreate'
+      responses:
+        '201':
+          description: 追加差异处置 / Append a finding disposition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleFinding'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/acceptance:
+    get:
+      operationId: lifecycleAcceptances
+      summary: 已签署验收记录 / Signed acceptance records
+      tags:
+      - validation
+      x-permission-code: validation.read
+      parameters:
+      - *id001
+      - *id002
+      responses:
+        '200':
+          description: 已签署验收记录 / Signed acceptance records
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleAcceptancePage'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+    post:
+      operationId: lifecycleSign
+      summary: 签署指定 Run / Sign a pinned run
+      tags:
+      - validation
+      x-permission-code: validation.signoff
+      parameters:
+      - $ref: ./cmdb-facts.yaml#/components/parameters/CSRF
+      - $ref: ./cmdb-facts.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LifecycleAcceptanceCreate'
+      responses:
+        '201':
+          description: 签署指定 Run / Sign a pinned run
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleAcceptance'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/acceptance/{acceptance_id}:
+    get:
+      operationId: lifecycleAcceptance
+      summary: 验收及冻结证据 / Acceptance with frozen evidence
+      tags:
+      - validation
+      x-permission-code: validation.read
+      parameters:
+      - name: acceptance_id
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: 验收及冻结证据 / Acceptance with frozen evidence
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleAcceptance'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
+        '404':
+          $ref: ./platform.yaml#/components/responses/Error
+        '409':
+          $ref: ./platform.yaml#/components/responses/Error
+        '422':
+          $ref: ./platform.yaml#/components/responses/Error
+        '503':
+          $ref: ./platform.yaml#/components/responses/Error
+  /validation/lifecycle/comparisons/{run_id}/cancel:
+    post:
+      operationId: lifecycleCancel
+      summary: 取消未完成的比较 / Cancel a queued or running comparison
+      tags: *id014
+      x-permission-code: validation.run
+      parameters:
+      - *id003
+      - *id015
+      responses: *id016
+components:
+  securitySchemes:
+    sessionCookie:
+      $ref: ./platform.yaml#/components/securitySchemes/sessionCookie
+  schemas:
+    LifecycleDomain:
+      type: string
+      enum:
+      - inventory
+      - hardware
+      - placement
+      - connectivity
+      - ipam
+      - network
+      - software
+      - gpu
+      - lifecycle
+      - evidence
+    LifecycleComparisonType:
+      type: string
+      enum:
+      - planned_observed
+      - expected_observed
+      - desired_operational
+      - baseline_installed
+      - before_after
+      - revision_as_of
+      - cross_stage
+    LifecycleSourceKind:
+      type: string
+      enum:
+      - cmdb_revision
+      - kickoff_release
+      - as_of
+      - fabric_changeset
+      - provision_baseline
+      - provision_operation
+      - fabric_delivery
+      - provision_delivery
+    LifecycleValueState:
+      type: string
+      enum:
+      - present
+      - missing
+      - unknown
+      - not_observed
+      - source_unavailable
+      - stale
+      - conflict
+      - not_applicable
+      - explicit_clear
+      - tombstone
+    LifecycleSeverity:
+      type: string
+      enum:
+      - critical
+      - high
+      - medium
+      - low
+      - info
+    LifecycleOutcome:
+      type: string
+      enum:
+      - matched
+      - value_changed
+      - missing_on_right
+      - extra_on_right
+      - relationship_changed
+      - version_mismatch
+      - identity_conflict
+      - identity_unresolved
+      - evidence_insufficient
+      - source_stale
+      - source_unavailable
+      - not_applicable
+      - rule_not_found
+      - comparison_error
+    LifecycleDispositionState:
+      type: string
+      enum:
+      - open
+      - acknowledged
+      - confirmed_issue
+      - false_positive
+      - accepted_risk
+      - remediation_required
+      - remediation_linked
+      - fixed_pending_recheck
+      - resolved
+      - reopened
+    LifecycleDispositionAction:
+      type: string
+      enum:
+      - acknowledged
+      - confirmed_issue
+      - false_positive
+      - accepted_risk
+      - remediation_required
+      - remediation_linked
+      - fixed_pending_recheck
+      - resolved
+      - reopened
+    LifecycleScope:
+      type: object
+      additionalProperties: false
+      properties:
+        asset_ids:
+          type: array
+          items: *id004
+          maxItems: 1000
+        component_ids:
+          type: array
+          items: *id004
+          maxItems: 1000
+        asset_types:
+          type: array
+          items:
+            type: string
+          maxItems: 10
+        rack_id: *id004
+        group_id: *id004
+    LifecycleBaseline:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      properties:
+        kind:
+          $ref: '#/components/schemas/LifecycleSourceKind'
+        id: *id004
+        layer:
+          type: string
+          enum:
+          - planned
+          - expected
+          - observed
+          - verified
+          - desired
+          - applied
+          - operational
+          - target
+          - installed
+          - before
+          - after
+          - recorded
+        valid_at: &id017
+          type: string
+          format: date-time
+        known_at: *id017
+    LifecycleSource:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - label
+      properties:
+        kind:
+          $ref: '#/components/schemas/LifecycleSourceKind'
+        id: *id004
+        label:
+          type: string
+        revision_id: *id004
+        release_id: *id004
+        ipam_revision_id: *id004
+        captured_at: *id017
+        valid_at: *id017
+        known_at: *id017
+        hash:
+          type: string
+    LifecycleSourcePage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - has_more
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleSource'
+        has_more: *id018
+        next_cursor:
+          type: string
+    LifecycleCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - comparison_type
+      - scope
+      - left_baseline
+      - right_baseline
+      - domains
+      properties:
+        comparison_type:
+          $ref: '#/components/schemas/LifecycleComparisonType'
+        scope:
+          $ref: '#/components/schemas/LifecycleScope'
+        left_baseline:
+          $ref: '#/components/schemas/LifecycleBaseline'
+        right_baseline:
+          $ref: '#/components/schemas/LifecycleBaseline'
+        domains:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleDomain'
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+        profile_revision_id: *id004
+    LifecycleRule:
+      type: object
+      additionalProperties: false
+      required:
+      - key
+      - version
+      - domain
+      - comparator
+      - severity
+      - blocking
+      - explanation
+      properties:
+        key:
+          type: string
+        version:
+          type: string
+        domain:
+          $ref: '#/components/schemas/LifecycleDomain'
+        comparator:
+          type: string
+        severity:
+          $ref: '#/components/schemas/LifecycleSeverity'
+        blocking: *id018
+        explanation:
+          type: string
+        authority_policy:
+          type: string
+        freshness_policy:
+          type: string
+        identity_strategy:
+          type: string
+        missing_policy:
+          type: string
+        tolerance:
+          type: number
+    LifecycleProfile:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - revision_id
+      - comparison_type
+      - label
+      - rule_set_revision
+      - domains
+      - rules
+      properties:
+        id: *id004
+        revision_id: *id004
+        comparison_type:
+          $ref: '#/components/schemas/LifecycleComparisonType'
+        label:
+          type: string
+        rule_set_revision:
+          type: string
+        domains:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleDomain'
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleRule'
+    LifecycleProfiles:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleProfile'
+    LifecycleCoverage:
+      type: object
+      additionalProperties: false
+      required:
+      - scope_total
+      - eligible
+      - compared
+      - passed
+      - differences
+      - blocking
+      - not_applicable
+      - missing_evidence
+      - stale_evidence
+      - unresolved
+      - failed
+      properties:
+        scope_total: &id019
+          type: integer
+          minimum: 0
+        eligible: *id019
+        compared: *id019
+        passed: *id019
+        differences: *id019
+        blocking: *id019
+        not_applicable: *id019
+        missing_evidence: *id019
+        stale_evidence: *id019
+        unresolved: *id019
+        failed: *id019
+    LifecycleDomainSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - domain
+      - coverage
+      properties:
+        domain:
+          $ref: '#/components/schemas/LifecycleDomain'
+        coverage:
+          $ref: '#/components/schemas/LifecycleCoverage'
+        left_state:
+          $ref: '#/components/schemas/LifecycleValueState'
+        right_state:
+          $ref: '#/components/schemas/LifecycleValueState'
+        left_reason:
+          type: string
+        right_reason:
+          type: string
+    LifecyclePreflight:
+      type: object
+      additionalProperties: false
+      required:
+      - can_run
+      - rule_set_revision
+      - coverage
+      - issues
+      - domains
+      properties:
+        can_run: *id018
+        rule_set_revision:
+          type: string
+        coverage:
+          $ref: '#/components/schemas/LifecycleCoverage'
+        issues:
+          type: array
+          items:
+            type: string
+        domains:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleDomainSummary'
+        left_source:
+          $ref: '#/components/schemas/LifecycleSource'
+        right_source:
+          $ref: '#/components/schemas/LifecycleSource'
+        rule_count: *id019
+    LifecycleRun:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - project_id
+      - state
+      - request
+      - profile_revision_id
+      - rule_set_revision
+      - engine_version
+      - coverage
+      - domains
+      - requested_by
+      - created_at
+      properties:
+        id: *id004
+        project_id: *id004
+        deployment_id: *id004
+        state:
+          type: string
+          enum:
+          - queued
+          - running
+          - complete
+          - partial
+          - failed
+          - cancelled
+        request:
+          $ref: '#/components/schemas/LifecycleCreate'
+        profile_revision_id: *id004
+        rule_set_revision:
+          type: string
+        engine_version:
+          type: string
+        coverage:
+          $ref: '#/components/schemas/LifecycleCoverage'
+        domains:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleDomainSummary'
+        requested_by: *id004
+        created_at: *id017
+        started_at: *id017
+        completed_at: *id017
+        previous_run_id: *id004
+        left_source:
+          $ref: '#/components/schemas/LifecycleSource'
+        right_source:
+          $ref: '#/components/schemas/LifecycleSource'
+        evidence_hash:
+          type: string
+        message:
+          type: string
+    LifecycleRunPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - has_more
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleRun'
+        has_more: *id018
+        next_cursor:
+          type: string
+    LifecycleSubject:
+      type: object
+      additionalProperties: false
+      required:
+      - label
+      properties:
+        label:
+          type: string
+        asset_id: *id004
+        component_id: *id004
+        relationship_id: *id004
+        interface_id: *id004
+    LifecycleValue:
+      type: object
+      additionalProperties: false
+      properties:
+        text:
+          type: string
+        number:
+          type: number
+        unit:
+          type: string
+        boolean: *id018
+        ids:
+          type: array
+          items: *id004
+        items:
+          type: array
+          items:
+            type: string
+    LifecycleEvidence:
+      type: object
+      additionalProperties: false
+      required:
+      - system
+      - kind
+      properties:
+        system:
+          type: string
+        kind:
+          type: string
+        id: *id004
+        evidence_ref:
+          type: string
+        source_revision:
+          type: string
+        hash:
+          type: string
+        provider:
+          type: string
+        observed_at: *id017
+        received_at: *id017
+    LifecycleSide:
+      type: object
+      additionalProperties: false
+      required:
+      - state
+      - evidence
+      properties:
+        state:
+          $ref: '#/components/schemas/LifecycleValueState'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleEvidence'
+        value:
+          $ref: '#/components/schemas/LifecycleValue'
+        normalized:
+          $ref: '#/components/schemas/LifecycleValue'
+    LifecycleReference:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - id
+      properties:
+        kind:
+          type: string
+          enum:
+          - fabric_changeset
+          - fabric_delivery
+          - provision_operation
+          - provision_baseline
+          - flows_execution
+        id: *id004
+    LifecycleDispositionCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - action
+      - reason
+      properties:
+        action:
+          $ref: '#/components/schemas/LifecycleDispositionAction'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 3000
+        reference:
+          $ref: '#/components/schemas/LifecycleReference'
+        expires_at: *id017
+        recheck_run_id: *id004
+    LifecycleDisposition:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - action
+      - reason
+      - previous_state
+      - actor_id
+      - created_at
+      - revision
+      properties:
+        id: *id004
+        action:
+          $ref: '#/components/schemas/LifecycleDispositionAction'
+        previous_state:
+          $ref: '#/components/schemas/LifecycleDispositionState'
+        reason:
+          type: string
+        actor_id: *id004
+        created_at: *id017
+        revision: *id019
+        reference:
+          $ref: '#/components/schemas/LifecycleReference'
+        expires_at: *id017
+        recheck_run_id: *id004
+    LifecycleFinding:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - run_id
+      - subject
+      - domain
+      - rule
+      - outcome
+      - severity
+      - blocking
+      - left
+      - right
+      - explanation
+      - disposition
+      - revision
+      - detected_at
+      properties:
+        id: *id004
+        run_id: *id004
+        subject:
+          $ref: '#/components/schemas/LifecycleSubject'
+        domain:
+          $ref: '#/components/schemas/LifecycleDomain'
+        rule:
+          $ref: '#/components/schemas/LifecycleRule'
+        outcome:
+          $ref: '#/components/schemas/LifecycleOutcome'
+        severity:
+          $ref: '#/components/schemas/LifecycleSeverity'
+        blocking: *id018
+        left:
+          $ref: '#/components/schemas/LifecycleSide'
+        right:
+          $ref: '#/components/schemas/LifecycleSide'
+        explanation:
+          type: string
+        disposition:
+          $ref: '#/components/schemas/LifecycleDispositionState'
+        revision: *id019
+        detected_at: *id017
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleDisposition'
+        reference:
+          $ref: '#/components/schemas/LifecycleReference'
+    LifecycleFindingPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - has_more
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleFinding'
+        has_more: *id018
+        next_cursor:
+          type: string
+    LifecycleAcceptanceCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - run_id
+      - rationale
+      properties:
+        run_id: *id004
+        rationale:
+          type: string
+          minLength: 1
+          maxLength: 3000
+    LifecycleAcceptance:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - project_id
+      - run
+      - signed_by
+      - signed_at
+      - conclusion
+      - rationale
+      - evidence_hash
+      - findings
+      properties:
+        id: *id004
+        project_id: *id004
+        deployment_id: *id004
+        run:
+          $ref: '#/components/schemas/LifecycleRun'
+        signed_by: *id004
+        signed_at: *id017
+        conclusion:
+          type: string
+          enum:
+          - accepted
+          - accepted_with_risk
+        rationale:
+          type: string
+        evidence_hash:
+          type: string
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleFinding'
+    LifecycleAcceptancePage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - has_more
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleAcceptance'
+        has_more: *id018
+        next_cursor:
+          type: string
+    LifecycleSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - priorities
+      - open_blocking
+      - open_remediation
+      - accepted_risks
+      properties:
+        priorities:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleFinding'
+        open_blocking: *id019
+        open_remediation: *id019
+        accepted_risks: *id019
+        latest_run:
+          $ref: '#/components/schemas/LifecycleRun'
+        latest_acceptance:
+          $ref: '#/components/schemas/LifecycleAcceptance'

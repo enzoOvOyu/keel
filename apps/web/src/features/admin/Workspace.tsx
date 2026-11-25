@@ -1,5 +1,6 @@
 import { useFleetScopes } from "../fleet/query";
 import { ProvisionNavigation } from "../provision/Navigation";
+import { ValidationNavigation } from "../validation/Navigation";
 import { FabricNavigation } from "../fabric/Navigation";
 import { FlowsNavigation } from "../flows/Navigation";
 import { TopologyNavigation } from "../topology/Navigation";
@@ -255,6 +256,7 @@ function Navigation() {
                   </SidebarMenuItem>
                 ),
               )}
+            {projectId && <ValidationNavigation />}
           </SidebarMenu>
         </SidebarGroup>
         {[
