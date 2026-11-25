@@ -54,7 +54,7 @@ func (s *Service) getQualification(w http.ResponseWriter, r *http.Request) error
 func (s *Service) qualification(ctx context.Context, db qualificationReader, p *iam.Principal, scope h.LifecycleDeliveryScope, requested *h.LifecycleDeliveryPhase) (qualificationProjection, error) {
 	out := qualificationProjection{runs: map[uuid.UUID]h.LifecycleRun{}}
 	out.Decisions = []h.LifecycleQualificationDecision{}
-	b, err := s.chooseDeliveryBaselines(ctx, p)
+	b, err := s.chooseDeliveryBaselines(ctx, p, scope)
 	if err != nil {
 		return out, err
 	}
@@ -63,8 +63,11 @@ func (s *Service) qualification(ctx context.Context, db qualificationReader, p *
 	baselines := filterDeliverySources(phase, b)
 	out.Baselines = &baselines
 	selectedBaselines := phaseWorkspaceBaselines(phase, b, scope)
-	facilityWorkspace := h.LifecycleEngineeringWorkspace("facilities")
-	members, scope, err := s.targetsForWorkspace(ctx, p, selectedBaselines, scope, &facilityWorkspace)
+	var memberWorkspace *h.LifecycleEngineeringWorkspace
+	if scope.Type != "fabric_delivery" && scope.Type != "provision_delivery" {
+		memberWorkspace = pointer(h.LifecycleEngineeringWorkspace("facilities"))
+	}
+	members, scope, err := s.targetsForWorkspace(ctx, p, selectedBaselines, scope, memberWorkspace)
 	if err != nil {
 		return out, err
 	}

@@ -48,9 +48,35 @@ func (definition deliveryDefinition) check() h.LifecycleDeliveryCheck {
 		Action: definition.action, Required: definition.required, State: "ready"}
 }
 
-func (s *Service) chooseDeliveryBaselines(ctx context.Context, p *iam.Principal) (h.LifecycleDeliveryBaselines, error) {
+func (s *Service) chooseDeliveryBaselines(ctx context.Context, p *iam.Principal, scope h.LifecycleDeliveryScope) (h.LifecycleDeliveryBaselines, error) {
 	var out h.LifecycleDeliveryBaselines
-	planned, err := s.Kickoff.ReadLifecyclePlanningSource(ctx, *p, nil)
+	var selected *evidence.Source
+	var owner EvidenceOwner
+	switch scope.Type {
+	case "fabric_delivery":
+		owner = s.Fabric
+	case "provision_delivery":
+		owner = s.Provision
+	}
+	var release *uuid.UUID
+	if scope.Type == "fabric_delivery" || scope.Type == "provision_delivery" {
+		if owner == nil || scope.Id == nil {
+			return out, iam.Missing
+		}
+		// 选择历史交付时沿回执解析它的规划来源，避免同最新项目规划混用。
+		stored, err := owner.ReadLifecycleEvidence(ctx, *p, evidence.Request{
+			Baseline: evidence.Baseline{Kind: string(scope.Type), ID: *scope.Id, Layer: "observed"},
+			Domains:  []string{"scope"},
+		})
+		if err != nil {
+			return out, err
+		}
+		if stored.Source.ReleaseID == nil || stored.Source.RevisionID == nil {
+			return out, iam.Missing
+		}
+		selected, release = &stored.Source, stored.Source.ReleaseID
+	}
+	planned, err := s.Kickoff.ReadLifecyclePlanningSource(ctx, *p, release)
 	if errors.Is(err, iam.Missing) || errors.Is(err, iam.Denied) {
 		return out, nil
 	}
@@ -63,6 +89,11 @@ func (s *Service) chooseDeliveryBaselines(ctx context.Context, p *iam.Principal)
 	}
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.Go(func() error {
+		if selected != nil && scope.Type == "fabric_delivery" {
+			out.Fabric = sourceOf(*selected)
+			out.FabricHistory = &[]h.LifecycleSource{*out.Fabric}
+			return nil
+		}
 		sources, err := s.compatibleDeliveries(groupCtx, p, s.Fabric, "fabric_delivery", *planned.RevisionID)
 		if len(sources) > 0 {
 			out.Fabric, out.FabricHistory = &sources[0], &sources
@@ -70,6 +101,11 @@ func (s *Service) chooseDeliveryBaselines(ctx context.Context, p *iam.Principal)
 		return err
 	})
 	group.Go(func() error {
+		if selected != nil && scope.Type == "provision_delivery" {
+			out.Provision = sourceOf(*selected)
+			out.ProvisionHistory = &[]h.LifecycleSource{*out.Provision}
+			return nil
+		}
 		sources, err := s.compatibleDeliveries(groupCtx, p, s.Provision, "provision_delivery", *planned.RevisionID)
 		if len(sources) > 0 {
 			out.Provision, out.ProvisionHistory = &sources[0], &sources
@@ -271,7 +307,7 @@ func (s *Service) deliveryWorkspace(w http.ResponseWriter, r *http.Request) erro
 		}
 		workspace = &requested
 	}
-	baselines, err := s.chooseDeliveryBaselines(ctx, p)
+	baselines, err := s.chooseDeliveryBaselines(ctx, p, selected)
 	if err != nil {
 		return err
 	}
@@ -493,7 +529,7 @@ func (s *Service) createDeliveryRun(w http.ResponseWriter, r *http.Request) erro
 		return err
 	}
 
-	baselines, err := s.chooseDeliveryBaselines(ctx, p)
+	baselines, err := s.chooseDeliveryBaselines(ctx, p, selected)
 	if err != nil {
 		return err
 	}

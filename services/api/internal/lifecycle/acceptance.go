@@ -210,7 +210,7 @@ func (s *Service) sign(w http.ResponseWriter, r *http.Request) error {
 			if err := s.visibleDeliveryRun(ctx, p, run); err != nil {
 				return err
 			}
-			current, err := s.chooseDeliveryBaselines(ctx, p)
+			current, err := s.chooseDeliveryBaselines(ctx, p, *run.DeliveryScope)
 			if err != nil {
 				return err
 			}

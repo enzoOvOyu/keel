@@ -83,7 +83,7 @@ func (s *Service) listProfessionalSuites(w http.ResponseWriter, r *http.Request)
 	}
 	phase := h.LifecycleDeliveryPhase(r.URL.Query().Get("phase"))
 	if phase == "" {
-		b, err := s.chooseDeliveryBaselines(ctx, p)
+		b, err := s.chooseDeliveryBaselines(ctx, p, scope)
 		if err != nil {
 			return err
 		}
@@ -222,7 +222,7 @@ func (s *Service) prepareProfessionalSuite(ctx context.Context, p *iam.Principal
 	if plan == nil {
 		return run, failure(422, "PROFESSIONAL_PROFILE_REQUIRED", "Approve the acceptance plan before running its suite.")
 	}
-	b, err := s.chooseDeliveryBaselines(ctx, p)
+	b, err := s.chooseDeliveryBaselines(ctx, p, input.Scope)
 	if err != nil {
 		return run, err
 	}

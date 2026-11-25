@@ -209,7 +209,7 @@ func (s *Service) recordFacilityObservation(w http.ResponseWriter, r *http.Reque
 			seen[k] = true
 		}
 	}
-	b, err := s.chooseDeliveryBaselines(ctx, p)
+	b, err := s.chooseDeliveryBaselines(ctx, p, h.LifecycleDeliveryScope{Type: "project"})
 	if err != nil {
 		return err
 	}

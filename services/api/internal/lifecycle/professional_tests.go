@@ -130,7 +130,7 @@ func (s *Service) professionalWorkspace(w http.ResponseWriter, r *http.Request) 
 		return iam.Invalid
 	}
 	ctx := r.Context()
-	b, err := s.chooseDeliveryBaselines(ctx, p)
+	b, err := s.chooseDeliveryBaselines(ctx, p, scope)
 	if err != nil {
 		return err
 	}
@@ -336,7 +336,7 @@ func (s *Service) startProfessionalTest(ctx context.Context, p *iam.Principal, i
 		return empty, failure(409, "QUALIFICATION_PLAN_CHANGED", "Use a profile in the current approved qualification plan.")
 	}
 	profile := plan.Profiles[idx]
-	b, err := s.chooseDeliveryBaselines(ctx, p)
+	b, err := s.chooseDeliveryBaselines(ctx, p, scope)
 	if err != nil {
 		return empty, err
 	}
