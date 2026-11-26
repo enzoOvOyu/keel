@@ -4,7 +4,7 @@ import {
 } from "./compute-platform";
 import "./interactive-i18n";
 import { newPlanningID, planningHeaders } from "./interactive-api";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useMutation,
@@ -69,6 +69,7 @@ function InteractiveProject() {
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
   const id = params.get("plan") || "";
+  const savedPlanToOpen = useRef<string | null>(null);
   const [draft, setDraft] = useState<PlanningInput | null>(null);
   const [roomLayoutPending, setRoomLayoutPending] = useState(false);
   const [fresh, setFresh] = useState(false);
@@ -303,11 +304,7 @@ function InteractiveProject() {
       );
     },
     onSuccess: (data) => {
-      cache.setQueryData([...rootKey, "plan", data.plan_id], data);
-      setDraft(null);
-      setFresh(false);
-      setReference("");
-      setPatterns([]);
+      savedPlanToOpen.current = data.plan_id;
       action({
         plan: data.plan_id,
         generation: undefined,
@@ -315,6 +312,11 @@ function InteractiveProject() {
         input_focus: undefined,
         input_subject: undefined,
       });
+      cache.setQueryData([...rootKey, "plan", data.plan_id], data);
+      setDraft(null);
+      setFresh(false);
+      setReference("");
+      setPatterns([]);
       void cache.invalidateQueries({ queryKey: [...rootKey, "plans"] });
     },
   });
@@ -389,17 +391,18 @@ function InteractiveProject() {
     });
   };
   const availablePlans = plans.data?.pages.flatMap((p) => p.items) || [];
+  const latestPlanId = plans.data?.pages[0]?.items[0]?.plan_id;
   useEffect(() => {
-    if (!id && !fresh && plans.data?.pages[0]?.items[0])
-      setParams(
-        (p) => {
-          const next = new URLSearchParams(p);
-          next.set("plan", plans.data!.pages[0].items[0].plan_id);
-          return next;
-        },
-        { replace: true },
-      );
-  }, [id, fresh, plans.data, setParams]);
+    if (id && id === savedPlanToOpen.current) savedPlanToOpen.current = null;
+    // 保存发起的跳转尚未渲染时，草稿列表刷新不能覆盖下一步。
+    if (
+      id || fresh || save.isPending || savedPlanToOpen.current || !latestPlanId
+    )
+      return;
+    const next = new URLSearchParams(params);
+    next.set("plan", latestPlanId);
+    setParams(next, { replace: true });
+  }, [id, fresh, save.isPending, latestPlanId, params, setParams]);
   return (
     <KickoffLayout title={tr("title")} description={tr("description")}>
       <div className="flex flex-wrap items-center justify-between gap-3">

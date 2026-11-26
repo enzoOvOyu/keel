@@ -31,6 +31,8 @@
 
 ### 交互式工程开局
 
+- 「保存并生成」在草稿保存成功后一次写入草稿 ID 和规划生成步骤，草稿列表刷新期间保留这次跳转。新建走查项目 `d97e8ae8-3299-4530-8336-4e59ec6253e9` 中，已有草稿保存后进入第 2 步并可刷新恢复。该项目在集中核查停留，两个计算平面分别生成 2／16 个主机端点，尚未确认入库。 [步骤路由](apps/web/src/features/kickoff/Interactive.tsx)
+
 - 工程输入 → 规划生成 → 集中检查 → 场景准备。机房资源在同一卡片切换手工录入或施工图识别。图纸后台任务保留图签、标注、坐标和原图证据。MVAC／HVAC 图提取柜位、冷热通道、围护及朝向，明确适用于柜位或机房的供电证据才进入草稿。缺失的可用功率可直接补填。DZ 验收在单任务中应用了 230 个柜位及空间特征，测试供电数值沿后续规划保留，记录见 `ff55074`。 [任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) · [施工图任务](services/api/internal/kickoff/room_drawing.go)
 - 生成器 `planning-2026-11-26.8`。Go 按型号和工程输入生成端接、落位及选型，独立处理主机管理和 OOB。普通线缆记录匹配 SKU 的标准长度。共用分支组件以一个采购项计数，每条已确认双端分支独立写入 CMDB Connection。外联对端待定时保留已确认的本端端口及预留信息，Fabric 的备件确认排除这些设备。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [分支入库回归](services/api/internal/kickoff/interactive_test.go)
 - 工程输入中，手工填写和施工图识别沿各自的画布预览布局。机房、机柜布局、空间走线、单柜调整与电力通过摘要行打开右侧设置，电力仍覆盖单柜上限及机房共享供电。已登记液冷、桥架容量保留给诊断，启动网络在设备组配置中维护。 [机房资源](docs/qa/kickoff-input-workspace/room-resources-1440.png)
