@@ -49,6 +49,8 @@ export function RoomResourceWorkspace({
   active = true,
   initialLayoutId,
   children,
+  pending,
+  onPendingChange,
 }: {
   value: InputData;
   onChange: (v: InputData) => void;
@@ -56,6 +58,8 @@ export function RoomResourceWorkspace({
   active?: boolean;
   initialLayoutId?: string;
   children?: ReactNode;
+  pending: boolean;
+  onPendingChange: (pending: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
   const tr = (k: string) => t("roomLayout." + k);
@@ -110,9 +114,11 @@ export function RoomResourceWorkspace({
   );
   const [applyError, setApplyError] = useState<Error | null>(null);
   const [countsText, setCountsText] = useState<string | null>(null);
+  useEffect(() => () => onPendingChange(false), [onPendingChange]);
   const patch = (v: Partial<Spec>) => {
     setSpec((old) => ({ ...old, ...v }));
     setApplied(false);
+    onPendingChange(true);
     setApplyError(null);
   };
   const members = useMemo(() => {
@@ -196,7 +202,30 @@ export function RoomResourceWorkspace({
       site: result.specification.site || "",
     });
     setApplied(true);
+    onPendingChange(false);
   };
+  const savedLayout = target
+    ? value.room_layouts?.find(
+        (l) => l.room === target.room && (l.site || "") === target.site,
+      )
+    : undefined;
+  const resetLayout = () => {
+    setSpec(fromResources(members, savedLayout));
+    setApplied(!!savedLayout && members.length > 0);
+    setCountsText(null);
+    setPicker(false);
+    setApplyError(null);
+    onPendingChange(false);
+  };
+  const canApply =
+    !disabled && !applied && !!preview.data && current && !preview.isFetching;
+  const layoutDrawerAction = (
+    <SheetClose asChild>
+      <Button type="button" onClick={pending && canApply ? apply : undefined}>
+        {tr(pending && canApply ? "apply" : "viewPreview")}
+      </Button>
+    </SheetClose>
+  );
   const facings = spec.row_counts.map(
     (_, i) =>
       spec.row_facings?.[i] ||
@@ -246,6 +275,7 @@ export function RoomResourceWorkspace({
                 ? "secondary"
                 : "ghost"
             }
+            disabled={pending}
             aria-pressed={
               !!target && target.room === r.room && target.site === r.site
             }
@@ -268,6 +298,7 @@ export function RoomResourceWorkspace({
             type="button"
             variant="outline"
             size="sm"
+            disabled={pending}
             onClick={() => {
               setTarget(null);
               setSpec(fromResources([]));
@@ -516,9 +547,7 @@ export function RoomResourceWorkspace({
                   </section>
                 )}
                 <div className="flex justify-end border-t pt-3">
-                  <SheetClose asChild>
-                    <Button type="button">{tr("settingsDone")}</Button>
-                  </SheetClose>
+                  {layoutDrawerAction}
                 </div>
               </div>
             </RoomSettingsSheet>
@@ -579,9 +608,7 @@ export function RoomResourceWorkspace({
                   </div>
                 </section>
                 <div className="flex justify-end border-t pt-3">
-                  <SheetClose asChild>
-                    <Button type="button">{tr("settingsDone")}</Button>
-                  </SheetClose>
+                  {layoutDrawerAction}
                 </div>
               </div>
             </RoomSettingsSheet>
@@ -607,16 +634,26 @@ export function RoomResourceWorkspace({
             {children}
           </div>
           <ErrorNotice error={preview.error || applyError} />
+          {pending && (
+            <div className="flex items-center justify-between gap-2">
+              <p role="status" className="text-xs text-muted-foreground">
+                {tr("outOfSync")}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={resetLayout}
+              >
+                {tr("discardLayoutChanges")}
+              </Button>
+            </div>
+          )}
           <Button
             type="button"
             className="w-full"
-            disabled={
-              disabled ||
-              applied ||
-              !preview.data ||
-              !current ||
-              preview.isFetching
-            }
+            id="interactive-apply-room-layout"
+            disabled={!canApply}
             onClick={apply}
           >
             {preview.isFetching ? (

@@ -107,6 +107,40 @@ export const mergeReusedRacks = (current: Rack[], incoming: Rack[]) =>
 export const mergeImportedRacks = (current: Rack[], incoming: Rack[]) =>
   mergeResources(current, incoming, true);
 
+type RoomDraft = Pick<
+  PlanningInput,
+  "resources" | "room_layouts" | "resource_source_ids" | "path_segments"
+> &
+  Pick<NonNullable<PlanningInput["site_constraints"]>, "facility_groups">;
+
+export function roomDraft(input: PlanningInput): RoomDraft {
+  return {
+    resources: input.resources,
+    room_layouts: input.room_layouts,
+    resource_source_ids: input.resource_source_ids,
+    path_segments: input.path_segments,
+    facility_groups: input.site_constraints?.facility_groups,
+  };
+}
+
+export function applyRoomDraft(
+  input: PlanningInput,
+  draft?: RoomDraft,
+): PlanningInput {
+  const { facility_groups, ...room } = draft ?? {
+    resources: [],
+    room_layouts: undefined,
+    resource_source_ids: undefined,
+    path_segments: undefined,
+    facility_groups: undefined,
+  };
+  return {
+    ...input,
+    ...room,
+    site_constraints: { ...input.site_constraints, facility_groups },
+  };
+}
+
 function placementKey(p: DrawingPlacement) {
   const { x, y, width, height } = p.source_box;
   return `${x},${y},${width},${height}`;

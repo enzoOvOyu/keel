@@ -31,6 +31,8 @@ const zh = {
   setSpaceRouting: "设置空间与走线",
   spaceDescription: "填写房间边界和现场走线路径，供布局和线缆规划使用。",
   settingsDone: "完成设置",
+  viewPreview: "返回布局预览",
+  discardLayoutChanges: "撤销布局修改",
   newRoom: "新增机房",
   room: "机房名称",
   site: "站点（可选）",
@@ -139,6 +141,8 @@ const en: Record<keyof typeof zh, string> = {
   spaceDescription:
     "Enter room boundaries and site routing for layout and cable planning.",
   settingsDone: "Done",
+  viewPreview: "Return to layout preview",
+  discardLayoutChanges: "Discard layout changes",
   newRoom: "Add room",
   room: "Room name",
   site: "Site (optional)",

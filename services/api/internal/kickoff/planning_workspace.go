@@ -457,22 +457,8 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		}
 	}
 	normalizeComputeGroups(&input)
-	childIDs := []uuid.UUID{}
-	for _, model := range models {
-		for _, member := range deref(model.AssemblyTemplates) {
-			if member.ModelRevisionId != nil {
-				childIDs = append(childIDs, *member.ModelRevisionId)
-			}
-		}
-	}
-	if len(childIDs) > 0 {
-		children, err := reader.ImportModelTemplates(ctx, *principal, childIDs)
-		if err != nil {
-			return err
-		}
-		for id, m := range children {
-			models[id] = m
-		}
+	if err := loadAssemblyMembers(ctx, *principal, reader, models); err != nil {
+		return err
 	}
 	if pinnedCatalog != nil {
 		// Only matching, explicitly requested revisions may extend a pinned snapshot.

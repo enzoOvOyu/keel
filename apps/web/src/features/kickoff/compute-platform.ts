@@ -1,5 +1,15 @@
 import type { components } from "@keel/api-client/schema";
 type Input = components["schemas"]["KickoffInteractiveInput"];
+const isComputeGroup = (group: Input["device_groups"][number]) =>
+  ["server", "rack_scale_system", "compute_tray"].includes(group.asset_type) &&
+  ![
+    "cpu_compute",
+    "cpu_server",
+    "management_server",
+    "storage_server",
+  ].includes(group.role ?? "") &&
+  (["", "compute", "training", "inference"].includes(group.purpose) ||
+    group.role === "gpu_compute");
 export const computePlatforms = [
   "h100",
   "h200",
@@ -15,7 +25,9 @@ export const rackScale = (p?: string) => p === "gb200" || p === "gb300";
 export function hasB300Compute(input: Input) {
   return (
     input.equipment_profiles.includes("b300") ||
-    input.device_groups.some((group) => group.platform === "b300")
+    input.device_groups.some(
+      (group) => isComputeGroup(group) && group.platform === "b300",
+    )
   );
 }
 export function clearUnsupportedComputeNetwork(input: Input): Input {
@@ -31,18 +43,14 @@ export function clearUnsupportedComputeNetwork(input: Input): Input {
   return input;
 }
 export function computeProfiles(input: Input): Input {
+  const groups = input.device_groups.filter(isComputeGroup);
   const profiles = [
-    ...new Set(
-      input.device_groups.flatMap((g) => (g.platform ? [g.platform] : [])),
-    ),
+    ...new Set(groups.flatMap((g) => (g.platform ? [g.platform] : []))),
   ];
   return {
     ...input,
     equipment_profiles:
-      profiles.length ||
-      !input.device_groups.some(
-        (g) => g.model_revision_id && !g.platform && g.purpose === "compute",
-      )
+      profiles.length || !groups.some((g) => g.model_revision_id && !g.platform)
         ? profiles
         : input.equipment_profiles,
   };

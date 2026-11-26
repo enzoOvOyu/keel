@@ -25,6 +25,7 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 			unknownRacks++
 		}
 	}
+	supplied, shared := constrainDemandPower(in, policy, racks, supplied)
 	for _, group := range in.DeviceGroups {
 		if group.Quantity <= 0 {
 			continue
@@ -54,8 +55,7 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 		}
 		eligible, fits := false, false
 		for i, rack := range in.Resources {
-			if value(group.FixedRack) != "" && value(group.FixedRack) != rack.ResourceKey ||
-				value(group.FixedRow) != "" && value(group.FixedRow) != value(rack.Row) {
+			if !rackAllowed(group, rack) {
 				continue
 			}
 			eligible = true
@@ -97,6 +97,11 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 				"电力总容量：%d 个机柜扣除 %.1f%% 预留后可用 %s kW，设备需 %s kW。请先解决下方单柜缺口。",
 				"Total power: %d racks with %.1f%% reserve have %s kW; demand is %s kW. Resolve the cabinet-level shortfall below.")
 		}
+		if shared && len(oversizedGroups) == 0 {
+			summary = local(
+				"电力容量上界：%d 个机柜按 %.1f%% 预留及已登记的共享供电核算，上界 %s kW，设备需 %s kW。各分区实际负载在落位时核对。",
+				"Power upper bound: %d racks with %.1f%% reserve and declared shared supply have up to %s kW; demand is %s kW. Zone loads are checked during placement.")
+		}
 		checks = append(checks, fmt.Sprintf(summary,
 			len(racks), float64(value(policy.PowerReserveRatio))*100, demandKW(supplied), demandKW(needed)))
 	default:
@@ -116,7 +121,53 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 		checks = append(checks, fmt.Sprintf(local("单柜电力不足：%s。请调整落位限制或增加符合要求的机柜。", "Cabinet power is insufficient for %s. Adjust placement constraints or add suitable racks."),
 			firstDemandGroups(oversizedGroups, local)))
 	}
+	if shared {
+		checks = append(checks, local(
+			"已计入机房共享供电；启用 N−1 时采用已填写的故障后上限。",
+			"Shared room supply is included. When N−1 is enabled, recorded failover limits apply."))
+	}
 	return checks
+}
+
+// Sum disjoint shared zones with their actual limits. For overlapping zones an
+// individual zone still bounds the total; avoid counting the same deficit twice.
+func constrainDemandPower(in c.KickoffInteractiveInput, policy c.KickoffPlanningPolicy, limits []*float32, supplied float64) (float64, bool) {
+	if in.SiteConstraints == nil || len(value(in.SiteConstraints.FacilityGroups)) == 0 {
+		return supplied, false
+	}
+	racks := make([]*rack, 0, len(in.Resources))
+	for _, input := range in.Resources {
+		racks = append(racks, &rack{input: input})
+	}
+	bindSitePower(in.SiteConstraints, racks, policy.RequireNMinusOne)
+	total, shared, overlap := float64(0), false, false
+	zones := map[*sitePowerBudget]float64{}
+	for i, rack := range racks {
+		shared = shared || len(rack.sharedPower) > 0
+		overlap = overlap || len(rack.sharedPower) > 1
+		if limits[i] == nil {
+			continue
+		}
+		capacity := *limits[i]
+		for _, budget := range rack.sharedPower {
+			capacity = min(capacity, budget.limit)
+		}
+		limits[i] = &capacity
+		total += float64(capacity)
+		for _, budget := range rack.sharedPower {
+			zones[budget] += float64(capacity)
+		}
+	}
+	bound := total
+	for budget, available := range zones {
+		shortfall := max(0, available-float64(budget.limit))
+		if overlap {
+			bound = min(bound, total-shortfall)
+		} else {
+			bound -= shortfall
+		}
+	}
+	return bound, shared
 }
 
 func demandKW(watts float64) string {

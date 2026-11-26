@@ -49,24 +49,8 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 	if err != nil {
 		return err
 	}
-	ids = ids[:0]
-	for _, model := range models {
-		if model.AssemblyTemplates != nil {
-			for _, member := range *model.AssemblyTemplates {
-				if member.ExternalNetworkPurposes != nil && len(*member.ExternalNetworkPurposes) > 0 {
-					add(member.ModelRevisionId)
-				}
-			}
-		}
-	}
-	if len(ids) > 0 {
-		members, err := reader.ImportModelTemplates(r.Context(), *actor, ids)
-		if err != nil {
-			return err
-		}
-		for id, model := range members {
-			models[id] = model
-		}
+	if err := loadAssemblyMembers(r.Context(), *actor, reader, models); err != nil {
+		return err
 	}
 	iam.JSON(w, http.StatusOK, planning.NetworkLinkPreview(input, group, models))
 	return nil

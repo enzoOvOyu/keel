@@ -35,6 +35,9 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return err
 	}
+	if err := loadAssemblyMembers(r.Context(), *actor, reader, models); err != nil {
+		return err
+	}
 	language := "zh"
 	if strings.HasPrefix(r.Header.Get("Accept-Language"), "en") {
 		language = "en"

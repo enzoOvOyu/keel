@@ -75,32 +75,14 @@ import { ProjectRackReuse } from "./ProjectRackReuse";
 import {
   mergeReusedRacks,
   mergeImportedRacks,
+  applyRoomDraft,
+  roomDraft,
   mergeDrawingRoom,
 } from "./planning-resource-merge";
 type S = components["schemas"];
 export type PlanningInput = S["KickoffInteractiveInput"];
 type Rack = S["KickoffInteractiveRackResource"];
 type Group = S["KickoffInteractiveDeviceGroup"];
-type RoomDraft = Pick<
-  PlanningInput,
-  "resources" | "room_layouts" | "resource_source_ids" | "path_segments"
->;
-
-function roomDraft(input: PlanningInput): RoomDraft {
-  return {
-    resources: input.resources,
-    room_layouts: input.room_layouts,
-    resource_source_ids: input.resource_source_ids,
-    path_segments: input.path_segments,
-  };
-}
-
-const emptyRoomDraft: RoomDraft = {
-  resources: [],
-  room_layouts: [],
-  resource_source_ids: [],
-  path_segments: [],
-};
 export const initialPlanningInput = (): PlanningInput => ({
   display_name: "",
   equipment_profiles: [],
@@ -171,12 +153,16 @@ export function PlanningInputs({
   focus,
   patterns,
   onChange,
+  roomLayoutPending,
+  setRoomLayoutPending,
   disabled,
 }: {
   value: PlanningInput;
   focus?: PlanningInputTarget;
   patterns?: S["KickoffEngineeringPattern"][];
   onChange: (v: PlanningInput) => void;
+  roomLayoutPending: boolean;
+  setRoomLayoutPending: (pending: boolean) => void;
   disabled: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -188,8 +174,10 @@ export function PlanningInputs({
       ? "drawing"
       : "manual",
   );
-  const [manualDraft, setManualDraft] = useState<RoomDraft>();
-  const [drawingDraft, setDrawingDraft] = useState<RoomDraft>();
+  const [manualDraft, setManualDraft] =
+    useState<ReturnType<typeof roomDraft>>();
+  const [drawingDraft, setDrawingDraft] =
+    useState<ReturnType<typeof roomDraft>>();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const demandCheck = useMutation({
@@ -259,7 +247,9 @@ export function PlanningInputs({
           model_revision_id: undefined,
           model_description: "",
         }
-      : {}),
+      : purpose !== "compute" && g.platform
+        ? { platform: undefined }
+        : {}),
     role:
       purpose === "cpu_compute"
         ? "cpu_compute"
@@ -802,7 +792,7 @@ export function PlanningInputs({
                 <TabsTrigger value="manual">
                   {t("roomDrawing.manual")}
                 </TabsTrigger>
-                <TabsTrigger value="drawing">
+                <TabsTrigger value="drawing" disabled={roomLayoutPending}>
                   {t("roomDrawing.import")}
                 </TabsTrigger>
               </TabsList>
@@ -889,7 +879,7 @@ export function PlanningInputs({
                   const next = mergeDrawingRoom(
                     drawingApplied
                       ? value
-                      : { ...value, ...(drawingDraft || emptyRoomDraft) },
+                      : applyRoomDraft(value, drawingDraft),
                     data,
                     t("roomDrawing.sameRoom"),
                     power,
@@ -916,7 +906,7 @@ export function PlanningInputs({
                     disabled={disabled}
                     onClick={() => {
                       setDrawingDraft(roomDraft(value));
-                      change({ ...value, ...(manualDraft || emptyRoomDraft) });
+                      change(applyRoomDraft(value, manualDraft));
                     }}
                   >
                     {t("roomDrawing.useManual")}
@@ -942,6 +932,8 @@ export function PlanningInputs({
                     active={roomMode === "manual"}
                     value={value}
                     onChange={change}
+                    pending={roomLayoutPending}
+                    onPendingChange={setRoomLayoutPending}
                     disabled={disabled}
                   >
                     <RoomSettingsSheet

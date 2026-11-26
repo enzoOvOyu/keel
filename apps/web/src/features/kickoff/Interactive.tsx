@@ -70,6 +70,7 @@ function InteractiveProject() {
   const [params, setParams] = useSearchParams();
   const id = params.get("plan") || "";
   const [draft, setDraft] = useState<PlanningInput | null>(null);
+  const [roomLayoutPending, setRoomLayoutPending] = useState(false);
   const [fresh, setFresh] = useState(false);
   const [manual, setManual] = useState(false);
   const [reference, setReference] = useState("");
@@ -373,6 +374,7 @@ function InteractiveProject() {
     "kickoff.review.approve",
   );
   const openPlan = (plan: string) => {
+    setRoomLayoutPending(false);
     setDraft(null);
     setFresh(false);
     action({
@@ -411,6 +413,7 @@ function InteractiveProject() {
             ]}
             onChange={(v) => {
               if (v === "new") {
+                setRoomLayoutPending(false);
                 setDraft(initialPlanningInput());
                 setFresh(true);
                 action({
@@ -448,7 +451,11 @@ function InteractiveProject() {
                   input_subject: undefined,
                 })
               }
-              disabled={(s !== "input" && !id) || (s === "review" && !run.data)}
+              disabled={
+                roomLayoutPending ||
+                (s !== "input" && !id) ||
+                (s === "review" && !run.data)
+              }
               className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 ${step === s ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-accent"}`}
             >
               <span
@@ -468,6 +475,7 @@ function InteractiveProject() {
           size="sm"
           className="ml-auto shrink-0"
           aria-pressed={params.get("panel") === "tasks"}
+          disabled={roomLayoutPending}
           onClick={() =>
             action({
               panel: params.get("panel") === "tasks" ? undefined : "tasks",
@@ -584,9 +592,19 @@ function InteractiveProject() {
             value={input}
             patterns={catalog.data?.patterns}
             onChange={setDraft}
+            roomLayoutPending={roomLayoutPending}
+            setRoomLayoutPending={setRoomLayoutPending}
             disabled={!canWrite || busy(run.data)}
           />
           <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-5">
+            {roomLayoutPending && (
+              <a
+                href="#interactive-room-resources"
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                {t("roomLayout.outOfSync")}
+              </a>
+            )}
             {input.resources.some(
               (r) => !r.available_power_w || r.available_power_w <= 0,
             ) && (
@@ -602,6 +620,7 @@ function InteractiveProject() {
                 !canWrite ||
                 busy(run.data) ||
                 save.isPending ||
+                roomLayoutPending ||
                 !input.resources.length ||
                 input.resources.some(
                   (r) => !r.available_power_w || r.available_power_w <= 0,

@@ -6,9 +6,21 @@ import c "keel/services/api/internal/kickoffclient"
 func normalizeComputeGroups(in *c.KickoffInteractiveInput) {
 	profiles := []c.KickoffInteractiveInputEquipmentProfiles{}
 	seen := map[string]bool{}
+	legacyCompute := false
 	for i := range in.DeviceGroups {
 		g := &in.DeviceGroups[i]
+		switch deref(g.Role) {
+		case "cpu_compute", "cpu_server", "management_server", "storage_server":
+			g.Platform = nil
+			continue
+		}
+		if (g.AssetType != "server" && g.AssetType != "rack_scale_system" && g.AssetType != "compute_tray") ||
+			(g.Purpose != "" && g.Purpose != "compute" && g.Purpose != "training" && g.Purpose != "inference" && deref(g.Role) != "gpu_compute") {
+			g.Platform = nil
+			continue
+		}
 		if g.Platform == nil {
+			legacyCompute = legacyCompute || g.ModelRevisionId != nil
 			continue
 		}
 		platform := string(*g.Platform)
@@ -26,7 +38,7 @@ func normalizeComputeGroups(in *c.KickoffInteractiveInput) {
 			profiles = append(profiles, c.KickoffInteractiveInputEquipmentProfiles(platform))
 		}
 	}
-	if len(profiles) > 0 {
+	if len(profiles) > 0 || !legacyCompute {
 		in.EquipmentProfiles = profiles
 	}
 }

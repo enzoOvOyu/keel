@@ -42,6 +42,18 @@ func TestDeviceDemandPower(t *testing.T) {
 			t.Fatal(checks)
 		}
 	})
+	t.Run("shared supply and N-1 use the same capacities as placement", func(t *testing.T) {
+		in, models := fixture(4, 2)
+		in.Policy.RequireNMinusOne = true
+		in.SiteConstraints = &c.KickoffSitePlanningConstraints{FacilityGroups: ptr([]c.KickoffSiteFacilityGroup{{
+			Kind: "power", Label: "Supply A", RackKeys: []string{"R00", "R01"},
+			AvailableW: ptr(float32(80_000)), AvailableAfterFailureW: ptr(float32(45_000)),
+		}})}
+		checks := strings.Join(CheckDeviceDemand(in, models, "en"), "\n")
+		if !strings.Contains(checks, "have 45 kW; known demand is 60 kW, at least 15 kW short") {
+			t.Fatal(checks)
+		}
+	})
 }
 
 func TestPlanningKeepsPowerWarningsPerModel(t *testing.T) {
