@@ -27,30 +27,39 @@ func EngineeringCatalog() c.KickoffEngineeringCatalog {
 	if err := json.Unmarshal(patternData, &out); err != nil {
 		panic(err)
 	}
+	for i := range out.References {
+		for _, wiring := range wiringProfiles {
+			if out.References[i].ReferenceId == wiring.ReferenceID && len(wiring.ModelIDs) > 0 {
+				ids := slices.Clone(wiring.ModelIDs)
+				out.References[i].PreferredModelIds = &ids
+			}
+		}
+	}
 	return out
 }
 
 // WiringProfile is the executable subset of a reviewed reference, kept internal
 // so the proposal and public catalog wire formats stay stable.
 type WiringProfile struct {
-	ReferenceID    string      `json:"reference_id"`
-	ReferenceIDs   []string    `json:"reference_ids"`
-	PatternID      string      `json:"pattern_id"`
-	Patterns       []string    `json:"patterns"`
-	Platform       string      `json:"platform"`
-	Platforms      []string    `json:"platforms"`
-	ModelIDs       []uuid.UUID `json:"model_ids"`
-	Source         string      `json:"source"`
-	RailGroups     [][]int     `json:"rail_groups"`
-	RailPortPaths  []string    `json:"rail_port_paths"`
-	PortRails      [][]int     `json:"port_rails"`
-	SUSize         int         `json:"su_size"`
-	SUSpineCounts  []int       `json:"su_spine_counts"`
-	SwitchASIC     string      `json:"switch_asic"`
-	ReferenceSizes []int       `json:"reference_sizes"`
-	LaneRateBps    int         `json:"lane_rate_bps"`
-	OOBUplinks     int         `json:"oob_uplinks"`
-	OOBRateBps     int         `json:"oob_rate_bps"`
+	ReferenceID     string      `json:"reference_id"`
+	ReferenceIDs    []string    `json:"reference_ids"`
+	PatternID       string      `json:"pattern_id"`
+	Patterns        []string    `json:"patterns"`
+	Platform        string      `json:"platform"`
+	Platforms       []string    `json:"platforms"`
+	ModelIDs        []uuid.UUID `json:"model_ids"`
+	Source          string      `json:"source"`
+	RailGroups      [][]int     `json:"rail_groups"`
+	RailPortPaths   []string    `json:"rail_port_paths"`
+	PortRails       [][]int     `json:"port_rails"`
+	NativeRailPorts bool        `json:"native_rail_ports"`
+	SUSize          int         `json:"su_size"`
+	SUSpineCounts   []int       `json:"su_spine_counts"`
+	SwitchASIC      string      `json:"switch_asic"`
+	ReferenceSizes  []int       `json:"reference_sizes"`
+	LaneRateBps     int         `json:"lane_rate_bps"`
+	OOBUplinks      int         `json:"oob_uplinks"`
+	OOBRateBps      int         `json:"oob_rate_bps"`
 
 	ShareLeafBelowReferenceSize bool `json:"share_leaf_below_reference_size"`
 }
@@ -93,6 +102,11 @@ func PreferredReference(platform string, model uuid.UUID) string {
 	for _, rule := range wiringProfiles {
 		if rule.Supports(platform) && slices.Contains(rule.ModelIDs, model) {
 			return rule.ReferenceID
+		}
+	}
+	for _, ref := range EngineeringCatalog().References {
+		if slices.Contains(ref.Platforms, platform) && ref.PreferredModelIds != nil && slices.Contains(*ref.PreferredModelIds, model) {
+			return ref.ReferenceId
 		}
 	}
 	return ""
@@ -467,7 +481,7 @@ func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms
 	return out, &p, nil
 }
 
-const planningPrompt = `You are Keel's candidate-only engineering planning Skill. Select an applicable Reference Model and finite Engineering Patterns from the supplied catalog, supported by supplied approved knowledge evidence IDs. knowledge_evidence_refs must include at least one exact evidence_ref whose kind is knowledge_pack; never use a source_revision_id or pack revision as a citation. Use reference_knowledge_support to connect every selected reference to its own approved source evidence; a citation for another platform is not support. Treat knowledge_gaps as local missing support, never invent a vendor assertion to fill it. Respect each source applicability: HGX/MGX reference diagrams are not an exact DGX/OEM BOM or a hardware compatibility certification. Explain architecture choices, assumptions and missing capabilities. Match the exact server versus rack-scale platform. Rack-scale quantities are complete systems, never individual servers. assembly_templates identify the owned member assets and their port prefixes. Compute external network demand from these exact members; do not attach every tray port to the rack root or count a supplied internal assembly as new field cable procurement. Use additional reference_ids for distinct platform groups when needed. Mixed incompatible reference families require separate proposals, never pretend a reference applies to all. Output only the supplied JSON Schema. Do not invent model IDs, port counts, capacities, devices, paths or evidence. Select exactly one compute pattern; honor include_oob/include_storage and explicit network intent, including compute_pattern. All user-selected model Revision IDs and equipment quantities are authoritative input, never fuzzy-match or silently replace them. Use the supplied official evidence to justify reference architecture and network-plane choices. Propose group_port_modes only when the exact supplied template_paths and breakout_modes support the official architecture; preserve explicit user modes. Native 800G and 2x400G channels are different demands, never derive a hardware mode from the model name. Use ports_by_capability.purpose as the authoritative catalog distinction: compute = GPU fabric, oob = BMC or dedicated switch management, management = host OS management, storage = dedicated storage, storage_inband_capable = catalog ports with possible storage or in-band use. Never infer a purpose from RJ45, QSFP, a port count, or a vendor example. Preserve host management as a separately selected network and do not count its interfaces as BMC endpoints. A host management switch group explicitly requests the host management network; Go owns that fanout and derives network_planes from patterns and project roles. Describe qualitative architecture rationale and source limits. Do not report project-specific port totals, capacity shortages, purchase quantities, or endpoint allocations in rationale, assumptions or warnings; Go independently calculates these after mode selection. Recommend locality and resilience through applicable finite patterns; the optimizer determines actual rack counts and positions. Supply capacity and power reserve are declared planning constraints, not measured consumption or proof of N-1. Cable lengths include installation/service allowance and must be calculated by Go before catalog selection; never choose a cable material or length from project scale alone. For each explicit placement requirement in input.constraints, output placement_constraints with the exact group_key, zero-based source_index of that line, and only the requested fields: fixed_rack, fixed_row, fixed_u_start, fixed_u_positions, excluded_racks, excluded_rows, same_rack, or separate_racks. Use supplied rack_locations keys and rows only. Return a separate entry for each explicitly named group, or each applicable group if the user clearly says all devices. Do not translate a vague preference into a hard rule or claim that prose alone enforces a constraint. Unresolved placement requirements should be clearly described in warnings. Keep separately named network groups separate. Select switch_models only from supplied exact authorized switch revisions, separated by compute/oob/storage and leaf/spine roles. Omit uncertain choices; For dual-plane clusters spanning multiple leaves per plane, include spine model candidates so the two independent planes can have real uplinks; a flat fanout is not a leaf-spine fabric. Go calculates required counts. Do not compute rack placement, power, shortest paths, cable lengths, procurement SKUs or final NOS configuration. Those belong to deterministic Go services. Honor typed network_requirements and allowed_cable_media in the project scope. Prefer an applicable dual-plane pattern when a compute group requests disjoint A/B domains and the user leaves compute_pattern open. For customer notes about a handoff, storage, facility resources, cabling, or boot services, optionally emit site_suggestions. Cite the exact contiguous source_excerpt from the zero-based input.site_notes line and state only the next site decision. Extra text in site_notes can only produce suggestions. Never use it as placement constraints or as a source of unconfirmed hard limits. Do not invent project IDs, values, available resources, credentials, or physical evidence. Distinguish a configured project condition from a recommended architecture. Plan only the currently selected equipment quantities and current delivery scope. Leave future expansion out of proposals, site suggestions, and engineering decisions. Do not use tools or write facts.`
+const planningPrompt = `You are Keel's candidate-only engineering planning Skill. Select an applicable Reference Model and finite Engineering Patterns from the supplied catalog, supported by supplied approved knowledge evidence IDs. knowledge_evidence_refs must include at least one exact evidence_ref whose kind is knowledge_pack; never use a source_revision_id or pack revision as a citation. Use reference_knowledge_support to connect every selected reference to its own approved source evidence; a citation for another platform is not support. Treat knowledge_gaps as local missing support, never invent a vendor assertion to fill it. Respect each source applicability: HGX/MGX reference diagrams are not an exact DGX/OEM BOM or a hardware compatibility certification. Explain architecture choices, assumptions and missing capabilities. Match the exact server versus rack-scale platform. Rack-scale quantities are complete systems, never individual servers. assembly_templates identify the owned member assets and their port prefixes. Compute external network demand from these exact members; do not attach every tray port to the rack root or count a supplied internal assembly as new field cable procurement. Use additional reference_ids for distinct platform groups when needed. Mixed incompatible reference families require separate proposals, never pretend a reference applies to all. Output only the supplied JSON Schema. Do not invent model IDs, port counts, capacities, devices, paths or evidence. Select exactly one compute pattern; honor include_oob/include_storage and explicit network intent, including compute_pattern. All user-selected model Revision IDs and equipment quantities are authoritative input, never fuzzy-match or silently replace them. Use the supplied official evidence to justify reference architecture and network-plane choices. Propose group_port_modes only when the exact supplied template_paths and breakout_modes support the official architecture; preserve explicit user modes. Native 800G and 2x400G channels are different demands, never derive a hardware mode from the model name. Use ports_by_capability.purpose as the authoritative catalog distinction: compute = GPU fabric, oob = BMC or dedicated switch management, management = host OS management, storage = dedicated storage, storage_inband_capable = catalog ports with possible storage or in-band use. Never infer a purpose from RJ45, QSFP, a port count, or a vendor example. Preserve host management as a separately selected network and do not count its interfaces as BMC endpoints. A host management switch group explicitly requests the host management network; Go owns that fanout and derives network_planes from patterns and project roles. Describe qualitative architecture rationale and source limits. Do not report project-specific port totals, capacity shortages, purchase quantities, or endpoint allocations in rationale, assumptions or warnings; Go independently calculates these after mode selection. Recommend locality and resilience through applicable finite patterns; the optimizer determines actual rack counts and positions. Supply capacity and power reserve are declared planning constraints, not measured consumption or proof of N-1. Cable lengths include installation/service allowance and must be calculated by Go before catalog selection; never choose a cable material or length from project scale alone. For each explicit placement requirement in input.constraints, output placement_constraints with the exact group_key, zero-based source_index of that line, and only the requested fields: fixed_rack, fixed_row, fixed_u_start, fixed_u_positions, excluded_racks, excluded_rows, same_rack, or separate_racks. Use supplied rack_locations keys and rows only. Return a separate entry for each explicitly named group, or each applicable group if the user clearly says all devices. Do not translate a vague preference into a hard rule or claim that prose alone enforces a constraint. Unresolved placement requirements should be clearly described in warnings. Keep separately named network groups separate. For dedicated storage, preserve input.site_scope.storage_groups per group, including the selected solution, transport and nominal rate. Use storage_knowledge_support for product-specific evidence in storage rationale; never use an adjacent model as an equivalent. If the selected product is unsupported by the available approved sources, describe the missing vendor evidence and use the confirmed project inputs for planning. Storage references do not establish support for the compute architecture or authorization to change the inputs. Select switch_models only from supplied exact authorized switch revisions, separated by compute/oob/storage and leaf/spine roles. Omit uncertain choices; For dual-plane clusters spanning multiple leaves per plane, include spine model candidates so the two independent planes can have real uplinks; a flat fanout is not a leaf-spine fabric. Go calculates required counts. Do not compute rack placement, power, shortest paths, cable lengths, procurement SKUs or final NOS configuration. Those belong to deterministic Go services. Honor typed network_requirements and allowed_cable_media in the project scope. Prefer an applicable dual-plane pattern when a compute group requests disjoint A/B domains and the user leaves compute_pattern open. For customer notes about a handoff, storage, facility resources, cabling, or boot services, optionally emit site_suggestions. Cite the exact contiguous source_excerpt from the zero-based input.site_notes line and state only the next site decision. Extra text in site_notes can only produce suggestions. Never use it as placement constraints or as a source of unconfirmed hard limits. Do not invent project IDs, values, available resources, credentials, or physical evidence. Distinguish a configured project condition from a recommended architecture. Plan only the currently selected equipment quantities and current delivery scope. Leave future expansion out of proposals, site suggestions, and engineering decisions. Do not use tools or write facts.`
 
 // PatternCapacity is a calculation input from exact model capabilities, never a new catalog.
 type PatternCapacity struct{ Devices, EndpointsPerDevice, Rails, LeafDownlinks, LeafUplinks, SpinePorts int }

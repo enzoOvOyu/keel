@@ -277,6 +277,48 @@ export function PlanReview({
 
   return (
     <>
+      {!!(review || implementation?.implementation_review)?.storage_networks
+        ?.length && (
+        <section className="mb-4 rounded-lg border px-4 py-3 text-sm">
+          <h3 className="font-semibold">
+            {w("规划存储网络", "Planned storage networks")}
+          </h3>
+          <ul className="mt-2 divide-y">
+            {(
+              review || implementation?.implementation_review
+            )?.storage_networks?.map(({ network_group, intent }) => (
+              <li
+                key={network_group}
+                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2"
+              >
+                <span className="font-medium">
+                  {network_group || w("默认网络组", "Default network group")}
+                </span>
+                <span>
+                  {
+                    {
+                      custom: w("自定义", "Custom"),
+                      ddn_ai400x3: "DDN AI400X3",
+                      vast_dase: "VAST DASE",
+                      dell_powerscale_f710: "Dell PowerScale F710",
+                    }[intent.solution]
+                  }
+                </span>
+                <span className="text-muted-foreground">
+                  {
+                    {
+                      ethernet: "Ethernet",
+                      roce: "Ethernet / RoCE",
+                      infiniband: "InfiniBand",
+                    }[intent.transport]
+                  }{" "}
+                  · {intent.link_gbps} Gbps
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {bonds.length > 0 && (
         <section className="mb-4 rounded-lg border px-4 py-3 text-sm">
           <div className="flex items-center justify-between gap-3">

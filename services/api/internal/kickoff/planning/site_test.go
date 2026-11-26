@@ -1,6 +1,7 @@
 package planning
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -235,5 +236,53 @@ func TestGPUAndCPUDefinitionsProduceSeparateNetworkTargets(t *testing.T) {
 		endpoints["CPU-00001/cluster/p1"] || !endpoints["GPU-00001/cluster/p1"] ||
 		!endpoints["CPU-00001/management/host"] || !endpoints["CPU-00001/oob/bmc"] {
 		t.Fatalf("incorrect generated endpoints or roles: %+v %+v", endpoints, roles)
+	}
+}
+
+func TestDedicatedStorageUsesSelectedRateAndKeepsPeersForEveryHost(t *testing.T) {
+	const rate = 200_000_000_000
+	const faster = 400_000_000_000
+	group := c.KickoffInteractiveDeviceGroup{NetworkGroup: ptr("gpu")}
+	model := func(prefix string, count int, rates ...int) cm.CmdbModelRevision {
+		var templates []cm.CmdbPortTemplate
+		for i := 0; i < count; i++ {
+			name := fmt.Sprintf("p%d", i+1)
+			templates = append(templates, cm.CmdbPortTemplate{
+				Name: name, TemplatePath: prefix + "/" + name,
+				PortKind: "ethernet", SupportedSpeedBps: rates,
+			})
+		}
+		return cm.CmdbModelRevision{PortTemplates: &templates}
+	}
+	host := model("storage", 4, rate, faster)
+	hosts := []device{
+		{key: "gpu1", kind: "server", groupInput: group, model: host},
+		{key: "gpu2", kind: "server", groupInput: group, model: host},
+		{key: "cpu1", kind: "server", role: "cpu_compute", groupInput: group, model: model("management", 2, rate)},
+		{key: "storage1", kind: "storage", groupInput: group, model: model("storage", 2, rate)},
+		{key: "switch-a", kind: "switch", role: "storage_switch", groupInput: group, model: model("ports", 3, rate, faster)},
+		{key: "switch-b", kind: "switch", role: "storage_switch", groupInput: group, model: model("ports", 3, rate, faster)},
+	}
+	site := &c.KickoffSitePlanningConstraints{StorageGroups: ptr([]c.KickoffSiteStorageGroup{{
+		NetworkGroup: "gpu", Mode: "dedicated", Source: ptr(c.KickoffSiteStorageGroupSource("project")),
+		MinimumMemberCount: ptr(2), MinimumHostGbps: ptr(float32(400)),
+		Intent: &c.StorageNetworkIntent{Solution: "ddn_ai400x3", Transport: "roce", LinkGbps: 200},
+	}})}
+	pairs, issues := networkWithSite(hosts, c.KickoffEngineeringProposal{PatternIds: []string{"storage-fanout"}}, site)
+	if len(pairs) != 6 || len(issues) != 0 {
+		t.Fatalf("expected two links per GPU and two appliance uplinks, got %d and %+v", len(pairs), issues)
+	}
+	peers := map[string]map[string]bool{}
+	for _, link := range pairs {
+		if pairRate(link) != rate || commonSpeed(cableLinkProfile(link).ap, cableLinkProfile(link).bp) != rate {
+			t.Fatal("the generated link or cable matcher lost the configured rate")
+		}
+		if peers[link.a] == nil {
+			peers[link.a] = map[string]bool{}
+		}
+		peers[link.a][link.b] = true
+	}
+	if len(peers["gpu1"]) != 2 || len(peers["gpu2"]) != 2 || len(peers["cpu1"]) != 0 {
+		t.Fatalf("unexpected storage peers: %+v", peers)
 	}
 }

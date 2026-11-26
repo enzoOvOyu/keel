@@ -271,7 +271,26 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 			}
 		}
 	}
-	state.Retrieval = r.addPlanningRAGFlow(ctx, in, platforms, sourceMetadata, &state)
+	// Use the same time budget for the general architecture and the storage product lookup.
+	retrievalCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	storage := make(chan storageRetrieval, 1)
+	storageTargets := storageKnowledgeTargets(*in)
+	if r.Retriever != nil && len(storageTargets) > 0 {
+		go func() { storage <- r.retrieveStorageKnowledge(retrievalCtx, sourceMetadata, storageTargets) }()
+	} else {
+		storage <- storageRetrieval{status: "not_configured"}
+	}
+	state.Retrieval = r.addPlanningRAGFlow(retrievalCtx, in, platforms, sourceMetadata, &state)
+	storageEvidence := <-storage
+	if len(storageTargets) > 0 {
+		in.Context["storage_knowledge_support"] = storageEvidence.support
+		in.Context["storage_knowledge_status"] = storageEvidence.status
+		for _, evidence := range storageEvidence.evidence {
+			evidence.PackRevision = *in.PackRevision
+			in.Evidence = append(in.Evidence, evidence)
+		}
+	}
 	// Missing knowledge is a scoped planning gap, not a new adoption/CMDB gate.
 	available := state.Catalog.References[:0]
 	for _, ref := range state.Catalog.References {
@@ -368,6 +387,109 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 		audit.Status = "retrieved"
 	}
 	return audit
+}
+
+type storageKnowledgeTarget struct {
+	solution, product, transport string
+}
+
+func storageKnowledgeTargets(in Input) []storageKnowledgeTarget {
+	input, _ := in.Context["input"].(map[string]any)
+	scope, _ := input["site_scope"].(map[string]any)
+	groups, _ := scope["storage_groups"].([]c.KickoffSiteStorageGroup)
+	seen := map[storageKnowledgeTarget]bool{}
+	var targets []storageKnowledgeTarget
+	for _, group := range groups {
+		if group.Mode != "dedicated" || group.Intent == nil {
+			continue
+		}
+		target := storageKnowledgeTarget{solution: string(group.Intent.Solution), transport: string(group.Intent.Transport)}
+		switch group.Intent.Solution {
+		case "ddn_ai400x3":
+			target.product = "DDN AI400X3"
+		case "vast_dase":
+			target.product = "VAST DASE C-Node Gen 6 BF-3 D-Box"
+		case "dell_powerscale_f710":
+			target.product = "Dell PowerScale F710"
+		default:
+			target.product = "NVIDIA dedicated high performance storage fabric"
+		}
+		if !seen[target] {
+			seen[target] = true
+			targets = append(targets, target)
+		}
+	}
+	return targets
+}
+
+type storageRetrieval struct {
+	evidence []Evidence
+	support  map[string][]uuid.UUID
+	status   string
+}
+
+func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.UUID]knowledge.PlanningSource, targets []storageKnowledgeTarget) storageRetrieval {
+	terms := make([]string, 0, len(targets))
+	for _, target := range targets {
+		terms = append(terms, target.product+" "+target.transport)
+	}
+	result, err := r.Retriever.Retrieve(ctx, ragflow.Query{
+		Domains: []string{"network-infrastructure", "device-specifications", "deployment"},
+		Limit:   8, Question: strings.Join(terms, "; ") + " storage fabric reference architecture client NIC controller uplink switch port speed and topology",
+	})
+	out := storageRetrieval{status: "no_match", support: map[string][]uuid.UUID{}}
+	if err != nil {
+		out.status = "degraded"
+		return out
+	}
+	for _, chunk := range result.Chunks {
+		id, _ := uuid.Parse(fmt.Sprint(chunk.Metadata["keel_source_revision_id"]))
+		source, ok := sources[id]
+		if !ok {
+			continue
+		}
+		text, _, _ := documentKnowledgeExcerpt(redact(chunk.Text), "", 1400)
+		if text == "" {
+			continue
+		}
+		material := strings.ToLower(source.Title + " " + source.URL + " " + text)
+		words := strings.FieldsFunc(material, func(r rune) bool {
+			return (r < 'a' || r > 'z') && (r < '0' || r > '9')
+		})
+		// Only exact product or generic NVIDIA storage architecture evidence
+		// belongs in the dedicated storage context. An adjacent SKU is not evidence.
+		ref := retrievalReference(result.ID, chunk)
+		matched := false
+		for _, target := range targets {
+			applies := false
+			switch target.solution {
+			case "ddn_ai400x3":
+				applies = slices.Contains(words, "ai400x3")
+			case "vast_dase":
+				applies = strings.Contains(material, "vast") &&
+					(strings.Contains(material, "dase") || strings.Contains(material, "c-node") && strings.Contains(material, "d-box"))
+			case "dell_powerscale_f710":
+				applies = strings.Contains(material, "powerscale") && slices.Contains(words, "f710")
+			case "custom":
+				applies = strings.Contains(source.URL, "docs.nvidia.com/") &&
+					(strings.Contains(material, "storage fabric") || strings.Contains(material, "storage architecture"))
+			}
+			if applies && !containsUUID(out.support[target.solution], ref) {
+				out.support[target.solution] = append(out.support[target.solution], ref)
+				matched = true
+			}
+		}
+		if matched && !slices.ContainsFunc(out.evidence, func(e Evidence) bool { return e.ID == ref }) {
+			out.evidence = append(out.evidence, Evidence{ID: ref, Kind: "knowledge_pack", Approved: true, Text: text,
+				Locator: map[string]any{"origin": "ragflow", "topic": "dedicated_storage", "source_revision_id": id,
+					"canonical_url": source.URL, "title": source.Title, "applicability": source.Applicability,
+					"knowledge_version": result.KnowledgeVersion, "retrieval_id": result.ID, "chunk_id": chunk.ID, "document_id": chunk.DocumentID}})
+		}
+	}
+	if len(out.evidence) > 0 {
+		out.status = "retrieved"
+	}
+	return out
 }
 
 func containsUUID(values []uuid.UUID, id uuid.UUID) bool {

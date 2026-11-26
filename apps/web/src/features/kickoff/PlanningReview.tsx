@@ -958,6 +958,117 @@ export function PlanningReview({
         )}
         {tab === "connections" && (
           <>
+            {!!solution.compute_units?.length && (
+              <section className="border-b">
+                <h3 className="px-5 py-3 text-sm font-semibold">
+                  {w("SU 与网络容量", "SU and network capacity")}
+                </h3>
+                <div className="max-h-80 overflow-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
+                      <tr>
+                        <th className="px-5 py-2">SU</th>
+                        <th className="px-3 py-2">
+                          {w("节点 / GPU", "Nodes / GPUs")}
+                        </th>
+                        <th className="px-3 py-2">
+                          {w("机柜 / IT 功耗", "Racks / IT load")}
+                        </th>
+                        <th className="px-3 py-2">
+                          {w(
+                            "接入 / Leaf 上联 / 跨 SU 容量上界",
+                            "Access / leaf uplinks / cross-SU upper bound",
+                          )}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {solution.compute_units.map((unit) => (
+                        <tr
+                          key={`${unit.network_group}/${unit.unit_key}`}
+                          className="hover:bg-accent/30"
+                        >
+                          <td className="px-5 py-2">
+                            <div className="font-medium">
+                              {unit.unit_key.split("/").at(-1)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {[
+                                unit.compute_pod,
+                                unit.network_group,
+                                unit.reference_id,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 tabular-nums">
+                            {unit.planned_nodes}/{unit.reference_nodes} ·{" "}
+                            {unit.gpu_count ?? "—"}
+                          </td>
+                          <td className="px-3 py-2 tabular-nums">
+                            {unit.rack_count} ·{" "}
+                            {unit.power_w == null
+                              ? "—"
+                              : `${(unit.power_w / 1000).toFixed(1)} kW`}
+                            {unit.missing_power_nodes > 0 && (
+                              <span className="ml-1 text-xs text-muted-foreground">
+                                {w(
+                                  `缺 ${unit.missing_power_nodes} 台功耗`,
+                                  `${unit.missing_power_nodes} load values missing`,
+                                )}
+                              </span>
+                            )}
+                            {unit.registered_pdu_count != null && (
+                              <div className="text-xs text-muted-foreground">
+                                {unit.registered_pdu_count} PDU
+                              </div>
+                            )}
+                            {!!unit.power_zones?.length && (
+                              <div className="text-xs text-muted-foreground">
+                                {w("供电", "Power")} · {unit.power_zones.join(" · ")}
+                              </div>
+                            )}
+                            {!!unit.cooling_zones?.length && (
+                              <div className="text-xs text-muted-foreground">
+                                {w("液冷", "Liquid cooling")} · {unit.cooling_zones.join(" · ")}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 tabular-nums">
+                            {unit.planes.map((lane) => (
+                              <div key={lane.plane}>
+                                {lane.plane} ·{" "}
+                                {[
+                                  lane.access_gbps,
+                                  lane.leaf_uplink_gbps,
+                                  lane.cross_su_upper_bound_gbps ?? "—",
+                                ].join(" / ")}{" "}
+                                Gbps
+                                {lane.cross_su_oversubscription_lower_bound && (
+                                  <span className="ml-1 text-xs text-muted-foreground">
+                                    ≥{" "}
+                                    {lane.cross_su_oversubscription_lower_bound.toFixed(
+                                      2,
+                                    )}
+                                    :1
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                            {!unit.planes.length && (
+                              <span className="text-muted-foreground">
+                                {w("待分配端接", "No assigned links")}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
               <div>
                 <h3 className="font-medium">

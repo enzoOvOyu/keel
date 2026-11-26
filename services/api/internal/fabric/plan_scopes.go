@@ -198,9 +198,18 @@ func (t planningTopology) forPlanScope(workspace f.FabricWorkspace, key *string,
 			out.NetworkFindings = append(out.NetworkFindings, check)
 		}
 	}
+	storageGroups := map[string]bool{}
 	for _, link := range t.connectionFacts {
 		if ports[planningCoveredPort{link.ID, link.A.PortID}] || ports[planningCoveredPort{link.ID, link.B.PortID}] {
 			out.connectionFacts = append(out.connectionFacts, link)
+			storageGroups[link.PlanningNetworkGroup] = true
+		}
+	}
+	if scope.Purpose == "storage" {
+		for _, group := range t.storageNetworks {
+			if storageGroups[group.NetworkGroup] {
+				out.storageNetworks = append(out.storageNetworks, group)
+			}
 		}
 	}
 	out.summarizePlanningLinks(ids, assets, plan, out.connectionFacts, ports)

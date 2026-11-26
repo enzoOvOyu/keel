@@ -250,3 +250,23 @@ Fabric 回采 Cumulus 物理分拆端口时，CMDB 使用设备已绑定 NVIDIA 
 Fabric 0.29.0 在原方案核查返回 `planned_bonds`，按 Scope 关联主机成员及对端交换机端口，使用原参数编辑保存配置目标。计划组仅表达主机聚合意图，交换机侧模式、Bond 名称和 VLAN 等配置由用户在实施界面确认。Provision 的固定目标端接读取沿原 Release 可读取同一事实。 [验收](../../docs/qa/kickoff-network-closure/README.md)
 
 Fabric 使用同一固定端接所登记的网络组、平面和端点用途划分设备及实际目标 Port。缩小设备范围时原组 ID 保持稳定。已确认的通用分组沿本工作区版本继续可用。带外独立划分，Rail 用于配对核查。设备详情从该固定输入显示接口用途、稳定端口和布线成员。CMDB 资产角色优先使用确认字段，并兼容已审核导入角色。 [字段对账](../../docs/qa/kickoff-fabric-topology-audit/README.md)
+
+## 17. 计算单元、平面与独立存储规划
+
+### 17.1 计算与机房
+
+Kickoff 1.33.0 在已选方案的 `compute_units` 中列出每个计算网络组的 SU、适用参考、节点数、覆盖机柜的稳定项目键、已知设备功耗、登记的 PDU 数量、供电及液冷分区。共享设施容量归属于其分区，不能按机柜或 SU 累加。机器按精确发布型号和节点规格选用设计；整柜系统按柜计入 SU，柜内计算托盘继承原柜的 SU。工程输入的 `compute_pod` 是逻辑计算范围标签，机房楼层、机柜排、位置及电力故障域仍来自工程输入中的实际位置记录。
+
+- DGX B300 Spectrum-X 的 SU 为 64 台，每块 GPU 一条 400 Gb/s 链路进入 A、另一条进入 B。两条平面链路共用本机 NIC／光笼，不把平面分离表达成本机完全无共用部件。官方两层结构的示例范围为 512 台。
+- DGX GB200 的 SU 为 8 个 NVL72 整柜。计算为 InfiniBand 四 Rail。跨 SU 计算布线使用 Rail 对应的 Spine–Leaf Group 和已登记的 Core 设备；官方参考档位为 2、4、8 和 16 SU。
+- DGX H100 的 InfiniBand SU 工程容量为 32 台，官方起步示例为 31 台。Enterprise HGX 和 NVL72 采用各自参考规模。按实际型号和分拆模式选择端口。客户自定义规模按已选设备和生成的链路核算。
+
+[NVIDIA DGX B300](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) · [NVIDIA DGX GB200](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html) · [NVIDIA Enterprise AI Factory](https://docs.nvidia.com/enterprise-reference-architectures/white-paper/latest/design-tenets.html) · [NVIDIA DGX H100](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html)
+
+CMDB 1.18.0 在固定连接投影中新增 `planning_unit`、`planning_compute_pod`、`planning_line_rate_bps` 和可选的 `planning_endpoint_a_affinity`。成员身份沿原 CI、端口和 Connection ID。GPU 对应关系仅在精确型号及其发布修订有明确的端口映射证据时写入。初始覆盖 NVIDIA DGX H100、H200、B200 的对应目录，记录 GPU 槽、网卡标签和证据引用。现场 GPU UUID、BDF、转发性能及实物成员后续由实际采集提供。规划线速是计划的配对档位。跨 SU 数值为可达 SU 及现有物理路径的容量上界，不能用来证明任意通信矩阵下的实测带宽。叶、脊、核心按每条实际规划端接追溯。历史 Revision 保持原值。
+
+### 17.2 存储意图
+
+独立存储按网络组选配方案。用户确认的产品族、传输技术和每链路线速随原 `network_input` 发布到 `payload.storage_networks`，来源为完成入库且对应发布快照的规划输入。配置可以覆盖厂商方案的参考默认值；生成按所选端口、链路数量、对端和目录线缆能力核算。管理与存储分设意图。明确共用物理设施时，复用原带内共网和计划 Bond 规则。
+
+Fabric 0.30.0 从同一发布与 CMDB Revision 读取这些意图和真实成员，在实施方案中显示产品和档位。是否适用 RoCE 要同时具备相应意图和计划端口。配置下发、现场端口确认、协议布署及验收沿原流程。已发布且早于本变更的资料开局或交互开局读取原字段。

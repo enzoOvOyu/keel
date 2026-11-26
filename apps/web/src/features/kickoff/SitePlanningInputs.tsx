@@ -3,7 +3,13 @@ import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import type { components } from "@keel/api-client/schema";
 import { PlanningChoices } from "./InteractiveFields";
-import { storageMode } from "./network-demand";
+import {
+  defaultStorageIntent,
+  storageMode,
+  storageSolutions,
+  storageTransports,
+  type StorageIntent,
+} from "./network-demand";
 
 type S = components["schemas"];
 type Draft = S["KickoffInteractiveInput"];
@@ -89,14 +95,14 @@ export function ExternalHandoffs({
   value,
   change,
   w,
-  oob = false,
-}: EditorProps & { oob?: boolean }) {
+  network,
+}: EditorProps & { network: Row["network"] }) {
   const [editing, setEditing] = useState<Row | null>();
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const site = value.site_constraints ?? {};
   const rows = site.external_links ?? [];
-  const visibleRows = rows.filter((row) => (row.network === "oob") === oob);
+  const visibleRows = rows.filter((row) => row.network === network);
   const setRows = (next: Row[]) =>
     change({ ...value, site_constraints: { ...site, external_links: next } });
   const title = (column: string) =>
@@ -109,9 +115,7 @@ export function ExternalHandoffs({
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="text-xs font-medium text-muted-foreground">
-          {oob
-            ? w("带外外联", "OOB handoffs")
-            : w("带内与存储外联", "In-band and storage handoffs")}
+          {w(...names[network])} · {w("外联", "Handoffs")}
         </h4>
         {editing === undefined && (
           <Button
@@ -120,12 +124,10 @@ export function ExternalHandoffs({
             variant="outline"
             onClick={() => {
               setEditing(null);
-              setDraft({ network: oob ? "oob" : "management" });
+              setDraft({ network });
             }}
           >
-            {oob
-              ? w("添加带外外联", "Add OOB handoff")
-              : w("添加外联", "Add handoff")}
+            {w("添加外联", "Add handoff")}
           </Button>
         )}
       </div>
@@ -176,17 +178,6 @@ export function ExternalHandoffs({
       )}
       {editing !== undefined && (
         <div className="space-y-3 border-l-2 pl-3">
-          {!oob && (
-            <PlanningChoices
-              label={title("network")}
-              value={draft.network}
-              options={["management", "storage"].map((choice) => [
-                choice,
-                w(...names[choice]),
-              ])}
-              onChange={(network) => setDraft((prev) => ({ ...prev, network }))}
-            />
-          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {columns
               .filter((key) => key !== "network")
@@ -296,8 +287,78 @@ export function StorageRequirements({
           ["dedicated", w(...names.dedicated)],
           ["converged", w(...names.converged)],
         ]}
-        onChange={(mode) => update({ mode })}
+        onChange={(mode) =>
+          update({
+            mode,
+            intent:
+              mode === "dedicated"
+                ? (existing?.intent ?? defaultStorageIntent())
+                : undefined,
+          })
+        }
       />
+      {mode === "dedicated" && (
+        <div className="space-y-3">
+          <PlanningChoices
+            label={w("存储方案", "Storage solution")}
+            value={existing?.intent?.solution ?? ""}
+            options={Object.entries(storageSolutions).map(([key, entry]) => [
+              key as StorageIntent["solution"],
+              w(entry.label, entry.english),
+            ])}
+            onChange={(solution) =>
+              update({ intent: defaultStorageIntent(solution || undefined) })
+            }
+          />
+          <PlanningChoices
+            label={w("存储网络技术", "Storage transport")}
+            value={existing?.intent?.transport ?? ""}
+            options={Object.entries(storageTransports).map(([key, label]) => [
+              key as StorageIntent["transport"],
+              label,
+            ])}
+            onChange={(transport) =>
+              transport &&
+              update({
+                intent: {
+                  ...(existing?.intent ?? defaultStorageIntent()),
+                  transport,
+                },
+              })
+            }
+          />
+          <label className="grid w-fit gap-1 text-sm">
+            {w("存储单链路线速（Gbps）", "Storage link rate (Gbps)")}
+            <Input
+              className="w-28"
+              type="number"
+              min={1}
+              max={1600}
+              step={1}
+              placeholder={String(defaultStorageIntent().link_gbps)}
+              value={existing?.intent?.link_gbps || ""}
+              onChange={(event) =>
+                update({
+                  intent: {
+                    ...(existing?.intent ?? defaultStorageIntent()),
+                    link_gbps: Number(event.target.value),
+                  },
+                })
+              }
+              onBlur={() => {
+                if (existing?.intent && !existing.intent.link_gbps)
+                  update({
+                    intent: {
+                      ...existing.intent,
+                      link_gbps: defaultStorageIntent(existing.intent.solution)
+                        .link_gbps,
+                    },
+                  });
+              }}
+            />
+          </label>
+        </div>
+      )}
       {mode !== "none" && (
         <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
           <div className="space-y-1">

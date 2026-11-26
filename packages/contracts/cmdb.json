@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel CMDB & IPAM Domain API",
-    "version": "1.17.0",
+    "version": "1.18.0",
     "description": "Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network intent/configuration; Provision owns installation plans/execution. This API exposes CMDB facts and consumer-specific read projections, not the other modules’ business resources. Tenant scope is derived from authenticated context.",
     "license": {
       "name": "Proprietary",
@@ -12173,6 +12173,35 @@
           }
         }
       },
+      "CmdbPlanningGPUAffinity": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs.",
+        "required": [
+          "gpu_slot",
+          "nic_label",
+          "model_revision_id",
+          "source_url"
+        ],
+        "properties": {
+          "gpu_slot": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nic_label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
       "CmdbConnection": {
         "type": "object",
         "additionalProperties": false,
@@ -12291,6 +12320,23 @@
           "planning_rail": {
             "type": "string",
             "description": "Explicit reference wiring rail, scoped by the planning group and plane."
+          },
+          "planning_unit": {
+            "type": "string",
+            "description": "Stable planning scalable-unit key within the project, scoped by the fixed network group."
+          },
+          "planning_compute_pod": {
+            "type": "string",
+            "description": "User-declared logical compute Pod, independent of physical site location."
+          },
+          "planning_line_rate_bps": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Planned nominal line rate selected for these endpoints."
+          },
+          "planning_endpoint_a_affinity": {
+            "$ref": "#/components/schemas/CmdbPlanningGPUAffinity"
           },
           "planning_bond_id": {
             "type": "string",

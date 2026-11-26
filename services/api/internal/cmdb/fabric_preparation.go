@@ -77,6 +77,9 @@ type FabricPlanningLink struct {
 	PlanningNetworkGroup string
 	PlanningPlane        string
 	PlanningRail         string
+	PlanningUnit         string
+	ComputePod           string
+	PlanningLineRateBPS  int64
 	BondID, BondOwnerID  uuid.UUID
 	BondMemberCount      int
 }
@@ -103,6 +106,7 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON (c.ci_id) c.ci_id,c.technology,l.fact_state,
 		l.owner_asset_a_id,c.physical_port_a_id,c.endpoint_a_id,l.owner_asset_b_id,c.physical_port_b_id,c.endpoint_b_id,
 		coalesce(l.planning_network_group,''),coalesce(l.planning_plane,''),coalesce(l.planning_rail,''),
+        coalesce(l.planning_unit,''),coalesce(l.planning_compute_pod,''),coalesce(l.planning_line_rate_bps,0),
 		coalesce(l.planning_bond_id,'00000000-0000-0000-0000-000000000000'),coalesce(l.planning_bond_owner_id,'00000000-0000-0000-0000-000000000000'),coalesce(l.planning_bond_member_count,0)
 		FROM cmdb.revision_member m
 		JOIN cmdb.connection_period l ON l.tenant_id=m.tenant_id AND l.period_id=m.connections_ref
@@ -126,7 +130,7 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 	}
 	for rows.Next() {
 		var w wire
-		if err = rows.Scan(&w.id, &w.fact.Technology, &w.layer, &w.ownerA, &w.portA, &w.endpointA, &w.ownerB, &w.portB, &w.endpointB, &w.fact.PlanningNetworkGroup, &w.fact.PlanningPlane, &w.fact.PlanningRail, &w.fact.BondID, &w.fact.BondOwnerID, &w.fact.BondMemberCount); err != nil {
+		if err = rows.Scan(&w.id, &w.fact.Technology, &w.layer, &w.ownerA, &w.portA, &w.endpointA, &w.ownerB, &w.portB, &w.endpointB, &w.fact.PlanningNetworkGroup, &w.fact.PlanningPlane, &w.fact.PlanningRail, &w.fact.PlanningUnit, &w.fact.ComputePod, &w.fact.PlanningLineRateBPS, &w.fact.BondID, &w.fact.BondOwnerID, &w.fact.BondMemberCount); err != nil {
 			rows.Close()
 			return facts, err
 		}

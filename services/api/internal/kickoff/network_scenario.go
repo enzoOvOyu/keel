@@ -322,6 +322,35 @@ func (s *Service) publishNetwork(w http.ResponseWriter, r *http.Request) error {
 		id := uuid.New()
 		out := k.NetworkInput{ReleaseId: id, ReleaseType: "network_input", SchemaVersion: "1.0.0", TenantId: *iam.Current(r).TenantID, ProjectId: p, DeploymentId: d, SourceModule: "kickoff", SourceObjectId: v.ID, CmdbRevisionId: in.CmdbRevisionId, SnapshotHash: m.CmdbRevision.SnapshotHash, CreatedAt: time.Now().UTC(), CreatedBy: iam.Current(r).UserID, SourceRevisionIds: append(append([]string{}, m.SourceRevisionIds...), v.Version.String()), ProvenanceRefs: []string{"kickoff/readiness/" + in.ReadinessId.String()}}
 		out.Payload.DeviceSetHash = hash
+		// Bind the storage intent to the generation actually committed to this CMDB revision.
+		// A later draft edit must never change the release handed to Fabric.
+		var storageRaw []byte
+		err = tx.QueryRow(r.Context(), `SELECT run.matched_input->'site_constraints'->'storage_groups'
+          FROM kickoff.import_job job
+          JOIN kickoff.planning_run run ON run.staging_import_id=job.import_id
+          WHERE job.tenant_id=$1 AND job.project_id=$2 AND job.deployment_id IS NOT DISTINCT FROM $3::uuid
+            AND job.import_id::text=ANY($4) AND job.state='completed' AND run.staging_state='succeeded'
+          ORDER BY (job.versions->>'committed_cmdb_revision_id'=$5) DESC NULLS LAST, run.created_at DESC
+          LIMIT 1`,
+			iam.Current(r).TenantID, p, d, m.SourceRevisionIds, in.CmdbRevisionId.String()).Scan(&storageRaw)
+		if err != nil && err != pgx.ErrNoRows {
+			return uuid.Nil, nil, err
+		}
+		if len(storageRaw) > 0 {
+			var storage []k.KickoffSiteStorageGroup
+			if err = json.Unmarshal(storageRaw, &storage); err != nil {
+				return uuid.Nil, nil, err
+			}
+			var handoff []k.StorageNetworkHandoff
+			for _, group := range storage {
+				if group.Mode == "dedicated" && group.Intent != nil {
+					handoff = append(handoff, k.StorageNetworkHandoff{NetworkGroup: group.NetworkGroup, Intent: *group.Intent})
+				}
+			}
+			if len(handoff) > 0 {
+				out.Payload.StorageNetworks = &handoff
+			}
+		}
 		out.ReadinessSummary.State = "ready"
 		out.ReadinessSummary.WarningRefs = []string{}
 		raw := marsh(out)
@@ -352,6 +381,21 @@ func (s *Service) networkRelease(ctx context.Context, p iam.Principal, id uuid.U
 	err = s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, &p, out.ProjectId, out.DeploymentId, "kickoff.scenario.read", false)
 	return
 }
+
+// ReadNetworkStorage reads the selected parameters from the same immutable release
+// the caller has already validated against the CMDB manifest.
+func (s *Service) ReadNetworkStorage(ctx context.Context, actor iam.Principal, binding ports.ReleaseBinding) ([]k.StorageNetworkHandoff, error) {
+	release, err := s.networkRelease(ctx, actor, binding.ReleaseID)
+	if err != nil {
+		return nil, err
+	}
+	if release.CmdbRevisionId != binding.CMDBRevisionID || release.ProjectId != binding.Scope.ProjectId ||
+		!sameUUID(release.DeploymentId, binding.Scope.DeploymentId) || !sameUUID(release.Payload.IpPlanRevisionId, binding.IPPlanRevisionID) {
+		return nil, failure("RELEASE_REVISION_MISMATCH")
+	}
+	return deref(release.Payload.StorageNetworks), nil
+}
+
 func (s *Service) VerifyFabricRelease(ctx context.Context, p iam.Principal, m cm.CmdbRevisionManifest, id uuid.UUID, ip *uuid.UUID) ([]uuid.UUID, string, error) {
 	release, err := s.networkRelease(ctx, p, id)
 	if err != nil {

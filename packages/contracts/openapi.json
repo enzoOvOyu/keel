@@ -50268,6 +50268,56 @@
           "connection_count"
         ]
       },
+      "storage_network_intent": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.",
+        "properties": {
+          "solution": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "ddn_ai400x3",
+              "vast_dase",
+              "dell_powerscale_f710"
+            ]
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "ethernet",
+              "roce",
+              "infiniband"
+            ]
+          },
+          "link_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1600
+          }
+        },
+        "required": [
+          "solution",
+          "transport",
+          "link_gbps"
+        ]
+      },
+      "storage_network_handoff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/storage_network_intent"
+          }
+        },
+        "required": [
+          "network_group",
+          "intent"
+        ]
+      },
       "FabricPlannedBondMember": {
         "type": "object",
         "additionalProperties": false,
@@ -50420,6 +50470,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FabricReviewNetworkGroup"
+            }
+          },
+          "storage_networks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/storage_network_handoff"
             }
           },
           "planned_bonds": {
@@ -55444,6 +55500,123 @@
           "expected_input_version"
         ]
       },
+      "KickoffComputeUnitPlane": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plane",
+          "access_gbps",
+          "leaf_uplink_gbps"
+        ],
+        "properties": {
+          "plane": {
+            "type": "string"
+          },
+          "access_gbps": {
+            "type": "number",
+            "minimum": 0
+          },
+          "leaf_uplink_gbps": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cross_su_upper_bound_gbps": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cross_su_oversubscription_lower_bound": {
+            "type": "number",
+            "minimum": 1
+          },
+          "reachable_units": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "KickoffComputeUnitPlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit_key",
+          "network_group",
+          "reference_id",
+          "planned_nodes",
+          "reference_nodes",
+          "rack_count",
+          "missing_power_nodes",
+          "planes"
+        ],
+        "properties": {
+          "unit_key": {
+            "type": "string"
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "compute_pod": {
+            "type": "string"
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "planned_nodes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reference_nodes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rack_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rack_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Project rack resource keys used by this SU."
+          },
+          "registered_pdu_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Distinct planned PDUs in those racks; a missing count means none were registered."
+          },
+          "power_zones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gpu_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "power_w": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Sum of known planned equipment power; missing_power_nodes records coverage."
+          },
+          "missing_power_nodes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cooling_zones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "planes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffComputeUnitPlane"
+            }
+          }
+        }
+      },
       "KickoffPlanningMetric": {
         "type": "object",
         "additionalProperties": false,
@@ -55571,6 +55744,12 @@
             "items": {
               "type": "number",
               "minimum": 0
+            }
+          },
+          "compute_units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffComputeUnitPlan"
             }
           },
           "racks": {
@@ -57464,6 +57643,19 @@
               "type": "string"
             }
           },
+          "preferred_model_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Exact catalog products for which this is the preferred reference. Missing means a platform-level reference."
+          },
+          "minimum_reference_size": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Smallest documented reference configuration in scalable_unit_kind. Smaller custom projects can still be planned."
+          },
           "scalable_unit_kind": {
             "type": "string"
           },
@@ -57607,9 +57799,21 @@
               "KickoffRequirementOOB"
             ]
           },
+          "compute_pod": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location."
+          },
           "independent_failure_domains": {
             "type": "boolean",
             "description": "Compute A/B switches must use disjoint declared site failure domains."
+          },
+          "max_inter_su_oversubscription": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 64,
+            "description": "Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target."
           },
           "minimum_surviving_gbps": {
             "type": "integer",
@@ -57703,6 +57907,9 @@
               "project",
               "existing"
             ]
+          },
+          "intent": {
+            "$ref": "#/components/schemas/storage_network_intent"
           },
           "minimum_host_gbps": {
             "type": "number",
@@ -61126,6 +61333,35 @@
           "unclassified"
         ]
       },
+      "CmdbPlanningGPUAffinity": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs.",
+        "required": [
+          "gpu_slot",
+          "nic_label",
+          "model_revision_id",
+          "source_url"
+        ],
+        "properties": {
+          "gpu_slot": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nic_label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
       "CmdbConnection": {
         "type": "object",
         "additionalProperties": false,
@@ -61248,6 +61484,23 @@
           "planning_rail": {
             "type": "string",
             "description": "Explicit reference wiring rail, scoped by the planning group and plane."
+          },
+          "planning_unit": {
+            "type": "string",
+            "description": "Stable planning scalable-unit key within the project, scoped by the fixed network group."
+          },
+          "planning_compute_pod": {
+            "type": "string",
+            "description": "User-declared logical compute Pod, independent of physical site location."
+          },
+          "planning_line_rate_bps": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Planned nominal line rate selected for these endpoints."
+          },
+          "planning_endpoint_a_affinity": {
+            "$ref": "#/components/schemas/CmdbPlanningGPUAffinity"
           },
           "planning_bond_id": {
             "type": "string",
@@ -66988,6 +67241,12 @@
               "device_set_hash": {
                 "type": "string",
                 "pattern": "^[a-f0-9]{64}$"
+              },
+              "storage_networks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/storage_network_handoff"
+                }
               },
               "requires_ip_plan": {
                 "type": "boolean"
@@ -88289,8 +88548,10 @@
             "enum": [
               "compute_access",
               "compute_uplink",
+              "compute_core_uplink",
               "management_access",
               "storage_access",
+              "storage_appliance_access",
               "storage_converged",
               "oob_access",
               "oob_uplink"

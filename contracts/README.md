@@ -12,9 +12,9 @@
 | 平台基础 | 0.1.0 | [openapi/platform.yaml](openapi/platform.yaml) |
 | 身份与 AI Provider | 0.2.0 | [openapi/identity.yaml](openapi/identity.yaml) |
 | 项目 | 0.3.0 | [openapi/project.yaml](openapi/project.yaml) |
-| CMDB / IPAM / 型号库 | 1.17.0 | [cmdb.yaml](openapi/cmdb.yaml) 为原有引用入口；[cmdb-facts.yaml](openapi/cmdb-facts.yaml) 为唯一字段/操作正文，禁止两边重复定义 |
-| Kickoff | 1.32.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
-| Fabric | 0.29.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
+| CMDB / IPAM / 型号库 | 1.18.0 | [cmdb.yaml](openapi/cmdb.yaml) 为原有引用入口；[cmdb-facts.yaml](openapi/cmdb-facts.yaml) 为唯一字段/操作正文，禁止两边重复定义 |
+| Kickoff | 1.33.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
+| Fabric | 0.30.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
 | Topology | 1.12.0 | [openapi/topology.yaml](openapi/topology.yaml)，含固定 Revision 的规划平面与 Rail 下钻 |
 | Provision | 0.9.1 | [openapi/provision.yaml](openapi/provision.yaml)；明确的启动 MAC 可随装机清单继承，基线按批次提交、逐节点自动回收，实际交付固定版本 |
 | Flows / Auto Jobs | 2.12.0 | [openapi/flows.yaml](openapi/flows.yaml)；[已交付接入基线](FLOWS-API-BASELINE.md) |

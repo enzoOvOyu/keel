@@ -1,3 +1,4 @@
+import { computeReferences, networkDemand } from "./network-demand";
 import {
   clearUnsupportedComputeNetwork,
   computeSummary,
@@ -151,16 +152,42 @@ function InteractiveProject() {
         ],
       });
   }, [runState, cache, scope.data?.project_id, scope.data?.deployment_id, id]);
-  const catalog = useQuery({
-    queryKey: [...rootKey, "patterns"],
-    enabled: !!scope.data?.project_id,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/kickoff/interactive/patterns", {
-          signal,
-          params: { header: planningHeaders() },
-        }),
+  const computeModelRevisions = [
+    ...new Set(
+      networkDemand(input.device_groups).compute.flatMap((group) =>
+        group.model_revision_id ? [group.model_revision_id] : [],
       ),
+    ),
+  ].sort();
+  const catalog = useQuery({
+    queryKey: [...rootKey, "patterns", computeModelRevisions],
+    enabled: !!scope.data?.project_id,
+    staleTime: 300_000,
+    queryFn: async ({ signal }) => {
+      const read = async (ids: string[]) =>
+        unwrap(
+          await api.GET("/kickoff/interactive/patterns", {
+            signal,
+            params: {
+              header: planningHeaders(),
+              query: { model_revision_id: ids.length ? ids : undefined },
+            },
+          }),
+        );
+      const catalog = await read(computeModelRevisions.slice(0, 200));
+      const models = [...(catalog.model_capabilities ?? [])];
+      for (
+        let offset = 200;
+        offset < computeModelRevisions.length;
+        offset += 200
+      ) {
+        const page = await read(
+          computeModelRevisions.slice(offset, offset + 200),
+        );
+        models.push(...(page.model_capabilities ?? []));
+      }
+      return { ...catalog, model_capabilities: models };
+    },
   });
   const action = (patch: Record<string, string | undefined>) =>
     setParams((p) => {
@@ -234,8 +261,17 @@ function InteractiveProject() {
     groupTarget,
     plan.isPending,
   ]);
+  const exactReferences = computeReferences(
+    input.device_groups,
+    catalog.data?.references ?? [],
+    catalog.data?.model_capabilities ?? [],
+    input.compute_pattern,
+  );
   const currentReference =
     reference ||
+    (exactReferences.length === 1
+      ? exactReferences[0].reference.reference_id
+      : "") ||
     catalog.data?.references.find(
       (r) =>
         input.equipment_profiles.some((p) => r.platforms.includes(p)) &&
@@ -396,7 +432,11 @@ function InteractiveProject() {
     if (id && id === savedPlanToOpen.current) savedPlanToOpen.current = null;
     // 保存发起的跳转尚未渲染时，草稿列表刷新不能覆盖下一步。
     if (
-      id || fresh || save.isPending || savedPlanToOpen.current || !latestPlanId
+      id ||
+      fresh ||
+      save.isPending ||
+      savedPlanToOpen.current ||
+      !latestPlanId
     )
       return;
     const next = new URLSearchParams(params);
@@ -596,6 +636,8 @@ function InteractiveProject() {
             }
             value={input}
             patterns={catalog.data?.patterns}
+            references={catalog.data?.references}
+            computeModels={catalog.data?.model_capabilities}
             onChange={setDraft}
             roomLayoutPending={roomLayoutPending}
             setRoomLayoutPending={setRoomLayoutPending}

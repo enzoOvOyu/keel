@@ -158,10 +158,10 @@ func orderSwitchesByDomain(leaves, spines []device, domain func(device) string) 
 	}
 }
 
-func planeDomainIssues(group string, leaves, spines []device, routes []placementRouting) []c.KickoffPlanningIssue {
+func planeDomainIssues(group string, leaves, spines []device, routes []placementRouting, additional ...[]device) []c.KickoffPlanningIssue {
 	domains := [2]map[string]bool{{}, {}}
 	unknown := 0
-	for _, devices := range [][]device{leaves, spines} {
+	for _, devices := range append([][]device{leaves, spines}, additional...) {
 		for i, d := range devices {
 			key := ""
 			if len(routes) > 0 && routes[0].domain != nil {

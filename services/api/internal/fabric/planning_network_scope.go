@@ -88,7 +88,7 @@ func planningRolePurpose(role string) string {
 	}
 	switch planningNetworkTerm(role) {
 	case "compute_leaf", "gpu_leaf", "compute_spine", "gpu_spine", "gpu_compute", "gpu_server", "compute_server",
-		"compute_border", "gpu_border", "reserved_compute_leaf", "spare_compute_leaf":
+		"super_spine", "compute_super_spine", "compute_border", "gpu_border", "reserved_compute_leaf", "spare_compute_leaf":
 		return planningCompute
 	case "management_switch", "host_management_switch", "management_server", "cpu_server", "cpu_compute",
 		"cpu_leaf", "cpu_spine", "inband_switch", "inband_leaf", "inband_spine", "inband_router", "inband_border":
@@ -105,6 +105,8 @@ func planningComputeTier(role string) string {
 		return "leaf"
 	case "spine", "compute_spine", "gpu_spine":
 		return "spine"
+	case "super_spine", "compute_super_spine":
+		return "super_spine"
 	}
 	return ""
 }
@@ -398,6 +400,10 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 			portIntents[intent.PortId] = intent
 		}
 	}
+	storageRoCE := make(map[string]bool, len(t.storageNetworks))
+	for _, group := range t.storageNetworks {
+		storageRoCE[group.NetworkGroup] = group.Intent.Transport == "roce"
+	}
 	wires := make([]planningScopedWire, 0, len(facts.Links))
 	for _, link := range facts.Links {
 		a, b := devices[link.A.AssetID], devices[link.B.AssetID]
@@ -416,6 +422,11 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 					end.computeHost = captured == planningCompute && end.device.isHost()
 				}
 			}
+		}
+		if purpose == planningStorage && link.Technology == "ethernet" && storageRoCE[link.PlanningNetworkGroup] {
+			// The user selected RoCE for these fixed storage endpoints. This only
+			// establishes applicability for implementation, not operational state.
+			endA.roce, endB.roce = true, true
 		}
 		wires = append(wires, planningScopedWire{link: link, a: endA, b: endB, purpose: purpose,
 			memberA: endA.belongsTo(purpose, endB), memberB: endB.belongsTo(purpose, endA)})

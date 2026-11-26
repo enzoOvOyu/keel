@@ -2358,6 +2358,51 @@ func (e FabricZTPTargetStatus) Valid() bool {
 	}
 }
 
+// Defines values for StorageNetworkIntentSolution.
+const (
+	Custom             StorageNetworkIntentSolution = "custom"
+	DdnAi400x3         StorageNetworkIntentSolution = "ddn_ai400x3"
+	DellPowerscaleF710 StorageNetworkIntentSolution = "dell_powerscale_f710"
+	VastDase           StorageNetworkIntentSolution = "vast_dase"
+)
+
+// Valid indicates whether the value is a known member of the StorageNetworkIntentSolution enum.
+func (e StorageNetworkIntentSolution) Valid() bool {
+	switch e {
+	case Custom:
+		return true
+	case DdnAi400x3:
+		return true
+	case DellPowerscaleF710:
+		return true
+	case VastDase:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StorageNetworkIntentTransport.
+const (
+	StorageNetworkIntentTransportEthernet   StorageNetworkIntentTransport = "ethernet"
+	StorageNetworkIntentTransportInfiniband StorageNetworkIntentTransport = "infiniband"
+	StorageNetworkIntentTransportRoce       StorageNetworkIntentTransport = "roce"
+)
+
+// Valid indicates whether the value is a known member of the StorageNetworkIntentTransport enum.
+func (e StorageNetworkIntentTransport) Valid() bool {
+	switch e {
+	case StorageNetworkIntentTransportEthernet:
+		return true
+	case StorageNetworkIntentTransportInfiniband:
+		return true
+	case StorageNetworkIntentTransportRoce:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricListConfigProfilesParamsStatus.
 const (
 	FabricListConfigProfilesParamsStatusAll       FabricListConfigProfilesParamsStatus = "all"
@@ -3492,6 +3537,7 @@ type FabricImplementationReview struct {
 	KickoffReleaseId openapi_types.UUID          `json:"kickoff_release_id"`
 	NetworkGroups    *[]FabricReviewNetworkGroup `json:"network_groups,omitempty"`
 	PlannedBonds     *[]FabricPlannedBond        `json:"planned_bonds,omitempty"`
+	StorageNetworks  *[]StorageNetworkHandoff    `json:"storage_networks,omitempty"`
 }
 
 // FabricImport defines model for FabricImport.
@@ -4454,6 +4500,26 @@ type FabricZTPTargetStatus string
 type FabricZTPTargetAction struct {
 	AssetIds []openapi_types.UUID `json:"asset_ids"`
 }
+
+// StorageNetworkHandoff defines model for storage_network_handoff.
+type StorageNetworkHandoff struct {
+	// Intent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
+	Intent       StorageNetworkIntent `json:"intent"`
+	NetworkGroup string               `json:"network_group"`
+}
+
+// StorageNetworkIntent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
+type StorageNetworkIntent struct {
+	LinkGbps  int                           `json:"link_gbps"`
+	Solution  StorageNetworkIntentSolution  `json:"solution"`
+	Transport StorageNetworkIntentTransport `json:"transport"`
+}
+
+// StorageNetworkIntentSolution defines model for StorageNetworkIntent.Solution.
+type StorageNetworkIntentSolution string
+
+// StorageNetworkIntentTransport defines model for StorageNetworkIntent.Transport.
+type StorageNetworkIntentTransport string
 
 // FabricCreateBackgroundTaskParams defines parameters for FabricCreateBackgroundTask.
 type FabricCreateBackgroundTaskParams struct {

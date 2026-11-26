@@ -1,0 +1,4470 @@
+[
+  {
+    "key": "ddn-ai400x3-qsfp112-200gbe",
+    "manufacturer_name": "DDN",
+    "product_family": "DDN EXAScaler AI400X3",
+    "model_name": "DDN AI400X3",
+    "model_type": "storage",
+    "variant_name": "8 × 200 GbE · QSFP112",
+    "entity_scope": "storage",
+    "revision_label": "8 × 200 GbE · QSFP112 · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "DDN AI400X3 family reference with the separately documented NTTPC sellable host I/O option. Confirm order-specific media, disk BOM, power and management port map.",
+    "specification": {
+      "u_height": 2,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage/data1",
+        "name": "data1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          100000000000,
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data2",
+        "name": "data2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          100000000000,
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data3",
+        "name": "data3",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          100000000000,
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data4",
+        "name": "data4",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          100000000000,
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data5",
+        "name": "data5",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          100000000000,
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data6",
+        "name": "data6",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          100000000000,
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data7",
+        "name": "data7",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          100000000000,
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data8",
+        "name": "data8",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          100000000000,
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      }
+    ],
+    "field_sources": {
+      "specification.u_height": [
+        "https://ddn.co.jp/products/platform/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data1": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data2": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data3": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data4": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data5": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data6": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data7": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data8": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ]
+    },
+    "model_id": "8aed5313-2599-4add-ba77-52ac17a28fa8",
+    "variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://ddn.co.jp/products/platform/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data3",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data3",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data4",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data4",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data5",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data5",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data6",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data6",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data7",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data7",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data8",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data8",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "14ba7b48-c661-4e29-8d49-33d637f46465",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "ad9aeb94-1517-4bef-843b-0a3793420412"
+  },
+  {
+    "key": "ddn-ai400x3-osfp-400gbe",
+    "manufacturer_name": "DDN",
+    "product_family": "DDN EXAScaler AI400X3",
+    "model_name": "DDN AI400X3",
+    "model_type": "storage",
+    "variant_name": "4 × 400 GbE · OSFP",
+    "entity_scope": "storage",
+    "revision_label": "4 × 400 GbE · OSFP · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "DDN AI400X3 family reference with the separately documented NTTPC sellable host I/O option. Confirm order-specific media, disk BOM, power and management port map.",
+    "specification": {
+      "u_height": 2,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage/data1",
+        "name": "data1",
+        "component_template_ref": null,
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          100000000000,
+          200000000000,
+          400000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data2",
+        "name": "data2",
+        "component_template_ref": null,
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          100000000000,
+          200000000000,
+          400000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data3",
+        "name": "data3",
+        "component_template_ref": null,
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          100000000000,
+          200000000000,
+          400000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data4",
+        "name": "data4",
+        "component_template_ref": null,
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          100000000000,
+          200000000000,
+          400000000000
+        ],
+        "port_kind": "ethernet"
+      }
+    ],
+    "field_sources": {
+      "specification.u_height": [
+        "https://ddn.co.jp/products/platform/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data1": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data2": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data3": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data4": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ]
+    },
+    "model_id": "8aed5313-2599-4add-ba77-52ac17a28fa8",
+    "variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://ddn.co.jp/products/platform/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data3",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data3",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data4",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data4",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "bb8621ac-ea65-4de7-8645-9199da107c46"
+  },
+  {
+    "key": "ddn-ai400x3-qsfp112-ndr200",
+    "manufacturer_name": "DDN",
+    "product_family": "DDN EXAScaler AI400X3",
+    "model_name": "DDN AI400X3",
+    "model_type": "storage",
+    "variant_name": "8 × NDR200 · QSFP112",
+    "entity_scope": "storage",
+    "revision_label": "8 × NDR200 · QSFP112 · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "DDN AI400X3 family reference with the separately documented NTTPC sellable host I/O option. Confirm order-specific media, disk BOM, power and management port map.",
+    "specification": {
+      "u_height": 2,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage/data1",
+        "name": "data1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage/data2",
+        "name": "data2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage/data3",
+        "name": "data3",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage/data4",
+        "name": "data4",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage/data5",
+        "name": "data5",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage/data6",
+        "name": "data6",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage/data7",
+        "name": "data7",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage/data8",
+        "name": "data8",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      }
+    ],
+    "field_sources": {
+      "specification.u_height": [
+        "https://ddn.co.jp/products/platform/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data1": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data2": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data3": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data4": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data5": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data6": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data7": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data8": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ]
+    },
+    "model_id": "8aed5313-2599-4add-ba77-52ac17a28fa8",
+    "variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://ddn.co.jp/products/platform/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data3",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data3",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data4",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data4",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data5",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data5",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data6",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data6",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data7",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data7",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data8",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data8",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "878e5391-ecb1-4fe4-8fda-2df5f28c97db",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "694ffd7d-f912-4406-b1ef-deef15eaf410"
+  },
+  {
+    "key": "ddn-ai400x3-osfp-ndr400",
+    "manufacturer_name": "DDN",
+    "product_family": "DDN EXAScaler AI400X3",
+    "model_name": "DDN AI400X3",
+    "model_type": "storage",
+    "variant_name": "4 × NDR400 · OSFP",
+    "entity_scope": "storage",
+    "revision_label": "4 × NDR400 · OSFP · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "DDN AI400X3 family reference with the separately documented NTTPC sellable host I/O option. Confirm order-specific media, disk BOM, power and management port map.",
+    "specification": {
+      "u_height": 2,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage/data1",
+        "name": "data1",
+        "component_template_ref": null,
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage/data2",
+        "name": "data2",
+        "component_template_ref": null,
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage/data3",
+        "name": "data3",
+        "component_template_ref": null,
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage/data4",
+        "name": "data4",
+        "component_template_ref": null,
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "port_kind": "infiniband"
+      }
+    ],
+    "field_sources": {
+      "specification.u_height": [
+        "https://ddn.co.jp/products/platform/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data1": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data2": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data3": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ],
+      "port_templates.storage/data4": [
+        "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html"
+      ]
+    },
+    "model_id": "8aed5313-2599-4add-ba77-52ac17a28fa8",
+    "variant_id": "00d3d2cb-4987-40c1-a2b5-0495130e9efc",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://ddn.co.jp/products/platform/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "00d3d2cb-4987-40c1-a2b5-0495130e9efc",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "00d3d2cb-4987-40c1-a2b5-0495130e9efc",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "00d3d2cb-4987-40c1-a2b5-0495130e9efc",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "00d3d2cb-4987-40c1-a2b5-0495130e9efc",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "00d3d2cb-4987-40c1-a2b5-0495130e9efc",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "00d3d2cb-4987-40c1-a2b5-0495130e9efc",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "00d3d2cb-4987-40c1-a2b5-0495130e9efc",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data3",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "00d3d2cb-4987-40c1-a2b5-0495130e9efc",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data3",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "00d3d2cb-4987-40c1-a2b5-0495130e9efc",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data4",
+        "source_url": "https://www.ddn.com/blog/ddn-launches-ai400x3-and-infinia-2.1-at-isc-2025/",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "00d3d2cb-4987-40c1-a2b5-0495130e9efc",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data4",
+        "source_url": "https://www.nttpc.co.jp/gpu/lineup/storage_ddn.html",
+        "source_title": "DDN AI400X3 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "00d3d2cb-4987-40c1-a2b5-0495130e9efc",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "e7a78a1a-b9a4-41b0-a84a-e45f30138bfb"
+  },
+  {
+    "key": "vast-gen6-smc-1nic-ethernet",
+    "manufacturer_name": "VAST Data",
+    "product_family": "VAST DASE C-Node Gen6",
+    "model_name": "VAST Gen6 CBox · Supermicro",
+    "model_type": "storage",
+    "variant_name": "1 × CX7 · 200 GbE",
+    "entity_scope": "storage",
+    "revision_label": "1 × CX7 · 200 GbE · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "Supermicro CBox 1U-1N-GEN6. Two-NIC split profile distinguishes client and VAST internal data links. Optional management adapter requires an order-specific selection.",
+    "specification": {
+      "u_height": 1,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other",
+        "maximum_power_w": 775
+      },
+      "width_mm": 437,
+      "height_mm": 43,
+      "depth_mm": 600,
+      "weight_kg": 11.3
+    },
+    "component_templates": [
+      {
+        "template_path": "processors/epyc-9555p",
+        "component_type": "cpu",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "memory/ddr5-32gb",
+        "component_type": "memory",
+        "model_revision_id": null,
+        "quantity": 12,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "network/cx7-mcx755106as-heat",
+        "component_type": "nic",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "drives/boot-960gb",
+        "component_type": "drive",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "power/platinum-860w",
+        "component_type": "psu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage/data1",
+        "name": "data1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data2",
+        "name": "data2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      }
+    ],
+    "field_sources": {
+      "port_templates.storage/data1": [
+        "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage/data2": [
+        "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ]
+    },
+    "model_id": "fda1e4c5-67c2-4943-8ad7-e00beeccd024",
+    "variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.width_mm",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.height_mm",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.depth_mm",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.weight_kg",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.processors/epyc-9555p",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.memory/ddr5-32gb",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/cx7-mcx755106as-heat",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.drives/boot-960gb",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/platinum-860w",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "3ac6e265-224b-46fa-a6b9-86a14701c256",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "bd0fbab4-774e-4790-a99d-51cb668df438"
+  },
+  {
+    "key": "vast-gen6-smc-1nic-infiniband",
+    "manufacturer_name": "VAST Data",
+    "product_family": "VAST DASE C-Node Gen6",
+    "model_name": "VAST Gen6 CBox · Supermicro",
+    "model_type": "storage",
+    "variant_name": "1 × CX7 · NDR200",
+    "entity_scope": "storage",
+    "revision_label": "1 × CX7 · NDR200 · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "Supermicro CBox 1U-1N-GEN6. Two-NIC split profile distinguishes client and VAST internal data links. Optional management adapter requires an order-specific selection.",
+    "specification": {
+      "u_height": 1,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other",
+        "maximum_power_w": 775
+      },
+      "width_mm": 437,
+      "height_mm": 43,
+      "depth_mm": 600,
+      "weight_kg": 11.3
+    },
+    "component_templates": [
+      {
+        "template_path": "processors/epyc-9555p",
+        "component_type": "cpu",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "memory/ddr5-32gb",
+        "component_type": "memory",
+        "model_revision_id": null,
+        "quantity": 12,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "network/cx7-mcx755106as-heat",
+        "component_type": "nic",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "drives/boot-960gb",
+        "component_type": "drive",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "power/platinum-860w",
+        "component_type": "psu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage/data1",
+        "name": "data1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage/data2",
+        "name": "data2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      }
+    ],
+    "field_sources": {
+      "port_templates.storage/data1": [
+        "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage/data2": [
+        "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ]
+    },
+    "model_id": "fda1e4c5-67c2-4943-8ad7-e00beeccd024",
+    "variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.width_mm",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.height_mm",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.depth_mm",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.weight_kg",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.processors/epyc-9555p",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.memory/ddr5-32gb",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/cx7-mcx755106as-heat",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.drives/boot-960gb",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/platinum-860w",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "745f0164-c138-482f-ba04-0c820d41e337",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "4970f5db-1e57-4113-acf2-a62c56c0d990"
+  },
+  {
+    "key": "vast-gen6-smc-2nic-ethernet",
+    "manufacturer_name": "VAST Data",
+    "product_family": "VAST DASE C-Node Gen6",
+    "model_name": "VAST Gen6 CBox · Supermicro",
+    "model_type": "storage",
+    "variant_name": "2 × CX7 · 200 GbE",
+    "entity_scope": "storage",
+    "revision_label": "2 × CX7 · 200 GbE · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "Supermicro CBox 1U-1N-GEN6. Two-NIC split profile distinguishes client and VAST internal data links. Optional management adapter requires an order-specific selection.",
+    "specification": {
+      "u_height": 1,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other",
+        "maximum_power_w": 775
+      },
+      "width_mm": 437,
+      "height_mm": 43,
+      "depth_mm": 600,
+      "weight_kg": 11.3
+    },
+    "component_templates": [
+      {
+        "template_path": "processors/epyc-9555p",
+        "component_type": "cpu",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "memory/ddr5-32gb",
+        "component_type": "memory",
+        "model_revision_id": null,
+        "quantity": 12,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "network/cx7-mcx755106as-heat",
+        "component_type": "nic",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "drives/boot-960gb",
+        "component_type": "drive",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "power/platinum-860w",
+        "component_type": "psu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage/data1",
+        "name": "data1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data2",
+        "name": "data2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend1",
+        "name": "backend1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend2",
+        "name": "backend2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      }
+    ],
+    "field_sources": {
+      "port_templates.storage/data1": [
+        "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage/data2": [
+        "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend1": [
+        "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend2": [
+        "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ]
+    },
+    "model_id": "fda1e4c5-67c2-4943-8ad7-e00beeccd024",
+    "variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.width_mm",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.height_mm",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.depth_mm",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.weight_kg",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.processors/epyc-9555p",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.memory/ddr5-32gb",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/cx7-mcx755106as-heat",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.drives/boot-960gb",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/platinum-860w",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "ee1bbcbf-8ddb-4af6-84a3-bba4bbda3ed4"
+  },
+  {
+    "key": "vast-gen6-smc-2nic-infiniband",
+    "manufacturer_name": "VAST Data",
+    "product_family": "VAST DASE C-Node Gen6",
+    "model_name": "VAST Gen6 CBox · Supermicro",
+    "model_type": "storage",
+    "variant_name": "2 × CX7 · NDR200",
+    "entity_scope": "storage",
+    "revision_label": "2 × CX7 · NDR200 · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "Supermicro CBox 1U-1N-GEN6. Two-NIC split profile distinguishes client and VAST internal data links. Optional management adapter requires an order-specific selection.",
+    "specification": {
+      "u_height": 1,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other",
+        "maximum_power_w": 775
+      },
+      "width_mm": 437,
+      "height_mm": 43,
+      "depth_mm": 600,
+      "weight_kg": 11.3
+    },
+    "component_templates": [
+      {
+        "template_path": "processors/epyc-9555p",
+        "component_type": "cpu",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "memory/ddr5-32gb",
+        "component_type": "memory",
+        "model_revision_id": null,
+        "quantity": 12,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "network/cx7-mcx755106as-heat",
+        "component_type": "nic",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "drives/boot-960gb",
+        "component_type": "drive",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "power/platinum-860w",
+        "component_type": "psu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage/data1",
+        "name": "data1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage/data2",
+        "name": "data2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage-backend/backend1",
+        "name": "backend1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage-backend/backend2",
+        "name": "backend2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      }
+    ],
+    "field_sources": {
+      "port_templates.storage/data1": [
+        "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage/data2": [
+        "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend1": [
+        "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend2": [
+        "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ]
+    },
+    "model_id": "fda1e4c5-67c2-4943-8ad7-e00beeccd024",
+    "variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.width_mm",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.height_mm",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.depth_mm",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.weight_kg",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.processors/epyc-9555p",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.memory/ddr5-32gb",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/cx7-mcx755106as-heat",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.drives/boot-960gb",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/platinum-860w",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/smc-6th-generation-cbox-datasheet",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Gen6 CBox · Supermicro official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "e877e464-b0e9-4423-a51b-497ecf57eee5",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "2f1966d4-de5c-46b3-8452-d6dc8ba39162"
+  },
+  {
+    "key": "vast-ceres-df-3015v2-bf3-ethernet",
+    "manufacturer_name": "VAST Data",
+    "product_family": "VAST DASE BF-3 D-Box",
+    "model_name": "VAST Ceres DBox DF-3015V2",
+    "model_type": "storage",
+    "variant_name": "BlueField-3 · 4 × 200 GbE",
+    "entity_scope": "storage",
+    "revision_label": "BlueField-3 · 4 × 200 GbE · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "Raw flash 338 TB and persistent memory 6.4 TB per VAST SKU. Four backend fabric ports serve VAST internal data. Optional 1 GbE management is order-specific.",
+    "specification": {
+      "u_height": 2,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "fabric/bf3-dpu",
+        "component_type": "dpu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "power/platinum-1600w",
+        "component_type": "psu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage-backend/backend1",
+        "name": "backend1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend2",
+        "name": "backend2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend3",
+        "name": "backend3",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend4",
+        "name": "backend4",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      }
+    ],
+    "field_sources": {
+      "specification.u_height": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet"
+      ],
+      "port_templates.storage-backend/backend1": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend2": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend3": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend4": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ]
+    },
+    "model_id": "ddc59f55-98fa-4164-beea-b31266481c16",
+    "variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.fabric/bf3-dpu",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/platinum-1600w",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "c97597a4-3892-4a19-b479-1bc526bb2b7d",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "3374704b-3a2c-4b5c-8219-fe5636ae5038"
+  },
+  {
+    "key": "vast-ceres-df-3015v2-bf3-infiniband",
+    "manufacturer_name": "VAST Data",
+    "product_family": "VAST DASE BF-3 D-Box",
+    "model_name": "VAST Ceres DBox DF-3015V2",
+    "model_type": "storage",
+    "variant_name": "BlueField-3 · 4 × HDR200",
+    "entity_scope": "storage",
+    "revision_label": "BlueField-3 · 4 × HDR200 · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "Raw flash 338 TB and persistent memory 6.4 TB per VAST SKU. Four backend fabric ports serve VAST internal data. Optional 1 GbE management is order-specific.",
+    "specification": {
+      "u_height": 2,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "fabric/bf3-dpu",
+        "component_type": "dpu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "power/platinum-1600w",
+        "component_type": "psu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage-backend/backend1",
+        "name": "backend1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage-backend/backend2",
+        "name": "backend2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage-backend/backend3",
+        "name": "backend3",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage-backend/backend4",
+        "name": "backend4",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      }
+    ],
+    "field_sources": {
+      "specification.u_height": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet"
+      ],
+      "port_templates.storage-backend/backend1": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend2": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend3": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend4": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ]
+    },
+    "model_id": "ddc59f55-98fa-4164-beea-b31266481c16",
+    "variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.fabric/bf3-dpu",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/platinum-1600w",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3015V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "6c4fa55f-6c1d-407e-862d-da0d6c481eaf",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "bc57bd7a-242e-4c84-9121-49fd16a763c4"
+  },
+  {
+    "key": "vast-ceres-df-3060v2-bf3-ethernet",
+    "manufacturer_name": "VAST Data",
+    "product_family": "VAST DASE BF-3 D-Box",
+    "model_name": "VAST Ceres DBox DF-3060V2",
+    "model_type": "storage",
+    "variant_name": "BlueField-3 · 4 × 200 GbE",
+    "entity_scope": "storage",
+    "revision_label": "BlueField-3 · 4 × 200 GbE · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "Raw flash 1352 TB and persistent memory 12 TB per VAST SKU. Four backend fabric ports serve VAST internal data. Optional 1 GbE management is order-specific.",
+    "specification": {
+      "u_height": 2,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "fabric/bf3-dpu",
+        "component_type": "dpu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "power/platinum-1600w",
+        "component_type": "psu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage-backend/backend1",
+        "name": "backend1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend2",
+        "name": "backend2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend3",
+        "name": "backend3",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend4",
+        "name": "backend4",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      }
+    ],
+    "field_sources": {
+      "specification.u_height": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet"
+      ],
+      "port_templates.storage-backend/backend1": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend2": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend3": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend4": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ]
+    },
+    "model_id": "7b2714c1-2bb1-4d7e-9d89-a187ce8a3708",
+    "variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.fabric/bf3-dpu",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/platinum-1600w",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "4c7432b5-5cb8-4dbb-b1be-6ac91630de82",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "455273ed-26a6-4021-bbd1-88c92c7ed0b5"
+  },
+  {
+    "key": "vast-ceres-df-3060v2-bf3-infiniband",
+    "manufacturer_name": "VAST Data",
+    "product_family": "VAST DASE BF-3 D-Box",
+    "model_name": "VAST Ceres DBox DF-3060V2",
+    "model_type": "storage",
+    "variant_name": "BlueField-3 · 4 × HDR200",
+    "entity_scope": "storage",
+    "revision_label": "BlueField-3 · 4 × HDR200 · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "Raw flash 1352 TB and persistent memory 12 TB per VAST SKU. Four backend fabric ports serve VAST internal data. Optional 1 GbE management is order-specific.",
+    "specification": {
+      "u_height": 2,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "fabric/bf3-dpu",
+        "component_type": "dpu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "power/platinum-1600w",
+        "component_type": "psu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage-backend/backend1",
+        "name": "backend1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage-backend/backend2",
+        "name": "backend2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage-backend/backend3",
+        "name": "backend3",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage-backend/backend4",
+        "name": "backend4",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      }
+    ],
+    "field_sources": {
+      "specification.u_height": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet"
+      ],
+      "port_templates.storage-backend/backend1": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend2": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend3": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend4": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ]
+    },
+    "model_id": "7b2714c1-2bb1-4d7e-9d89-a187ce8a3708",
+    "variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.fabric/bf3-dpu",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/platinum-1600w",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-3060V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "ef58c6c1-80b4-443d-a5a2-de74038d4ebd",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "41d35b31-639a-45e6-b941-8a7e0264d7e2"
+  },
+  {
+    "key": "vast-ceres-df-30120v2-bf3-ethernet",
+    "manufacturer_name": "VAST Data",
+    "product_family": "VAST DASE BF-3 D-Box",
+    "model_name": "VAST Ceres DBox DF-30120V2",
+    "model_type": "storage",
+    "variant_name": "BlueField-3 · 4 × 200 GbE",
+    "entity_scope": "storage",
+    "revision_label": "BlueField-3 · 4 × 200 GbE · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "Raw flash 2703 TB and persistent memory 25.6 TB per VAST SKU. Four backend fabric ports serve VAST internal data. Optional 1 GbE management is order-specific.",
+    "specification": {
+      "u_height": 2,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "fabric/bf3-dpu",
+        "component_type": "dpu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "power/platinum-1600w",
+        "component_type": "psu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage-backend/backend1",
+        "name": "backend1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend2",
+        "name": "backend2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend3",
+        "name": "backend3",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend4",
+        "name": "backend4",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "ethernet"
+      }
+    ],
+    "field_sources": {
+      "specification.u_height": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet"
+      ],
+      "port_templates.storage-backend/backend1": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend2": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend3": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend4": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ]
+    },
+    "model_id": "1b5fdb4a-5e49-4b91-9663-56130f92e9f6",
+    "variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.fabric/bf3-dpu",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/platinum-1600w",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "9082730d-e2a3-4958-9521-3b6e4020fa96"
+  },
+  {
+    "key": "vast-ceres-df-30120v2-bf3-infiniband",
+    "manufacturer_name": "VAST Data",
+    "product_family": "VAST DASE BF-3 D-Box",
+    "model_name": "VAST Ceres DBox DF-30120V2",
+    "model_type": "storage",
+    "variant_name": "BlueField-3 · 4 × HDR200",
+    "entity_scope": "storage",
+    "revision_label": "BlueField-3 · 4 × HDR200 · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "Raw flash 2703 TB and persistent memory 25.6 TB per VAST SKU. Four backend fabric ports serve VAST internal data. Optional 1 GbE management is order-specific.",
+    "specification": {
+      "u_height": 2,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "fabric/bf3-dpu",
+        "component_type": "dpu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "power/platinum-1600w",
+        "component_type": "psu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage-backend/backend1",
+        "name": "backend1",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage-backend/backend2",
+        "name": "backend2",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage-backend/backend3",
+        "name": "backend3",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      },
+      {
+        "template_path": "storage-backend/backend4",
+        "name": "backend4",
+        "component_template_ref": null,
+        "connector": "QSFP112",
+        "supported_speed_bps": [
+          200000000000
+        ],
+        "port_kind": "infiniband"
+      }
+    ],
+    "field_sources": {
+      "specification.u_height": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet"
+      ],
+      "port_templates.storage-backend/backend1": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend2": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend3": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ],
+      "port_templates.storage-backend/backend4": [
+        "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "https://docs.vastdata.com/docs/vast-data-network-ports"
+      ]
+    },
+    "model_id": "1b5fdb4a-5e49-4b91-9663-56130f92e9f6",
+    "variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.fabric/bf3-dpu",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/platinum-1600w",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend3",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://kb.vastdata.com/docs/clone-dbox-df-30xxxv2-ceres-datasheet",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://kb.vastdata.com/docs/nvidia-bluefield-3-dbox-dpu",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend4",
+        "source_url": "https://docs.vastdata.com/docs/vast-data-network-ports",
+        "source_title": "VAST Ceres DBox DF-30120V2 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "649ed443-8e8e-4bf1-98be-d8afd964df32",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "0bc06fe0-2a10-4c6b-bd0a-4cb8b2cacdc1"
+  },
+  {
+    "key": "dell-powerscale-f710-100-gbe",
+    "manufacturer_name": "Dell Technologies",
+    "product_family": "Dell PowerScale OneFS",
+    "model_name": "Dell PowerScale F710",
+    "model_type": "storage",
+    "variant_name": "100 GBE front-end · 100 GbE back-end",
+    "entity_scope": "storage",
+    "revision_label": "100 GBE front-end · 100 GbE back-end · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "Front-end and OneFS cluster backend are distinct. A new F710 cluster requires at least 3 nodes. Drive capacity, maximum chassis power and alternate backend options require the ordered BOM.",
+    "specification": {
+      "u_height": 1,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "processors/sapphire-rapids-6442y",
+        "component_type": "cpu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "memory/ddr5-32gb",
+        "component_type": "memory",
+        "model_revision_id": null,
+        "quantity": 16,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "network/cx6-dx",
+        "component_type": "nic",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "network/100g-backend",
+        "component_type": "nic",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "drives/nvme",
+        "component_type": "drive",
+        "model_revision_id": null,
+        "quantity": 10,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage/data1",
+        "name": "data1",
+        "component_template_ref": null,
+        "connector": "QSFP28",
+        "supported_speed_bps": [
+          40000000000,
+          100000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data2",
+        "name": "data2",
+        "component_template_ref": null,
+        "connector": "QSFP28",
+        "supported_speed_bps": [
+          40000000000,
+          100000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend1",
+        "name": "backend1",
+        "component_template_ref": null,
+        "connector": "QSFP28",
+        "supported_speed_bps": [
+          40000000000,
+          100000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend2",
+        "name": "backend2",
+        "component_template_ref": null,
+        "connector": "QSFP28",
+        "supported_speed_bps": [
+          40000000000,
+          100000000000
+        ],
+        "port_kind": "ethernet"
+      }
+    ],
+    "field_sources": {
+      "port_templates.storage/data1": [
+        "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide"
+      ],
+      "port_templates.storage/data2": [
+        "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide"
+      ],
+      "port_templates.storage-backend/backend1": [
+        "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide"
+      ],
+      "port_templates.storage-backend/backend2": [
+        "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide"
+      ]
+    },
+    "model_id": "697b7b11-a72a-4688-92c7-1e3c3f6363f0",
+    "variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.processors/sapphire-rapids-6442y",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.memory/ddr5-32gb",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/cx6-dx",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/100g-backend",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.drives/nvme",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "d7f7ecef-78be-440d-be7d-279e8b647b3e",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "71e3c31e-a741-447c-86a4-0ca286382ec6"
+  },
+  {
+    "key": "dell-powerscale-f710-25-gbe",
+    "manufacturer_name": "Dell Technologies",
+    "product_family": "Dell PowerScale OneFS",
+    "model_name": "Dell PowerScale F710",
+    "model_type": "storage",
+    "variant_name": "25 GBE front-end · 100 GbE back-end",
+    "entity_scope": "storage",
+    "revision_label": "25 GBE front-end · 100 GbE back-end · 2026-11-26",
+    "captured_at": "2026-11-26T00:00:00Z",
+    "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+    "source_revision": "2026-11-26 source review",
+    "limitations": "Front-end and OneFS cluster backend are distinct. A new F710 cluster requires at least 3 nodes. Drive capacity, maximum chassis power and alternate backend options require the ordered BOM.",
+    "specification": {
+      "u_height": 1,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "processors/sapphire-rapids-6442y",
+        "component_type": "cpu",
+        "model_revision_id": null,
+        "quantity": 2,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "memory/ddr5-32gb",
+        "component_type": "memory",
+        "model_revision_id": null,
+        "quantity": 16,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "network/cx6-lx",
+        "component_type": "nic",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "network/100g-backend",
+        "component_type": "nic",
+        "model_revision_id": null,
+        "quantity": 1,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "drives/nvme",
+        "component_type": "drive",
+        "model_revision_id": null,
+        "quantity": 10,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "storage/data1",
+        "name": "data1",
+        "component_template_ref": null,
+        "connector": "SFP28",
+        "supported_speed_bps": [
+          10000000000,
+          25000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage/data2",
+        "name": "data2",
+        "component_template_ref": null,
+        "connector": "SFP28",
+        "supported_speed_bps": [
+          10000000000,
+          25000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend1",
+        "name": "backend1",
+        "component_template_ref": null,
+        "connector": "QSFP28",
+        "supported_speed_bps": [
+          40000000000,
+          100000000000
+        ],
+        "port_kind": "ethernet"
+      },
+      {
+        "template_path": "storage-backend/backend2",
+        "name": "backend2",
+        "component_template_ref": null,
+        "connector": "QSFP28",
+        "supported_speed_bps": [
+          40000000000,
+          100000000000
+        ],
+        "port_kind": "ethernet"
+      }
+    ],
+    "field_sources": {
+      "port_templates.storage/data1": [
+        "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide"
+      ],
+      "port_templates.storage/data2": [
+        "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide"
+      ],
+      "port_templates.storage-backend/backend1": [
+        "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide"
+      ],
+      "port_templates.storage-backend/backend2": [
+        "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide"
+      ]
+    },
+    "model_id": "697b7b11-a72a-4688-92c7-1e3c3f6363f0",
+    "variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.processors/sapphire-rapids-6442y",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.memory/ddr5-32gb",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/cx6-lx",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/100g-backend",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.drives/nvme",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data1",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage/data2",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend1",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/powerscale-all-flash-f210-f710-f910",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.storage-backend/backend2",
+        "source_url": "https://www.dell.com/en-us/infohub/articles/3-tier-platform-design-guide",
+        "source_title": "Dell PowerScale F710 official exact reference facts",
+        "source_revision": "2026-11-26 source review",
+        "captured_at": "2026-11-26T00:00:00Z",
+        "applicable_variant_id": "7e68d7de-9ed7-4268-a311-7e642798919c",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "model_revision_id": "6776a19d-9fb9-4ac7-a32c-6da9bc91b0f7"
+  }
+]

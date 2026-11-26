@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -21,23 +22,37 @@ func (p *previewPool) add(ports []cm.CmdbPortTemplate) {
 // NetworkLinkPreview works on distinct model templates. Rates describe compatible
 // endpoint capabilities, before any port reservation, placement or cable matching.
 func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffNetworkLinkPreview {
-	var compute, leaves, spines, managed, managementSwitches, storageHosts, storageSwitches, storageShared, bmc, oob, oobAccessUplinks, oobCore previewPool
+	var compute, leaves, spines, cores, managed, managementSwitches, storageHosts, storageSystems, storageSwitches, storageShared, bmc, oob, oobAccessUplinks, oobCore previewPool
 	mode, exists := siteStorageModes(in.SiteConstraints)[group]
 	if !exists && value(in.IncludeStorage) {
 		mode = "dedicated"
 	}
-	for _, g := range in.DeviceGroups {
-		if value(g.NetworkGroup) != group || g.Quantity < 1 {
-			continue
+	storageIntent := storagePlans(in.SiteConstraints)[group].Intent
+	input, rule := previewGroupInput(in, group, models)
+	computeSwitchPorts := func(model cm.CmdbModelRevision) []cm.CmdbPortTemplate {
+		ports := planningSwitchSlots(model, "compute")
+		if rule != nil {
+			return referenceSwitchPorts(rule, model, ports)
 		}
-		model, _ := planningModel(g, models[value(g.ModelRevisionId)])
+		return ports
+	}
+	for _, g := range input.DeviceGroups {
+		revision := models[value(g.ModelRevisionId)]
+		if len(value(g.PortModes)) == 0 {
+			if modes := selectedStorageSwitchModes(g, revision, storageIntent); len(modes) > 0 {
+				g.PortModes = &modes
+			}
+		}
+		model, _ := planningModel(g, revision)
 		if g.AssetType == "switch" {
 			role := switchGroupRole(g)
 			switch role {
 			case "leaf":
-				leaves.add(planningSwitchSlots(model, "compute"))
+				leaves.add(computeSwitchPorts(model))
 			case "spine":
-				spines.add(planningSwitchSlots(model, "compute"))
+				spines.add(computeSwitchPorts(model))
+			case "super_spine":
+				cores.add(planningSwitchSlots(model, "compute"))
 			case ManagementSwitchRole:
 				managementSwitches.add(planningSwitchSlots(model, "management"))
 			case "storage_switch":
@@ -62,8 +77,15 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 		}
 		managed.add(previewHostPorts(g, model, models, "management"))
 		storagePorts := previewHostPorts(g, model, models, "storage")
-		storageHosts.add(storagePorts)
-		storageShared.add(siteAccessSlots(nil, storagePorts, "converged"))
+		asset := device{kind: g.AssetType, role: role, model: model}
+		if storageAppliance(asset) {
+			if !storageBackendOnly(asset, storagePorts) {
+				storageSystems.add(storagePorts)
+			}
+		} else {
+			storageHosts.add(storagePorts)
+			storageShared.add(siteAccessSlots(nil, storagePorts, "converged"))
+		}
 		if g.AssetType != "rack_scale_system" {
 			bmc.add(previewHostPorts(g, model, models, "oob"))
 		} else {
@@ -76,7 +98,7 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 	}
 
 	technology := string(in.NetworkTechnology)
-	if string(value(in.ComputePattern)) == "ib-rail-leaf-spine" {
+	if value(input.ComputePattern) == "ib-rail-leaf-spine" {
 		technology = "infiniband"
 	}
 	switch technology {
@@ -91,9 +113,15 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 		previewRates("compute_uplink", leaves, spines, technology, false),
 		previewRates("management_access", managed, managementSwitches, "ethernet", true),
 	}
+	if cores.models > 0 {
+		out = append(out, previewRates("compute_core_uplink", spines, cores, technology, false))
+	}
 	switch mode {
 	case "dedicated":
-		out = append(out, previewRates("storage_access", storageHosts, storageSwitches, "", false))
+		out = append(out,
+			previewStorageRates("storage_access", storageHosts, storageSwitches, storageIntent),
+			previewStorageRates("storage_appliance_access", storageSystems, storageSwitches, storageIntent),
+		)
 	case "converged":
 		out = append(out, previewRates("storage_converged", storageShared, managementSwitches, "ethernet", true))
 	}
@@ -104,6 +132,61 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 		)
 	}
 	return out
+}
+
+func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, *skill.WiringProfile) {
+	in.DeviceGroups = slices.DeleteFunc(slices.Clone(in.DeviceGroups), func(device c.KickoffInteractiveDeviceGroup) bool {
+		return value(device.NetworkGroup) != group || device.Quantity < 1
+	})
+	var reference string
+	for _, device := range in.DeviceGroups {
+		if !usesGPUFabric(device.AssetType, hostPlanningRole(device)) {
+			continue
+		}
+		id := skill.PreferredReference(string(value(device.Platform)), models[value(device.ModelRevisionId)].ModelId)
+		if id == "" || reference != "" && reference != id {
+			return in, nil
+		}
+		reference = id
+	}
+	for _, ref := range skill.EngineeringCatalog().References {
+		if ref.ReferenceId != reference {
+			continue
+		}
+		for _, pattern := range ref.PatternIds {
+			if pattern != "ib-rail-leaf-spine" && pattern != "ethernet-dual-plane" && pattern != "roce-rail-leaf-spine" {
+				continue
+			}
+			if in.ComputePattern == nil {
+				if in.NetworkTechnology == "infiniband" && pattern != "ib-rail-leaf-spine" ||
+					(in.NetworkTechnology == "roce" || in.NetworkTechnology == "ethernet") && pattern == "ib-rail-leaf-spine" {
+					return in, nil
+				}
+				mode := c.KickoffInteractiveInputComputePattern(pattern)
+				in.ComputePattern = &mode
+			}
+			mode := string(*in.ComputePattern)
+			proposal := c.KickoffEngineeringProposal{ReferenceId: reference, PatternIds: []string{mode}}
+			result, _ := ApplyProposalModes(in, proposal, models)
+			rule, _ := referenceForGroups(proposal, result.DeviceGroups, models)
+			return result, rule
+		}
+	}
+	return in, nil
+}
+
+func previewStorageRates(link c.KickoffNetworkLinkPreviewLink, host, switches previewPool, intent *c.StorageNetworkIntent) c.KickoffNetworkLinkPreview {
+	preview := previewRates(link, host, switches, storageTechnology(intent), false)
+	if intent != nil && preview.State == "compatible" {
+		target := int64(intent.LinkGbps) * 1_000_000_000
+		if slices.Contains(preview.SpeedsBps, target) {
+			preview.SpeedsBps = []int64{target}
+		} else {
+			preview.SpeedsBps = []int64{}
+			preview.State = "incompatible"
+		}
+	}
+	return preview
 }
 
 func previewHostPorts(g c.KickoffInteractiveDeviceGroup, model cm.CmdbModelRevision, models map[uuid.UUID]cm.CmdbModelRevision, purpose string) []cm.CmdbPortTemplate {

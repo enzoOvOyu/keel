@@ -154,6 +154,8 @@ export function PlanningInputs({
   value,
   focus,
   patterns,
+  references,
+  computeModels,
   onChange,
   roomLayoutPending,
   setRoomLayoutPending,
@@ -162,6 +164,8 @@ export function PlanningInputs({
   value: PlanningInput;
   focus?: PlanningInputTarget;
   patterns?: S["KickoffEngineeringPattern"][];
+  references?: S["KickoffEngineeringReference"][];
+  computeModels?: S["CmdbModelRevision"][];
   onChange: (v: PlanningInput) => void;
   roomLayoutPending: boolean;
   setRoomLayoutPending: (pending: boolean) => void;
@@ -1476,7 +1480,9 @@ export function PlanningInputs({
                                     : g.role === "spine" ||
                                         g.role === "compute_spine"
                                       ? "spine"
-                                      : "auto"
+                                      : g.role === "super_spine"
+                                        ? "super_spine"
+                                        : "auto"
                                 }
                                 onChange={(role) =>
                                   group(n, {
@@ -1493,6 +1499,7 @@ export function PlanningInputs({
                                   ],
                                   ["leaf", "Leaf"],
                                   ["spine", "Spine"],
+                                  ["super_spine", "Super Spine"],
                                 ]}
                               />
                             </div>
@@ -1653,6 +1660,8 @@ export function PlanningInputs({
         <NetworkPlanningInputs
           value={value}
           patterns={patterns}
+          references={references}
+          computeModels={computeModels}
           focus={focus}
           disabled={disabled}
           change={change}

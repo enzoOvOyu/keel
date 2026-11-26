@@ -20,6 +20,14 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 	records := []c.KickoffPlanningRecord{}
 	sitePDUs := map[string]bool{}
 	racksByKey := make(map[string]*rack, len(rs))
+	facilityByRack := map[string][]c.KickoffSiteFacilityGroup{}
+	if len(site) > 0 && site[0] != nil {
+		for _, facility := range value(site[0].FacilityGroups) {
+			for _, key := range facility.RackKeys {
+				facilityByRack[key] = append(facilityByRack[key], facility)
+			}
+		}
+	}
 	for _, r := range rs {
 		racksByKey[r.input.ResourceKey] = r
 		label := rackLabel(r.input)
@@ -46,6 +54,22 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 			}
 			eng[load+"_basis"] = basis
 			attrs["engineering_units"] = map[string]string{load: "W"}
+		}
+		if domain := value(r.input.FailureDomain); domain != "" {
+			eng["location.failure_domain"] = domain
+		}
+		if zones := facilityByRack[r.input.ResourceKey]; len(zones) > 0 {
+			for _, zone := range zones {
+				prefix := "facility." + string(zone.Kind) + "." + zone.Label
+				eng[prefix] = zone.Label
+				// The capacity is shared across the named zone; it is not a per-rack allocation.
+				if zone.AvailableW != nil {
+					eng[prefix+".zone_capacity_w"] = fmt.Sprint(*zone.AvailableW)
+				}
+				if zone.AvailableAfterFailureW != nil {
+					eng[prefix+".zone_failover_capacity_w"] = fmt.Sprint(*zone.AvailableAfterFailureW)
+				}
+			}
 		}
 		if len(eng) > 0 {
 			attrs["engineering"] = eng
@@ -238,6 +262,28 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		records = append(records, c.KickoffPlanningRecord{RecordKey: "20-placement:" + d.key, Kind: "placement", AssetType: ptr(d.kind), DeviceRole: recordedRole, ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(d.powerBasis), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), UStart: ptr(d.start), UHeight: ptr(d.height), MountingFace: ptr(d.face), Status: "planned", Item: item("placement:"+d.key, "rack_placement", attrs, nil)})
 	}
 	return appendDemandRecords(records, solution, ds, len(sitePDUs))
+}
+
+func recordComputeMembership(records []c.KickoffPlanningRecord, units map[string]computeUnit, site *c.KickoffSitePlanningConstraints) []c.KickoffPlanningRecord {
+	requirements := networkRequirements(site)
+	for i := range records {
+		record := &records[i]
+		unit, ok := units[record.Label]
+		if record.Kind != "device" || record.Item == nil || !ok {
+			continue
+		}
+		engineering := value(record.Item.Attributes.Engineering)
+		if engineering == nil {
+			engineering = map[string]string{}
+		}
+		engineering["network.compute_unit"] = unit.key
+		engineering["network.compute_reference"] = unit.reference.ReferenceId
+		if pod := value(requirements[networkRequirementKey{unit.group, "compute"}].ComputePod); pod != "" {
+			engineering["network.compute_pod"] = pod
+		}
+		record.Item.Attributes.Engineering = &engineering
+	}
+	return records
 }
 
 func appendDemandRecords(records []c.KickoffPlanningRecord, solution *c.KickoffPlanningSolution, ds []device, pduCount int) []c.KickoffPlanningRecord {

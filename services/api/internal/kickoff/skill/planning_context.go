@@ -153,6 +153,8 @@ func PlanningPortPurpose(path string, isSwitch bool) string {
 			return "compute"
 		case "storage":
 			return "storage"
+		case "storage-backend":
+			return "storage_backend"
 		case "storage-inband":
 			return "storage_inband_capable"
 		case "oob":

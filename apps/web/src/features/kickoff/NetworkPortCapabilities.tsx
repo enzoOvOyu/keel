@@ -55,11 +55,16 @@ export function NetworkPortCapabilities({
         ? (model.assembly_templates ?? []).flatMap((member) => {
             const purpose =
               area === "access"
-                ? "storage"
+                ? "management"
                 : area === "cabling"
                   ? "compute"
                   : area;
-            if (!member.external_network_purposes?.includes(purpose)) return [];
+            if (
+              !member.external_network_purposes?.some(
+                (networkPurpose) => networkPurpose === purpose,
+              )
+            )
+              return [];
             const prefix = member.port_template_prefix;
             const overlay = prefix
               ? parentPorts.filter((port) =>

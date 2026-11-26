@@ -5,7 +5,6 @@ import (
 	"github.com/google/uuid"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 
 	cm "keel/services/api/internal/cmdbclient"
@@ -134,6 +133,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 	used := map[string]bool{}
 	out, issues := siteExternalPairs(ds, site, used, reservations)
 	storageModes := siteStorageModes(site)
+	dedicatedPlans := storagePlans(site)
 	requirements := networkRequirements(site)
 	storagePeers := map[string]int{}
 	if site != nil {
@@ -169,6 +169,12 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 	}
 	oobReference := skill.ReferenceUplink(p)
 	sort.SliceStable(ds, func(i, j int) bool { return ds[i].key < ds[j].key })
+	computeUnits := computeUnitAssignments(ds, p)
+	byGroup := make(map[string][]device)
+	for _, d := range ds {
+		group := value(d.groupInput.NetworkGroup)
+		byGroup[group] = append(byGroup[group], d)
+	}
 	for _, id := range p.PatternIds {
 		plane, technology, rail, dual := "compute", "ethernet", false, false
 		switch id {
@@ -210,6 +216,12 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		for _, group := range groupKeys {
 			groupTechnology := technology
 			mode := storageModes[group]
+			storagePlan := dedicatedPlans[group]
+			storageRate := 0
+			if plane == "storage" && storagePlan.Intent != nil {
+				groupTechnology = storageTechnology(storagePlan.Intent)
+				storageRate = storagePlan.Intent.LinkGbps * 1_000_000_000
+			}
 			requirement := requirements[networkRequirementKey{group, plane}]
 			if plane == "storage" && (mode == "converged" || mode == "none") {
 				continue
@@ -218,16 +230,14 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				continue
 			}
 			leaves, spines, endpoints := []device{}, []device{}, []device{}
+			var cores []device
 			var oobAggregation []device
 			var reference *skill.WiringProfile
 			var referenceConflict bool
 			var unmatchedPlatform bool
 			ports := map[string][]cm.CmdbPortTemplate{}
 			rails := 1
-			for _, d := range ds {
-				if value(d.groupInput.NetworkGroup) != group {
-					continue
-				}
+			for _, d := range byGroup[group] {
 				if d.parent != "" && d.kind != "rack_scale_system" && !hasAssemblyPurpose(d.externalPurposes, plane) &&
 					!(plane == "management" && mode == "converged" && hasAssemblyPurpose(d.externalPurposes, "storage")) {
 					continue
@@ -244,6 +254,11 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				if target {
 					leaves = append(leaves, d)
 					ports[d.key] = planningSwitchSlots(d.model, plane)
+					continue
+				}
+				if plane == "compute" && d.kind == "switch" && role == "super_spine" {
+					cores = append(cores, d)
+					ports[d.key] = switchSlots(d.model, plane)
 					continue
 				}
 				if plane == "compute" && d.kind == "switch" && role == "spine" {
@@ -264,8 +279,12 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				if plane == "compute" && !usesGPUFabric(d.kind, d.role) {
 					continue
 				}
+				slots := deviceEndpointSlots(d, plane)
+				if plane == "storage" && mode == "dedicated" && !dedicatedStorageTarget(d, slots) {
+					continue
+				}
 				endpoints = append(endpoints, d)
-				ports[d.key] = deviceEndpointSlots(d, plane)
+				ports[d.key] = slots
 				if plane == "management" && mode == "converged" {
 					ports[d.key] = siteAccessSlots(ports[d.key], deviceEndpointSlots(d, "storage"), mode)
 				}
@@ -291,7 +310,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			if plane == "compute" && len(endpoints) == 0 {
 				continue
 			}
-			if plane == "storage" {
+			if plane == "storage" && storagePlan.Intent == nil {
 				var ib, ethernet bool
 				for _, leaf := range leaves {
 					for _, port := range ports[leaf.key] {
@@ -307,8 +326,17 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					groupTechnology = "infiniband"
 				}
 			}
+			if plane == "storage" && mode == "dedicated" {
+				sort.SliceStable(endpoints, func(i, j int) bool {
+					return storageAppliance(endpoints[i]) && !storageAppliance(endpoints[j])
+				})
+			}
 			if dual && len(routes) > 0 && routes[0].domain != nil {
 				orderSwitchesByDomain(leaves, spines, routes[0].domain)
+				if len(cores) > 0 {
+					leavesCopy := slices.Clone(leaves)
+					orderSwitchesByDomain(leavesCopy, cores, routes[0].domain)
+				}
 			}
 			if referenceConflict || reference != nil && unmatchedPlatform {
 				issues = append(issues, issue("network", "COMPUTE_REFERENCE_SCOPE_CONFLICT", group, "计算设备组包含不同参考规则的设备，请按架构划分网络组 / Separate incompatible compute reference rules into network groups", 1))
@@ -317,6 +345,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			structured := reference != nil
 			referenceNodes, leafCohorts := 0, 0
 			unitByDevice := map[string]int{}
+			computeRailUnits := false
+			gb200SLG := false
 			if structured {
 				for _, switchDevice := range append(append([]device{}, leaves...), spines...) {
 					ports[switchDevice.key] = referenceSwitchPorts(reference, switchDevice.model, ports[switchDevice.key])
@@ -330,7 +360,31 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					}
 				}
 				if reference.SUSize == 0 {
-					leafCohorts = referenceLeafCohortCount(reference, referenceNodes, dual)
+					tranche := referenceNodes
+					if reference.NativeRailPorts && reference.ReferenceID == "gb200-nvl72" {
+						gb200SLG = true
+						rackOrder := map[string]int{}
+						for _, d := range endpoints {
+							if _, exists := rackOrder[d.parent]; !exists {
+								rackOrder[d.parent] = len(rackOrder)
+							}
+							unitByDevice[d.key] = rackOrder[d.parent]
+						}
+						leafCohorts = ((len(rackOrder) + 7) / 8) * 32
+					}
+					if reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes > 64 {
+						computeRailUnits = true
+						tranche = 64
+						for _, d := range endpoints {
+							unitByDevice[d.key] = computeUnits[d.key].ordinal
+						}
+					}
+					if !gb200SLG {
+						leafCohorts = referenceLeafCohortCount(reference, tranche, dual)
+					}
+					if computeRailUnits {
+						leafCohorts *= (referenceNodes + tranche - 1) / tranche
+					}
 				}
 			}
 			if structured {
@@ -341,7 +395,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				if !refSize {
 					issues = append(issues, issue("network", "REFERENCE_SCALE_ADAPTED", group, "当前规模按参考规则和实际端口容量重算 / Project scale sized from reference rules and available ports", referenceNodes))
 				}
-				if dual && len(reference.PortRails) > 0 {
+				if dual && reference.ReferenceID == "dgx-b300-spectrum" {
+					issues = append(issues, issue("network", "REFERENCE_TWIN_PLANAR_SHARED_ENDPOINT", group, "每个 GPU 的两条 400G 通道分属 A/B；同一端的 ConnectX-8 与 OSFP 笼仍为共用部件 / Each GPU has one 400G channel per plane; its local ConnectX-8 and OSFP cage are shared", referenceNodes))
+				} else if dual && len(reference.PortRails) > 0 {
 					issues = append(issues, issue("network", "REFERENCE_DUAL_PLANE_ADAPTED", group, "每台服务器的 8 条独立计算链路按 4+4 分到两个平面 / Eight independent server links assigned 4+4 to separate planes", referenceNodes))
 				}
 				if reference.SUSize > 0 && groupTechnology == "infiniband" {
@@ -374,6 +430,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			}
 			unmapped := 0
 			leafLoad := map[string]int64{}
+			spineLoad := map[string]int64{}
+			leafUnit := map[string]string{}
 			availableBandwidth := make(map[string]int64, len(leaves))
 			if (rail || dual) && len(spines) > 0 {
 				for _, leaf := range leaves {
@@ -390,9 +448,16 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			for i := range order {
 				order[i] = i
 			}
+			matchRate := func(a, b cm.CmdbPortTemplate) bool {
+				if storageRate > 0 {
+					return networkPort(a, groupTechnology) && networkPort(b, groupTechnology) &&
+						slices.Contains(a.SupportedSpeedBps, storageRate) && slices.Contains(b.SupportedSpeedBps, storageRate)
+				}
+				return compatible(a, b)
+			}
 			add := func(a, b device, ap, bp cm.CmdbPortTemplate) bool {
 				ak, bk := a.key+"/"+ap.Name, b.key+"/"+bp.Name
-				if used[ak] || used[bk] || !networkPort(ap, groupTechnology) || !networkPort(bp, groupTechnology) || !compatible(ap, bp) {
+				if used[ak] || used[bk] || !networkPort(ap, groupTechnology) || !networkPort(bp, groupTechnology) || !matchRate(ap, bp) {
 					return false
 				}
 				used[ak] = true
@@ -401,13 +466,19 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				if id == "roce-rail-leaf-spine" {
 					purpose = "roce"
 				}
-				out = append(out, pair{purpose: purpose, a: a.key, b: b.key, pa: ap.Name, pb: bp.Name, ap: ap, bp: bp, plane: plane, technology: groupTechnology, group: group})
+				out = append(out, pair{linkRateBPS: storageRate, purpose: purpose, a: a.key, b: b.key, pa: ap.Name, pb: bp.Name, ap: ap, bp: bp, plane: plane, technology: groupTechnology, group: group})
 				return true
 			}
 			for _, d := range endpoints {
 				hostPeers, storageLinkPeers := map[string]bool{}, map[string]bool{}
 				eps := ports[d.key]
 				hostPortCount := len(eps)
+				linkLimit := len(eps)
+				if plane == "storage" && mode == "dedicated" &&
+					(storagePlan.Intent != nil || value(storagePlan.MinimumMemberCount) > 0) {
+					linkLimit = dedicatedStorageLinkDemand(d, storagePlan, eps)
+				}
+				assigned := 0
 				if plane == "management" && mode == "converged" {
 					hostPortCount = len(deviceEndpointSlots(d, "management"))
 				}
@@ -437,6 +508,12 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					})
 				}
 				for pn, ap := range eps {
+					if assigned >= linkLimit {
+						break
+					}
+					if storageRate > 0 && (!networkPort(ap, groupTechnology) || !slices.Contains(ap.SupportedSpeedBps, storageRate)) {
+						continue
+					}
 					if speed(ap) == 0 {
 						issues = append(issues, issue("network", "ENDPOINT_SPEED_UNKNOWN", d.key+"/"+ap.Name, "型号未登记端口速率，保留待配需求 / Model port speed is unknown; endpoint remains pending", 1))
 						continue
@@ -474,14 +551,21 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						if !add(d, leaf, ap, bp) {
 							return false
 						}
+						assigned++
 						if dual {
 							out[len(out)-1].planningPlane = planeKey
 						}
+						if plane == "compute" {
+							unit := computeUnits[d.key].key
+							if prior, exists := leafUnit[leaf.key]; !exists {
+								leafUnit[leaf.key] = unit
+							} else if prior != unit {
+								leafUnit[leaf.key] = ""
+							}
+							out[len(out)-1].planningUnit = unit
+						}
 						if structured {
 							out[len(out)-1].rail = slot.label
-							if reference.SUSize > 0 {
-								out[len(out)-1].planningUnit = strconv.Itoa(unitByDevice[d.key] + 1)
-							}
 						}
 						if storageEndpoint || managementEndpoint {
 							peers[leaf.key] = true
@@ -515,7 +599,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						portKey := capacityKey + "|" + leaf.key
 						for pi := portStart[portKey]; pi < len(ports[leaf.key]); pi++ {
 							bp := ports[leaf.key][pi]
-							if used[leaf.key+"/"+bp.Name] || !networkPort(bp, groupTechnology) || !compatible(ap, bp) ||
+							if used[leaf.key+"/"+bp.Name] || !networkPort(bp, groupTechnology) || !matchRate(ap, bp) ||
 								isManagementPlane(plane) && isCopperAccess(ap) != isCopperAccess(bp) {
 								if portStart[portKey] == pi {
 									portStart[portKey] = pi + 1
@@ -532,7 +616,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 								}
 								break
 							}
-							if len(routes) > 0 && routes[0].canPair != nil && !routes[0].canPair(d, leaf, ap, bp, plane, groupTechnology) {
+							route := cableLinkProfile(pair{ap: ap, bp: bp, linkRateBPS: storageRate})
+							if len(routes) > 0 && routes[0].canPair != nil && !routes[0].canPair(d, leaf, route.ap, route.bp, plane, groupTechnology) {
 								if fallback.key == "" {
 									fallback, fallbackPort = leaf, bp
 								}
@@ -554,10 +639,17 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					if !found && fallback.key != "" {
 						found = commit(fallback, fallbackPort)
 					}
-					if !found && repeatPeer.key != "" {
+					if !found && repeatPeer.key != "" && !(storageEndpoint && plane == "storage" && storagePlan.Intent != nil && preferNewPeer) {
 						found = commit(repeatPeer, repeatPort)
 					}
-					gap(d, planeKey, slot.label, found)
+					if storageRate == 0 || found {
+						gap(d, planeKey, slot.label, found)
+					}
+				}
+				if storageRate > 0 {
+					for missing := assigned; missing < linkLimit; missing++ {
+						gap(d, plane, "", false)
+					}
 				}
 			}
 			if unmapped > 0 {
@@ -582,16 +674,40 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				}
 			}
 			if rail || dual {
+				// Build eligible peer lists once. Ports never scan other planes or SLGs.
+				type spineDomain struct{ unit, rail, plane int }
+				peerDomain := func(index int, leaf bool) spineDomain {
+					if gb200SLG {
+						if leaf {
+							return spineDomain{unit: index / 32, rail: index % 4}
+						}
+						return spineDomain{unit: index / 24, rail: (index / 6) % 4}
+					}
+					if dual {
+						return spineDomain{plane: index % 2}
+					}
+					return spineDomain{}
+				}
+				spinesByDomain := make(map[spineDomain][]int)
+				for si := range spines {
+					key := peerDomain(si, false)
+					spinesByDomain[key] = append(spinesByDomain[key], si)
+				}
 				for li, leaf := range leaves {
 					needed := leafLoad[leaf.key]
 					if structured && reference.SUSize > 0 && li < ((referenceNodes+reference.SUSize-1)/reference.SUSize)*len(reference.RailGroups) {
 						needed = int64(reference.SUSize) * int64(reference.LaneRateBps)
+					}
+					if gb200SLG && li < leafCohorts {
+						needed = 18 * int64(reference.LaneRateBps)
 					}
 					if needed == 0 {
 						continue
 					}
 					// Reference wiring balances each leaf across same-plane peers before proximity.
 					peerLinks := make(map[string]int)
+					eligible := spinesByDomain[peerDomain(li, true)]
+					order := make([]int, len(eligible))
 					for n, ap := range ports[leaf.key] {
 						if needed <= 0 {
 							break
@@ -600,9 +716,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 							continue
 						}
 						connected := false
-						order := make([]int, len(spines))
 						for off := range order {
-							order[off] = (li + n + off) % len(spines)
+							order[off] = eligible[(li+n+off)%len(eligible)]
 						}
 						if structured || len(routes) > 0 {
 							sort.SliceStable(order, func(i, j int) bool {
@@ -619,9 +734,6 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 							})
 						}
 						for _, si := range order {
-							if dual && li%2 != si%2 {
-								continue
-							}
 							spine := spines[si]
 							for _, bp := range ports[spine.key] {
 								if add(leaf, spine, ap, bp) {
@@ -629,12 +741,12 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 										out[len(out)-1].planningPlane = planeLabel(li % 2)
 									}
 									if structured {
-										if reference.SUSize > 0 {
-											out[len(out)-1].planningUnit = strconv.Itoa(li/len(reference.RailGroups) + 1)
-										}
+										out[len(out)-1].planningUnit = leafUnit[leaf.key]
 										peerLinks[spine.key]++
 									}
-									needed -= int64(commonSpeed(ap, bp))
+									bandwidth := int64(commonSpeed(ap, bp))
+									spineLoad[spine.key] += bandwidth
+									needed -= bandwidth
 									connected = true
 									break
 								}
@@ -648,12 +760,13 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						issues = append(issues, issue("network", "UPLINK_CAPACITY_GAP", leaf.key, "下联已保留；Spine上联容量不足 / Downlinks retained; uplink capacity incomplete", 1))
 					}
 				}
+				issues = append(issues, connectComputeCore(spines, cores, dual, gb200SLG, spineLoad, requirement, ports, used, add, &out)...)
 				if len(spines) == 0 && (rail || len(leaves) > 2) {
 					issues = append(issues, issue("network", "SPINE_GROUP_REQUIRED", plane, "缺少Spine设备组，未伪造上联 / No spine group; no invented uplinks", 1))
 				}
 			}
 			if dual {
-				issues = append(issues, planeDomainIssues(group, leaves, spines, routes)...)
+				issues = append(issues, planeDomainIssues(group, leaves, spines, routes, cores)...)
 			}
 			for _, key := range []string{plane, "A", "B"} {
 				g := gaps[key]

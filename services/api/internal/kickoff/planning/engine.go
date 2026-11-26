@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-26.9"
+const Version = "planning-2026-11-26.11"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -106,6 +106,22 @@ type pair struct {
 	a, b, pa, pb, plane, technology, group     string
 	planningPlane, planningUnit, rail, purpose string
 	ap, bp                                     cm.CmdbPortTemplate
+	linkRateBPS                                int
+}
+
+func pairRate(e pair) int {
+	if e.linkRateBPS > 0 {
+		return e.linkRateBPS
+	}
+	return commonSpeed(e.ap, e.bp)
+}
+
+func cableLinkProfile(e pair) pair {
+	if e.linkRateBPS > 0 {
+		e.ap.SupportedSpeedBps = []int{e.linkRateBPS}
+		e.bp.SupportedSpeedBps = []int{e.linkRateBPS}
+	}
+	return e
 }
 
 func Policy(in c.KickoffInteractiveInput) c.KickoffPlanningPolicy {
@@ -440,8 +456,14 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		issues = append(issues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
 		issues = append(issues, densityRequirementIssues(in, ds)...)
 		issues = append(issues, siteFacilityIssues(in, ds)...)
-		solution := c.KickoffPlanningSolution{SolutionKey: strategy, Title: strategy, Issues: issues, Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
+		assignments := computeUnitAssignments(ds, proposal)
+		units, unitIssues := computeUnitAssessment(in, ds, pairs, assignments)
+		solution := c.KickoffPlanningSolution{SolutionKey: strategy, Title: strategy, Issues: append(issues, unitIssues...), Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
+		if len(units) > 0 {
+			solution.ComputeUnits = &units
+		}
 		records := placementRecords(&solution, ds, rs, policy, in.SiteConstraints)
+		records = recordComputeMembership(records, assignments, in.SiteConstraints)
 		records = appendSiteReservations(records, reservations)
 		out.Metrics["allocation_ms"] += float32(time.Since(placeStart).Microseconds()) / 1000
 		if err := notify("cables/" + strategy); err != nil {
@@ -894,6 +916,7 @@ func distances(graph map[string][]pathEdge, source, medium string) map[string]fl
 }
 func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRevision, in c.KickoffInteractiveInput, p c.KickoffPlanningPolicy, strategy string, kinds ModelKinds, prepared ...*cableIndex) ([]c.KickoffPlanningRecord, []c.KickoffPlanningRecord, int, *float32, *float32, []c.KickoffPlanningIssue) {
 	storageModes := siteStorageModes(in.SiteConstraints)
+	requirements := networkRequirements(in.SiteConstraints)
 	var index *cableIndex
 	if len(prepared) > 0 {
 		index = prepared[0]
@@ -995,7 +1018,19 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		if e.planningUnit != "" {
 			engineering["network.planning_unit"] = e.planningUnit
 		}
+		if e.plane == "compute" {
+			if affinity := affinityJSON(a, e.ap); affinity != "" {
+				engineering["network.planning_endpoint_a_affinity"] = affinity
+			}
+			if pod := value(requirements[networkRequirementKey{e.group, "compute"}].ComputePod); pod != "" {
+				engineering["network.compute_pod"] = pod
+			}
+		}
+		if rate := pairRate(e); rate > 0 {
+			engineering["network.planning_line_rate_bps"] = strconv.Itoa(rate)
+		}
 		record.Item = connectionItem(key, e, engineering)
+		e = cableLinkProfile(e)
 		minL, maxL, basis := cableRouteRange(a, b, ar, br, graph, cache, p)
 		if ar != nil && br != nil && (value(ar.input.Site) != value(br.input.Site) || value(ar.input.Room) != value(br.input.Room) || value(ar.input.Row) != value(br.input.Row)) {
 			cross++
@@ -1737,9 +1772,32 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 	// stable device-group order used by network(), including split groups.
 	leafDemand := []int64{}
 	spineDemand := []int64{}
-	minimumSpines := 0
+	minimumSpines, minimumCore := 0, 0
 	if !referenceConflict && structured && len(referenceDemand) > 0 {
-		if reference.SUSize > 0 {
+		if reference.NativeRailPorts && reference.ReferenceID == "gb200-nvl72" {
+			units := (referenceNodes + 7) / 8
+			leafDemand = make([]int64, units*32)
+			for i := range leafDemand {
+				leafDemand[i] = 18
+			}
+			spineDemand = make([]int64, units*4)
+			for i := range spineDemand {
+				spineDemand[i] = 8 * 18 * int64(reference.LaneRateBps)
+			}
+			minimumSpines = units * 24
+			if units > 1 {
+				// NVIDIA Table 3 sizes the six core groups for the next documented tier.
+				for _, tier := range []struct{ units, core int }{{2, 18}, {4, 36}, {8, 72}, {16, 144}} {
+					if units <= tier.units {
+						minimumCore = tier.core
+						break
+					}
+				}
+				if units > 16 {
+					issues = append(issues, issue("network", "REFERENCE_SCALE_ADAPTED", group, "当前 GB200 规模超出 NVIDIA 16 SU 参考范围，请按多个独立 Compute Pod 设计 / GB200 exceeds the documented 16-SU fabric; design multiple independent compute pods", units))
+				}
+			}
+		} else if reference.SUSize > 0 {
 			units := (referenceNodes + reference.SUSize - 1) / reference.SUSize
 			leafDemand = make([]int64, units*len(reference.RailGroups))
 			for i := range leafDemand {
@@ -1750,9 +1808,22 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				minimumSpines = reference.SUSpineCounts[units-1]
 			}
 		} else {
-			leafDemand = make([]int64, referenceLeafCohortCount(reference, referenceNodes, dual))
-			for key, links := range referenceDemand {
-				leafDemand[key%len(leafDemand)] += int64(links)
+			if reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes > 64 {
+				cohorts := referenceLeafCohortCount(reference, 64, dual)
+				leafDemand = make([]int64, ((referenceNodes+63)/64)*cohorts)
+				for key := range referenceDemand {
+					for offset := 0; offset < len(leafDemand); offset += cohorts {
+						leafDemand[offset+key%cohorts] = int64(min(64, referenceNodes-(offset/cohorts)*64))
+					}
+				}
+				if referenceNodes > 512 {
+					issues = append(issues, issue("network", "REFERENCE_SCALE_ADAPTED", group, "当前 DGX B300 规模超出 NVIDIA 512 节点两层示例；按登记的跨 SU 上联计算实际规划容量 / DGX B300 exceeds the documented 512-node two-tier example; assess the registered inter-SU plan", referenceNodes))
+				}
+			} else {
+				leafDemand = make([]int64, referenceLeafCohortCount(reference, referenceNodes, dual))
+				for key, links := range referenceDemand {
+					leafDemand[key%len(leafDemand)] += int64(links)
+				}
 			}
 		}
 	} else if !referenceConflict && computeBps > 0 {
@@ -1768,7 +1839,9 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			}
 		}
 	}
-	storageMode := siteStorageModes(in.SiteConstraints)[value(groups[0].NetworkGroup)]
+	storageGroup := value(groups[0].NetworkGroup)
+	storageMode := siteStorageModes(in.SiteConstraints)[storageGroup]
+	storagePlan := storagePlans(in.SiteConstraints)[storageGroup]
 	var convergedPorts []cm.CmdbPortTemplate
 	if storageMode == "converged" {
 		for _, g := range groups {
@@ -1792,6 +1865,12 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			plane = "management"
 		}
 		ports := planningSwitchSlots(m, plane)
+		if plane == "storage" && storagePlan.Intent != nil {
+			ports = slices.DeleteFunc(slices.Clone(ports), func(port cm.CmdbPortTemplate) bool {
+				return !networkPort(port, storageTechnology(storagePlan.Intent)) ||
+					!slices.Contains(port.SupportedSpeedBps, storagePlan.Intent.LinkGbps*1_000_000_000)
+			})
+		}
 		if role == ManagementSwitchRole && len(convergedPorts) > 0 &&
 			!slices.ContainsFunc(ports, func(port cm.CmdbPortTemplate) bool {
 				return slices.ContainsFunc(convergedPorts, func(endpoint cm.CmdbPortTemplate) bool {
@@ -1816,6 +1895,12 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			total += int64(speed(port))
 		}
 		return total
+	}
+	if minimumCore > existing["super_spine"] {
+		item := issue("network", "SWITCH_QUANTITY_RECOMMENDED", group+"/super_spine",
+			fmt.Sprintf("GB200 当前 SU 档位的官方参考需 %d 台 Core，已选 %d 台 / GB200 reference tier calls for %d core switches; %d selected", minimumCore, existing["super_spine"], minimumCore, existing["super_spine"]), minimumCore-existing["super_spine"])
+		item.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &group, Required: &minimumCore, Available: ptr(existing["super_spine"])}
+		issues = append(issues, item)
 	}
 	for _, role := range []string{"leaf", "spine", "oob_switch", ManagementSwitchRole, "storage_switch"} {
 		demand := leafDemand
@@ -1861,7 +1946,18 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				if plane == "management" && storageMode == "converged" {
 					slots = siteAccessSlots(slots, demandSlots(g, m, models, "storage"), storageMode)
 				}
-				endpoints += int64(g.Quantity) * int64(len(slots))
+				count := len(slots)
+				if plane == "storage" && storagePlan.Intent != nil {
+					d := device{kind: g.AssetType, role: hostPlanningRole(g), groupInput: g}
+					if !dedicatedStorageTarget(d, slots) && g.AssetType != "rack_scale_system" {
+						continue
+					}
+					count = dedicatedStorageLinkDemand(d, storagePlan, slots)
+				}
+				endpoints += int64(g.Quantity) * int64(count)
+			}
+			if plane == "storage" && endpoints > 0 {
+				minimum = value(storagePlan.MinimumMemberCount)
 			}
 			if plane == "oob" {
 				for _, g := range unassigned {
@@ -2096,7 +2192,13 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 			kept = appendSiteReservations(kept, reservations)
 			wiringIssues = append(wiringIssues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
 			solution.ConnectionCount = len(pairs)
+			units, issues := computeUnitAssessment(in, ds, pairs, computeUnitAssignments(ds, proposal))
+			if len(units) > 0 {
+				solution.ComputeUnits = &units
+			}
+			wiringIssues = append(wiringIssues, issues...)
 		} else {
+			storage := storagePlans(in.SiteConstraints)
 			for _, r := range records[solution.SolutionKey] {
 				if r.Item == nil || r.Item.EntityType != "physical_connection" {
 					continue
@@ -2111,7 +2213,12 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 				ap := ports.lookup(ds[ai].model, pa)
 				bp := ports.lookup(ds[bi].model, pb)
 				engineering := value(r.Item.Attributes.Engineering)
-				pairs = append(pairs, pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: value(groupInputs[ds[ai].group].NetworkGroup), technology: value(r.Technology), purpose: connectionIntent(engineering), ap: ap, bp: bp, planningPlane: engineering["network.planning_plane"], planningUnit: engineering["network.planning_unit"], rail: engineering["network.planning_rail"]})
+				group := engineering["network.group"]
+				e := pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: group, technology: value(r.Technology), purpose: connectionIntent(engineering), ap: ap, bp: bp, planningPlane: engineering["network.planning_plane"], planningUnit: engineering["network.planning_unit"], rail: engineering["network.planning_rail"]}
+				if intent := storage[group].Intent; e.plane == "storage" && e.purpose != "site_handoff" && intent != nil {
+					e.linkRateBPS = intent.LinkGbps * 1_000_000_000
+				}
+				pairs = append(pairs, e)
 			}
 		}
 		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, policy, solution.SolutionKey, kinds, index)

@@ -14,7 +14,12 @@ import {
   SheetTrigger,
 } from "@keel/ui/components/sheet";
 import { Field } from "./InteractiveFields";
-import { networkGroupLabel, type NetworkWords } from "./network-demand";
+import {
+  networkGroupLabel,
+  storageSolutions,
+  storageTransports,
+  type NetworkWords,
+} from "./network-demand";
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
 
 type InputModel = components["schemas"]["KickoffInteractiveInput"];
@@ -39,6 +44,8 @@ export function setRequirement(
   const {
     network_group,
     plane,
+    compute_pod,
+    max_inter_su_oversubscription,
     independent_failure_domains,
     minimum_surviving_gbps,
     minimum_uplink_peers,
@@ -49,6 +56,8 @@ export function setRequirement(
     (item) => item.network_group !== network_group || item.plane !== plane,
   );
   if (
+    compute_pod ||
+    max_inter_su_oversubscription ||
     independent_failure_domains ||
     minimum_surviving_gbps ||
     minimum_uplink_peers ||
@@ -230,6 +239,12 @@ export function EngineeringConstraints({
   );
   const network = visibleRequirements.flatMap((item) => {
     const details = [
+      item.compute_pod && `Pod ${item.compute_pod}`,
+      item.max_inter_su_oversubscription &&
+        w(
+          `跨 SU 超售目标 ≤ ${item.max_inter_su_oversubscription}:1`,
+          `Cross-SU oversubscription target ≤ ${item.max_inter_su_oversubscription}:1`,
+        ),
       item.independent_failure_domains &&
         w("A/B 故障域独立", "Disjoint A/B failure domains"),
       item.minimum_surviving_gbps != null &&
@@ -257,7 +272,19 @@ export function EngineeringConstraints({
   });
   for (const group of site?.storage_groups ?? []) {
     if (group.mode === "none") continue;
+    const intent = group.mode === "dedicated" ? group.intent : undefined;
     const details = [
+      intent &&
+        w(
+          storageSolutions[intent.solution].label,
+          storageSolutions[intent.solution].english,
+        ),
+      intent && storageTransports[intent.transport],
+      intent?.link_gbps &&
+        w(
+          `${intent.link_gbps} Gbps / 链路`,
+          `${intent.link_gbps} Gbps per link`,
+        ),
       group.minimum_host_gbps != null &&
         w(
           `每台主机至少 ${group.minimum_host_gbps} Gbps`,

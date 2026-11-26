@@ -9,6 +9,7 @@ import { Checkbox } from "@keel/ui/components/checkbox";
 import {
   Cable,
   Cpu,
+  Database,
   Network,
   Server,
   Waypoints,
@@ -34,9 +35,12 @@ import { NetworkPortCapabilities } from "./NetworkPortCapabilities";
 import { NetworkIntentCanvas } from "./NetworkIntentCanvas";
 import {
   deviceCount,
+  computeReferences,
   networkDemand,
   networkGroupLabel,
   storageMode,
+  storageSolutions,
+  storageTransports,
   type NetworkArea,
 } from "./network-demand";
 import { SheetClose } from "@keel/ui/components/sheet";
@@ -53,7 +57,7 @@ export function hasStorageDemand(value: InputModel) {
     ) ||
     value.device_groups.some(
       (g) =>
-        g.asset_type === "storage" ||
+        ["storage", "storage_appliance"].includes(g.asset_type) ||
         g.purpose === "storage" ||
         g.role === "storage_server" ||
         g.role === "storage_switch",
@@ -67,12 +71,16 @@ function useWords() {
 export function NetworkPlanningInputs({
   value,
   patterns,
+  references,
+  computeModels,
   change,
   focus,
   disabled,
 }: {
   value: InputModel;
   patterns?: components["schemas"]["KickoffEngineeringPattern"][];
+  references?: components["schemas"]["KickoffEngineeringReference"][];
+  computeModels?: components["schemas"]["CmdbModelRevision"][];
   change: (value: InputModel) => void;
   focus?: PlanningInputTarget;
   disabled: boolean;
@@ -94,6 +102,20 @@ export function NetworkPlanningInputs({
     value.device_groups.filter((g) => (g.network_group ?? "") === activeGroup),
   );
   const projectDemand = networkDemand(value.device_groups);
+  const scopeReferences = computeReferences(
+    demand.compute,
+    references ?? [],
+    computeModels ?? [],
+    value.compute_pattern,
+  );
+  const dualPlane =
+    value.compute_pattern === "ethernet-dual-plane" ||
+    (!value.compute_pattern &&
+      scopeReferences.some(
+        ({ reference }) =>
+          reference.reference_id === "dgx-b300-spectrum" ||
+          reference.reference_id === "gb300-nvl72",
+      ));
   const [editing, setEditing] = useState<NetworkArea | undefined>(() => {
     if (focus?.focus === "cabling") return "cabling";
     if (requirementFocus) {
@@ -102,14 +124,15 @@ export function NetworkPlanningInputs({
         ? "compute"
         : plane === "oob"
           ? "oob"
-          : "access";
+          : plane === "storage"
+            ? "storage"
+            : "access";
     }
     if (focus?.focus === "site" && focus.subject === "external_links_oob")
       return "oob";
-    if (
-      focus?.focus === "site" &&
-      ["storage_groups", "external_links"].includes(focus.subject ?? "")
-    )
+    if (focus?.focus === "site" && focus.subject === "storage_groups")
+      return "storage";
+    if (focus?.focus === "site" && focus.subject === "external_links")
       return "access";
     return undefined;
   });
@@ -126,10 +149,11 @@ export function NetworkPlanningInputs({
     "ethernet-dual-plane": ["以太网双平面", "Ethernet dual plane"],
   };
   const externalLinks = value.site_constraints?.external_links ?? [];
-  const hasAccessHandoffs =
-    projectDemand.management.length > 0 ||
+  const hasStorage =
+    projectDemand.hosts.length > 0 ||
     projectDemand.storage.length > 0 ||
-    externalLinks.some((link) => link.network !== "oob");
+    hasStorageDemand(value) ||
+    externalLinks.some((link) => link.network === "storage");
   const hasOobHandoffs =
     projectDemand.oob.length > 0 ||
     projectDemand.oobAggregation.length > 0 ||
@@ -197,6 +221,19 @@ export function NetworkPlanningInputs({
           <p className="text-sm font-medium">
             {networkGroupLabel(activeGroup, w)}
           </p>
+          <Field
+            label={w("计算 Pod 名称（选填）", "Compute Pod name (optional)")}
+          >
+            <Input
+              maxLength={100}
+              value={req("compute").compute_pod ?? ""}
+              onChange={(event) =>
+                update("compute", {
+                  compute_pod: event.target.value || undefined,
+                })
+              }
+            />
+          </Field>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox
               checked={req("compute").independent_failure_domains ?? false}
@@ -227,6 +264,29 @@ export function NetworkPlanningInputs({
                 update("compute", {
                   minimum_surviving_gbps:
                     Number.isSafeInteger(n) && n > 0 ? n : undefined,
+                });
+              }}
+            />
+          </Field>
+          <Field
+            label={w(
+              "跨 SU 最大超售比（:1）",
+              "Maximum cross-SU oversubscription (:1)",
+            )}
+          >
+            <Input
+              type="number"
+              min={1}
+              max={64}
+              step={0.1}
+              placeholder="1"
+              value={req("compute").max_inter_su_oversubscription ?? ""}
+              onChange={(event) => {
+                const rate = event.target.valueAsNumber;
+                update("compute", {
+                  max_inter_su_oversubscription: Number.isFinite(rate)
+                    ? rate
+                    : undefined,
                 });
               }}
             />
@@ -277,9 +337,25 @@ export function NetworkPlanningInputs({
     dedicated: w("独立存储网", "Dedicated storage"),
     converged: w("存储与带内共网", "Converged storage"),
   }[mode];
+  const storageIntent = value.site_constraints?.storage_groups?.find(
+    (row) => row.network_group === activeGroup && row.mode === "dedicated",
+  )?.intent;
+  const storageSummary = storageIntent
+    ? [
+        w(
+          storageSolutions[storageIntent.solution].label,
+          storageSolutions[storageIntent.solution].english,
+        ),
+        storageTransports[storageIntent.transport],
+        storageIntent.link_gbps ? `${storageIntent.link_gbps} Gbps` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : storageLabel;
   const capabilityGroups = {
     compute: [...demand.compute, ...demand.computeSwitches],
-    access: [...demand.hosts, ...demand.management, ...demand.storage],
+    access: [...demand.hosts, ...demand.management],
+    storage: [...demand.hosts, ...demand.storage],
     oob: [
       ...demand.hosts,
       ...demand.oob,
@@ -310,7 +386,10 @@ export function NetworkPlanningInputs({
     include_storage: value.include_storage,
     storage_groups: value.site_constraints?.storage_groups
       ?.filter((g) => g.network_group === activeGroup)
-      .map(({ network_group, mode }) => ({ network_group, mode })),
+      .map((group) => ({
+        ...group,
+        intent: group.intent?.link_gbps ? group.intent : undefined,
+      })),
   } satisfies PreviewInput;
   const previewKey = JSON.stringify({
     group: activeGroup,
@@ -436,45 +515,78 @@ export function NetworkPlanningInputs({
     {
       area: "access",
       icon: Server,
-      title: w("CPU、管理与存储", "CPU, management and storage"),
+      title: w("CPU 与带内管理", "CPU and in-band management"),
       summary: demand.management.length
         ? w(
-            `${deviceCount(demand.management)} 台带内交换机 · ${storageLabel}`,
-            `${deviceCount(demand.management)} in-band switches · ${storageLabel}`,
+            `${deviceCount(demand.management)} 台带内交换机`,
+            `${deviceCount(demand.management)} in-band switches`,
           )
-        : storageLabel,
+        : w("尚无带内交换机", "No in-band switches"),
       description: w(
         `当前网络组：${networkName}。主机和交换机沿用设备需求中的用途及数量。`,
         `Scope: ${networkName}. Host and switch roles and quantities come from device requirements.`,
       ),
       content: (
         <>
-          <StorageRequirements
-            value={value}
-            change={change}
-            w={w}
-            networkGroup={activeGroup}
-            hasHosts={demand.hosts.length > 0}
-          />
           {demand.management.length > 0 &&
             reuse(
               "management",
               w("带内网仅使用已有交换机", "Use existing in-band switches only"),
             )}
-          {mode === "dedicated" &&
-            reuse(
-              "storage",
-              w(
-                "独立存储网仅使用已有交换机",
-                "Use existing dedicated storage switches only",
-              ),
-            )}
-          {hasAccessHandoffs && (
-            <ExternalHandoffs value={value} change={change} w={w} />
-          )}
+          <ExternalHandoffs
+            value={value}
+            change={change}
+            w={w}
+            network="management"
+          />
         </>
       ),
     },
+    ...(hasStorage
+      ? [
+          {
+            area: "storage" as const,
+            icon: Database,
+            title: w("存储网络", "Storage network"),
+            summary: storageSummary,
+            anchor: siteInputAnchor("storage_groups"),
+            description: w(
+              "按存储方案设置网络技术和单链路线速。实际端口和线缆按设备需求中的型号配置匹配。",
+              "Set the storage transport and per-link rate. Ports and cables are matched to the selected hardware configurations.",
+            ),
+            content: (
+              <>
+                <StorageRequirements
+                  value={value}
+                  change={change}
+                  w={w}
+                  networkGroup={activeGroup}
+                  hasHosts={
+                    demand.hosts.length > 0 || demand.storage.length > 0
+                  }
+                />
+                {mode === "dedicated" &&
+                  reuse(
+                    "storage",
+                    w(
+                      "独立存储网仅使用已有交换机",
+                      "Use existing dedicated storage switches only",
+                    ),
+                  )}
+                {(mode === "dedicated" ||
+                  externalLinks.some((link) => link.network === "storage")) && (
+                  <ExternalHandoffs
+                    value={value}
+                    change={change}
+                    w={w}
+                    network="storage"
+                  />
+                )}
+              </>
+            ),
+          },
+        ]
+      : []),
     {
       area: "oob",
       icon: Waypoints,
@@ -556,7 +668,12 @@ export function NetworkPlanningInputs({
               </div>
             )}
           {hasOobHandoffs && (
-            <ExternalHandoffs value={value} change={change} w={w} oob />
+            <ExternalHandoffs
+              value={value}
+              change={change}
+              w={w}
+              network="oob"
+            />
           )}
         </>
       ),
@@ -664,10 +781,7 @@ export function NetworkPlanningInputs({
             {w("网络连接要求", "Network requirements")}
           </h2>
         </header>
-        <div
-          id={siteInputAnchor("storage_groups")}
-          className="grid items-start gap-5 p-5 xl:grid-cols-[300px_minmax(0,1fr)]"
-        >
+        <div className="grid items-start gap-5 p-5 xl:grid-cols-[300px_minmax(0,1fr)]">
           <div className="divide-y border-y">
             {settings.map(
               ({
@@ -699,7 +813,8 @@ export function NetworkPlanningInputs({
                     action={
                       {
                         compute: w("设置计算网", "Set compute fabric"),
-                        access: w("设置带内与存储", "Set in-band and storage"),
+                        access: w("设置带内网络", "Set in-band network"),
+                        storage: w("设置存储网络", "Set storage network"),
                         oob: w("设置带外", "Set OOB"),
                         cabling: w("设置线缆", "Set cabling"),
                       }[area]
@@ -779,6 +894,9 @@ export function NetworkPlanningInputs({
               group={activeGroup}
               demand={demand}
               computePattern={selectedPattern ? w(...selectedPattern) : ""}
+              dualPlane={dualPlane}
+              pod={req("compute").compute_pod}
+              references={scopeReferences}
               cabling={cableLabel}
               linkRates={updatingRates ? undefined : rates.data}
               ratesStatus={

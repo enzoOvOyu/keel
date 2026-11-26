@@ -12,11 +12,16 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 	in.DeviceGroups = append([]c.KickoffInteractiveDeviceGroup{}, in.DeviceGroups...)
 	issues := []c.KickoffPlanningIssue{}
 	p = ApplyNetworkIntent(in, p)
+	storage := storagePlans(in.SiteConstraints)
 	groups := map[string]int{}
 	for i, g := range in.DeviceGroups {
 		groups[g.GroupKey] = i
 		if len(value(g.PortModes)) == 0 && g.ModelRevisionId != nil {
 			model := models[*g.ModelRevisionId]
+			if modes := selectedStorageSwitchModes(g, model, storage[value(g.NetworkGroup)].Intent); len(modes) > 0 {
+				in.DeviceGroups[i].PortModes = &modes
+				continue
+			}
 			rule := skill.ReferenceWiringForModel(p, string(value(g.Platform)), model.ModelId)
 			if modes := referenceServerModes(rule, g, model); len(modes) > 0 {
 				in.DeviceGroups[i].PortModes = &modes
@@ -91,6 +96,15 @@ func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.C
 		}
 	}
 	return in
+}
+
+// A chosen link rate can select a unique breakout documented for the exact
+// storage switch revision. The operator's explicit port modes take priority.
+func selectedStorageSwitchModes(g c.KickoffInteractiveDeviceGroup, model cm.CmdbModelRevision, intent *c.StorageNetworkIntent) []c.KickoffPlanningPortMode {
+	if intent == nil || g.AssetType != "switch" || switchGroupRole(g) != "storage_switch" {
+		return nil
+	}
+	return compatibleSwitchModes(model, map[int]bool{intent.LinkGbps * 1_000_000_000: true})
 }
 
 func compatibleSwitchModes(model cm.CmdbModelRevision, rates map[int]bool) []c.KickoffPlanningPortMode {

@@ -9334,6 +9334,18 @@ export interface components {
             plane_name?: string;
             connection_count: number;
         };
+        /** @description Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput. */
+        storage_network_intent: {
+            /** @enum {string} */
+            solution: "custom" | "ddn_ai400x3" | "vast_dase" | "dell_powerscale_f710";
+            /** @enum {string} */
+            transport: "ethernet" | "roce" | "infiniband";
+            link_gbps: number;
+        };
+        storage_network_handoff: {
+            network_group: string;
+            intent: components["schemas"]["storage_network_intent"];
+        };
         FabricPlannedBondMember: {
             /** Format: uuid */
             connection_id: string;
@@ -9374,6 +9386,7 @@ export interface components {
             connections: number;
             connected_ports: number;
             network_groups?: components["schemas"]["FabricReviewNetworkGroup"][];
+            storage_networks?: components["schemas"]["storage_network_handoff"][];
             planned_bonds?: components["schemas"]["FabricPlannedBond"][];
             checks: components["schemas"]["FabricPlanFinding"][];
         };
@@ -10658,6 +10671,34 @@ export interface components {
             confirm_commit: boolean;
             expected_input_version: number;
         };
+        KickoffComputeUnitPlane: {
+            plane: string;
+            access_gbps: number;
+            leaf_uplink_gbps: number;
+            cross_su_upper_bound_gbps?: number;
+            cross_su_oversubscription_lower_bound?: number;
+            reachable_units?: number;
+        };
+        KickoffComputeUnitPlan: {
+            unit_key: string;
+            network_group: string;
+            compute_pod?: string;
+            reference_id: string;
+            planned_nodes: number;
+            reference_nodes: number;
+            rack_count: number;
+            /** @description Project rack resource keys used by this SU. */
+            rack_keys?: string[];
+            /** @description Distinct planned PDUs in those racks; a missing count means none were registered. */
+            registered_pdu_count?: number;
+            power_zones?: string[];
+            gpu_count?: number;
+            /** @description Sum of known planned equipment power; missing_power_nodes records coverage. */
+            power_w?: number;
+            missing_power_nodes: number;
+            cooling_zones?: string[];
+            planes: components["schemas"]["KickoffComputeUnitPlane"][];
+        };
         KickoffPlanningMetric: {
             rack_key: string;
             device_count: number;
@@ -10691,6 +10732,7 @@ export interface components {
             sku_count: number;
             cross_row_count: number;
             objective: number[];
+            compute_units?: components["schemas"]["KickoffComputeUnitPlan"][];
             racks: components["schemas"]["KickoffPlanningMetric"][];
             issues: components["schemas"]["KickoffPlanningIssue"][];
             algorithm_version: string;
@@ -11116,6 +11158,10 @@ export interface components {
             form_factor: string;
             source_urls: string[];
             pattern_ids: string[];
+            /** @description Exact catalog products for which this is the preferred reference. Missing means a platform-level reference. */
+            preferred_model_ids?: string[];
+            /** @description Smallest documented reference configuration in scalable_unit_kind. Smaller custom projects can still be planned. */
+            minimum_reference_size?: number;
             scalable_unit_kind: string;
             scalable_unit_size: number;
         };
@@ -11145,8 +11191,12 @@ export interface components {
             network_group: string;
             /** @enum {string} */
             plane: "compute" | "management" | "storage" | "oob";
+            /** @description User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location. */
+            compute_pod?: string;
             /** @description Compute A/B switches must use disjoint declared site failure domains. */
             independent_failure_domains?: boolean;
+            /** @description Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target. */
+            max_inter_su_oversubscription?: number;
             /** @description Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s. */
             minimum_surviving_gbps?: number;
             /** @description Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count. */
@@ -11172,6 +11222,7 @@ export interface components {
             mode: "dedicated" | "converged" | "none";
             /** @enum {string} */
             source?: "project" | "existing";
+            intent?: components["schemas"]["storage_network_intent"];
             minimum_host_gbps?: number;
             minimum_member_count?: number;
         };
@@ -11980,6 +12031,15 @@ export interface components {
         } & (unknown & unknown);
         /** @enum {string} */
         TopologyNvl72Group: "compute_pa" | "compute_pb" | "compute" | "north_south" | "oob" | "power_management" | "unclassified";
+        /** @description Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs. */
+        CmdbPlanningGPUAffinity: {
+            gpu_slot: number;
+            nic_label: string;
+            /** Format: uuid */
+            model_revision_id: string;
+            /** Format: uri */
+            source_url: string;
+        };
         CmdbConnection: {
             /** Format: uuid */
             connection_id: string;
@@ -12021,6 +12081,16 @@ export interface components {
             planning_plane?: string;
             /** @description Explicit reference wiring rail, scoped by the planning group and plane. */
             planning_rail?: string;
+            /** @description Stable planning scalable-unit key within the project, scoped by the fixed network group. */
+            planning_unit?: string;
+            /** @description User-declared logical compute Pod, independent of physical site location. */
+            planning_compute_pod?: string;
+            /**
+             * Format: int64
+             * @description Planned nominal line rate selected for these endpoints.
+             */
+            planning_line_rate_bps?: number;
+            planning_endpoint_a_affinity?: components["schemas"]["CmdbPlanningGPUAffinity"];
             /**
              * Format: uuid
              * @description Stable planned host Link Aggregation group, never a configured interface.
@@ -13324,6 +13394,7 @@ export interface components {
             };
             payload: {
                 device_set_hash: string;
+                storage_networks?: components["schemas"]["storage_network_handoff"][];
                 requires_ip_plan: boolean;
                 ip_plan_revision_id: string | null;
             } & unknown;
@@ -17962,7 +18033,7 @@ export interface components {
         };
         KickoffNetworkLinkPreview: {
             /** @enum {string} */
-            link: "compute_access" | "compute_uplink" | "management_access" | "storage_access" | "storage_converged" | "oob_access" | "oob_uplink";
+            link: "compute_access" | "compute_uplink" | "compute_core_uplink" | "management_access" | "storage_access" | "storage_appliance_access" | "storage_converged" | "oob_access" | "oob_uplink";
             /** @enum {string} */
             state: "compatible" | "endpoint_missing" | "rate_unknown" | "incompatible";
             /** @description Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds. */

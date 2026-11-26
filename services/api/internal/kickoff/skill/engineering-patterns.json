@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-23.1",
+  "version": "2026-11-26.1",
   "wiring_profiles": [
     {
       "reference_id": "gb300-nvl72",
@@ -52,6 +52,17 @@
       "oob_rate_bps": 100000000000
     },
     {
+      "reference_id": "gb200-nvl72",
+      "pattern_id": "ib-rail-leaf-spine",
+      "platform": "gb200",
+      "model_ids": ["e1225982-5eda-52e5-853b-8b6e37320a63"],
+      "source": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html#compute-fabric",
+      "rail_groups": [[1], [2], [3], [4]],
+      "rail_port_paths": ["cluster/OSFP1", "cluster/OSFP2", "cluster/OSFP3", "cluster/OSFP4"],
+      "native_rail_ports": true,
+      "lane_rate_bps": 400000000000
+    },
+    {
       "reference_ids": ["dgx-h100-superpod-ib", "dgx-h200-superpod-ib", "dgx-b200-superpod-ib"],
       "pattern_id": "ib-rail-leaf-spine",
       "platforms": ["h100", "h200", "b200"],
@@ -68,6 +79,7 @@
   "references": [
     {
       "reference_id": "hgx-h100-h200-b200",
+      "minimum_reference_size": 4,
       "version": "2026-11-14.1",
       "platforms": [
         "h100",
@@ -90,6 +102,7 @@
     },
     {
       "reference_id": "hgx-b300",
+      "minimum_reference_size": 4,
       "version": "2026-11-14.1",
       "platforms": [
         "b300"
@@ -110,6 +123,7 @@
     },
     {
       "reference_id": "dgx-b300-spectrum",
+      "minimum_reference_size": 64,
       "version": "2026-11-23.1",
       "platforms": ["b300"],
       "form_factor": "server",
@@ -122,6 +136,7 @@
     },
     {
       "reference_id": "gb300-nvl72",
+      "minimum_reference_size": 1,
       "version": "2026-11-14.1",
       "platforms": [
         "gb300"
@@ -143,6 +158,7 @@
     },
     {
       "reference_id": "gb200-nvl72",
+      "minimum_reference_size": 8,
       "version": "2026-11-14.1",
       "platforms": [
         "gb200"
@@ -150,21 +166,23 @@
       "form_factor": "rack_scale_system",
       "source_urls": [
         "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html",
         "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/dgx-superpod-architecture.html"
       ],
       "pattern_ids": [
         "ib-rail-leaf-spine",
-        "ethernet-dual-plane",
         "oob-fanout",
         "host-management-fanout",
         "storage-fanout",
         "nvlink-internal"
       ],
       "scalable_unit_kind": "rack",
-      "scalable_unit_size": 1
+      "scalable_unit_size": 8
     },
     {
       "reference_id": "dgx-h100-superpod-ib",
+      "minimum_reference_size": 31,
+      "preferred_model_ids": ["eb439d87-7169-4498-ae58-5515862b98db"],
       "version": "2026-11-14.1",
       "platforms": [
         "h100"
@@ -186,6 +204,8 @@
     },
     {
       "reference_id": "dgx-h200-superpod-ib",
+      "minimum_reference_size": 31,
+      "preferred_model_ids": ["2aa16539-7bf5-57ab-b5bc-947fb2c1fb08"],
       "version": "2026-11-16.1",
       "platforms": [
         "h200"
@@ -206,6 +226,8 @@
     },
     {
       "reference_id": "dgx-b200-superpod-ib",
+      "minimum_reference_size": 31,
+      "preferred_model_ids": ["7b904901-3919-5db1-bf5d-418190ac78cb", "05c56846-351f-44bc-a5c5-0ebfcdc01265"],
       "version": "2026-11-16.1",
       "platforms": [
         "b200"

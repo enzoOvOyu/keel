@@ -425,7 +425,8 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 		"device_count": len(assets), "fixed_connections": topology.Connections, "fixed_link_role_pairs": topology.Links,
 		"decisions": contextGroups, "network_groups": networkGroups, "implementation_findings": findings,
 		"release_architecture_models": topology.ArchitectureModels, "explicit_project_parameters": projectTargets,
-		"model_capabilities": models, "approved_architecture": architecture, "approved_nos": nos, "response_language": language,
+		"kickoff_storage_networks": topology.storageNetworks,
+		"model_capabilities":       models, "approved_architecture": architecture, "approved_nos": nos, "response_language": language,
 	}
 	var configSchemas map[string]any
 	if b, err := configurationSchemas.ReadFile("configuration-profile-schema.json"); err == nil {

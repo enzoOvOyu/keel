@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	c "keel/services/api/internal/kickoffclient"
@@ -139,6 +140,8 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 		}
 	}
 	var out []c.KickoffPlanningIssue
+	globalPlanes := map[string]map[string]bool{}
+	globalGroups := map[string]map[string]bool{}
 	for _, req := range value(in.SiteConstraints.NetworkRequirements) {
 		if req.Plane != "compute" {
 			continue
@@ -157,6 +160,14 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 					passes = false
 				}
 				byDomain[domain] = plane
+				if domain != "" && (plane == "A" || plane == "B") {
+					if globalPlanes[domain] == nil {
+						globalPlanes[domain] = map[string]bool{}
+						globalGroups[domain] = map[string]bool{}
+					}
+					globalPlanes[domain][plane] = true
+					globalGroups[domain][group] = true
+				}
 			}
 			passes = passes && planes["A"] && planes["B"]
 			message := "A/B 平面已使用互不重叠的已登记故障域 / A/B planes use disjoint declared failure domains"
@@ -175,6 +186,17 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 			msg := fmt.Sprintf("单台计算交换机失效后的最弱节点：要求 %d Gbps，规划可保留 %d Gbps 接入线速 / Weakest node after a switch failure: %d Gbps required, %d Gbps planned access rate retained", n, gbps, n, gbps)
 			out = append(out, requirementIssue("SITE_REQUIREMENT_COMPUTE_SURVIVAL", group, msg, req, n, gbps, gbps >= n))
 		}
+	}
+	shared := map[string]bool{}
+	for domain, planes := range globalPlanes {
+		if planes["A"] && planes["B"] && len(globalGroups[domain]) > 1 {
+			shared[domain] = true
+		}
+	}
+	if len(shared) > 0 {
+		out = append(out, issue("network", "SITE_REQUIREMENT_COMPUTE_GLOBAL_DOMAINS", "",
+			"不同计算组的 A/B 平面共享场地故障域 / A and B across compute groups share site failure domains: "+
+				strings.Join(sortedStringKeys(shared), ", "), len(shared)))
 	}
 	return out
 }

@@ -11,6 +11,8 @@ import (
 	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ports"
+	k "keel/services/api/internal/kickoffclient"
 )
 
 func (s *Service) connectedPlanningPorts(r *http.Request, w f.FabricWorkspace, ids []uuid.UUID) (map[uuid.UUID][]uuid.UUID, error) {
@@ -28,6 +30,7 @@ type planningTopology struct {
 	ArchitectureModels []string
 	NetworkGroups      []f.FabricReviewNetworkGroup
 	NetworkFindings    []f.FabricPlanFinding
+	storageNetworks    []f.StorageNetworkHandoff
 	networkByDevice    map[uuid.UUID]*planningDeviceNetwork
 	groupMemberships   map[string]map[uuid.UUID]planningScopedMembership
 	connectionFacts    []cmdb.FabricPlanningLink
@@ -55,6 +58,27 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 	out.ArchitectureModels = facts.ArchitectureModels
 	out.connectionFacts = facts.Links
 	if len(assets) > 0 {
+		if reader, ok := s.Releases.(interface {
+			ReadNetworkStorage(context.Context, iam.Principal, ports.ReleaseBinding) ([]k.StorageNetworkHandoff, error)
+		}); ok {
+			groups, err := reader.ReadNetworkStorage(r.Context(), *iam.Current(r), ports.ReleaseBinding{
+				Scope:     k.KickoffScope{ProjectId: w.ProjectId, DeploymentId: w.DeploymentId},
+				ReleaseID: w.KickoffReleaseId, Consumer: "fabric",
+				CMDBRevisionID: w.CmdbRevisionId, IPPlanRevisionID: w.IpPlanRevisionId,
+			})
+			if err != nil {
+				return out, err
+			}
+			for _, group := range groups {
+				out.storageNetworks = append(out.storageNetworks, f.StorageNetworkHandoff{
+					NetworkGroup: group.NetworkGroup, Intent: f.StorageNetworkIntent{
+						Solution:  f.StorageNetworkIntentSolution(group.Intent.Solution),
+						Transport: f.StorageNetworkIntentTransport(group.Intent.Transport),
+						LinkGbps:  group.Intent.LinkGbps,
+					},
+				})
+			}
+		}
 		sameInputPlan := plan
 		if plan.WorkspaceRevision != w.Revision {
 			sameInputPlan.ScopePlans = nil
@@ -98,6 +122,7 @@ func (t *planningTopology) summarizePlanningLinks(ids []uuid.UUID, assets []cm.C
 		key := string(jsonBytes(map[string]any{
 			"technology": link.Technology, "local_purpose": local.Purpose, "peer_asset_type": remote.AssetType, "peer_role": remote.Role, "peer_purpose": remote.Purpose,
 			"local_configured_speed_bps": local.ConfiguredSpeedBPS, "local_port_fact_state": local.PortFactState,
+			"planned_line_rate_bps": link.PlanningLineRateBPS, "planning_unit": link.PlanningUnit, "compute_pod": link.ComputePod,
 			"peer_configured_speed_bps": remote.ConfiguredSpeedBPS, "peer_port_fact_state": remote.PortFactState,
 			"planning_network_group": link.PlanningNetworkGroup, "planning_plane": link.PlanningPlane, "planning_rail": link.PlanningRail,
 		}))

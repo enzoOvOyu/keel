@@ -15,6 +15,26 @@
     }
   ],
   "$defs": {
+    "storage_network_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.",
+      "properties": {
+        "solution": {"type": "string", "enum": ["custom", "ddn_ai400x3", "vast_dase", "dell_powerscale_f710"]},
+        "transport": {"type": "string", "enum": ["ethernet", "roce", "infiniband"]},
+        "link_gbps": {"type": "integer", "minimum": 1, "maximum": 1600}
+      },
+      "required": ["solution", "transport", "link_gbps"]
+    },
+    "storage_network_handoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "network_group": {"type": "string"},
+        "intent": {"$ref": "#/$defs/storage_network_intent"}
+      },
+      "required": ["network_group", "intent"]
+    },
     "topology_input": {
       "type": "object",
       "additionalProperties": false,
@@ -233,6 +253,10 @@
             "device_set_hash": {
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
+            },
+            "storage_networks": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/storage_network_handoff"}
             },
             "requires_ip_plan": {
               "type": "boolean"

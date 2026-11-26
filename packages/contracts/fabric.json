@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.29.0",
+    "version": "0.30.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -9243,6 +9243,12 @@
               "$ref": "#/components/schemas/FabricReviewNetworkGroup"
             }
           },
+          "storage_networks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/storage_network_handoff"
+            }
+          },
           "planned_bonds": {
             "type": "array",
             "items": {
@@ -13410,6 +13416,45 @@
           "details": {},
           "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
         }
+      },
+      "storage_network_intent": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.",
+        "properties": {
+          "solution": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "ddn_ai400x3",
+              "vast_dase",
+              "dell_powerscale_f710"
+            ]
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["ethernet", "roce", "infiniband"]
+          },
+          "link_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1600
+          }
+        },
+        "required": ["solution", "transport", "link_gbps"]
+      },
+      "storage_network_handoff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/storage_network_intent"
+          }
+        },
+        "required": ["network_group", "intent"]
       },
       "CmdbProjectDeliveryProgress": {
         "type": "object",

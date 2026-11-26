@@ -84,6 +84,9 @@ const network: Rule = {
 };
 
 const rules: Record<string, Rule> = {
+  SITE_STORAGE_APPLIANCE_LINK_MISSING: modelPorts,
+  SITE_STORAGE_APPLIANCE_MISSING: sizing,
+  SITE_STORAGE_CLUSTER_SIZE: sizing,
   DUPLICATE_RACK: rack,
   U_OUT_OF_RANGE: rack,
   U_OVERLAP: rack,

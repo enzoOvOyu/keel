@@ -18,6 +18,9 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 	if topology.NetworkGroups != nil {
 		review.NetworkGroups = &topology.NetworkGroups
 	}
+	if len(topology.storageNetworks) > 0 && (topology.scope == nil || topology.scope.Purpose == "storage") {
+		review.StorageNetworks = &topology.storageNetworks
+	}
 	review.Checks = append(review.Checks, topology.NetworkFindings...)
 	if groups := planningBonds(topology.connectionFacts); len(groups) > 0 {
 		review.PlannedBonds = &groups

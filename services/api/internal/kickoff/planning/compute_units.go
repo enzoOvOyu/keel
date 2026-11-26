@@ -1,0 +1,397 @@
+package planning
+
+import (
+	"cmp"
+	"fmt"
+	"math"
+	"slices"
+	"sort"
+	"strconv"
+
+	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
+	c "keel/services/api/internal/kickoffclient"
+)
+
+type computeUnit struct {
+	key, group string
+	reference  c.KickoffEngineeringReference
+	ordinal    int
+}
+
+// A Compute Unit is derived from the selected reference and stable device
+// order within a user-defined network group. Rack-scale descendants reuse the
+// unit of the purchased rack, so trays never inflate the SU or power totals.
+func computeUnitAssignments(ds []device, proposal c.KickoffEngineeringProposal) map[string]computeUnit {
+	if proposal.ReferenceId == "" {
+		return nil
+	}
+	refs := []string{proposal.ReferenceId}
+	refs = append(refs, value(proposal.ReferenceIds)...)
+	references := []c.KickoffEngineeringReference{}
+	for _, ref := range skill.EngineeringCatalog().References {
+		if slices.Contains(refs, ref.ReferenceId) {
+			references = append(references, ref)
+		}
+	}
+	roots := []device{}
+	for _, d := range ds {
+		if (d.kind == "server" || d.kind == "rack_scale_system") && usesGPUFabric(d.kind, d.role) {
+			roots = append(roots, d)
+		}
+	}
+	sort.Slice(roots, func(i, j int) bool { return roots[i].key < roots[j].key })
+	counts := map[[2]string]int{}
+	out := make(map[string]computeUnit, len(roots))
+	for _, d := range roots {
+		for _, ref := range references {
+			if ref.FormFactor != d.kind || !slices.Contains(ref.Platforms, string(value(d.groupInput.Platform))) ||
+				len(value(ref.PreferredModelIds)) > 0 && !slices.Contains(value(ref.PreferredModelIds), d.model.ModelId) {
+				continue
+			}
+			group := value(d.groupInput.NetworkGroup)
+			scope := [2]string{group, ref.ReferenceId}
+			unit := counts[scope] / ref.ScalableUnitSize
+			counts[scope]++
+			out[d.key] = computeUnit{
+				key: ref.ReferenceId + "/SU-" + strconv.Itoa(unit+1), group: group, reference: ref, ordinal: unit,
+			}
+			break
+		}
+	}
+	for _, d := range ds {
+		if d.kind == "compute_tray" {
+			if unit, ok := out[d.parent]; ok {
+				out[d.key] = unit
+			}
+		}
+	}
+	return out
+}
+
+type unitLane struct{ unit, plane string }
+type fabricSwitch struct{ name, plane string }
+type assessedUnit struct {
+	view       c.KickoffComputeUnitPlan
+	power      float32
+	powerKnown int
+	gpus       int
+	gpuUnknown bool
+	racks      map[string]bool
+	lanes      map[string]map[string]int64
+}
+
+type capacityEdge struct {
+	peer string
+	bps  int64
+}
+
+func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pair, units map[string]computeUnit) ([]c.KickoffComputeUnitPlan, []c.KickoffPlanningIssue) {
+	if len(units) == 0 {
+		return nil, nil
+	}
+	requirements := networkRequirements(in.SiteConstraints)
+	facility := map[string][]c.KickoffSiteFacilityGroup{}
+	if in.SiteConstraints != nil {
+		for _, zone := range value(in.SiteConstraints.FacilityGroups) {
+			for _, rack := range zone.RackKeys {
+				facility[rack] = append(facility[rack], zone)
+			}
+		}
+	}
+	pdusByRack := map[string]int{}
+	for _, rack := range in.Resources {
+		pdusByRack[rack.ResourceKey] = len(value(rack.Pdus))
+	}
+	groups := map[string]int{}
+	byUnit := map[string]*assessedUnit{}
+	byDevice := make(map[string]string, len(units))
+	roles := make(map[string]string, len(ds))
+	for _, d := range ds {
+		roles[d.key] = networkRole(d.role)
+		if d.kind == "pdu" && d.rack != "" {
+			pdusByRack[d.rack]++
+		}
+		unit, ok := units[d.key]
+		if !ok {
+			continue
+		}
+		id := unit.group + "\x00" + unit.key
+		byDevice[d.key] = id
+		if d.kind == "compute_tray" {
+			continue
+		}
+		entry := byUnit[id]
+		if entry == nil {
+			entry = &assessedUnit{
+				view: c.KickoffComputeUnitPlan{UnitKey: unit.key, NetworkGroup: unit.group,
+					ComputePod:  requirements[networkRequirementKey{unit.group, "compute"}].ComputePod,
+					ReferenceId: unit.reference.ReferenceId, ReferenceNodes: unit.reference.ScalableUnitSize,
+					Planes: []c.KickoffComputeUnitPlane{}},
+				racks: map[string]bool{}, lanes: map[string]map[string]int64{},
+			}
+			groups[unit.group]++
+			byUnit[id] = entry
+		}
+		entry.view.PlannedNodes++
+		if d.rack != "" {
+			entry.racks[d.rack] = true
+		}
+		if d.power != nil {
+			entry.power += *d.power
+			entry.powerKnown++
+		} else {
+			entry.view.MissingPowerNodes++
+		}
+		count := 0
+		for _, component := range value(d.model.ComponentTemplates) {
+			if component.ComponentType == "gpu" {
+				count += component.Quantity
+			}
+		}
+		entry.gpus += count
+		entry.gpuUnknown = entry.gpuUnknown || count == 0
+	}
+	uplinks := map[fabricSwitch][]capacityEdge{}
+	coreUplinks := map[fabricSwitch][]capacityEdge{}
+	leafUnits := map[fabricSwitch]map[string]bool{}
+	for _, e := range pairs {
+		if e.plane != "compute" {
+			continue
+		}
+		plane := e.planningPlane
+		if plane == "" {
+			plane = "compute"
+		}
+		rate := int64(pairRate(e))
+		a, b := fabricSwitch{e.a, plane}, fabricSwitch{e.b, plane}
+		switch {
+		case roles[e.a] == "leaf" && roles[e.b] == "spine":
+			uplinks[a] = append(uplinks[a], capacityEdge{peer: e.b, bps: rate})
+		case roles[e.a] == "spine" && roles[e.b] == "super_spine":
+			coreUplinks[a] = append(coreUplinks[a], capacityEdge{peer: e.b, bps: rate})
+		case byDevice[e.a] != "" && roles[e.b] == "leaf":
+			id := byDevice[e.a]
+			entry := byUnit[id]
+			if entry == nil {
+				continue
+			}
+			if entry.lanes[plane] == nil {
+				entry.lanes[plane] = map[string]int64{}
+			}
+			entry.lanes[plane][e.b] += rate
+			if leafUnits[b] == nil {
+				leafUnits[b] = map[string]bool{}
+			}
+			leafUnits[b][id] = true
+		}
+	}
+	spineUnits := map[fabricSwitch]map[string]bool{}
+	coreUnits := map[fabricSwitch]map[string]bool{}
+	for leaf, ids := range leafUnits {
+		for _, link := range uplinks[leaf] {
+			spine := fabricSwitch{link.peer, leaf.plane}
+			if spineUnits[spine] == nil {
+				spineUnits[spine] = map[string]bool{}
+			}
+			for id := range ids {
+				spineUnits[spine][id] = true
+			}
+		}
+	}
+	for spine, ids := range spineUnits {
+		for _, link := range coreUplinks[spine] {
+			core := fabricSwitch{link.peer, spine.plane}
+			if coreUnits[core] == nil {
+				coreUnits[core] = map[string]bool{}
+			}
+			for id := range ids {
+				coreUnits[core][id] = true
+			}
+		}
+	}
+	var out []c.KickoffComputeUnitPlan
+	var issues []c.KickoffPlanningIssue
+	for id, unit := range byUnit {
+		u := &unit.view
+		u.RackCount = len(unit.racks)
+		if unit.powerKnown > 0 {
+			u.PowerW = &unit.power
+		}
+		if !unit.gpuUnknown {
+			u.GpuCount = &unit.gpus
+		}
+		coolingZones := map[string]bool{}
+		powerZones := map[string]bool{}
+		pdus := 0
+		for rack := range unit.racks {
+			pdus += pdusByRack[rack]
+			for _, zone := range facility[rack] {
+				switch zone.Kind {
+				case "liquid_cooling":
+					coolingZones[zone.Label] = true
+				case "power":
+					powerZones[zone.Label] = true
+				}
+			}
+		}
+		if len(unit.racks) > 0 {
+			u.RackKeys = ptr(sortedStringKeys(unit.racks))
+		}
+		if pdus > 0 {
+			u.RegisteredPduCount = &pdus
+		}
+		if len(powerZones) > 0 {
+			u.PowerZones = ptr(sortedStringKeys(powerZones))
+		}
+		if len(coolingZones) > 0 {
+			u.CoolingZones = ptr(sortedStringKeys(coolingZones))
+		}
+		planeNames := make([]string, 0, len(unit.lanes))
+		for plane := range unit.lanes {
+			planeNames = append(planeNames, plane)
+		}
+		slices.Sort(planeNames)
+		ratio := max(float32(1), value(requirements[networkRequirementKey{u.NetworkGroup, "compute"}].MaxInterSuOversubscription))
+		for _, plane := range planeNames {
+			var access, leafCapacity, cross int64
+			reach := map[string]bool{}
+			toSpine := map[fabricSwitch]int64{}
+			for leaf, down := range unit.lanes[plane] {
+				access += down
+				leafKey := fabricSwitch{leaf, plane}
+				for other := range leafUnits[leafKey] {
+					reach[other] = true
+				}
+				var up int64
+				for _, link := range uplinks[leafKey] {
+					up += link.bps
+					toSpine[fabricSwitch{link.peer, plane}] += link.bps
+				}
+				leafCapacity += min(up, down)
+				if len(leafUnits[leafKey]) > 1 {
+					cross += down
+				}
+			}
+			for spine, bandwidth := range toSpine {
+				if len(spineUnits[spine]) > 1 {
+					cross += bandwidth
+				}
+				for other := range spineUnits[spine] {
+					reach[other] = true
+				}
+				var coreCapacity int64
+				for _, link := range coreUplinks[spine] {
+					members := coreUnits[fabricSwitch{link.peer, plane}]
+					if len(members) > 1 {
+						coreCapacity += link.bps
+					}
+					for other := range members {
+						reach[other] = true
+					}
+				}
+				if len(spineUnits[spine]) == 1 {
+					cross += min(bandwidth, coreCapacity)
+				}
+			}
+			delete(reach, id)
+			lane := c.KickoffComputeUnitPlane{Plane: plane, AccessGbps: float32(access) / 1e9, LeafUplinkGbps: float32(leafCapacity) / 1e9}
+			if groups[u.NetworkGroup] > 1 {
+				cross = min(access, cross)
+				lane.CrossSuUpperBoundGbps = ptr(float32(cross) / 1e9)
+				lane.ReachableUnits = ptr(len(reach))
+				if cross > 0 {
+					lane.CrossSuOversubscriptionLowerBound = ptr(float32(access) / float32(cross))
+				}
+				if len(reach) < groups[u.NetworkGroup]-1 || cross < int64(math.Ceil(float64(access)/float64(ratio))) {
+					issues = append(issues, issue("network", "SITE_REQUIREMENT_CROSS_SU_CAPACITY", u.UnitKey+"/"+plane,
+						fmt.Sprintf("跨 SU 上联或可达范围不足（目标 ≤ %.2f:1，容量上界 %.0f Gbps） / Cross-SU capacity or reach is short (target ≤ %.2f:1, upper bound %.0f Gbps)", ratio, *lane.CrossSuUpperBoundGbps, ratio, *lane.CrossSuUpperBoundGbps), 1))
+				}
+			}
+			u.Planes = append(u.Planes, lane)
+		}
+		out = append(out, *u)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].NetworkGroup == out[j].NetworkGroup {
+			return naturalPortLess(out[i].UnitKey, out[j].UnitKey)
+		}
+		return out[i].NetworkGroup < out[j].NetworkGroup
+	})
+	return out, issues
+}
+
+// Core edges consume actual unused spine and Super Spine ports. The configured
+// ratio sizes the cross-SU tier; each selected plane has independent peers.
+func connectComputeCore(spines, cores []device, dual, gb200SLG bool, local map[string]int64, req c.KickoffSiteNetworkRequirement, ports map[string][]cm.CmdbPortTemplate, used map[string]bool, add func(device, device, cm.CmdbPortTemplate, cm.CmdbPortTemplate) bool, out *[]pair) []c.KickoffPlanningIssue {
+	if len(cores) == 0 {
+		return nil
+	}
+	var issues []c.KickoffPlanningIssue
+	ratio := max(float32(1), value(req.MaxInterSuOversubscription))
+	nextPort := map[string]map[string]int{}
+	load := map[string]int64{}
+	for i, spine := range spines {
+		need := int64(math.Ceil(float64(local[spine.key]) / float64(ratio)))
+		if need == 0 {
+			continue
+		}
+		eligible := []device{}
+		for j, core := range cores {
+			if (!dual || i%2 == j%2) && (!gb200SLG || i%6 == j%6) {
+				eligible = append(eligible, core)
+			}
+		}
+		slices.SortStableFunc(eligible, func(a, b device) int {
+			return cmp.Compare(load[a.key], load[b.key])
+		})
+		start := 0
+		for _, port := range ports[spine.key] {
+			if need <= 0 {
+				break
+			}
+			if used[spine.key+"/"+port.Name] || speed(port) == 0 {
+				continue
+			}
+			for offset := range eligible {
+				position := (start + offset) % len(eligible)
+				core := eligible[position]
+				index := nextPort[core.key]
+				if index == nil {
+					index = map[string]int{}
+					nextPort[core.key] = index
+				}
+				rateKey := fmt.Sprint(port.SupportedSpeedBps)
+				candidates := ports[core.key]
+				for at := index[rateKey]; at < len(candidates); at++ {
+					peer := candidates[at]
+					if used[core.key+"/"+peer.Name] || !compatible(port, peer) {
+						if index[rateKey] == at {
+							index[rateKey]++
+						}
+						continue
+					}
+					if !add(spine, core, port, peer) {
+						continue
+					}
+					if dual {
+						(*out)[len(*out)-1].planningPlane = planeLabel(i % 2)
+					}
+					bps := int64(commonSpeed(port, peer))
+					load[core.key] += bps
+					need -= bps
+					start = (position + 1) % len(eligible)
+					break
+				}
+				if used[spine.key+"/"+port.Name] {
+					break
+				}
+			}
+		}
+		if need > 0 {
+			issues = append(issues, issue("network", "SITE_REQUIREMENT_SUPER_SPINE_CAPACITY", spine.group,
+				fmt.Sprintf("Super Spine 仍缺 %.0f Gbps 可用上联 / Super Spine needs %.0f Gbps more uplink capacity", float64(need)/1e9, float64(need)/1e9), 1))
+		}
+	}
+	return issues
+}

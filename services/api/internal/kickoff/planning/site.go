@@ -21,6 +21,61 @@ func siteStorageModes(site *c.KickoffSitePlanningConstraints) map[string]string 
 	return out
 }
 
+func storagePlans(site *c.KickoffSitePlanningConstraints) map[string]c.KickoffSiteStorageGroup {
+	out := map[string]c.KickoffSiteStorageGroup{}
+	if site != nil {
+		for _, group := range value(site.StorageGroups) {
+			if group.Mode == "dedicated" {
+				out[group.NetworkGroup] = group
+			}
+		}
+	}
+	return out
+}
+
+func storageTechnology(intent *c.StorageNetworkIntent) string {
+	if intent != nil {
+		if intent.Transport == "infiniband" {
+			return "infiniband"
+		}
+		return "ethernet"
+	}
+	return ""
+}
+
+func storageAppliance(d device) bool {
+	return d.kind == "storage" || d.kind == "storage_appliance" || d.role == "storage_server"
+}
+
+func storageBackendOnly(d device, clientPorts []cm.CmdbPortTemplate) bool {
+	return len(clientPorts) == 0 && slices.ContainsFunc(value(d.model.PortTemplates), func(p cm.CmdbPortTemplate) bool {
+		return skill.PlanningPortPurpose(p.TemplatePath, false) == "storage_backend"
+	})
+}
+
+func dedicatedStorageTarget(d device, ports []cm.CmdbPortTemplate) bool {
+	return storageAppliance(d) && !storageBackendOnly(d, ports) || usesGPUFabric(d.kind, d.role) || len(ports) > 0 || len(value(d.groupInput.StorageBondPorts)) > 0
+}
+
+// Size the host side before using shared switch ports. Appliance uplinks and
+// explicitly selected members are preserved independently of client minimums.
+func dedicatedStorageLinkDemand(d device, plan c.KickoffSiteStorageGroup, ports []cm.CmdbPortTemplate) int {
+	if storageAppliance(d) || len(value(d.groupInput.StorageBondPorts)) > 0 {
+		return len(ports)
+	}
+	count := max(1, value(plan.MinimumMemberCount))
+	if plan.Intent != nil && plan.Intent.LinkGbps > 0 {
+		required := value(plan.MinimumHostGbps)
+		for count < len(ports) && float32(count)*float32(plan.Intent.LinkGbps) < required {
+			count++
+		}
+	} else if value(plan.MinimumHostGbps) > 0 {
+		// Legacy plans did not specify a uniform per-link rate.
+		return len(ports)
+	}
+	return count
+}
+
 // Use catalog purpose and explicit member selection for both sizing and wiring.
 func storageAccessSlot(port cm.CmdbPortTemplate) bool {
 	return skill.PlanningPortPurpose(port.TemplatePath, false) == "storage_inband_capable"
@@ -61,6 +116,7 @@ func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used
 		return nil, nil
 	}
 	requirements := networkRequirements(site)
+	storage := storagePlans(site)
 	devices := map[string]device{}
 	for _, d := range ds {
 		devices[d.key] = d
@@ -82,8 +138,17 @@ func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used
 	for _, link := range value(site.ExternalLinks) {
 		a, ap, ok := endpoint(link.Local)
 		ak := a.key + "/" + ap.Name
-		reuse := requirements[networkRequirementKey{value(a.groupInput.NetworkGroup), string(link.Network)}]
-		if !ok || used[ak] || a.kind != "switch" || value(reuse.ExistingSwitchesOnly) && value(a.groupInput.Procurement) != "existing" || !networkPort(ap, "ethernet") || float32(speed(ap)) < value(link.MinimumGbps)*1e9 {
+		group := value(a.groupInput.NetworkGroup)
+		reuse := requirements[networkRequirementKey{group, string(link.Network)}]
+		technology := "ethernet"
+		if link.Network == "storage" {
+			if intent := storage[group].Intent; intent != nil {
+				technology = storageTechnology(intent)
+			} else if ap.PortKind == "infiniband" {
+				technology = "infiniband"
+			}
+		}
+		if !ok || used[ak] || a.kind != "switch" || value(reuse.ExistingSwitchesOnly) && value(a.groupInput.Procurement) != "existing" || !networkPort(ap, technology) || float32(speed(ap)) < value(link.MinimumGbps)*1e9 {
 			issues = append(issues, issue("network", "SITE_HANDOFF_LOCAL_PORT", link.Label, "请选择未占用且速率符合要求的本端交换机端口 / Select a free local switch port meeting the rate", 1))
 			continue
 		}
@@ -100,14 +165,14 @@ func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used
 		}
 		b, bp, ok := endpoint(*link.Remote)
 		bk := b.key + "/" + bp.Name
-		if !ok || used[bk] || a.key == b.key || !networkPort(bp, "ethernet") || !compatible(ap, bp) || float32(commonSpeed(ap, bp)) < value(link.MinimumGbps)*1e9 {
+		if !ok || used[bk] || a.key == b.key || !networkPort(bp, technology) || !compatible(ap, bp) || float32(commonSpeed(ap, bp)) < value(link.MinimumGbps)*1e9 {
 			reserve()
 			issues = append(issues, issue("network", "SITE_HANDOFF_REMOTE_PORT", link.Label, "本端已预留，对端需核对设备、端口、速率或介质 / Local port reserved; verify peer identity, port, rate or media", 1))
 			continue
 		}
 		used[bk] = true
 		pairs = append(pairs, pair{a: a.key, b: b.key, pa: ap.Name, pb: bp.Name, ap: ap, bp: bp,
-			plane: string(link.Network), purpose: "site_handoff", group: value(a.groupInput.NetworkGroup), technology: "ethernet"})
+			plane: string(link.Network), purpose: "site_handoff", group: group, technology: technology})
 	}
 	return pairs, issues
 }
@@ -136,7 +201,7 @@ func appendSiteReservations(records []c.KickoffPlanningRecord, reservations map[
 		for _, port := range ports {
 			key := "port:" + r.Label + "/" + port.Port
 			records = append(records, c.KickoffPlanningRecord{RecordKey: "30-" + key, Kind: "port", Label: port.Port,
-				Status: "reserved", Item: portItem(key, r.Label, "ethernet", port.Network, port.template)})
+				Status: "reserved", Item: portItem(key, r.Label, port.template.PortKind, port.Network, port.template)})
 		}
 	}
 	return records
@@ -183,7 +248,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 				continue
 			}
 			entry := links[end.key]
-			entry.gbps += float32(commonSpeed(e.ap, e.bp)) / 1e9
+			entry.gbps += float32(pairRate(e)) / 1e9
 			if entry.peers == nil {
 				entry.peers = map[string]bool{}
 			}
@@ -203,7 +268,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		if plan.Mode != "dedicated" {
 			plane = "management"
 		}
-		missing := 0
+		missing, appliances, backend := 0, 0, 0
 		for _, d := range ds {
 			if value(d.groupInput.NetworkGroup) != plan.NetworkGroup || !storagePlanningTarget(d.kind) ||
 				(d.parent != "" && !hasAssemblyPurpose(d.externalPurposes, plane) &&
@@ -211,8 +276,41 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 				continue
 			}
 			link := links[d.key]
+			if plan.Mode == "dedicated" {
+				if storageAppliance(d) {
+					if slices.ContainsFunc(value(d.model.PortTemplates), func(p cm.CmdbPortTemplate) bool {
+						return skill.PlanningPortPurpose(p.TemplatePath, false) == "storage_backend"
+					}) {
+						backend++
+					}
+					if storageBackendOnly(d, deviceEndpointSlots(d, "storage")) {
+						continue
+					}
+					appliances++
+					if len(link.peers) == 0 {
+						issues = append(issues, issue("network", "SITE_STORAGE_APPLIANCE_LINK_MISSING", d.group, "存储设备缺少可分配的存储上联，请核对所选型号配置的端口和线速 / Check the storage system model configuration, ports and link rate", 1))
+					}
+					continue
+				}
+				if !dedicatedStorageTarget(d, deviceEndpointSlots(d, "storage")) {
+					continue
+				}
+			}
 			if link.gbps < value(plan.MinimumHostGbps) || len(link.peers) < max(1, value(plan.MinimumMemberCount)) {
 				missing++
+			}
+		}
+		if plan.Mode == "dedicated" && plan.Intent != nil && value(plan.Source) == "project" {
+			switch {
+			case appliances == 0:
+				issues = append(issues, issue("network", "SITE_STORAGE_APPLIANCE_MISSING", plan.NetworkGroup, "项目内存储缺客户端接入设备，请在设备需求选择实际存储型号配置 / Select the storage systems with client-facing ports in device requirements", 1))
+			case plan.Intent.Solution == "dell_powerscale_f710" && appliances < 3:
+				issues = append(issues, issue("network", "SITE_STORAGE_CLUSTER_SIZE", plan.NetworkGroup, "新建 PowerScale F710 集群至少需要 3 台同型号节点 / A new PowerScale F710 cluster needs at least 3 nodes of the same platform", 3-appliances))
+			}
+			if backend > 0 {
+				notice := issue("network", "SITE_STORAGE_BACKEND_SCOPE", plan.NetworkGroup, "本方案包含存储后端接口，后端互联按厂商方案和实际交付范围独立确定 / Confirm internal storage links with the vendor and delivery scope", backend)
+				notice.Severity = "info"
+				issues = append(issues, notice)
 			}
 		}
 		if missing > 0 {

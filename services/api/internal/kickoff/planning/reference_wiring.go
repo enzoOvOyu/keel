@@ -214,6 +214,14 @@ func computeCohort(rule *skill.WiringProfile, port cm.CmdbPortTemplate, ordinal,
 // Rail identity comes from reviewed template paths, independent of list order,
 // unselected cages and the resulting number of channels.
 func referenceRail(rule *skill.WiringProfile, port cm.CmdbPortTemplate, dual bool) (railAssignment, bool) {
+	if rule.NativeRailPorts {
+		for i, path := range rule.RailPortPaths {
+			if port.TemplatePath == path && speed(port) == rule.LaneRateBps {
+				return railAssignment{group: i, label: strconv.Itoa(i + 1)}, true
+			}
+		}
+		return railAssignment{}, false
+	}
 	parent, mode, split := strings.Cut(port.TemplatePath, planningModePath)
 	if !split || speed(port) != rule.LaneRateBps || len(value(port.BreakoutModes)) != 1 || value(port.BreakoutModes)[0].ChildCount != 2 {
 		return railAssignment{}, false

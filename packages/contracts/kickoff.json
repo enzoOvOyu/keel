@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.32.0",
+    "version": "1.33.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -12022,8 +12022,10 @@
             "enum": [
               "compute_access",
               "compute_uplink",
+              "compute_core_uplink",
               "management_access",
               "storage_access",
+              "storage_appliance_access",
               "storage_converged",
               "oob_access",
               "oob_uplink"
@@ -12272,9 +12274,21 @@
               "KickoffRequirementOOB"
             ]
           },
+          "compute_pod": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location."
+          },
           "independent_failure_domains": {
             "type": "boolean",
             "description": "Compute A/B switches must use disjoint declared site failure domains."
+          },
+          "max_inter_su_oversubscription": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 64,
+            "description": "Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target."
           },
           "minimum_surviving_gbps": {
             "type": "integer",
@@ -12347,6 +12361,9 @@
           "source": {
             "type": "string",
             "enum": ["project", "existing"]
+          },
+          "intent": {
+            "$ref": "#/components/schemas/storage_network_intent"
           },
           "minimum_host_gbps": {
             "type": "number",
@@ -12802,6 +12819,19 @@
             "items": {
               "type": "string"
             }
+          },
+          "preferred_model_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Exact catalog products for which this is the preferred reference. Missing means a platform-level reference."
+          },
+          "minimum_reference_size": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Smallest documented reference configuration in scalable_unit_kind. Smaller custom projects can still be planned."
           },
           "scalable_unit_kind": {
             "type": "string"
@@ -13648,6 +13678,119 @@
           "power_coverage"
         ]
       },
+      "KickoffComputeUnitPlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit_key",
+          "network_group",
+          "reference_id",
+          "planned_nodes",
+          "reference_nodes",
+          "rack_count",
+          "missing_power_nodes",
+          "planes"
+        ],
+        "properties": {
+          "unit_key": {
+            "type": "string"
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "compute_pod": {
+            "type": "string"
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "planned_nodes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reference_nodes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rack_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rack_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Project rack resource keys used by this SU."
+          },
+          "registered_pdu_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Distinct planned PDUs in those racks; a missing count means none were registered."
+          },
+          "power_zones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gpu_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "power_w": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Sum of known planned equipment power; missing_power_nodes records coverage."
+          },
+          "missing_power_nodes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cooling_zones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "planes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffComputeUnitPlane"
+            }
+          }
+        }
+      },
+      "KickoffComputeUnitPlane": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["plane", "access_gbps", "leaf_uplink_gbps"],
+        "properties": {
+          "plane": {
+            "type": "string"
+          },
+          "access_gbps": {
+            "type": "number",
+            "minimum": 0
+          },
+          "leaf_uplink_gbps": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cross_su_upper_bound_gbps": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cross_su_oversubscription_lower_bound": {
+            "type": "number",
+            "minimum": 1
+          },
+          "reachable_units": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
       "KickoffPlanningSolution": {
         "type": "object",
         "additionalProperties": false,
@@ -13717,6 +13860,12 @@
             "items": {
               "type": "number",
               "minimum": 0
+            }
+          },
+          "compute_units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffComputeUnitPlan"
             }
           },
           "racks": {
@@ -16007,6 +16156,32 @@
           "created_at"
         ]
       },
+      "storage_network_intent": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.",
+        "properties": {
+          "solution": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "ddn_ai400x3",
+              "vast_dase",
+              "dell_powerscale_f710"
+            ]
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["ethernet", "roce", "infiniband"]
+          },
+          "link_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1600
+          }
+        },
+        "required": ["solution", "transport", "link_gbps"]
+      },
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -16249,6 +16424,19 @@
           "payload"
         ]
       },
+      "storage_network_handoff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/storage_network_intent"
+          }
+        },
+        "required": ["network_group", "intent"]
+      },
       "network_input": {
         "type": "object",
         "additionalProperties": false,
@@ -16346,6 +16534,12 @@
               "device_set_hash": {
                 "type": "string",
                 "pattern": "^[a-f0-9]{64}$"
+              },
+              "storage_networks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/storage_network_handoff"
+                }
               },
               "requires_ip_plan": {
                 "type": "boolean"

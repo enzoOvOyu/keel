@@ -5538,6 +5538,15 @@ type CmdbConnection struct {
 	// PlanningBondOwnerId Host CI owning the local member port on this connection.
 	PlanningBondOwnerId *openapi_types.UUID `json:"planning_bond_owner_id,omitempty"`
 
+	// PlanningComputePod User-declared logical compute Pod, independent of physical site location.
+	PlanningComputePod *string `json:"planning_compute_pod,omitempty"`
+
+	// PlanningEndpointAAffinity Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs.
+	PlanningEndpointAAffinity *CmdbPlanningGPUAffinity `json:"planning_endpoint_a_affinity,omitempty"`
+
+	// PlanningLineRateBps Planned nominal line rate selected for these endpoints.
+	PlanningLineRateBps *int64 `json:"planning_line_rate_bps,omitempty"`
+
 	// PlanningNetworkGroup Explicit project planning group from the captured connection period.
 	PlanningNetworkGroup *string `json:"planning_network_group,omitempty"`
 
@@ -5545,7 +5554,10 @@ type CmdbConnection struct {
 	PlanningPlane *string `json:"planning_plane,omitempty"`
 
 	// PlanningRail Explicit reference wiring rail, scoped by the planning group and plane.
-	PlanningRail *string             `json:"planning_rail,omitempty"`
+	PlanningRail *string `json:"planning_rail,omitempty"`
+
+	// PlanningUnit Stable planning scalable-unit key within the project, scoped by the fixed network group.
+	PlanningUnit *string             `json:"planning_unit,omitempty"`
 	Provenance   []CmdbProvenanceRef `json:"provenance"`
 	RecordedFrom time.Time           `json:"recorded_from"`
 	RecordedTo   *time.Time          `json:"recorded_to"`
@@ -7477,6 +7489,14 @@ type CmdbPlanningBatchResult struct {
 
 	// Validation Planning creation rules only; pass is not scenario readiness or permission to publish. Advisory until bulk commit reruns validation under locks.
 	Validation CmdbPlanningValidation `json:"validation"`
+}
+
+// CmdbPlanningGPUAffinity Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs.
+type CmdbPlanningGPUAffinity struct {
+	GpuSlot         int                `json:"gpu_slot"`
+	ModelRevisionId openapi_types.UUID `json:"model_revision_id"`
+	NicLabel        string             `json:"nic_label"`
+	SourceUrl       string             `json:"source_url"`
 }
 
 // CmdbPlanningRuleResult defines model for CmdbPlanningRuleResult.

@@ -1701,19 +1701,23 @@ func (e KickoffNamingInferenceFieldPath) Valid() bool {
 
 // Defines values for KickoffNetworkLinkPreviewLink.
 const (
-	ComputeAccess    KickoffNetworkLinkPreviewLink = "compute_access"
-	ComputeUplink    KickoffNetworkLinkPreviewLink = "compute_uplink"
-	ManagementAccess KickoffNetworkLinkPreviewLink = "management_access"
-	OobAccess        KickoffNetworkLinkPreviewLink = "oob_access"
-	OobUplink        KickoffNetworkLinkPreviewLink = "oob_uplink"
-	StorageAccess    KickoffNetworkLinkPreviewLink = "storage_access"
-	StorageConverged KickoffNetworkLinkPreviewLink = "storage_converged"
+	ComputeAccess          KickoffNetworkLinkPreviewLink = "compute_access"
+	ComputeCoreUplink      KickoffNetworkLinkPreviewLink = "compute_core_uplink"
+	ComputeUplink          KickoffNetworkLinkPreviewLink = "compute_uplink"
+	ManagementAccess       KickoffNetworkLinkPreviewLink = "management_access"
+	OobAccess              KickoffNetworkLinkPreviewLink = "oob_access"
+	OobUplink              KickoffNetworkLinkPreviewLink = "oob_uplink"
+	StorageAccess          KickoffNetworkLinkPreviewLink = "storage_access"
+	StorageApplianceAccess KickoffNetworkLinkPreviewLink = "storage_appliance_access"
+	StorageConverged       KickoffNetworkLinkPreviewLink = "storage_converged"
 )
 
 // Valid indicates whether the value is a known member of the KickoffNetworkLinkPreviewLink enum.
 func (e KickoffNetworkLinkPreviewLink) Valid() bool {
 	switch e {
 	case ComputeAccess:
+		return true
+	case ComputeCoreUplink:
 		return true
 	case ComputeUplink:
 		return true
@@ -1724,6 +1728,8 @@ func (e KickoffNetworkLinkPreviewLink) Valid() bool {
 	case OobUplink:
 		return true
 	case StorageAccess:
+		return true
+	case StorageApplianceAccess:
 		return true
 	case StorageConverged:
 		return true
@@ -3331,6 +3337,51 @@ func (e ProvisionInputSourceModule) Valid() bool {
 	}
 }
 
+// Defines values for StorageNetworkIntentSolution.
+const (
+	StorageNetworkIntentSolutionCustom             StorageNetworkIntentSolution = "custom"
+	StorageNetworkIntentSolutionDdnAi400x3         StorageNetworkIntentSolution = "ddn_ai400x3"
+	StorageNetworkIntentSolutionDellPowerscaleF710 StorageNetworkIntentSolution = "dell_powerscale_f710"
+	StorageNetworkIntentSolutionVastDase           StorageNetworkIntentSolution = "vast_dase"
+)
+
+// Valid indicates whether the value is a known member of the StorageNetworkIntentSolution enum.
+func (e StorageNetworkIntentSolution) Valid() bool {
+	switch e {
+	case StorageNetworkIntentSolutionCustom:
+		return true
+	case StorageNetworkIntentSolutionDdnAi400x3:
+		return true
+	case StorageNetworkIntentSolutionDellPowerscaleF710:
+		return true
+	case StorageNetworkIntentSolutionVastDase:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StorageNetworkIntentTransport.
+const (
+	StorageNetworkIntentTransportEthernet   StorageNetworkIntentTransport = "ethernet"
+	StorageNetworkIntentTransportInfiniband StorageNetworkIntentTransport = "infiniband"
+	StorageNetworkIntentTransportRoce       StorageNetworkIntentTransport = "roce"
+)
+
+// Valid indicates whether the value is a known member of the StorageNetworkIntentTransport enum.
+func (e StorageNetworkIntentTransport) Valid() bool {
+	switch e {
+	case StorageNetworkIntentTransportEthernet:
+		return true
+	case StorageNetworkIntentTransportInfiniband:
+		return true
+	case StorageNetworkIntentTransportRoce:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyInputReadinessSummaryState.
 const (
 	TopologyInputReadinessSummaryStateReady             TopologyInputReadinessSummaryState = "ready"
@@ -3859,6 +3910,41 @@ type KickoffCommit struct {
 	ReviewRevision     int64                `json:"review_revision"`
 }
 
+// KickoffComputeUnitPlan defines model for KickoffComputeUnitPlan.
+type KickoffComputeUnitPlan struct {
+	ComputePod        *string                   `json:"compute_pod,omitempty"`
+	CoolingZones      *[]string                 `json:"cooling_zones,omitempty"`
+	GpuCount          *int                      `json:"gpu_count,omitempty"`
+	MissingPowerNodes int                       `json:"missing_power_nodes"`
+	NetworkGroup      string                    `json:"network_group"`
+	Planes            []KickoffComputeUnitPlane `json:"planes"`
+	PlannedNodes      int                       `json:"planned_nodes"`
+
+	// PowerW Sum of known planned equipment power; missing_power_nodes records coverage.
+	PowerW     *float32  `json:"power_w,omitempty"`
+	PowerZones *[]string `json:"power_zones,omitempty"`
+	RackCount  int       `json:"rack_count"`
+
+	// RackKeys Project rack resource keys used by this SU.
+	RackKeys       *[]string `json:"rack_keys,omitempty"`
+	ReferenceId    string    `json:"reference_id"`
+	ReferenceNodes int       `json:"reference_nodes"`
+
+	// RegisteredPduCount Distinct planned PDUs in those racks; a missing count means none were registered.
+	RegisteredPduCount *int   `json:"registered_pdu_count,omitempty"`
+	UnitKey            string `json:"unit_key"`
+}
+
+// KickoffComputeUnitPlane defines model for KickoffComputeUnitPlane.
+type KickoffComputeUnitPlane struct {
+	AccessGbps                        float32  `json:"access_gbps"`
+	CrossSuOversubscriptionLowerBound *float32 `json:"cross_su_oversubscription_lower_bound,omitempty"`
+	CrossSuUpperBoundGbps             *float32 `json:"cross_su_upper_bound_gbps,omitempty"`
+	LeafUplinkGbps                    float32  `json:"leaf_uplink_gbps"`
+	Plane                             string   `json:"plane"`
+	ReachableUnits                    *int     `json:"reachable_units,omitempty"`
+}
+
 // KickoffCounts defines model for KickoffCounts.
 type KickoffCounts struct {
 	Committed   int  `json:"committed"`
@@ -4214,14 +4300,20 @@ type KickoffEngineeringProposalSwitchModelsRole string
 
 // KickoffEngineeringReference defines model for KickoffEngineeringReference.
 type KickoffEngineeringReference struct {
-	FormFactor       string   `json:"form_factor"`
-	PatternIds       []string `json:"pattern_ids"`
-	Platforms        []string `json:"platforms"`
-	ReferenceId      string   `json:"reference_id"`
-	ScalableUnitKind string   `json:"scalable_unit_kind"`
-	ScalableUnitSize int      `json:"scalable_unit_size"`
-	SourceUrls       []string `json:"source_urls"`
-	Version          string   `json:"version"`
+	FormFactor string `json:"form_factor"`
+
+	// MinimumReferenceSize Smallest documented reference configuration in scalable_unit_kind. Smaller custom projects can still be planned.
+	MinimumReferenceSize *int     `json:"minimum_reference_size,omitempty"`
+	PatternIds           []string `json:"pattern_ids"`
+	Platforms            []string `json:"platforms"`
+
+	// PreferredModelIds Exact catalog products for which this is the preferred reference. Missing means a platform-level reference.
+	PreferredModelIds *[]openapi_types.UUID `json:"preferred_model_ids,omitempty"`
+	ReferenceId       string                `json:"reference_id"`
+	ScalableUnitKind  string                `json:"scalable_unit_kind"`
+	ScalableUnitSize  int                   `json:"scalable_unit_size"`
+	SourceUrls        []string              `json:"source_urls"`
+	Version           string                `json:"version"`
 }
 
 // KickoffEquipmentProfiles Optional GPU family hints for scoped knowledge retrieval. Not a hardware fact or a replacement for explicit source/model evidence; mixed projects may select several.
@@ -5289,26 +5381,27 @@ type KickoffPlanningSheet struct {
 
 // KickoffPlanningSolution defines model for KickoffPlanningSolution.
 type KickoffPlanningSolution struct {
-	AlgorithmVersion     string                  `json:"algorithm_version"`
-	CableCount           int                     `json:"cable_count"`
-	ConnectionCount      int                     `json:"connection_count"`
-	CrossRowCount        int                     `json:"cross_row_count"`
-	DeviceCount          int                     `json:"device_count"`
-	EstimatedRoutes      *int                    `json:"estimated_routes,omitempty"`
-	Issues               []KickoffPlanningIssue  `json:"issues"`
-	Objective            []float32               `json:"objective"`
-	PeakRackPowerRatio   *float32                `json:"peak_rack_power_ratio,omitempty"`
-	ProcurementLengthM   *float32                `json:"procurement_length_m"`
-	RackCount            int                     `json:"rack_count"`
-	Racks                []KickoffPlanningMetric `json:"racks"`
-	SkuCount             int                     `json:"sku_count"`
-	SlackM               *float32                `json:"slack_m"`
-	SolutionKey          string                  `json:"solution_key"`
-	Title                string                  `json:"title"`
-	UnconnectedEndpoints *int                    `json:"unconnected_endpoints,omitempty"`
-	UnplacedCount        int                     `json:"unplaced_count"`
-	UnroutedConnections  *int                    `json:"unrouted_connections,omitempty"`
-	UnselectedCables     *int                    `json:"unselected_cables,omitempty"`
+	AlgorithmVersion     string                    `json:"algorithm_version"`
+	CableCount           int                       `json:"cable_count"`
+	ComputeUnits         *[]KickoffComputeUnitPlan `json:"compute_units,omitempty"`
+	ConnectionCount      int                       `json:"connection_count"`
+	CrossRowCount        int                       `json:"cross_row_count"`
+	DeviceCount          int                       `json:"device_count"`
+	EstimatedRoutes      *int                      `json:"estimated_routes,omitempty"`
+	Issues               []KickoffPlanningIssue    `json:"issues"`
+	Objective            []float32                 `json:"objective"`
+	PeakRackPowerRatio   *float32                  `json:"peak_rack_power_ratio,omitempty"`
+	ProcurementLengthM   *float32                  `json:"procurement_length_m"`
+	RackCount            int                       `json:"rack_count"`
+	Racks                []KickoffPlanningMetric   `json:"racks"`
+	SkuCount             int                       `json:"sku_count"`
+	SlackM               *float32                  `json:"slack_m"`
+	SolutionKey          string                    `json:"solution_key"`
+	Title                string                    `json:"title"`
+	UnconnectedEndpoints *int                      `json:"unconnected_endpoints,omitempty"`
+	UnplacedCount        int                       `json:"unplaced_count"`
+	UnroutedConnections  *int                      `json:"unrouted_connections,omitempty"`
+	UnselectedCables     *int                      `json:"unselected_cables,omitempty"`
 }
 
 // KickoffPlanningUpload defines model for KickoffPlanningUpload.
@@ -6006,11 +6099,17 @@ type KickoffSiteFacilityGroupKind string
 
 // KickoffSiteNetworkRequirement defines model for KickoffSiteNetworkRequirement.
 type KickoffSiteNetworkRequirement struct {
+	// ComputePod User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location.
+	ComputePod *string `json:"compute_pod,omitempty"`
+
 	// ExistingSwitchesOnly Use only switch groups declared as existing in the given scope and do not suggest purchases.
 	ExistingSwitchesOnly *bool `json:"existing_switches_only,omitempty"`
 
 	// IndependentFailureDomains Compute A/B switches must use disjoint declared site failure domains.
 	IndependentFailureDomains *bool `json:"independent_failure_domains,omitempty"`
+
+	// MaxInterSuOversubscription Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target.
+	MaxInterSuOversubscription *float32 `json:"max_inter_su_oversubscription,omitempty"`
 
 	// MinimumSurvivingGbps Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s.
 	MinimumSurvivingGbps *int `json:"minimum_surviving_gbps,omitempty"`
@@ -6047,6 +6146,8 @@ type KickoffSitePlanningConstraintsPreferredCabling string
 
 // KickoffSiteStorageGroup defines model for KickoffSiteStorageGroup.
 type KickoffSiteStorageGroup struct {
+	// Intent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
+	Intent             *StorageNetworkIntent          `json:"intent,omitempty"`
 	MinimumHostGbps    *float32                       `json:"minimum_host_gbps,omitempty"`
 	MinimumMemberCount *int                           `json:"minimum_member_count,omitempty"`
 	Mode               KickoffSiteStorageGroupMode    `json:"mode"`
@@ -6216,9 +6317,10 @@ type NetworkInput struct {
 	CreatedBy      openapi_types.UUID  `json:"created_by"`
 	DeploymentId   *openapi_types.UUID `json:"deployment_id"`
 	Payload        struct {
-		DeviceSetHash    string              `json:"device_set_hash"`
-		IpPlanRevisionId *openapi_types.UUID `json:"ip_plan_revision_id"`
-		RequiresIpPlan   bool                `json:"requires_ip_plan"`
+		DeviceSetHash    string                   `json:"device_set_hash"`
+		IpPlanRevisionId *openapi_types.UUID      `json:"ip_plan_revision_id"`
+		RequiresIpPlan   bool                     `json:"requires_ip_plan"`
+		StorageNetworks  *[]StorageNetworkHandoff `json:"storage_networks,omitempty"`
 	} `json:"payload"`
 	ProjectId        openapi_types.UUID `json:"project_id"`
 	ProvenanceRefs   []string           `json:"provenance_refs"`
@@ -6327,6 +6429,26 @@ type ProvisionInputSchemaVersion string
 
 // ProvisionInputSourceModule defines model for ProvisionInput.SourceModule.
 type ProvisionInputSourceModule string
+
+// StorageNetworkHandoff defines model for storage_network_handoff.
+type StorageNetworkHandoff struct {
+	// Intent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
+	Intent       StorageNetworkIntent `json:"intent"`
+	NetworkGroup string               `json:"network_group"`
+}
+
+// StorageNetworkIntent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
+type StorageNetworkIntent struct {
+	LinkGbps  int                           `json:"link_gbps"`
+	Solution  StorageNetworkIntentSolution  `json:"solution"`
+	Transport StorageNetworkIntentTransport `json:"transport"`
+}
+
+// StorageNetworkIntentSolution defines model for StorageNetworkIntent.Solution.
+type StorageNetworkIntentSolution string
+
+// StorageNetworkIntentTransport defines model for StorageNetworkIntent.Transport.
+type StorageNetworkIntentTransport string
 
 // TopologyInput defines model for topology_input.
 type TopologyInput struct {
