@@ -22,6 +22,36 @@ func networkRole(role string) string {
 	return role
 }
 
+func usesGPUFabric(kind, role string) bool {
+	if kind != "server" && kind != "compute_tray" && kind != "rack_scale_system" {
+		return false
+	}
+	switch role {
+	case "cpu_compute", "cpu_server", "management_server", "storage_server":
+		return false
+	}
+	return true
+}
+
+func hostPlanningRole(g c.KickoffInteractiveDeviceGroup) string {
+	if role := value(g.Role); role != "" {
+		return role
+	}
+	if g.AssetType != "server" {
+		return g.AssetType
+	}
+	switch g.Purpose {
+	case "cpu_compute":
+		return "cpu_compute"
+	case "management":
+		return "management_server"
+	case "storage":
+		return "storage_server"
+	default:
+		return "gpu_compute"
+	}
+}
+
 func switchGroupRole(g c.KickoffInteractiveDeviceGroup) string {
 	role := networkRole(value(g.Role))
 	if role != "" && role != "unassigned" {
@@ -217,7 +247,7 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 				if d.kind == "switch" && plane != "oob" {
 					continue
 				}
-				if plane == "compute" && (d.role == "management_server" || d.role == "storage_server" || d.kind == "storage") {
+				if plane == "compute" && !usesGPUFabric(d.kind, d.role) {
 					continue
 				}
 				endpoints = append(endpoints, d)
@@ -244,6 +274,9 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 						reference = rule
 					}
 				}
+			}
+			if plane == "compute" && len(endpoints) == 0 {
+				continue
 			}
 			if plane == "storage" {
 				var ib, ethernet bool

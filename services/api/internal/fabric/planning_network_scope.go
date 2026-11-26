@@ -70,7 +70,7 @@ func planningNetworkPurpose(value string) string {
 	switch planningNetworkTerm(value) {
 	case "compute", "gpu_compute", "roce", "rocev2":
 		return planningCompute
-	case "cpu", "host_management", "management", "inband", "in_band", "inband_management", "in_band_management":
+	case "cpu", "host_management", "management", "inband", "in_band", "inband_management", "in_band_management", "storage_inband":
 		return planningInband
 	case "storage", "storage_ethernet", "storage_infiniband":
 		return planningStorage

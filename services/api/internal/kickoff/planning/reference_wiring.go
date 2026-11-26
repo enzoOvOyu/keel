@@ -17,7 +17,7 @@ func referenceForGroups(p c.KickoffEngineeringProposal, groups []c.KickoffIntera
 	var selected *skill.WiringProfile
 	unmatchedPlatform := false
 	for _, g := range groups {
-		if g.AssetType != "server" || g.Purpose == "storage" || g.Purpose == "management" {
+		if g.AssetType != "server" || !usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
 			continue
 		}
 		platform := string(value(g.Platform))

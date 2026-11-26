@@ -189,11 +189,6 @@ func validateSitePlanningInput(in c.KickoffInteractiveInput) error {
 			return planningError("INVALID_SITE_STORAGE_GROUP", x.NetworkGroup+": 核对存储接入方式与容量 / Check storage mode and capacity")
 		}
 	}
-	for _, x := range deref(site.ExpansionGroups) {
-		if !claim("expansion", x.GroupKey) || x.TargetQuantity < 1 || x.TargetQuantity > 100000 {
-			return planningError("INVALID_SITE_EXPANSION_GROUP", x.GroupKey+": 核对目标规模 / Check target scale")
-		}
-	}
 	for _, x := range deref(site.FacilityGroups) {
 		if !x.Kind.Valid() || strings.TrimSpace(x.Label) == "" || !claim("facility", x.Label) || len(x.RackKeys) == 0 ||
 			deref(x.AvailableW) < 0 || deref(x.AvailableAfterFailureW) < 0 {

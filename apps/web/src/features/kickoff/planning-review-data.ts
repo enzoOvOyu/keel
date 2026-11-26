@@ -25,6 +25,7 @@ export function useReviewText() {
       rack: ["机柜", "Rack"],
       storage: ["存储设备", "Storage"],
       gpu_compute: ["GPU计算服务器", "GPU compute"],
+      cpu_compute: ["CPU计算服务器", "CPU compute"],
       management_server: ["管理服务器", "Management server"],
       storage_server: ["存储服务器", "Storage server"],
       leaf: ["Leaf交换机", "Leaf switch"],

@@ -1,6 +1,7 @@
 package planning
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -129,7 +130,11 @@ func TestComputeUsesSameStorageIntentForSizingAndWiring(t *testing.T) {
 				gotIssue = gotIssue || issue.Code == "SITE_STORAGE_CAPACITY"
 			}
 			peers := map[string]bool{}
+			sharedInterfaces := 0
 			for _, record := range out.Records[solution.SolutionKey] {
+				if record.Kind == "interface" && record.Item != nil && value(record.Item.Attributes.NetworkPurpose) == "storage_inband" {
+					sharedInterfaces++
+				}
 				if record.Kind != "connection" || record.Item == nil {
 					continue
 				}
@@ -140,9 +145,71 @@ func TestComputeUsesSameStorageIntentForSizingAndWiring(t *testing.T) {
 					peers[value(record.Item.Attributes.EndpointBDevice)] = true
 				}
 			}
+			if sharedInterfaces != 2*tt.highPorts {
+				t.Fatalf("expected both planned interfaces per shared connection; got %d", sharedInterfaces)
+			}
 			if gotIssue != tt.wantIssue || len(peers) != tt.highPorts {
 				t.Fatalf("got storage shortfall=%t and peers=%v, issues=%+v", gotIssue, peers, solution.Issues)
 			}
 		})
+	}
+}
+
+func TestGPUAndCPUDefinitionsProduceSeparateNetworkTargets(t *testing.T) {
+	port := func(path string) cm.CmdbPortTemplate {
+		return cm.CmdbPortTemplate{Name: path, TemplatePath: path, PortKind: "ethernet",
+			Connector: ptr("RJ45"), SupportedSpeedBps: []int{1_000_000_000}}
+	}
+	in, models := fixture(1, 2)
+	gpu := models[*in.DeviceGroups[0].ModelRevisionId]
+	// The same optional port capability can exist in different server
+	// configurations; only the selected GPU role consumes the GPU fabric.
+	gpu.PortTemplates = ptr([]cm.CmdbPortTemplate{port("cluster/p1"), port("management/host"), port("oob/bmc")})
+	models[gpu.ModelRevisionId] = gpu
+	cpu := gpu
+	cpu.ModelRevisionId = uuid.New()
+	models[cpu.ModelRevisionId] = cpu
+	in.DeviceGroups = append(in.DeviceGroups, c.KickoffInteractiveDeviceGroup{
+		GroupKey: "CPU", AssetType: "server", Quantity: 1, Purpose: "cpu_compute", ModelRevisionId: &cpu.ModelRevisionId,
+	})
+	for _, role := range []string{"leaf", ManagementSwitchRole, "oob_switch"} {
+		id := uuid.New()
+		models[id] = cm.CmdbModelRevision{ModelRevisionId: id,
+			Specification: cm.CmdbModelSpecification{UHeight: ptr(float32(1)), Infrastructure: &cm.CmdbInfrastructureProfile{Category: "switch", MaximumPowerW: ptr(float32(100))}},
+			PortTemplates: ptr([]cm.CmdbPortTemplate{port("ports/p1"), port("ports/p2")})}
+		in.DeviceGroups = append(in.DeviceGroups, c.KickoffInteractiveDeviceGroup{
+			GroupKey: role, AssetType: "switch", Role: ptr(role), Quantity: 1, ModelRevisionId: &id,
+		})
+	}
+	in.SiteConstraints = &c.KickoffSitePlanningConstraints{
+		ExpansionGroups: ptr([]c.KickoffSiteExpansionGroup{{GroupKey: "GPU", TargetQuantity: 64}}),
+	}
+	proposal := c.KickoffEngineeringProposal{PatternIds: []string{"roce-rail-leaf-spine", "oob-fanout"}}
+	in, _ = SizeSwitches(in, proposal, models)
+	out := Compute(in, proposal, models, nil, nil)
+	if len(out.Solutions) == 0 {
+		t.Fatal("expected a generated solution")
+	}
+	solution := out.Solutions[0]
+	for _, issue := range solution.Issues {
+		if strings.HasPrefix(issue.Code, "SITE_EXPANSION") {
+			t.Fatalf("historical expansion input affected the current generation: %+v", issue)
+		}
+	}
+	endpoints, roles := map[string]bool{}, map[string]string{}
+	for _, record := range out.Records[solution.SolutionKey] {
+		switch record.Kind {
+		case "connection":
+			if record.Item != nil {
+				endpoints[value(record.Item.Attributes.EndpointADevice)+"/"+value(record.Item.Attributes.EndpointAPort)] = true
+			}
+		case "device":
+			roles[record.Label] = value(record.DeviceRole)
+		}
+	}
+	if roles["CPU-00001"] != "cpu_compute" || roles["GPU-00001"] != "gpu_compute" ||
+		endpoints["CPU-00001/cluster/p1"] || !endpoints["GPU-00001/cluster/p1"] ||
+		!endpoints["CPU-00001/management/host"] || !endpoints["CPU-00001/oob/bmc"] {
+		t.Fatalf("incorrect generated endpoints or roles: %+v %+v", endpoints, roles)
 	}
 }

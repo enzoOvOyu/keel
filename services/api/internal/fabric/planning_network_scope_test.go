@@ -100,7 +100,7 @@ func TestPlanningNetworkKeepsMultiplePurposesAndConfiguredSpeedEvidence(t *testi
 	storageWire := scopeWire(leaf, storage, "roce", "storage", "ethernet")
 	storageWire.A.ConfiguredSpeedBPS, storageWire.B.ConfiguredSpeedBPS = 800_000_000_000, 400_000_000_000
 	storageWire.A.PortFactState, storageWire.B.PortFactState = "planned", "planned"
-	inbandWire := scopeWire(inband, cpu, "management", "cpu", "ethernet")
+	inbandWire := scopeWire(inband, cpu, "storage_inband", "storage_inband", "ethernet")
 	inbandWire.A.ConfiguredSpeedBPS, inbandWire.B.ConfiguredSpeedBPS = 25_000_000_000, 100_000_000_000
 	inbandWire.A.PortFactState, inbandWire.B.PortFactState = "planned", "observed"
 	facts.Links = []cmdb.FabricPlanningLink{storageWire, inbandWire}
@@ -122,6 +122,9 @@ func TestPlanningNetworkKeepsMultiplePurposesAndConfiguredSpeedEvidence(t *testi
 	}
 	if !topology.hasNetworkPurpose(inband.AssetID, planningInband) || topology.hasNetworkPurpose(inband.AssetID, planningCompute) {
 		t.Fatal("host OS management attachment was mixed into Compute")
+	}
+	if topology.hasNetworkPurpose(inband.AssetID, planningStorage) || topology.roceApplicable(inband.AssetID) {
+		t.Fatal("shared storage access must not create a dedicated storage fabric or enable RoCE by itself")
 	}
 	if !topology.routingApplicable(border.AssetID) || topology.roceApplicable(border.AssetID) {
 		t.Fatal("explicit OOB border did not get routing-only applicability")

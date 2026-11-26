@@ -304,7 +304,7 @@ export const inputAction: Record<PlanningInputFocus, Copy> = {
   model: ["核对型号配置", "Review model configuration"],
   placement: ["修改落位限制", "Edit placement constraints"],
   network: ["修改网络要求", "Edit network requirements"],
-  requirements: ["修改冗余与扩容要求", "Edit resilience and expansion"],
+  requirements: ["修改冗余要求", "Edit resilience"],
   "power-reserve": ["核对电力预留", "Review power reserve"],
   cabling: ["修改线缆方案", "Edit cabling method"],
   site: ["修改现场条件", "Edit site conditions"],
@@ -327,13 +327,11 @@ export function reviewFindings(
         ? "external_links"
         : issue.code.startsWith("SITE_STORAGE")
           ? "storage_groups"
-          : issue.code.startsWith("SITE_EXPANSION")
-            ? "expansion_groups"
-            : issue.code.startsWith("SITE_FACILITY")
-              ? "facility_groups"
-              : issue.code.startsWith("SITE_BOOT")
-                ? `boot_groups:${issue.subject}`
-                : undefined;
+          : issue.code.startsWith("SITE_FACILITY")
+            ? "facility_groups"
+            : issue.code.startsWith("SITE_BOOT")
+              ? `boot_groups:${issue.subject}`
+              : undefined;
       const rule: Rule =
         rules[issue.code] ??
         (issue.code === "SITE_STORAGE_SWITCH_CAPABILITY"

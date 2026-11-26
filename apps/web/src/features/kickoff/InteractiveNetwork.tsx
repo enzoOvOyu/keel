@@ -8,11 +8,7 @@ import { Badge } from "@keel/ui/components/badge";
 import { Network, ShieldCheck } from "lucide-react";
 import { Field, Choice } from "./InteractiveFields";
 import { hasB300Compute } from "./compute-platform";
-import {
-  ExpansionRequirements,
-  ExternalHandoffs,
-  StorageRequirements,
-} from "./SitePlanningInputs";
+import { ExternalHandoffs, StorageRequirements } from "./SitePlanningInputs";
 
 type InputModel = components["schemas"]["KickoffInteractiveInput"];
 export function hasStorageDemand(value: InputModel) {
@@ -265,7 +261,7 @@ export function NetworkPlanningInputs({
       >
         <h2 className="flex items-center gap-2 font-medium">
           <ShieldCheck className="size-5 text-primary" />
-          {w("冗余与扩容要求", "Resilience and expansion requirements")}
+          {w("冗余要求", "Resilience requirements")}
         </h2>
         <p className="text-sm text-muted-foreground">
           {w(
@@ -315,10 +311,7 @@ export function NetworkPlanningInputs({
           )}
         >
           <Textarea
-            aria-label={w(
-              "冗余与扩容要求",
-              "Resilience and expansion requirements",
-            )}
+            aria-label={w("冗余要求", "Resilience requirements")}
             value={value.objectives.join("\n")}
             onChange={(e) =>
               change({ ...value, objectives: e.target.value.split("\n") })
@@ -326,12 +319,7 @@ export function NetworkPlanningInputs({
             rows={3}
           />
         </Field>
-        <ExpansionRequirements
-          value={value}
-          change={change}
-          w={w}
-          focused={siteFocus === "expansion_groups"}
-        />
+
         <details className="rounded-lg border p-3">
           <summary className="cursor-pointer text-sm">
             {w(

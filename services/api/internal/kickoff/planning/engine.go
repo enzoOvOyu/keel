@@ -21,7 +21,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-26.3"
+const Version = "planning-2026-11-26.4"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -360,22 +360,8 @@ func planningDevices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbM
 			baseIssues = append(baseIssues, issue("model", "MODEL_REQUIRED", g.GroupKey, "请选择已发布型号配置；已知设备仍可形成资产候选 / Select an exact published configuration", g.Quantity))
 		}
 		role := value(g.Role)
-		if role == "" {
-			switch g.AssetType {
-			case "server":
-				switch g.Purpose {
-				case "management":
-					role = "management_server"
-				case "storage":
-					role = "storage_server"
-				default:
-					role = "gpu_compute"
-				}
-			default:
-				if g.AssetType != "switch" {
-					role = g.AssetType
-				}
-			}
+		if g.AssetType != "switch" {
+			role = hostPlanningRole(g)
 		}
 		height := value(m.Specification.UHeight)
 		face := string(value(g.MountingFace))
@@ -427,7 +413,6 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	// 初始配对只提供组级邻近性权重；每个落位候选随后按实际位置重排规划端接。
 	demandPairs, _ := networkWithSite(append([]device{}, devices...), proposal, in.SiteConstraints)
 	cableIndex := makeCableIndex(cables, kinds)
-	futureSizing := futureSiteSizing(in, proposal, models)
 	signatures := map[string]bool{}
 	for _, strategy := range []string{"balanced", "cable_optimized", "power_balanced"} {
 		ds := append([]device(nil), devices...)
@@ -448,7 +433,6 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		pairs, networkIssues := networkWithSite(ds, proposal, in.SiteConstraints, routingForPlacement(rs, in, policy, cableIndex))
 		issues = append(issues, networkIssues...)
 		issues = append(issues, siteFacilityIssues(in, ds)...)
-		issues = append(issues, siteExpansionIssues(in, ds, pairs, futureSizing)...)
 		solution := c.KickoffPlanningSolution{SolutionKey: strategy, Title: strategy, Issues: issues, Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
 		records := placementRecords(&solution, ds, rs, policy, in.SiteConstraints)
 		out.Metrics["allocation_ms"] += float32(time.Since(placeStart).Microseconds()) / 1000
@@ -948,6 +932,12 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			purpose = interfacePurpose(e.plane, e.technology, string(in.NetworkTechnology))
 		}
 		// Generic planning ports preserve expected capability; no installed FRU/PCI binding.
+		sharedStorage := e.plane == "management" && storageModes[e.group] == "converged" &&
+			(storageAccessSlot(e.ap) || storageAccessSlot(e.bp))
+		interfaceUse := purpose
+		if sharedStorage {
+			interfaceUse = "storage_inband"
+		}
 		for _, ep := range []struct {
 			d device
 			p cm.CmdbPortTemplate
@@ -958,15 +948,14 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			}
 			portRecords[portKey] = true
 			out = append(out, c.KickoffPlanningRecord{RecordKey: "30-port:" + portKey, Kind: "port", Label: portKey, Status: "planned_port", Plane: ptr(e.plane), Item: portItem("port:"+portKey, ep.d.key, e.technology, e.plane, ep.p)})
-			logical := plannedInterface("interface:"+portKey, ep.d.key, e.technology, purpose, ep.p)
+			logical := plannedInterface("interface:"+portKey, ep.d.key, e.technology, interfaceUse, ep.p)
 			out = append(out, c.KickoffPlanningRecord{RecordKey: "31-interface:" + portKey, Kind: "interface", Label: ep.d.key + "/" + value(logical.Attributes.InterfaceName), Status: "planned", Plane: ptr(e.plane), Item: logical})
 		}
 		engineering := map[string]string{"network.technology": e.technology, "network.purpose": purpose, "network.group": e.group}
 		if e.purpose == "site_handoff" {
 			engineering["network.site_handoff"] = "true"
 		}
-		if e.plane == "management" && storageModes[e.group] == "converged" &&
-			(storageAccessSlot(e.ap) || storageAccessSlot(e.bp)) {
+		if sharedStorage {
 			engineering["network.storage_on_inband"] = "true"
 		}
 		if e.planningPlane != "" {
@@ -1625,7 +1614,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 	var computeBps int64
 	endpointRate := 0
 	for _, g := range groups {
-		if g.AssetType == "switch" || g.AssetType == "storage" || g.Purpose == "management" || g.Purpose == "storage" || value(g.Role) == "management_server" || value(g.Role) == "storage_server" || g.ModelRevisionId == nil {
+		if !usesGPUFabric(g.AssetType, hostPlanningRole(g)) || g.ModelRevisionId == nil {
 			continue
 		}
 		model, _ := planningModel(g, models[*g.ModelRevisionId])
@@ -2022,7 +2011,6 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		var wiringIssues []c.KickoffPlanningIssue
 		if len(rewire) > 0 {
 			pairs, wiringIssues = networkWithSite(ds, ApplyNetworkIntent(in, rewire[0]), in.SiteConstraints, routingForPlacement(rs, in, policy, index))
-			wiringIssues = append(wiringIssues, siteExpansionIssues(in, ds, pairs, futureSiteSizing(in, rewire[0], models))...)
 			solution.ConnectionCount = len(pairs)
 		} else {
 			for _, r := range records[solution.SolutionKey] {

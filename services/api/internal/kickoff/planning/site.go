@@ -1,11 +1,8 @@
 package planning
 
 import (
-	"fmt"
 	"slices"
 	"strings"
-
-	"github.com/google/uuid"
 
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/kickoff/skill"
@@ -269,77 +266,6 @@ func siteInputIssues(in c.KickoffInteractiveInput) []c.KickoffPlanningIssue {
 			issues = append(issues, issue("contract", "SITE_BOOT_SERVICES", entry.GroupKey, "装机准备需确认 / Confirm for installation: "+strings.Join(missing, ", "), len(missing)))
 		}
 	}
-	return issues
-}
-
-func siteExpansionIssues(in c.KickoffInteractiveInput, ds []device, pairs []pair, futureSizing []c.KickoffPlanningIssue) []c.KickoffPlanningIssue {
-	if in.SiteConstraints == nil || len(value(in.SiteConstraints.ExpansionGroups)) == 0 {
-		return nil
-	}
-	groups := map[string]c.KickoffInteractiveDeviceGroup{}
-	for _, group := range in.DeviceGroups {
-		groups[group.GroupKey] = group
-	}
-	used := map[string]bool{}
-	siteExternalPairs(ds, in.SiteConstraints, used)
-	for _, pair := range pairs {
-		used[pair.a+"/"+pair.pa] = true
-		used[pair.b+"/"+pair.pb] = true
-	}
-	free := map[string]int{}
-	for _, d := range ds {
-		if d.kind != "switch" || networkRole(d.role) != "leaf" {
-			continue
-		}
-		for _, port := range planningSwitchSlots(d.model, "compute") {
-			if !used[d.key+"/"+port.Name] {
-				free[value(d.groupInput.NetworkGroup)]++
-			}
-		}
-	}
-	var issues []c.KickoffPlanningIssue
-	for _, entry := range value(in.SiteConstraints.ExpansionGroups) {
-		group, exists := groups[entry.GroupKey]
-		if !exists || entry.TargetQuantity < group.Quantity {
-			issues = append(issues, issue("network", "SITE_EXPANSION_TARGET_INVALID", entry.GroupKey, "目标规模不能小于本期设备数量 / Target size cannot be below the current quantity", 1))
-			continue
-		}
-		additional := entry.TargetQuantity - group.Quantity
-		if additional == 0 {
-			continue
-		}
-		msg := fmt.Sprintf("未来新增 %d 台；所在网络组现有 Leaf 未占用端口 %d 个，须按 Rail 及速率复核 / %d future devices; %d unused Leaf ports in the network group, verify rail and rate",
-			additional, free[value(group.NetworkGroup)], additional, free[value(group.NetworkGroup)])
-		notice := issue("network", "SITE_EXPANSION_RESERVE", entry.GroupKey, msg, additional)
-		notice.Severity = "info"
-		issues = append(issues, notice)
-	}
-	for _, recommendation := range futureSizing {
-		if recommendation.Code != "SWITCH_QUANTITY_RECOMMENDED" {
-			continue
-		}
-		recommendation.Code = "SITE_EXPANSION_SWITCH_CAPACITY"
-		recommendation.Severity = "info"
-		recommendation.Message = fmt.Sprintf("目标规模另需核对 %d 台 %s 交换机；单独列入扩容预算 / Target size needs %d additional %s switches; budget them for expansion separately", recommendation.Count, recommendation.Subject, recommendation.Count, recommendation.Subject)
-		issues = append(issues, recommendation)
-	}
-	return issues
-}
-
-func futureSiteSizing(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffPlanningIssue {
-	if in.SiteConstraints == nil || len(value(in.SiteConstraints.ExpansionGroups)) == 0 {
-		return nil
-	}
-	targets := map[string]int{}
-	for _, x := range value(in.SiteConstraints.ExpansionGroups) {
-		targets[x.GroupKey] = x.TargetQuantity
-	}
-	in.DeviceGroups = slices.Clone(in.DeviceGroups)
-	for i := range in.DeviceGroups {
-		group := &in.DeviceGroups[i]
-		group.Quantity = max(group.Quantity, targets[group.GroupKey])
-	}
-	_, issues := SizeSwitches(in, proposal, models)
 	return issues
 }
 

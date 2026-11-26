@@ -100,7 +100,6 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 		for _, topic := range []struct{ key, name, query string }{
 			{"external_handoff_count", "customer_edge", `"customer edge" OR "customer gateway" OR border`},
 			{"storage_groups", "site_storage", `"storage fabric" OR "converged network" OR "user storage"`},
-			{"target_sizes", "expansion", `"scalable unit" OR "scale-out" OR expansion`},
 			{"facility_group_count", "facility", `"liquid cooling" OR CDU OR "power distribution"`},
 			{"boot_group_count", "site_boot", `DHCP OR PXE OR "management plane"`},
 			{"path_count", "cabling", `"cable routing" OR fiber OR optical`},

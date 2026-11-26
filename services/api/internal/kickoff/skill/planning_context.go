@@ -109,9 +109,7 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 		if site.StorageGroups != nil {
 			siteScope["storage_groups"] = *site.StorageGroups
 		}
-		if site.ExpansionGroups != nil {
-			siteScope["target_sizes"] = *site.ExpansionGroups
-		}
+
 		if site.FacilityGroups != nil {
 			siteScope["facility_group_count"] = len(*site.FacilityGroups)
 		}
