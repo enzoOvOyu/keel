@@ -21,6 +21,8 @@ type ReviewedImportDetails struct {
 	MountingFace string            `json:"mounting_face,omitempty"`
 	Engineering  map[string]string `json:"engineering,omitempty"`
 	Units        map[string]string `json:"units,omitempty"`
+
+	GeneratedPlanning bool `json:"-"`
 }
 
 type CMDBImportDetails interface {

@@ -160,7 +160,7 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 	var a, b uuid.UUID
 	var cable *uuid.UUID
 	var state string
-	err := tx.QueryRow(r.Context(), `SELECT l.endpoint_a_id,l.endpoint_b_id,l.cable_id,p.fact_state FROM cmdb.physical_connection l JOIN cmdb.connection_period p ON p.connection_id=l.ci_id AND p.tenant_id=l.tenant_id WHERE l.tenant_id=$1 AND l.ci_id=$2 AND p.recorded_to IS NULL AND p.valid_to IS NULL`, iam.Current(r).TenantID, out.CIID).Scan(&a, &b, &cable, &state)
+	err := tx.QueryRow(r.Context(), `SELECT l.endpoint_a_id,l.endpoint_b_id,l.cable_id,p.fact_state FROM cmdb.physical_connection l JOIN cmdb.connection_period p ON p.connection_id=l.ci_id AND p.tenant_id=l.tenant_id WHERE l.tenant_id=$1 AND l.ci_id=$2 AND p.recorded_to IS NULL AND p.valid_to IS NULL ORDER BY (p.fact_state='planned') DESC LIMIT 1`, iam.Current(r).TenantID, out.CIID).Scan(&a, &b, &cable, &state)
 	if err != nil {
 		return out, err
 	}
@@ -243,7 +243,16 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 		return out, err
 	}
 	compatible := (existingModel == nil || *existingModel == modelID) && compatibleImportedCableProfile(profile, current)
-	writeProfile := compatible && (err == pgx.ErrNoRows || completeImportedCableProfile(&profile, current))
+	// 已确认的交互式重新选型授权更新 planned 规格。资料导入继续只补缺。
+	reselected := in.GeneratedPlanning && modelID != uuid.Nil && profile.PartNumber != nil && profile.LengthMm != nil && !compatible
+	writeProfile := reselected || compatible && (err == pgx.ErrNoRows || completeImportedCableProfile(&profile, current))
+	if reselected {
+		// 保留生成方案没有提供的属性，使用新选型给出的明确值。
+		completeImportedCableProfile(&current, profile)
+		profile.CableType, profile.MediaType = current.CableType, current.MediaType
+		profile.ConnectorAType, profile.ConnectorBType = current.ConnectorAType, current.ConnectorBType
+		profile.RatedSpeedBps = current.RatedSpeedBps
+	}
 	if writeProfile {
 		if err = tx.QueryRow(r.Context(), `UPDATE cmdb.ci SET revision=revision+1,updated_at=clock_timestamp() WHERE ci_id=$1 RETURNING revision`, cable).Scan(&revision); err != nil {
 			return out, err
@@ -256,17 +265,26 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 		}
 	}
 
-	if modelID != uuid.Nil && compatible && existingModel == nil {
+	bindSelection := reselected && (existingModel == nil || *existingModel != modelID)
+	if modelID != uuid.Nil && (bindSelection || compatible && existingModel == nil) {
 		canRead, e := s.tenantCatalogRead(r)
 		if e != nil {
 			return out, e
 		}
-		bound, e := s.applyOptionalImportModel(r, tx, *cable, revision, c.CmdbModelBindingCreate{ModelRevisionId: modelID}, canRead)
-		if e != nil {
-			return out, e
-		}
-		if !bound {
-			out.SkippedModelRevisionID = &modelID
+		model := c.CmdbModelBindingCreate{ModelRevisionId: modelID}
+		if bindSelection {
+			model.EffectiveAt = &profile.ValidFrom
+			if _, e = s.applyModelBinding(r, tx, *cable, revision, model, canRead); e != nil {
+				return out, e
+			}
+		} else {
+			bound, e := s.applyOptionalImportModel(r, tx, *cable, revision, model, canRead)
+			if e != nil {
+				return out, e
+			}
+			if !bound {
+				out.SkippedModelRevisionID = &modelID
+			}
 		}
 	}
 	rev, err := s.recordImportDetails(r, tx, *cable, in, evidence)
@@ -280,7 +298,7 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 	return out, nil
 }
 
-// 补齐原 Cable 的缺项。同一条端接的新候选不能覆盖已登记的规格。
+// 资料导入补齐原 Cable 的缺项，保留已有型号和长度。
 func compatibleImportedCableProfile(next, current c.CmdbCableRecord) bool {
 	return (current.PartNumber == nil || next.PartNumber == nil || strings.EqualFold(*current.PartNumber, *next.PartNumber)) &&
 		(current.LengthMm == nil || next.LengthMm == nil || *current.LengthMm == *next.LengthMm)

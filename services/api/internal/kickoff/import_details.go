@@ -11,6 +11,7 @@ import (
 func reviewedImportDetails(v reviewCandidate) ports.ReviewedImportDetails {
 	a := attributes(v)
 	out := ports.ReviewedImportDetails{EntityType: textField(v.Content, "entity_type"), ModelName: textField(a, "model_name"), Manufacturer: textField(a, "manufacturer"), DeviceRole: textField(a, "device_role"), RackName: textField(a, "rack_name"), MountingFace: textField(a, "mounting_face"), Engineering: map[string]string{}, Units: map[string]string{}}
+	out.GeneratedPlanning = v.Generation != nil
 	out.UStart, _ = a["u_start"].(float64)
 	out.UHeight, _ = a["u_height"].(float64)
 	if out.EntityType == "device" && out.UHeight == 0 && out.UStart > 0 &&
