@@ -101,3 +101,23 @@ func TestRackScaleReportsInsufficientPowerForEligiblePosition(t *testing.T) {
 		t.Fatalf("expected the adequately supplied position to be used, got %v", issues)
 	}
 }
+
+func TestRackScaleCapacityReadsPublishedMemberPorts(t *testing.T) {
+	memberID := uuid.New()
+	ports := []cm.CmdbPortTemplate{{Name: "OSFP 1", TemplatePath: "cluster/OSFP1", PortKind: "ethernet", SupportedSpeedBps: []int{800_000_000_000}}}
+	models := map[uuid.UUID]cm.CmdbModelRevision{memberID: {ModelRevisionId: memberID, PortTemplates: &ports}}
+	root := cm.CmdbModelRevision{AssemblyTemplates: ptr([]cm.CmdbAssemblyTemplate{{
+		AssetType: "compute_tray", TemplatePath: "tray", Quantity: 2, ModelRevisionId: &memberID,
+		PortTemplatePrefix: ptr("tray"), ExternalNetworkPurposes: ptr([]cm.CmdbAssemblyTemplateExternalNetworkPurposes{"compute"}),
+	}})}
+	group := c.KickoffInteractiveDeviceGroup{AssetType: "rack_scale_system", GroupKey: "NVL"}
+	ds, _ := expandAssemblyDevices([]device{{key: "NVL-00001", kind: group.AssetType, group: group.GroupKey, model: root, groupInput: group}}, models)
+	if len(ds) != 3 || len(demandSlots(group, root, models, "compute")) != 2 || demandRails(group, root, models) != 1 {
+		t.Fatalf("rack and exact member port demand diverged: %+v", ds)
+	}
+	for _, member := range ds[1:] {
+		if member.model.ModelRevisionId != memberID || len(deviceEndpointSlots(member, "compute")) != 1 {
+			t.Fatalf("member lost its published capability: %+v", member)
+		}
+	}
+}

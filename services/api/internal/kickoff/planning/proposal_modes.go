@@ -65,7 +65,7 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) c.KickoffInteractiveInput {
 	rates := map[string]map[int]bool{}
 	for _, g := range in.DeviceGroups {
-		if g.ModelRevisionId == nil || g.AssetType == "switch" || g.AssetType == "storage" || g.Purpose == "management" || g.Purpose == "storage" {
+		if g.ModelRevisionId == nil || !usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
 			continue
 		}
 		key := value(g.NetworkGroup)
@@ -73,7 +73,7 @@ func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.C
 			rates[key] = map[int]bool{}
 		}
 		m, _ := planningModel(g, models[*g.ModelRevisionId])
-		for _, p := range Slots(m, "compute") {
+		for _, p := range demandSlots(g, m, models, "compute") {
 			for _, rate := range p.SupportedSpeedBps {
 				if rate > 0 {
 					rates[key][rate] = true

@@ -36,6 +36,10 @@ func (s *Service) revisionEngineering(w http.ResponseWriter, r *http.Request) er
 		return e
 	}
 	section := r.URL.Query().Get("section")
+	asset, e := queryUUID(r, "asset_id")
+	if e != nil || asset != uuid.Nil && section != "connections" {
+		return iam.Invalid
+	}
 	if strings.HasPrefix(section, "network_") {
 		return s.revisionNetworkEngineering(w, r, id, manifest, section)
 	}
@@ -43,7 +47,11 @@ func (s *Service) revisionEngineering(w http.ResponseWriter, r *http.Request) er
 	if !ok {
 		return iam.Invalid
 	}
-	cursor, binding, limit, e := catalogCursor(r, "engineering:"+id.String()+":"+manifest.CmdbRevision.SnapshotHash+":"+section+":"+r.URL.Query().Get("limit"))
+	context := "engineering:" + id.String() + ":" + manifest.CmdbRevision.SnapshotHash + ":" + section + ":" + r.URL.Query().Get("limit")
+	if asset != uuid.Nil {
+		context += ":" + asset.String()
+	}
+	cursor, binding, limit, e := catalogCursor(r, context)
 	if e != nil {
 		return e
 	}
@@ -60,7 +68,16 @@ func (s *Service) revisionEngineering(w http.ResponseWriter, r *http.Request) er
 	if section == "relationships" {
 		query = pinnedRelationshipsSQL
 	}
-	rows, e := s.IAM.Pool.Query(r.Context(), query, iam.Current(r).TenantID, id, q.section, cursor.ID, limit+1)
+	args := []any{iam.Current(r).TenantID, id, q.section, cursor.ID, limit + 1}
+	if asset != uuid.Nil {
+		query = `WITH page AS MATERIALIZED (
+		  SELECT rm.* FROM cmdb.revision_member rm JOIN cmdb.connection_period conn ON conn.tenant_id=rm.tenant_id AND conn.period_id=rm.connections_ref
+		  WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section=$3 AND rm.version_ref>$4
+		    AND $6 IN (conn.owner_asset_a_id,conn.owner_asset_b_id) ORDER BY rm.version_ref LIMIT $5)
+		  SELECT rm.version_ref,` + namedConnectionsBody() + ` FROM page rm ` + q.join + ` ORDER BY rm.version_ref`
+		args = append(args, asset)
+	}
+	rows, e := s.IAM.Pool.Query(r.Context(), query, args...)
 	if e != nil {
 		return e
 	}

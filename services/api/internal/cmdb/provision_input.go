@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -163,12 +164,27 @@ func (s *Service) provisionInput(w http.ResponseWriter, r *http.Request) error {
 	if !ok {
 		return iam.Invalid
 	}
+	asset, err := queryUUID(r, "asset_id")
+	if err != nil || (section != "connections" && asset != uuid.Nil) || (section == "connections" && asset == uuid.Nil) {
+		return iam.Invalid
+	}
+	if asset != uuid.Nil && !slices.Contains(ids, asset) {
+		return iam.Missing
+	}
+	queryIDs := ids
+	if asset != uuid.Nil {
+		queryIDs = []uuid.UUID{asset}
+	}
 	access, err := s.scope(r, "cmdb.assets.read")
 	if err != nil {
 		return err
 	}
 	bindingContext, _ := json.Marshal([]any{project, deployment, release, revision, section, hash, manifest.CmdbRevision.SnapshotHash, access.TenantGrant, json.RawMessage(access.Grants), json.RawMessage(access.Pending)})
-	cursor, binding, limit, err := catalogCursor(r, "provision-input:"+string(bindingContext))
+	cursorContext := "provision-input:" + string(bindingContext)
+	if asset != uuid.Nil {
+		cursorContext += ":" + asset.String()
+	}
+	cursor, binding, limit, err := catalogCursor(r, cursorContext)
 	if err != nil {
 		return err
 	}
@@ -179,7 +195,7 @@ func (s *Service) provisionInput(w http.ResponseWriter, r *http.Request) error {
  WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section=$4 AND rm.version_ref>$5 AND (` +
 		projection.predicate + `) ORDER BY rm.version_ref LIMIT $6) rm
  ` + projection.join + ` ORDER BY rm.version_ref`
-	rows, err := s.IAM.Pool.Query(r.Context(), query, actor.TenantID, revision, ids, projection.section, cursor.ID, limit+1)
+	rows, err := s.IAM.Pool.Query(r.Context(), query, actor.TenantID, revision, queryIDs, projection.section, cursor.ID, limit+1)
 	if err != nil {
 		return err
 	}
@@ -290,5 +306,9 @@ var provisionProjections = func() map[string]provisionProjection {
 	direct("interfaces", "p.owner_asset_id=ANY($3)", provisionItem[c.CmdbInterface])
 	direct("ports", "p.owner_asset_id=ANY($3)", provisionItem[c.CmdbPort])
 	direct("realizations", `EXISTS(SELECT 1 FROM cmdb.revision_member x JOIN cmdb.expected_component e ON e.tenant_id=x.tenant_id AND e.expectation_id=x.expected_components_ref WHERE x.tenant_id=rm.tenant_id AND x.revision_id=rm.revision_id AND x.section='expected_components' AND e.expectation_id=p.expectation_id AND e.asset_id=ANY($3))`, provisionItem[c.CmdbComponentRealization])
+	direct("connections", "(p.owner_asset_a_id=ANY($3) OR p.owner_asset_b_id=ANY($3)) AND p.fact_state='planned'", provisionItem[c.CmdbConnection])
+	connections := out["connections"]
+	connections.body = namedConnectionsBody()
+	out["connections"] = connections
 	return out
 }()

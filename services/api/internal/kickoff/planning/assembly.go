@@ -22,23 +22,9 @@ func expandAssemblyDevices(ds []device, models map[uuid.UUID]cm.CmdbModelRevisio
 			continue
 		}
 		for _, member := range value(d.model.AssemblyTemplates) {
+			model := assemblyMemberModel(d.model, member, models)
 			for n := 0; n < member.Quantity; n++ {
-				m := cm.CmdbModelRevision{}
-				if member.ModelRevisionId != nil {
-					m = models[*member.ModelRevisionId]
-				}
-				ports := []cm.CmdbPortTemplate{}
-				if member.PortTemplatePrefix != nil {
-					prefix := *member.PortTemplatePrefix + "/"
-					for _, p := range value(d.model.PortTemplates) {
-						if strings.HasPrefix(p.TemplatePath, prefix) {
-							p.TemplatePath = strings.TrimPrefix(p.TemplatePath, prefix)
-							p.ComponentTemplateRef = nil
-							ports = append(ports, p)
-						}
-					}
-					m.PortTemplates = &ports
-				}
+				m := model
 				g := d.groupInput
 				g.AssetType = string(member.AssetType)
 				g.ModelRevisionId = member.ModelRevisionId
@@ -150,50 +136,55 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 	return issues
 }
 
-// 选交换机时使用同一成员模板需求，避免整柜端口漏算或把整柜所有备用口当需求。
-func demandSlots(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, purpose string) []cm.CmdbPortTemplate {
+// The published member model supplies the exact capabilities when the rack
+// revision does not publish its own external port overlay for that member.
+func assemblyMemberModel(parent cm.CmdbModelRevision, member cm.CmdbAssemblyTemplate, models map[uuid.UUID]cm.CmdbModelRevision) cm.CmdbModelRevision {
+	model := models[value(member.ModelRevisionId)]
+	if member.PortTemplatePrefix == nil {
+		return model
+	}
+	var ports []cm.CmdbPortTemplate
+	prefix := *member.PortTemplatePrefix + "/"
+	for _, port := range value(parent.PortTemplates) {
+		if strings.HasPrefix(port.TemplatePath, prefix) {
+			port.TemplatePath = strings.TrimPrefix(port.TemplatePath, prefix)
+			port.ComponentTemplateRef = nil
+			ports = append(ports, port)
+		}
+	}
+	if len(ports) > 0 {
+		model.PortTemplates = &ports
+	}
+	return model
+}
+
+// 整柜容量估算与端接展开使用同一个成员型号及外联端口定义。
+func demandSlots(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, models map[uuid.UUID]cm.CmdbModelRevision, purpose string) []cm.CmdbPortTemplate {
 	if g.AssetType != "rack_scale_system" {
 		return endpointSlots(m, purpose, g.AssetType == "switch")
 	}
-	out := []cm.CmdbPortTemplate{}
+	var out []cm.CmdbPortTemplate
 	for _, member := range value(m.AssemblyTemplates) {
-		if member.PortTemplatePrefix == nil || !templateAllowsPurpose(member, purpose) {
+		if !templateAllowsPurpose(member, purpose) {
 			continue
 		}
-		ports := []cm.CmdbPortTemplate{}
-		prefix := *member.PortTemplatePrefix + "/"
-		for _, p := range value(m.PortTemplates) {
-			if strings.HasPrefix(p.TemplatePath, prefix) {
-				p.TemplatePath = strings.TrimPrefix(p.TemplatePath, prefix)
-				ports = append(ports, p)
-			}
-		}
-		child := cm.CmdbModelRevision{PortTemplates: &ports}
+		ports := endpointSlots(assemblyMemberModel(m, member, models), purpose, member.AssetType == "switch")
 		for n := 0; n < member.Quantity; n++ {
-			out = append(out, Slots(child, purpose)...)
+			out = append(out, ports...)
 		}
 	}
 	return out
 }
 
-func demandRails(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision) int {
+func demandRails(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, models map[uuid.UUID]cm.CmdbModelRevision) int {
 	if g.AssetType != "rack_scale_system" {
 		return len(Slots(m, "compute"))
 	}
 	n := 1
 	for _, member := range value(m.AssemblyTemplates) {
-		if member.AssetType != "compute_tray" || member.PortTemplatePrefix == nil || !templateAllowsPurpose(member, "compute") {
-			continue
+		if member.AssetType == "compute_tray" && templateAllowsPurpose(member, "compute") {
+			n = max(n, len(Slots(assemblyMemberModel(m, member, models), "compute")))
 		}
-		ps := []cm.CmdbPortTemplate{}
-		prefix := *member.PortTemplatePrefix + "/"
-		for _, p := range value(m.PortTemplates) {
-			if strings.HasPrefix(p.TemplatePath, prefix) {
-				p.TemplatePath = strings.TrimPrefix(p.TemplatePath, prefix)
-				ps = append(ps, p)
-			}
-		}
-		n = max(n, len(Slots(cm.CmdbModelRevision{PortTemplates: &ps}, "compute")))
 	}
 	return n
 }

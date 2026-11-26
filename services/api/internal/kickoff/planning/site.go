@@ -93,6 +93,14 @@ func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used
 	return pairs, issues
 }
 
+func storagePlanningTarget(kind string) bool {
+	switch kind {
+	case "server", "management_server", "compute_tray", "storage", "storage_appliance":
+		return true
+	}
+	return false
+}
+
 func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs []pair) []c.KickoffPlanningIssue {
 	if site == nil || len(value(site.StorageGroups)) == 0 {
 		return nil
@@ -148,7 +156,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		}
 		missing := 0
 		for _, d := range ds {
-			if value(d.groupInput.NetworkGroup) != plan.NetworkGroup || d.kind == "switch" || d.kind == "rack_scale_system" ||
+			if value(d.groupInput.NetworkGroup) != plan.NetworkGroup || !storagePlanningTarget(d.kind) ||
 				(d.parent != "" && !hasAssemblyPurpose(d.externalPurposes, plane) &&
 					(plan.Mode != "converged" || !hasAssemblyPurpose(d.externalPurposes, "storage"))) {
 				continue

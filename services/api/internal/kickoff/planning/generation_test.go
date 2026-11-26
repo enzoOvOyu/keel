@@ -496,3 +496,31 @@ func TestPlanningAOCRecognizesPublishedCatalogConstruction(t *testing.T) {
 		}
 	}
 }
+
+func TestCPUDualHomeKeepsBMCOnSeparatePlane(t *testing.T) {
+	port := func(path string) cm.CmdbPortTemplate {
+		return cm.CmdbPortTemplate{Name: path, TemplatePath: path, PortKind: "ethernet", Connector: ptr("RJ45"), SupportedSpeedBps: []int{1_000_000_000}}
+	}
+	ds := []device{{key: "cpu", kind: "server", role: "cpu_compute", model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{
+		port("management/host/1"), port("management/host/2"), port("management/bmc"),
+	})}}}
+	for _, item := range [][2]string{{"inband-1", ManagementSwitchRole}, {"inband-2", ManagementSwitchRole}, {"oob-1", "oob_switch"}} {
+		ds = append(ds, device{key: item[0], kind: "switch", role: item[1], model: cm.CmdbModelRevision{
+			PortTemplates: ptr([]cm.CmdbPortTemplate{port("ports/p1"), port("ports/p2")}),
+		}})
+	}
+	links, _ := network(ds, c.KickoffEngineeringProposal{PatternIds: []string{"oob-fanout"}})
+	peers := map[string]bool{}
+	oob := 0
+	for _, link := range links {
+		if link.a == "cpu" && link.plane == "management" {
+			peers[link.b] = true
+		}
+		if link.a == "cpu" && link.plane == "oob" && link.pa == "management/bmc" {
+			oob++
+		}
+	}
+	if len(peers) != 2 || oob != 1 {
+		t.Fatalf("expected two independent host peers and one BMC link: %+v", links)
+	}
+}

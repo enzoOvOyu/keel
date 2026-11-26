@@ -32,8 +32,9 @@
 ### 交互式工程开局
 
 - 工程输入 → 规划生成 → 集中检查 → 场景准备。机房资源在同一卡片切换手工录入或施工图识别。图纸后台任务保留图签、标注、坐标和原图证据。MVAC／HVAC 图提取柜位、冷热通道、围护及朝向，明确适用于柜位或机房的供电证据才进入草稿。缺失的可用功率可直接补填。DZ 验收在单任务中应用了 230 个柜位及空间特征，测试供电数值沿后续规划保留，记录见 `ff55074`。 [任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) · [施工图任务](services/api/internal/kickoff/room_drawing.go)
-- 生成器 `planning-2026-11-26.4`。工程输入沿精确型号、设备角色、落位、电力及线缆方案约束。设备需求核查复用数量、端口和功率计算，AI 辅助架构提案。Go 按型号能力和已输入条件生成端接、落位及选型，独立处理主机管理和 OOB。线缆按可用路径、安装余量、介质和目录标准长度选型，入库长度是匹配 SKU 的规格。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [64 台 B300 验收](docs/qa/kickoff-planning-upgrade/README.md)
+- 生成器 `planning-2026-11-26.5`。工程输入沿精确型号、设备角色、落位、电力及线缆方案约束。设备需求核查复用数量、端口和功率计算，AI 辅助架构提案。Go 按型号能力和已输入条件生成端接、落位及选型，独立处理主机管理和 OOB。线缆按可用路径、安装余量、介质和目录标准长度选型，入库长度是匹配 SKU 的规格。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [64 台 B300 验收](docs/qa/kickoff-planning-upgrade/README.md)
 - 工程输入沿原有工作区管理现场条件。机房资源在同一个电力设置中维护单柜上限和当前机房共享供电，走线路径沿原布局和导入。已登记液冷、桥架容量保留给诊断。网络要求直接选择存储接入方式并就地编辑客户外联，启动网络在设备组配置中维护。集中检查在端接行显示路径估算。Kickoff HTTP 1.29.0。AI 提案 v11 聚焦本期。CPU 计算组沿当前型号的带内、带外及适用存储端口展开，GPU 端口分配独立。已登记的旧扩容参数保留供历史读取。实现和验收边界见 [现场条件验收](docs/qa/kickoff-site-planning/README.md)。
+- GPU 端口需求、模式建议与实际布线共用型号和托盘端口目录。CPU 的两条带内链路优先分配到不同交换机，存储与纯带内交换机分开匹配，BMC 保留独立带外路径。混合 B300 和 GB300 NVL72 两个新建项目均核对生成、CMDB 入库与 Fabric 发布成员数量。记录包含 CPU 网卡、NVL72 管理上联及选线的缺项。 [验收](docs/qa/kickoff-network-handoff/README.md)
 - NVL72 按精确型号建模为整柜系统，以稳定父 CI 与装配模板路径生成和读取柜内资产。外联按已登记成员端口和用途规划，内部工厂连接属于装配。柜内实际几何、最大功耗等以证据为准。GB200／GB300 既有 QA 分别对账 300／298 条入库端接，型号和采购边界见 [整柜验收](docs/qa/kickoff-rack-scale/)。
 - 最新的 64 台 DGX B300 验收项目为 `00189435-b02b-45fa-aa12-2c3a0f58fc01`。11,054 项已入库，Revision `f29fb32e-7f17-455e-b380-8a5fea2474c8` 对齐 24 柜、115 台设备落位、2,160 条双端与目录长度、4,320 个接口端口映射。Topology 准备为 ready，Fabric 同版待填 51 个管理地址、48 个 Loopback。QA 使用测试场地数据，该次验收未执行现场下发。 [验收记录](docs/qa/kickoff-planning-upgrade/README.md)
 
@@ -74,6 +75,7 @@
 
 - 项目装机入口为 `/projects/:projectId/provision/pxe` 与 `/projects/:projectId/provision/os-gpu`。固定输入可建批、准备 PXE/iPXE 镜像及工件、处理逐目标回报、重试和异常。NVL72 计算托盘以独立 CI 为目标，沿同版装配路径解析其型号配置。
 - Kickoff 装机准备按设备补充实际启动网卡 MAC 和目标盘，可将已确认值随发布传给 PXE；缺 MAC 时在装机批次补录一次。具备相应权限时，可从场景准备直接建批。PXE 以批次显示引导准备、现场启动与真实安装回报。网络启动需要可从装机网络访问的 DHCP 和引导服务、有效镜像及明确目标盘。通过带外控制启动时才需要可用 BMC。 [工作台](apps/web/src/features/provision/PxeWorkspace.tsx) · [HTTP 契约](contracts/openapi/provision.yaml)
+- CMDB HTTP 1.14.0 支持在装机准备中按目标 CI 和固定 Revision 分页读取规划端接。正式装机输入发布时，读取同时绑定 Release 和目标范围。界面在设备详情显示适用的带内／带外端接，启动网卡 MAC 与目标盘仍独立填写。 [验收](docs/qa/kickoff-network-handoff/README.md)
 - PXE 带外准备与设备详情共用单一抽屉。切换时更新当前批次的 URL 选择，关闭后保留批次和筛选。 [工作台](apps/web/src/features/provision/PxeWorkspace.tsx)
 - Provision 0.9.0 的配置拉齐按设备查看安装结果、实际配置与差异。一次选择共用执行配置的设备，由一个 Flows 工程任务只读采集并自动核对逐台结果。审核后的软件与硬件观测写回原 CMDB CI，交付绑定实际 Revision，供 Topology Installed、Fleet 和已交付命令目标消费。现场网络启动、安装与带外控制仍需真机验证。 [任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md) · [验收](docs/qa/provision-handoff-batch/) · [消费契约](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#22-provision-实际装机交付消费)
 

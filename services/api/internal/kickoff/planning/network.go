@@ -247,6 +247,9 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 				if d.kind == "switch" && plane != "oob" {
 					continue
 				}
+				if plane == "storage" && !storagePlanningTarget(d.kind) {
+					continue
+				}
 				if plane == "compute" && !usesGPUFabric(d.kind, d.role) {
 					continue
 				}
@@ -392,8 +395,12 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 				return true
 			}
 			for _, d := range endpoints {
-				peers := map[string]bool{}
+				hostPeers, storageLinkPeers := map[string]bool{}, map[string]bool{}
 				eps := ports[d.key]
+				hostPortCount := len(eps)
+				if plane == "management" && mode == "converged" {
+					hostPortCount = len(deviceEndpointSlots(d, "management"))
+				}
 				if len(eps) == 0 {
 					if plane == "oob" {
 						issues = append(issues, issue("network", "OOB_MANAGEMENT_PORT_UNKNOWN", d.key, "型号未登记可用于带外接入的管理口 / No OOB management port is registered in the model", 1))
@@ -442,7 +449,14 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 					var fallbackPort, repeatPort cm.CmdbPortTemplate
 					storageEndpoint := mode == "dedicated" && plane == "storage" ||
 						mode == "converged" && plane == "management" && storageAccessSlot(ap)
-					preferNewPeer := storageEndpoint && len(peers) < storagePeers[group]
+					managementEndpoint := plane == "management" && !storageEndpoint
+					peers := storageLinkPeers
+					minimumPeers := storagePeers[group]
+					if managementEndpoint {
+						peers = hostPeers
+						minimumPeers = min(2, hostPortCount)
+					}
+					preferNewPeer := (storageEndpoint || managementEndpoint) && len(peers) < minimumPeers
 					commit := func(leaf device, bp cm.CmdbPortTemplate) bool {
 						if !add(d, leaf, ap, bp) {
 							return false
@@ -456,7 +470,7 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 								out[len(out)-1].planningUnit = strconv.Itoa(unitByDevice[d.key] + 1)
 							}
 						}
-						if storageEndpoint {
+						if storageEndpoint || managementEndpoint {
 							peers[leaf.key] = true
 						}
 						leafLoad[leaf.key] += int64(commonSpeed(ap, bp))

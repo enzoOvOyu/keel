@@ -11927,6 +11927,10 @@ export interface components {
             physical_port_a_id?: string;
             /** Format: uuid */
             physical_port_b_id?: string;
+            /** @description Captured interface purposes on the local endpoint or its physical port in the connection fact layer. */
+            endpoint_a_purposes?: string[];
+            /** @description Captured interface purposes on the remote endpoint or its physical port in the connection fact layer. */
+            endpoint_b_purposes?: string[];
         };
         CmdbCable: {
             /** Format: uuid */
@@ -16558,6 +16562,29 @@ export interface components {
             items: components["schemas"]["CmdbPort"][];
             device_set_hash: string;
         };
+        CmdbProvisionConnectionsPage: {
+            /** Format: uuid */
+            project_id: string;
+            deployment_id: string | null;
+            /** Format: uuid */
+            kickoff_release_id: string;
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /** @enum {string} */
+            schema_version: "cmdb.consumer.v1";
+            /** Format: date-time */
+            generated_at: string;
+            source_snapshot_hash: string;
+            next_cursor: string | null;
+            has_more: boolean;
+            total?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "connections";
+            items: components["schemas"]["CmdbConnection"][];
+            device_set_hash: string;
+        };
         CmdbProvisionExternalRefsPage: {
             /** Format: uuid */
             project_id: string;
@@ -16643,7 +16670,7 @@ export interface components {
             device_set_hash: string;
         };
         /** @description One section per page; reuse canonical typed records. Scope, exact revision, Release binding and section remain fixed throughout cursor traversal. Missing sources are represented by fact/value state, never fabricated empty inventory. */
-        CmdbProvisionInputResponse: components["schemas"]["CmdbProvisionDevicesPage"] | components["schemas"]["CmdbProvisionModelRevisionsPage"] | components["schemas"]["CmdbProvisionExpectedComponentsPage"] | components["schemas"]["CmdbProvisionComponentsPage"] | components["schemas"]["CmdbProvisionRealizationsPage"] | components["schemas"]["CmdbProvisionSlotsPage"] | components["schemas"]["CmdbProvisionInterfacesPage"] | components["schemas"]["CmdbProvisionPortsPage"] | components["schemas"]["CmdbProvisionExternalRefsPage"] | components["schemas"]["CmdbProvisionObservedFactsPage"] | components["schemas"]["CmdbProvisionObservedSoftwareFactsPage"];
+        CmdbProvisionInputResponse: components["schemas"]["CmdbProvisionDevicesPage"] | components["schemas"]["CmdbProvisionModelRevisionsPage"] | components["schemas"]["CmdbProvisionExpectedComponentsPage"] | components["schemas"]["CmdbProvisionComponentsPage"] | components["schemas"]["CmdbProvisionRealizationsPage"] | components["schemas"]["CmdbProvisionSlotsPage"] | components["schemas"]["CmdbProvisionInterfacesPage"] | components["schemas"]["CmdbProvisionPortsPage"] | components["schemas"]["CmdbProvisionConnectionsPage"] | components["schemas"]["CmdbProvisionExternalRefsPage"] | components["schemas"]["CmdbProvisionObservedFactsPage"] | components["schemas"]["CmdbProvisionObservedSoftwareFactsPage"];
         CmdbRevisionAssetPage: {
             cmdb_revision: components["schemas"]["CmdbRevisionRef"];
             items: components["schemas"]["CmdbAsset"][];
@@ -27590,6 +27617,8 @@ export interface operations {
         parameters: {
             query: {
                 section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots" | "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce" | "network_addressing";
+                /** @description Select connections incident to this captured asset. Required for the published Provision connections section. */
+                asset_id?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -34251,7 +34280,9 @@ export interface operations {
                 deployment_id?: string;
                 cmdb_revision_id: string;
                 kickoff_release_id: string;
-                section: "devices" | "model_revisions" | "expected_components" | "components" | "realizations" | "slots" | "interfaces" | "ports" | "external_refs" | "observed_facts" | "observed_software_facts";
+                section: "devices" | "model_revisions" | "expected_components" | "components" | "realizations" | "slots" | "interfaces" | "ports" | "connections" | "external_refs" | "observed_facts" | "observed_software_facts";
+                /** @description Select connections incident to this captured asset. Required for the published Provision connections section. */
+                asset_id?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };

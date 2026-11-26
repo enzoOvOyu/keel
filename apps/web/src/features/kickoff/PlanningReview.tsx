@@ -938,6 +938,7 @@ export function PlanningReview({
                   options={[
                     ["all", w("全部网络", "All networks")],
                     ["compute", w("计算网络", "Compute")],
+                    ["management", w("带内管理", "In-band management")],
                     ["oob", w("带外管理", "OOB")],
                     ["storage", w("存储网络", "Storage")],
                   ]}

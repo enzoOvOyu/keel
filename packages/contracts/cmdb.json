@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel CMDB & IPAM Domain API",
-    "version": "1.13.0",
+    "version": "1.14.0",
     "description": "Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network intent/configuration; Provision owns installation plans/execution. This API exposes CMDB facts and consumer-specific read projections, not the other modules’ business resources. Tenant scope is derived from authenticated context.",
     "license": {
       "name": "Proprietary",
@@ -455,6 +455,15 @@
                 "network_roce",
                 "network_addressing"
               ]
+            }
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "description": "Select connections incident to this captured asset. Required for the published Provision connections section.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -7701,10 +7710,20 @@
                 "slots",
                 "interfaces",
                 "ports",
+                "connections",
                 "external_refs",
                 "observed_facts",
                 "observed_software_facts"
               ]
+            }
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "description": "Select connections incident to this captured asset. Required for the published Provision connections section.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -12232,6 +12251,20 @@
           "physical_port_b_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "endpoint_a_purposes": {
+            "description": "Captured interface purposes on the local endpoint or its physical port in the connection fact layer.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "endpoint_b_purposes": {
+            "description": "Captured interface purposes on the remote endpoint or its physical port in the connection fact layer.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -23685,6 +23718,91 @@
           "device_set_hash"
         ]
       },
+      "CmdbProvisionConnectionsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kickoff_release_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "schema_version": {
+            "type": "string",
+            "enum": ["cmdb.consumer.v1"]
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_snapshot_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "section": {
+            "type": "string",
+            "enum": ["connections"]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbConnection"
+            }
+          },
+          "device_set_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "project_id",
+          "deployment_id",
+          "kickoff_release_id",
+          "cmdb_revision",
+          "schema_version",
+          "generated_at",
+          "source_snapshot_hash",
+          "next_cursor",
+          "has_more",
+          "section",
+          "items",
+          "device_set_hash"
+        ]
+      },
       "CmdbProvisionExternalRefsPage": {
         "type": "object",
         "additionalProperties": false,
@@ -24035,6 +24153,9 @@
             "$ref": "#/components/schemas/CmdbProvisionPortsPage"
           },
           {
+            "$ref": "#/components/schemas/CmdbProvisionConnectionsPage"
+          },
+          {
             "$ref": "#/components/schemas/CmdbProvisionExternalRefsPage"
           },
           {
@@ -24055,6 +24176,7 @@
             "slots": "#/components/schemas/CmdbProvisionSlotsPage",
             "interfaces": "#/components/schemas/CmdbProvisionInterfacesPage",
             "ports": "#/components/schemas/CmdbProvisionPortsPage",
+            "connections": "#/components/schemas/CmdbProvisionConnectionsPage",
             "external_refs": "#/components/schemas/CmdbProvisionExternalRefsPage",
             "observed_facts": "#/components/schemas/CmdbProvisionObservedFactsPage",
             "observed_software_facts": "#/components/schemas/CmdbProvisionObservedSoftwareFactsPage"

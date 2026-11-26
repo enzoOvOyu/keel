@@ -21,7 +21,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-26.4"
+const Version = "planning-2026-11-26.5"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -1618,8 +1618,8 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			continue
 		}
 		model, _ := planningModel(g, models[*g.ModelRevisionId])
-		ports := demandSlots(g, model, "compute")
-		groupRails := max(1, demandRails(g, model))
+		ports := demandSlots(g, model, models, "compute")
+		groupRails := max(1, demandRails(g, model, models))
 		if structured && reference.Supports(string(value(g.Platform))) {
 			referenceNodes += g.Quantity
 		}
@@ -1712,7 +1712,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			}
 			m, _ := planningModel(g, models[value(g.ModelRevisionId)])
 			convergedPorts = append(convergedPorts,
-				siteAccessSlots(nil, filteredStorageSlots(demandSlots(g, m, "storage"), value(g.StorageBondPorts)), storageMode)...)
+				siteAccessSlots(nil, filteredStorageSlots(demandSlots(g, m, models, "storage"), value(g.StorageBondPorts)), storageMode)...)
 		}
 	}
 	portCapacity := func(g c.KickoffInteractiveDeviceGroup, role string) int64 {
@@ -1786,28 +1786,31 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			}
 			var endpoints int64
 			for _, g := range out {
+				if plane == "storage" && g.AssetType != "rack_scale_system" && !storagePlanningTarget(g.AssetType) {
+					continue
+				}
 				if g.AssetType == "switch" && (plane != "oob" || !oobEndpoint(g.AssetType, networkRole(value(g.Role)))) {
 					continue
 				}
 				m, _ := planningModel(g, models[value(g.ModelRevisionId)])
-				slots := demandSlots(g, m, plane)
+				slots := demandSlots(g, m, models, plane)
 				if plane == "storage" {
 					slots = filteredStorageSlots(slots, value(g.StorageBondPorts))
 				}
 				if plane == "management" && storageMode == "converged" {
-					slots = siteAccessSlots(slots, filteredStorageSlots(demandSlots(g, m, "storage"), value(g.StorageBondPorts)), storageMode)
+					slots = siteAccessSlots(slots, filteredStorageSlots(demandSlots(g, m, models, "storage"), value(g.StorageBondPorts)), storageMode)
 				}
 				endpoints += int64(g.Quantity) * int64(len(slots))
 			}
 			if plane == "oob" {
 				for _, g := range unassigned {
 					m, _ := planningModel(g, models[value(g.ModelRevisionId)])
-					slots := demandSlots(g, m, plane)
+					slots := demandSlots(g, m, models, plane)
 					if plane == "storage" {
 						slots = filteredStorageSlots(slots, value(g.StorageBondPorts))
 					}
 					if plane == "management" && storageMode == "converged" {
-						slots = siteAccessSlots(slots, filteredStorageSlots(demandSlots(g, m, "storage"), value(g.StorageBondPorts)), storageMode)
+						slots = siteAccessSlots(slots, filteredStorageSlots(demandSlots(g, m, models, "storage"), value(g.StorageBondPorts)), storageMode)
 					}
 					endpoints += int64(g.Quantity) * int64(len(slots))
 				}

@@ -2767,6 +2767,36 @@ func (e CmdbProvisionComponentsPageSection) Valid() bool {
 	}
 }
 
+// Defines values for CmdbProvisionConnectionsPageSchemaVersion.
+const (
+	CmdbProvisionConnectionsPageSchemaVersionCmdbConsumerV1 CmdbProvisionConnectionsPageSchemaVersion = "cmdb.consumer.v1"
+)
+
+// Valid indicates whether the value is a known member of the CmdbProvisionConnectionsPageSchemaVersion enum.
+func (e CmdbProvisionConnectionsPageSchemaVersion) Valid() bool {
+	switch e {
+	case CmdbProvisionConnectionsPageSchemaVersionCmdbConsumerV1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbProvisionConnectionsPageSection.
+const (
+	CmdbProvisionConnectionsPageSectionConnections CmdbProvisionConnectionsPageSection = "connections"
+)
+
+// Valid indicates whether the value is a known member of the CmdbProvisionConnectionsPageSection enum.
+func (e CmdbProvisionConnectionsPageSection) Valid() bool {
+	switch e {
+	case CmdbProvisionConnectionsPageSectionConnections:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbProvisionDevicesPageSchemaVersion.
 const (
 	CmdbProvisionDevicesPageSchemaVersionCmdbConsumerV1 CmdbProvisionDevicesPageSchemaVersion = "cmdb.consumer.v1"
@@ -4441,6 +4471,7 @@ func (e CmdbGetFabricInputSnapshotParamsSection) Valid() bool {
 // Defines values for CmdbGetProvisionInputSnapshotParamsSection.
 const (
 	CmdbGetProvisionInputSnapshotParamsSectionComponents            CmdbGetProvisionInputSnapshotParamsSection = "components"
+	CmdbGetProvisionInputSnapshotParamsSectionConnections           CmdbGetProvisionInputSnapshotParamsSection = "connections"
 	CmdbGetProvisionInputSnapshotParamsSectionDevices               CmdbGetProvisionInputSnapshotParamsSection = "devices"
 	CmdbGetProvisionInputSnapshotParamsSectionExpectedComponents    CmdbGetProvisionInputSnapshotParamsSection = "expected_components"
 	CmdbGetProvisionInputSnapshotParamsSectionExternalRefs          CmdbGetProvisionInputSnapshotParamsSection = "external_refs"
@@ -4457,6 +4488,8 @@ const (
 func (e CmdbGetProvisionInputSnapshotParamsSection) Valid() bool {
 	switch e {
 	case CmdbGetProvisionInputSnapshotParamsSectionComponents:
+		return true
+	case CmdbGetProvisionInputSnapshotParamsSectionConnections:
 		return true
 	case CmdbGetProvisionInputSnapshotParamsSectionDevices:
 		return true
@@ -5369,8 +5402,14 @@ type CmdbConnection struct {
 	ConnectionKind string              `json:"connection_kind"`
 	EndpointAId    openapi_types.UUID  `json:"endpoint_a_id"`
 	EndpointAName  *string             `json:"endpoint_a_name,omitempty"`
-	EndpointBId    openapi_types.UUID  `json:"endpoint_b_id"`
-	EndpointBName  *string             `json:"endpoint_b_name,omitempty"`
+
+	// EndpointAPurposes Captured interface purposes on the local endpoint or its physical port in the connection fact layer.
+	EndpointAPurposes *[]string          `json:"endpoint_a_purposes,omitempty"`
+	EndpointBId       openapi_types.UUID `json:"endpoint_b_id"`
+	EndpointBName     *string            `json:"endpoint_b_name,omitempty"`
+
+	// EndpointBPurposes Captured interface purposes on the remote endpoint or its physical port in the connection fact layer.
+	EndpointBPurposes *[]string `json:"endpoint_b_purposes,omitempty"`
 
 	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
 	FactState       CmdbFactState       `json:"fact_state"`
@@ -7449,6 +7488,29 @@ type CmdbProvisionComponentsPageSchemaVersion string
 
 // CmdbProvisionComponentsPageSection defines model for CmdbProvisionComponentsPage.Section.
 type CmdbProvisionComponentsPageSection string
+
+// CmdbProvisionConnectionsPage defines model for CmdbProvisionConnectionsPage.
+type CmdbProvisionConnectionsPage struct {
+	CmdbRevision       CmdbRevisionRef                           `json:"cmdb_revision"`
+	DeploymentId       *openapi_types.UUID                       `json:"deployment_id"`
+	DeviceSetHash      string                                    `json:"device_set_hash"`
+	GeneratedAt        time.Time                                 `json:"generated_at"`
+	HasMore            bool                                      `json:"has_more"`
+	Items              []CmdbConnection                          `json:"items"`
+	KickoffReleaseId   openapi_types.UUID                        `json:"kickoff_release_id"`
+	NextCursor         *string                                   `json:"next_cursor"`
+	ProjectId          openapi_types.UUID                        `json:"project_id"`
+	SchemaVersion      CmdbProvisionConnectionsPageSchemaVersion `json:"schema_version"`
+	Section            CmdbProvisionConnectionsPageSection       `json:"section"`
+	SourceSnapshotHash string                                    `json:"source_snapshot_hash"`
+	Total              *int                                      `json:"total,omitempty"`
+}
+
+// CmdbProvisionConnectionsPageSchemaVersion defines model for CmdbProvisionConnectionsPage.SchemaVersion.
+type CmdbProvisionConnectionsPageSchemaVersion string
+
+// CmdbProvisionConnectionsPageSection defines model for CmdbProvisionConnectionsPage.Section.
+type CmdbProvisionConnectionsPageSection string
 
 // CmdbProvisionDevicesPage defines model for CmdbProvisionDevicesPage.
 type CmdbProvisionDevicesPage struct {
@@ -9546,8 +9608,11 @@ type CmdbGetProvisionInputSnapshotParams struct {
 	CmdbRevisionId   openapi_types.UUID                         `form:"cmdb_revision_id" json:"cmdb_revision_id"`
 	KickoffReleaseId openapi_types.UUID                         `form:"kickoff_release_id" json:"kickoff_release_id"`
 	Section          CmdbGetProvisionInputSnapshotParamsSection `form:"section" json:"section"`
-	Cursor           *Cursor                                    `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit            *Limit                                     `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// AssetId Select connections incident to this captured asset. Required for the published Provision connections section.
+	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+	Cursor  *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -9632,8 +9697,11 @@ type CmdbListRevisionAssetsParams struct {
 // CmdbGetRevisionEngineeringParams defines parameters for CmdbGetRevisionEngineering.
 type CmdbGetRevisionEngineeringParams struct {
 	Section CmdbGetRevisionEngineeringParamsSection `form:"section" json:"section"`
-	Cursor  *Cursor                                 `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit   *Limit                                  `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// AssetId Select connections incident to this captured asset. Required for the published Provision connections section.
+	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+	Cursor  *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // CmdbGetRevisionEngineeringParamsSection defines parameters for CmdbGetRevisionEngineering.
@@ -10808,6 +10876,40 @@ func (t *CmdbProvisionInputResponse) MergeCmdbProvisionPortsPage(v CmdbProvision
 	return err
 }
 
+// AsCmdbProvisionConnectionsPage returns the union data inside the CmdbProvisionInputResponse as a CmdbProvisionConnectionsPage
+func (t CmdbProvisionInputResponse) AsCmdbProvisionConnectionsPage() (CmdbProvisionConnectionsPage, error) {
+	var body CmdbProvisionConnectionsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbProvisionConnectionsPage overwrites any union data inside the CmdbProvisionInputResponse as the provided CmdbProvisionConnectionsPage
+func (t *CmdbProvisionInputResponse) FromCmdbProvisionConnectionsPage(v CmdbProvisionConnectionsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"connections"}`))
+	t.union = b
+	return err
+}
+
+// MergeCmdbProvisionConnectionsPage performs a merge with any union data inside the CmdbProvisionInputResponse, using the provided CmdbProvisionConnectionsPage
+func (t *CmdbProvisionInputResponse) MergeCmdbProvisionConnectionsPage(v CmdbProvisionConnectionsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"connections"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCmdbProvisionExternalRefsPage returns the union data inside the CmdbProvisionInputResponse as a CmdbProvisionExternalRefsPage
 func (t CmdbProvisionInputResponse) AsCmdbProvisionExternalRefsPage() (CmdbProvisionExternalRefsPage, error) {
 	var body CmdbProvisionExternalRefsPage
@@ -10926,6 +11028,8 @@ func (t CmdbProvisionInputResponse) ValueByDiscriminator() (interface{}, error) 
 	switch discriminator {
 	case "components":
 		return t.AsCmdbProvisionComponentsPage()
+	case "connections":
+		return t.AsCmdbProvisionConnectionsPage()
 	case "devices":
 		return t.AsCmdbProvisionDevicesPage()
 	case "expected_components":
@@ -22905,6 +23009,18 @@ func NewCmdbGetProvisionInputSnapshotRequest(server string, projectId openapi_ty
 			}
 		}
 
+		if params.AssetId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "asset_id", *params.AssetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Cursor != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -23643,6 +23759,18 @@ func NewCmdbGetRevisionEngineeringRequest(server string, revisionId openapi_type
 			for _, qp := range strings.Split(queryFrag, "&") {
 				rawQueryFragments = append(rawQueryFragments, qp)
 			}
+		}
+
+		if params.AssetId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "asset_id", *params.AssetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
 		}
 
 		if params.Cursor != nil {

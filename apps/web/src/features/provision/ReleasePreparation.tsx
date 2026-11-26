@@ -548,6 +548,94 @@ function InputForm({
     publish.data?.release_type === "provision_input"
       ? publish.data.release_id
       : scenario.current_release_id;
+  const networkPaths = useInfiniteQuery({
+    queryKey: [
+      ...cacheKey,
+      "target-connections",
+      current.revision,
+      editing?.id,
+      published,
+    ],
+    enabled: !!current.revision && !!editing?.id,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ signal, pageParam }) => {
+      const selection = {
+        asset_id: editing!.id,
+        section: "connections" as const,
+        limit: 50,
+        cursor: pageParam,
+      };
+      if (published && scenario.cmdb_revision_id === current.revision) {
+        const page = unwrap(
+          await api.GET("/cmdb/projects/{projectId}/provision-input", {
+            signal,
+            params: {
+              path: { projectId: query.project_id },
+              query: {
+                ...selection,
+                cmdb_revision_id: current.revision,
+                kickoff_release_id: published,
+                deployment_id: query.deployment_id,
+              },
+            },
+          }),
+        );
+        if (page.section !== "connections")
+          throw Error(w("端接响应类型不匹配", "Unexpected connection response"));
+        return page;
+      }
+      const page = unwrap(
+        await api.GET("/cmdb/revisions/{revisionId}/engineering", {
+          signal,
+          params: { path: { revisionId: current.revision }, query: selection },
+        }),
+      );
+      if (page.section !== "connections")
+        throw Error(w("端接响应类型不匹配", "Unexpected connection response"));
+      return page;
+    },
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+  });
+  const installationPaths = (networkPaths.data?.pages ?? [])
+    .flatMap((page) => page.items)
+    .flatMap((link) => {
+      if (link.fact_state !== "planned" || !editing) return [];
+      const localA = link.owner_asset_a_id === editing.id;
+      const purposes = localA
+        ? link.endpoint_a_purposes
+        : link.endpoint_b_purposes;
+      const oob = purposes?.some((purpose) =>
+        ["oob", "bmc", "out_of_band", "out_of_band_management"].includes(
+          purpose,
+        ),
+      );
+      const inband = purposes?.some((purpose) =>
+        [
+          "management",
+          "inband",
+          "in_band_management",
+          "storage_inband",
+        ].includes(purpose),
+      );
+      if (!oob && !inband) return [];
+      return [
+        {
+          id: link.connection_id,
+          label: oob
+            ? w("规划带外", "Planned OOB")
+            : w("规划带内", "Planned in-band"),
+          local: localA
+            ? (link.endpoint_a_name ?? link.endpoint_a_id)
+            : (link.endpoint_b_name ?? link.endpoint_b_id),
+          peer: localA
+            ? (link.asset_b_name ?? link.owner_asset_b_id)
+            : (link.asset_a_name ?? link.owner_asset_a_id),
+          port: localA
+            ? (link.endpoint_b_name ?? link.endpoint_b_id)
+            : (link.endpoint_a_name ?? link.endpoint_a_id),
+        },
+      ];
+    });
   const busy = check.isPending || publish.isPending;
   const isNetworkBoot = supportsNetworkBoot(chosen?.boot_method);
   const plannedMACs = current.ids
@@ -897,6 +985,48 @@ function InputForm({
                   >
                     {w("收起", "Close")}
                   </Button>
+                </div>
+                <div className="space-y-2 border-b pb-3 text-sm sm:col-span-2">
+                  <ErrorNotice error={networkPaths.error} />
+                  {networkPaths.isPending ? (
+                    <p className="text-muted-foreground">
+                      {w("读取规划接线…", "Loading planned connections…")}
+                    </p>
+                  ) : !installationPaths.length &&
+                    !networkPaths.hasNextPage &&
+                    !networkPaths.error ? (
+                    <p className="text-muted-foreground">
+                      {w(
+                        "本快照暂无规划带内或带外接线",
+                        "No planned in-band or out-of-band connections in this snapshot",
+                      )}
+                    </p>
+                  ) : null}
+                  {installationPaths.map((link) => (
+                    <div
+                      key={link.id}
+                      className="grid gap-1 sm:grid-cols-[8rem_minmax(0,1fr)]"
+                    >
+                      <span className="text-muted-foreground">
+                        {link.label}
+                      </span>
+                      <span className="break-words font-mono text-xs">
+                        {link.local} → {link.peer && link.peer + " / "}
+                        {link.port}
+                      </span>
+                    </div>
+                  ))}
+                  {networkPaths.hasNextPage && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={networkPaths.isFetchingNextPage}
+                      onClick={() => void networkPaths.fetchNextPage()}
+                    >
+                      {w("加载更多端接", "Load more connections")}
+                    </Button>
+                  )}
                 </div>
                 {isNetworkBoot && (
                   <div className="space-y-1">
