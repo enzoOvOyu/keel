@@ -454,6 +454,11 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 		if profile.ProductionBoot && len(v.Preparation.NetworkDependencyReleaseIds) == 0 {
 			add(id, "PROVISION_NETWORK_RELEASE_REQUIRED", "network_dependency_release_ids", "The selected boot path uses the production network and requires its published network input")
 		}
+		if asset.SourceDetails != nil {
+			if bootNetwork := deref(asset.SourceDetails.Engineering)["provision.boot_network"]; bootNetwork != "" {
+				profile.BootNetwork = bootNetwork
+			}
+		}
 		hostname, bootMAC := "", ""
 		for _, override := range overrides[id] {
 			value, ok := override.Value.(string)

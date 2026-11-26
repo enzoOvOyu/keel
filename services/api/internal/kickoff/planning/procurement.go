@@ -135,19 +135,25 @@ func cableMedium(construction string) string {
 func mediumGraph(in c.KickoffInteractiveInput, medium string) map[string][]pathEdge {
 	graph := map[string][]pathEdge{}
 	for _, e := range value(in.PathSegments) {
-		allowed := medium == "" || len(value(e.Media)) == 0
-		for _, m := range value(e.Media) {
-			if strings.EqualFold(m, medium) || medium == "fiber" && (strings.EqualFold(m, "optical") || strings.EqualFold(m, "fibre")) {
-				allowed = true
-			}
-		}
-		if !allowed {
+		if !pathAllowsMedium(e, medium) {
 			continue
 		}
 		graph[e.FromNode] = append(graph[e.FromNode], pathEdge{e.ToNode, e.LengthM, nil})
 		graph[e.ToNode] = append(graph[e.ToNode], pathEdge{e.FromNode, e.LengthM, nil})
 	}
 	return graph
+}
+
+func pathAllowsMedium(e c.KickoffPlanningPath, medium string) bool {
+	if medium == "" || len(value(e.Media)) == 0 {
+		return true
+	}
+	for _, m := range value(e.Media) {
+		if strings.EqualFold(m, medium) || medium == "fiber" && (strings.EqualFold(m, "optical") || strings.EqualFold(m, "fibre")) {
+			return true
+		}
+	}
+	return false
 }
 
 // Branch/twin cable demand is counted by physical assembly, not by the number

@@ -10572,6 +10572,9 @@ export interface components {
             to_node: string;
             length_m: number;
             media?: string[];
+            /** @description Site-declared available physical cable count for compatible media on this segment. */
+            available_cables?: number;
+            identified_passive_loss_db?: number;
             kind?: string;
         };
         KickoffPlanningMapped: {
@@ -10659,6 +10662,14 @@ export interface components {
                 excluded_rows?: string[];
                 same_rack?: boolean;
                 separate_racks?: boolean;
+            }[];
+            /** @description Candidate site decisions grounded in a line of the project constraints. Displayed for review and never applied automatically. */
+            site_suggestions?: {
+                /** @enum {string} */
+                category: "external_handoff" | "storage" | "expansion" | "facilities" | "cabling" | "boot";
+                source_index: number;
+                source_excerpt: string;
+                action: string;
             }[];
             /** @description 从当前授权目录选择的候选交换机，不是新增事实。 / Switch choices from the supplied authorized catalog. */
             switch_models?: {
@@ -11067,6 +11078,55 @@ export interface components {
             /** Format: uuid */
             deployment_id: string | null;
         };
+        KickoffSiteEndpoint: {
+            device: string;
+            port: string;
+        };
+        KickoffSiteExternalLink: {
+            label: string;
+            /** @enum {string} */
+            network: "management" | "storage" | "oob";
+            local: components["schemas"]["KickoffSiteEndpoint"];
+            remote?: components["schemas"]["KickoffSiteEndpoint"];
+            minimum_gbps?: number;
+        };
+        KickoffSiteStorageGroup: {
+            network_group: string;
+            /** @enum {string} */
+            mode: "dedicated" | "converged" | "none";
+            /** @enum {string} */
+            source?: "project" | "existing";
+            minimum_host_gbps?: number;
+            minimum_member_count?: number;
+        };
+        KickoffSiteExpansionGroup: {
+            group_key: string;
+            target_quantity: number;
+        };
+        KickoffSiteFacilityGroup: {
+            label: string;
+            /** @enum {string} */
+            kind: "power" | "liquid_cooling";
+            rack_keys: string[];
+            /** @description Confirmed net capacity available to this project. */
+            available_w?: number;
+            available_after_failure_w?: number;
+        };
+        KickoffSiteBootGroup: {
+            group_key: string;
+            network: string;
+            dhcp?: string;
+            dns?: string;
+            ntp?: string;
+            image_origin?: string;
+        };
+        KickoffSitePlanningConstraints: {
+            external_links?: components["schemas"]["KickoffSiteExternalLink"][];
+            storage_groups?: components["schemas"]["KickoffSiteStorageGroup"][];
+            expansion_groups?: components["schemas"]["KickoffSiteExpansionGroup"][];
+            facility_groups?: components["schemas"]["KickoffSiteFacilityGroup"][];
+            boot_groups?: components["schemas"]["KickoffSiteBootGroup"][];
+        };
         KickoffPlanningPolicy: {
             /** @enum {string} */
             power_basis: "typical" | "maximum" | "design";
@@ -11085,6 +11145,7 @@ export interface components {
             room_spacing_m?: number;
         };
         KickoffInteractiveInput: {
+            site_constraints?: components["schemas"]["KickoffSitePlanningConstraints"];
             display_name: string;
             equipment_profiles: ("h100" | "h200" | "b200" | "b300" | "gb200" | "gb300")[];
             device_groups: components["schemas"]["KickoffInteractiveDeviceGroup"][];

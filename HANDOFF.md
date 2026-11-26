@@ -32,7 +32,8 @@
 ### 交互式工程开局
 
 - 工程输入 → 规划生成 → 集中检查 → 场景准备。机房资源在同一卡片切换手工录入或施工图识别。图纸后台任务保留图签、标注、坐标和原图证据。MVAC／HVAC 图提取柜位、冷热通道、围护及朝向，明确适用于柜位或机房的供电证据才进入草稿。缺失的可用功率可直接补填。DZ 验收在单任务中应用了 230 个柜位及空间特征，测试供电数值沿后续规划保留，记录见 `ff55074`。 [任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) · [施工图任务](services/api/internal/kickoff/room_drawing.go)
-- 生成器 `planning-2026-11-23.2`。工程输入沿精确型号、设备角色、落位、电力及线缆方案约束。设备需求核查复用数量、端口和功率计算，AI 辅助架构提案。Go 按型号能力和已输入条件生成端接、落位及选型，独立处理主机管理和 OOB。线缆按可用路径、安装余量、介质和目录标准长度选型，入库长度是匹配 SKU 的规格。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [64 台 B300 验收](docs/qa/kickoff-planning-upgrade/README.md)
+- 生成器 `planning-2026-11-26.1`。工程输入沿精确型号、设备角色、落位、电力及线缆方案约束。设备需求核查复用数量、端口和功率计算，AI 辅助架构提案。Go 按型号能力和已输入条件生成端接、落位及选型，独立处理主机管理和 OOB。线缆按可用路径、安装余量、介质和目录标准长度选型，入库长度是匹配 SKU 的规格。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [64 台 B300 验收](docs/qa/kickoff-planning-upgrade/README.md)
+- 工程输入新增可选「项目交接与现场条件」。Kickoff HTTP 1.29.0 支持外联端口预留、存储组网和来源、分期目标、共享供电与冷却、桥架约束和装机网络。AI 提案 v10 引用草稿原文给出建议。生成器核算当前范围，未来规模单独估算，显式纳入装机组参数。六项的实现和验收边界见 [现场条件验收](docs/qa/kickoff-site-planning/README.md)。
 - NVL72 按精确型号建模为整柜系统，以稳定父 CI 与装配模板路径生成和读取柜内资产。外联按已登记成员端口和用途规划，内部工厂连接属于装配。柜内实际几何、最大功耗等以证据为准。GB200／GB300 既有 QA 分别对账 300／298 条入库端接，型号和采购边界见 [整柜验收](docs/qa/kickoff-rack-scale/)。
 - 最新的 64 台 DGX B300 验收项目为 `00189435-b02b-45fa-aa12-2c3a0f58fc01`。11,054 项已入库，Revision `f29fb32e-7f17-455e-b380-8a5fea2474c8` 对齐 24 柜、115 台设备落位、2,160 条双端与目录长度、4,320 个接口端口映射。Topology 准备为 ready，Fabric 同版待填 51 个管理地址、48 个 Loopback。QA 使用测试场地数据，该次验收未执行现场下发。 [验收记录](docs/qa/kickoff-planning-upgrade/README.md)
 

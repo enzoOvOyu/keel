@@ -55,6 +55,7 @@ import {
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
+import { SitePlanningInputs } from "./SitePlanningInputs";
 import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
 import type { PlanningInputTarget } from "./planning-review-findings";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
@@ -443,6 +444,8 @@ export function PlanningInputs({
             "from_node",
             "to_node",
             "length_m",
+            "available_cables",
+            "identified_passive_loss_db",
             "kind",
             "media",
             ...(roomSheet
@@ -617,7 +620,16 @@ export function PlanningInputs({
       "reserved_w",
       "failure_domain",
     ],
-    paths: ["segment_key", "from_node", "to_node", "length_m", "kind", "media"],
+    paths: [
+      "segment_key",
+      "from_node",
+      "to_node",
+      "length_m",
+      "kind",
+      "media",
+      "available_cables",
+      "identified_passive_loss_db",
+    ],
     rooms: [
       "site",
       "room",
@@ -1545,6 +1557,12 @@ export function PlanningInputs({
           patterns={patterns}
           change={change}
           editGroup={(index) => openEditor("constraints", index)}
+        />
+        <SitePlanningInputs
+          disabled={disabled}
+          value={value}
+          change={change}
+          initialSection={focus?.focus === "site" ? focus.subject : undefined}
         />
         <Sheet
           open={!!edit}

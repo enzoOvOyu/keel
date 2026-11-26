@@ -11,12 +11,17 @@ import { hasB300Compute } from "./compute-platform";
 
 type InputModel = components["schemas"]["KickoffInteractiveInput"];
 export function hasStorageDemand(value: InputModel) {
-  return value.device_groups.some(
-    (g) =>
-      g.asset_type === "storage" ||
-      g.purpose === "storage" ||
-      g.role === "storage_server" ||
-      g.role === "storage_switch",
+  return (
+    !!value.site_constraints?.storage_groups?.some(
+      (group) => group.mode !== "none",
+    ) ||
+    value.device_groups.some(
+      (g) =>
+        g.asset_type === "storage" ||
+        g.purpose === "storage" ||
+        g.role === "storage_server" ||
+        g.role === "storage_switch",
+    )
   );
 }
 function useWords() {
@@ -229,7 +234,7 @@ export function NetworkPlanningInputs({
                   </span>
                 </div>
               )}
-              {storage && (
+              {storage && !value.site_constraints?.storage_groups?.length && (
                 <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
                   <Checkbox
                     checked={value.include_storage ?? false}

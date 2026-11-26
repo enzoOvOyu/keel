@@ -1108,6 +1108,45 @@ export function PlanningReview({
         <p className="mt-4 max-w-5xl text-sm leading-6 text-muted-foreground">
           {generation.proposal?.rationale}
         </p>
+        {!!generation.proposal?.site_suggestions?.length && (
+          <ul className="mt-4 divide-y rounded-lg border">
+            {generation.proposal.site_suggestions.map((suggestion) => {
+              const focus = {
+                external_handoff: "external_links",
+                storage: "storage_groups",
+                expansion: "expansion_groups",
+                facilities: "facility_groups",
+                boot: "boot_groups",
+                cabling: "paths",
+              } as const;
+              return (
+                <li
+                  key={suggestion.category + ":" + suggestion.source_index}
+                  className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+                >
+                  <div>
+                    <p>{suggestion.action}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {suggestion.source_excerpt}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      onAdjust(
+                        { focus: "site", subject: focus[suggestion.category] },
+                      )
+                    }
+                  >
+                    {w("打开对应输入", "Open relevant input")}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <div className="mt-4 grid gap-2 md:grid-cols-2">
           {generation.matched_groups?.map((g) => (
             <div

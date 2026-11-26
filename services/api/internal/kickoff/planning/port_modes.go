@@ -125,6 +125,12 @@ func modeParent(p cm.CmdbPortTemplate) (string, string) {
 }
 func ApplyNetworkIntent(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal) c.KickoffEngineeringProposal {
 	requested := string(value(in.ComputePattern))
+	for _, mode := range siteStorageModes(in.SiteConstraints) {
+		if mode == "dedicated" {
+			in.IncludeStorage = ptr(true)
+			break
+		}
+	}
 	patterns := []string{}
 	for _, id := range p.PatternIds {
 		if requested != "" && (id == "roce-rail-leaf-spine" || id == "ib-rail-leaf-spine" || id == "ethernet-dual-plane") {

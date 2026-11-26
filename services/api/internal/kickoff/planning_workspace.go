@@ -138,6 +138,9 @@ func validatePlanningInput(in c.KickoffInteractiveInput) error {
 			return planningError("INVALID_FIXED_U_POSITIONS", g.GroupKey+": 固定 U 位必须与设备数量一致且不能重复 / Fixed U positions must match quantity and be unique")
 		}
 	}
+	if err := validateSitePlanningInput(in); err != nil {
+		return err
+	}
 	for _, i := range planning.ValidateResources(in, nil) {
 		if i.Severity == "error" {
 			return planningError(i.Code, i.Subject+": "+i.Message)
@@ -154,6 +157,62 @@ func validatePlanningInput(in c.KickoffInteractiveInput) error {
 	}
 	return nil
 }
+func validateSitePlanningInput(in c.KickoffInteractiveInput) error {
+	for _, path := range deref(in.PathSegments) {
+		if deref(path.AvailableCables) < 0 || deref(path.IdentifiedPassiveLossDb) < 0 {
+			return planningError("INVALID_PATH_CAPACITY", path.SegmentKey+": 核对容量和损耗 / Check segment capacity and loss")
+		}
+	}
+	if in.SiteConstraints == nil {
+		return nil
+	}
+	site := in.SiteConstraints
+	unique := map[string]bool{}
+	claim := func(kind, key string) bool {
+		key = kind + "/" + strings.TrimSpace(key)
+		if unique[key] {
+			return false
+		}
+		unique[key] = true
+		return true
+	}
+	for _, x := range deref(site.ExternalLinks) {
+		if !x.Network.Valid() || strings.TrimSpace(x.Label) == "" || strings.TrimSpace(x.Local.Device) == "" || strings.TrimSpace(x.Local.Port) == "" ||
+			!claim("handoff", x.Label) || x.MinimumGbps != nil && *x.MinimumGbps <= 0 ||
+			x.Remote != nil && (strings.TrimSpace(x.Remote.Device) == "" || strings.TrimSpace(x.Remote.Port) == "") {
+			return planningError("INVALID_SITE_HANDOFF", x.Label+": 核对两端标识与速率 / Check handoff endpoints and rate")
+		}
+	}
+	for _, x := range deref(site.StorageGroups) {
+		if !x.Mode.Valid() || x.Source != nil && !x.Source.Valid() || !claim("storage", x.NetworkGroup) || x.MinimumHostGbps != nil && *x.MinimumHostGbps <= 0 ||
+			x.MinimumMemberCount != nil && *x.MinimumMemberCount < 1 {
+			return planningError("INVALID_SITE_STORAGE_GROUP", x.NetworkGroup+": 核对存储接入方式与容量 / Check storage mode and capacity")
+		}
+	}
+	for _, x := range deref(site.ExpansionGroups) {
+		if !claim("expansion", x.GroupKey) || x.TargetQuantity < 1 || x.TargetQuantity > 100000 {
+			return planningError("INVALID_SITE_EXPANSION_GROUP", x.GroupKey+": 核对目标规模 / Check target scale")
+		}
+	}
+	for _, x := range deref(site.FacilityGroups) {
+		if !x.Kind.Valid() || strings.TrimSpace(x.Label) == "" || !claim("facility", x.Label) || len(x.RackKeys) == 0 ||
+			deref(x.AvailableW) < 0 || deref(x.AvailableAfterFailureW) < 0 {
+			return planningError("INVALID_SITE_FACILITY_GROUP", x.Label+": 核对资源分区与容量 / Check facility zone and capacity")
+		}
+		for _, key := range x.RackKeys {
+			if !claim("facility-members/"+x.Label, key) {
+				return planningError("INVALID_SITE_FACILITY_GROUP", x.Label+": 柜位重复 / Duplicate rack")
+			}
+		}
+	}
+	for _, x := range deref(site.BootGroups) {
+		if strings.TrimSpace(x.GroupKey) == "" || strings.TrimSpace(x.Network) == "" || !claim("boot", x.GroupKey) {
+			return planningError("INVALID_SITE_BOOT_GROUP", x.GroupKey+": 核对装机设备组与启动网络 / Check installation group and boot network")
+		}
+	}
+	return nil
+}
+
 func (s *Service) generationAccess(r *http.Request, permission string) (uuid.UUID, uuid.UUID, uuid.UUID, error) {
 	plan, project, e := s.interactivePlanAccess(r, permission)
 	if e != nil {
@@ -1038,7 +1097,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 }
 
 func sameArchitecture(a, b c.KickoffInteractiveInput) bool {
-	return bytes.Equal(marsh(a.DeviceGroups), marsh(b.DeviceGroups)) && bytes.Equal(marsh(a.EquipmentProfiles), marsh(b.EquipmentProfiles)) && a.NetworkTechnology == b.NetworkTechnology && deref(a.ComputePattern) == deref(b.ComputePattern) && slices.Equal(a.Constraints, b.Constraints) && slices.Equal(a.Objectives, b.Objectives) && deref(a.IncludeOob) == deref(b.IncludeOob) && deref(a.IncludeStorage) == deref(b.IncludeStorage)
+	return bytes.Equal(marsh(a.SiteConstraints), marsh(b.SiteConstraints)) && bytes.Equal(marsh(a.DeviceGroups), marsh(b.DeviceGroups)) && bytes.Equal(marsh(a.EquipmentProfiles), marsh(b.EquipmentProfiles)) && a.NetworkTechnology == b.NetworkTechnology && deref(a.ComputePattern) == deref(b.ComputePattern) && slices.Equal(a.Constraints, b.Constraints) && slices.Equal(a.Objectives, b.Objectives) && deref(a.IncludeOob) == deref(b.IncludeOob) && deref(a.IncludeStorage) == deref(b.IncludeStorage)
 }
 
 func excelOptional[T any](v *T) any {

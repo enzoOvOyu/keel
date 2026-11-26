@@ -10,7 +10,13 @@ import (
 )
 
 // 落位完成后统一输出机柜、设备与需求，保留待确认信息和稳定记录键。
-func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*rack, policy c.KickoffPlanningPolicy) []c.KickoffPlanningRecord {
+func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*rack, policy c.KickoffPlanningPolicy, site ...*c.KickoffSitePlanningConstraints) []c.KickoffPlanningRecord {
+	bootGroups := map[string]c.KickoffSiteBootGroup{}
+	if len(site) > 0 && site[0] != nil {
+		for _, group := range value(site[0].BootGroups) {
+			bootGroups[group.GroupKey] = group
+		}
+	}
 	records := []c.KickoffPlanningRecord{}
 	sitePDUs := map[string]bool{}
 	racksByKey := make(map[string]*rack, len(rs))
@@ -140,9 +146,23 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 			attrs["device_role"] = outputDeviceRole(d.role)
 			recordedRole = ptr(d.role)
 		}
+		engineering := map[string]string{}
 		if group := value(d.groupInput.NetworkGroup); group != "" {
-			attrs["engineering"] = map[string]string{"network.group": group}
+			engineering["network.group"] = group
 		}
+		if boot, ok := bootGroups[d.group]; ok && (d.kind == "server" || d.kind == "storage" || d.kind == "compute_tray" || d.kind == "management_server") {
+			engineering["provision.boot_group"] = d.group
+			engineering["provision.boot_network"] = boot.Network
+			for key, service := range map[string]*string{"dhcp": boot.Dhcp, "dns": boot.Dns, "ntp": boot.Ntp, "image_origin": boot.ImageOrigin} {
+				if value(service) != "" {
+					engineering["provision."+key] = *service
+				}
+			}
+		}
+		if len(engineering) > 0 {
+			attrs["engineering"] = engineering
+		}
+
 		parentName := d.parent
 		if parent := racksByKey[d.parent]; parent != nil {
 			parentName = rackLabel(parent.input)

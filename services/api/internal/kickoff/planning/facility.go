@@ -34,6 +34,11 @@ func (r *rack) deviceSupply(d device) (map[string]int, bool, bool) {
 
 func (r *rack) powerFits(d device, p c.KickoffPlanningPolicy) bool {
 	power := value(d.power)
+	for _, budget := range r.sharedPower {
+		if budget.load+power > budget.limit {
+			return false
+		}
+	}
 	if limit := planningPowerLimit(r.input, p); limit != nil && r.power+power > *limit {
 		return false
 	}
@@ -90,6 +95,9 @@ func (r *rack) addDevicePower(d device) {
 		r.unknown++
 	} else {
 		r.power += power
+		for _, budget := range r.sharedPower {
+			budget.load += power
+		}
 		r.referencePower = r.referencePower || d.powerBasis == referencePowerBasis
 	}
 }

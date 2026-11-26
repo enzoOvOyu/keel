@@ -152,6 +152,48 @@
         }
       }
     },
+    "site_suggestions": {
+      "description": "Candidate site decisions grounded in a line of the project constraints. Displayed for review and never applied automatically.",
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "category",
+          "source_index",
+          "source_excerpt",
+          "action"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "external_handoff",
+              "storage",
+              "expansion",
+              "facilities",
+              "cabling",
+              "boot"
+            ]
+          },
+          "source_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "source_excerpt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 320
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 320
+          }
+        }
+      }
+    },
     "switch_models": {
       "type": "array",
       "description": "\u4ece\u5f53\u524d\u6388\u6743\u76ee\u5f55\u9009\u62e9\u7684\u5019\u9009\u4ea4\u6362\u673a\uff0c\u4e0d\u662f\u65b0\u589e\u4e8b\u5b9e\u3002 / Switch choices from the supplied authorized catalog.",

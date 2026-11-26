@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.28.0",
+    "version": "1.29.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -11871,6 +11871,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "site_constraints": {
+            "$ref": "#/components/schemas/KickoffSitePlanningConstraints"
+          },
           "display_name": {
             "type": "string",
             "minLength": 1,
@@ -11998,6 +12001,183 @@
           "network_technology",
           "objectives"
         ]
+      },
+      "KickoffSitePlanningConstraints": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "external_links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteExternalLink"
+            }
+          },
+          "storage_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteStorageGroup"
+            }
+          },
+          "expansion_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteExpansionGroup"
+            }
+          },
+          "facility_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteFacilityGroup"
+            }
+          },
+          "boot_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteBootGroup"
+            }
+          }
+        }
+      },
+      "KickoffSiteEndpoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["device", "port"],
+        "properties": {
+          "device": {
+            "type": "string",
+            "minLength": 1
+          },
+          "port": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "KickoffSiteExternalLink": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "network", "local"],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "network": {
+            "type": "string",
+            "enum": ["management", "storage", "oob"]
+          },
+          "local": {
+            "$ref": "#/components/schemas/KickoffSiteEndpoint"
+          },
+          "remote": {
+            "$ref": "#/components/schemas/KickoffSiteEndpoint"
+          },
+          "minimum_gbps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      },
+      "KickoffSiteStorageGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["network_group", "mode"],
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["dedicated", "converged", "none"]
+          },
+          "source": {
+            "type": "string",
+            "enum": ["project", "existing"]
+          },
+          "minimum_host_gbps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minimum_member_count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "KickoffSiteExpansionGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["group_key", "target_quantity"],
+        "properties": {
+          "group_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target_quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          }
+        }
+      },
+      "KickoffSiteFacilityGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "kind", "rack_keys"],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["power", "liquid_cooling"]
+          },
+          "rack_keys": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "available_w": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Confirmed net capacity available to this project."
+          },
+          "available_after_failure_w": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "KickoffSiteBootGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["group_key", "network"],
+        "properties": {
+          "group_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "network": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dhcp": {
+            "type": "string"
+          },
+          "dns": {
+            "type": "string"
+          },
+          "ntp": {
+            "type": "string"
+          },
+          "image_origin": {
+            "type": "string"
+          }
+        }
       },
       "KickoffInteractiveDeviceGroup": {
         "type": "object",
@@ -12599,6 +12779,48 @@
               }
             }
           },
+          "site_suggestions": {
+            "description": "Candidate site decisions grounded in a line of the project constraints. Displayed for review and never applied automatically.",
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "category",
+                "source_index",
+                "source_excerpt",
+                "action"
+              ],
+              "properties": {
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "external_handoff",
+                    "storage",
+                    "expansion",
+                    "facilities",
+                    "cabling",
+                    "boot"
+                  ]
+                },
+                "source_index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "source_excerpt": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 320
+                },
+                "action": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 320
+                }
+              }
+            }
+          },
           "switch_models": {
             "type": "array",
             "description": "从当前授权目录选择的候选交换机，不是新增事实。 / Switch choices from the supplied authorized catalog.",
@@ -12931,6 +13153,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "available_cables": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Site-declared available physical cable count for compatible media on this segment."
+          },
+          "identified_passive_loss_db": {
+            "type": "number",
+            "minimum": 0
           },
           "kind": {
             "type": "string"

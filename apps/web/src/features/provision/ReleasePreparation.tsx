@@ -333,6 +333,18 @@ function InputForm({
   const devices = (assets.data?.items ?? [])
     .filter((asset) => deviceTypes.has(asset.asset_type))
     .map((asset) => ({ asset, reason: targetEligibility(asset, chosen) }));
+  const siteBootGroups = new Map<string, Record<string, string>>();
+  const chosenIDs = new Set(current.ids);
+  for (const { asset } of devices) {
+    const facts = asset.source_details?.engineering;
+    if (
+      chosenIDs.has(asset.asset_id) &&
+      facts?.["provision.boot_group"] &&
+      facts["provision.boot_network"]
+    ) {
+      siteBootGroups.set(facts["provision.boot_group"], facts);
+    }
+  }
   const matches = devices
     .filter(({ reason }) => !reason)
     .map(({ asset }) => asset);
@@ -719,6 +731,41 @@ function InputForm({
                     ))}
                   </SelectContent>
                 </Select>
+                {!!siteBootGroups.size && (
+                  <div className="space-y-2 sm:col-span-2">
+                    <h3 className="text-sm font-medium">
+                      {w(
+                        "选中设备的启动条件",
+                        "Boot conditions for selected devices",
+                      )}
+                    </h3>
+                    <ul className="divide-y rounded-lg border text-sm">
+                      {[...siteBootGroups].map(([group, facts]) => {
+                        const services = [
+                          ["DHCP", "dhcp"],
+                          ["DNS", "dns"],
+                          ["NTP", "ntp"],
+                          [w("镜像源", "Image origin"), "image_origin"],
+                        ];
+                        const missing = services
+                          .filter(([, key]) => !facts["provision." + key])
+                          .map(([label]) => label);
+                        return (
+                          <li key={group} className="p-3">
+                            <span className="font-medium">{group}</span> ·{" "}
+                            {facts["provision.boot_network"]}
+                            {missing.length > 0 && (
+                              <p className="text-muted-foreground">
+                                {w("现场需确认", "Confirm at the site")} ·{" "}
+                                {missing.join(" / ")}
+                              </p>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
                 {chosen && (
                   <p className="text-xs text-muted-foreground">
                     {chosen.architecture} · {chosen.boot_method}

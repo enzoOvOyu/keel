@@ -366,6 +366,11 @@ func (s *Service) mapPlanningResources(w http.ResponseWriter, r *http.Request) e
 					if x := text("kind"); x != "" {
 						segment.Kind = &x
 					}
+					segment.IdentifiedPassiveLossDb = planningOptionalNumber(text("identified_passive_loss_db"))
+					if v := planningOptionalNumber(text("available_cables")); v != nil && *v >= 0 && *v == float32(int(*v)) {
+						count := int(*v)
+						segment.AvailableCables = &count
+					}
 					out.PathSegments = append(out.PathSegments, segment)
 				case "feeds", "pdus", "occupancy":
 					key := text("resource_key")

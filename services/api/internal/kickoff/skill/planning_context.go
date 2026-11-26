@@ -98,7 +98,28 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 			}
 		}
 	}
-	return map[string]any{"input": map[string]any{"display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": input.IncludeOob, "include_host_management": HasManagementSwitch(input.DeviceGroups), "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms, "rack_locations": rackLocations, "preferred_references": preferred}, "matched_model_revisions": summaries}
+	siteScope := map[string]any{}
+	if input.PathSegments != nil && len(*input.PathSegments) > 0 {
+		siteScope["path_count"] = len(*input.PathSegments)
+	}
+	if site := input.SiteConstraints; site != nil {
+		if site.ExternalLinks != nil {
+			siteScope["external_handoff_count"] = len(*site.ExternalLinks)
+		}
+		if site.StorageGroups != nil {
+			siteScope["storage_groups"] = *site.StorageGroups
+		}
+		if site.ExpansionGroups != nil {
+			siteScope["target_sizes"] = *site.ExpansionGroups
+		}
+		if site.FacilityGroups != nil {
+			siteScope["facility_group_count"] = len(*site.FacilityGroups)
+		}
+		if site.BootGroups != nil {
+			siteScope["boot_group_count"] = len(*site.BootGroups)
+		}
+	}
+	return map[string]any{"input": map[string]any{"site_scope": siteScope, "display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": input.IncludeOob, "include_host_management": HasManagementSwitch(input.DeviceGroups), "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms, "rack_locations": rackLocations, "preferred_references": preferred}, "matched_model_revisions": summaries}
 }
 
 func valuePlanningModes(p cm.CmdbPortTemplate) []cm.CmdbBreakoutMode {

@@ -96,6 +96,20 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 	if enabled("include_storage") {
 		topics["storage"] = `"storage network" OR "storage fabric" OR storage`
 	}
+	if scope, ok := input["site_scope"].(map[string]any); ok {
+		for _, topic := range []struct{ key, name, query string }{
+			{"external_handoff_count", "customer_edge", `"customer edge" OR "customer gateway" OR border`},
+			{"storage_groups", "site_storage", `"storage fabric" OR "converged network" OR "user storage"`},
+			{"target_sizes", "expansion", `"scalable unit" OR "scale-out" OR expansion`},
+			{"facility_group_count", "facility", `"liquid cooling" OR CDU OR "power distribution"`},
+			{"boot_group_count", "site_boot", `DHCP OR PXE OR "management plane"`},
+			{"path_count", "cabling", `"cable routing" OR fiber OR optical`},
+		} {
+			if _, ok := scope[topic.key]; ok {
+				topics[topic.name] = topic.query
+			}
+		}
+	}
 	topics["ports"] = `ports OR interfaces OR breakout OR transceiver OR ConnectX OR BlueField`
 	for topic := range topics {
 		state.Topics = append(state.Topics, topic)
@@ -289,6 +303,23 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 		Profiles: platforms, Domains: []string{"gpu-platform", "network-infrastructure", "device-specifications"},
 		Limit: 8, Question: strings.Join(names, " ") + " " + strings.Join(state.Topics, " ") +
 			" reference architecture scalable unit rails uplink breakout management port and optical compatibility",
+	}
+	if input, ok := in.Context["input"].(map[string]any); ok {
+		if scope, ok := input["site_scope"].(map[string]any); ok && len(scope) > 0 {
+			for _, item := range []struct{ key, term string }{
+				{"external_handoff_count", "customer edge boundary uplink"},
+				{"storage_groups", "dedicated storage converged host in-band storage connectivity"},
+				{"target_sizes", "partial scalable unit and scale-out capacity reservation"},
+				{"facility_group_count", "rack power distribution liquid cooling CDU capacity"},
+				{"boot_group_count", "management network boot DHCP and site prerequisites"},
+				{"path_count", "cable routing optical channel and installation"},
+			} {
+				if _, ok := scope[item.key]; ok {
+					query.Question += " " + item.term
+				}
+			}
+			query.Domains = append(query.Domains, "deployment", "facilities")
+		}
 	}
 	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()

@@ -12,7 +12,8 @@ export type PlanningInputFocus =
   | "network"
   | "requirements"
   | "power-reserve"
-  | "cabling";
+  | "cabling"
+  | "site";
 export type PlanningInputTarget = {
   focus: PlanningInputFocus;
   subject?: string;
@@ -293,6 +294,7 @@ export const inputAnchors: Record<PlanningInputFocus, string> = {
   requirements: "interactive-resilience",
   "power-reserve": "interactive-power-reserve",
   cabling: "interactive-cabling",
+  site: "interactive-site-conditions",
 };
 
 export const inputAction: Record<PlanningInputFocus, Copy> = {
@@ -305,6 +307,7 @@ export const inputAction: Record<PlanningInputFocus, Copy> = {
   requirements: ["修改冗余与扩容要求", "Edit resilience and expansion"],
   "power-reserve": ["核对电力预留", "Review power reserve"],
   cabling: ["修改线缆方案", "Edit cabling method"],
+  site: ["修改现场条件", "Edit site conditions"],
 };
 
 export function reviewFindings(
@@ -320,19 +323,48 @@ export function reviewFindings(
         ),
     )
     .map((issue) => {
-      const rule: Rule = rules[issue.code] ?? {
-        tab:
-          issue.scope === "cable"
-            ? "cables"
-            : issue.scope === "network"
-              ? "connections"
-              : "room",
-        advisory: issue.severity === "info" || undefined,
-        impact: [
-          "当前没有对应的工程输入可修复，请由平台核对这条规划诊断。",
-          "No engineering input fixes this finding. Ask the platform team to investigate this planning diagnostic.",
-        ],
-      };
+      const siteSection = issue.code.startsWith("SITE_HANDOFF")
+        ? "external_links"
+        : issue.code.startsWith("SITE_STORAGE")
+          ? "storage_groups"
+          : issue.code.startsWith("SITE_EXPANSION")
+            ? "expansion_groups"
+            : issue.code.startsWith("SITE_FACILITY") ||
+                issue.code.startsWith("SITE_COOLING")
+              ? "facility_groups"
+              : issue.code.startsWith("SITE_BOOT")
+                ? "boot_groups"
+                : undefined;
+      const rule: Rule =
+        rules[issue.code] ??
+        (issue.code.startsWith("SITE_")
+          ? {
+              tab:
+                issue.scope === "cable"
+                  ? "cables"
+                  : issue.scope === "network"
+                    ? "connections"
+                    : "room",
+              focus: "site",
+              advisory: issue.severity === "info" || undefined,
+              impact: [
+                "按当前对象修正输入后重新生成。",
+                "Update the affected project input, then regenerate.",
+              ],
+            }
+          : {
+              tab:
+                issue.scope === "cable"
+                  ? "cables"
+                  : issue.scope === "network"
+                    ? "connections"
+                    : "room",
+              advisory: issue.severity === "info" || undefined,
+              impact: [
+                "当前没有对应的工程输入可修复，请由平台核对这条规划诊断。",
+                "No engineering input fixes this finding. Ask the platform team to investigate this planning diagnostic.",
+              ],
+            });
       const fields = issue.subject.split(/\s+\/\s+|\//);
       const exactGroup = groups.find(
         (group) => group.group_key === issue.subject,
@@ -372,7 +404,14 @@ export function reviewFindings(
         (switches.length === 1 ? switches[0].group_key : undefined) ||
         (matches.length === 1 ? matches[0].group_key : undefined);
       const target: PlanningInputTarget | undefined = rule.focus
-        ? { focus: rule.focus, subject }
+        ? {
+            focus: rule.focus,
+            subject:
+              siteSection ??
+              (issue.scope === "cable" && issue.code.startsWith("SITE_")
+                ? "paths"
+                : subject),
+          }
         : undefined;
       const separator = issue.message.indexOf(" / ");
       const reason: Copy =

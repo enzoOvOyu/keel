@@ -6967,6 +6967,36 @@ func (e KickoffEngineeringPlanRegionsKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffEngineeringProposalSiteSuggestionsCategory.
+const (
+	KickoffEngineeringProposalSiteSuggestionsCategoryBoot            KickoffEngineeringProposalSiteSuggestionsCategory = "boot"
+	KickoffEngineeringProposalSiteSuggestionsCategoryCabling         KickoffEngineeringProposalSiteSuggestionsCategory = "cabling"
+	KickoffEngineeringProposalSiteSuggestionsCategoryExpansion       KickoffEngineeringProposalSiteSuggestionsCategory = "expansion"
+	KickoffEngineeringProposalSiteSuggestionsCategoryExternalHandoff KickoffEngineeringProposalSiteSuggestionsCategory = "external_handoff"
+	KickoffEngineeringProposalSiteSuggestionsCategoryFacilities      KickoffEngineeringProposalSiteSuggestionsCategory = "facilities"
+	KickoffEngineeringProposalSiteSuggestionsCategoryStorage         KickoffEngineeringProposalSiteSuggestionsCategory = "storage"
+)
+
+// Valid indicates whether the value is a known member of the KickoffEngineeringProposalSiteSuggestionsCategory enum.
+func (e KickoffEngineeringProposalSiteSuggestionsCategory) Valid() bool {
+	switch e {
+	case KickoffEngineeringProposalSiteSuggestionsCategoryBoot:
+		return true
+	case KickoffEngineeringProposalSiteSuggestionsCategoryCabling:
+		return true
+	case KickoffEngineeringProposalSiteSuggestionsCategoryExpansion:
+		return true
+	case KickoffEngineeringProposalSiteSuggestionsCategoryExternalHandoff:
+		return true
+	case KickoffEngineeringProposalSiteSuggestionsCategoryFacilities:
+		return true
+	case KickoffEngineeringProposalSiteSuggestionsCategoryStorage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffEngineeringProposalSwitchModelsNetworkPlane.
 const (
 	KickoffEngineeringProposalSwitchModelsNetworkPlaneCompute KickoffEngineeringProposalSwitchModelsNetworkPlane = "compute"
@@ -8722,6 +8752,84 @@ func (e KickoffScenarioState) Valid() bool {
 	case KickoffScenarioStateReady:
 		return true
 	case KickoffScenarioStateStale:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffSiteExternalLinkNetwork.
+const (
+	KickoffSiteExternalLinkNetworkManagement KickoffSiteExternalLinkNetwork = "management"
+	KickoffSiteExternalLinkNetworkOob        KickoffSiteExternalLinkNetwork = "oob"
+	KickoffSiteExternalLinkNetworkStorage    KickoffSiteExternalLinkNetwork = "storage"
+)
+
+// Valid indicates whether the value is a known member of the KickoffSiteExternalLinkNetwork enum.
+func (e KickoffSiteExternalLinkNetwork) Valid() bool {
+	switch e {
+	case KickoffSiteExternalLinkNetworkManagement:
+		return true
+	case KickoffSiteExternalLinkNetworkOob:
+		return true
+	case KickoffSiteExternalLinkNetworkStorage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffSiteFacilityGroupKind.
+const (
+	KickoffSiteFacilityGroupKindLiquidCooling KickoffSiteFacilityGroupKind = "liquid_cooling"
+	KickoffSiteFacilityGroupKindPower         KickoffSiteFacilityGroupKind = "power"
+)
+
+// Valid indicates whether the value is a known member of the KickoffSiteFacilityGroupKind enum.
+func (e KickoffSiteFacilityGroupKind) Valid() bool {
+	switch e {
+	case KickoffSiteFacilityGroupKindLiquidCooling:
+		return true
+	case KickoffSiteFacilityGroupKindPower:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffSiteStorageGroupMode.
+const (
+	Converged KickoffSiteStorageGroupMode = "converged"
+	Dedicated KickoffSiteStorageGroupMode = "dedicated"
+	None      KickoffSiteStorageGroupMode = "none"
+)
+
+// Valid indicates whether the value is a known member of the KickoffSiteStorageGroupMode enum.
+func (e KickoffSiteStorageGroupMode) Valid() bool {
+	switch e {
+	case Converged:
+		return true
+	case Dedicated:
+		return true
+	case None:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffSiteStorageGroupSource.
+const (
+	KickoffSiteStorageGroupSourceExisting KickoffSiteStorageGroupSource = "existing"
+	KickoffSiteStorageGroupSourceProject  KickoffSiteStorageGroupSource = "project"
+)
+
+// Valid indicates whether the value is a known member of the KickoffSiteStorageGroupSource enum.
+func (e KickoffSiteStorageGroupSource) Valid() bool {
+	switch e {
+	case KickoffSiteStorageGroupSourceExisting:
+		return true
+	case KickoffSiteStorageGroupSourceProject:
 		return true
 	default:
 		return false
@@ -20837,6 +20945,14 @@ type KickoffEngineeringProposal struct {
 	// ReferenceIds 混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms.
 	ReferenceIds *[]string `json:"reference_ids,omitempty"`
 
+	// SiteSuggestions Candidate site decisions grounded in a line of the project constraints. Displayed for review and never applied automatically.
+	SiteSuggestions *[]struct {
+		Action        string                                            `json:"action"`
+		Category      KickoffEngineeringProposalSiteSuggestionsCategory `json:"category"`
+		SourceExcerpt string                                            `json:"source_excerpt"`
+		SourceIndex   int                                               `json:"source_index"`
+	} `json:"site_suggestions,omitempty"`
+
 	// SwitchModels 从当前授权目录选择的候选交换机，不是新增事实。 / Switch choices from the supplied authorized catalog.
 	SwitchModels *[]struct {
 		ModelRevisionId openapi_types.UUID                                 `json:"model_revision_id"`
@@ -20845,6 +20961,9 @@ type KickoffEngineeringProposal struct {
 	} `json:"switch_models,omitempty"`
 	Warnings []string `json:"warnings"`
 }
+
+// KickoffEngineeringProposalSiteSuggestionsCategory defines model for KickoffEngineeringProposal.SiteSuggestions.Category.
+type KickoffEngineeringProposalSiteSuggestionsCategory string
 
 // KickoffEngineeringProposalSwitchModelsNetworkPlane defines model for KickoffEngineeringProposal.SwitchModels.NetworkPlane.
 type KickoffEngineeringProposalSwitchModelsNetworkPlane string
@@ -21120,7 +21239,8 @@ type KickoffInteractiveInput struct {
 	Resources         []KickoffInteractiveRackResource           `json:"resources"`
 
 	// RoomLayouts Versioned project planning layouts. Model dimensions are resolved from exact catalog revisions; these are not installed coordinates or CMDB facts.
-	RoomLayouts *[]KickoffRoomLayoutSpecification `json:"room_layouts,omitempty"`
+	RoomLayouts     *[]KickoffRoomLayoutSpecification `json:"room_layouts,omitempty"`
+	SiteConstraints *KickoffSitePlanningConstraints   `json:"site_constraints,omitempty"`
 
 	// Workload Legacy informational field; not a network sizing input.
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
@@ -21707,12 +21827,15 @@ type KickoffPlanningPDU struct {
 
 // KickoffPlanningPath defines model for KickoffPlanningPath.
 type KickoffPlanningPath struct {
-	FromNode   string    `json:"from_node"`
-	Kind       *string   `json:"kind,omitempty"`
-	LengthM    float32   `json:"length_m"`
-	Media      *[]string `json:"media,omitempty"`
-	SegmentKey string    `json:"segment_key"`
-	ToNode     string    `json:"to_node"`
+	// AvailableCables Site-declared available physical cable count for compatible media on this segment.
+	AvailableCables         *int      `json:"available_cables,omitempty"`
+	FromNode                string    `json:"from_node"`
+	IdentifiedPassiveLossDb *float32  `json:"identified_passive_loss_db,omitempty"`
+	Kind                    *string   `json:"kind,omitempty"`
+	LengthM                 float32   `json:"length_m"`
+	Media                   *[]string `json:"media,omitempty"`
+	SegmentKey              string    `json:"segment_key"`
+	ToNode                  string    `json:"to_node"`
 }
 
 // KickoffPlanningPolicy defines model for KickoffPlanningPolicy.
@@ -22554,6 +22677,78 @@ type KickoffSectionPage struct {
 	Items      []KickoffSection `json:"items"`
 	NextCursor *string          `json:"next_cursor"`
 }
+
+// KickoffSiteBootGroup defines model for KickoffSiteBootGroup.
+type KickoffSiteBootGroup struct {
+	Dhcp        *string `json:"dhcp,omitempty"`
+	Dns         *string `json:"dns,omitempty"`
+	GroupKey    string  `json:"group_key"`
+	ImageOrigin *string `json:"image_origin,omitempty"`
+	Network     string  `json:"network"`
+	Ntp         *string `json:"ntp,omitempty"`
+}
+
+// KickoffSiteEndpoint defines model for KickoffSiteEndpoint.
+type KickoffSiteEndpoint struct {
+	Device string `json:"device"`
+	Port   string `json:"port"`
+}
+
+// KickoffSiteExpansionGroup defines model for KickoffSiteExpansionGroup.
+type KickoffSiteExpansionGroup struct {
+	GroupKey       string `json:"group_key"`
+	TargetQuantity int    `json:"target_quantity"`
+}
+
+// KickoffSiteExternalLink defines model for KickoffSiteExternalLink.
+type KickoffSiteExternalLink struct {
+	Label       string                         `json:"label"`
+	Local       KickoffSiteEndpoint            `json:"local"`
+	MinimumGbps *float32                       `json:"minimum_gbps,omitempty"`
+	Network     KickoffSiteExternalLinkNetwork `json:"network"`
+	Remote      *KickoffSiteEndpoint           `json:"remote,omitempty"`
+}
+
+// KickoffSiteExternalLinkNetwork defines model for KickoffSiteExternalLink.Network.
+type KickoffSiteExternalLinkNetwork string
+
+// KickoffSiteFacilityGroup defines model for KickoffSiteFacilityGroup.
+type KickoffSiteFacilityGroup struct {
+	AvailableAfterFailureW *float32 `json:"available_after_failure_w,omitempty"`
+
+	// AvailableW Confirmed net capacity available to this project.
+	AvailableW *float32                     `json:"available_w,omitempty"`
+	Kind       KickoffSiteFacilityGroupKind `json:"kind"`
+	Label      string                       `json:"label"`
+	RackKeys   []string                     `json:"rack_keys"`
+}
+
+// KickoffSiteFacilityGroupKind defines model for KickoffSiteFacilityGroup.Kind.
+type KickoffSiteFacilityGroupKind string
+
+// KickoffSitePlanningConstraints defines model for KickoffSitePlanningConstraints.
+type KickoffSitePlanningConstraints struct {
+	BootGroups      *[]KickoffSiteBootGroup      `json:"boot_groups,omitempty"`
+	ExpansionGroups *[]KickoffSiteExpansionGroup `json:"expansion_groups,omitempty"`
+	ExternalLinks   *[]KickoffSiteExternalLink   `json:"external_links,omitempty"`
+	FacilityGroups  *[]KickoffSiteFacilityGroup  `json:"facility_groups,omitempty"`
+	StorageGroups   *[]KickoffSiteStorageGroup   `json:"storage_groups,omitempty"`
+}
+
+// KickoffSiteStorageGroup defines model for KickoffSiteStorageGroup.
+type KickoffSiteStorageGroup struct {
+	MinimumHostGbps    *float32                       `json:"minimum_host_gbps,omitempty"`
+	MinimumMemberCount *int                           `json:"minimum_member_count,omitempty"`
+	Mode               KickoffSiteStorageGroupMode    `json:"mode"`
+	NetworkGroup       string                         `json:"network_group"`
+	Source             *KickoffSiteStorageGroupSource `json:"source,omitempty"`
+}
+
+// KickoffSiteStorageGroupMode defines model for KickoffSiteStorageGroup.Mode.
+type KickoffSiteStorageGroupMode string
+
+// KickoffSiteStorageGroupSource defines model for KickoffSiteStorageGroup.Source.
+type KickoffSiteStorageGroupSource string
 
 // KickoffSourceFile defines model for KickoffSourceFile.
 type KickoffSourceFile struct {

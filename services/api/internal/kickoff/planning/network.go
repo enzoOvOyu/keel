@@ -92,8 +92,13 @@ func oobEndpoint(kind, role string) bool {
 // uplink carries at least the sum of its planned downlink capabilities (1:1 pattern).
 // These are planned pairings, never installed hardware or configured throughput.
 func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRouting) ([]pair, []c.KickoffPlanningIssue) {
-	out, issues := []pair{}, []c.KickoffPlanningIssue{}
+	return networkWithSite(ds, p, nil, routes...)
+}
+
+func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.KickoffSitePlanningConstraints, routes ...placementRouting) ([]pair, []c.KickoffPlanningIssue) {
 	used := map[string]bool{}
+	out, issues := siteExternalPairs(ds, site, used)
+	storageModes := siteStorageModes(site)
 	planned := map[string]bool{}
 	patterns, conflict := planningPatterns(p.PatternIds)
 	managementGroups := map[string]bool{}
@@ -162,6 +167,10 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 		sort.Strings(groupKeys)
 		for _, group := range groupKeys {
 			groupTechnology := technology
+			mode := storageModes[group]
+			if plane == "storage" && (mode == "converged" || mode == "none") {
+				continue
+			}
 			if plane == "management" && !managementGroups[group] {
 				continue
 			}
@@ -206,6 +215,9 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				}
 				endpoints = append(endpoints, d)
 				ports[d.key] = deviceEndpointSlots(d, plane)
+				if plane == "management" && mode == "converged" {
+					ports[d.key] = convergedEndpointSlots(d)
+				}
 				if plane == "storage" && len(value(d.groupInput.StorageBondPorts)) > len(ports[d.key]) {
 					required, available := len(value(d.groupInput.StorageBondPorts)), len(ports[d.key])
 					i := issue("network", "STORAGE_BOND_MEMBER_UNKNOWN", d.key, "部分存储 Bond 成员不属于此型号的存储端口 / Some storage bond members are absent from this revision", required-available)
@@ -558,6 +570,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			}
 		}
 	}
+	issues = append(issues, checkSiteStorage(ds, site, out)...)
 	return out, issues
 }
 
