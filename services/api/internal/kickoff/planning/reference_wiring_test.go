@@ -28,9 +28,20 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 		serverID: {ModelRevisionId: serverID, PortTemplates: &serverPorts},
 		switchID: {ModelRevisionId: switchID, PortTemplates: &switchPorts},
 	}
-	proposal := c.KickoffEngineeringProposal{ReferenceId: "hgx-b300", PatternIds: []string{"ethernet-dual-plane"}}
-	for _, tc := range []struct{ nodes, leaves, spines int }{{32, 8, 4}, {48, 16, 6}, {64, 16, 8}, {128, 32, 16}} {
-		t.Run(fmt.Sprint(tc.nodes), func(t *testing.T) {
+	for _, tc := range []struct {
+		reference             string
+		nodes, leaves, spines int
+	}{
+		{"hgx-b300", 32, 8, 4}, {"hgx-b300", 48, 16, 6}, {"hgx-b300", 64, 16, 8}, {"hgx-b300", 128, 32, 16},
+		{"dgx-b300-spectrum", 2, 2, 2}, {"dgx-b300-spectrum", 64, 16, 8},
+	} {
+		t.Run(fmt.Sprintf("%s/%d", tc.reference, tc.nodes), func(t *testing.T) {
+			proposal := c.KickoffEngineeringProposal{ReferenceId: tc.reference, PatternIds: []string{"ethernet-dual-plane"}}
+			if tc.reference == "dgx-b300-spectrum" {
+				server := models[serverID]
+				server.ModelId = uuid.MustParse("22d2d008-7f9a-53a9-be9d-9c204bb69193")
+				models[serverID] = server
+			}
 			in := c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{
 				{AssetType: "server", GroupKey: "server", Quantity: tc.nodes, ModelRevisionId: &serverID, Platform: ptr(c.KickoffInteractiveDeviceGroupPlatform("b300"))},
 				{AssetType: "switch", GroupKey: "switch", Quantity: 64, ModelRevisionId: &switchID},
@@ -61,6 +72,7 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 			}
 			pairs, _ := network(devices, proposal)
 			planeBySwitch, railByLeaf := map[string]string{}, map[string]int{}
+			railsByPlane := map[string]map[int]bool{"A": {}, "B": {}}
 			links := map[string]int{}
 			ports := map[string]bool{}
 			for _, pair := range pairs {
@@ -88,7 +100,14 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 					if _, err := fmt.Sscan(pair.rail, &rail); err != nil || rail < 1 || rail > 8 {
 						t.Fatalf("missing or invalid rail %s", pair.rail)
 					}
+					railsByPlane[pair.planningPlane][rail] = true
 					group := (rail-1)%4 + 1
+					if tc.reference == "dgx-b300-spectrum" {
+						group = rail
+						if tc.nodes == 2 {
+							group = 1
+						}
+					}
 					if prior := railByLeaf[pair.b]; prior != 0 && prior != group {
 						t.Fatalf("leaf %s spans unrelated rail groups", pair.b)
 					}
@@ -97,6 +116,9 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 			}
 			if links[""] != tc.nodes*16 || links["leaf"] != tc.nodes*16 || len(railByLeaf) != tc.leaves {
 				t.Fatalf("missing downlinks, uplinks or leaf cohorts: %v %v", links, railByLeaf)
+			}
+			if tc.reference == "dgx-b300-spectrum" && (len(railsByPlane["A"]) != 8 || len(railsByPlane["B"]) != 8) {
+				t.Fatalf("missing DGX rail identities: %v", railsByPlane)
 			}
 		})
 	}

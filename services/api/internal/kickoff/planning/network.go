@@ -315,10 +315,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				continue
 			}
 			structured := reference != nil
-			planes, referenceNodes := 1, 0
-			if dual {
-				planes = 2
-			}
+			referenceNodes, leafCohorts := 0, 0
 			unitByDevice := map[string]int{}
 			if structured {
 				for _, switchDevice := range append(append([]device{}, leaves...), spines...) {
@@ -331,6 +328,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						}
 						referenceNodes++
 					}
+				}
+				if reference.SUSize == 0 {
+					leafCohorts = referenceLeafCohortCount(reference, referenceNodes, dual)
 				}
 			}
 			if structured {
@@ -450,6 +450,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						unmapped++
 						continue
 					}
+					if leafCohorts > 0 {
+						bucket %= leafCohorts
+					}
 					planeKey := plane
 					if dual {
 						planeKey = planeLabel(slot.plane)
@@ -502,8 +505,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						}
 						if structured {
 							leafBucket := li
-							if reference.SUSize == 0 {
-								leafBucket %= len(reference.RailGroups) * planes
+							if leafCohorts > 0 {
+								leafBucket %= leafCohorts
 							}
 							if leafBucket != bucket {
 								continue

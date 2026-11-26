@@ -188,6 +188,17 @@ type railAssignment struct {
 	label        string
 }
 
+// 小规模项目可在各自的平面内共享 Leaf，同时保留原端口的 Rail 标识。
+func referenceLeafCohortCount(rule *skill.WiringProfile, nodes int, dual bool) int {
+	if !dual {
+		return len(rule.RailGroups)
+	}
+	if rule.ShareLeafBelowReferenceSize && len(rule.ReferenceSizes) > 0 && nodes < slices.Min(rule.ReferenceSizes) {
+		return 2
+	}
+	return 2 * len(rule.RailGroups)
+}
+
 func computeCohort(rule *skill.WiringProfile, port cm.CmdbPortTemplate, ordinal, rails, unit int, dual bool) (railAssignment, int, bool) {
 	if rule == nil {
 		return railAssignment{plane: ordinal % 2}, ordinal % rails, true

@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-26.8"
+const Version = "planning-2026-11-26.9"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -1735,10 +1735,6 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 
 	// Each bucket is a real rail cohort or network plane. Switch order is the
 	// stable device-group order used by network(), including split groups.
-	planes := 1
-	if dual {
-		planes = 2
-	}
 	leafDemand := []int64{}
 	spineDemand := []int64{}
 	minimumSpines := 0
@@ -1754,9 +1750,9 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				minimumSpines = reference.SUSpineCounts[units-1]
 			}
 		} else {
-			leafDemand = make([]int64, len(reference.RailGroups)*planes)
+			leafDemand = make([]int64, referenceLeafCohortCount(reference, referenceNodes, dual))
 			for key, links := range referenceDemand {
-				leafDemand[key] += int64(links)
+				leafDemand[key%len(leafDemand)] += int64(links)
 			}
 		}
 	} else if !referenceConflict && computeBps > 0 {

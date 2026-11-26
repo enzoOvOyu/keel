@@ -31,10 +31,11 @@
 
 ### 交互式工程开局
 
-- 「保存并生成」在草稿保存成功后一次写入草稿 ID 和规划生成步骤，草稿列表刷新期间保留这次跳转。新建走查项目 `d97e8ae8-3299-4530-8336-4e59ec6253e9` 中，已有草稿保存后进入第 2 步并可刷新恢复。该项目在集中核查停留，两个计算平面分别生成 2／16 个主机端点，尚未确认入库。 [步骤路由](apps/web/src/features/kickoff/Interactive.tsx)
+- 「保存并生成」在草稿保存成功后一次写入草稿 ID 和规划生成步骤，草稿列表刷新期间保留这次跳转。新建走查项目 `d97e8ae8-3299-4530-8336-4e59ec6253e9` 中，已有草稿保存后进入第 2 步并可刷新恢复。 [步骤路由](apps/web/src/features/kickoff/Interactive.tsx)
 
 - 工程输入 → 规划生成 → 集中检查 → 场景准备。机房资源在同一卡片切换手工录入或施工图识别。图纸后台任务保留图签、标注、坐标和原图证据。MVAC／HVAC 图提取柜位、冷热通道、围护及朝向，明确适用于柜位或机房的供电证据才进入草稿。缺失的可用功率可直接补填。DZ 验收在单任务中应用了 230 个柜位及空间特征，测试供电数值沿后续规划保留，记录见 `ff55074`。 [任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) · [施工图任务](services/api/internal/kickoff/room_drawing.go)
-- 生成器 `planning-2026-11-26.8`。Go 按型号和工程输入生成端接、落位及选型，独立处理主机管理和 OOB。普通线缆记录匹配 SKU 的标准长度。共用分支组件以一个采购项计数，每条已确认双端分支独立写入 CMDB Connection。外联对端待定时保留已确认的本端端口及预留信息，Fabric 的备件确认排除这些设备。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [分支入库回归](services/api/internal/kickoff/interactive_test.go)
+- 生成器 `planning-2026-11-26.9`。Go 按型号和工程输入生成端接、落位及选型，独立处理主机管理和 OOB。低于参考规模的 DGX B300 方案在同一平面内按 Leaf 端口和上联容量容纳多组 Rail，选型与布线采用同一分组，端接保留原 Rail。普通线缆记录匹配 SKU 的标准长度。共用分支组件以一个采购项计数，每条已确认双端分支独立写入 CMDB Connection。外联对端待定时保留已确认的本端端口及预留信息，Fabric 的备件确认排除这些设备。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [分支入库回归](services/api/internal/kickoff/interactive_test.go)
+- 上述走查项目以 2 台 DGX B300、2 台 Leaf、2 台 Spine、1 台 OOB 和模拟 3 m 桥架高度生成并入库 368／368 项，含 70 条双端和精确目录 SKU。拓扑准备的 Revision `30e243aa-74e0-4053-8fae-2ab4e26ab484` 人工补录项为 0，同版本物理布线读取 70 条、缺端 0。走查停在网络架构，接口已返回 A/B 与 Rail 名称，页面下拉把 18 个计算范围都显示为 Ethernet，且没有含主机、Leaf 和 Spine 的完整平面入口。 [网络架构范围控件](apps/web/src/features/topology/QueryNetwork.tsx)
 - 工程输入中，手工填写和施工图识别沿各自的画布预览布局。机房、机柜布局、空间走线、单柜调整与电力通过摘要行打开右侧设置，电力仍覆盖单柜上限及机房共享供电。已登记液冷、桥架容量保留给诊断，启动网络在设备组配置中维护。 [机房资源](docs/qa/kickoff-input-workspace/room-resources-1440.png)
 - 网络要求按 GPU 东西向、CPU／管理与存储南北向、OOB 带外分区，左侧通过摘要打开设置，右侧 React Flow 按设备需求的用途、数量、网络组和草稿参数绘制意图。已选型号按精确 Revision 和端口接口类型显示速率与拆分能力。存储需求按每台主机的链路合计速率录入。画布线标由 Kickoff 网络预览读取所选型号两端共同支持的单链路线速，图例可按速率档位高亮。速率预览沿用草稿的明确端口模式和已登记角色，光模块与线缆 SKU 由生成器按两端和路径匹配。设备需求核查按型号、三类网络与电力返回分区结论，复用 AI Gateway 给一条建议。Kickoff HTTP 1.32.0 保留设备核查的旧版扁平结果。 [网络画布](docs/qa/kickoff-network-workspace/network-1440.png) · [端口能力](docs/qa/kickoff-network-workspace/capabilities-1440.png)
 - 「工程约束」只读展示本期供电、设备组落位、网络和物料利旧的实际草稿值。固定机柜、排和 U 位直接显示。机房资源管理电力预留和供电单路失效，设备组管理每柜上限，网络组管理 GPU A/B 故障域与失效后接入线速、OOB 独立汇聚对端和交换机利旧。线缆设置区分允许介质与优先方案，仍按兼容性和规划路径选目录 SKU。集中检查展示规划结果并定位修改入口。客户说明独立填写，交给 AI 生成待人工核对的建议，保留历史草稿可迁移。 [HTTP 契约](contracts/openapi/kickoff.yaml) · [桌面验收](docs/qa/kickoff-network-workspace/engineering-constraints-1440.png)

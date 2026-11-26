@@ -51,6 +51,8 @@ type WiringProfile struct {
 	LaneRateBps    int         `json:"lane_rate_bps"`
 	OOBUplinks     int         `json:"oob_uplinks"`
 	OOBRateBps     int         `json:"oob_rate_bps"`
+
+	ShareLeafBelowReferenceSize bool `json:"share_leaf_below_reference_size"`
 }
 
 var wiringProfiles = func() []WiringProfile {

@@ -22,6 +22,7 @@
       "rail_groups": [[1], [2], [3], [4], [5], [6], [7], [8]],
       "rail_port_paths": ["cluster/OSFP1", "cluster/OSFP2", "cluster/OSFP3", "cluster/OSFP4", "cluster/OSFP5", "cluster/OSFP6", "cluster/OSFP7", "cluster/OSFP8"],
       "reference_sizes": [64, 128, 192, 256, 512],
+      "share_leaf_below_reference_size": true,
       "lane_rate_bps": 400000000000
     },
     {
