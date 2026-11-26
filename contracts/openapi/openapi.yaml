@@ -778,6 +778,8 @@ paths:
     $ref: ./flows.yaml#/paths/~1flows~1script-batches
   /flows/script-batches/options:
     $ref: ./flows.yaml#/paths/~1flows~1script-batches~1options
+  /flows/script-batches/ssh-profiles:
+    $ref: ./flows.yaml#/paths/~1flows~1script-batches~1ssh-profiles
   /flows/script-batches/{batch_id}:
     $ref: ./flows.yaml#/paths/~1flows~1script-batches~1{batch_id}
   /flows/script-batches/{batch_id}/record:

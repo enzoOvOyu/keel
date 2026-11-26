@@ -29,13 +29,14 @@ var scriptBatchDriver string
 var scriptResultVersion = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$`)
 
 type scriptSSHProfile struct {
-	ID         string   `json:"credential_ref"`
-	Name       string   `json:"name"`
-	Projects   []string `json:"project_ids"`
-	Image      string   `json:"image_ref"`
-	Network    string   `json:"network"`
-	KeySecret  string   `json:"private_key_secret"`
-	KnownHosts string   `json:"known_hosts"`
+	ID         string    `json:"credential_ref"`
+	Name       string    `json:"name"`
+	Projects   []string  `json:"project_ids"`
+	Image      string    `json:"image_ref"`
+	Network    string    `json:"network"`
+	KeySecret  string    `json:"private_key_secret"`
+	KnownHosts string    `json:"known_hosts"`
+	SecretRef  uuid.UUID `json:"-"`
 }
 
 func scriptProfiles(project uuid.UUID) ([]scriptSSHProfile, error) {
@@ -70,7 +71,7 @@ func (s *Service) ResolveScriptCredential(ctx context.Context, actor iam.Princip
 	if err != nil {
 		return "", err
 	}
-	profiles, err := scriptProfiles(project)
+	profiles, err := s.projectScriptProfiles(ctx, project)
 	if err != nil {
 		return "", err
 	}
@@ -95,7 +96,7 @@ func (s *Service) scriptOptions(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
-	profiles, e := scriptProfiles(p)
+	profiles, e := s.projectScriptProfiles(r.Context(), p)
 	if e != nil {
 		return e
 	}
@@ -160,7 +161,7 @@ func (s *Service) SubmitScriptBatch(ctx context.Context, actor iam.Principal, ca
 	if e = s.ValidateTargets(ctx, actor, p, actor.DeploymentID, ids, []string{}); e != nil {
 		return out, e
 	}
-	profiles, e := scriptProfiles(p)
+	profiles, e := s.projectScriptProfiles(ctx, p)
 	if e != nil {
 		return out, e
 	}
@@ -184,6 +185,17 @@ func (s *Service) SubmitScriptBatch(ctx context.Context, actor iam.Principal, ca
 	}
 	if concurrency < 1 || concurrency > 50 || timeout < 10 || timeout > 86400 {
 		return out, iam.Invalid
+	}
+	var privateKey []byte
+	if profile.SecretRef != uuid.Nil {
+		if s.Secrets == nil || !s.Secrets.Available() {
+			return out, iam.Unavailable
+		}
+		privateKey, e = s.Secrets.Get(ctx, profile.SecretRef, scriptKeyIdentity(p, profile.ID))
+		if e != nil {
+			return out, e
+		}
+		defer clear(privateKey)
 	}
 	language := wbString(wbMap(request["script"])["language"])
 	source, flow := scriptBatchTemplate(namespace(p), profile, concurrency, timeout)
@@ -236,7 +248,10 @@ func (s *Service) SubmitScriptBatch(ctx context.Context, actor iam.Principal, ca
 				parameters = wbObject{}
 			}
 			arguments := wbArray(request["arguments"])
-			batch := wbObject{"batch_id": id.String(), "script_base64": base64.StdEncoding.EncodeToString(content), "language": language, "parameters": parameters, "arguments": arguments, "private_key_secret": profile.KeySecret, "known_hosts": profile.KnownHosts}
+			batch := wbObject{"batch_id": id.String(), "script_base64": base64.StdEncoding.EncodeToString(content), "language": language, "parameters": parameters, "arguments": arguments, "known_hosts": profile.KnownHosts}
+			if profile.SecretRef == uuid.Nil {
+				batch["private_key_secret"] = profile.KeySecret
+			}
 			if version, ok := request["result_schema_version"]; ok {
 				batch["result_schema_version"] = version
 			}
@@ -246,7 +261,11 @@ func (s *Service) SubmitScriptBatch(ctx context.Context, actor iam.Principal, ca
 			if e != nil {
 				return out, e
 			}
-			ex, launchErr := s.Adapter.LaunchFlow(dispatchCtx, namespace(p), flow, 1, []string{"keel_request_id:" + id.String(), "keel_script_batch_id:" + id.String()}, map[string]string{"batch": string(batchJSON), "targets": string(targetJSON)}, nil)
+			inputs := map[string]string{"batch": string(batchJSON), "targets": string(targetJSON)}
+			if profile.SecretRef != uuid.Nil {
+				inputs["project_ssh_key"] = string(privateKey)
+			}
+			ex, launchErr := s.Adapter.LaunchFlow(dispatchCtx, namespace(p), flow, 1, []string{"keel_request_id:" + id.String(), "keel_script_batch_id:" + id.String()}, inputs, nil)
 			state, message := "dispatched", any(nil)
 			var engineID any = ex.ID
 			if launchErr != nil {
@@ -256,6 +275,9 @@ func (s *Service) SubmitScriptBatch(ctx context.Context, actor iam.Principal, ca
 				if native, ok := launchErr.(*RuntimeError); ok && native.StatusCode >= 400 && native.StatusCode < 500 {
 					state = "failed"
 					message = native.Message
+					if profile.SecretRef != uuid.Nil {
+						message = "Kestra rejected the script batch; verify the runtime supports encrypted SECRET inputs"
+					}
 				}
 			}
 			_, e = s.IAM.Pool.Exec(dispatchCtx, `UPDATE flows.workbench_command SET dispatch_state=$2,error=$3,kestra_execution_id=$4 WHERE request_id=$1`, id, state, message, engineID)
@@ -355,7 +377,36 @@ func (s *Service) scriptInput(r *http.Request, request wbObject) ([]byte, []any,
 	return content, targets, ids, nil
 }
 func scriptBatchTemplate(ns string, profile *scriptSSHProfile, concurrency, timeout int) (string, string) {
-	flow := wbObject{"id": "managed", "namespace": ns, "labels": []any{wbObject{"key": "keel_script_batch_template", "value": "true"}}, "description": "Keel managed script execution adapter. Submit scripts and nodes through /flows/script-batches.", "inputs": []any{wbObject{"id": "batch", "type": "JSON"}, wbObject{"id": "targets", "type": "JSON"}}, "tasks": []any{wbObject{"id": "devices", "type": "io.kestra.plugin.core.flow.Loop", "values": "{{ inputs.targets | toJson }}", "concurrencyLimit": concurrency, "transmitFailed": false, "tasks": []any{wbObject{"id": "run_script", "type": "io.kestra.plugin.scripts.shell.Commands", "containerImage": profile.Image, "taskRunner": wbObject{"type": "io.kestra.plugin.scripts.runner.docker.Docker", "pullPolicy": "NEVER", "networkMode": profile.Network, "fileHandlingStrategy": "VOLUME", "cpu": wbObject{"cpus": 1}, "memory": wbObject{"memory": "512MB"}}, "timeout": fmt.Sprintf("PT%dS", timeout), "env": wbObject{"SSH_PRIVATE_KEY": "{{ secret(inputs.batch.private_key_secret) }}", "KEEL_BATCH_B64": "{{ inputs.batch | toJson | base64encode }}", "KEEL_TARGET_B64": "{{ item.value | base64encode }}"}, "inputFiles": wbObject{"keel_driver.py": scriptBatchDriver}, "commands": []any{"python3 keel_driver.py"}, "outputFiles": []any{"stdout.txt", "stderr.txt", "result.json"}}}}}}
+	inputs := []any{wbObject{"id": "batch", "type": "JSON"}, wbObject{"id": "targets", "type": "JSON"}}
+	env := wbObject{
+		"SSH_PRIVATE_KEY": "{{ secret(inputs.batch.private_key_secret) }}",
+		"KEEL_BATCH_B64":  "{{ inputs.batch | toJson | base64encode }}",
+		"KEEL_TARGET_B64": "{{ item.value | base64encode }}",
+	}
+	if profile.SecretRef != uuid.Nil {
+		inputs = append(inputs, wbObject{"id": "project_ssh_key", "type": "SECRET"})
+		env["SSH_PRIVATE_KEY"] = "{{ inputs.project_ssh_key }}"
+	}
+	task := wbObject{
+		"id": "run_script", "type": "io.kestra.plugin.scripts.shell.Commands", "containerImage": profile.Image,
+		"taskRunner": wbObject{
+			"type": "io.kestra.plugin.scripts.runner.docker.Docker", "pullPolicy": "NEVER",
+			"networkMode": profile.Network, "fileHandlingStrategy": "VOLUME",
+			"cpu": wbObject{"cpus": 1}, "memory": wbObject{"memory": "512MB"},
+		},
+		"timeout": fmt.Sprintf("PT%dS", timeout), "env": env,
+		"inputFiles": wbObject{"keel_driver.py": scriptBatchDriver},
+		"commands":   []any{"python3 keel_driver.py"}, "outputFiles": []any{"stdout.txt", "stderr.txt", "result.json"},
+	}
+	flow := wbObject{
+		"id": "managed", "namespace": ns, "labels": []any{wbObject{"key": "keel_script_batch_template", "value": "true"}},
+		"description": "Keel managed script execution adapter. Submit scripts and nodes through /flows/script-batches.",
+		"inputs":      inputs,
+		"tasks": []any{wbObject{
+			"id": "devices", "type": "io.kestra.plugin.core.flow.Loop", "values": "{{ inputs.targets | toJson }}",
+			"concurrencyLimit": concurrency, "transmitFailed": false, "tasks": []any{task},
+		}},
+	}
 	id := "keel_script_batch_" + hash(flow)[:20]
 	flow["id"] = id
 	b, _ := yaml.Marshal(flow)

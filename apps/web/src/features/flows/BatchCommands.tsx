@@ -16,6 +16,7 @@ import {
 } from "@keel/ui/components/select";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import { CodeEditor } from "./CodeEditor";
+import { AddSSHProfile } from "./AddSSHProfile";
 import { Link, useSearchParams } from "@/routing";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
@@ -41,6 +42,7 @@ export function BatchCommands() {
       project={project}
       deployment={scope.data?.deployment_id ?? ""}
       canLaunch={permissions.includes("autojobs.execution.launch")}
+      canManage={permissions.includes("flows.manage")}
     />
   );
 }
@@ -49,10 +51,12 @@ function CommandWorkspace({
   project,
   deployment,
   canLaunch,
+  canManage,
 }: {
   project: string;
   deployment: string;
   canLaunch: boolean;
+  canManage: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const w = (zh: string, en: string) =>
@@ -332,6 +336,15 @@ function CommandWorkspace({
                   "No SSH execution profile is configured for this project.",
                 )}
               </p>
+            )}
+            {canManage && canLaunch && profiles.isSuccess && (
+              <AddSSHProfile
+                project={project}
+                onCreated={(ref) => {
+                  setProfile(ref);
+                  void profiles.refetch();
+                }}
+              />
             )}
             {!canLaunch && (
               <p className="text-xs text-muted-foreground">

@@ -7164,6 +7164,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/flows/script-batches/ssh-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 添加项目 SSH 执行配置 / Enroll a project SSH execution profile */
+        post: operations["createScriptSSHProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/flows/script-batches/{batch_id}": {
         parameters: {
             query?: never;
@@ -17862,12 +17879,18 @@ export interface components {
             /** @default 600 */
             timeout_seconds: number;
         };
+        ScriptSSHProfile: {
+            credential_ref: string;
+            name: string;
+            image_ref: string;
+        };
         ScriptBatchOptions: {
-            profiles: {
-                credential_ref: string;
-                name: string;
-                image_ref: string;
-            }[];
+            profiles: components["schemas"]["ScriptSSHProfile"][];
+        };
+        ScriptSSHProfileCreate: {
+            name: string;
+            private_key: string;
+            known_hosts: string;
         };
         ScriptBatchDetail: {
             summary: components["schemas"]["ScriptBatchSummary"];
@@ -39453,7 +39476,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Authorized deployment references only; never private keys. */
+            /** @description Project-authorized SSH execution profiles. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -39464,6 +39487,37 @@ export interface operations {
             };
             401: components["responses"]["WorkbenchError"];
             403: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+        };
+    };
+    createScriptSSHProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScriptSSHProfileCreate"];
+            };
+        };
+        responses: {
+            /** @description Project profile reference */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptSSHProfile"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
             503: components["responses"]["WorkbenchError"];
         };
     };

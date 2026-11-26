@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Flows & Auto Jobs",
-    "version": "2.11.0",
+    "version": "2.12.0",
     "description": "Keel 脚本优先工作台与保留的工程任务 API / Script-first Keel workbench and existing Auto Jobs",
     "license": {
       "name": "Proprietary",
@@ -4543,7 +4543,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Authorized deployment references only; never private keys.",
+            "description": "Project-authorized SSH execution profiles.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4556,6 +4556,56 @@
             "$ref": "#/components/responses/WorkbenchError"
           },
           "403": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "503": {
+            "$ref": "#/components/responses/WorkbenchError"
+          }
+        }
+      }
+    },
+    "/flows/script-batches/ssh-profiles": {
+      "post": {
+        "operationId": "createScriptSSHProfile",
+        "tags": ["Flows"],
+        "summary": "添加项目 SSH 执行配置 / Enroll a project SSH execution profile",
+        "x-permission": "flows.manage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkbenchProject"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScriptSSHProfileCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Project profile reference",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScriptSSHProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "401": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "403": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "422": {
             "$ref": "#/components/responses/WorkbenchError"
           },
           "503": {
@@ -5368,21 +5418,47 @@
           "profiles": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["credential_ref", "name", "image_ref"],
-              "properties": {
-                "credential_ref": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "image_ref": {
-                  "type": "string"
-                }
-              }
+              "$ref": "#/components/schemas/ScriptSSHProfile"
             }
+          }
+        }
+      },
+      "ScriptSSHProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["credential_ref", "name", "image_ref"],
+        "properties": {
+          "credential_ref": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image_ref": {
+            "type": "string"
+          }
+        }
+      },
+      "ScriptSSHProfileCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "private_key", "known_hosts"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "private_key": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 32768
+          },
+          "known_hosts": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 262144
           }
         }
       },

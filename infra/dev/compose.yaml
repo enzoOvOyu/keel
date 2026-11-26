@@ -75,6 +75,8 @@ services:
         required: false
       - path: ../../.keys/flows-script-batches.env
         required: false
+      - path: ../../.keys/flows-ssh-runtime.env
+        required: false
       - path: ../../.keys/ragflow.env
         required: false
     image: keel-v2-dev-backend:development

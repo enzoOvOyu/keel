@@ -214,14 +214,17 @@ Cookie: <existing-authenticated-session>
 |---|---|
 | POST /flows/script-batches | 直接提交；ScriptBatchSubmit → HTTP202 ScriptBatchSummary |
 | GET /flows/script-batches | 当前项目批次历史、名称筛选、cursor分页；ScriptBatchPage |
-| GET /flows/script-batches/options | 当前项目获授权的部署SSH引用；ScriptBatchOptions |
+| GET /flows/script-batches/options | 当前项目的 SSH 执行配置及获授权的部署引用；ScriptBatchOptions |
+| POST /flows/script-batches/ssh-profiles | 添加项目 SSH 执行配置；ScriptSSHProfileCreate → HTTP 201 ScriptSSHProfile |
 | GET /flows/script-batches/{batch_id} | 批次状态、整批完成度、分页节点结果；ScriptBatchDetail |
 
 - `X-Project-ID`来自既有项目URL/可信Principal，后端检查项目/部署及执行权限；每个asset_id通过CMDB owning ValidateExecutionTargets校验。客户端提交name、script（Shell/Python原文或已签发的固定file_ref，二选一）、targets（稳定asset_id及明确host/username/port）、credential_ref、可选parameters/arguments/concurrency/timeout_seconds/business_ref。精确字段、边界与错误以原OpenAPI为准。
 - **无需task_key、Job注册、Flow选择或Binding。** 对外HTTP来源固定flows；同进程Fabric/Provision owning服务调用`SubmitScriptBatch(ctx, actor, "fabric"|"provision", key, generatedRequest)`，来源由服务端确定。Flows统一检查`autojobs.execution.launch`、项目和CMDB目标权限；调用模块自行验证业务对象和本模块操作权限。不存在客户端可伪造的caller_module字段。
 - POST沿既有CSRF及Idempotency-Key；同键同载荷返回原batch_id，同键异载荷409。批次UUID是稳定业务入口；execution_id是独立的Kestra原生ID。请求接收不代表脚本执行完成。unknown通过精确项目namespace/managed Flow/revision/request label核对，不自动重复触发。
 - 服务端使用内容寻址的原生Loop模板，固定Flow revision1；模板变动产生新ID，不静默升级已有执行。已有同名模板被外部改动时拒绝下发。模板不进入普通流程目录，也不能从Studio修改/删除。原生Docker Runner是SSH执行锚点，脚本通过OpenSSH在目标执行；不把本地容器dry-run当成远端执行。
-- 复用现有Kestra secret注入。部署变量`KEEL_FLOWS_SCRIPT_SSH_PROFILES`仅在服务端定义credential_ref/name/project_ids、固定镜像digest、Docker network、private_key_secret和public known_hosts。浏览器只得到授权引用/名称/镜像digest。私钥仅由原生secret解析进入执行容器临时0600文件，StrictHostKeyChecking=yes；不返回私钥或Kestra凭据。无项目授权profile时真实显示不可执行，不回退共享管理员身份。
+- 项目权限 `flows.manage` 可添加 SSH 名称、未设置口令的私钥及已核对的 OpenSSH `known_hosts`。凭据在 Keel SecretStore 中按项目加密保存。列表和保存回执只返回引用、名称和镜像摘要。Fabric 和 Provision 按同一 `credential_ref` 选择执行配置。
+- 新增项目配置使用 Kestra 原生 `SECRET` 输入。部署需配置稳定的 `kestra.encryption.secret-key`，且 Keel 到 Kestra 的连接应处于受信任的内部网络。执行器用临时 0600 文件和 `StrictHostKeyChecking=yes`。本地部署在 `infra/dev/kestra/.env` 设置 `KESTRA_ENCRYPTION_SECRET_KEY`，在 `.keys/flows-ssh-runtime.env` 设置 `KEEL_FLOWS_SCRIPT_SSH_IMAGE` 和 `KEEL_FLOWS_SCRIPT_SSH_NETWORK`，分别为已安装的固定 runner 镜像 ID 和管理网。这些值按部署配置一次。
+- 已配置的 `KEEL_FLOWS_SCRIPT_SSH_PROFILES` 部署引用继续按项目白名单读取，通过 Kestra 的 `secret()` 注入。
 - parameters为环境变量，arguments为独立位置参数，经shell安全引用；KEEL_TARGET_ID/KEEL_BATCH_ID系统保留。脚本原文不自动加set-e、不改写命令；Base64传输避免把脚本当Pebble模板解析。固定文件先经已有文件服务校验项目、revision、签名与SHA256，再固定字节执行；后续文件修改不影响批次。
 - 仅新增`flows.script_batch`提交元数据表（迁移00078）：与原workbench_command同事务，捕获所属模块、业务引用、脚本hash、目标数量/连接信息；不复制状态/日志数据库、不保存私钥。原生Loop并发/超时仍归Kestra；一个节点失败不阻止其他节点执行。
 - GET详情提供归一化runtime执行状态、原生状态及整批total/completed/success/failed/running/pending等计数，先于节点分页；节点包含实际时间、status、原生ID、可空exit_code和结构化结果。超时/未产出结果不伪造exit_code。完成度包含失败结束，不等于成功率；原生父Loop成功不覆盖失败设备结果。列表从真实原生状态/Loop投影完成数和失败数，最多4并发，读取失败保留历史并将runtime留空；日志/文件仍仅按所选节点读取。

@@ -18,6 +18,8 @@ services:
       SECRET_KEEL_SSH_PRIVATE_KEY: ${SECRET_KEEL_SSH_PRIVATE_KEY:-}
       SECRET_KEEL_SSH_KNOWN_HOSTS: ${SECRET_KEEL_SSH_KNOWN_HOSTS:-}
       SECRET_KEEL_PROVISION_FIRMWARE_CALLBACK: ${SECRET_KEEL_PROVISION_FIRMWARE_CALLBACK:-}
+      # One deployment key for native SECRET inputs, independent of project credentials.
+      KESTRA_ENCRYPTION_SECRET_KEY: ${KESTRA_ENCRYPTION_SECRET_KEY:-}
       KESTRA_CONFIGURATION: |
         datasources:
           postgres:

@@ -42026,7 +42026,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Authorized deployment references only; never private keys.",
+            "description": "Project-authorized SSH execution profiles.",
             "content": {
               "application/json": {
                 "schema": {
@@ -42039,6 +42039,58 @@
             "$ref": "#/components/responses/WorkbenchError"
           },
           "403": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "503": {
+            "$ref": "#/components/responses/WorkbenchError"
+          }
+        }
+      }
+    },
+    "/flows/script-batches/ssh-profiles": {
+      "post": {
+        "operationId": "createScriptSSHProfile",
+        "tags": [
+          "Flows"
+        ],
+        "summary": "添加项目 SSH 执行配置 / Enroll a project SSH execution profile",
+        "x-permission": "flows.manage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkbenchProject"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScriptSSHProfileCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Project profile reference",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScriptSSHProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "401": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "403": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "422": {
             "$ref": "#/components/responses/WorkbenchError"
           },
           "503": {
@@ -87846,6 +87898,26 @@
           }
         }
       },
+      "ScriptSSHProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "credential_ref",
+          "name",
+          "image_ref"
+        ],
+        "properties": {
+          "credential_ref": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image_ref": {
+            "type": "string"
+          }
+        }
+      },
       "ScriptBatchOptions": {
         "type": "object",
         "additionalProperties": false,
@@ -87856,25 +87928,35 @@
           "profiles": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "credential_ref",
-                "name",
-                "image_ref"
-              ],
-              "properties": {
-                "credential_ref": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "image_ref": {
-                  "type": "string"
-                }
-              }
+              "$ref": "#/components/schemas/ScriptSSHProfile"
             }
+          }
+        }
+      },
+      "ScriptSSHProfileCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "private_key",
+          "known_hosts"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "private_key": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 32768
+          },
+          "known_hosts": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 262144
           }
         }
       },

@@ -73,7 +73,8 @@
 - 项目下有实施设备、ZTP、实施工作台和任务记录。实施设备以已确认规划为上下文，支持规划／实际对照、地址录入、Excel 和当前版本的 AI 缺项建议。NVL72 柜内管理交换机以已登记柜外连接确定实施范围。
 - Cumulus ZTP 使用原生 Kea，按项目管理接口和子网探活，关联租约、引导、设备回报及 SSH 互信。实施工作台的 `workbench/plan`、`workbench/commands`、`workbench/results` 分别承接逐设备配置目标、冻结命令及回采。正式下发和只读回采复用项目 Flows 执行配置，各自保留独立回执。
 - 「命令与实施」同页保留配置范围和生成操作，下面展示所选交换机的命令。设备深链接按稳定 ID 定位，刷新保留选择。 [入口验收](docs/qa/fabric-command-entry/)
-- 命令生成入口提示缺少项目实施权限，命令组成不全的设备显示「部分配置待补」。Cumulus 只读发现以已绑定的 Spectrum 型号笼口、拆分能力和实读通道对齐原规划 Port CI。走查项目以 NE 重新发现后，Leaf 的 32 个、Spine 的 16 个 2×400G 通道全部复用规划 Port ID。两台设备的命令 r1 保存，由项目所有者 DL 审批变更 `d49b2e74-0a14-5ed6-b989-4887d74398b8`。走查停在正式提交，项目的 Flows 执行配置列表为空。 [发现身份匹配](services/api/internal/cmdb/network_breakout_discovery.go) · [项目 SSH 执行配置](contracts/FLOWS-API-BASELINE.md)
+- 命令生成入口提示缺少项目实施权限，命令组成不全的设备显示「部分配置待补」。Cumulus 只读发现以已绑定的 Spectrum 型号笼口、拆分能力和实读通道对齐原规划 Port CI。走查项目以 NE 重新发现后，Leaf 的 32 个、Spine 的 16 个 2×400G 通道全部复用规划 Port ID。两台设备按命令 r1 经项目所有者 DL 审批，由 NE 使用项目 SSH 执行配置提交。 [发现身份匹配](services/api/internal/cmdb/network_breakout_discovery.go)
+- 走查项目 Plane A 的两台模拟交换机通过正式批次 `b2a89d5c-a4fa-4eab-a5a6-0bad38d00860` 下发与回采，均退出 0。交付 `da11c896-92ff-5449-8894-bc3ecbdb0d36` 固定实际 Revision `2fbcba56-de07-42e0-9493-f4e4b582b4d2`。从交付入口打开 Topology 网络实施，实际事实可查 4 条地址、48 条端口配置、两台的 RoCE、路由与 NOS。模拟器没有发现邻接，拓扑按部分交付显示。
 - 正式下发按当前 CMDB 项目归属检查已选设备。包含已确认备件或已移出范围的目标时整批返回冲突。相同已保存命令版本和目标集合的重试返回原回执，目标有变化时返回冲突。 [下发约束](contracts/FABRIC-API-BASELINE.md#实施工作台命令下发)
 - Fabric `0.27.0` 的实施结果以设备选择、独立命令执行记录和直接展示的配置核对为主。命令记录沿冻结顺序显示任务提交、起止时间及逐命令结果。历史按已有 Flows 回执读取。 [结果契约](contracts/FABRIC-API-BASELINE.md#fabric-0270--逐命令执行记录)
 - Fabric `0.29.0` 以固定端接所在的网络组、平面及端口用途确定范围，实施设备展示同源的布线、接口用途、Rail 及规划 Bond。缩小选择保持范围 ID；OOB 与计算域各自编制。 [场景输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#16-已确认的计划布线及-bond-成员)
@@ -84,6 +85,7 @@
 
 - Keel 自研工作台通过 Go Adapter 使用原生 Kestra。Studio 管理 YAML、画布、版本文件、运行与 AI 草稿审阅，执行中心查询任务运行、日志及输出。工程任务 `/projects/:projectId/flows/jobs[/<batch_id>]` 以项目和来源组织固定脚本、逐目标参数及结果，日志 Ask 跟随当前任务或目标。业务确认由提交模块处理。
 - Fabric 正式下发和 Provision 回采复用通用执行。已交付设备的批量命令入口为 `/projects/:projectId/flows/commands`，逐节点显示输出、退出码和状态，批次可恢复。隔离环境中真实 SSH 两节点的 `date` 已验收。 [Flows API 基线](contracts/FLOWS-API-BASELINE.md) · [真实引擎验收](docs/qa/flows/stage3/) · [批量命令](docs/qa/flows/batch-commands/output-1440.png)
+- Flows `2.12.0` 支持项目 SSH 执行配置。Fabric 提交与 Flows 批量命令提供同一录入表单，项目 `flows.manage` 可录入私钥与可信主机公钥。私钥在 Keel SecretStore 加密保存，运行时使用 Kestra 原生 `SECRET` 输入。走查项目通过浏览器保存、选择配置并登录两台本地模拟交换机，执行详情对私钥脱敏。 [项目 SSH API 与部署配置](contracts/FLOWS-API-BASELINE.md#11-直接脚本批次与工程任务2026-11-18280)
 
 ## Provision
 

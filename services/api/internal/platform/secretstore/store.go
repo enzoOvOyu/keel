@@ -52,6 +52,11 @@ func New(q *database.Queries, active string, encodedKeys map[string]string) (*St
 	return s, nil
 }
 func (s *Store) Available() bool { return s.keys[s.active] != nil }
+
+func (s *Store) WithTx(tx pgx.Tx) *Store {
+	return &Store{q: s.q.WithTx(tx), keys: s.keys, active: s.active}
+}
+
 func aad(id uuid.UUID, identity Identity, version string) []byte {
 	b, _ := json.Marshal([]string{id.String(), identity.Purpose, identity.Scope, identity.Owner, version})
 	return b

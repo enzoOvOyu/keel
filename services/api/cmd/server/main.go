@@ -221,7 +221,7 @@ func run() error {
 		}
 		flowAdapter.Password = credential
 	}
-	flowService := &flows.Service{IAM: identity, Projects: projects, Adapter: flowAdapter, Gateway: gateway, ValidateTargets: cmdbService.ValidateExecutionTargets}
+	flowService := &flows.Service{IAM: identity, Projects: projects, Adapter: flowAdapter, Gateway: gateway, Secrets: secrets, ValidateTargets: cmdbService.ValidateExecutionTargets}
 	// A separate development API can serve a worktree without claiming jobs or
 	// rewriting shared bootstrap definitions owned by the running application.
 	preview := os.Getenv("KEEL_ENVIRONMENT") == "development" && os.Getenv("KEEL_DISABLE_BACKGROUND_WORKERS") == "true"

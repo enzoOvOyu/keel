@@ -17,7 +17,7 @@
 | Fabric | 0.29.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
 | Topology | 1.12.0 | [openapi/topology.yaml](openapi/topology.yaml)，含固定 Revision 的规划平面与 Rail 下钻 |
 | Provision | 0.9.1 | [openapi/provision.yaml](openapi/provision.yaml)；明确的启动 MAC 可随装机清单继承，基线按批次提交、逐节点自动回收，实际交付固定版本 |
-| Flows / Auto Jobs | 2.11.0 | [openapi/flows.yaml](openapi/flows.yaml)；[已交付接入基线](FLOWS-API-BASELINE.md) |
+| Flows / Auto Jobs | 2.12.0 | [openapi/flows.yaml](openapi/flows.yaml)；[已交付接入基线](FLOWS-API-BASELINE.md) |
 | Lifecycle Comparison / Acceptance | 0.4.0 | [openapi/validation.yaml](openapi/validation.yaml) |
 
 HTTP 请求/响应以正式 OpenAPI 为准。Markdown 是消费语义或设计说明，不能代替可生成的 HTTP 契约。`openapi/proposals/` 是未实施候选，不能作为运行时能力。

@@ -25509,11 +25509,7 @@ type ScriptBatchNode struct {
 
 // ScriptBatchOptions defines model for ScriptBatchOptions.
 type ScriptBatchOptions struct {
-	Profiles []struct {
-		CredentialRef string `json:"credential_ref"`
-		ImageRef      string `json:"image_ref"`
-		Name          string `json:"name"`
-	} `json:"profiles"`
+	Profiles []ScriptSSHProfile `json:"profiles"`
 }
 
 // ScriptBatchOutput defines model for ScriptBatchOutput.
@@ -25632,6 +25628,20 @@ type ScriptBatchSummaryLanguage string
 
 // ScriptBatchSummaryRuntimeStatus defines model for ScriptBatchSummary.Runtime.Status.
 type ScriptBatchSummaryRuntimeStatus string
+
+// ScriptSSHProfile defines model for ScriptSSHProfile.
+type ScriptSSHProfile struct {
+	CredentialRef string `json:"credential_ref"`
+	ImageRef      string `json:"image_ref"`
+	Name          string `json:"name"`
+}
+
+// ScriptSSHProfileCreate defines model for ScriptSSHProfileCreate.
+type ScriptSSHProfileCreate struct {
+	KnownHosts string  `json:"known_hosts"`
+	Name       string  `json:"name"`
+	PrivateKey *string `json:"private_key,omitempty"`
+}
 
 // Session defines model for Session.
 type Session struct {
@@ -29089,6 +29099,11 @@ type GetScriptBatchOptionsParams struct {
 	XProjectID WorkbenchProject `json:"X-Project-ID"`
 }
 
+// CreateScriptSSHProfileParams defines parameters for CreateScriptSSHProfile.
+type CreateScriptSSHProfileParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
 // GetScriptBatchParams defines parameters for GetScriptBatch.
 type GetScriptBatchParams struct {
 	Cursor *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -31598,6 +31613,9 @@ type NativeFlowsPutMultipartRequestBody = NativeFlowsPutMultipartBody
 
 // SubmitScriptBatchJSONRequestBody defines body for SubmitScriptBatch for application/json ContentType.
 type SubmitScriptBatchJSONRequestBody = ScriptBatchSubmit
+
+// CreateScriptSSHProfileJSONRequestBody defines body for CreateScriptSSHProfile for application/json ContentType.
+type CreateScriptSSHProfileJSONRequestBody = ScriptSSHProfileCreate
 
 // AnalyzeScriptBatchLogsJSONRequestBody defines body for AnalyzeScriptBatchLogs for application/json ContentType.
 type AnalyzeScriptBatchLogsJSONRequestBody = ScriptBatchLogAnalysisRequest
@@ -35323,6 +35341,9 @@ type ServerInterface interface {
 	// GetScriptBatchOptions 当前项目执行锚点 / Authorized SSH execution profiles
 	// (GET /flows/script-batches/options)
 	GetScriptBatchOptions(w http.ResponseWriter, r *http.Request, params GetScriptBatchOptionsParams)
+	// CreateScriptSSHProfile 添加项目 SSH 执行配置 / Enroll a project SSH execution profile
+	// (POST /flows/script-batches/ssh-profiles)
+	CreateScriptSSHProfile(w http.ResponseWriter, r *http.Request, params CreateScriptSSHProfileParams)
 	// GetScriptBatch 批次状态与节点完成度 / Script batch progress
 	// (GET /flows/script-batches/{batch_id})
 	GetScriptBatch(w http.ResponseWriter, r *http.Request, batchId openapi_types.UUID, params GetScriptBatchParams)
@@ -53357,6 +53378,51 @@ func (siw *ServerInterfaceWrapper) GetScriptBatchOptions(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetScriptBatchOptions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateScriptSSHProfile operation middleware
+func (siw *ServerInterfaceWrapper) CreateScriptSSHProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateScriptSSHProfileParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateScriptSSHProfile(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -73325,6 +73391,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/script-batches", wrapper.ListScriptBatches)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/script-batches", wrapper.SubmitScriptBatch)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/script-batches/options", wrapper.GetScriptBatchOptions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/script-batches/ssh-profiles", wrapper.CreateScriptSSHProfile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/script-batches/{batch_id}", wrapper.GetScriptBatch)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/script-batches/{batch_id}/log-analysis", wrapper.AnalyzeScriptBatchLogs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/script-batches/{batch_id}/record", wrapper.GetScriptBatchRecord)

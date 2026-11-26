@@ -1101,11 +1101,7 @@ type ScriptBatchNode struct {
 
 // ScriptBatchOptions defines model for ScriptBatchOptions.
 type ScriptBatchOptions struct {
-	Profiles []struct {
-		CredentialRef string `json:"credential_ref"`
-		ImageRef      string `json:"image_ref"`
-		Name          string `json:"name"`
-	} `json:"profiles"`
+	Profiles []ScriptSSHProfile `json:"profiles"`
 }
 
 // ScriptBatchOutput defines model for ScriptBatchOutput.
@@ -1224,6 +1220,20 @@ type ScriptBatchSummaryLanguage string
 
 // ScriptBatchSummaryRuntimeStatus defines model for ScriptBatchSummary.Runtime.Status.
 type ScriptBatchSummaryRuntimeStatus string
+
+// ScriptSSHProfile defines model for ScriptSSHProfile.
+type ScriptSSHProfile struct {
+	CredentialRef string `json:"credential_ref"`
+	ImageRef      string `json:"image_ref"`
+	Name          string `json:"name"`
+}
+
+// ScriptSSHProfileCreate defines model for ScriptSSHProfileCreate.
+type ScriptSSHProfileCreate struct {
+	KnownHosts string  `json:"known_hosts"`
+	Name       string  `json:"name"`
+	PrivateKey *string `json:"private_key,omitempty"`
+}
 
 // WorkbenchActionCapability defines model for WorkbenchActionCapability.
 type WorkbenchActionCapability struct {
@@ -1914,6 +1924,11 @@ type GetScriptBatchOptionsParams struct {
 	XProjectID WorkbenchProject `json:"X-Project-ID"`
 }
 
+// CreateScriptSSHProfileParams defines parameters for CreateScriptSSHProfile.
+type CreateScriptSSHProfileParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
 // GetScriptBatchParams defines parameters for GetScriptBatch.
 type GetScriptBatchParams struct {
 	Cursor *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -2295,6 +2310,9 @@ type NativeFlowsPutMultipartRequestBody = NativeFlowsPutMultipartBody
 
 // SubmitScriptBatchJSONRequestBody defines body for SubmitScriptBatch for application/json ContentType.
 type SubmitScriptBatchJSONRequestBody = ScriptBatchSubmit
+
+// CreateScriptSSHProfileJSONRequestBody defines body for CreateScriptSSHProfile for application/json ContentType.
+type CreateScriptSSHProfileJSONRequestBody = ScriptSSHProfileCreate
 
 // AnalyzeScriptBatchLogsJSONRequestBody defines body for AnalyzeScriptBatchLogs for application/json ContentType.
 type AnalyzeScriptBatchLogsJSONRequestBody = ScriptBatchLogAnalysisRequest
@@ -2703,6 +2721,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /flows/script-batches/options (the `GetScriptBatchOptions` operationId).
 	GetScriptBatchOptions(ctx context.Context, params *GetScriptBatchOptionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateScriptSSHProfileWithBody 添加项目 SSH 执行配置 / Enroll a project SSH execution profile
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /flows/script-batches/ssh-profiles (the `CreateScriptSSHProfile` operationId).
+	CreateScriptSSHProfileWithBody(ctx context.Context, params *CreateScriptSSHProfileParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateScriptSSHProfile 添加项目 SSH 执行配置 / Enroll a project SSH execution profile
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /flows/script-batches/ssh-profiles (the `CreateScriptSSHProfile` operationId).
+	CreateScriptSSHProfile(ctx context.Context, params *CreateScriptSSHProfileParams, body CreateScriptSSHProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetScriptBatch 批次状态与节点完成度 / Script batch progress
 	//
@@ -3433,6 +3465,40 @@ func (c *Client) SubmitScriptBatch(ctx context.Context, params *SubmitScriptBatc
 // Corresponds with GET /flows/script-batches/options (the `GetScriptBatchOptions` operationId).
 func (c *Client) GetScriptBatchOptions(ctx context.Context, params *GetScriptBatchOptionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetScriptBatchOptionsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateScriptSSHProfileWithBody 添加项目 SSH 执行配置 / Enroll a project SSH execution profile
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /flows/script-batches/ssh-profiles (the `CreateScriptSSHProfile` operationId).
+func (c *Client) CreateScriptSSHProfileWithBody(ctx context.Context, params *CreateScriptSSHProfileParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateScriptSSHProfileRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateScriptSSHProfile 添加项目 SSH 执行配置 / Enroll a project SSH execution profile
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /flows/script-batches/ssh-profiles (the `CreateScriptSSHProfile` operationId).
+func (c *Client) CreateScriptSSHProfile(ctx context.Context, params *CreateScriptSSHProfileParams, body CreateScriptSSHProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateScriptSSHProfileRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5252,6 +5318,59 @@ func NewGetScriptBatchOptionsRequest(server string, params *GetScriptBatchOption
 	if err != nil {
 		return nil, err
 	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewCreateScriptSSHProfileRequest calls the generic CreateScriptSSHProfile builder with application/json body
+func NewCreateScriptSSHProfileRequest(server string, params *CreateScriptSSHProfileParams, body CreateScriptSSHProfileJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateScriptSSHProfileRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateScriptSSHProfileRequestWithBody constructs an http.Request for the CreateScriptSSHProfile method, with any body, and a specified content type
+func NewCreateScriptSSHProfileRequestWithBody(server string, params *CreateScriptSSHProfileParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/script-batches/ssh-profiles")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	if params != nil {
 
@@ -8919,6 +9038,20 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /flows/script-batches/options (the `GetScriptBatchOptions` operationId).
 	GetScriptBatchOptionsWithResponse(ctx context.Context, params *GetScriptBatchOptionsParams, reqEditors ...RequestEditorFn) (*GetScriptBatchOptionsResponse, error)
 
+	// CreateScriptSSHProfileWithBodyWithResponse 添加项目 SSH 执行配置 / Enroll a project SSH execution profile
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/script-batches/ssh-profiles (the `CreateScriptSSHProfile` operationId).
+	CreateScriptSSHProfileWithBodyWithResponse(ctx context.Context, params *CreateScriptSSHProfileParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateScriptSSHProfileResponse, error)
+
+	// CreateScriptSSHProfileWithResponse 添加项目 SSH 执行配置 / Enroll a project SSH execution profile
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/script-batches/ssh-profiles (the `CreateScriptSSHProfile` operationId).
+	CreateScriptSSHProfileWithResponse(ctx context.Context, params *CreateScriptSSHProfileParams, body CreateScriptSSHProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateScriptSSHProfileResponse, error)
+
 	// GetScriptBatchWithResponse 批次状态与节点完成度 / Script batch progress
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -10633,6 +10766,82 @@ func (r GetScriptBatchOptionsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetScriptBatchOptionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateScriptSSHProfileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *ScriptSSHProfile
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateScriptSSHProfileResponse) GetJSON201() *ScriptSSHProfile {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateScriptSSHProfileResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreateScriptSSHProfileResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateScriptSSHProfileResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateScriptSSHProfileResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r CreateScriptSSHProfileResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateScriptSSHProfileResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateScriptSSHProfileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateScriptSSHProfileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateScriptSSHProfileResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -14857,6 +15066,32 @@ func (c *ClientWithResponses) GetScriptBatchOptionsWithResponse(ctx context.Cont
 	return ParseGetScriptBatchOptionsResponse(rsp)
 }
 
+// CreateScriptSSHProfileWithBodyWithResponse 添加项目 SSH 执行配置 / Enroll a project SSH execution profile
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/script-batches/ssh-profiles (the `CreateScriptSSHProfile` operationId).
+func (c *ClientWithResponses) CreateScriptSSHProfileWithBodyWithResponse(ctx context.Context, params *CreateScriptSSHProfileParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateScriptSSHProfileResponse, error) {
+	rsp, err := c.CreateScriptSSHProfileWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateScriptSSHProfileResponse(rsp)
+}
+
+// CreateScriptSSHProfileWithResponse 添加项目 SSH 执行配置 / Enroll a project SSH execution profile
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/script-batches/ssh-profiles (the `CreateScriptSSHProfile` operationId).
+func (c *ClientWithResponses) CreateScriptSSHProfileWithResponse(ctx context.Context, params *CreateScriptSSHProfileParams, body CreateScriptSSHProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateScriptSSHProfileResponse, error) {
+	rsp, err := c.CreateScriptSSHProfile(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateScriptSSHProfileResponse(rsp)
+}
+
 // GetScriptBatchWithResponse 批次状态与节点完成度 / Script batch progress
 //
 // Returns a wrapper object for the known response body format(s).
@@ -16623,6 +16858,67 @@ func ParseGetScriptBatchOptionsResponse(rsp *http.Response) (*GetScriptBatchOpti
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateScriptSSHProfileResponse parses an HTTP response from a CreateScriptSSHProfileWithResponse call
+func ParseCreateScriptSSHProfileResponse(rsp *http.Response) (*CreateScriptSSHProfileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateScriptSSHProfileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest ScriptSSHProfile
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
 		var dest WorkbenchError

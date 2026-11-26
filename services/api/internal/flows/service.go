@@ -20,6 +20,7 @@ import (
 	f "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/platform/aigateway"
+	"keel/services/api/internal/platform/secretstore"
 	"keel/services/api/internal/project"
 )
 
@@ -31,6 +32,7 @@ type Service struct {
 	Adapter         *Adapter
 	Firmware        *FirmwareOrchestration
 	Gateway         aigateway.Gateway
+	Secrets         *secretstore.Store
 	ValidateTargets func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []uuid.UUID, []string) error
 	ValidateRelease func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, string) error
 }
@@ -58,6 +60,7 @@ func (s *Service) Register(m *http.ServeMux) {
 	s.IAM.Route(m, "POST /api/v1/flows/script-batches", "", s.submitScript)
 	s.IAM.Route(m, "GET /api/v1/flows/script-batches", "", s.listScripts)
 	s.IAM.Route(m, "GET /api/v1/flows/script-batches/options", "", s.scriptOptions)
+	s.IAM.Route(m, "POST /api/v1/flows/script-batches/ssh-profiles", "", s.createScriptSSHProfile)
 	s.IAM.Route(m, "GET /api/v1/flows/script-batches/{batch_id}", "", s.getScript)
 	s.IAM.Route(m, "GET /api/v1/flows/script-batches/{batch_id}/record", "", s.getScriptRecord)
 	s.IAM.Route(m, "POST /api/v1/flows/script-batches/{batch_id}/log-analysis", "", s.analyzeScriptLogs)

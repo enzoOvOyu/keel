@@ -1513,6 +1513,14 @@ type FlowsJobDefinition struct {
 	Definition []byte
 }
 
+type FlowsProjectSshProfile struct {
+	ProjectID  uuid.UUID
+	ProfileID  uuid.UUID
+	Name       string
+	SecretRef  uuid.UUID
+	KnownHosts string
+}
+
 type FlowsScriptBatch struct {
 	BatchID      uuid.UUID
 	ProjectID    uuid.UUID

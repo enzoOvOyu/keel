@@ -20,6 +20,7 @@ import { useEngineering } from "../project/context";
 import { useSession } from "../auth/session";
 import { ErrorNotice, DateValue } from "../admin/common";
 import { CodeEditor } from "../flows/CodeEditor";
+import { AddSSHProfile } from "../flows/AddSSHProfile";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Label } from "@keel/ui/components/label";
@@ -1015,6 +1016,9 @@ function ChangeWorkbench({
             options={launchOptions}
             profile={launchProfile}
             onChange={setLaunchCredential}
+            createInProject={
+              may("flows.manage") ? props.workspace.project_id : undefined
+            }
             w={w}
           />
           {target && mutable && may("fabric.configure") && (
@@ -1377,6 +1381,9 @@ function ChangeWorkbench({
                   options={launchOptions}
                   profile={launchProfile}
                   onChange={setLaunchCredential}
+                  createInProject={
+                    may("flows.manage") ? props.workspace.project_id : undefined
+                  }
                   w={w}
                 />
               )}
@@ -1850,15 +1857,18 @@ function ExecutionProfilePicker({
   options,
   profile,
   onChange,
+  createInProject,
   w,
 }: {
   options: {
     data?: S["ScriptBatchOptions"];
     error: unknown;
     isPending: boolean;
+    refetch: () => Promise<unknown>;
   };
   profile?: S["ScriptBatchOptions"]["profiles"][number];
   onChange: (profile: string) => void;
+  createInProject?: string;
   w: W;
 }) {
   const profiles = options.data?.profiles ?? [];
@@ -1909,6 +1919,15 @@ function ExecutionProfilePicker({
             </SelectContent>
           </Select>
         </>
+      )}
+      {createInProject && options.data && (
+        <AddSSHProfile
+          project={createInProject}
+          onCreated={(ref) => {
+            onChange(ref);
+            void options.refetch();
+          }}
+        />
       )}
     </div>
   );
