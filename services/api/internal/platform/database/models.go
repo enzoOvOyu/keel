@@ -713,23 +713,28 @@ type CmdbNetworkInterfaceStatePeriod struct {
 }
 
 type CmdbNetworkPortConfigurationPeriod struct {
-	PeriodID     uuid.UUID
-	TenantID     uuid.UUID
-	AssetID      uuid.UUID
-	PortID       uuid.UUID
-	AdminState   pgtype.Text
-	Speed        pgtype.Text
-	Fec          pgtype.Text
-	Mtu          pgtype.Int4
-	Breakout     pgtype.Text
-	Description  pgtype.Text
-	BondName     pgtype.Text
-	FactState    string
-	ValidFrom    pgtype.Timestamptz
-	ValidTo      pgtype.Timestamptz
-	RecordedFrom pgtype.Timestamptz
-	RecordedTo   pgtype.Timestamptz
-	Provenance   []byte
+	PeriodID               uuid.UUID
+	TenantID               uuid.UUID
+	AssetID                uuid.UUID
+	PortID                 uuid.UUID
+	AdminState             pgtype.Text
+	Speed                  pgtype.Text
+	Fec                    pgtype.Text
+	Mtu                    pgtype.Int4
+	Breakout               pgtype.Text
+	Description            pgtype.Text
+	BondName               pgtype.Text
+	FactState              string
+	ValidFrom              pgtype.Timestamptz
+	ValidTo                pgtype.Timestamptz
+	RecordedFrom           pgtype.Timestamptz
+	RecordedTo             pgtype.Timestamptz
+	Provenance             []byte
+	SwitchportMode         pgtype.Text
+	SwitchportBridge       pgtype.Text
+	SwitchportAccessVlan   pgtype.Int4
+	SwitchportNativeVlan   pgtype.Int4
+	SwitchportAllowedVlans []int32
 }
 
 type CmdbNetworkPortPeriod struct {

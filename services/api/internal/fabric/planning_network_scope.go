@@ -222,7 +222,7 @@ func wireEnd(endpoint cmdb.FabricPlanningEndpoint, device *planningDeviceNetwork
 	return end
 }
 
-func planningWirePurpose(a, b planningWireEnd) string {
+func planningWirePurpose(a, b planningWireEnd, captured string) string {
 	if a.purpose == planningOOB || b.purpose == planningOOB ||
 		a.purpose == "" && a.declaredPurpose == planningOOB ||
 		b.purpose == "" && b.declaredPurpose == planningOOB {
@@ -237,6 +237,9 @@ func planningWirePurpose(a, b planningWireEnd) string {
 	}
 	if purpose != "" {
 		return purpose
+	}
+	if captured != "" {
+		return captured
 	}
 	aPurpose, bPurpose := a.declaredPurpose, b.declaredPurpose
 	if aPurpose == bPurpose && aPurpose != "" {
@@ -271,8 +274,8 @@ func (end planningWireEnd) belongsTo(purpose string, peer planningWireEnd) bool 
 }
 
 func choosePlanningMembership(memberships []planningNetworkMembership, purpose string, local, peer planningWireEnd) (planningNetworkMembership, bool) {
-	var chosen, shared planningNetworkMembership
-	matches, sharedMatches := 0, 0
+	var chosen, shared, ungrouped planningNetworkMembership
+	matches, sharedMatches, ungroupedMatches := 0, 0, 0
 	for _, m := range memberships {
 		if m.purpose != purpose {
 			continue
@@ -283,11 +286,17 @@ func choosePlanningMembership(memberships []planningNetworkMembership, purpose s
 		if m.planeID != uuid.Nil && (m.planeID == peer.portIntent.PlaneId || peer.device.hasPlane(m.planeID)) {
 			shared, sharedMatches = m, sharedMatches+1
 		}
+		if m.planeID == uuid.Nil && m.planeName == "" {
+			ungrouped, ungroupedMatches = m, ungroupedMatches+1
+		}
 		chosen = m
 		matches++
 	}
 	if sharedMatches == 1 {
 		return shared, true
+	}
+	if sharedMatches == 0 && ungroupedMatches == 1 {
+		return ungrouped, true
 	}
 	return chosen, matches == 1
 }
@@ -397,9 +406,30 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 		}
 		endA := wireEnd(link.A, a, portIntents[link.A.PortID], planes)
 		endB := wireEnd(link.B, b, portIntents[link.B.PortID], planes)
-		purpose := planningWirePurpose(endA, endB)
+		captured := capturedPlanningPurpose(link.PlanningPlane)
+		purpose := planningWirePurpose(endA, endB, captured)
+		if captured != "" && captured == purpose {
+			// 定义只来自固定端接。它可以补足独立 Interface 的用途，不等于 RoCE 已配置。
+			for _, end := range []*planningWireEnd{&endA, &endB} {
+				if end.purpose == "" {
+					end.purpose = captured
+					end.computeHost = captured == planningCompute && end.device.isHost()
+				}
+			}
+		}
 		wires = append(wires, planningScopedWire{link: link, a: endA, b: endB, purpose: purpose,
 			memberA: endA.belongsTo(purpose, endB), memberB: endB.belongsTo(purpose, endA)})
+	}
+	confirmedUngrouped := map[string]bool{}
+	if plan.ScopePlans != nil {
+		for _, saved := range *plan.ScopePlans {
+			if saved.Scope != nil && saved.Scope.PlaneId == nil && !nonempty(saved.Scope.PlaneName) {
+				confirmedUngrouped[string(saved.Scope.Purpose)] = true
+			}
+		}
+	}
+	useCapturedScope := func(wire planningScopedWire, end planningWireEnd) planningNetworkMembership {
+		return capturedPlanningMembership(wire, end, confirmedUngrouped[wire.purpose])
 	}
 	// 先用声明和实际端点独立判定每条线，再添加成员，避免一条线的推断传播到其他连接。
 	for _, wire := range wires {
@@ -413,7 +443,7 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 			if !end.member {
 				continue
 			}
-			planned := capturedPlanningMembership(wire, end.wireEnd)
+			planned := useCapturedScope(wire, end.wireEnd)
 			if planned.planeName != "" && end.wireEnd.portIntent.PlaneId == uuid.Nil &&
 				!slices.ContainsFunc(end.wireEnd.device.memberships, func(m planningNetworkMembership) bool {
 					return m.planeID != uuid.Nil && m.purpose == wire.purpose
@@ -452,7 +482,7 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 				continue
 			}
 			value, ok := choosePlanningMembership(local.device.memberships, wire.purpose, local, peer)
-			planned := capturedPlanningMembership(wire, local)
+			planned := useCapturedScope(wire, local)
 			if planned.planeName != "" && slices.Contains(local.device.memberships, planned) {
 				value, ok = planned, true
 			}
@@ -476,15 +506,32 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 	t.finishNetworkScope(workspace, plan, coverage, unscopedSpeedConflicts)
 }
 
-func capturedPlanningMembership(wire planningScopedWire, end planningWireEnd) planningNetworkMembership {
-	if wire.link.PlanningPlane == "" || wire.purpose != planningCompute {
+func capturedPlanningPurpose(plane string) string {
+	switch planningNetworkTerm(plane) {
+	case "a", "b":
+		return planningCompute
+	default:
+		return planningNetworkPurpose(plane)
+	}
+}
+
+func capturedPlanningMembership(wire planningScopedWire, end planningWireEnd, preserveUngrouped bool) planningNetworkMembership {
+	plane, group := wire.link.PlanningPlane, wire.link.PlanningNetworkGroup
+	captured := capturedPlanningPurpose(plane)
+	if wire.purpose == planningUnknown || (captured != "" && captured != wire.purpose) {
 		return planningNetworkMembership{}
 	}
-	name := "Plane " + wire.link.PlanningPlane
-	if wire.link.PlanningNetworkGroup != "" {
-		name = wire.link.PlanningNetworkGroup + " · " + name
+	name := ""
+	if plane != "" && (!preserveUngrouped || wire.purpose == planningCompute) {
+		name = "Plane " + plane
+		if group != "" {
+			name = group + " · " + name
+		}
+	} else if !preserveUngrouped {
+		// 使用固定端接上的组名，避免按所选设备数量变化重新生成范围 ID。
+		name = group
 	}
-	return planningNetworkMembership{purpose: wire.purpose, role: planningNetworkTerm(end.device.fact.Role), planeName: name, technology: wire.link.Technology}
+	return planningNetworkMembership{purpose: wire.purpose, role: planningNetworkTerm(end.device.fact.Role), planeName: name}
 }
 
 func (d *planningDeviceNetwork) addWiredMembership(purpose string) {

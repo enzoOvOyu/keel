@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -42,6 +42,47 @@ function siteHandoffs(device: S["CmdbAsset"]): SiteHandoff[] {
   }
 }
 
+function purposeName(purpose: string, w: W) {
+  switch (purpose) {
+    case "roce":
+    case "rocev2":
+      return "RoCE";
+    case "compute":
+    case "gpu_compute":
+      return w("计算网", "Compute");
+    case "management":
+      return w("管理", "Management");
+    case "host_management":
+    case "inband":
+      return w("带内管理", "In-band management");
+    case "storage":
+      return w("存储", "Storage");
+    case "storage_inband":
+      return w("存储与带内共网", "Shared storage and in-band");
+    case "oob":
+    case "bmc":
+    case "out_of_band_management":
+      return w("带外管理", "Out-of-band management");
+    default:
+      return purpose;
+  }
+}
+
+function factLabel(fact: S["CmdbFactState"], w: W) {
+  switch (fact) {
+    case "planned":
+      return w("规划", "Planned");
+    case "observed":
+      return w("观测", "Observed");
+    case "verified":
+      return w("核验", "Verified");
+    case "expected":
+      return w("型号预期", "Model expectation");
+  }
+}
+
+const rate = (bps: number) => `${bps / 1e9} Gb/s`;
+
 export function PlanDeviceDetails({
   device,
   workspace,
@@ -60,19 +101,30 @@ export function PlanDeviceDetails({
   showSettings?: boolean;
 }) {
   const [tab, setTab] = useState(showSettings ? "settings" : "ports");
-  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  const inputScope = {
+    asset_id: device.ci_id,
+    cmdb_revision_id: workspace.cmdb_revision_id,
+    kickoff_release_id: workspace.kickoff_release_id,
+    ip_plan_revision_id: workspace.ip_plan_revision_id ?? undefined,
+    deployment_id: workspace.deployment_id ?? undefined,
+  };
+  const inputKey = [
+    ...queryKey,
+    "plan-device",
+    workspace.project_id,
+    inputScope,
+  ];
+  const collection = JSON.stringify([...inputKey, tab]);
+  const [pagination, setPagination] = useState<{
+    collection: string;
+    cursors: (string | undefined)[];
+  }>({ collection, cursors: [undefined] });
+  const cursors =
+    pagination.collection === collection ? pagination.cursors : [undefined];
   const cursor = cursors[cursors.length - 1];
   const section = tab === "connections" ? "connections" : "ports";
   const source = useQuery({
-    queryKey: [
-      ...queryKey,
-      "plan-device",
-      workspace.cmdb_revision_id,
-      workspace.kickoff_release_id,
-      device.ci_id,
-      section,
-      cursor,
-    ],
+    queryKey: [...inputKey, section, cursor],
     enabled: tab !== "settings",
     queryFn: ({ signal }) =>
       api
@@ -81,12 +133,8 @@ export function PlanDeviceDetails({
           params: {
             path: { projectId: workspace.project_id },
             query: {
+              ...inputScope,
               section,
-              asset_id: device.ci_id,
-              cmdb_revision_id: workspace.cmdb_revision_id,
-              kickoff_release_id: workspace.kickoff_release_id,
-              ip_plan_revision_id: workspace.ip_plan_revision_id || undefined,
-              deployment_id: workspace.deployment_id || undefined,
               cursor,
               limit: 40,
             },
@@ -95,16 +143,84 @@ export function PlanDeviceDetails({
         .then(unwrap),
     retry: false,
   });
+  const interfaces = useInfiniteQuery({
+    queryKey: [...inputKey, "interfaces"],
+    enabled: tab === "ports",
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ signal, pageParam }) => {
+      const page = unwrap(
+        await api.GET("/cmdb/projects/{projectId}/fabric-input", {
+          signal,
+          params: {
+            path: { projectId: workspace.project_id },
+            query: {
+              ...inputScope,
+              section: "interfaces",
+              cursor: pageParam,
+              limit: 100,
+            },
+          },
+        }),
+      );
+      if (page.section !== "interfaces")
+        throw new Error("Unexpected interface response");
+      return page;
+    },
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const purposesByPort = new Map<string, string[]>();
+  for (const page of interfaces.data?.pages ?? []) {
+    for (const entry of page.items) {
+      const networkPurpose =
+        entry.interface_kind === "bmc" ? "bmc" : entry.network_purpose;
+      if (!entry.port_id || !networkPurpose || networkPurpose === "unknown")
+        continue;
+      const purpose = `${factLabel(entry.fact_state, w)} · ${purposeName(networkPurpose, w)}`;
+      const entries = purposesByPort.get(entry.port_id) ?? [];
+      if (!entries.includes(purpose)) entries.push(purpose);
+      purposesByPort.set(entry.port_id, entries);
+    }
+  }
   const ports = source.data?.section === "ports" ? source.data.items : [];
   const connections =
     source.data?.section === "connections" ? source.data.items : [];
+  const profilePorts = profiles.flatMap(
+    (profile) => profile.target.ports ?? [],
+  );
+  const portIntents =
+    plan?.port_intents?.filter((intent) => intent.asset_id === device.ci_id) ??
+    [];
+  const unknownPurpose = interfaces.isPending
+    ? w("读取中", "Loading")
+    : interfaces.isSuccess && !interfaces.hasNextPage
+      ? w("未登记", "Not recorded")
+      : "—";
+  const implementations =
+    plan && "scope_plans" in plan && plan.scope_plans?.length
+      ? plan.scope_plans.map((scope) => scope.implementation)
+      : plan?.implementation
+        ? [plan.implementation]
+        : [];
+  const confirmedPorts = new Set(
+    implementations
+      .filter(
+        (implementation) =>
+          implementation.cmdb_revision_id === workspace.cmdb_revision_id,
+      )
+      .flatMap(
+        (implementation) =>
+          implementation.scoped_port_ids?.[device.ci_id] ?? [],
+      ),
+  );
   const handoffs = siteHandoffs(device);
   return (
     <Tabs
       value={tab}
       onValueChange={(v) => {
         setTab(v);
-        setCursors([undefined]);
+        setPagination({ collection: "", cursors: [undefined] });
       }}
     >
       <TabsList>
@@ -176,6 +292,7 @@ export function PlanDeviceDetails({
       </TabsContent>
       <TabsContent value="ports">
         <ErrorNotice error={source.error} />
+        <ErrorNotice error={interfaces.error} />
         {source.isPending ? (
           <Skeleton className="h-40" />
         ) : (
@@ -184,52 +301,86 @@ export function PlanDeviceDetails({
               <TableRow>
                 <TableHead>{w("端口", "Port")}</TableHead>
                 <TableHead>{w("用途", "Purpose")}</TableHead>
-                <TableHead>{w("已登记速率", "Registered speed")}</TableHead>
+                <TableHead>{w("端口速率", "Port speed")}</TableHead>
                 <TableHead>{w("本次目标", "Proposed target")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {ports.map((port) => {
-                const exact = profiles
-                  .flatMap((p) => p.target.ports || [])
-                  .find(
-                    (v) =>
-                      v.port_id === port.port_id || v.port_id === port.ci_id,
-                  );
-                const purpose = plan?.port_intents?.find(
-                  (v) =>
-                    v.asset_id === device.ci_id &&
-                    (v.port_id === port.port_id || v.port_id === port.ci_id),
+                const exact = profilePorts.find(
+                  (v) => v.port_id === port.port_id,
+                );
+                const intent = portIntents.find(
+                  (v) => v.port_id === port.port_id,
                 )?.purpose;
+                const purposes = purposesByPort.get(port.port_id) ?? [];
+                const speedFacts = [
+                  [
+                    w("配置", "Configured"),
+                    port.configured_speed_bps == null
+                      ? ""
+                      : rate(port.configured_speed_bps),
+                  ],
+                  [
+                    w("运行", "Operational"),
+                    port.oper_speed_bps == null
+                      ? ""
+                      : rate(port.oper_speed_bps),
+                  ],
+                  [
+                    w("能力", "Capability"),
+                    port.supported_speed_bps.map(rate).join(" / "),
+                  ],
+                ].filter(([, value]) => value);
                 return (
-                  <TableRow key={port.port_id}>
-                    <TableCell>{port.name}</TableCell>
+                  <TableRow key={`${port.port_id}:${port.fact_state}`}>
                     <TableCell>
-                      {purpose || w("未登记", "Not recorded")}
+                      {port.name}
+                      <p className="text-xs text-muted-foreground">
+                        {factLabel(port.fact_state, w)}
+                      </p>
                     </TableCell>
                     <TableCell>
-                      {port.configured_speed_bps
-                        ? `${port.configured_speed_bps / 1e9}G`
+                      {purposes.map((purpose) => (
+                        <div key={purpose}>{purpose}</div>
+                      ))}
+                      {intent && (
+                        <div className="text-muted-foreground">
+                          {w("编制", "Fabric intent")} ·{" "}
+                          {purposeName(intent, w)}
+                        </div>
+                      )}
+                      {!purposes.length && !intent && unknownPurpose}
+                    </TableCell>
+                    <TableCell>
+                      {speedFacts.length
+                        ? speedFacts.map(([label, value]) => (
+                            <div key={label}>
+                              {label} · {value}
+                            </div>
+                          ))
                         : w("未登记", "Not recorded")}
                     </TableCell>
                     <TableCell>
-                      {exact
-                        ? [
+                      {confirmedPorts.has(port.port_id) && (
+                        <p>
+                          {w("已纳入确认范围", "Included in confirmed scope")}
+                        </p>
+                      )}
+                      {exact && (
+                        <p className="text-xs text-muted-foreground">
+                          {w("模板参数", "Profile settings")} ·{" "}
+                          {[
                             exact.speed,
                             exact.mtu ? `MTU ${exact.mtu}` : "",
                             exact.fec ? `FEC ${exact.fec}` : "",
                             exact.admin_state,
                           ]
                             .filter(Boolean)
-                            .join(" · ") ||
-                          w(
-                            "已指定端口，参数待确认",
-                            "Port selected; settings pending",
-                          )
-                        : w(
-                            "未为此端口指定目标",
-                            "No target assigned to this port",
-                          )}
+                            .join(" · ") || w("已指定端口", "Port selected")}
+                        </p>
+                      )}
+                      {!exact && !confirmedPorts.has(port.port_id) ? "—" : null}
                     </TableCell>
                   </TableRow>
                 );
@@ -250,6 +401,16 @@ export function PlanDeviceDetails({
             </TableBody>
           </Table>
         )}
+        {interfaces.hasNextPage && (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={interfaces.isFetchingNextPage}
+            onClick={() => void interfaces.fetchNextPage()}
+          >
+            {w("加载更多接口用途", "Load more interface purposes")}
+          </Button>
+        )}
       </TabsContent>
       <TabsContent value="connections">
         <ErrorNotice error={source.error} />
@@ -267,11 +428,30 @@ export function PlanDeviceDetails({
             <TableBody>
               {connections.map((c) => {
                 const a = c.owner_asset_a_id === device.ci_id;
+                const uses = a ? c.endpoint_a_purposes : c.endpoint_b_purposes;
+                const peerUses = a
+                  ? c.endpoint_b_purposes
+                  : c.endpoint_a_purposes;
+                const wiring = [
+                  c.planning_network_group,
+                  c.planning_plane &&
+                    `${w("平面", "Plane")} ${c.planning_plane}`,
+                  c.planning_rail && `Rail ${c.planning_rail}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
                 return (
-                  <TableRow key={c.connection_id}>
+                  <TableRow key={`${c.connection_id}:${c.fact_state}`}>
                     <TableCell>
                       {(a ? c.endpoint_a_name : c.endpoint_b_name) ||
                         w("已登记端接点", "Registered termination")}
+                      {uses?.length ? (
+                        <p className="text-xs text-muted-foreground">
+                          {uses
+                            .map((value) => purposeName(value, w))
+                            .join(" / ")}
+                        </p>
+                      ) : null}
                     </TableCell>
                     <TableCell>
                       <p>
@@ -282,17 +462,35 @@ export function PlanDeviceDetails({
                         {(a ? c.endpoint_b_name : c.endpoint_a_name) ||
                           w("端口名称未提供", "Port name unavailable")}
                       </p>
+                      {peerUses?.length ? (
+                        <p className="text-xs text-muted-foreground">
+                          {peerUses
+                            .map((value) => purposeName(value, w))
+                            .join(" / ")}
+                        </p>
+                      ) : null}
                     </TableCell>
                     <TableCell>
-                      {c.fact_state === "planned"
-                        ? w("规划连接", "Planned connection")
-                        : c.fact_state}
-                      <details className="mt-1 text-xs">
-                        <summary className="cursor-pointer text-muted-foreground">
-                          {w("连接标识", "Connection ID")}
-                        </summary>
-                        <code>{c.connection_id}</code>
-                      </details>
+                      {factLabel(c.fact_state, w)}
+                      {wiring && <p className="text-xs">{wiring}</p>}
+                      {c.planning_bond_id && (
+                        <p className="text-xs text-muted-foreground">
+                          {c.planning_bond_owner_id === device.ci_id
+                            ? w("本端计划 Bond", "Local planned bond")
+                            : c.planning_bond_owner_id ===
+                                (a ? c.owner_asset_b_id : c.owner_asset_a_id)
+                              ? w("对端计划 Bond", "Peer planned bond")
+                              : w("计划 Bond", "Planned bond")}
+                          {c.planning_bond_member_count != null &&
+                            w(
+                              ` · 要求 ${c.planning_bond_member_count} 成员`,
+                              ` · ${c.planning_bond_member_count} requested members`,
+                            )}
+                        </p>
+                      )}
+                      <code className="mt-1 block break-all text-xs text-muted-foreground">
+                        {c.connection_id}
+                      </code>
                     </TableCell>
                   </TableRow>
                 );
@@ -325,7 +523,9 @@ export function PlanDeviceDetails({
               variant="outline"
               size="sm"
               disabled={cursors.length === 1}
-              onClick={() => setCursors((v) => v.slice(0, -1))}
+              onClick={() =>
+                setPagination({ collection, cursors: cursors.slice(0, -1) })
+              }
             >
               {w("上一页", "Previous")}
             </Button>
@@ -334,7 +534,10 @@ export function PlanDeviceDetails({
               size="sm"
               disabled={!source.data.has_more}
               onClick={() =>
-                setCursors((v) => [...v, source.data?.next_cursor || undefined])
+                setPagination({
+                  collection,
+                  cursors: [...cursors, source.data?.next_cursor ?? undefined],
+                })
               }
             >
               {w("下一页", "Next")}

@@ -12,6 +12,10 @@ import {
 import { Button } from "@keel/ui/components/button";
 import type { S } from "./query";
 import type { SetView } from "./shared";
+import {
+  EndpointPurposes,
+  PlannedConnectionFacts,
+} from "./PlannedConnectionFacts";
 
 function Endpoint({
   member,
@@ -49,6 +53,7 @@ function Endpoint({
           {port?.name ?? t("network.unknownEndpoint")}
         </Button>
       </div>
+      <EndpointPurposes connection={member.connection} side={side} />
       {port?.component_display_name && (
         <div className="truncate text-xs text-muted-foreground">
           {port.component_display_name}
@@ -86,27 +91,30 @@ export function EndpointPairs({
           className="grid grid-cols-[minmax(0,1fr)_140px_minmax(0,1fr)] items-center gap-x-4 border-b py-2"
         >
           <Endpoint member={m} side="a" set={set} />
-          <Button
-            variant="ghost"
-            className="h-auto flex-col gap-1 px-1"
-            title={m.connection.connection_id}
-            onClick={() =>
-              set({
-                selected: m.connection.connection_id,
-                selected_kind: "connection",
-              })
-            }
-          >
-            <span
-              className={`block w-full border-t-2 ${m.integrity === "complete" ? "border-primary" : "border-warning border-dashed"}`}
-            />
-            <span className="text-xs text-muted-foreground">
-              {t(`network.${m.connection.fact_state}`)} ·{" "}
-              {m.cable?.media_type && m.cable.media_type !== "unknown"
-                ? m.cable.media_type
-                : t("network.missing")}
-            </span>
-          </Button>
+          <div className="min-w-0">
+            <Button
+              variant="ghost"
+              className="h-auto w-full flex-col gap-1 whitespace-normal px-1"
+              title={m.connection.connection_id}
+              onClick={() =>
+                set({
+                  selected: m.connection.connection_id,
+                  selected_kind: "connection",
+                })
+              }
+            >
+              <span
+                className={`block w-full border-t-2 ${m.integrity === "complete" ? "border-primary" : "border-warning border-dashed"}`}
+              />
+              <span className="text-xs text-muted-foreground">
+                {t(`network.${m.connection.fact_state}`)} ·{" "}
+                {m.cable?.media_type && m.cable.media_type !== "unknown"
+                  ? m.cable.media_type
+                  : t("network.missing")}
+              </span>
+            </Button>
+            <PlannedConnectionFacts member={m} />
+          </div>
           <Endpoint member={m} side="b" set={set} />
         </div>
       ))}

@@ -15,6 +15,10 @@ import {
   TableCell,
 } from "@keel/ui/components/table";
 import { Heading, Empty, type SetView } from "./shared";
+import {
+  EndpointPurposes,
+  PlannedConnectionFacts,
+} from "./PlannedConnectionFacts";
 import type { S } from "./query";
 export function QueryState({
   query,
@@ -119,9 +123,18 @@ export function MemberEndpoint({
       >
         {asset?.display_name ?? t("topo.missing")}
       </Button>
-      <div className="font-mono text-xs text-muted-foreground">
-        {port?.name ?? "—"}
-      </div>
+      {port ? (
+        <Button
+          variant="link"
+          className="block h-auto max-w-64 truncate p-0 font-mono text-xs text-muted-foreground"
+          onClick={() => set({ selected: port.port_id, selected_kind: "port" })}
+        >
+          {port.name}
+        </Button>
+      ) : (
+        <div className="font-mono text-xs text-muted-foreground">—</div>
+      )}
+      <EndpointPurposes connection={member.connection} side={side} />
       {location?.rack_id && (
         <Button
           variant="ghost"
@@ -218,6 +231,7 @@ export function MemberTable({
                     ? ` · ${m.cable.media_type}`
                     : ""}
                 </div>
+                <PlannedConnectionFacts member={m} />
               </TableCell>
               <TableCell>
                 {showTrace && (

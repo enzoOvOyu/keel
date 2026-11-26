@@ -59,6 +59,7 @@
 - 机柜保留空间、双面、正背、剖面及端接导航，用户确认的画布采用约 16px/U 等比尺寸。Room 区分规划空间、测绘与示意。NVL72 精确型号启用专用画布，按柜及成员分页查看 PA/PB、南北向、带外和电源管理，背视选择真实线缆。相同快照按正式落位、装配或已审核柜 ID 读取归属。源 U 刻度及模板占高可分别呈现，缺少有效几何时使用装配示意。 [Rack 消费](contracts/consumption/RACK-CONSUMPTION-CONTRACT.md) · [NVL72 验收](docs/qa/topology-nvl72/)
 - 「计算补充信息」优先读取明确选定的入库批次，补录后更新原检查范围。机柜 Planning 读取固定快照的可用功率、供电方式、电压、A/B 路、故障域及已写入的规划负载。容量图使用已登记的可用、占用和保留 U。三个已入库项目逐柜核对 36 个柜位、180 个供电字段、93 条落位和 2,440 个端口的计数。NVL72 样例有 PA/PB 各 72 条端接及 4 条带外端接。整柜装配有 37 个子资产，现有型号缺物理柜高和柜内起始 U，采用装配示意。 [机柜投影](services/api/internal/cmdb/topology_projection.go) · [桌面验收](docs/qa/topology-nvl72/planning-supply-1440.png)
 - 实际实现从 [工作区入口](apps/web/src/features/topology/Workspace.tsx) 和 [查询适配](apps/web/src/features/topology/query.ts) 定位，具体图形看对应视图的设计。已有证据见 [概览](docs/qa/topology-overviews/)、[布线与追踪](docs/qa/topology-cabling-trace/) 和 [快照切换](docs/qa/topology-snapshots/)。
+- 网络架构与物理布线按固定规划快照展示端点用途、网络组、Plane、Rail、Bond 和线缆型号版本。网络实施页按交付、实际 Revision 和设备读取八类回采事实，保留原规划参照。CMDB `1.16.0` 选择性记录经核验的端口 VLAN 与网桥。 [字段对账与验收](docs/qa/kickoff-fabric-topology-audit/README.md)
 
 ## Fabric
 
@@ -69,6 +70,7 @@
 - 「命令与实施」同页保留配置范围和生成操作，下面展示所选交换机的命令。设备深链接按稳定 ID 定位，刷新保留选择。 [入口验收](docs/qa/fabric-command-entry/)
 - 正式下发按当前 CMDB 项目归属检查已选设备。包含已确认备件或已移出范围的目标时整批返回冲突。相同已保存命令版本和目标集合的重试返回原回执，目标有变化时返回冲突。 [下发约束](contracts/FABRIC-API-BASELINE.md#实施工作台命令下发)
 - Fabric `0.27.0` 的实施结果以设备选择、独立命令执行记录和直接展示的配置核对为主。命令记录沿冻结顺序显示任务提交、起止时间及逐命令结果。历史按已有 Flows 回执读取。 [结果契约](contracts/FABRIC-API-BASELINE.md#fabric-0270--逐命令执行记录)
+- Fabric `0.29.0` 以固定端接所在的网络组、平面及端口用途确定范围，实施设备展示同源的布线、接口用途、Rail 及规划 Bond。缩小选择保持范围 ID；OOB 与计算域各自编制。 [场景输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#16-已确认的计划布线及-bond-成员)
 - 首族 NVUE 5.16 支持适用的基础、端口、路由／BFD、RoCE 配置及回采。CMDB 根据确认的实际事实记录，适用目标显式完成后捕获 Fabric Delivery 与实际 Revision。Docker 已验证 DHCP、SSH、逐设备执行、回采、局部失败与版本消费，现场的机型及 ASIC 能力另行核验。 [任务书](keel-v2-master-spec/Keel-Fabric-Implementation-Taskbook-v2.1.8-complete.md) · [API 基线](contracts/FABRIC-API-BASELINE.md) · [首族验收](docs/qa/fabric-completion/)
 - Fabric 0.22.0 / CMDB 1.9.0 已闭环接口 CIDR、VRF、网关实际回采及默认 NE 的交付。DZ 第二轮验证三台 Docker 接入、只读回采、正式批次、固定实际版本与 Topology 地址展示，Provision 使用同一实际 Revision 发布两台测试安装目标的输入。五条地址事实、两条路由、两条 RoCE 可查，项目仍是部分交付。51 台设备查询实测 429 毫秒。 [DZ 第二轮验收](docs/qa/fabric-dz-sim/retest.md)
 

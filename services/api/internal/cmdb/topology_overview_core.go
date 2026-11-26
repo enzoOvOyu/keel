@@ -9,7 +9,7 @@ const overviewAssetsCTE = `WITH RECURSIVE members AS NOT MATERIALIZED(
 ), assets AS MATERIALIZED(
  SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,v.parent_asset_id,v.fact_state,
  v.attributes#>>'{reviewed_import,rack_id}' reviewed_rack_ref,v.attributes#>>'{reviewed_import,engineering,device.role}' reviewed_role,
- coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,b.model_revision_id
+ coalesce(` + capturedDeviceRole + `,'') source_role,b.model_revision_id
  FROM members m JOIN cmdb.asset_version v ON v.tenant_id=m.tenant_id AND v.ci_id=m.assets_ref AND v.revision=m.version_number
  LEFT JOIN members bm ON bm.section='bindings' AND bm.object_id=v.ci_id LEFT JOIN cmdb.model_binding_period b ON b.tenant_id=bm.tenant_id AND b.period_id=bm.bindings_ref WHERE m.section='assets' AND v.asset_type<>'cable'
 )` + topologyAssemblyLocations + `, aliases AS MATERIALIZED(
@@ -25,14 +25,19 @@ const overviewScopeAssets = `, scoped_assets AS MATERIALIZED(
 const topologyPlannedNetworkScopeSQL = `p.planning_plane IS NOT NULL THEN
  'planned:'||jsonb_build_array(c.technology,coalesce(p.planning_network_group,''),p.planning_plane,coalesce(p.planning_rail,''))::text`
 
+// 复用固定版本、同事实层的端口用途索引，确保概览与精确成员下钻一致。
+const topologyPurposeIndex = `, purpose_index AS MATERIALIZED (
+ SELECT endpoint_kind,endpoint_id,owner_asset_id,array_agg(DISTINCT network_purpose) FILTER(WHERE network_purpose<>'') purposes,
+ array_agg(DISTINCT CASE WHEN interface_kind='bmc' THEN 'bmc' ELSE network_purpose END) endpoint_purposes
+ FROM (
+ SELECT 'interface' endpoint_kind,ci_id endpoint_id,owner_asset_id,network_purpose,interface_kind FROM interfaces WHERE network_purpose<>'' OR interface_kind='bmc'
+ UNION ALL SELECT 'port',port_id,owner_asset_id,network_purpose,interface_kind FROM interfaces WHERE port_id IS NOT NULL AND (network_purpose<>'' OR interface_kind='bmc')
+ ) p GROUP BY endpoint_kind,endpoint_id,owner_asset_id
+)`
+
 const overviewLinksCTE = topologyPortIdentityCTE + `, interfaces AS MATERIALIZED(
- SELECT i.ci_id,i.port_id,i.owner_asset_id,i.network_purpose FROM members m JOIN cmdb.network_interface_period i ON i.tenant_id=m.tenant_id AND i.period_id=m.interfaces_ref WHERE m.section='interfaces' AND i.fact_state=$3
-), purpose_index AS MATERIALIZED(
- SELECT kind,id,array_agg(DISTINCT purpose) purposes FROM(
- SELECT 'interface' kind,ci_id id,network_purpose purpose FROM interfaces WHERE network_purpose<>''
- UNION ALL SELECT 'port',port_id,network_purpose FROM interfaces WHERE port_id IS NOT NULL AND network_purpose<>''
- ) p GROUP BY kind,id
-), base_links AS MATERIALIZED(
+ SELECT i.ci_id,i.port_id,i.owner_asset_id,i.network_purpose,i.interface_kind FROM members m JOIN cmdb.network_interface_period i ON i.tenant_id=m.tenant_id AND i.period_id=m.interfaces_ref WHERE m.section='interfaces' AND i.fact_state=$3
+)` + topologyPurposeIndex + `, base_links AS MATERIALIZED(
  SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,p.planning_plane,
  CASE WHEN  ` + topologyPlannedNetworkScopeSQL + ` WHEN ns.n>1 THEN 'multi-purpose:'||p.connection_id::text WHEN ns.purpose IS NOT NULL THEN 'purpose:'||ns.purpose WHEN lower(a.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') OR lower(b.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') THEN 'role:oob' WHEN c.technology<>'unknown' THEN 'technology:'||c.technology END network_scope,
  a.display_name a_name,b.display_name b_name,a.asset_type a_type,b.asset_type b_type,a.source_role a_source_role,b.source_role b_source_role,a.source_role a_role,b.source_role b_role,a.reviewed_role a_reviewed_role,b.reviewed_role b_reviewed_role,a.asset_revision a_revision,b.asset_revision b_revision,a.model_revision_id a_model_revision_id,b.model_revision_id b_model_revision_id,
@@ -43,7 +48,10 @@ const overviewLinksCTE = topologyPortIdentityCTE + `, interfaces AS MATERIALIZED
  JOIN assets a ON a.ci_id=p.owner_asset_a_id JOIN assets b ON b.ci_id=p.owner_asset_b_id
  LEFT JOIN asset_locations la ON la.asset_id=a.ci_id LEFT JOIN asset_locations lb ON lb.asset_id=b.ci_id LEFT JOIN ports pa ON pa.ci_id=c.physical_port_a_id LEFT JOIN ports pb ON pb.ci_id=c.physical_port_b_id
  LEFT JOIN members cm ON cm.section='cables' AND cm.object_id=c.cable_id LEFT JOIN cmdb.cable_period cp ON cp.tenant_id=cm.tenant_id AND cp.period_id=cm.cables_ref
- LEFT JOIN purpose_index ia ON ia.kind='interface' AND ia.id=c.endpoint_a_id LEFT JOIN purpose_index ib ON ib.kind='interface' AND ib.id=c.endpoint_b_id LEFT JOIN purpose_index ipa ON ipa.kind='port' AND ipa.id=c.physical_port_a_id LEFT JOIN purpose_index ipb ON ipb.kind='port' AND ipb.id=c.physical_port_b_id
+ LEFT JOIN purpose_index ia ON ia.endpoint_kind='interface' AND ia.endpoint_id=c.endpoint_a_id AND ia.owner_asset_id=p.owner_asset_a_id
+ LEFT JOIN purpose_index ib ON ib.endpoint_kind='interface' AND ib.endpoint_id=c.endpoint_b_id AND ib.owner_asset_id=p.owner_asset_b_id
+ LEFT JOIN purpose_index ipa ON ipa.endpoint_kind='port' AND ipa.endpoint_id=c.physical_port_a_id AND ipa.owner_asset_id=p.owner_asset_a_id
+ LEFT JOIN purpose_index ipb ON ipb.endpoint_kind='port' AND ipb.endpoint_id=c.physical_port_b_id AND ipb.owner_asset_id=p.owner_asset_b_id
  LEFT JOIN LATERAL(SELECT count(DISTINCT purpose) n,min(purpose) purpose FROM unnest(coalesce(ia.purposes,'{}'::text[])||coalesce(ib.purposes,'{}'::text[])||coalesce(ipa.purposes,'{}'::text[])||coalesce(ipb.purposes,'{}'::text[])) purpose) ns ON true
  WHERE m.section='connections' AND p.fact_state=$3 AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR $4 IN(a.ci_id,b.ci_id,la.rack_id,lb.rack_id))
 ) ` + topologyReviewedNetworkLinks

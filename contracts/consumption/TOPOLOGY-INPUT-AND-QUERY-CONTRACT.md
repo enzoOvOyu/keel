@@ -311,6 +311,10 @@ All actual network reads are CMDB-owned: the fixed revision includes immutable r
 
 CMDB 1.9.0 adds `section=network_addressing` to the same endpoint. Each row is an immutable observed interface address configuration, with stable device and interface IDs, host CIDRs, VRF, optional gateway and evidence. Network Architecture loads it on demand in the actual configuration panel of the selected Fabric Delivery. Older snapshots without captured address records remain empty in this section. Planned addresses and IPAM allocations remain separate. [DZ retest](../../docs/qa/fabric-dz-sim/retest.md)
 
+CMDB 1.16.0 在上述工程读取接口支持 `fabric_delivery_id` 与 `asset_id`。Topology 传实际交付 ID，可再按目标设备 CI 精确过滤。接口仅返回该交付设备在精确实际 Revision 捕获的记录。传关联规划 Revision 请求实际回采返回 422，在当前范围找不到关联交付或目标设备返回 404，更改筛选继续使用原游标返回 409。端口与接口名从同一快照解析。已确认的交换端口回采可携带网桥、Access VLAN 或 Trunk 的 Tagged／Native VLAN，随原端口配置一起版本化。历史快照保持原值。
+
+规划端接成员按固定快照显示双端接口用途、网络组、Plane、Rail 和 Bond；线缆返回该快照已绑定的型号 Revision。详情中的 Bond 成员数为规划要求，准确成员通过同一版本的连接记录核对。 [字段与交互验收](../../docs/qa/kickoff-fabric-topology-audit/README.md)
+
 CMDB asset roots may remain planned while interface/configuration observations are actual. A captured planned position is an explicitly labeled reference when actual placement is absent; it is not a claim of installation. Actual LLDP/IB adjacency is an observation and does not manufacture Cable IDs, port-to-port physical records or logical reachability. Without actual physical connections, the physical graph correctly has no actual Cable bundle; the Planning graph remains separately available. Empty logical/operational graph projections are not claimed as implemented merely because raw observations exist.
 
 The shared lifecycle switch uses the delivery's exact actual revision and restores its original Planning revision on return, clearing old cursor/member/selection/Release references. Snapshot browsing clears the delivery reference and returns to Planning semantics. Context/cache keys include the delivery reference; stale responses cannot replace another snapshot. Fabric completion is not Acceptance, Provision completion, BGP convergence or network health.

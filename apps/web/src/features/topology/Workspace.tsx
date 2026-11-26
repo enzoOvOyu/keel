@@ -23,6 +23,7 @@ import { QueryCabling } from "./QueryCabling";
 import { QueryTrace } from "./QueryTrace";
 import { QueryRacks } from "./QueryRacks";
 import { QueryState, MemberEndpoint } from "./QueryShared";
+import { PlannedConnectionFacts } from "./PlannedConnectionFacts";
 import {
   useTopologySource,
   useTopologyContext,
@@ -454,7 +455,16 @@ function Evidence({
                   </p>
                   <MemberEndpoint member={m} side="b" set={set} />
                 </div>
+                <PlannedConnectionFacts member={m} set={set} />
                 <dl className="topo-definition text-xs">
+                  {m.cable?.part_number && (
+                    <>
+                      <dt>{t("topo.cablePartNumber")}</dt>
+                      <dd title={m.cable.model_revision_id}>
+                        {m.cable.part_number}
+                      </dd>
+                    </>
+                  )}
                   <dt>{t("topo.mediaLength")}</dt>
                   <dd>
                     {m.cable?.media_type && m.cable.media_type !== "unknown"
@@ -465,6 +475,12 @@ function Evidence({
                       ? t("topo.lengthMissing")
                       : m.cable.length_mm / 1000 + " m"}
                   </dd>
+                  {m.cable?.rated_speed_bps != null && (
+                    <>
+                      <dt>{t("topo.cableRatedSpeed")}</dt>
+                      <dd>{m.cable.rated_speed_bps / 1e9} Gb/s</dd>
+                    </>
+                  )}
                   <dt>{t("topo.connectorLabel")}</dt>
                   <dd>
                     {m.cable?.connector_a_type &&

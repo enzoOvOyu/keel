@@ -16552,7 +16552,16 @@
           {
             "name": "asset_id",
             "in": "query",
-            "description": "Select connections incident to this captured asset. Required for the published Provision connections section.",
+            "description": "Select connections incident to this captured asset, or observed network facts owned by this exact asset.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fabric_delivery_id",
+            "in": "query",
+            "description": "Network sections only. Restrict observed facts to the qualified targets of this Fabric Delivery at its exact actual Revision.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -61228,6 +61237,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exact cable model binding captured by the requested engineering revision, when present."
+          },
           "part_number": {
             "type": [
               "string",
@@ -68406,6 +68420,51 @@
         },
         "required": []
       },
+      "CmdbNetworkSwitchportConfig": {
+        "description": "Observed Layer 2 membership on the exact physical port or its configured bond.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "bridge_name"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "access",
+              "trunk"
+            ]
+          },
+          "bridge_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15,
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+          },
+          "access_vlan": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4094
+          },
+          "native_vlan": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4094
+          },
+          "allowed_vlans": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4094,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4094
+            }
+          }
+        }
+      },
       "CmdbNetworkPortConfig": {
         "type": "object",
         "additionalProperties": false,
@@ -68465,6 +68524,9 @@
           },
           "bond_name": {
             "type": "string"
+          },
+          "switchport": {
+            "$ref": "#/components/schemas/CmdbNetworkSwitchportConfig"
           }
         },
         "required": [
@@ -68819,6 +68881,19 @@
             "type": "string",
             "format": "uuid"
           },
+          "interface_name": {
+            "type": "string"
+          },
+          "mac_address": {
+            "type": "string"
+          },
+          "port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "port_name": {
+            "type": "string"
+          },
           "oper_state": {
             "type": "string",
             "enum": [
@@ -68839,9 +68914,22 @@
             "type": "string",
             "format": "uuid"
           },
+          "local_port_name": {
+            "type": "string"
+          },
           "remote_port_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "remote_port_name": {
+            "type": "string"
+          },
+          "remote_asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "remote_display_name": {
+            "type": "string"
           },
           "protocol": {
             "type": "string",

@@ -68,6 +68,7 @@ export function useTopologySource() {
       (value) => value === params.get("stage"),
     ) ?? "planning";
   const installed = stage === "installed";
+  const planning = stage === "planning";
   const explicitRelease = params.get("release") ?? params.get("release_id");
   const canReadReleases = !!context.data?.permissions.includes(
     "kickoff.scenario.read",
@@ -87,7 +88,7 @@ export function useTopologySource() {
       !!revision &&
       !!context.data?.project_id &&
       canReadReleases &&
-      !installed &&
+      planning &&
       !explicitRelease,
     queryFn: async ({ signal }) =>
       unwrap(
@@ -110,17 +111,17 @@ export function useTopologySource() {
   const published = release.data?.items.find(
     (r) => r.cmdb_revision_id === revision,
   );
-  const releaseId = installed
-    ? undefined
-    : (explicitRelease ?? published?.release_id);
+  const releaseId = planning
+    ? (explicitRelease ?? published?.release_id)
+    : undefined;
   // 发布引用一旦选定就固定到URL；旧请求不得给新快照写回Release。
   useEffect(() => {
-    if (installed || !published || explicitRelease) return;
+    if (!planning || !published || explicitRelease) return;
     setParams(
       (old) => {
         if (
           (old.get("revision") ?? old.get("cmdb_revision")) !== revision ||
-          old.get("stage") === "installed" ||
+          (old.has("stage") && old.get("stage") !== "planning") ||
           old.get("release") ||
           old.get("release_id")
         )
@@ -131,7 +132,7 @@ export function useTopologySource() {
       },
       { replace: true },
     );
-  }, [installed, published, explicitRelease, revision, setParams]);
+  }, [planning, published, explicitRelease, revision, setParams]);
   const source: Source = {
     project_id: context.data?.project_id ?? "",
     deployment_id: context.data?.deployment_id ?? undefined,
@@ -139,9 +140,10 @@ export function useTopologySource() {
     cmdb_revision_id: revision,
     stage,
     release_id: releaseId,
-    fabric_delivery_id: installed
-      ? undefined
-      : params.get("fabric_delivery_id") || undefined,
+    fabric_delivery_id:
+      stage === "network_implementation"
+        ? params.get("fabric_delivery_id") || undefined
+        : undefined,
     provision_delivery_id: installed
       ? params.get("provision_delivery_id") || undefined
       : undefined,
@@ -192,7 +194,7 @@ export function useTopologySource() {
     enabled:
       !!revision &&
       !!source.project_id &&
-      (installed ||
+      (!planning ||
         !canReadReleases ||
         !!explicitRelease ||
         !release.isPending),

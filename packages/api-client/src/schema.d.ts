@@ -12024,6 +12024,11 @@ export interface components {
             ci_id: string;
             /** Format: uuid */
             cable_id: string;
+            /**
+             * Format: uuid
+             * @description Exact cable model binding captured by the requested engineering revision, when present.
+             */
+            model_revision_id?: string;
             part_number?: string | null;
             revision?: number;
             /** Format: date-time */
@@ -13656,6 +13661,15 @@ export interface components {
             ntp_servers?: string[];
             timezone?: string;
         };
+        /** @description Observed Layer 2 membership on the exact physical port or its configured bond. */
+        CmdbNetworkSwitchportConfig: {
+            /** @enum {string} */
+            mode: "access" | "trunk";
+            bridge_name: string;
+            access_vlan?: number;
+            native_vlan?: number;
+            allowed_vlans?: number[];
+        };
         CmdbNetworkPortConfig: {
             /** Format: uuid */
             port_id: string;
@@ -13670,6 +13684,7 @@ export interface components {
             breakout?: "disabled" | "2x" | "4x" | "8x";
             description?: string;
             bond_name?: string;
+            switchport?: components["schemas"]["CmdbNetworkSwitchportConfig"];
         };
         CmdbNetworkBGPPeer: {
             peer: string;
@@ -13747,14 +13762,24 @@ export interface components {
             version?: string;
             /** Format: uuid */
             interface_id?: string;
+            interface_name?: string;
+            mac_address?: string;
+            /** Format: uuid */
+            port_id?: string;
+            port_name?: string;
             /** @enum {string} */
             oper_state?: "up" | "down" | "unknown";
             /** Format: int64 */
             oper_speed_bps?: number | null;
             /** Format: uuid */
             local_port_id?: string;
+            local_port_name?: string;
             /** Format: uuid */
             remote_port_id?: string;
+            remote_port_name?: string;
+            /** Format: uuid */
+            remote_asset_id?: string;
+            remote_display_name?: string;
             /** @enum {string} */
             protocol?: "lldp" | "ib_discovery";
             display_name: string;
@@ -27728,8 +27753,10 @@ export interface operations {
         parameters: {
             query: {
                 section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots" | "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce" | "network_addressing";
-                /** @description Select connections incident to this captured asset. Required for the published Provision connections section. */
+                /** @description Select connections incident to this captured asset, or observed network facts owned by this exact asset. */
                 asset_id?: string;
+                /** @description Network sections only. Restrict observed facts to the qualified targets of this Fabric Delivery at its exact actual Revision. */
+                fabric_delivery_id?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };

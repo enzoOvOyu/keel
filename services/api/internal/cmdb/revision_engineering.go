@@ -37,11 +37,14 @@ func (s *Service) revisionEngineering(w http.ResponseWriter, r *http.Request) er
 	}
 	section := r.URL.Query().Get("section")
 	asset, e := queryUUID(r, "asset_id")
-	if e != nil || asset != uuid.Nil && section != "connections" {
+	if e != nil {
 		return iam.Invalid
 	}
 	if strings.HasPrefix(section, "network_") {
-		return s.revisionNetworkEngineering(w, r, id, manifest, section)
+		return s.revisionNetworkEngineering(w, r, id, manifest, section, asset)
+	}
+	if r.URL.Query().Get("fabric_delivery_id") != "" || asset != uuid.Nil && section != "connections" {
+		return iam.Invalid
 	}
 	q, ok := revisionEngineeringQueries[section]
 	if !ok {

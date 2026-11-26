@@ -216,6 +216,25 @@ type switchportReadback struct {
 	Ports      map[uuid.UUID]*f.FabricSwitchportIntent `json:"ports"`
 }
 
+func cmdbObservedConfiguration(result f.FabricConfiguredTarget, observed *switchportReadback) (cm.CmdbNetworkConfiguration, error) {
+	var actual cm.CmdbNetworkConfiguration
+	if err := json.Unmarshal(jsonBytes(result.Configuration), &actual); err != nil {
+		return actual, err
+	}
+	if actual.Ports != nil {
+		for i := range *actual.Ports {
+			port := &(*actual.Ports)[i]
+			// 只有本次按端口成功回采的值能进入 CMDB，不能采用目标的默认桥名。
+			if observed == nil || observed.Ports[port.PortId] == nil || port.Switchport == nil || port.Switchport.BridgeName == "" {
+				port.Switchport = nil
+			} else {
+				port.Switchport.AllowedVlans = observed.Ports[port.PortId].AllowedVlans
+			}
+		}
+	}
+	return actual, nil
+}
+
 func observedSwitchports(result f.FabricConfiguredTarget, expected f.FabricNetworkConfiguration) *switchportReadback {
 	if result.Status != "success" || !hasSwitchport(expected) {
 		return nil
@@ -279,7 +298,7 @@ func (s *Service) latestSwitchportReadbacks(ctx context.Context, p iam.Principal
 }
 
 func configurationWithSwitchports(current cm.CmdbNetworkConfiguration, expected f.FabricNetworkConfiguration, observed map[uuid.UUID]*f.FabricSwitchportIntent) (any, error) {
-	if len(observed) == 0 || !hasSwitchport(expected) {
+	if !hasSwitchport(expected) {
 		return current, nil
 	}
 	var actual f.FabricNetworkConfiguration
@@ -295,12 +314,14 @@ func configurationWithSwitchports(current cm.CmdbNetworkConfiguration, expected 
 		positions[port.PortId] = i
 	}
 	for _, port := range *expected.Ports {
-		if value := observed[port.PortId]; port.Switchport != nil && value != nil {
-			if i, found := positions[port.PortId]; found {
-				ports[i].Switchport = value
-			} else {
-				ports = append(ports, f.FabricPortConfig{PortId: port.PortId, Switchport: value})
-			}
+		if port.Switchport == nil {
+			continue
+		}
+		value := observed[port.PortId]
+		if i, found := positions[port.PortId]; found {
+			ports[i].Switchport = value
+		} else if value != nil {
+			ports = append(ports, f.FabricPortConfig{PortId: port.PortId, Switchport: value})
 		}
 	}
 	actual.Ports = &ports

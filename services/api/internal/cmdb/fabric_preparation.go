@@ -223,7 +223,7 @@ func (s *Service) fabricPlanningDevices(ctx context.Context, p iam.Principal, re
 			ORDER BY bm.object_id,b.valid_from DESC,b.period_id
 		)
 		SELECT DISTINCT ON (m.object_id) m.object_id,v.display_name,v.asset_type,coalesce(model.model_name,''),
-		coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,device_role}',''),
+		coalesce(`+capturedDeviceRole+`,''),
 		coalesce(nullif(v.attributes#>>'{reviewed_import,engineering,network_plane}',''),v.attributes#>>'{reviewed_import,engineering,plane}',''),v.lifecycle_state,
 		CASE WHEN v.provenance->0->>'source_system'='kickoff' THEN coalesce(v.provenance->0->>'source_revision_id','') ELSE '' END
 		FROM cmdb.revision_member m JOIN cmdb.asset_version v ON v.tenant_id=m.tenant_id AND v.ci_id=m.assets_ref AND v.revision=m.version_number

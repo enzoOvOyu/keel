@@ -55,7 +55,11 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 	out.ArchitectureModels = facts.ArchitectureModels
 	out.connectionFacts = facts.Links
 	if len(assets) > 0 {
-		out.populateNetworkScope(w.WorkspaceId, ids, assets, plan, facts)
+		sameInputPlan := plan
+		if plan.WorkspaceRevision != w.Revision {
+			sameInputPlan.ScopePlans = nil
+		}
+		out.populateNetworkScope(w.WorkspaceId, ids, assets, sameInputPlan, facts)
 	}
 	out.summarizePlanningLinks(ids, assets, plan, facts.Links, nil)
 	return out, nil
@@ -84,7 +88,7 @@ func (t *planningTopology) summarizePlanningLinks(ids []uuid.UUID, assets []cm.C
 		}
 		return string(jsonBytes([]any{v.AssetType, g.planes, g.roles, v.Purpose}))
 	}
-	summarizeEndpoint := func(local, remote cmdb.FabricPlanningEndpoint, technology string) {
+	summarizeEndpoint := func(local, remote cmdb.FabricPlanningEndpoint, link cmdb.FabricPlanningLink) {
 		if !members[local.AssetID] || len(assets) == 0 {
 			return
 		}
@@ -92,9 +96,10 @@ func (t *planningTopology) summarizePlanningLinks(ids []uuid.UUID, assets []cm.C
 			t.DeviceLinks[local.AssetID] = map[string]int{}
 		}
 		key := string(jsonBytes(map[string]any{
-			"technology": technology, "local_purpose": local.Purpose, "peer_asset_type": remote.AssetType, "peer_role": remote.Role, "peer_purpose": remote.Purpose,
+			"technology": link.Technology, "local_purpose": local.Purpose, "peer_asset_type": remote.AssetType, "peer_role": remote.Role, "peer_purpose": remote.Purpose,
 			"local_configured_speed_bps": local.ConfiguredSpeedBPS, "local_port_fact_state": local.PortFactState,
 			"peer_configured_speed_bps": remote.ConfiguredSpeedBPS, "peer_port_fact_state": remote.PortFactState,
+			"planning_network_group": link.PlanningNetworkGroup, "planning_plane": link.PlanningPlane, "planning_rail": link.PlanningRail,
 		}))
 		t.DeviceLinks[local.AssetID][key]++
 		if remote.ModelName != "" && !slices.Contains(t.DevicePeerModels[local.AssetID], remote.ModelName) {
@@ -118,10 +123,10 @@ func (t *planningTopology) summarizePlanningLinks(ids []uuid.UUID, assets []cm.C
 			t.Links[link.Technology+": "+a+" ↔ "+b]++
 		}
 		if aUsed {
-			summarizeEndpoint(link.A, link.B, link.Technology)
+			summarizeEndpoint(link.A, link.B, link)
 		}
 		if bUsed {
-			summarizeEndpoint(link.B, link.A, link.Technology)
+			summarizeEndpoint(link.B, link.A, link)
 		}
 		for _, v := range [...]cmdb.FabricPlanningEndpoint{link.A, link.B} {
 			if used(v) && v.PortID != uuid.Nil && !seen[v.PortID] {

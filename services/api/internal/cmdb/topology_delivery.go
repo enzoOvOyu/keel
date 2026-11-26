@@ -43,7 +43,11 @@ func (s *Service) setTopologyFabricContext(r *http.Request, t *topologyRead, del
 	_ = json.Unmarshal(raw, &value)
 	t.Context.FabricDelivery = &value
 	var total int
-	if e := s.IAM.Pool.QueryRow(r.Context(), `SELECT count(*)FROM cmdb.revision_member rm JOIN cmdb.asset_version av ON av.tenant_id=rm.tenant_id AND av.ci_id=rm.assets_ref AND av.revision=rm.version_number WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets' AND av.asset_type IN('switch','router')`, t.Manifest.TenantId, t.Manifest.CmdbRevision.RevisionId).Scan(&total); e != nil {
+	if e := s.IAM.Pool.QueryRow(r.Context(), `WITH spares AS (`+fabricSnapshotSpareIDs+`)
+		SELECT count(*) FROM cmdb.revision_member rm
+		JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
+		WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets' AND `+fabricImplementationDevice+`
+		AND v.ci_id NOT IN (SELECT object_id FROM spares)`, t.Manifest.TenantId, delivery.PlanningCmdbRevisionId).Scan(&total); e != nil {
 		return e
 	}
 	t.Context.NetworkImplementation = "available"
@@ -62,6 +66,10 @@ func (s *Service) setTopologyFabricContext(r *http.Request, t *topologyRead, del
 	if t.Context.StageAvailability != nil {
 		for i := range *t.Context.StageAvailability {
 			v := &(*t.Context.StageAvailability)[i]
+			if v.Stage == "planning" && r.URL.Query().Get("stage") == "network_implementation" {
+				v.Sources = []api.TopologyStageSource{{Producer: "kickoff", CmdbRevisionId: delivery.PlanningCmdbRevisionId,
+					SourceRevisionIds: []string{}, EvidenceRefs: []string{}}}
+			}
 			if v.Stage == "network_implementation" {
 				v.State = api.TopologyStageAvailabilityState(t.Context.NetworkImplementation)
 				v.Reason = nil

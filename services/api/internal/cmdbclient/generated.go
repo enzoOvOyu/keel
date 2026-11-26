@@ -2164,6 +2164,24 @@ func (e CmdbNetworkRoCEConfigMode) Valid() bool {
 	}
 }
 
+// Defines values for CmdbNetworkSwitchportConfigMode.
+const (
+	Access CmdbNetworkSwitchportConfigMode = "access"
+	Trunk  CmdbNetworkSwitchportConfigMode = "trunk"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkSwitchportConfigMode enum.
+func (e CmdbNetworkSwitchportConfigMode) Valid() bool {
+	switch e {
+	case Access:
+		return true
+	case Trunk:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbObservationBulkCreateSchemaVersion.
 const (
 	CmdbObservationV1 CmdbObservationBulkCreateSchemaVersion = "cmdb.observation.v1"
@@ -5201,17 +5219,20 @@ type CmdbCable struct {
 	ConnectorBType string             `json:"connector_b_type"`
 
 	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
-	FactState     CmdbFactState       `json:"fact_state"`
-	LengthMm      *int                `json:"length_mm"`
-	MediaType     string              `json:"media_type"`
-	PartNumber    *string             `json:"part_number,omitempty"`
-	Provenance    []CmdbProvenanceRef `json:"provenance"`
-	RatedSpeedBps *int                `json:"rated_speed_bps"`
-	RecordedFrom  *time.Time          `json:"recorded_from,omitempty"`
-	RecordedTo    *time.Time          `json:"recorded_to,omitempty"`
-	Revision      *int                `json:"revision,omitempty"`
-	ValidFrom     *time.Time          `json:"valid_from,omitempty"`
-	ValidTo       *time.Time          `json:"valid_to,omitempty"`
+	FactState CmdbFactState `json:"fact_state"`
+	LengthMm  *int          `json:"length_mm"`
+	MediaType string        `json:"media_type"`
+
+	// ModelRevisionId Exact cable model binding captured by the requested engineering revision, when present.
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
+	PartNumber      *string             `json:"part_number,omitempty"`
+	Provenance      []CmdbProvenanceRef `json:"provenance"`
+	RatedSpeedBps   *int                `json:"rated_speed_bps"`
+	RecordedFrom    *time.Time          `json:"recorded_from,omitempty"`
+	RecordedTo      *time.Time          `json:"recorded_to,omitempty"`
+	Revision        *int                `json:"revision,omitempty"`
+	ValidFrom       *time.Time          `json:"valid_from,omitempty"`
+	ValidTo         *time.Time          `json:"valid_to,omitempty"`
 }
 
 // CmdbCableRecord defines model for CmdbCableRecord.
@@ -6861,6 +6882,9 @@ type CmdbNetworkPortConfig struct {
 	Mtu         *int                             `json:"mtu,omitempty"`
 	PortId      openapi_types.UUID               `json:"port_id"`
 	Speed       *CmdbNetworkPortConfigSpeed      `json:"speed,omitempty"`
+
+	// Switchport Observed Layer 2 membership on the exact physical port or its configured bond.
+	Switchport *CmdbNetworkSwitchportConfig `json:"switchport,omitempty"`
 }
 
 // CmdbNetworkPortConfigAdminState defines model for CmdbNetworkPortConfig.AdminState.
@@ -6916,6 +6940,18 @@ type CmdbNetworkRoutingConfig struct {
 	RouterId    string                   `json:"router_id"`
 	Vrf         string                   `json:"vrf"`
 }
+
+// CmdbNetworkSwitchportConfig Observed Layer 2 membership on the exact physical port or its configured bond.
+type CmdbNetworkSwitchportConfig struct {
+	AccessVlan   *int                            `json:"access_vlan,omitempty"`
+	AllowedVlans *[]int                          `json:"allowed_vlans,omitempty"`
+	BridgeName   string                          `json:"bridge_name"`
+	Mode         CmdbNetworkSwitchportConfigMode `json:"mode"`
+	NativeVlan   *int                            `json:"native_vlan,omitempty"`
+}
+
+// CmdbNetworkSwitchportConfigMode defines model for CmdbNetworkSwitchportConfig.Mode.
+type CmdbNetworkSwitchportConfigMode string
 
 // CmdbNetworkTrafficMapping defines model for CmdbNetworkTrafficMapping.
 type CmdbNetworkTrafficMapping struct {
@@ -7133,22 +7169,30 @@ type CmdbPinnedModelRevisionCatalogScope string
 
 // CmdbPinnedNetworkRecord defines model for CmdbPinnedNetworkRecord.
 type CmdbPinnedNetworkRecord struct {
-	AssetId        openapi_types.UUID                `json:"asset_id"`
-	Configuration  *CmdbNetworkConfiguration         `json:"configuration,omitempty"`
-	DisplayName    string                            `json:"display_name"`
-	FactState      CmdbPinnedNetworkRecordFactState  `json:"fact_state"`
-	InterfaceId    *openapi_types.UUID               `json:"interface_id,omitempty"`
-	Kind           CmdbPinnedNetworkRecordKind       `json:"kind"`
-	LocalPortId    *openapi_types.UUID               `json:"local_port_id,omitempty"`
-	OperSpeedBps   *int64                            `json:"oper_speed_bps,omitempty"`
-	OperState      *CmdbPinnedNetworkRecordOperState `json:"oper_state,omitempty"`
-	PeriodId       openapi_types.UUID                `json:"period_id"`
-	Protocol       *CmdbPinnedNetworkRecordProtocol  `json:"protocol,omitempty"`
-	Provenance     []CmdbProvenanceRef               `json:"provenance"`
-	RemotePortId   *openapi_types.UUID               `json:"remote_port_id,omitempty"`
-	SoftwareFamily *string                           `json:"software_family,omitempty"`
-	ValidFrom      time.Time                         `json:"valid_from"`
-	Version        *string                           `json:"version,omitempty"`
+	AssetId           openapi_types.UUID                `json:"asset_id"`
+	Configuration     *CmdbNetworkConfiguration         `json:"configuration,omitempty"`
+	DisplayName       string                            `json:"display_name"`
+	FactState         CmdbPinnedNetworkRecordFactState  `json:"fact_state"`
+	InterfaceId       *openapi_types.UUID               `json:"interface_id,omitempty"`
+	InterfaceName     *string                           `json:"interface_name,omitempty"`
+	Kind              CmdbPinnedNetworkRecordKind       `json:"kind"`
+	LocalPortId       *openapi_types.UUID               `json:"local_port_id,omitempty"`
+	LocalPortName     *string                           `json:"local_port_name,omitempty"`
+	MacAddress        *string                           `json:"mac_address,omitempty"`
+	OperSpeedBps      *int64                            `json:"oper_speed_bps,omitempty"`
+	OperState         *CmdbPinnedNetworkRecordOperState `json:"oper_state,omitempty"`
+	PeriodId          openapi_types.UUID                `json:"period_id"`
+	PortId            *openapi_types.UUID               `json:"port_id,omitempty"`
+	PortName          *string                           `json:"port_name,omitempty"`
+	Protocol          *CmdbPinnedNetworkRecordProtocol  `json:"protocol,omitempty"`
+	Provenance        []CmdbProvenanceRef               `json:"provenance"`
+	RemoteAssetId     *openapi_types.UUID               `json:"remote_asset_id,omitempty"`
+	RemoteDisplayName *string                           `json:"remote_display_name,omitempty"`
+	RemotePortId      *openapi_types.UUID               `json:"remote_port_id,omitempty"`
+	RemotePortName    *string                           `json:"remote_port_name,omitempty"`
+	SoftwareFamily    *string                           `json:"software_family,omitempty"`
+	ValidFrom         time.Time                         `json:"valid_from"`
+	Version           *string                           `json:"version,omitempty"`
 }
 
 // CmdbPinnedNetworkRecordFactState defines model for CmdbPinnedNetworkRecord.FactState.
@@ -9716,10 +9760,13 @@ type CmdbListRevisionAssetsParams struct {
 type CmdbGetRevisionEngineeringParams struct {
 	Section CmdbGetRevisionEngineeringParamsSection `form:"section" json:"section"`
 
-	// AssetId Select connections incident to this captured asset. Required for the published Provision connections section.
+	// AssetId Select connections incident to this captured asset, or observed network facts owned by this exact asset.
 	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
-	Cursor  *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit   *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// FabricDeliveryId Network sections only. Restrict observed facts to the qualified targets of this Fabric Delivery at its exact actual Revision.
+	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
+	Cursor           *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit            *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // CmdbGetRevisionEngineeringParamsSection defines parameters for CmdbGetRevisionEngineering.
@@ -23782,6 +23829,18 @@ func NewCmdbGetRevisionEngineeringRequest(server string, revisionId openapi_type
 		if params.AssetId != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "asset_id", *params.AssetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FabricDeliveryId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "fabric_delivery_id", *params.FabricDeliveryId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

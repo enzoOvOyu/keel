@@ -58,6 +58,30 @@ func TestSwitchportCommandsCompileAccessAndSharedBondTrunk(t *testing.T) {
 	}
 }
 
+func TestSwitchportWritebackOnlyUsesConfirmedReadback(t *testing.T) {
+	port := uuid.New()
+	bridge := "br_default"
+	tagged := []int{312, 310}
+	wanted := []f.FabricPortConfig{{PortId: port, Switchport: &f.FabricSwitchportIntent{Mode: "trunk", AllowedVlans: &tagged}}}
+	measured := []f.FabricPortConfig{{PortId: port, Switchport: &f.FabricSwitchportIntent{Mode: "trunk", BridgeName: &bridge, AllowedVlans: &tagged}}}
+	expected := f.FabricNetworkConfiguration{Ports: &wanted}
+	result := f.FabricConfiguredTarget{Status: "success", Configuration: f.FabricNetworkConfiguration{Ports: &measured}}
+	actual, err := cmdbObservedConfiguration(result, observedSwitchports(result, expected))
+	if err != nil || actual.Ports == nil || (*actual.Ports)[0].Switchport != nil {
+		t.Fatal("uncorroborated VLAN payload became CMDB fact", actual, err)
+	}
+	checks := []f.FabricOperationalCheck{{Code: "switchport_vlan", Checked: 1}}
+	result.OperationalChecks = &checks
+	actual, err = cmdbObservedConfiguration(result, observedSwitchports(result, expected))
+	if err != nil || actual.Ports == nil {
+		t.Fatal(err)
+	}
+	vlan := (*actual.Ports)[0].Switchport
+	if vlan == nil || vlan.BridgeName != bridge || vlan.AllowedVlans == nil || !slices.Equal(*vlan.AllowedVlans, []int{310, 312}) {
+		t.Fatal("missing measured VLAN configuration", vlan)
+	}
+}
+
 func TestSwitchportDiffRequiresExactNativeAndTaggedMembership(t *testing.T) {
 	port := uuid.New()
 	tagged, unordered := []int{200, 201}, []int{201, 200}

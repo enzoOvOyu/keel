@@ -38,15 +38,10 @@ const topologySourcesCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  JOIN cmdb.external_ref x ON x.tenant_id=rm.tenant_id AND x.external_ref_id=rm.external_refs_ref
  WHERE rm.section='external_refs' AND x.identifier_type IN('hostname','serial_number')
 )` + topologyPortIdentityCTE + `, interfaces AS NOT MATERIALIZED (
- SELECT p.period_id,p.ci_id,p.owner_asset_id,p.port_id,p.network_purpose FROM members r
+ SELECT p.period_id,p.ci_id,p.owner_asset_id,p.port_id,p.network_purpose,p.interface_kind FROM members r
  JOIN cmdb.network_interface_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.interfaces_ref
  WHERE r.section='interfaces' AND p.fact_state=$3
-), purpose_index AS MATERIALIZED (
- SELECT endpoint_kind,endpoint_id,array_agg(DISTINCT network_purpose) purposes FROM (
- SELECT 'interface' endpoint_kind,ci_id endpoint_id,network_purpose FROM interfaces WHERE network_purpose<>''
- UNION ALL SELECT 'port',port_id,network_purpose FROM interfaces WHERE port_id IS NOT NULL AND network_purpose<>''
- ) p GROUP BY endpoint_kind,endpoint_id
-), base_links AS (
+)` + topologyPurposeIndex + `, base_links AS (
  SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,p.planning_plane,
  CASE WHEN ` + topologyPlannedNetworkScopeSQL + ` WHEN ns.purpose_count>1 THEN 'multi-purpose:'||c.ci_id::text WHEN ns.network_scope IS NOT NULL THEN ns.network_scope
  WHEN lower(aa.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') OR lower(bb.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') THEN 'role:oob'
@@ -64,8 +59,10 @@ const topologySourcesCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  LEFT JOIN asset_locations pa ON pa.asset_id=aa.ci_id LEFT JOIN asset_locations pb ON pb.asset_id=bb.ci_id
  LEFT JOIN members cr ON cr.section='cables' AND cr.object_id=c.cable_id
  LEFT JOIN cmdb.cable_period cp ON cp.tenant_id=cr.tenant_id AND cp.period_id=cr.cables_ref
- LEFT JOIN purpose_index ia ON ia.endpoint_kind='interface' AND ia.endpoint_id=c.endpoint_a_id LEFT JOIN purpose_index ib ON ib.endpoint_kind='interface' AND ib.endpoint_id=c.endpoint_b_id
- LEFT JOIN purpose_index ipa ON ipa.endpoint_kind='port' AND ipa.endpoint_id=c.physical_port_a_id LEFT JOIN purpose_index ipb ON ipb.endpoint_kind='port' AND ipb.endpoint_id=c.physical_port_b_id
+ LEFT JOIN purpose_index ia ON ia.endpoint_kind='interface' AND ia.endpoint_id=c.endpoint_a_id AND ia.owner_asset_id=p.owner_asset_a_id
+ LEFT JOIN purpose_index ib ON ib.endpoint_kind='interface' AND ib.endpoint_id=c.endpoint_b_id AND ib.owner_asset_id=p.owner_asset_b_id
+ LEFT JOIN purpose_index ipa ON ipa.endpoint_kind='port' AND ipa.endpoint_id=c.physical_port_a_id AND ipa.owner_asset_id=p.owner_asset_a_id
+ LEFT JOIN purpose_index ipb ON ipb.endpoint_kind='port' AND ipb.endpoint_id=c.physical_port_b_id AND ipb.owner_asset_id=p.owner_asset_b_id
  LEFT JOIN LATERAL(SELECT count(DISTINCT purpose) purpose_count,CASE WHEN count(DISTINCT purpose)=1 THEN 'purpose:'||min(purpose) END network_scope FROM unnest(coalesce(ia.purposes,'{}'::text[])||coalesce(ib.purposes,'{}'::text[])||coalesce(ipa.purposes,'{}'::text[])||coalesce(ipb.purposes,'{}'::text[])) purpose) ns ON true
  WHERE r.section='connections' AND p.fact_state=$3
  AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR $4 IN (aa.ci_id,bb.ci_id,pa.rack_id,pb.rack_id))
@@ -88,8 +85,9 @@ func topologyAssetBody(alias, model, role string, summary bool) string {
 const topologyPlacementBody = `CASE WHEN pp.period_id IS NULL THEN NULL ELSE to_jsonb(pp)||jsonb_build_object('recorded_to',NULL,'dimension_evaluation','not_evaluable','u_validation',CASE WHEN pp.rack_height_u IS NULL THEN 'not_evaluable' ELSE 'passed' END) END`
 
 func topologyMemberBody(summary bool) string {
-	body := `jsonb_build_object('connection',to_jsonb(c)||to_jsonb(cp)||jsonb_build_object('recorded_to',NULL,'verification_state',` + strings.ReplaceAll(connectionVerificationSQL, "p.fact_state", "cp.fact_state") + `,'endpoint_a_name',page.a_port_name,'endpoint_b_name',page.b_port_name,'asset_a_name',page.a_name,'asset_b_name',page.b_name),
- 'cable',CASE WHEN cable.period_id IS NULL THEN NULL ELSE to_jsonb(cable)||jsonb_build_object('ci_id',cable.cable_id,'recorded_to',NULL) END,
+	body := `jsonb_build_object('connection',to_jsonb(c)||to_jsonb(cp)||jsonb_build_object('recorded_to',NULL,'verification_state',` + strings.ReplaceAll(connectionVerificationSQL, "p.fact_state", "cp.fact_state") + `,'endpoint_a_name',page.a_port_name,'endpoint_b_name',page.b_port_name,'asset_a_name',page.a_name,'asset_b_name',page.b_name,
+ 'endpoint_a_purposes',` + topologyMemberEndpointPurposes("a") + `,'endpoint_b_purposes',` + topologyMemberEndpointPurposes("b") + `),
+ 'cable',CASE WHEN cable.period_id IS NULL THEN NULL ELSE to_jsonb(cable)||jsonb_build_object('ci_id',cable.cable_id,'recorded_to',NULL)||jsonb_strip_nulls(jsonb_build_object('model_revision_id',cable_model.model_revision_id)) END,
  'endpoint_a',CASE WHEN ap.period_id IS NULL THEN NULL ELSE to_jsonb(ap)||jsonb_build_object('port_id',ap.ci_id,'recorded_to',NULL,'component_display_name',(SELECT display_name FROM members m WHERE m.section='components' AND m.object_id=ap.component_id LIMIT 1)) END,
  'endpoint_b',CASE WHEN bp.period_id IS NULL THEN NULL ELSE to_jsonb(bp)||jsonb_build_object('port_id',bp.ci_id,'recorded_to',NULL,'component_display_name',(SELECT display_name FROM members m WHERE m.section='components' AND m.object_id=bp.component_id LIMIT 1)) END,
  'location_a',jsonb_build_object('asset_id',page.owner_asset_a_id,'rack_id',page.a_rack,'rack_name',(SELECT display_name FROM assets WHERE ci_id=page.a_rack),'u_start',page.a_u_start,'u_height',page.a_u_height,'mounting_face',page.a_face),'location_b',jsonb_build_object('asset_id',page.owner_asset_b_id,'rack_id',page.b_rack,'rack_name',(SELECT display_name FROM assets WHERE ci_id=page.b_rack),'u_start',page.b_u_start,'u_height',page.b_u_height,'mounting_face',page.b_face),'network_scope',page.network_scope,'asset_a',` + topologyAssetBody("av", "page.a_model_revision_id", "page.a_source_role", summary) + `,'asset_b',` + topologyAssetBody("bv", "page.b_model_revision_id", "page.b_source_role", summary) + `,'integrity',page.integrity)`
@@ -102,6 +100,12 @@ func topologyMemberBody(summary bool) string {
 
 }
 
+// 只在分页后的成员上合并直接接口和物理端口关联的用途。索引已按快照及事实层筛选。
+func topologyMemberEndpointPurposes(side string) string {
+	return `(SELECT coalesce(jsonb_agg(DISTINCT purpose ORDER BY purpose),'[]'::jsonb)
+ FROM unnest(coalesce(e` + side + `.endpoint_purposes,'{}'::text[])||coalesce(e` + side + `p.endpoint_purposes,'{}'::text[])) p(purpose))`
+}
+
 const topologyMemberJoins = ` FROM page
  JOIN cmdb.physical_connection c ON c.tenant_id=page.tenant_id AND c.ci_id=page.connection_id
  JOIN cmdb.connection_period cp ON cp.tenant_id=page.tenant_id AND cp.period_id=page.connection_period_id
@@ -109,7 +113,13 @@ const topologyMemberJoins = ` FROM page
  JOIN cmdb.asset_version bv ON bv.tenant_id=page.tenant_id AND bv.ci_id=page.owner_asset_b_id AND bv.revision=page.b_revision
  LEFT JOIN cmdb.network_port_period ap ON ap.tenant_id=page.tenant_id AND ap.period_id=page.a_port_period_id
  LEFT JOIN cmdb.network_port_period bp ON bp.tenant_id=page.tenant_id AND bp.period_id=page.b_port_period_id
- LEFT JOIN cmdb.cable_period cable ON cable.tenant_id=page.tenant_id AND cable.period_id=page.cable_period_id`
+ LEFT JOIN cmdb.cable_period cable ON cable.tenant_id=page.tenant_id AND cable.period_id=page.cable_period_id
+ LEFT JOIN members cb ON cb.section='bindings' AND cb.object_id=cable.cable_id
+ LEFT JOIN cmdb.model_binding_period cable_model ON cable_model.tenant_id=cb.tenant_id AND cable_model.period_id=cb.bindings_ref
+ LEFT JOIN purpose_index ea ON ea.endpoint_kind='interface' AND ea.endpoint_id=c.endpoint_a_id AND ea.owner_asset_id=page.owner_asset_a_id
+ LEFT JOIN purpose_index eb ON eb.endpoint_kind='interface' AND eb.endpoint_id=c.endpoint_b_id AND eb.owner_asset_id=page.owner_asset_b_id
+ LEFT JOIN purpose_index eap ON eap.endpoint_kind='port' AND eap.endpoint_id=c.physical_port_a_id AND eap.owner_asset_id=page.owner_asset_a_id
+ LEFT JOIN purpose_index ebp ON ebp.endpoint_kind='port' AND ebp.endpoint_id=c.physical_port_b_id AND ebp.owner_asset_id=page.owner_asset_b_id`
 
 func topologyFirstEvidence(expression string) string {
 	return "CASE WHEN jsonb_array_length(" + expression + ")>0 THEN jsonb_build_array(" + expression + "->0) ELSE '[]'::jsonb END"

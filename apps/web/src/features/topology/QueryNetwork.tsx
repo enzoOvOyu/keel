@@ -44,6 +44,7 @@ export function QueryNetwork({
 }) {
   const c = useEngineeringCopy(),
     p = source.params,
+    actual = source.source.stage === "network_implementation",
     layer =
       (["physical", "logical", "operational"] as const).find(
         (v) => v === p.get("network_layer"),
@@ -269,8 +270,8 @@ export function QueryNetwork({
                   "Logical network projection unavailable",
                 )
               : c(
-                  "尚无可消费的运行证据投影",
-                  "Operational evidence projection unavailable",
+                  "运行证据关系图未提供",
+                  "Operational relationship graph unavailable",
                 )}
           </h2>
           <p className="mt-3 text-xs text-muted-foreground">
@@ -279,10 +280,15 @@ export function QueryNetwork({
                   "VLAN、VRF、Subnet 等规划或配置须有明确登记；物理线缆不代表逻辑连通。",
                   "VLAN, VRF and subnet plans/configuration must be explicitly recorded; cables do not establish logical reachability.",
                 )
-              : c(
-                  "后续由网络实施回写观测与时间，本视图不会把规划记录当成运行状态。",
-                  "Network implementation supplies timestamped observations; planning records are not operational state.",
-                )}
+              : actual
+                ? c(
+                    "在上方按设备查看本次交付的回采记录。",
+                    "Open the records above to inspect this delivery's device observations.",
+                  )
+                : c(
+                    "运行证据由网络实施阶段回采。",
+                    "Network implementation collects operational evidence.",
+                  )}
           </p>
         </section>
       ) : data && hardware ? (
@@ -298,14 +304,16 @@ export function QueryNetwork({
                     : c("网络结构", "Network architecture")}
                 </strong>
                 <span>
-                  {c("登记角色", "Recorded roles")} · {data.coverage.included}{" "}
-                  {c("设备", "devices")} ·{" "}
+                  {actual
+                    ? c("快照设备目录", "Snapshot device directory")
+                    : c("登记角色", "Recorded roles")}{" "}
+                  · {data.coverage.included} {c("设备", "devices")} ·{" "}
                   {data.connection_coverage?.total ?? 0}{" "}
                   {c("端接", "terminations")}
                 </span>
               </div>
               <span className="topo-label">
-                {source.source.stage === "network_implementation"
+                {actual
                   ? c("实际物理连接", "Actual physical connections")
                   : c("规划物理连接", "Planned physical connections")}
               </span>

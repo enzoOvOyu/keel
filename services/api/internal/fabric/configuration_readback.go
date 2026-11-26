@@ -2,7 +2,6 @@ package fabric
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -283,8 +282,9 @@ func (s *Service) recordConfigurationReadback(ctx context.Context, p iam.Princip
 	if result.Status != "success" {
 		return false
 	}
-	var actual cm.CmdbNetworkConfiguration
-	if err := json.Unmarshal(jsonBytes(result.Configuration), &actual); err != nil {
+	switchportEvidence := observedSwitchports(result, expected)
+	actual, err := cmdbObservedConfiguration(result, switchportEvidence)
+	if err != nil {
 		return false
 	}
 	if facts, ok := s.CMDB.(discoveryFacts); ok {
@@ -310,15 +310,15 @@ func (s *Service) recordConfigurationReadback(ctx context.Context, p iam.Princip
 		operational = jsonBytes(result.OperationalChecks)
 	}
 	var switchports []byte
-	if observed := observedSwitchports(result, expected); observed != nil {
-		switchports = jsonBytes(observed)
+	if switchportEvidence != nil {
+		switchports = jsonBytes(switchportEvidence)
 	}
 	diff := configurationDiff(result.Configuration, expected)
 	readback := configurationOperationalReadback{
 		Diff: diff, ObservedAt: result.ObservedAt, ExecutionID: receipt.id,
 		EvidenceRef: receipt.evidence + "/devices/" + result.AssetId.String(),
 	}
-	_, err := s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET diff=$3,expected_serial=coalesce(nullif($4,''),expected_serial),
+	_, err = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET diff=$3,expected_serial=coalesce(nullif($4,''),expected_serial),
 		expected_management_mac=coalesce(nullif($5,''),expected_management_mac),eligible=CASE WHEN status='unsupported' THEN eligible ELSE $6 END,
 		status=CASE WHEN status IN('ready','unchanged','missing_information') AND $6 THEN $7 ELSE status END,
 		message=CASE WHEN $6 THEN NULL ELSE message END,

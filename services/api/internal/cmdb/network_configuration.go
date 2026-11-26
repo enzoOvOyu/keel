@@ -13,6 +13,13 @@ import (
 
 var networkConfigurationAuthorityRevision = uuid.MustParse("38dc690a-e8b5-4bd8-81e4-8ea92454d510")
 
+const networkPortConfigurationJSON = `jsonb_strip_nulls(jsonb_build_object(
+		'port_id',p.port_id,'admin_state',p.admin_state,'speed',p.speed,'fec',p.fec,'mtu',p.mtu,
+		'breakout',p.breakout,'description',p.description,'bond_name',p.bond_name,
+		'switchport',CASE WHEN p.switchport_mode IS NOT NULL THEN jsonb_build_object(
+			'mode',p.switchport_mode,'bridge_name',p.switchport_bridge,'access_vlan',p.switchport_access_vlan,
+			'native_vlan',p.switchport_native_vlan,'allowed_vlans',p.switchport_allowed_vlans) END))`
+
 // Configuration state is an owning CMDB read, composed from typed actual periods
 // and canonical endpoint identities; no Fabric artifact becomes the fact store.
 type NetworkConfigurationState struct {
@@ -35,7 +42,7 @@ func (s *Service) ReadNetworkConfiguration(ctx context.Context, p iam.Principal,
 	err = s.IAM.Pool.QueryRow(ctx, `SELECT jsonb_strip_nulls(jsonb_build_object(
  'addressing',(SELECT jsonb_agg(`+networkAddressJSON+` ORDER BY p.interface_name) FROM cmdb.network_address_configuration_period p WHERE p.tenant_id=$1 AND p.asset_id=$2 AND p.recorded_to IS NULL AND p.valid_to IS NULL),
  'baseline',(SELECT to_jsonb(b) FROM cmdb.network_baseline_period b WHERE tenant_id=$1 AND asset_id=$2 AND recorded_to IS NULL AND valid_to IS NULL),
- 'ports',(SELECT jsonb_agg(to_jsonb(b) ORDER BY port_id) FROM cmdb.network_port_configuration_period b WHERE tenant_id=$1 AND asset_id=$2 AND port_id=ANY($3::uuid[]) AND recorded_to IS NULL AND valid_to IS NULL),
+ 'ports',(SELECT jsonb_agg(`+networkPortConfigurationJSON+` ORDER BY p.port_id) FROM cmdb.network_port_configuration_period p WHERE tenant_id=$1 AND asset_id=$2 AND port_id=ANY($3::uuid[]) AND recorded_to IS NULL AND valid_to IS NULL),
  'routing',(SELECT to_jsonb(b)||jsonb_build_object('peers',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY peer)FROM cmdb.network_bgp_peer_configuration p WHERE routing_period_id=b.period_id),'[]'::jsonb),'bfd_profiles',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY name)FROM cmdb.network_bfd_profile_configuration p WHERE routing_period_id=b.period_id),'[]'::jsonb)) FROM cmdb.network_routing_configuration_period b WHERE tenant_id=$1 AND asset_id=$2 AND vrf=$4 AND recorded_to IS NULL AND valid_to IS NULL),
  'roce',(SELECT to_jsonb(b)||jsonb_build_object('traffic_mapping',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY priority) FROM cmdb.network_roce_traffic_mapping p WHERE roce_period_id=b.period_id),'[]'::jsonb),'buffer_pools',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY name)FROM cmdb.network_roce_buffer_pool p WHERE roce_period_id=b.period_id),'[]'::jsonb)) FROM cmdb.network_roce_configuration_period b WHERE tenant_id=$1 AND asset_id=$2 AND recorded_to IS NULL AND valid_to IS NULL)))`, p.TenantID, asset, ports, vrf).Scan(&raw)
 	if err != nil {
@@ -106,7 +113,7 @@ func (s *Service) materializeNetworkConfiguration(r *http.Request, tx pgx.Tx, as
 				return iam.Denied
 			}
 			var old []byte
-			if e := tx.QueryRow(r.Context(), `SELECT coalesce((SELECT to_jsonb(b) FROM cmdb.network_port_configuration_period b WHERE tenant_id=$1 AND port_id=$2 AND recorded_to IS NULL AND valid_to IS NULL),'{}'::jsonb)`, tenant, v.PortId).Scan(&old); e != nil {
+			if e := tx.QueryRow(r.Context(), `SELECT coalesce((SELECT `+networkPortConfigurationJSON+` FROM cmdb.network_port_configuration_period p WHERE tenant_id=$1 AND port_id=$2 AND recorded_to IS NULL AND valid_to IS NULL),'{}'::jsonb)`, tenant, v.PortId).Scan(&old); e != nil {
 				return e
 			}
 			var merged c.CmdbNetworkPortConfig
@@ -117,7 +124,19 @@ func (s *Service) materializeNetworkConfiguration(r *http.Request, tx pgx.Tx, as
 			if e := close("network_port_configuration_period", "port_id", v.PortId, "", nil); e != nil {
 				return e
 			}
-			if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.network_port_configuration_period(period_id,tenant_id,asset_id,port_id,admin_state,speed,fec,mtu,breakout,description,bond_name,valid_from,recorded_from,provenance)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`, uuid.New(), tenant, asset, v.PortId, v.AdminState, v.Speed, v.Fec, v.Mtu, v.Breakout, v.Description, v.BondName, at, known, provenance); e != nil {
+			var mode, bridge *string
+			var access, native *int
+			var allowed *[]int
+			if observed := v.Switchport; observed != nil {
+				name := string(observed.Mode)
+				mode, bridge, access, native, allowed = &name, &observed.BridgeName, observed.AccessVlan, observed.NativeVlan, observed.AllowedVlans
+			}
+			if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.network_port_configuration_period
+				(period_id,tenant_id,asset_id,port_id,admin_state,speed,fec,mtu,breakout,description,bond_name,valid_from,recorded_from,provenance,
+				 switchport_mode,switchport_bridge,switchport_access_vlan,switchport_native_vlan,switchport_allowed_vlans)
+				VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+				uuid.New(), tenant, asset, v.PortId, v.AdminState, v.Speed, v.Fec, v.Mtu, v.Breakout, v.Description, v.BondName, at, known, provenance,
+				mode, bridge, access, native, allowed); e != nil {
 				return e
 			}
 		}
@@ -243,7 +262,7 @@ func (s *Service) ReadNetworkConfigurations(ctx context.Context, p iam.Principal
 	rows, e := s.IAM.Pool.Query(ctx, `SELECT wanted.asset_id,(SELECT jsonb_strip_nulls(jsonb_build_object(
  'addressing',(SELECT jsonb_agg(`+networkAddressJSON+` ORDER BY p.interface_name) FROM cmdb.network_address_configuration_period p WHERE p.tenant_id=$1 AND p.asset_id=wanted.asset_id AND p.recorded_to IS NULL AND p.valid_to IS NULL),
  'baseline',(SELECT to_jsonb(b) FROM cmdb.network_baseline_period b WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND recorded_to IS NULL AND valid_to IS NULL),
- 'ports',(SELECT jsonb_agg(to_jsonb(b) ORDER BY port_id) FROM cmdb.network_port_configuration_period b WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND port_id=ANY(wanted.ports::uuid[]) AND recorded_to IS NULL AND valid_to IS NULL),
+ 'ports',(SELECT jsonb_agg(`+networkPortConfigurationJSON+` ORDER BY p.port_id) FROM cmdb.network_port_configuration_period p WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND port_id=ANY(wanted.ports::uuid[]) AND recorded_to IS NULL AND valid_to IS NULL),
  'routing',(SELECT to_jsonb(b)||jsonb_build_object('peers',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY peer)FROM cmdb.network_bgp_peer_configuration p WHERE routing_period_id=b.period_id),'[]'::jsonb),'bfd_profiles',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY name)FROM cmdb.network_bfd_profile_configuration p WHERE routing_period_id=b.period_id),'[]'::jsonb)) FROM cmdb.network_routing_configuration_period b WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND vrf=wanted.vrf AND recorded_to IS NULL AND valid_to IS NULL),
  'roce',(SELECT to_jsonb(b)||jsonb_build_object('traffic_mapping',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY priority) FROM cmdb.network_roce_traffic_mapping p WHERE roce_period_id=b.period_id),'[]'::jsonb),'buffer_pools',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY name)FROM cmdb.network_roce_buffer_pool p WHERE roce_period_id=b.period_id),'[]'::jsonb)) FROM cmdb.network_roce_configuration_period b WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND recorded_to IS NULL AND valid_to IS NULL)))),
  coalesce((SELECT version FROM cmdb.network_software_period WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND software_family='nos'AND recorded_to IS NULL AND valid_to IS NULL),''),

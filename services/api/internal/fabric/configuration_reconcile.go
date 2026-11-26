@@ -280,8 +280,9 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 				}
 			}
 			if status == "applied" {
-				var actual cm.CmdbNetworkConfiguration
-				if e = json.Unmarshal(jsonBytes(result.Configuration), &actual); e != nil {
+				switchportEvidence := observedSwitchports(result, target.Configuration)
+				actual, e := cmdbObservedConfiguration(result, switchportEvidence)
+				if e != nil {
 					return e
 				}
 				facts, ok := s.CMDB.(discoveryFacts)
@@ -306,8 +307,8 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 					status = "conflict"
 					message = "A newer canonical network observation exists; prepare a fresh readback before confirming this target"
 				} else {
-					if evidence := observedSwitchports(result, target.Configuration); evidence != nil {
-						switchports = jsonBytes(evidence)
+					if switchportEvidence != nil {
+						switchports = jsonBytes(switchportEvidence)
 					}
 					if !configurationMatches(result.Configuration, target.Configuration) || !switchportsVerified(result, target.Configuration) {
 						status = "failed"

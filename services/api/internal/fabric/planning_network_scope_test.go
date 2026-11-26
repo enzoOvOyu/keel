@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"keel/services/api/internal/cmdb"
+	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
 )
 
@@ -150,5 +151,91 @@ func TestPlanningNetworkKeepsMultiplePurposesAndConfiguredSpeedEvidence(t *testi
 			(group.PlaneName == nil || *group.PlaneName != "登记存储网" || group.ConnectionCount != 1) {
 			t.Fatalf("registered Storage plane lost link attribution: %#v", group)
 		}
+	}
+}
+
+func TestCapturedPlanningWireUsesExactPlaneWithoutAnIndependentInterface(t *testing.T) {
+	leaf := scopeDevice("switch", "leaf", "")
+	spine := scopeDevice("switch", "spine", "")
+	host := scopeDevice("server", "", "")
+	management := scopeDevice("switch", "oob_switch", "")
+	facts := scopeFacts(leaf, spine, host, management)
+	uplink := scopeWire(leaf, spine, "", "", "ethernet")
+	downlink := scopeWire(leaf, host, "", "", "ethernet")
+	oob := scopeWire(leaf, management, "oob", "oob", "ethernet")
+	for _, link := range []*cmdb.FabricPlanningLink{&uplink, &downlink, &oob} {
+		link.PlanningNetworkGroup, link.PlanningPlane = "rack-scale", "A"
+	}
+	downlink.PlanningRail = "2"
+	facts.Links = []cmdb.FabricPlanningLink{uplink, downlink, oob}
+	ids := []uuid.UUID{leaf.AssetID, spine.AssetID, management.AssetID}
+	assets := []cm.CmdbAsset{{CiId: leaf.AssetID}, {CiId: spine.AssetID}, {CiId: management.AssetID}}
+	w := f.FabricWorkspace{WorkspaceId: uuid.New(), Revision: 1}
+	topology := planningTopology{connectionFacts: facts.Links}
+	topology.populateNetworkScope(w.WorkspaceId, ids, assets, f.FabricPlan{}, facts)
+	scopes := topology.planScopes(w.WorkspaceId)
+	if len(scopes) != 2 {
+		t.Fatalf("expected one captured Compute plane and one OOB scope: %#v", scopes)
+	}
+	for _, scope := range scopes {
+		selected, err := topology.forPlanScope(w, &scope.ScopeKey, scope.AssetIds, assets, f.FabricPlan{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if scope.Purpose == planningOOB {
+			if scope.PlaneName != nil || !slices.Equal(selected.Ports[management.AssetID], []uuid.UUID{oob.B.PortID}) ||
+				len(selected.Ports[leaf.AssetID]) != 0 {
+				t.Fatal("a typed compute plane overrode a real management attachment")
+			}
+			continue
+		}
+		if scope.PlaneName == nil || *scope.PlaneName != "rack-scale · Plane A" || selected.Connections != 2 ||
+			!slices.Contains(selected.Ports[leaf.AssetID], uplink.A.PortID) ||
+			!slices.Contains(selected.Ports[leaf.AssetID], downlink.A.PortID) {
+			t.Fatalf("typed plane or exact port targets were lost: %#v %#v", scope, selected.Ports)
+		}
+		if len(selected.NetworkFindings) != 0 || selected.roceApplicable(leaf.AssetID) {
+			t.Fatal("typed Ethernet captured coverage was lost or wrongly promoted to RoCE")
+		}
+	}
+}
+
+func TestCapturedInbandGroupScopeSurvivesSelectionAndKeepsConfirmedGenericScope(t *testing.T) {
+	a := scopeDevice("switch", "management_switch", "")
+	b := scopeDevice("switch", "management_switch", "")
+	hostA := scopeDevice("server", "cpu_server", "")
+	hostB := scopeDevice("server", "cpu_server", "")
+	facts := scopeFacts(a, b, hostA, hostB)
+	aLink := scopeWire(a, hostA, "storage_inband", "storage_inband", "ethernet")
+	bLink := scopeWire(b, hostB, "storage_inband", "storage_inband", "ethernet")
+	aLink.PlanningNetworkGroup, bLink.PlanningNetworkGroup = "cluster-a", "cluster-b"
+	facts.Links = []cmdb.FabricPlanningLink{aLink, bLink}
+	w := f.FabricWorkspace{WorkspaceId: uuid.New(), Revision: 1}
+	full := planningTopology{connectionFacts: facts.Links}
+	full.populateNetworkScope(w.WorkspaceId, []uuid.UUID{a.AssetID, b.AssetID}, nil, f.FabricPlan{}, facts)
+	scopes := full.planScopes(w.WorkspaceId)
+	if len(scopes) != 2 {
+		t.Fatalf("different confirmed groups were merged: %#v", scopes)
+	}
+	index := slices.IndexFunc(scopes, func(scope f.FabricPlanScope) bool { return slices.Equal(scope.AssetIds, []uuid.UUID{a.AssetID}) })
+	if index < 0 {
+		t.Fatal("missing first captured group")
+	}
+	key := scopes[index].ScopeKey
+	localFacts := facts
+	localFacts.Links = []cmdb.FabricPlanningLink{aLink}
+	local := planningTopology{connectionFacts: localFacts.Links}
+	local.populateNetworkScope(w.WorkspaceId, []uuid.UUID{a.AssetID}, nil, f.FabricPlan{}, localFacts)
+	active, err := local.forPlanScope(w, &key, []uuid.UUID{a.AssetID}, nil, f.FabricPlan{})
+	if err != nil || !slices.Equal(active.Ports[a.AssetID], []uuid.UUID{aLink.A.PortID}) {
+		t.Fatalf("selecting one disjoint group changed its scope ID or lost its ports: %v", err)
+	}
+	previous := f.FabricPlan{WorkspaceRevision: w.Revision, ScopePlans: &[]f.FabricScopedImplementation{
+		{Scope: &f.FabricPlanScope{Purpose: planningInband, AssetIds: []uuid.UUID{a.AssetID, b.AssetID}}},
+	}}
+	full.populateNetworkScope(w.WorkspaceId, []uuid.UUID{a.AssetID, b.AssetID}, nil, previous, facts)
+	retained := full.planScopes(w.WorkspaceId)
+	if len(retained) != 1 || retained[0].PlaneName != nil {
+		t.Fatalf("a previously confirmed generic scope was silently renamed: %#v", retained)
 	}
 }

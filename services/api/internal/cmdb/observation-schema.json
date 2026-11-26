@@ -912,6 +912,9 @@
               "800G"
             ],
             "type": "string"
+          },
+          "switchport": {
+            "$ref": "#/components/schemas/CmdbNetworkSwitchportConfig"
           }
         },
         "required": [
@@ -1102,6 +1105,51 @@
           "local_asn",
           "router_id",
           "peers"
+        ],
+        "type": "object"
+      },
+      "CmdbNetworkSwitchportConfig": {
+        "additionalProperties": false,
+        "description": "Observed Layer 2 membership on the exact physical port or its configured bond.",
+        "properties": {
+          "access_vlan": {
+            "maximum": 4094,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "allowed_vlans": {
+            "items": {
+              "maximum": 4094,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "maxItems": 4094,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "bridge_name": {
+            "maxLength": 15,
+            "minLength": 1,
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "access",
+              "trunk"
+            ],
+            "type": "string"
+          },
+          "native_vlan": {
+            "maximum": 4094,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "bridge_name"
         ],
         "type": "object"
       },
