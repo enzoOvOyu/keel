@@ -314,10 +314,10 @@ export function ModelConfigurationPicker({
             </p>
           ) : null}
           {bondPorts && bondPorts.length > 1 && storagePorts && (
-            <details className="rounded-md border p-3">
-              <summary className="cursor-pointer text-sm">
+            <section className="border-t pt-3">
+              <h3 className="text-sm font-medium">
                 {w("已确认的存储 Bond 成员", "Confirmed storage bond members")}
-              </summary>
+              </h3>
               <div className="mt-2 grid gap-2 text-sm">
                 {bondPorts.map((p) => (
                   <label
@@ -342,7 +342,7 @@ export function ModelConfigurationPicker({
                   </label>
                 ))}
               </div>
-            </details>
+            </section>
           )}
           {!revisions.isLoading && !revisions.data?.pages[0].items.length && (
             <p className="text-xs text-muted-foreground">

@@ -34,7 +34,6 @@ const names: Record<string, [string, string]> = {
   converged: ["与带内共网", "Converged"],
   existing: ["接入已有存储", "Existing storage"],
   project: ["项目内存储", "Project storage"],
-  none: ["暂不接入", "No storage"],
   management: ["带内管理", "In-band management"],
   storage: ["存储", "Storage"],
   oob: ["带外管理", "OOB management"],
@@ -83,9 +82,8 @@ type EditorProps = {
   value: Draft;
   change: (value: Draft) => void;
   w: Word;
-  focused?: boolean;
 };
-export function ExternalHandoffs({ value, change, w, focused }: EditorProps) {
+export function ExternalHandoffs({ value, change, w }: EditorProps) {
   const [editing, setEditing] = useState<number>();
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
@@ -100,109 +98,109 @@ export function ExternalHandoffs({ value, change, w, focused }: EditorProps) {
     setError("");
   };
   return (
-    <details
+    <section
       id={siteInputAnchor("external_links")}
       tabIndex={-1}
-      open={focused || undefined}
-      className="scroll-mt-4 rounded-lg border p-3"
+      className="scroll-mt-4 space-y-3 border-t pt-4"
     >
-      <summary className="cursor-pointer text-sm font-medium">
-        {w("客户外联", "External handoffs")}
-        {!!rows.length && (
-          <span className="ml-2 text-muted-foreground">{rows.length}</span>
-        )}
-      </summary>
-      <div className="mt-3 min-w-0 space-y-3">
-        {rows.length > 0 && (
-          <ul className="divide-y rounded-md border">
-            {rows.map((row, i) => {
-              const detail = fields(row);
-              return (
-                <li
-                  key={i}
-                  className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
-                >
-                  <span className="min-w-0 break-words">
-                    {Object.values(detail)
-                      .filter(Boolean)
-                      .map((item) => (names[item] ? w(...names[item]) : item))
-                      .join(" · ")}
-                  </span>
-                  <div className="flex shrink-0 gap-1">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        reset();
-                        setEditing(i);
-                        setDraft(detail);
-                      }}
-                    >
-                      {w("编辑", "Edit")}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        reset();
-                        setRows(rows.filter((_, n) => n !== i));
-                      }}
-                    >
-                      {w("移除", "Remove")}
-                    </Button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <div className="flex gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-medium">
+          {w("客户外联", "External handoffs")}
+        </h3>
+        {editing == null && (
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="ghost"
             onClick={() => {
-              reset();
               setEditing(rows.length);
               setDraft({ network: "management" });
             }}
           >
-            {w("添加", "Add")}
+            {w("添加外联", "Add handoff")}
           </Button>
-        </div>
-        {editing != null && (
-          <div className="space-y-3 rounded-md border p-3">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {columns.map((key) => {
-                const update = (v: string) =>
-                  setDraft((prev) => ({ ...prev, [key]: v }));
-                return (
-                  <label key={key} className="grid gap-1 text-sm">
-                    {title(key)}
-                    {key === "network" ? (
-                      <select
-                        className="h-9 rounded-md border bg-background px-2"
-                        value={draft[key] ?? ""}
-                        onChange={(event) => update(event.target.value)}
-                      >
-                        {["management", "storage", "oob"].map((choice) => (
-                          <option value={choice} key={choice}>
-                            {w(...names[choice])}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <Input
-                        value={draft[key] ?? ""}
-                        onChange={(event) => update(event.target.value)}
-                      />
-                    )}
-                  </label>
-                );
-              })}
-            </div>
+        )}
+      </div>
+      {rows.length > 0 && (
+        <ul className="divide-y">
+          {rows.map((row, i) => {
+            const detail = fields(row);
+            return (
+              <li
+                key={i}
+                className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
+              >
+                <span className="min-w-0 break-words">
+                  {Object.values(detail)
+                    .filter(Boolean)
+                    .map((item) => (names[item] ? w(...names[item]) : item))
+                    .join(" · ")}
+                </span>
+                <div className="flex shrink-0 gap-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      reset();
+                      setEditing(i);
+                      setDraft(detail);
+                    }}
+                  >
+                    {w("编辑", "Edit")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      reset();
+                      setRows(rows.filter((_, n) => n !== i));
+                    }}
+                  >
+                    {w("移除", "Remove")}
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {editing != null && (
+        <div className="space-y-3 border-l-2 pl-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {columns.map((key) => {
+              const update = (v: string) =>
+                setDraft((prev) => ({ ...prev, [key]: v }));
+              return (
+                <label key={key} className="grid gap-1 text-sm">
+                  {title(key)}
+                  {key === "network" ? (
+                    <select
+                      className="h-9 rounded-md border bg-background px-2"
+                      value={draft[key] ?? ""}
+                      onChange={(event) => update(event.target.value)}
+                    >
+                      {["management", "storage", "oob"].map((choice) => (
+                        <option value={choice} key={choice}>
+                          {w(...names[choice])}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <Input
+                      value={draft[key] ?? ""}
+                      onChange={(event) => update(event.target.value)}
+                    />
+                  )}
+                </label>
+              );
+            })}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" size="sm" variant="ghost" onClick={reset}>
+              {w("取消", "Cancel")}
+            </Button>
             <Button
               type="button"
               size="sm"
@@ -220,14 +218,14 @@ export function ExternalHandoffs({ value, change, w, focused }: EditorProps) {
               {w("应用到工程输入", "Apply to project input")}
             </Button>
           </div>
-        )}
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {w("请核对", "Check")} {error}
-          </p>
-        )}
-      </div>
-    </details>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {w("请核对", "Check")} {error}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -235,12 +233,7 @@ export function siteInputAnchor(section: string) {
   return "interactive-site-" + section;
 }
 
-export function StorageRequirements({
-  value,
-  change,
-  w,
-  focused,
-}: EditorProps) {
+export function StorageRequirements({ value, change, w }: EditorProps) {
   const groups = [
     ...new Set(value.device_groups.map((g) => g.network_group ?? "")),
   ];
@@ -250,132 +243,142 @@ export function StorageRequirements({
   const existing = site.storage_groups?.find(
     (item) => item.network_group === key,
   );
+  const mode = existing?.mode ?? (value.include_storage ? "dedicated" : "none");
   const update = (patch: Partial<S["KickoffSiteStorageGroup"]>) => {
     const rows = (site.storage_groups ?? []).filter(
       (item) => item.network_group !== key,
     );
-    const mode =
-      existing?.mode ?? (value.include_storage ? "dedicated" : "none");
     change({
       ...value,
       site_constraints: {
         ...site,
         storage_groups: [
           ...rows,
-          { network_group: key, mode, ...existing, ...patch },
+          { ...existing, network_group: key, mode, ...patch },
         ],
       },
     });
   };
+
   return (
-    <details
+    <section
       id={siteInputAnchor("storage_groups")}
       tabIndex={-1}
-      open={focused || undefined}
-      className="scroll-mt-4 rounded-lg border p-3"
+      className="scroll-mt-4 space-y-3 border-t pt-4"
     >
-      <summary className="cursor-pointer text-sm font-medium">
-        {w("存储接入", "Storage access")}
-        {existing && (
-          <span className="ml-2 font-normal text-muted-foreground">
-            {w(...names[existing.mode])}
-          </span>
-        )}
-      </summary>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-medium">
+          {w("存储接入", "Storage access")}
+        </h3>
         {groups.length > 1 && (
-          <label className="grid gap-1 text-sm">
-            {w("网络组", "Network group")}
-            <select
-              className="h-9 rounded-md border bg-background px-2"
-              value={key}
-              onChange={(event) => setSelected(event.target.value)}
-            >
-              {groups.map((group) => (
-                <option key={group} value={group}>
-                  {group || w("默认网络组", "Default network group")}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label className="grid gap-1 text-sm">
-          {w("组网方式", "Network mode")}
-          <select
-            className="h-9 rounded-md border bg-background px-2"
-            value={
-              existing?.mode ?? (value.include_storage ? "dedicated" : "none")
-            }
-            onChange={(event) =>
-              update({
-                mode: event.target
-                  .value as S["KickoffSiteStorageGroup"]["mode"],
-              })
-            }
+          <div
+            className="flex flex-wrap gap-1"
+            role="group"
+            aria-label={w("网络组", "Network group")}
           >
-            {(["none", "dedicated", "converged"] as const).map((mode) => (
-              <option key={mode} value={mode}>
-                {w(...names[mode])}
-              </option>
-            ))}
-          </select>
-        </label>
-        {(existing?.mode ?? (value.include_storage ? "dedicated" : "none")) !==
-          "none" && (
-          <>
-            <label className="grid gap-1 text-sm">
-              {w("存储来源", "Storage source")}
-              <select
-                className="h-9 rounded-md border bg-background px-2"
-                value={existing?.source ?? ""}
-                onChange={(event) =>
-                  update({
-                    source:
-                      (event.target
-                        .value as S["KickoffSiteStorageGroup"]["source"]) ||
-                      undefined,
-                  })
-                }
+            {groups.map((group) => (
+              <Button
+                key={group}
+                type="button"
+                size="sm"
+                variant={group === key ? "secondary" : "ghost"}
+                aria-pressed={group === key}
+                onClick={() => setSelected(group)}
               >
-                <option value="">{w("未指定", "Unspecified")}</option>
-                <option value="existing">{w(...names.existing)}</option>
-                <option value="project">{w(...names.project)}</option>
-              </select>
-            </label>
-            <label className="grid gap-1 text-sm">
-              {w(
-                "主机存储链路总速率下限 Gbps",
-                "Minimum aggregate link rate per host (Gbps)",
-              )}
-              <Input
-                type="number"
-                min={0}
-                value={existing?.minimum_host_gbps ?? ""}
-                onChange={(event) =>
-                  update({
-                    minimum_host_gbps: Number(event.target.value) || undefined,
-                  })
-                }
-              />
-            </label>
-            <label className="grid gap-1 text-sm">
-              {w("最少独立对端", "Minimum independent peers")}
-              <Input
-                type="number"
-                min={1}
-                value={existing?.minimum_member_count ?? ""}
-                onChange={(event) =>
-                  update({
-                    minimum_member_count:
-                      Number(event.target.value) || undefined,
-                  })
-                }
-              />
-            </label>
-          </>
+                {group || w("默认网络组", "Default network group")}
+              </Button>
+            ))}
+          </div>
         )}
       </div>
-    </details>
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label={w("存储组网", "Storage network mode")}
+      >
+        {(["dedicated", "converged"] as const).map((choice) => (
+          <Button
+            key={choice}
+            type="button"
+            size="sm"
+            variant={mode === choice ? "secondary" : "outline"}
+            aria-pressed={mode === choice}
+            onClick={() => update({ mode: choice })}
+          >
+            {w(...names[choice])}
+          </Button>
+        ))}
+        {mode !== "none" && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => update({ mode: "none" })}
+          >
+            {w("取消接入", "Clear storage access")}
+          </Button>
+        )}
+      </div>
+      {mode !== "none" && (
+        <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+          <div className="space-y-1">
+            <div className="text-xs text-muted-foreground">
+              {w("存储来源", "Storage source")}
+            </div>
+            <div
+              className="flex flex-wrap gap-1"
+              role="group"
+              aria-label={w("存储来源", "Storage source")}
+            >
+              {(["existing", "project"] as const).map((source) => (
+                <Button
+                  key={source}
+                  type="button"
+                  size="sm"
+                  variant={existing?.source === source ? "secondary" : "ghost"}
+                  aria-pressed={existing?.source === source}
+                  onClick={() =>
+                    update({
+                      source: existing?.source === source ? undefined : source,
+                    })
+                  }
+                >
+                  {w(...names[source])}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            {w("主机链路速率下限（Gbps）", "Minimum link rate per host (Gbps)")}
+            <Input
+              className="w-28"
+              type="number"
+              min={0}
+              value={existing?.minimum_host_gbps ?? ""}
+              onChange={(event) =>
+                update({
+                  minimum_host_gbps: Number(event.target.value) || undefined,
+                })
+              }
+            />
+          </label>
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            {w("最少独立对端", "Minimum independent peers")}
+            <Input
+              className="w-24"
+              type="number"
+              min={1}
+              value={existing?.minimum_member_count ?? ""}
+              onChange={(event) =>
+                update({
+                  minimum_member_count: Number(event.target.value) || undefined,
+                })
+              }
+            />
+          </label>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -384,7 +387,6 @@ export function BootRequirements({
   change,
   w,
   groupKey,
-  focused,
 }: EditorProps & { groupKey: string }) {
   const site = value.site_constraints ?? {};
   const existing = site.boot_groups?.find(
@@ -399,10 +401,8 @@ export function BootRequirements({
     change({ ...value, site_constraints: { ...site, boot_groups: rows } });
   };
   return (
-    <details open={focused || undefined} className="rounded-lg border p-3">
-      <summary className="cursor-pointer text-sm font-medium">
-        {w("装机网络", "Boot network")}
-      </summary>
+    <section className="border-t pt-4">
+      <h3 className="text-sm font-medium">{w("装机网络", "Boot network")}</h3>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm">
           {w("启动网络", "Boot network")}
@@ -424,6 +424,6 @@ export function BootRequirements({
             </label>
           ))}
       </div>
-    </details>
+    </section>
   );
 }

@@ -420,10 +420,8 @@ export function RoomResourceWorkspace({
               </p>
             </>
           )}
-          <details className="rounded-lg border p-3 text-sm">
-            <summary className="cursor-pointer font-medium">
-              {tr("boundary")}
-            </summary>
+          <section className="border-t pt-3 text-sm">
+            <h3 className="font-medium">{tr("boundary")}</h3>
             <div className="mt-4 grid grid-cols-2 gap-3">
               {number("room_width_m", "width")}
               {number("room_depth_m", "depth")}
@@ -459,12 +457,10 @@ export function RoomResourceWorkspace({
                 />
               </Field>
             </div>
-          </details>
+          </section>
           {!spec.drawing && (
-            <details className="rounded-lg border p-3 text-sm">
-              <summary className="cursor-pointer font-medium">
-                {tr("details")}
-              </summary>
+            <section className="border-t pt-3 text-sm">
+              <h3 className="font-medium">{tr("details")}</h3>
               <div className="mt-3 space-y-3">
                 <Field label={tr("counts")}>
                   <Input
@@ -509,7 +505,7 @@ export function RoomResourceWorkspace({
                   </Field>
                 )}
               </div>
-            </details>
+            </section>
           )}
           <RoomPowerSettings
             key={JSON.stringify(target)}

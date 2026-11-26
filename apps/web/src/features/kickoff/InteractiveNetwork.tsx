@@ -4,7 +4,6 @@ import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Textarea } from "@keel/ui/components/textarea";
 import { Checkbox } from "@keel/ui/components/checkbox";
-import { Badge } from "@keel/ui/components/badge";
 import { Network, ShieldCheck } from "lucide-react";
 import { Field, Choice } from "./InteractiveFields";
 import { hasB300Compute } from "./compute-platform";
@@ -34,13 +33,11 @@ export function NetworkPlanningInputs({
   patterns,
   change,
   editGroup,
-  siteFocus,
 }: {
   value: InputModel;
   patterns?: components["schemas"]["KickoffEngineeringPattern"][];
   change: (value: InputModel) => void;
   editGroup: (index: number) => void;
-  siteFocus?: string;
 }) {
   const w = useWords();
   const policy = value.policy!;
@@ -89,13 +86,6 @@ export function NetworkPlanningInputs({
           </p>
         ) : (
           <>
-            <div className="flex flex-wrap gap-2">
-              {managed.map((g) => (
-                <Badge key={g.group_key} variant="secondary">
-                  {g.group_key} · {g.quantity}
-                </Badge>
-              ))}
-            </div>
             <div className="grid gap-5 md:grid-cols-2">
               {compute.some((g) => g.asset_type === "rack_scale_system") && (
                 <p className="rounded-lg bg-primary/5 px-3 py-2 text-sm text-muted-foreground">
@@ -210,8 +200,8 @@ export function NetworkPlanningInputs({
                 </Field>
               </div>
             </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
+            <div className="space-y-4">
+              <label className="flex items-start gap-3 border-t pt-4 text-sm">
                 <Checkbox
                   checked={value.include_oob ?? true}
                   onCheckedChange={(v) =>
@@ -229,26 +219,16 @@ export function NetworkPlanningInputs({
                 </span>
               </label>
               {hostManagement.length > 0 && (
-                <div className="rounded-lg border p-4 text-sm">
+                <div className="flex flex-wrap items-baseline gap-x-3 text-sm">
                   {w("主机管理网络", "Host management network")}
-                  <span className="mt-1 block text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {hostManagement.map((g) => g.group_key).join(" · ")}
                   </span>
                 </div>
               )}
-              <StorageRequirements
-                value={value}
-                change={change}
-                w={w}
-                focused={siteFocus === "storage_groups"}
-              />
+              <StorageRequirements value={value} change={change} w={w} />
               {value.device_groups.some((g) => g.asset_type === "switch") && (
-                <ExternalHandoffs
-                  value={value}
-                  change={change}
-                  w={w}
-                  focused={siteFocus === "external_links"}
-                />
+                <ExternalHandoffs value={value} change={change} w={w} />
               )}
             </div>
           </>
@@ -320,14 +300,14 @@ export function NetworkPlanningInputs({
           />
         </Field>
 
-        <details className="rounded-lg border p-3">
-          <summary className="cursor-pointer text-sm">
+        <div className="border-t pt-3">
+          <h3 className="text-sm font-medium">
             {w(
               "客户已确定的落位限制（可选）",
               "Confirmed placement constraints (optional)",
             )}
-          </summary>
-          <div className="mt-3 flex flex-wrap gap-2">
+          </h3>
+          <div className="mt-2 flex flex-wrap gap-2">
             {value.device_groups.map((g, index) => (
               <Button
                 key={g.group_key}
@@ -339,8 +319,8 @@ export function NetworkPlanningInputs({
               </Button>
             ))}
           </div>
-        </details>
-        <div className="mt-5 rounded-lg bg-muted/35 p-4">
+        </div>
+        <div className="border-t pt-3">
           <label className="flex items-center gap-2 text-sm font-medium">
             <Checkbox
               checked={policy.require_n_minus_one}
@@ -364,10 +344,10 @@ export function NetworkPlanningInputs({
           </p>
         </div>
       </section>
-      <details className="rounded-xl border bg-card p-5">
-        <summary className="cursor-pointer text-sm font-medium">
+      <section className="border-t pt-4">
+        <h2 className="text-sm font-medium">
           {w("客户已知限制（可选）", "Known customer constraints (optional)")}
-        </summary>
+        </h2>
         <Textarea
           className="mt-3"
           aria-label={w("客户已知限制", "Known customer constraints")}
@@ -380,7 +360,7 @@ export function NetworkPlanningInputs({
             change({ ...value, constraints: e.target.value.split("\n") })
           }
         />
-      </details>
+      </section>
     </>
   );
 }

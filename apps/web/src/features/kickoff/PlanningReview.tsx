@@ -23,6 +23,13 @@ import {
   DialogFooter,
 } from "@keel/ui/components/dialog";
 import {
+  Sheet,
+  SheetTrigger,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@keel/ui/components/sheet";
+import {
   Download,
   ArrowRight,
   Check,
@@ -391,6 +398,12 @@ export function PlanningReview({
         <div className="mt-1 text-xs text-muted-foreground">
           {r.length_m != null ? `${r.length_m} m` : "—"}
         </div>
+        {r.length_min_m != null && r.length_max_m != null && (
+          <div className="mt-1 text-xs text-muted-foreground">
+            {w("路径估算", "Route estimate")} {r.length_min_m.toFixed(2)}–
+            {r.length_max_m.toFixed(2)} m
+          </div>
+        )}
       </>
     )),
     col(w("两端模块", "Endpoint modules"), (r) => {
@@ -648,14 +661,9 @@ export function PlanningReview({
                   )}{" "}
                   <strong>{quantityConflict.demand}</strong>
                 </p>
-                <details className="mt-2 text-xs text-muted-foreground">
-                  <summary className="cursor-pointer">
-                    {w("查看目标原文", "View original objective")}
-                  </summary>
-                  <p className="mt-1 break-words">
-                    {quantityConflict.objective}
-                  </p>
-                </details>
+                <p className="mt-2 break-words text-xs text-muted-foreground">
+                  {quantityConflict.objective}
+                </p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -956,14 +964,14 @@ export function PlanningReview({
                 {groups.isPending ? (
                   <Skeleton className="h-32" />
                 ) : (
-                  <div className="grid gap-3 md:grid-cols-2">
+                  <div className="divide-y">
                     {groupRows.map((g) => (
                       <button
                         key={g.record_key}
                         onClick={() => url({ review_group: g.group_key || "" })}
-                        className="rounded-lg border bg-card p-4 text-left transition-colors hover:border-primary/50 hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 px-2 py-3 text-left transition-colors hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <div className="order-2 flex items-center gap-4 text-xs text-muted-foreground">
                           <span>
                             {name(g.plane)} · {name(g.technology)}
                           </span>
@@ -971,7 +979,7 @@ export function PlanningReview({
                             {g.quantity} {w("条连接", "connections")}
                           </span>
                         </div>
-                        <div className="mt-3 flex items-center gap-3 text-sm font-medium">
+                        <div className="flex items-center gap-3 text-sm font-medium">
                           <span>
                             {g.endpoint_a_group || w("未分组", "Ungrouped")}
                           </span>
@@ -1030,28 +1038,6 @@ export function PlanningReview({
                 )}
               </>
             )}
-            <details
-              hidden={!memberGroup}
-              className="border-t px-5 py-3 text-xs text-muted-foreground"
-            >
-              <summary className="cursor-pointer">
-                {w(
-                  "查看当前页线缆选型计算",
-                  "Cable sizing for the loaded records",
-                )}
-              </summary>
-              <div className="mt-3 max-h-64 space-y-2 overflow-auto">
-                {connectionRows.map((r) => (
-                  <div key={r.record_key}>
-                    {r.endpoint_a} ↔ {r.endpoint_b} ·{" "}
-                    {w("路径估算（含预留）", "Route estimate with allowance")}:{" "}
-                    {r.length_min_m?.toFixed(2) ?? "—"}–
-                    {r.length_max_m?.toFixed(2) ?? "—"} m →{" "}
-                    {w("目录长度", "Catalog length")} {r.length_m ?? "—"} m
-                  </div>
-                ))}
-              </div>
-            </details>
           </>
         )}
         {tab === "cables" && (
@@ -1100,71 +1086,95 @@ export function PlanningReview({
           </>
         )}
       </section>
-      <details className="rounded-xl border bg-card px-5 py-4">
-        <summary className="cursor-pointer text-sm font-medium">
-          {w("型号与架构方案", "Models & architecture")} ·{" "}
-          {generation.matched_groups?.length || 0} {w("组", "groups")}
-        </summary>
-        <p className="mt-4 max-w-5xl text-sm leading-6 text-muted-foreground">
-          {generation.proposal?.rationale}
-        </p>
-        {!!generation.proposal?.site_suggestions?.length && (
-          <ul className="mt-4 divide-y rounded-lg border">
-            {generation.proposal.site_suggestions
-              .filter((suggestion) => suggestion.category !== "expansion")
-              .map((suggestion) => {
-                const focus = {
-                  external_handoff: "external_links",
-                  storage: "storage_groups",
-                  expansion: undefined,
-                  facilities: "facility_groups",
-                  boot: "boot_groups",
-                  cabling: "paths",
-                } as const;
-                return (
-                  <li
-                    key={suggestion.category + ":" + suggestion.source_index}
-                    className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
-                  >
-                    <div>
-                      <p>{suggestion.action}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {suggestion.source_excerpt}
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        onAdjust({
-                          focus: "site",
-                          subject: focus[suggestion.category],
-                        })
-                      }
-                    >
-                      {w("打开对应输入", "Open relevant input")}
-                    </Button>
-                  </li>
-                );
-              })}
-          </ul>
-        )}
-        <div className="mt-4 grid gap-2 md:grid-cols-2">
-          {generation.matched_groups?.map((g) => (
-            <div
-              className="rounded-lg bg-muted/40 px-3 py-2 text-sm"
-              key={g.group_key}
-            >
-              <b>{g.model_description}</b>
-              <span className="ml-2 text-muted-foreground">× {g.quantity}</span>
-              <div className="mt-1 text-xs text-muted-foreground">
-                {g.group_key} · {name(g.role)}
-              </div>
-            </div>
-          ))}
+      <Sheet>
+        <div className="flex items-center justify-between gap-3 border-y py-3 text-sm">
+          <div className="flex items-baseline gap-3">
+            <h3 className="font-medium">
+              {w("型号与架构方案", "Models & architecture")}
+            </h3>
+            <span className="text-xs text-muted-foreground">
+              {generation.matched_groups?.length || 0} {w("组", "groups")}
+            </span>
+          </div>
+          <SheetTrigger asChild>
+            <Button type="button" size="sm" variant="ghost">
+              {w("查看方案依据", "View design details")}
+            </Button>
+          </SheetTrigger>
         </div>
-      </details>
+        <SheetContent
+          aria-describedby={undefined}
+          className="overflow-y-auto sm:max-w-xl"
+        >
+          <SheetHeader>
+            <SheetTitle>
+              {w("型号与架构方案", "Models & architecture")}
+            </SheetTitle>
+          </SheetHeader>
+          <div className="px-5 pb-5">
+            <p className="mt-4 max-w-5xl text-sm leading-6 text-muted-foreground">
+              {generation.proposal?.rationale}
+            </p>
+            {!!generation.proposal?.site_suggestions?.length && (
+              <ul className="mt-4 divide-y border-y">
+                {generation.proposal.site_suggestions
+                  .filter((suggestion) => suggestion.category !== "expansion")
+                  .map((suggestion) => {
+                    const focus = {
+                      external_handoff: "external_links",
+                      storage: "storage_groups",
+                      expansion: undefined,
+                      facilities: "facility_groups",
+                      boot: "boot_groups",
+                      cabling: "paths",
+                    } as const;
+                    return (
+                      <li
+                        key={
+                          suggestion.category + ":" + suggestion.source_index
+                        }
+                        className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+                      >
+                        <div>
+                          <p>{suggestion.action}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {suggestion.source_excerpt}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            onAdjust({
+                              focus: "site",
+                              subject: focus[suggestion.category],
+                            })
+                          }
+                        >
+                          {w("打开对应输入", "Open relevant input")}
+                        </Button>
+                      </li>
+                    );
+                  })}
+              </ul>
+            )}
+            <div className="mt-4 divide-y border-y">
+              {generation.matched_groups?.map((g) => (
+                <div className="py-2 text-sm" key={g.group_key}>
+                  <b>{g.model_description}</b>
+                  <span className="ml-2 text-muted-foreground">
+                    × {g.quantity}
+                  </span>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {g.group_key} · {name(g.role)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
       <section
         className={`rounded-xl border bg-card p-5 ${done ? "border-success/30" : "border-primary/25"}`}
       >

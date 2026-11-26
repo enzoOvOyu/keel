@@ -918,16 +918,16 @@ export function PlanningInputs({
                 <>
                   <ErrorNotice error={upload.error || mapped.error} />
                   {mapped.data && mapped.data.issues.length > 0 && (
-                    <details className="border-b px-5 py-3 text-sm text-warning">
-                      <summary className="cursor-pointer">
+                    <div className="border-b px-5 py-3 text-sm text-warning">
+                      <h3 className="font-medium">
                         {tr("issues")} · {mapped.data.issues.length}
-                      </summary>
+                      </h3>
                       {mapped.data.issues.map((issue, i) => (
                         <p key={i} className="mt-2 text-xs">
                           {issue.subject}: {issue.message}
                         </p>
                       ))}
-                    </details>
+                    </div>
                   )}
                   <RoomResourceWorkspace
                     key={(value.resource_source_ids || []).join(",")}
@@ -936,21 +936,26 @@ export function PlanningInputs({
                     onChange={change}
                     disabled={disabled}
                   />
-                  <details
-                    className="border-t"
-                    open={showRackExceptions}
-                    onToggle={(e) =>
-                      setShowRackExceptions(e.currentTarget.open)
-                    }
-                  >
-                    <summary className="cursor-pointer px-5 py-4 text-sm font-medium">
-                      {t("roomLayout.exceptions")} · {value.resources.length}
-                    </summary>
-                    <p className="px-5 pb-3 text-xs text-muted-foreground">
-                      {t("roomLayout.exceptionHint")}
-                    </p>
+                  <section className="border-t">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                      <h3 className="text-sm font-medium">
+                        {t("roomLayout.exceptions")} · {value.resources.length}
+                      </h3>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-expanded={showRackExceptions}
+                        aria-controls="interactive-rack-exceptions"
+                        onClick={() => setShowRackExceptions((open) => !open)}
+                      >
+                        {showRackExceptions
+                          ? w("收起柜位清单", "Hide rack list")
+                          : w("查看柜位清单", "View rack list")}
+                      </Button>
+                    </div>
                     {showRackExceptions && (
-                      <>
+                      <div id="interactive-rack-exceptions">
                         <div className="max-h-96 overflow-auto">
                           <table className="w-full text-left text-sm">
                             <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground">
@@ -1079,9 +1084,9 @@ export function PlanningInputs({
                             <p className="text-sm">{tr("noResources")}</p>
                           </div>
                         )}
-                      </>
+                      </div>
                     )}
-                  </details>
+                  </section>
                 </>
               )}
             </TabsContent>
@@ -1584,7 +1589,6 @@ export function PlanningInputs({
           patterns={patterns}
           change={change}
           editGroup={(index) => openEditor("constraints", index)}
-          siteFocus={focus?.focus === "site" ? focus.subject : undefined}
         />
         <Sheet
           open={!!edit}
@@ -1745,7 +1749,6 @@ export function PlanningInputs({
                       change={change}
                       w={w}
                       groupKey={value.device_groups[edit.index].group_key}
-                      focused={bootFocus || undefined}
                     />
                   )}
                 {edit.kind === "rack"
@@ -2307,8 +2310,8 @@ export function PlanningInputs({
                     ),
                   )}
                 </div>
-                <details className="text-xs text-muted-foreground">
-                  <summary className="cursor-pointer">{tr("source")}</summary>
+                <section className="border-t pt-3 text-xs text-muted-foreground">
+                  <h3 className="font-medium">{tr("source")}</h3>
                   <div className="mt-2 overflow-auto">
                     <table>
                       <thead>
@@ -2336,7 +2339,7 @@ export function PlanningInputs({
                       </tbody>
                     </table>
                   </div>
-                </details>
+                </section>
               </section>
             ))}
             {mapped.data?.issues.map((i, n) => (

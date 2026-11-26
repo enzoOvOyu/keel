@@ -908,10 +908,8 @@ function DrawingRoomReview({
               onApply={setPower}
             />
           )}
-        <details className="rounded-lg border p-3 text-sm">
-          <summary className="cursor-pointer font-medium">
-            {t("roomDrawing.routing")}
-          </summary>
+        <section className="border-t pt-3 text-sm">
+          <h3 className="font-medium">{t("roomDrawing.routing")}</h3>
           <div className="mt-3 grid gap-3">
             <Field label={t("roomLayout.routing")}>
               <Choice
@@ -963,7 +961,7 @@ function DrawingRoomReview({
               />
             </Field>
           </div>
-        </details>
+        </section>
         <div className="mt-auto space-y-2 border-t pt-3">
           {unread > 0 && (
             <p className="text-xs text-muted-foreground">
