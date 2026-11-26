@@ -34,6 +34,7 @@ export function ConfigurationStart({
   const cache = useQueryClient();
   const engineering = useEngineering();
   const canWrite = !!engineering.data?.permissions.includes("fabric.configure");
+  const missingConfigure = engineering.isSuccess && !canWrite;
   const confirmedScopes = (props.plan?.scope_plans || []).filter(
     (scope) =>
       scope.implementation.cmdb_revision_id ===
@@ -214,6 +215,9 @@ export function ConfigurationStart({
               </Badge>{" "}
               <Button
                 size="sm"
+                aria-describedby={
+                  missingConfigure ? "fabric-command-permission" : undefined
+                }
                 disabled={
                   !canWrite ||
                   !implementation ||
@@ -233,6 +237,17 @@ export function ConfigurationStart({
               {actions}
             </div>
           </div>
+          {missingConfigure && (
+            <p
+              id="fabric-command-permission"
+              className="px-4 pb-3 text-sm text-muted-foreground"
+            >
+              {w(
+                "当前账号缺少本项目的命令生成权限，请由网络工程师操作。",
+                "Your account lacks command generation permission for this project. Ask a network engineer to generate the commands.",
+              )}
+            </p>
+          )}
           {confirmedScopes.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 border-t px-4 py-2">
               {confirmedScopes.map((entry) => (
