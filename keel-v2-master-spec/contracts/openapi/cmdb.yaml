@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.16.0
+  version: 1.17.0
   description: >-
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering
     facts and IPAM. Kickoff owns import/review/scenario readiness/releases;
@@ -376,6 +376,21 @@ components:
     CmdbRevisionSlotsPage:
       $ref: >-
         ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbRevisionSlotsPage
+    CmdbInstalledExternalRefsPage:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbInstalledExternalRefsPage
+    CmdbInstalledSoftwarePage:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbInstalledSoftwarePage
+    CmdbInstalledHardwareFactsPage:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbInstalledHardwareFactsPage
+    CmdbInstalledMigResourcesPage:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbInstalledMigResourcesPage
+    CmdbInstalledComponentInstallationsPage:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbInstalledComponentInstallationsPage
     CmdbRevisionEngineeringPage:
       $ref: >-
         ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbRevisionEngineeringPage

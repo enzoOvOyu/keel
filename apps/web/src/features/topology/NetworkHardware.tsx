@@ -8,6 +8,7 @@ import {
   type useTopologySource,
 } from "./query";
 import type { SetView } from "./shared";
+import { useEngineeringCopy } from "./CablingTraceShared";
 
 // NVLink consumes canonical component/relationship pages, never Ethernet Cable adjacency.
 export function NetworkHardware({
@@ -18,6 +19,8 @@ export function NetworkHardware({
   set: SetView;
 }) {
   const { t } = useTranslation();
+  const c = useEngineeringCopy();
+  const actual = source.source.stage !== "planning";
   const components = useRevisionSection(source, "components");
   const relations = useRevisionSection(source, "relationships");
   const rootAssets = useSubgraph(
@@ -44,7 +47,9 @@ export function NetworkHardware({
       ? relations.data.items.filter(
           (r) =>
             r.relationship_type === "nvlink_connected_to" &&
-            ["planned", "expected"].includes(r.fact_state) &&
+            (actual
+              ? ["observed", "verified"].includes(r.fact_state)
+              : ["planned", "expected"].includes(r.fact_state)) &&
             (!source.source.root_id ||
               insideRoot(r.from_ci_id) ||
               insideRoot(r.to_ci_id)),
@@ -142,7 +147,12 @@ export function NetworkHardware({
         </div>
         {relations.data && !links.length && (
           <p role="status" className="text-sm text-muted-foreground">
-            {t("network.nvlinkEmpty")}
+            {actual
+              ? c(
+                  "当前窗口未捕获实际 NVLink 关系。",
+                  "No observed NVLink relationships in this window.",
+                )
+              : t("network.nvlinkEmpty")}
           </p>
         )}
         <div className="flex flex-wrap gap-4">

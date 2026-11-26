@@ -40,8 +40,11 @@ func (s *Service) revisionEngineering(w http.ResponseWriter, r *http.Request) er
 	if e != nil {
 		return iam.Invalid
 	}
+	if r.URL.Query().Get("provision_delivery_id") != "" {
+		return s.revisionInstalledEngineering(w, r, manifest, section, asset)
+	}
 	if strings.HasPrefix(section, "network_") {
-		return s.revisionNetworkEngineering(w, r, id, manifest, section, asset)
+		return s.revisionNetworkEngineering(w, r, id, manifest, section, asset, uuid.Nil)
 	}
 	if r.URL.Query().Get("fabric_delivery_id") != "" || asset != uuid.Nil && section != "connections" {
 		return iam.Invalid

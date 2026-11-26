@@ -113,7 +113,7 @@ export function TargetSheet({
           )}
           <dl className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-4 gap-y-2 rounded-lg border p-3 text-sm">
             <Field name={w("设备型号", "Device model")}>
-              {plan?.model_name}
+              {target.model_name ?? plan?.model_name}
             </Field>
             <Field name={w("设备序列号", "Serial number")}>
               {target.installed_serial_number ??

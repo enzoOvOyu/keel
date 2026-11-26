@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -43,14 +44,24 @@ type Profile struct {
 }
 
 type InstallConfig struct {
-	Ref      uuid.UUID  `json:"ref"`
-	Revision uuid.UUID  `json:"revision"`
-	Asset    uuid.UUID  `json:"asset_id"`
-	Model    uuid.UUID  `json:"model_revision_id"`
-	Group    *uuid.UUID `json:"group_id"`
-	Hostname string     `json:"hostname"`
-	BootMAC  string     `json:"boot_mac,omitempty"`
-	Profile  Profile    `json:"profile"`
+	Ref       uuid.UUID         `json:"ref"`
+	Revision  uuid.UUID         `json:"revision"`
+	Asset     uuid.UUID         `json:"asset_id"`
+	Model     uuid.UUID         `json:"model_revision_id"`
+	Group     *uuid.UUID        `json:"group_id"`
+	Hostname  string            `json:"hostname"`
+	BootMAC   string            `json:"boot_mac,omitempty"`
+	BootPaths []InstallBootPath `json:"boot_paths,omitempty"`
+	Profile   Profile           `json:"profile"`
+}
+
+type InstallBootPath struct {
+	NetworkReleaseID uuid.UUID `json:"network_release_id"`
+	DeliveryRevision uuid.UUID `json:"delivery_revision_id"`
+	TargetPortID     uuid.UUID `json:"target_port_id"`
+	SwitchID         uuid.UUID `json:"switch_id"`
+	SwitchPortID     uuid.UUID `json:"switch_port_id"`
+	MACs             []string  `json:"known_macs,omitempty"`
 }
 
 var digest = regexp.MustCompile(`^[a-f0-9]{64}$`)
@@ -108,8 +119,37 @@ func Freeze(asset, model uuid.UUID, group *uuid.UUID, hostname, bootMAC string, 
 	profile.Groups = nil
 	out := InstallConfig{Ref: uuid.NewSHA1(asset, profile.Revision[:]), Asset: asset,
 		Model: model, Group: group, Hostname: hostname, BootMAC: bootMAC, Profile: profile}
-	raw, _ := json.Marshal(out)
-	sum := sha256.Sum256(raw)
-	out.Revision = uuid.NewSHA1(out.Ref, sum[:])
+	out.freezeRevision()
 	return out
+}
+
+func (config *InstallConfig) BindBootPaths(paths []InstallBootPath) {
+	config.BootPaths = paths
+	if config.BootMAC == "" {
+		// 启动口明确时继承已登记 MAC。多个候选或任一未知时保留现场确认。
+		mac := ""
+		for _, path := range paths {
+			if len(path.MACs) != 1 || mac != "" && mac != path.MACs[0] {
+				mac = ""
+				break
+			}
+			mac = path.MACs[0]
+		}
+		config.BootMAC = mac
+	}
+	config.freezeRevision()
+}
+
+func (config InstallConfig) allowsBootMAC(mac string) bool {
+	// 历史配置未冻结端口清单。未知 MAC 的合格端口仍可使用现场确认值。
+	return len(config.BootPaths) == 0 || slices.ContainsFunc(config.BootPaths, func(path InstallBootPath) bool {
+		return len(path.MACs) == 0 || slices.Contains(path.MACs, mac)
+	})
+}
+
+func (config *InstallConfig) freezeRevision() {
+	config.Revision = uuid.Nil
+	raw, _ := json.Marshal(config)
+	sum := sha256.Sum256(raw)
+	config.Revision = uuid.NewSHA1(config.Ref, sum[:])
 }

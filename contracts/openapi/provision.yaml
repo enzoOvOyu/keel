@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.9.0
+  version: 0.9.1
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -1265,6 +1265,7 @@ components:
         profile_name: {type: string}
         image_digest: {type: string}
         target_disk: {type: string}
+        model_name: {type: string, description: Model name from the target binding in the frozen CMDB revision.}
         boot_method: {type: string}
         boot_network: {type: string}
         requires_bmc: {type: boolean}

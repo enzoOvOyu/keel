@@ -247,11 +247,7 @@ func (s *Service) preflight(w http.ResponseWriter, r *http.Request) error {
 		if batch, exists := active[config.Asset]; exists {
 			entry.ActiveInstallBatchId = &batch
 		}
-		if config.BootMAC != "" {
-			entry.BootMac = &config.BootMAC
-		} else if prior, exists := knownMACs[config.Asset]; exists && asset.PrimarySerial != nil && strings.EqualFold(*asset.PrimarySerial, prior.serial) {
-			entry.BootMac = &prior.mac
-		}
+		entry.BootMac = nonempty(resolvedBootMAC(config, asset.PrimarySerial, knownMACs[config.Asset]))
 		if len(config.Profile.Baseline) > 0 {
 			entry.Baseline = &config.Profile.Baseline
 		}

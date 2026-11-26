@@ -44,7 +44,8 @@ export function QueryNetwork({
 }) {
   const c = useEngineeringCopy(),
     p = source.params,
-    actual = source.source.stage === "network_implementation",
+    installed = source.source.stage === "installed",
+    actual = installed || source.source.stage === "network_implementation",
     layer =
       (["physical", "logical", "operational"] as const).find(
         (v) => v === p.get("network_layer"),
@@ -280,15 +281,20 @@ export function QueryNetwork({
                   "VLAN、VRF、Subnet 等规划或配置须有明确登记；物理线缆不代表逻辑连通。",
                   "VLAN, VRF and subnet plans/configuration must be explicitly recorded; cables do not establish logical reachability.",
                 )
-              : actual
+              : installed
                 ? c(
-                    "在上方按设备查看本次交付的回采记录。",
-                    "Open the records above to inspect this delivery's device observations.",
+                    "在已交付设备详情查看本次装机的网络回采。",
+                    "Open a delivered device to inspect its host network observations.",
                   )
-                : c(
-                    "运行证据由网络实施阶段回采。",
-                    "Network implementation collects operational evidence.",
-                  )}
+                : actual
+                  ? c(
+                      "在上方按设备查看本次交付的回采记录。",
+                      "Open the records above to inspect this delivery's device observations.",
+                    )
+                  : c(
+                      "运行证据由网络实施阶段回采。",
+                      "Network implementation collects operational evidence.",
+                    )}
           </p>
         </section>
       ) : data && hardware ? (

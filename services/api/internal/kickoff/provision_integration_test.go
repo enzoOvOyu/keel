@@ -116,24 +116,30 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		hardware := make([]cmdb.ProvisionComponentFact, 0, len(in.Discovery.Hardware))
 		for _, item := range in.Discovery.Hardware {
 			hardware = append(hardware, cmdb.ProvisionComponentFact{ComponentType: item.ComponentType, Source: item.Source,
-				Vendor: item.Vendor, Model: item.Model, PartNumber: item.PartNumber, Serial: item.Serial, Slot: item.Slot, PCIBDF: item.PCIBDF, IBGUID: item.IBGUID})
+				Vendor: item.Vendor, Model: item.Model, PartNumber: item.PartNumber, Serial: item.Serial, Slot: item.Slot, PCIBDF: item.PCIBDF, IBGUID: item.IBGUID, CapacityBytes: item.CapacityBytes})
+		}
+		interfaces := make([]cmdb.ProvisionInterfaceFact, 0, len(in.Discovery.Interfaces))
+		for _, item := range in.Discovery.Interfaces {
+			interfaces = append(interfaces, cmdb.ProvisionInterfaceFact(item))
 		}
 		return facts.ApplyReviewedProvisionDiscovery(ctx, p, cmdb.ReviewedProvisionDiscovery{
 			AssetID: in.AssetID, FlowID: in.FlowID, ReviewID: in.BaselineID, ObservedAt: in.ObservedAt,
 			Serial: in.Discovery.Serial, Software: in.Discovery.Software, Manufacturer: in.Discovery.Manufacturer,
-			BootID: in.Discovery.BootID, GPU: gpus, Hardware: hardware,
+			BootID: in.Discovery.BootID, GPU: gpus, Hardware: hardware, Interfaces: interfaces,
 		})
 	}
 	installation.CheckDeliveryEvidence = func(ctx context.Context, p iam.Principal, in []provision.DeliveryEvidence) error {
 		return facts.CheckProvisionDeliveryEvidence(ctx, p, []cmdb.ProvisionDeliveryEvidence{cmdb.ProvisionDeliveryEvidence(in[0])})
 	}
 	facts.ProvisionTopologyDelivery = installation.ReadTopologyInstallDelivery
+	facts.ProvisionSoftwareEvidence = installation.TopologyInstallSoftware
 	facts.FleetProvision = installation.FleetStatus
 	identity.RegisterExtra = func(m *http.ServeMux) { svc.Register(m); facts.Register(m); installation.Register(m) }
 	mux := http.NewServeMux()
 	identity.Register(mux)
 	requestProject := projectID
 	var requestDeployment uuid.UUID
+	match := "1"
 	call := func(method, path string, body any, key string, status int) map[string]any {
 		t.Helper()
 		r := httptest.NewRequest(method, "http://keel.test/api/v1"+path, bytes.NewReader(marsh(body)))
@@ -143,7 +149,7 @@ func TestProvisionFrozenRelease(t *testing.T) {
 			r.Header.Set("X-Deployment-ID", requestDeployment.String())
 		}
 		r.Header.Set("X-CSRF-Token", "test")
-		r.Header.Set("If-Match", "1")
+		r.Header.Set("If-Match", match)
 		if key == "" {
 			key = uuid.NewString()
 		}
@@ -263,6 +269,10 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	if !page["has_more"].(bool) {
 		t.Fatal(page)
 	}
+	if item := page["items"].([]any)[0].(map[string]any); item["model_revision_id"] != modelRev.String() ||
+		item["provision_expected_gpu_count"] != float64(fixtureGPUCount) {
+		t.Fatal("The frozen CMDB consumer omits the same model expectations as Provision preflight", item)
+	}
 	seen[page["items"].([]any)[0].(map[string]any)["asset_id"].(string)] = true
 	cursor := page["next_cursor"].(string)
 	page = call("GET", query+"devices&limit=1&cursor="+cursor, nil, "", 200)
@@ -299,6 +309,7 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		"release_id":       releaseID,
 		"cmdb_revision_id": revision,
 		"asset_ids":        ids[:2],
+		"boot_targets":     []any{},
 	}
 	call("POST", "/provision/batches", map[string]any{"manifest_id": frozenID, "asset_ids": ids[:2]}, "install-unconfirmed", 409)
 	batch := call("POST", "/provision/batches", batchInput, "install-batch", 201)
@@ -317,7 +328,7 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		t.Fatal(list)
 	}
 	target, second := targets[0].(map[string]any), targets[1].(map[string]any)
-	if target["asset_id"] != ids[0] || target["state"] != "prepared" || target["boot_preparation_state"] != "queued" ||
+	if target["asset_id"] != ids[0] || target["state"] != "prepared" || target["boot_preparation_state"] != "queued" || target["model_name"] != "provision model" ||
 		second["asset_id"] != ids[1] || second["state"] != "prepared" || second["boot_preparation_state"] != nil {
 		t.Fatal(list)
 	}
@@ -502,6 +513,26 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	if planned := revisionRead(revision, "components"); len(planned) != 0 {
 		t.Fatal("actual hardware leaked into the planning revision", planned)
 	}
+	if planned := revisionRead(revision, "network_interface_states"); len(planned) != 0 {
+		t.Fatal("the planning revision gained runtime interfaces", planned)
+	}
+	interfaces := revisionRead(actual, "network_interface_states")
+	if len(interfaces) != 2 {
+		t.Fatal("actual revision does not contain the recorded host interfaces", interfaces)
+	}
+	byName := map[string]map[string]any{}
+	for _, item := range interfaces {
+		row := item.(map[string]any)
+		byName[row["interface_name"].(string)] = row
+		source := row["provenance"].([]any)[0].(map[string]any)
+		if row["asset_id"] != assetID || row["port_id"] != nil || source["source_system"] != "provision" || source["source_revision_id"] != job["baseline_id"] {
+			t.Fatal("runtime interface changed owner, fabricated a physical port or lost its baseline evidence", row)
+		}
+	}
+	if ether, ib := byName["enp4s0"], byName["ib0"]; ether["oper_speed_bps"] != float64(100_000_000_000) ||
+		ether["mac_address"] != "02:02:03:04:05:06" || ether["oper_state"] != "up" || ib["oper_state"] != "down" || ib["oper_speed_bps"] != nil {
+		t.Fatal("host MAC and observed state/line rate lost in pinned snapshot", byName)
+	}
 	physical := revisionRead(actual, "components")
 	if len(physical) != fixtureGPUCount+1 {
 		t.Fatal("actual revision component coverage", physical)
@@ -539,6 +570,62 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	if actualContext := call("GET", actualQuery+actual, nil, "", 200); actualContext["installed"] != "partial" || actualContext["stage"] != "installed" {
 		t.Fatal(actualContext)
 	}
+	// The Installed reader must retain the exact delivery and target, independently of planned rack context.
+	scoped := "/engineering?provision_delivery_id=" + deliveryID + "&asset_id=" + assetID + "&section="
+	installedFacts := func(section string) []any {
+		t.Helper()
+		out := call("GET", "/cmdb/revisions/"+actual+scoped+section, nil, "", 200)
+		if out["cmdb_revision"].(map[string]any)["revision_id"] != actual {
+			t.Fatal("Installed engineer details returned a different revision", out)
+		}
+		return out["items"].([]any)
+	}
+	if got := installedFacts("components"); len(got) != fixtureGPUCount+1 {
+		t.Fatal("Installed component coverage", got)
+	}
+	if got := installedFacts("network_interface_states"); len(got) != 2 {
+		t.Fatal("Installed interface state coverage", got)
+	}
+	hasDIMMSpecification := false
+	for _, record := range installedFacts("observed_facts") {
+		fact := record.(map[string]any)
+		value := fact["value"].(map[string]any)
+		if value["component_type"] == "memory" && value["model"] == "fixture DIMM" &&
+			value["reported_slot"] == "DIMM A1" && value["capacity_bytes"] == float64(128<<30) &&
+			value["manufacturer"] == makerName && value["slot_id"] == nil && fact["ci_id"] == memoryID {
+			hasDIMMSpecification = true
+		}
+	}
+	if !hasDIMMSpecification {
+		t.Fatal("Provision DIMM capacity/model/reported slot missing from the fixed installed hardware facts")
+	}
+	software := map[string]any{}
+	for _, record := range installedFacts("observed_software_facts") {
+		fact := record.(map[string]any)
+		software[fact["software_family"].(string)] = fact["version"]
+	}
+	if len(software) != 2 || software["os"] != "fixture OS" || software["kernel"] != "6.1" {
+		t.Fatal("Installed software must resolve the exact delivery evidence", software)
+	}
+	aliases := installedFacts("external_refs")
+	var verifiedSerial, gpuRefs int
+	for _, raw := range aliases {
+		ref := raw.(map[string]any)
+		if ref["identifier_type"] == "serial_number" && ref["ci_id"] == assetID {
+			verifiedSerial++
+		}
+		if ref["identifier_type"] == "gpu_uuid" {
+			gpuRefs++
+		}
+	}
+	if verifiedSerial != 1 || gpuRefs != fixtureGPUCount {
+		t.Fatal("Installed identity coverage", aliases)
+	}
+	if len(installedFacts("placements")) != 0 || len(installedFacts("mig_resources")) != 0 {
+		t.Fatal("Missing observed placement and MIG must stay empty in the installed facts")
+	}
+	call("GET", "/cmdb/revisions/"+revision+scoped+"components", nil, "", 409)
+	call("GET", "/cmdb/revisions/"+actual+"/engineering?provision_delivery_id="+deliveryID+"&asset_id="+uuid.NewString()+"&section=components", nil, "", 404)
 	topologyRack := strings.Replace(actualQuery+actual, "/topology/context", "/topology/racks/"+rack+"/detail", 1)
 	rackDevices := call("GET", topologyRack, nil, "", 200)["devices"].([]any)
 	if len(rackDevices) != 1 || rackDevices[0].(map[string]any)["placement"].(map[string]any)["fact_state"] != "planned" {
@@ -554,6 +641,109 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	call("GET", "/provision/batches/"+batchID, nil, "", 404)
 	requestProject = projectID
 
+	t.Run("production_boot_binds_exact_release_ports_and_mac", func(t *testing.T) {
+		host := ids[2]
+		peer := call("POST", "/cmdb/assets", map[string]any{"display_name": "PXE fixture switch", "asset_type": "switch", "fact_state": "planned",
+			"provenance": provenance}, "", 201)["data"].(map[string]any)["asset_id"].(string)
+		call("POST", "/cmdb/ci/"+peer+"/project-assignments", map[string]any{"project_id": projectID, "valid_from": now}, "", 201)
+		newPort := func(owner, name string) string {
+			match = fmt.Sprint(call("GET", "/cmdb/assets/"+owner, nil, "", 200)["data"].(map[string]any)["revision"])
+			return call("POST", "/cmdb/assets/"+owner+"/ports", map[string]any{"name": name, "port_kind": "ethernet", "fact_state": "observed",
+				"supported_speed_bps": []int64{25_000_000_000}, "valid_from": time.Now().UTC(), "evidence_ref": "fixture:production-boot"}, "", 201)["data"].(map[string]any)["ci_id"].(string)
+		}
+		hostPort, peerPort := newPort(host, "eno7"), newPort(peer, "swp7")
+		mac := macPrefix + "07"
+		match = fmt.Sprint(call("GET", "/cmdb/assets/"+host, nil, "", 200)["data"].(map[string]any)["revision"])
+		call("POST", "/cmdb/assets/"+host+"/interfaces", map[string]any{"name": "eno7", "interface_kind": "ethernet", "network_purpose": "management",
+			"port_id": hostPort, "mac_address": mac, "fact_state": "observed", "valid_from": time.Now().UTC(), "evidence_ref": "fixture:production-readback"}, "", 201)
+		call("POST", "/cmdb/connections", map[string]any{"connection_type": "physical", "a_termination_point_ci_id": hostPort, "z_termination_point_ci_id": peerPort,
+			"fact_state": "planned", "valid_from": time.Now().UTC(), "source_ref": "fixture:production-boot"}, "", 201)
+		match = "1"
+
+		captureBoot := func(source string) string {
+			v := call("POST", "/cmdb/revisions", map[string]any{"project_id": projectID, "asset_ids": []string{host, peer},
+				"valid_at": time.Now().UTC(), "source_revision_ids": []string{source}}, "", 201)
+			return v["data"].(map[string]any)["cmdb_revision"].(map[string]any)["revision_id"].(string)
+		}
+		plan := captureBoot("fixture-production-plan")
+		networkBase := "/kickoff/scenarios/fabric"
+		network := call("GET", networkBase+scope, nil, "", 200)
+		check := call("POST", networkBase+"/validate"+scope, map[string]any{"expected_revision": network["revision"], "cmdb_revision_id": plan}, "", 200)
+		netRelease := call("POST", networkBase+"/releases"+scope, map[string]any{"expected_revision": network["revision"], "readiness_id": check["readiness_id"],
+			"scenario_revision_id": check["scenario_revision_id"], "cmdb_revision_id": plan, "reason": "fixture production network", "acknowledged_warning_ids": []any{}}, "", 201)["release_id"].(string)
+		production := profile
+		production.Revision, production.BootNetwork, production.ProductionBoot = uuid.New(), "management", true
+		svc.ProvisionCatalog.Profiles = append(svc.ProvisionCatalog.Profiles, production)
+		current := call("GET", base+scope, nil, "", 200)
+		draft := call("PATCH", base+scope, map[string]any{"expected_revision": current["revision"], "remove_asset_ids": ids[:2], "preparation": map[string]any{
+			"scenario_key": "provisioning", "device_ids": []string{host}, "project_profile_revision_id": production.Revision,
+			"group_bindings": []any{}, "device_overrides": []any{}, "network_dependency_release_ids": []string{netRelease}}}, "", 200)
+		var delivered uuid.UUID
+		svc.ProvisionBootDeliveries = func(_ context.Context, _ iam.Principal, gotProject uuid.UUID, _ *uuid.UUID, release uuid.UUID, switches []uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
+			if gotProject != projectID || release.String() != netRelease || len(switches) != 1 || switches[0].String() != peer {
+				t.Fatalf("incorrect production boot dependency %v %v %v", gotProject, release, switches)
+			}
+			if delivered == uuid.Nil {
+				return nil, nil
+			}
+			return map[uuid.UUID]uuid.UUID{switches[0]: delivered}, nil
+		}
+		validateBoot := func() map[string]any {
+			return call("POST", base+"/validate"+scope, map[string]any{"expected_revision": draft["revision"], "cmdb_revision_id": plan}, "", 200)
+		}
+		before := validateBoot()
+		if before["state"] != "blocked" {
+			t.Fatal(before)
+		}
+		results := call("GET", base+"/readiness/results"+scope+"&readiness_id="+before["readiness_id"].(string), nil, "", 200)
+		if got := results["items"].([]any)[0].(map[string]any)["rule_id"]; got != "PROVISION_BOOT_PORT_NOT_DELIVERED" {
+			t.Fatal(results)
+		}
+		observed := time.Now().UTC()
+		state := c.CmdbNetworkPortConfigAdminState("up")
+		peerID := uuid.MustParse(peer)
+		peerPortID := uuid.MustParse(peerPort)
+		exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id,tenant_id,project_id)
+			SELECT $1,$2,role_id,$3,$4 FROM iam.role WHERE protected AND name='NE'`, uuid.New(), user, tenant, projectID)
+		if _, err := facts.ApplyNetworkDiscovery(ctx, actor, "fixture-production-port", cmdb.NetworkDiscovery{AssetID: peerID, ExecutionID: uuid.New(),
+			ObservedAt: observed, CollectorVersion: "cumulus-nvue-5.16.v1", Configuration: &c.CmdbNetworkConfiguration{
+				Ports: &[]c.CmdbNetworkPortConfig{{PortId: peerPortID, AdminState: &state}},
+			}}); err != nil {
+			t.Fatal(err)
+		}
+		delivered = uuid.MustParse(captureBoot("fixture-production-delivery"))
+		check = validateBoot()
+		if check["state"] != "ready" {
+			t.Fatal(check)
+		}
+		published := call("POST", base+"/releases"+scope, map[string]any{"expected_revision": draft["revision"], "scenario_revision_id": draft["scenario_revision_id"],
+			"readiness_id": check["readiness_id"], "cmdb_revision_id": plan, "reason": "fixture production boot", "acknowledged_warning_ids": []any{}}, "", 201)
+		publishedID := published["release_id"].(string)
+		_, installs, err := svc.ReadProvisionInstallation(ctx, actor, ports.ReleaseBinding{Scope: k.KickoffScope{ProjectId: projectID},
+			ReleaseID: uuid.MustParse(publishedID), Consumer: "provision", CMDBRevisionID: uuid.MustParse(plan)})
+		if err != nil || len(installs) != 1 || installs[0].BootMAC != mac || len(installs[0].BootPaths) != 1 {
+			t.Fatal(installs, err)
+		}
+		path := installs[0].BootPaths[0]
+		if path.NetworkReleaseID.String() != netRelease || path.DeliveryRevision != delivered || path.TargetPortID.String() != hostPort ||
+			path.SwitchID != peerID || path.SwitchPortID != peerPortID {
+			t.Fatal(path)
+		}
+		batch := call("POST", "/provision/batches", map[string]any{"release_id": publishedID, "cmdb_revision_id": plan, "asset_ids": []string{host}, "prepare_boot": false}, "", 201)
+		batchURL := "/provision/batches/" + batch["batch_id"].(string)
+		target := call("GET", batchURL, nil, "", 200)["targets"].([]any)[0].(map[string]any)
+		if target["boot_mac"] != mac || target["boot_network"] != "management" {
+			t.Fatal(target)
+		}
+		targetID := target["target_id"].(string)
+		wrongMAC := macPrefix + "17"
+		call("POST", "/provision/targets/"+targetID+"/arm", map[string]any{"boot_mac": wrongMAC}, "", 422)
+		queued := call("POST", batchURL+"/arm", map[string]any{"prepare_boot": false,
+			"targets": []any{map[string]any{"target_id": targetID, "boot_mac": wrongMAC}}}, "", 202)
+		if queued["items"].([]any)[0].(map[string]any)["state"] != "failed" {
+			t.Fatal(queued)
+		}
+	})
 }
 
 type fixtureProvisionFlow struct {
@@ -588,13 +778,19 @@ func (fxt *fixtureProvisionFlow) ReadScriptBatch(_ context.Context, _ iam.Princi
 		gpuState = "not_collected"
 	}
 	now := time.Now().UTC()
+	operSpeed := 100_000_000_000
+	capacity := int64(128 << 30)
 	return f.ScriptBatchDetail{Progress: &f.WorkbenchBatchPage{Items: []f.WorkbenchBatchTarget{{
 		Completed: true, TargetId: fxt.asset, Status: "success", EndedAt: &now,
 		ScriptOutput: &f.ScriptBatchOutput{SchemaVersion: "provision.baseline.v1", Data: map[string]any{
 			"boot_id": uuid.NewSHA1(fxt.id, []byte("boot")).String(), "serial_number": "FIXTURE-SERVER", "manufacturer": fxt.manufacturer,
 			"software": map[string]string{"os": "fixture OS", "kernel": "6.1"}, "gpu": gpus, "gpu_inventory_state": gpuState,
 			"hardware": []provision.DiscoveryHardware{{ComponentType: "memory", Source: "smbios.memory_device",
-				Vendor: fxt.manufacturer, Model: "fixture DIMM", Serial: "FIXTURE-DIMM", Slot: "DIMM A1"}},
+				Vendor: fxt.manufacturer, Model: "fixture DIMM", Serial: "FIXTURE-DIMM", Slot: "DIMM A1", CapacityBytes: &capacity}},
+			"interfaces": []provision.DiscoveryInterface{
+				{Name: "enp4s0", Kind: "ethernet", MAC: "02:02:03:04:05:06", OperState: "up", OperSpeedBPS: &operSpeed},
+				{Name: "ib0", Kind: "infiniband", OperState: "down"},
+			},
 		}},
 	}}}}, nil
 }

@@ -14,7 +14,7 @@ import (
 // Reconciliation is invoked only by the trusted domain bridge after a real Flow
 // result is bound to the original CI. Browser bulk intake does not acquire this authority.
 func (s *Service) materializeNetworkObservation(r *http.Request, tx pgx.Tx, item c.CmdbObservationItem) error {
-	source, ok := r.Context().Value(networkDiscoveryKey{}).(networkDiscoverySource)
+	source, ok := networkObservationSource(r)
 	if !ok {
 		return iam.Denied
 	}

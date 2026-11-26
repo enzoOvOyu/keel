@@ -108,7 +108,6 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 		return iam.Invalid
 	}
 	bootMACs := map[uuid.UUID]string{}
-	seenMACs := map[string]bool{}
 	if in.BootTargets != nil {
 		if len(*in.BootTargets) > len(in.AssetIds) {
 			return iam.Invalid
@@ -121,11 +120,7 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 			if err != nil {
 				return businessFailure(422, "BOOT_MAC_INVALID", "Enter a valid boot MAC for each included target")
 			}
-			if seenMACs[mac] {
-				return businessFailure(422, "DUPLICATE_BOOT_MAC", "Each device in this batch needs its own boot MAC")
-			}
 			bootMACs[target.AssetId] = mac
-			seenMACs[mac] = true
 		}
 	}
 	var manifest h.ProvisionManifest
@@ -158,16 +153,8 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 		byID[config.Asset] = config
 	}
 	for _, asset := range in.AssetIds {
-		config, exists := byID[asset]
-		if !exists {
+		if _, exists := byID[asset]; !exists {
 			return businessFailure(422, "TARGET_OUTSIDE_INSTALL_MANIFEST", "An installation target is not in the confirmed manifest")
-		}
-		if in.BootTargets == nil && config.BootMAC != "" {
-			if seenMACs[config.BootMAC] {
-				return businessFailure(422, "DUPLICATE_BOOT_MAC", "Each device in this batch needs its own boot MAC")
-			}
-			bootMACs[asset] = config.BootMAC
-			seenMACs[config.BootMAC] = true
 		}
 	}
 	assets, err := s.Targets(r.Context(), *p, revision, in.AssetIds)
@@ -176,6 +163,25 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 	}
 	if len(assets) != len(in.AssetIds) {
 		return iam.Conflict
+	}
+	seenMACs := map[string]bool{}
+	for _, asset := range assets {
+		config := byID[asset.AssetId]
+		mac := bootMACs[asset.AssetId]
+		if mac == "" {
+			mac = config.BootMAC
+		}
+		if mac == "" {
+			continue
+		}
+		if !config.allowsBootMAC(mac) {
+			return invalidProductionBootMAC()
+		}
+		if seenMACs[mac] {
+			return businessFailure(422, "DUPLICATE_BOOT_MAC", "Each device in this batch needs its own boot MAC")
+		}
+		bootMACs[asset.AssetId] = mac
+		seenMACs[mac] = true
 	}
 	hash := fingerprintJSON(in)
 	prepare := (in.PrepareBoot == nil || *in.PrepareBoot) && len(bootMACs) > 0 && s.bootPreparationConfiguration() == nil
@@ -380,7 +386,7 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+targetColumns+`,last.result,d.cmdb_revision_id,
-		v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}'),v.parent_asset_id,v.assembly_template_path,
+		v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),nullif(v.attributes#>>'{reviewed_import,device_role}',''),nullif(v.attributes#>>'{reviewed_import,engineering,device.role}','')),v.parent_asset_id,v.assembly_template_path,model.model_name,
 		t.expires_at,coalesce(t.expected_serial,t.installed_serial),t.config->'profile',
 		t.installed_at,t.installed_serial,host(t.report_address),
 		CASE WHEN t.boot_prepare_message IS NOT NULL OR j.status IN ('failed','cancelled') THEN 'failed'
@@ -391,6 +397,10 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 		 LEFT JOIN provision.delivery_member dm ON dm.target_id=t.target_id LEFT JOIN provision.delivery d USING(delivery_id)
 		 LEFT JOIN cmdb.revision_member rm ON rm.tenant_id=m.tenant_id AND rm.revision_id=m.cmdb_revision_id AND rm.section='assets' AND rm.object_id=t.asset_id
 		 LEFT JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
+		 LEFT JOIN cmdb.revision_member binding ON binding.tenant_id=m.tenant_id AND binding.revision_id=m.cmdb_revision_id AND binding.section='bindings' AND binding.object_id=t.asset_id
+		 LEFT JOIN cmdb.model_binding_period mb ON mb.tenant_id=binding.tenant_id AND mb.period_id=binding.bindings_ref
+		 LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=mb.model_revision_id
+		 LEFT JOIN cmdb.product_model model ON model.model_id=mr.model_id
 		 WHERE t.batch_id=$1 ORDER BY t.display_name,t.target_id`, id)
 	if err != nil {
 		return err
@@ -405,7 +415,7 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 		var profile Profile
 		var serial *string
 		if err = rows.Scan(targetDest(&item, &raw, &item.DeliveredRevisionId,
-			&item.AssetType, &item.DeviceRole, &item.ParentAssetId, &item.AssemblyTemplatePath,
+			&item.AssetType, &item.DeviceRole, &item.ParentAssetId, &item.AssemblyTemplatePath, &item.ModelName,
 			&item.BootExpiresAt, &serial, &profile,
 			&item.InstalledAt, &item.InstalledSerialNumber, &item.InstalledManagementAddress,
 			&item.BootPreparationState, &item.BootPreparationMessage)...); err != nil {

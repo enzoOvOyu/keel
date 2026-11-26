@@ -280,6 +280,25 @@ def gpu_inventory(labels, slots):
     return gpus, drivers, "observed" if gpus and complete else "not_collected"
 
 
+def host_interfaces():
+    for path in sorted(Path("/sys/class/net").glob("*")):
+        device = path / "device"
+        kind = {"1": "ethernet", "32": "infiniband"}.get(read(path / "type"))
+        # A bridge, veth, VLAN, bond or SR-IOV VF is not a host's physical adapter interface.
+        if not kind or not device.is_symlink() or (device / "physfn").is_symlink():
+            continue
+        state = read(path / "operstate").casefold()
+        state = {"up": "up", "down": "down", "lowerlayerdown": "down"}.get(state, "unknown")
+        speed = read(path / "speed")
+        row = {"name": path.name, "kind": kind, "oper_state": state}
+        if state == "up" and speed.isdecimal() and 0 < int(speed) <= 10_000_000:
+            row["oper_speed_bps"] = int(speed) * 1_000_000
+        mac = read(path / "address").lower()
+        if kind == "ethernet" and re.fullmatch(r"[0-9a-f]{2}(?::[0-9a-f]{2}){5}", mac):
+            row["mac_address"] = mac
+        yield row
+
+
 def main():
     versions = {"os": os_release(), "kernel": platform.release(), "bios": read("/sys/class/dmi/id/bios_version")}
     for name, args in {
@@ -309,6 +328,7 @@ def main():
         "gpu": gpus,
         "gpu_inventory_state": gpu_state,
         "hardware": [],
+        "interfaces": [],
     }
     payload = {"schema_version": "provision.baseline.v1", "data": result}
     # Leave room under Flows' 64 KiB structured result limit. Retain GPU
@@ -318,9 +338,15 @@ def main():
             gpu.pop("name", None)
             gpu.pop("slot", None)
         result["hardware_truncated"] = True
+    for interface in host_interfaces():
+        result["interfaces"].append(interface)
+        if len(result["interfaces"]) > min(64, 186 - len(gpus)) or len(json.dumps(payload, separators=(",", ":"))) > 60_000:
+            result["interfaces"].pop()
+            result["hardware_truncated"] = True
+            break
     for component in inventory:
         result["hardware"].append(component)
-        if len(result["hardware"]) > min(176, 186 - len(gpus)) or len(json.dumps(payload, separators=(",", ":"))) > 60_000:
+        if len(result["hardware"]) > min(176, 186 - len(gpus) - len(result["interfaces"])) or len(json.dumps(payload, separators=(",", ":"))) > 60_000:
             result["hardware"].pop()
             result["hardware_truncated"] = True
             break

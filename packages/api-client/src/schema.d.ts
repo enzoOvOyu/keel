@@ -2694,7 +2694,7 @@ export interface paths {
         };
         /**
          * 读取固定工程事实 / Read pinned engineering facts
-         * @description Preparation read for Kickoff authoring, not a published Release execution endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
+         * @description Read fixed engineering facts for authoring or an exact producer delivery. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
          */
         get: operations["cmdbGetRevisionEngineering"];
         put?: never;
@@ -13795,7 +13795,181 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
         };
-        CmdbRevisionEngineeringPage: components["schemas"]["CmdbRevisionComponentsPage"] | components["schemas"]["CmdbRevisionRealizationsPage"] | components["schemas"]["CmdbRevisionInterfacesPage"] | components["schemas"]["CmdbRevisionPortsPage"] | components["schemas"]["CmdbRevisionPlacementsPage"] | components["schemas"]["CmdbRevisionCablesPage"] | components["schemas"]["CmdbRevisionConnectionsPage"] | components["schemas"]["CmdbRevisionRelationshipsPage"] | components["schemas"]["CmdbRevisionExpectedComponentsPage"] | components["schemas"]["CmdbRevisionSlotsPage"] | components["schemas"]["CmdbRevisionNetworkFactsPage"];
+        /** @enum {string} */
+        CmdbIdentifierType: "serial_number" | "asset_tag" | "service_tag" | "gpu_uuid" | "mig_uuid" | "mig_gi_id" | "mig_ci_id" | "dcgm_entity_id" | "pci_bdf" | "mac_address" | "ib_guid" | "ib_port_guid" | "redfish_id" | "k8s_uid" | "external_id" | "hostname";
+        CmdbExternalRef: {
+            /**
+             * Format: uuid
+             * @description Required when reconciling asset serial_number/service_tag. Manufacturer plus device category and tenant scopes serial identity across providers. Not applicable to component/runtime aliases.
+             */
+            manufacturer_id?: string | null;
+            /** Format: uuid */
+            external_ref_id: string;
+            /** Format: uuid */
+            ci_id: string;
+            /** @description Source system or provider namespace, e.g. redfish, dcgm, nvml, kubernetes. */
+            provider: string;
+            provider_instance: string | null;
+            /** @description Provider entity family; required for scoped runtime identifiers such as DCGM and MIG. */
+            entity_family: string;
+            identifier_type: components["schemas"]["CmdbIdentifierType"];
+            identifier_value: string;
+            scope_ci_id: string | null;
+            /** @description Opaque producer epoch; no numeric ordering across sources. */
+            generation: string | null;
+            /** Format: date-time */
+            valid_from: string;
+            valid_to: string | null;
+            /** Format: date-time */
+            first_seen_at?: string;
+            /** Format: date-time */
+            last_seen_at?: string;
+            source_revision?: string | null;
+            /** Format: uuid */
+            evidence_ref: string | null;
+            /** @enum {string} */
+            verification_state?: "unverified" | "candidate" | "verified" | "rejected";
+            /** @enum {string|null} */
+            match_method?: "exact" | "scoped_exact" | "composite" | "manual" | null;
+            /** Format: date-time */
+            recorded_from: string;
+            recorded_to: string | null;
+            parent_external_ref_id?: string | null;
+        } & (unknown & unknown & unknown & unknown & unknown);
+        CmdbInstalledExternalRefsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "external_refs";
+            items: components["schemas"]["CmdbExternalRef"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbObservedSoftwareFact: {
+            /** Format: uuid */
+            fact_id: string;
+            /** Format: uuid */
+            ci_id: string;
+            component_ci_id: string | null;
+            /** @enum {string} */
+            software_family: "bios" | "bmc_firmware" | "gpu_firmware" | "nic_firmware" | "dpu_firmware" | "os" | "kernel" | "gpu_driver" | "cuda" | "nccl" | "nic_driver" | "ofed" | "doca" | "nos";
+            version: string;
+            /** Format: date-time */
+            observed_at: string;
+            provenance: components["schemas"]["CmdbProvenanceRef"];
+            /** @enum {string} */
+            fact_state: "observed" | "verified";
+        };
+        CmdbInstalledSoftwarePage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "observed_software_facts";
+            items: components["schemas"]["CmdbObservedSoftwareFact"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        /** @enum {string} */
+        CmdbValueState: "VALUE" | "UNKNOWN" | "NOT_OBSERVED" | "EXPLICIT_CLEAR" | "SOURCE_UNAVAILABLE";
+        CmdbEngineeringFact: {
+            /** Format: uuid */
+            fact_id: string;
+            /** Format: uuid */
+            ci_id: string;
+            field_path: string;
+            value: unknown;
+            value_state: components["schemas"]["CmdbValueState"];
+            fact_state: components["schemas"]["CmdbFactState"];
+            provenance: components["schemas"]["CmdbProvenanceRef"];
+            /** Format: date-time */
+            valid_from: string;
+            valid_to: string | null;
+            /** Format: date-time */
+            recorded_from: string;
+            recorded_to: string | null;
+        } & unknown;
+        CmdbInstalledHardwareFactsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "observed_facts";
+            items: components["schemas"]["CmdbEngineeringFact"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbMIGResource: {
+            /** Format: uuid */
+            resource_ci_id: string;
+            /** Format: uuid */
+            parent_gpu_ci_id: string;
+            parent_gi_ci_id: string | null;
+            /** @enum {string} */
+            entity_family: "instance" | "compute_instance";
+            gi_id: number;
+            compute_instance_id: number | null;
+            generation: string;
+            profile: string;
+            mig_uuid: string | null;
+        };
+        CmdbMIGResourceState: {
+            /** @constant */
+            fact_state: "observed";
+            resource: components["schemas"]["CmdbMIGResource"];
+            /** Format: date-time */
+            valid_from: string;
+            valid_to: string | null;
+            /** Format: date-time */
+            recorded_from: string;
+            recorded_to: string | null;
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        CmdbInstalledMigResourcesPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "mig_resources";
+            items: components["schemas"]["CmdbMIGResourceState"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbComponentInstallation: {
+            component_display_name?: string;
+            slot_name?: string;
+            evidence_ref?: string;
+            /** Format: uuid */
+            installation_id: string;
+            /** Format: uuid */
+            component_id: string;
+            /** Format: uuid */
+            slot_id: string;
+            /** Format: date-time */
+            valid_from: string;
+            valid_to: string | null;
+            /** Format: date-time */
+            recorded_from: string;
+            recorded_to: string | null;
+            revision: number;
+        };
+        CmdbInstalledComponentInstallationsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "installations";
+            items: components["schemas"]["CmdbComponentInstallation"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbRevisionEngineeringPage: components["schemas"]["CmdbRevisionComponentsPage"] | components["schemas"]["CmdbRevisionRealizationsPage"] | components["schemas"]["CmdbRevisionInterfacesPage"] | components["schemas"]["CmdbRevisionPortsPage"] | components["schemas"]["CmdbRevisionPlacementsPage"] | components["schemas"]["CmdbRevisionCablesPage"] | components["schemas"]["CmdbRevisionConnectionsPage"] | components["schemas"]["CmdbRevisionRelationshipsPage"] | components["schemas"]["CmdbRevisionExpectedComponentsPage"] | components["schemas"]["CmdbRevisionSlotsPage"] | components["schemas"]["CmdbRevisionNetworkFactsPage"] | components["schemas"]["CmdbInstalledExternalRefsPage"] | components["schemas"]["CmdbInstalledSoftwarePage"] | components["schemas"]["CmdbInstalledHardwareFactsPage"] | components["schemas"]["CmdbInstalledMigResourcesPage"] | components["schemas"]["CmdbInstalledComponentInstallationsPage"];
         /** @description Create a Tenant-owned CI/Asset. Tenant is derived from authenticated context. Project membership is created only through the temporal project-assignment endpoint. */
         CmdbAssetCreate: {
             /**
@@ -13902,47 +14076,6 @@ export interface components {
                 revision: number;
             }[];
         };
-        /** @enum {string} */
-        CmdbIdentifierType: "serial_number" | "asset_tag" | "service_tag" | "gpu_uuid" | "mig_uuid" | "mig_gi_id" | "mig_ci_id" | "dcgm_entity_id" | "pci_bdf" | "mac_address" | "ib_guid" | "ib_port_guid" | "redfish_id" | "k8s_uid" | "external_id" | "hostname";
-        CmdbExternalRef: {
-            /**
-             * Format: uuid
-             * @description Required when reconciling asset serial_number/service_tag. Manufacturer plus device category and tenant scopes serial identity across providers. Not applicable to component/runtime aliases.
-             */
-            manufacturer_id?: string | null;
-            /** Format: uuid */
-            external_ref_id: string;
-            /** Format: uuid */
-            ci_id: string;
-            /** @description Source system or provider namespace, e.g. redfish, dcgm, nvml, kubernetes. */
-            provider: string;
-            provider_instance: string | null;
-            /** @description Provider entity family; required for scoped runtime identifiers such as DCGM and MIG. */
-            entity_family: string;
-            identifier_type: components["schemas"]["CmdbIdentifierType"];
-            identifier_value: string;
-            scope_ci_id: string | null;
-            /** @description Opaque producer epoch; no numeric ordering across sources. */
-            generation: string | null;
-            /** Format: date-time */
-            valid_from: string;
-            valid_to: string | null;
-            /** Format: date-time */
-            first_seen_at?: string;
-            /** Format: date-time */
-            last_seen_at?: string;
-            source_revision?: string | null;
-            /** Format: uuid */
-            evidence_ref: string | null;
-            /** @enum {string} */
-            verification_state?: "unverified" | "candidate" | "verified" | "rejected";
-            /** @enum {string|null} */
-            match_method?: "exact" | "scoped_exact" | "composite" | "manual" | null;
-            /** Format: date-time */
-            recorded_from: string;
-            recorded_to: string | null;
-            parent_external_ref_id?: string | null;
-        } & (unknown & unknown & unknown & unknown & unknown);
         CmdbRevisionExternalRefsPage: {
             cmdb_revision: components["schemas"]["CmdbRevisionRef"];
             items: components["schemas"]["CmdbExternalRef"][];
@@ -15002,24 +15135,6 @@ export interface components {
         CmdbPortResponse: {
             data: components["schemas"]["CmdbPort"];
         };
-        CmdbComponentInstallation: {
-            component_display_name?: string;
-            slot_name?: string;
-            evidence_ref?: string;
-            /** Format: uuid */
-            installation_id: string;
-            /** Format: uuid */
-            component_id: string;
-            /** Format: uuid */
-            slot_id: string;
-            /** Format: date-time */
-            valid_from: string;
-            valid_to: string | null;
-            /** Format: date-time */
-            recorded_from: string;
-            recorded_to: string | null;
-            revision: number;
-        };
         CmdbComponentInstallationListResponse: {
             items: components["schemas"]["CmdbComponentInstallation"][];
             has_more: boolean;
@@ -15159,20 +15274,19 @@ export interface components {
             model_revision_id: string | null;
             slot_id: string | null;
             external_refs: components["schemas"]["CmdbIdentityKey"][];
-        };
-        CmdbMIGResource: {
-            /** Format: uuid */
-            resource_ci_id: string;
-            /** Format: uuid */
-            parent_gpu_ci_id: string;
-            parent_gi_ci_id: string | null;
-            /** @enum {string} */
-            entity_family: "instance" | "compute_instance";
-            gi_id: number;
-            compute_instance_id: number | null;
-            generation: string;
-            profile: string;
-            mig_uuid: string | null;
+            /** @description Manufacturer label reported by the inventory source. */
+            manufacturer?: string;
+            /** @description Product label reported by the inventory source, independent of catalog resolution. */
+            model?: string;
+            /** @description Part number reported by the inventory source. */
+            part_number?: string;
+            /** @description Slot label reported by the inventory source. A formal component installation uses slot_id. */
+            reported_slot?: string;
+            /**
+             * Format: int64
+             * @description Capacity reported by the inventory source, in bytes.
+             */
+            capacity_bytes?: number;
         };
         CmdbMIGHierarchyObservation: {
             /** Format: uuid */
@@ -15245,8 +15359,6 @@ export interface components {
         };
         /** @enum {string} */
         CmdbObservationField: "identity.external_ref" | "hardware.inventory" | "gpu.mig_hierarchy" | "topology.relationship" | "network.adjacency" | "network.interface_state" | "network.switch_software" | "software.installed" | "health.summary" | "runtime.allocation" | "network.device_configuration";
-        /** @enum {string} */
-        CmdbValueState: "VALUE" | "UNKNOWN" | "NOT_OBSERVED" | "EXPLICIT_CLEAR" | "SOURCE_UNAVAILABLE";
         CmdbObservationItem: {
             item_id: string;
             /** Format: uuid */
@@ -15404,23 +15516,6 @@ export interface components {
             /** Format: date-time */
             known_at: string;
         };
-        CmdbEngineeringFact: {
-            /** Format: uuid */
-            fact_id: string;
-            /** Format: uuid */
-            ci_id: string;
-            field_path: string;
-            value: unknown;
-            value_state: components["schemas"]["CmdbValueState"];
-            fact_state: components["schemas"]["CmdbFactState"];
-            provenance: components["schemas"]["CmdbProvenanceRef"];
-            /** Format: date-time */
-            valid_from: string;
-            valid_to: string | null;
-            /** Format: date-time */
-            recorded_from: string;
-            recorded_to: string | null;
-        } & unknown;
         CmdbIdentityConflict: {
             /** @description Display label for the explicitly scoped manufacturer; identity uses manufacturer_id. */
             manufacturer_name?: string;
@@ -16743,21 +16838,6 @@ export interface components {
             items: components["schemas"]["CmdbEngineeringFact"][];
             device_set_hash: string;
         };
-        CmdbObservedSoftwareFact: {
-            /** Format: uuid */
-            fact_id: string;
-            /** Format: uuid */
-            ci_id: string;
-            component_ci_id: string | null;
-            /** @enum {string} */
-            software_family: "bios" | "bmc_firmware" | "gpu_firmware" | "nic_firmware" | "dpu_firmware" | "os" | "kernel" | "gpu_driver" | "cuda" | "nccl" | "nic_driver" | "ofed" | "doca" | "nos";
-            version: string;
-            /** Format: date-time */
-            observed_at: string;
-            provenance: components["schemas"]["CmdbProvenanceRef"];
-            /** @enum {string} */
-            fact_state: "observed" | "verified";
-        };
         CmdbProvisionObservedSoftwareFactsPage: {
             /** Format: uuid */
             project_id: string;
@@ -16933,18 +17013,6 @@ export interface components {
         CmdbInstallationClose: {
             reason: string;
             evidence_ref: string;
-        };
-        CmdbMIGResourceState: {
-            /** @constant */
-            fact_state: "observed";
-            resource: components["schemas"]["CmdbMIGResource"];
-            /** Format: date-time */
-            valid_from: string;
-            valid_to: string | null;
-            /** Format: date-time */
-            recorded_from: string;
-            recorded_to: string | null;
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
         };
         CmdbMIGResourcePage: {
             items: components["schemas"]["CmdbMIGResourceState"][];
@@ -18076,6 +18144,8 @@ export interface components {
             profile_name?: string;
             image_digest?: string;
             target_disk?: string;
+            /** @description Model name from the target binding in the frozen CMDB revision. */
+            model_name?: string;
             boot_method?: string;
             boot_network?: string;
             requires_bmc?: boolean;
@@ -27752,11 +27822,13 @@ export interface operations {
     cmdbGetRevisionEngineering: {
         parameters: {
             query: {
-                section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots" | "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce" | "network_addressing";
-                /** @description Select connections incident to this captured asset, or observed network facts owned by this exact asset. */
+                section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots" | "external_refs" | "observed_software_facts" | "observed_facts" | "mig_resources" | "installations" | "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce" | "network_addressing";
+                /** @description Select connections incident to this captured asset or observed facts owned by this exact asset. Required for Provision delivery reads. */
                 asset_id?: string;
                 /** @description Network sections only. Restrict observed facts to the qualified targets of this Fabric Delivery at its exact actual Revision. */
                 fabric_delivery_id?: string;
+                /** @description Restrict installation engineering facts to one delivered asset and the exact actual Revision. Supplied instead of fabric_delivery_id. */
+                provision_delivery_id?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };

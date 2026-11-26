@@ -26,6 +26,7 @@ type ProvisionGPUFact struct {
 // resolution. Source-specific evidence remains available on the baseline run.
 type ProvisionComponentFact struct {
 	ComponentType, Source, Vendor, Model, PartNumber, Serial, Slot, PCIBDF, IBGUID string
+	CapacityBytes                                                                  *int64 `json:",omitempty"`
 }
 
 type ReviewedProvisionDiscovery struct {
@@ -36,6 +37,7 @@ type ReviewedProvisionDiscovery struct {
 	Software                  map[string]string
 	GPU                       []ProvisionGPUFact
 	Hardware                  []ProvisionComponentFact
+	Interfaces                []ProvisionInterfaceFact `json:",omitempty"`
 }
 
 type provisionSoftwareReview struct{}
@@ -45,16 +47,20 @@ type provisionSoftwareReview struct{}
 // identities. Contradictions retain the original evidence for adjudication.
 func (s *Service) ApplyReviewedProvisionDiscovery(ctx context.Context, p iam.Principal, in ReviewedProvisionDiscovery) (out c.CmdbObservationBulkResponse, err error) {
 	if p.ProjectID == nil || p.TenantID == nil || in.AssetID == uuid.Nil || in.FlowID == uuid.Nil ||
-		in.ReviewID == uuid.Nil || in.ObservedAt.IsZero() || strings.TrimSpace(in.Serial) == "" || len(in.GPU) > 128 || len(in.Hardware) > 176 {
+		in.ReviewID == uuid.Nil || in.ObservedAt.IsZero() || strings.TrimSpace(in.Serial) == "" || len(in.GPU) > 128 || len(in.Hardware) > 176 || len(in.Interfaces) > 64 {
 		return out, iam.Invalid
 	}
 	in.ObservedAt = in.ObservedAt.UTC().Truncate(time.Microsecond)
 	if in.ObservedAt.After(time.Now().UTC()) {
 		return out, iam.Invalid
 	}
-	r := importContext(context.WithValue(ctx, provisionSoftwareReview{}, true), &p)
-	r.Header.Set("Idempotency-Key", "provision:discovery:"+in.ReviewID.String())
 	evidence := fmt.Sprintf("keel://flows/jobs/%s?asset_id=%s", in.FlowID, in.AssetID)
+	source, target := in.ReviewID.String(), in.AssetID.String()
+	collector, version := "provision.baseline", "1"
+	provenance := c.CmdbProvenanceRef{SourceSystem: "provision", CollectorId: &collector, CollectorVersion: &version,
+		SourceObjectId: &target, SourceRevisionId: source, EvidenceRef: evidence, ObservedAt: in.ObservedAt, AuthorityPolicyRevision: authorityRevision}
+	r := importContext(context.WithValue(ctx, provisionSoftwareReview{}, networkDiscoverySource{Provenance: provenance}), &p)
+	r.Header.Set("Idempotency-Key", "provision:discovery:"+in.ReviewID.String())
 	add := func(id string, ci uuid.UUID, field c.CmdbObservationField, value any) c.CmdbObservationItem {
 		return c.CmdbObservationItem{ItemId: id, CiId: ci, FieldPath: field, Value: value, ValueState: "VALUE", FactState: "observed",
 			ObservedAt: in.ObservedAt, EvidenceRef: evidence}
@@ -90,7 +96,7 @@ func (s *Service) ApplyReviewedProvisionDiscovery(ctx context.Context, p iam.Pri
 	if err != nil {
 		return out, err
 	}
-	if len(items)+len(matches) > 200 {
+	if len(items)+len(matches)+len(in.Interfaces) > 200 {
 		return out, failure(422, "PROVISION_OBSERVATION_LIMIT", "The approved capture exceeds the CMDB observation batch limit")
 	}
 	for _, component := range matches {
@@ -99,7 +105,9 @@ func (s *Service) ApplyReviewedProvisionDiscovery(ctx context.Context, p iam.Pri
 			return out, err
 		}
 		var value map[string]any
-		if err := json.Unmarshal(raw, &value); err != nil {
+		decoder := json.NewDecoder(bytes.NewReader(raw))
+		decoder.UseNumber()
+		if err := decoder.Decode(&value); err != nil {
 			return out, err
 		}
 		items = append(items, add(component.Item, component.CI, "hardware.inventory", value))
@@ -107,26 +115,14 @@ func (s *Service) ApplyReviewedProvisionDiscovery(ctx context.Context, p iam.Pri
 	if len(items) == 0 {
 		return out, iam.Invalid
 	}
-	source := in.ReviewID.String()
-	target := in.AssetID.String()
-	batch := c.CmdbObservationBulkCreate{ProjectId: *p.ProjectID, DeploymentId: p.DeploymentID, SourceSystem: "provision", CollectorId: "provision.baseline",
-		CollectorVersion: "1", SourceRevisionId: source, SourceObjectId: &target, ObservedAt: in.ObservedAt, PayloadHash: revisionHash(items),
+	hash := revisionHash(items)
+	if len(in.Interfaces) > 0 {
+		// 端点解析依赖当前已登记身份。重放用原始采集值核对，不重新分配界面身份。
+		hash = revisionHash([]any{items, in.Interfaces})
+	}
+	batch := c.CmdbObservationBulkCreate{ProjectId: *p.ProjectID, DeploymentId: p.DeploymentID, SourceSystem: "provision", CollectorId: collector,
+		CollectorVersion: version, SourceRevisionId: source, SourceObjectId: &target, ObservedAt: in.ObservedAt, PayloadHash: hash,
 		EvidenceRef: evidence, SchemaVersion: "cmdb.observation.v1", AuthorityPolicyRevision: authorityRevision, Items: items}
-	raw, err := json.Marshal(batch)
-	if err != nil {
-		return out, err
-	}
-	payload, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
-	if err != nil {
-		return out, err
-	}
-	schema, err := observationSchema()
-	if err != nil {
-		return out, err
-	}
-	if err = schema.Validate(payload); err != nil {
-		return out, failure(422, "OBSERVATION_SCHEMA_INVALID", err.Error())
-	}
 	authorize := func(tx pgx.Tx, _ uuid.UUID) error {
 		if err := s.Projects.CheckEngineeringScope(ctx, tx, &p, *p.ProjectID, p.DeploymentID, "provision.approve", true); err != nil {
 			return err
@@ -159,11 +155,25 @@ func (s *Service) ApplyReviewedProvisionDiscovery(ctx context.Context, p iam.Pri
 
 		// Bind the reviewer to this fixed collector and narrow field list, as with
 		// trusted Fabric discovery. The public observation API cannot set this context.
-		_, err = tx.Exec(ctx, `INSERT INTO cmdb.observation_producer(producer_id,tenant_id,actor_id,project_id,deployment_id,source_system,collector_id,field_paths)
-		  VALUES($1,$2,$3,$4,$5,'provision',$6,ARRAY['software.installed','hardware.inventory','identity.external_ref'])
-		  ON CONFLICT(tenant_id,actor_id,project_id,deployment_id,source_system,collector_id) DO NOTHING`,
+		_, err = tx.Exec(ctx, `INSERT INTO cmdb.observation_producer AS registered(producer_id,tenant_id,actor_id,project_id,deployment_id,source_system,collector_id,field_paths)
+		  VALUES($1,$2,$3,$4,$5,'provision',$6,ARRAY['software.installed','hardware.inventory','identity.external_ref','network.interface_state'])
+		  ON CONFLICT(tenant_id,actor_id,project_id,deployment_id,source_system,collector_id) DO UPDATE
+		    SET field_paths=array_append(registered.field_paths,'network.interface_state')
+		    WHERE NOT 'network.interface_state'=ANY(registered.field_paths)`,
 			uuid.New(), p.TenantID, p.UserID, p.ProjectID, p.DeploymentID, batch.CollectorId)
 		if err != nil {
+			return commandResult{}, err
+		}
+		network, err := s.provisionHostInterfaces(r, tx, in, evidence)
+		if err != nil {
+			return commandResult{}, err
+		}
+		for _, iface := range network {
+			batch.Items = append(batch.Items, add("interface/"+iface.InterfaceId.String(), in.AssetID, "network.interface_state",
+				map[string]any{"interface_id": iface.InterfaceId.String(), "mac_address": iface.MacAddress,
+					"oper_state": string(iface.OperState), "oper_speed_bps": iface.OperSpeedBps}))
+		}
+		if err := validateProvisionObservation(batch); err != nil {
 			return commandResult{}, err
 		}
 		result, err := s.applyObservationBatch(r, tx, batch)
@@ -189,6 +199,25 @@ func (s *Service) ApplyReviewedProvisionDiscovery(ctx context.Context, p iam.Pri
 		err = s.linkReviewedProvisionInventory(ctx, p, in, confirmed, evidence)
 	}
 	return
+}
+
+func validateProvisionObservation(batch c.CmdbObservationBulkCreate) error {
+	raw, err := json.Marshal(batch)
+	if err != nil {
+		return err
+	}
+	payload, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	schema, err := observationSchema()
+	if err != nil {
+		return err
+	}
+	if err = schema.Validate(payload); err != nil {
+		return failure(422, "OBSERVATION_SCHEMA_INVALID", err.Error())
+	}
+	return nil
 }
 
 // installedSoftwareDisposition keeps later observations and separately verified

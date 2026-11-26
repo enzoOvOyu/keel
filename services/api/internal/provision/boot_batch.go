@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -25,8 +26,25 @@ type priorBootMAC struct {
 	mac, serial string
 }
 
+func resolvedBootMAC(config InstallConfig, serial *string, prior priorBootMAC) string {
+	if config.BootMAC != "" {
+		return config.BootMAC
+	}
+	if prior.mac != "" && serial != nil && strings.EqualFold(*serial, prior.serial) && config.allowsBootMAC(prior.mac) {
+		return prior.mac
+	}
+	return ""
+}
+
+func invalidProductionBootMAC() error {
+	return businessFailure(422, "BOOT_MAC_NOT_IN_DELIVERED_PATH", "启动 MAC 不属于已核对的生产启动网口 / The boot MAC does not belong to a confirmed production boot port")
+}
+
 // 只复用同一项目曾收到成功装机回报的启动网口，普通网卡 MAC 不表示该网口用于引导。
 func (s *Service) readPriorBootMACs(ctx context.Context, p *iam.Principal, ids []uuid.UUID) (map[uuid.UUID]priorBootMAC, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
 	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON (t.asset_id) t.asset_id,t.boot_mac,t.installed_serial`+targetJoins+
 		` WHERE `+scopedManifest+` AND t.asset_id=ANY($4) AND t.state='installed'
  AND t.boot_mac IS NOT NULL AND t.installed_serial IS NOT NULL ORDER BY t.asset_id,t.updated_at DESC,t.target_id`,
@@ -130,7 +148,7 @@ func (s *Service) writeBatchBoot(ctx context.Context, tx pgx.Tx, p *iam.Principa
 		seenMAC[mac] = true
 		ids = append(ids, id)
 	}
-	rows, err := tx.Query(ctx, `SELECT t.target_id,t.state,t.expires_at,coalesce(t.boot_prepare_message,t.message),j.status,t.boot_mac
+	rows, err := tx.Query(ctx, `SELECT t.target_id,t.state,t.expires_at,coalesce(t.boot_prepare_message,t.message),j.status,t.boot_mac,t.config
  FROM provision.install_target t LEFT JOIN kickoff.job j ON j.job_id=t.boot_prepare_job_id
  WHERE t.batch_id=$1 AND t.target_id=ANY($2) ORDER BY t.target_id FOR UPDATE OF t`, batch, ids)
 	if err != nil {
@@ -146,7 +164,8 @@ func (s *Service) writeBatchBoot(ctx context.Context, tx pgx.Tx, p *iam.Principa
 		var state string
 		var expire *time.Time
 		var message, pending, assignedMAC *string
-		if err = rows.Scan(&id, &state, &expire, &message, &pending, &assignedMAC); err != nil {
+		var config InstallConfig
+		if err = rows.Scan(&id, &state, &expire, &message, &pending, &assignedMAC, &config); err != nil {
 			return nil, err
 		}
 		item := h.ProvisionBootPreparationItem{TargetId: id, State: "saved"}
@@ -157,6 +176,9 @@ func (s *Service) writeBatchBoot(ctx context.Context, tx pgx.Tx, p *iam.Principa
 		busy := value(pending) == "queued" || value(pending) == "running"
 		matches := value(assignedMAC) == macs[id]
 		switch {
+		case !config.allowsBootMAC(macs[id]):
+			item.State = "failed"
+			item.Message = nonempty("启动 MAC 不属于已核对的生产启动网口 / The boot MAC does not belong to a confirmed production boot port")
 		case live && matches:
 			if prepare {
 				item.State = "armed"

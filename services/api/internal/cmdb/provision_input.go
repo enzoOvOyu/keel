@@ -21,7 +21,7 @@ const provisionAssetJoin = `JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_i
  LEFT JOIN cmdb.product_model product ON product.model_id=model.model_id`
 
 const provisionAssetJSON = `to_jsonb(v)||jsonb_build_object('asset_id',v.ci_id,'source_details',v.attributes->'reviewed_import',
- 'device_role',v.attributes->>'device_role','model_revision_id',mb.model_revision_id,'manufacturer_id',product.manufacturer_id,'model_name',product.model_name,
+ 'device_role',` + capturedDeviceRole + `,'model_revision_id',mb.model_revision_id,'manufacturer_id',product.manufacturer_id,'model_name',product.model_name,
  'primary_serial',(SELECT CASE WHEN count(DISTINCT x.normalized_value)=1 THEN min(x.raw_value) END
  FROM cmdb.revision_member er JOIN cmdb.external_ref x ON x.tenant_id=er.tenant_id AND x.external_ref_id=er.external_refs_ref
  WHERE er.tenant_id=rm.tenant_id AND er.revision_id=rm.revision_id AND er.section='external_refs' AND er.object_id=rm.object_id AND x.identifier_type='serial_number'))`
@@ -76,12 +76,15 @@ func (s *Service) ProvisionBootPaths(ctx context.Context, actor iam.Principal, r
 		ORDER BY l.connection_id,(l.fact_state='planned') DESC
 	)
 	SELECT l.target,l.local_port,l.peer,l.peer_port,coalesce(l.planning_network_group,''),coalesce(l.planning_plane,''),
-		coalesce(array_agg(DISTINCT i.network_purpose) FILTER(WHERE i.network_purpose IS NOT NULL),'{}'),
-		coalesce(array_agg(DISTINCT i.mac_address::text) FILTER(WHERE i.mac_address IS NOT NULL),'{}')
+		coalesce(array_agg(DISTINCT CASE WHEN i.interface_kind='bmc' THEN 'bmc' ELSE i.network_purpose END)
+			FILTER(WHERE i.network_purpose IS NOT NULL),'{}'),
+		coalesce(array_agg(DISTINCT i.mac_address::text ORDER BY i.mac_address::text)
+			FILTER(WHERE i.mac_address IS NOT NULL AND i.fact_state='observed'),'{}')
 	FROM eligible l LEFT JOIN cmdb.network_interface_period i ON i.tenant_id=$1 AND i.owner_asset_id=l.target AND i.port_id=l.local_port
 		AND EXISTS(SELECT 1 FROM cmdb.revision_member im WHERE im.tenant_id=i.tenant_id AND im.revision_id=$2 AND im.section='interfaces' AND im.interfaces_ref=i.period_id)
 	WHERE l.local_port IS NOT NULL AND l.peer_port IS NOT NULL
-	GROUP BY l.target,l.local_port,l.peer,l.peer_port,l.planning_network_group,l.planning_plane`,
+	GROUP BY l.target,l.local_port,l.peer,l.peer_port,l.planning_network_group,l.planning_plane
+	ORDER BY l.target,l.local_port,l.peer,l.peer_port`,
 		actor.TenantID, revision, networkRevision, targets, switches)
 	if err != nil {
 		return nil, err
@@ -352,7 +355,7 @@ const provisionObsProvenance = `jsonb_strip_nulls(jsonb_build_object('source_sys
 
 var provisionProjections = func() map[string]provisionProjection {
 	out := map[string]provisionProjection{
-		"devices":         {"assets", "", "", "rm.object_id=ANY($3)", provisionAssetJoin, provisionAssetJSON, provisionItem[c.CmdbAsset]},
+		"devices":         {"assets", "", "", "rm.object_id=ANY($3)", provisionAssetJoin + provisionExpectationJoins, provisionAssetJSON + "||" + provisionExpectationJSON, provisionItem[c.CmdbAsset]},
 		"model_revisions": {"models", provisionModels, "", "rm.object_id IN(SELECT id FROM models)", "JOIN cmdb.model_revision m ON m.model_revision_id=rm.models_ref", `(` + revisionJSON + `)||jsonb_build_object('state',coalesce((SELECT tr.to_state FROM cmdb.model_revision_transition tr JOIN cmdb.revision snapshot ON snapshot.tenant_id=rm.tenant_id AND snapshot.revision_id=rm.revision_id WHERE tr.model_revision_id=m.model_revision_id AND tr.recorded_at<=snapshot.known_at ORDER BY tr.recorded_at DESC,tr.transition_id DESC LIMIT 1),(SELECT tr.from_state FROM cmdb.model_revision_transition tr WHERE tr.model_revision_id=m.model_revision_id ORDER BY tr.recorded_at,tr.transition_id LIMIT 1),m.state))`, provisionItem[c.CmdbModelRevision]},
 		"expected_components": {"expected_components", "", `JOIN cmdb.expected_component p ON p.tenant_id=rm.tenant_id AND p.expectation_id=rm.expected_components_ref`,
 			"p.asset_id=ANY($3)", `JOIN cmdb.expected_component p ON p.tenant_id=rm.tenant_id AND p.expectation_id=rm.expected_components_ref JOIN cmdb.component_template t ON t.model_revision_id=p.model_revision_id AND t.template_path=p.template_path`,

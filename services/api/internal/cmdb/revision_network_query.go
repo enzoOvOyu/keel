@@ -10,7 +10,7 @@ import (
 	"strconv"
 )
 
-func (s *Service) revisionNetworkEngineering(w http.ResponseWriter, r *http.Request, id uuid.UUID, m c.CmdbRevisionManifest, section string, asset uuid.UUID) error {
+func (s *Service) revisionNetworkEngineering(w http.ResponseWriter, r *http.Request, id uuid.UUID, m c.CmdbRevisionManifest, section string, asset, provision uuid.UUID) error {
 	var table, ref string
 	for _, v := range networkRevisionSections {
 		if v.name == section {
@@ -24,6 +24,9 @@ func (s *Service) revisionNetworkEngineering(w http.ResponseWriter, r *http.Requ
 	key := "network-engineering:" + id.String() + ":" + m.CmdbRevision.SnapshotHash + ":" + section
 	if asset != uuid.Nil {
 		key += ":asset:" + asset.String()
+	}
+	if provision != uuid.Nil {
+		key += ":provision:" + provision.String()
 	}
 	var eligible []uuid.UUID
 	if r.URL.Query().Get("fabric_delivery_id") != "" {

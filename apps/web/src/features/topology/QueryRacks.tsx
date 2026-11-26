@@ -102,6 +102,12 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
   const { t, i18n } = useTranslation();
   const zh = i18n.language.startsWith("zh");
   const p = source.params;
+  const noRacks =
+    source.source.stage === "installed"
+      ? zh
+        ? "本次交付快照未捕获现场机柜与落位。可在页首查看已交付设备。"
+        : "This delivery snapshot has no surveyed racks or placements. Open Delivered devices to inspect the recorded hardware."
+      : t("rack.noRacks");
   const mode = p.get("mode") ?? "spatial";
   const isGallery = mode === "gallery" || mode === "room";
   // Rack scope is the project/rack context, not a previously selected network plane.
@@ -787,7 +793,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
           )}
           {gallery.data && !rackList.length && (
             <p className="rounded-xl border bg-surface p-12 text-center text-muted-foreground">
-              {t(searchQuery ? "rack.noMatch" : "rack.noRacks")}
+              {searchQuery ? t("rack.noMatch") : noRacks}
             </p>
           )}
         </>
@@ -804,7 +810,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
           />
           {gallery.data && !id && !rackList.length && (
             <p className="rounded-xl border bg-surface p-12 text-center text-muted-foreground">
-              {t(searchQuery ? "rack.noMatch" : "rack.noRacks")}
+              {searchQuery ? t("rack.noMatch") : noRacks}
             </p>
           )}
           {detail.data && isNVL72 && (

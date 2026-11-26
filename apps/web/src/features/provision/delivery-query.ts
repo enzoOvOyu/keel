@@ -8,12 +8,14 @@ export function planningProvisionDeliveryQuery({
   projectId,
   deploymentId,
   planningRevision,
+  preferredDeliveryId,
   authorization,
   enabled = true,
 }: {
   projectId: string;
   deploymentId?: string | null;
   planningRevision?: string | null;
+  preferredDeliveryId?: string | null;
   authorization: unknown;
   enabled?: boolean;
 }) {
@@ -23,6 +25,7 @@ export function planningProvisionDeliveryQuery({
       projectId,
       deploymentId ?? null,
       planningRevision ?? null,
+      preferredDeliveryId ?? null,
       authorization,
     ],
     enabled: enabled && !!projectId && !!planningRevision,
@@ -42,6 +45,7 @@ export function planningProvisionDeliveryQuery({
         );
         for (const delivery of page.items) {
           if (delivery.planning_revision_id !== planningRevision) continue;
+          if (delivery.delivery_id === preferredDeliveryId) return delivery;
           if (
             !matched ||
             Date.parse(delivery.delivered_at) > Date.parse(matched.delivered_at)

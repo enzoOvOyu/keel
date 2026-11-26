@@ -282,10 +282,15 @@ func run() error {
 			hardware := make([]cmdb.ProvisionComponentFact, 0, len(in.Discovery.Hardware))
 			for _, item := range in.Discovery.Hardware {
 				hardware = append(hardware, cmdb.ProvisionComponentFact{ComponentType: item.ComponentType, Source: item.Source,
-					Vendor: item.Vendor, Model: item.Model, PartNumber: item.PartNumber, Serial: item.Serial, Slot: item.Slot, PCIBDF: item.PCIBDF, IBGUID: item.IBGUID})
+					Vendor: item.Vendor, Model: item.Model, PartNumber: item.PartNumber, Serial: item.Serial, Slot: item.Slot, PCIBDF: item.PCIBDF, IBGUID: item.IBGUID,
+					CapacityBytes: item.CapacityBytes})
+			}
+			interfaces := make([]cmdb.ProvisionInterfaceFact, 0, len(in.Discovery.Interfaces))
+			for _, item := range in.Discovery.Interfaces {
+				interfaces = append(interfaces, cmdb.ProvisionInterfaceFact(item))
 			}
 			return cmdbService.ApplyReviewedProvisionDiscovery(ctx, actor, cmdb.ReviewedProvisionDiscovery{AssetID: in.AssetID, FlowID: in.FlowID, ReviewID: in.BaselineID,
-				ObservedAt: in.ObservedAt, Serial: in.Discovery.Serial, Manufacturer: in.Discovery.Manufacturer, BootID: in.Discovery.BootID, Software: in.Discovery.Software, GPU: gpus, Hardware: hardware})
+				ObservedAt: in.ObservedAt, Serial: in.Discovery.Serial, Manufacturer: in.Discovery.Manufacturer, BootID: in.Discovery.BootID, Software: in.Discovery.Software, GPU: gpus, Hardware: hardware, Interfaces: interfaces})
 		},
 		VerifyDeliverySnapshot: func(ctx context.Context, actor iam.Principal, revision uuid.UUID, in []provision.DeliveryEvidence) error {
 			return cmdbService.VerifyProvisionDeliverySnapshot(ctx, actor, revision, provisionDeliveryEvidence(in))
@@ -323,6 +328,7 @@ func run() error {
 	}
 
 	cmdbService.ProvisionTopologyDelivery = provisionService.ReadTopologyInstallDelivery
+	cmdbService.ProvisionSoftwareEvidence = provisionService.TopologyInstallSoftware
 	cmdbService.FleetProvision = provisionService.FleetStatus
 	validationService := &lifecycle.Service{IAM: identity, Projects: projects, Worker: worker, CMDB: cmdbService,
 		Kickoff: kickoffService, Fabric: fabricService, Provision: provisionService,

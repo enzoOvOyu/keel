@@ -24,6 +24,8 @@ import { QueryTrace } from "./QueryTrace";
 import { QueryRacks } from "./QueryRacks";
 import { QueryState, MemberEndpoint } from "./QueryShared";
 import { PlannedConnectionFacts } from "./PlannedConnectionFacts";
+import { InstalledDevices } from "./InstalledDevices";
+import { InstalledDeviceDetails } from "./InstalledDeviceDetails";
 import {
   useTopologySource,
   useTopologyContext,
@@ -52,6 +54,7 @@ export function TopologyWorkspace() {
     view === "cabling" || view === "trace",
   );
   const c = context.data;
+  const installation = c?.provision_delivery;
   const displaySource =
     view === "global"
       ? { ...source, source: { ...source.source, network_scope: undefined } }
@@ -107,6 +110,15 @@ export function TopologyWorkspace() {
           )}
           <h1 className="text-xl font-semibold">{t("topo." + view)}</h1>
           <SnapshotSwitcher source={source} context={c} set={set} />
+          {installation && source.source.stage === "installed" && (
+            <InstalledDevices
+              key={installation.delivery_id}
+              source={source}
+              delivery={installation}
+              rackView={view === "racks"}
+              set={set}
+            />
+          )}
         </div>
       </header>
       <LifecycleStrip
@@ -143,7 +155,9 @@ export function TopologyWorkspace() {
               className={
                 "grid items-start gap-4 " +
                 (p.get("selected") && view !== "racks"
-                  ? "xl:grid-cols-[minmax(0,1fr)_290px]"
+                  ? installation && p.get("selected_kind") !== "port"
+                    ? "xl:grid-cols-[minmax(0,1fr)_360px]"
+                    : "xl:grid-cols-[minmax(0,1fr)_290px]"
                   : "")
               }
             >
@@ -199,16 +213,18 @@ export function TopologyWorkspace() {
                         </SheetDescription>
                       </SheetHeader>
                       <Evidence
-                        key={p.get("selected")}
+                        key={`${source.source.cmdb_revision_id}/${p.get("selected")}`}
                         source={displaySource}
+                        installation={installation}
                         set={set}
                       />
                     </SheetContent>
                   </Sheet>
                 ) : (
                   <Evidence
-                    key={p.get("selected")}
+                    key={`${source.source.cmdb_revision_id}/${p.get("selected")}`}
                     source={displaySource}
+                    installation={installation}
                     set={set}
                   />
                 ))}
@@ -222,18 +238,29 @@ export function TopologyWorkspace() {
 
 function Evidence({
   source,
+  installation,
   set,
 }: {
   source: ReturnType<typeof useTopologySource>;
+  installation?: S["ProvisionDelivery"];
   set: SetView;
 }) {
   const { t } = useTranslation();
   const p = source.params,
     id = p.get("selected")!,
     kind = p.get("selected_kind") ?? "asset";
+  const installedDevice =
+    kind === "asset" && installation?.asset_ids.includes(id);
   const asset = useSubgraph(
     source,
-    { view: "assets", root_id: id, q: id, detail: "full", limit: 1 },
+    {
+      view: "assets",
+      root_id: id,
+      q: id,
+      detail: "full",
+      limit: 1,
+      ...(installedDevice ? { network_scope: undefined } : {}),
+    },
     kind === "asset",
   );
   const hardwareKind = kind === "component" || kind === "relationship";
@@ -251,7 +278,7 @@ function Evidence({
       detail: kind === "asset" ? "summary" : "full",
       limit: kind === "asset" ? 1 : 12,
     },
-    !hardwareKind,
+    !hardwareKind && !installedDevice,
   );
   if (hardwareKind) {
     const value =
@@ -299,7 +326,11 @@ function Evidence({
                 <dt>B</dt>
                 <dd>{value.to_display_name ?? value.to_ci_id}</dd>
                 <dt>{t("topo.technology")}</dt>
-                <dd>NVLink</dd>
+                <dd>
+                  {typeof value.attributes?.technology === "string"
+                    ? value.attributes.technology
+                    : t("topo.unknownValue")}
+                </dd>
               </dl>
             )}
             <SourceEvidence items={value.provenance} />
@@ -315,6 +346,34 @@ function Evidence({
     );
   }
   const node = asset.data?.nodes[0];
+  if (installedDevice && installation) {
+    return (
+      <aside className="topo-surface min-w-0 overflow-hidden xl:sticky xl:top-20">
+        <Heading
+          title={t("topo.assetDetails")}
+          action={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("topo.close")}
+              onClick={() => set({ selected: null, selected_kind: null })}
+            >
+              <X />
+            </Button>
+          }
+        />
+        <QueryState query={asset} />
+        {node && (
+          <InstalledDeviceDetails
+            source={source}
+            node={node}
+            delivery={installation}
+            set={set}
+          />
+        )}
+      </aside>
+    );
+  }
   return (
     <aside className="topo-surface min-w-0 overflow-hidden xl:sticky xl:top-20">
       <Heading

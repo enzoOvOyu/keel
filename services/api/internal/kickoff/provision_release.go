@@ -113,6 +113,11 @@ func newProvisionRelease(manifest cm.CmdbRevisionManifest, actor iam.Principal, 
 	for _, revision := range resolved.BootDeliveryRevisions {
 		bootRevisions = append(bootRevisions, revision.String())
 	}
+	for _, config := range resolved.Configs {
+		for _, path := range config.BootPaths {
+			bootRevisions = append(bootRevisions, path.DeliveryRevision.String())
+		}
+	}
 	slices.Sort(bootRevisions)
 	for _, revision := range slices.Compact(bootRevisions) {
 		if !slices.Contains(out.SourceRevisionIds, revision) {

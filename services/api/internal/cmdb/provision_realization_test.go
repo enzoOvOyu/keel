@@ -3,12 +3,14 @@ package cmdb
 import (
 	"context"
 	"os"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	c "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/project"
 )
@@ -100,18 +102,67 @@ func TestReviewedProvisionInventoryLinksCanonicalIdentityAndSkipsAmbiguousEviden
 	identity := &iam.Service{Pool: pool}
 	svc := &Service{IAM: identity, Projects: &project.Service{IAM: identity}}
 	actor := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &projectID}
+	plannedIface := uuid.New()
+	exec(`INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name) VALUES($1,$2,'interface','enp6s0')`, plannedIface, tenant)
+	exec(`INSERT INTO cmdb.termination_point(ci_id,tenant_id,asset_id,endpoint_kind) VALUES($1,$2,$3,'interface')`, plannedIface, tenant, host)
+	exec(`INSERT INTO cmdb.network_interface_period(period_id,tenant_id,ci_id,owner_asset_id,name,interface_kind,network_purpose,fact_state,revision,valid_from,recorded_from,provenance)
+	 VALUES($1,$2,$3,$4,'enp6s0','ethernet','management','planned',1,$5,$5,'[{}]')`, uuid.New(), tenant, plannedIface, host, at)
 	input := ReviewedProvisionDiscovery{AssetID: host, FlowID: uuid.New(), ReviewID: uuid.New(),
 		ObservedAt: time.Now().UTC().Add(-time.Minute), Serial: "HOST-SERIAL-T56", Manufacturer: vendor,
-		Software: map[string]string{"os": "test", "kernel": "fixture"},
+		Software:   map[string]string{"os": "test", "kernel": "fixture"},
+		Interfaces: []ProvisionInterfaceFact{{Name: "enp6s0", Kind: "ethernet", MAC: "02:12:34:56:78:9a", OperState: "up"}},
 		Hardware: []ProvisionComponentFact{
 			{ComponentType: "memory", Vendor: vendor, Model: "Fixture exact DIMM", Serial: serial},
 			{ComponentType: "memory", Vendor: vendor, Model: "Fixture exact DIMM", Serial: "DUPLICATE-18FF", Slot: "DIMM B1"},
 			{ComponentType: "memory", Vendor: vendor, Model: "Fixture exact DIMM", Serial: "DUPLICATE-18FF", Slot: "DIMM B2"},
 		}}
+	var writeback uuid.UUID
 	for range 2 {
-		if _, err := svc.ApplyReviewedProvisionDiscovery(ctx, actor, input); err != nil {
+		out, err := svc.ApplyReviewedProvisionDiscovery(ctx, actor, input)
+		if err != nil {
 			t.Fatal(err)
 		}
+		if writeback != uuid.Nil && writeback != out.BatchId {
+			t.Fatal("replay created a new observation batch")
+		}
+		writeback = out.BatchId
+		if !slices.ContainsFunc(out.Items, func(item c.CmdbObservationResult) bool {
+			return item.ItemId == "interface/"+plannedIface.String() && item.Status == "accepted"
+		}) {
+			t.Fatal("the exact planned interface did not retain its CI", out.Items)
+		}
+	}
+	renamed := input
+	renamed.ReviewID = uuid.New()
+	renamed.ObservedAt = input.ObservedAt.Add(time.Second)
+	renamed.Hardware = nil
+	renamed.Interfaces = []ProvisionInterfaceFact{{Name: "enp7s0", Kind: "ethernet", MAC: "02:12:34:56:78:9a", OperState: "up"}}
+	out, err := svc.ApplyReviewedProvisionDiscovery(ctx, actor, renamed)
+	if err != nil || !slices.ContainsFunc(out.Items, func(item c.CmdbObservationResult) bool {
+		return item.ItemId == "interface/"+plannedIface.String() && item.Status == "accepted"
+	}) {
+		t.Fatal("a unique observed same-host MAC did not retain its CI after renaming", out, err)
+	}
+	delayed := input
+	delayed.ReviewID = uuid.New()
+	delayed.ObservedAt = input.ObservedAt.Add(-time.Second)
+	delayed.Interfaces = []ProvisionInterfaceFact{{Name: "enp7s0", Kind: "ethernet", MAC: "02:12:34:56:78:9a", OperState: "down"}}
+	out, err = svc.ApplyReviewedProvisionDiscovery(ctx, actor, delayed)
+	if err != nil || !slices.ContainsFunc(out.Items, func(item c.CmdbObservationResult) bool {
+		return item.ItemId == "interface/"+plannedIface.String() && item.Status == "historical"
+	}) {
+		t.Fatal("delayed interface discovery did not remain historical", out, err)
+	}
+	var plannedName, observedName, observedState, observedPurpose string
+	if err := pool.QueryRow(ctx, `SELECT planned.name,observed.name,st.oper_state,observed.network_purpose
+	 FROM cmdb.network_interface_period planned JOIN cmdb.network_interface_period observed USING(tenant_id,ci_id)
+	 JOIN cmdb.network_interface_state_period st ON st.interface_id=observed.ci_id AND st.tenant_id=observed.tenant_id
+	 WHERE planned.ci_id=$1 AND planned.fact_state='planned' AND observed.fact_state='observed'
+	 AND planned.recorded_to IS NULL AND observed.recorded_to IS NULL AND observed.valid_to IS NULL
+	 AND st.valid_to IS NULL AND st.recorded_to IS NULL`, plannedIface).
+		Scan(&plannedName, &observedName, &observedState, &observedPurpose); err != nil || plannedName != "enp6s0" ||
+		observedName != "enp7s0" || observedState != "up" || observedPurpose != "unknown" {
+		t.Fatal("interface layers or newer state changed", plannedName, observedName, observedState, observedPurpose, err)
 	}
 	var actual []uuid.UUID
 	if err := pool.QueryRow(ctx, `SELECT array_agg(component_id) FROM cmdb.component_realization WHERE tenant_id=$1 AND expectation_id=$2`,

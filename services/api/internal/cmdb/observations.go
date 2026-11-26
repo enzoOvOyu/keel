@@ -270,7 +270,7 @@ func (s *Service) applyObservationBatch(r *http.Request, tx pgx.Tx, in contract.
 		}
 		if status == "candidate" {
 			var later bool
-			err = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.fact_observation o JOIN cmdb.observation_batch b USING(batch_id) WHERE b.producer_id=$1 AND o.ci_id=$2 AND o.field_path=$3 AND o.status IN('candidate','historical','accepted') AND o.observed_at>$4 AND ($3<>'software.installed' OR o.assertion#>>'{value,software_family}'=$5::jsonb->>'software_family') AND ($3<>'topology.relationship' OR (o.assertion->'value'->>'relation_type'=$5::jsonb->>'relation_type' AND o.assertion->'value'->>'from_ci_id'=$5::jsonb->>'from_ci_id' AND o.assertion->'value'->>'to_ci_id'=$5::jsonb->>'to_ci_id')))`, producer.ID, item.CiId, item.FieldPath, item.ObservedAt, item.Value).Scan(&later)
+			err = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.fact_observation o JOIN cmdb.observation_batch b USING(batch_id) WHERE b.producer_id=$1 AND o.ci_id=$2 AND o.field_path=$3 AND o.status IN('candidate','historical','accepted') AND o.observed_at>$4 AND ($3<>'software.installed' OR o.assertion#>>'{value,software_family}'=$5::jsonb->>'software_family') AND ($3<>'network.interface_state' OR o.assertion#>>'{value,interface_id}'=$5::jsonb->>'interface_id') AND ($3<>'topology.relationship' OR (o.assertion->'value'->>'relation_type'=$5::jsonb->>'relation_type' AND o.assertion->'value'->>'from_ci_id'=$5::jsonb->>'from_ci_id' AND o.assertion->'value'->>'to_ci_id'=$5::jsonb->>'to_ci_id')))`, producer.ID, item.CiId, item.FieldPath, item.ObservedAt, item.Value).Scan(&later)
 			if err != nil {
 				return commandResult{}, err
 			}
@@ -284,6 +284,24 @@ func (s *Service) applyObservationBatch(r *http.Request, tx pgx.Tx, in contract.
 			}
 			status = "accepted"
 			message = "Applied by the authorized Fabric discovery domain service"
+		}
+		if status == "candidate" && r.Context().Value(provisionSoftwareReview{}) != nil && item.FieldPath == "network.interface_state" {
+			id := stringValue(item.Value.(map[string]any), "interface_id")
+			var later bool
+			err = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.network_interface_state_period
+			 WHERE tenant_id=$1 AND interface_id=$2 AND recorded_to IS NULL AND valid_to IS NULL AND valid_from >= $3)`,
+				iam.Current(r).TenantID, id, item.ObservedAt).Scan(&later)
+			if err != nil {
+				return commandResult{}, err
+			}
+			if later {
+				status, message = "historical", "Retained as an older endpoint observation"
+			} else {
+				if err := s.materializeNetworkObservation(r, tx, item); err != nil {
+					return commandResult{}, err
+				}
+				status, message = "accepted", "Recorded by an authorized Provision baseline review"
+			}
 		}
 		if status == "candidate" && (r.Context().Value(provisionSoftwareReview{}) != nil || r.Context().Value(provisionHardwareWrite{}) != nil) &&
 			item.FieldPath == "software.installed" && item.ValueState == "VALUE" {

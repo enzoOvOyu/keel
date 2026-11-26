@@ -93,7 +93,14 @@ var revisionSections = []revisionSection{
 	{"mig_configurations", `SELECT p.gpu_id,p.period_id,0::bigint,to_jsonb(p)-'recorded_to' FROM cmdb.mig_configuration_period p WHERE p.tenant_id=$1 AND p.gpu_id IN (` + revisionComponentSet + `)` + revisionTime},
 	{"mig_resources", `SELECT p.ci_id,p.period_id,0::bigint,(to_jsonb(p)-'recorded_to')||to_jsonb(m) FROM cmdb.mig_resource_period p JOIN cmdb.mig_resource m USING(tenant_id,ci_id) WHERE p.tenant_id=$1 AND m.parent_gpu_ci_id IN (` + revisionComponentSet + `)` + revisionTime},
 	{"external_refs", `SELECT p.ci_id,p.external_ref_id,0::bigint,(to_jsonb(p)-'recorded_to'-'manufacturer_id')||CASE WHEN p.manufacturer_id IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('manufacturer_id',p.manufacturer_id) END FROM cmdb.external_ref p WHERE p.tenant_id=$1 AND p.ci_id IN (` + revisionCISet + `)` + revisionTime},
-	{"observations", `SELECT p.ci_id,p.observation_id,0::bigint,to_jsonb(p) FROM cmdb.fact_observation p WHERE p.tenant_id=$1 AND p.ci_id IN (` + revisionCISet + `) AND p.observed_at<=$3 AND p.received_at<=$4`},
+	{"observations", `SELECT p.ci_id,p.observation_id,0::bigint,to_jsonb(p) FROM cmdb.fact_observation p
+	 WHERE p.tenant_id=$1 AND p.ci_id IN (` + revisionCISet + `) AND p.observed_at<=$3 AND p.received_at<=$4
+	 UNION ALL
+	 SELECT d.target_ci_id,p.observation_id,0::bigint,to_jsonb(p)
+	 FROM cmdb.identity_decision d JOIN cmdb.fact_observation p USING(tenant_id,observation_id)
+	 WHERE d.tenant_id=$1 AND d.target_ci_id IN (` + revisionComponentSet + `) AND p.ci_id NOT IN (` + revisionCISet + `)
+	  AND p.field_path='hardware.inventory' AND p.status='candidate' AND p.value_state='VALUE'
+	  AND d.decision IN ('same_ci','separate_ci') AND d.decided_at<=$4 AND p.observed_at<=$3 AND p.received_at<=$4`},
 }
 
 type revisionTuple struct {

@@ -506,6 +506,12 @@
       "CmdbInventoryObservation": {
         "additionalProperties": false,
         "properties": {
+          "capacity_bytes": {
+            "description": "Capacity reported by the inventory source, in bytes.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
           "component_type": {
             "enum": [
               "cpu",
@@ -533,6 +539,14 @@
             },
             "type": "array"
           },
+          "manufacturer": {
+            "description": "Manufacturer label reported by the inventory source.",
+            "type": "string"
+          },
+          "model": {
+            "description": "Product label reported by the inventory source, independent of catalog resolution.",
+            "type": "string"
+          },
           "model_revision_id": {
             "anyOf": [
               {
@@ -546,6 +560,14 @@
           },
           "parent_ci_id": {
             "format": "uuid",
+            "type": "string"
+          },
+          "part_number": {
+            "description": "Part number reported by the inventory source.",
+            "type": "string"
+          },
+          "reported_slot": {
+            "description": "Slot label reported by the inventory source. A formal component installation uses slot_id.",
             "type": "string"
           },
           "slot_id": {

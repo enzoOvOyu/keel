@@ -188,6 +188,9 @@ func (s *Service) armInstallTarget(r *http.Request, p *iam.Principal, id uuid.UU
 	if err != nil {
 		return targetRecord{}, err
 	}
+	if !row.Config.allowsBootMAC(mac) {
+		return targetRecord{}, invalidProductionBootMAC()
+	}
 	if _, err = s.Boot.base(uuid.Nil); err != nil {
 		return targetRecord{}, err
 	}

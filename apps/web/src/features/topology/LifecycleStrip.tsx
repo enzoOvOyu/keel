@@ -5,7 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
 import { planningProvisionDeliveryQuery } from "../provision/delivery-query";
 import { snapshotPublication } from "./SnapshotSwitcher";
-import type { S, useTopologySource } from "./query";
+import { useTopologyContext, type S, type useTopologySource } from "./query";
 import type { SetView } from "./shared";
 import { topologySnapshotChange } from "./state-model";
 
@@ -22,13 +22,34 @@ export function LifecycleStrip({
 }) {
   const { t } = useTranslation();
   const pin = source.source;
-  const network = context?.fabric_delivery;
+  const preferredInstallation = source.params.get(
+    "preferred_provision_delivery_id",
+  );
   const pinnedInstallation = context?.provision_delivery;
   const planningRevision =
     pin.stage === "planning"
       ? context?.cmdb_revision.revision_id
       : (pinnedInstallation?.planning_revision_id ??
-        network?.planning_cmdb_revision_id);
+        context?.fabric_delivery?.planning_cmdb_revision_id);
+  const planningContext = useTopologyContext(
+    {
+      ...source,
+      enabled:
+        source.enabled && pin.stage === "installed" && !!planningRevision,
+      source: {
+        ...pin,
+        stage: "planning",
+        cmdb_revision_id: planningRevision ?? "",
+        provision_delivery_id: undefined,
+        fabric_delivery_id: undefined,
+        release_id: undefined,
+      },
+    },
+    false,
+  );
+  const networkContext =
+    pin.stage === "installed" ? planningContext.data : context;
+  const network = networkContext?.fabric_delivery;
   const canDiscover =
     !!source.context.data?.permissions.includes("provision.read");
   const discovery = useQuery(
@@ -37,6 +58,7 @@ export function LifecycleStrip({
       deploymentId: pin.deployment_id,
       planningRevision,
       authorization: source.key.slice(1, 6),
+      preferredDeliveryId: preferredInstallation,
       enabled: canDiscover && pin.stage !== "installed",
     }),
   );
@@ -55,7 +77,7 @@ export function LifecycleStrip({
     else if (discovery.isPending) installationState = "deliveryChecking";
     else if (discovery.isSuccess) installationState = "notDelivered";
   }
-  const networkAvailability = context?.stage_availability?.find(
+  const networkAvailability = networkContext?.stage_availability?.find(
     (item) => item.stage === "network_implementation",
   );
   const stages = [
@@ -76,7 +98,7 @@ export function LifecycleStrip({
         ? networkAvailability?.state === "partial"
           ? "partialDelivery"
           : "availableDelivery"
-        : context && pin.stage !== "installed"
+        : networkContext
           ? "notDelivered"
           : "deliveryUnconfirmed",
     },
@@ -120,6 +142,10 @@ export function LifecycleStrip({
                   id === "installed"
                     ? (installation?.delivery_id ?? null)
                     : null,
+                // A view change may remount the workspace. Keep the last explicit
+                // installation choice in the URL, separate from the active stage.
+                preferred_provision_delivery_id:
+                  pinnedInstallation?.delivery_id ?? preferredInstallation,
                 return_to: returnTo,
               });
             }}

@@ -1372,6 +1372,81 @@ func (e CmdbInfrastructureProfileSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for CmdbInstalledComponentInstallationsPageSection.
+const (
+	CmdbInstalledComponentInstallationsPageSectionInstallations CmdbInstalledComponentInstallationsPageSection = "installations"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInstalledComponentInstallationsPageSection enum.
+func (e CmdbInstalledComponentInstallationsPageSection) Valid() bool {
+	switch e {
+	case CmdbInstalledComponentInstallationsPageSectionInstallations:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInstalledExternalRefsPageSection.
+const (
+	CmdbInstalledExternalRefsPageSectionExternalRefs CmdbInstalledExternalRefsPageSection = "external_refs"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInstalledExternalRefsPageSection enum.
+func (e CmdbInstalledExternalRefsPageSection) Valid() bool {
+	switch e {
+	case CmdbInstalledExternalRefsPageSectionExternalRefs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInstalledHardwareFactsPageSection.
+const (
+	CmdbInstalledHardwareFactsPageSectionObservedFacts CmdbInstalledHardwareFactsPageSection = "observed_facts"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInstalledHardwareFactsPageSection enum.
+func (e CmdbInstalledHardwareFactsPageSection) Valid() bool {
+	switch e {
+	case CmdbInstalledHardwareFactsPageSectionObservedFacts:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInstalledMigResourcesPageSection.
+const (
+	CmdbInstalledMigResourcesPageSectionMigResources CmdbInstalledMigResourcesPageSection = "mig_resources"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInstalledMigResourcesPageSection enum.
+func (e CmdbInstalledMigResourcesPageSection) Valid() bool {
+	switch e {
+	case CmdbInstalledMigResourcesPageSectionMigResources:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInstalledSoftwarePageSection.
+const (
+	CmdbInstalledSoftwarePageSectionObservedSoftwareFacts CmdbInstalledSoftwarePageSection = "observed_software_facts"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInstalledSoftwarePageSection enum.
+func (e CmdbInstalledSoftwarePageSection) Valid() bool {
+	switch e {
+	case CmdbInstalledSoftwarePageSectionObservedSoftwareFacts:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbInterfaceRecordFactState.
 const (
 	CmdbInterfaceRecordFactStateObserved CmdbInterfaceRecordFactState = "observed"
@@ -4600,7 +4675,10 @@ const (
 	CmdbGetRevisionEngineeringParamsSectionComponents                CmdbGetRevisionEngineeringParamsSection = "components"
 	CmdbGetRevisionEngineeringParamsSectionConnections               CmdbGetRevisionEngineeringParamsSection = "connections"
 	CmdbGetRevisionEngineeringParamsSectionExpectedComponents        CmdbGetRevisionEngineeringParamsSection = "expected_components"
+	CmdbGetRevisionEngineeringParamsSectionExternalRefs              CmdbGetRevisionEngineeringParamsSection = "external_refs"
+	CmdbGetRevisionEngineeringParamsSectionInstallations             CmdbGetRevisionEngineeringParamsSection = "installations"
 	CmdbGetRevisionEngineeringParamsSectionInterfaces                CmdbGetRevisionEngineeringParamsSection = "interfaces"
+	CmdbGetRevisionEngineeringParamsSectionMigResources              CmdbGetRevisionEngineeringParamsSection = "mig_resources"
 	CmdbGetRevisionEngineeringParamsSectionNetworkAddressing         CmdbGetRevisionEngineeringParamsSection = "network_addressing"
 	CmdbGetRevisionEngineeringParamsSectionNetworkAdjacencies        CmdbGetRevisionEngineeringParamsSection = "network_adjacencies"
 	CmdbGetRevisionEngineeringParamsSectionNetworkBaselines          CmdbGetRevisionEngineeringParamsSection = "network_baselines"
@@ -4609,6 +4687,8 @@ const (
 	CmdbGetRevisionEngineeringParamsSectionNetworkRoce               CmdbGetRevisionEngineeringParamsSection = "network_roce"
 	CmdbGetRevisionEngineeringParamsSectionNetworkRouting            CmdbGetRevisionEngineeringParamsSection = "network_routing"
 	CmdbGetRevisionEngineeringParamsSectionNetworkSoftware           CmdbGetRevisionEngineeringParamsSection = "network_software"
+	CmdbGetRevisionEngineeringParamsSectionObservedFacts             CmdbGetRevisionEngineeringParamsSection = "observed_facts"
+	CmdbGetRevisionEngineeringParamsSectionObservedSoftwareFacts     CmdbGetRevisionEngineeringParamsSection = "observed_software_facts"
 	CmdbGetRevisionEngineeringParamsSectionPlacements                CmdbGetRevisionEngineeringParamsSection = "placements"
 	CmdbGetRevisionEngineeringParamsSectionPorts                     CmdbGetRevisionEngineeringParamsSection = "ports"
 	CmdbGetRevisionEngineeringParamsSectionRealizations              CmdbGetRevisionEngineeringParamsSection = "realizations"
@@ -4627,7 +4707,13 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionExpectedComponents:
 		return true
+	case CmdbGetRevisionEngineeringParamsSectionExternalRefs:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionInstallations:
+		return true
 	case CmdbGetRevisionEngineeringParamsSectionInterfaces:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionMigResources:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionNetworkAddressing:
 		return true
@@ -4644,6 +4730,10 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 	case CmdbGetRevisionEngineeringParamsSectionNetworkRouting:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionNetworkSoftware:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionObservedFacts:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionObservedSoftwareFacts:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionPlacements:
 		return true
@@ -6285,6 +6375,66 @@ type CmdbInstallationClose struct {
 	Reason      string `json:"reason"`
 }
 
+// CmdbInstalledComponentInstallationsPage defines model for CmdbInstalledComponentInstallationsPage.
+type CmdbInstalledComponentInstallationsPage struct {
+	CmdbRevision CmdbRevisionRef                                `json:"cmdb_revision"`
+	HasMore      bool                                           `json:"has_more"`
+	Items        []CmdbComponentInstallation                    `json:"items"`
+	NextCursor   *string                                        `json:"next_cursor"`
+	Section      CmdbInstalledComponentInstallationsPageSection `json:"section"`
+}
+
+// CmdbInstalledComponentInstallationsPageSection defines model for CmdbInstalledComponentInstallationsPage.Section.
+type CmdbInstalledComponentInstallationsPageSection string
+
+// CmdbInstalledExternalRefsPage defines model for CmdbInstalledExternalRefsPage.
+type CmdbInstalledExternalRefsPage struct {
+	CmdbRevision CmdbRevisionRef                      `json:"cmdb_revision"`
+	HasMore      bool                                 `json:"has_more"`
+	Items        []CmdbExternalRef                    `json:"items"`
+	NextCursor   *string                              `json:"next_cursor"`
+	Section      CmdbInstalledExternalRefsPageSection `json:"section"`
+}
+
+// CmdbInstalledExternalRefsPageSection defines model for CmdbInstalledExternalRefsPage.Section.
+type CmdbInstalledExternalRefsPageSection string
+
+// CmdbInstalledHardwareFactsPage defines model for CmdbInstalledHardwareFactsPage.
+type CmdbInstalledHardwareFactsPage struct {
+	CmdbRevision CmdbRevisionRef                       `json:"cmdb_revision"`
+	HasMore      bool                                  `json:"has_more"`
+	Items        []CmdbEngineeringFact                 `json:"items"`
+	NextCursor   *string                               `json:"next_cursor"`
+	Section      CmdbInstalledHardwareFactsPageSection `json:"section"`
+}
+
+// CmdbInstalledHardwareFactsPageSection defines model for CmdbInstalledHardwareFactsPage.Section.
+type CmdbInstalledHardwareFactsPageSection string
+
+// CmdbInstalledMigResourcesPage defines model for CmdbInstalledMigResourcesPage.
+type CmdbInstalledMigResourcesPage struct {
+	CmdbRevision CmdbRevisionRef                      `json:"cmdb_revision"`
+	HasMore      bool                                 `json:"has_more"`
+	Items        []CmdbMIGResourceState               `json:"items"`
+	NextCursor   *string                              `json:"next_cursor"`
+	Section      CmdbInstalledMigResourcesPageSection `json:"section"`
+}
+
+// CmdbInstalledMigResourcesPageSection defines model for CmdbInstalledMigResourcesPage.Section.
+type CmdbInstalledMigResourcesPageSection string
+
+// CmdbInstalledSoftwarePage defines model for CmdbInstalledSoftwarePage.
+type CmdbInstalledSoftwarePage struct {
+	CmdbRevision CmdbRevisionRef                  `json:"cmdb_revision"`
+	HasMore      bool                             `json:"has_more"`
+	Items        []CmdbObservedSoftwareFact       `json:"items"`
+	NextCursor   *string                          `json:"next_cursor"`
+	Section      CmdbInstalledSoftwarePageSection `json:"section"`
+}
+
+// CmdbInstalledSoftwarePageSection defines model for CmdbInstalledSoftwarePage.Section.
+type CmdbInstalledSoftwarePageSection string
+
 // CmdbInterface defines model for CmdbInterface.
 type CmdbInterface struct {
 	CiId                 openapi_types.UUID  `json:"ci_id"`
@@ -6359,11 +6509,25 @@ type CmdbInterfaceTemplate struct {
 
 // CmdbInventoryObservation defines model for CmdbInventoryObservation.
 type CmdbInventoryObservation struct {
-	ComponentType   CmdbInventoryObservationComponentType `json:"component_type"`
-	ExternalRefs    []CmdbIdentityKey                     `json:"external_refs"`
-	ModelRevisionId *openapi_types.UUID                   `json:"model_revision_id"`
-	ParentCiId      openapi_types.UUID                    `json:"parent_ci_id"`
-	SlotId          *openapi_types.UUID                   `json:"slot_id"`
+	// CapacityBytes Capacity reported by the inventory source, in bytes.
+	CapacityBytes *int64                                `json:"capacity_bytes,omitempty"`
+	ComponentType CmdbInventoryObservationComponentType `json:"component_type"`
+	ExternalRefs  []CmdbIdentityKey                     `json:"external_refs"`
+
+	// Manufacturer Manufacturer label reported by the inventory source.
+	Manufacturer *string `json:"manufacturer,omitempty"`
+
+	// Model Product label reported by the inventory source, independent of catalog resolution.
+	Model           *string             `json:"model,omitempty"`
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id"`
+	ParentCiId      openapi_types.UUID  `json:"parent_ci_id"`
+
+	// PartNumber Part number reported by the inventory source.
+	PartNumber *string `json:"part_number,omitempty"`
+
+	// ReportedSlot Slot label reported by the inventory source. A formal component installation uses slot_id.
+	ReportedSlot *string             `json:"reported_slot,omitempty"`
+	SlotId       *openapi_types.UUID `json:"slot_id"`
 }
 
 // CmdbInventoryObservationComponentType defines model for CmdbInventoryObservation.ComponentType.
@@ -9760,13 +9924,16 @@ type CmdbListRevisionAssetsParams struct {
 type CmdbGetRevisionEngineeringParams struct {
 	Section CmdbGetRevisionEngineeringParamsSection `form:"section" json:"section"`
 
-	// AssetId Select connections incident to this captured asset, or observed network facts owned by this exact asset.
+	// AssetId Select connections incident to this captured asset or observed facts owned by this exact asset. Required for Provision delivery reads.
 	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
 
 	// FabricDeliveryId Network sections only. Restrict observed facts to the qualified targets of this Fabric Delivery at its exact actual Revision.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
-	Cursor           *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit            *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// ProvisionDeliveryId Restrict installation engineering facts to one delivered asset and the exact actual Revision. Supplied instead of fabric_delivery_id.
+	ProvisionDeliveryId *openapi_types.UUID `form:"provision_delivery_id,omitempty" json:"provision_delivery_id,omitempty"`
+	Cursor              *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit               *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // CmdbGetRevisionEngineeringParamsSection defines parameters for CmdbGetRevisionEngineering.
@@ -11416,6 +11583,136 @@ func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionNetworkFactsPage(v CmdbRe
 	return err
 }
 
+// AsCmdbInstalledExternalRefsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbInstalledExternalRefsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbInstalledExternalRefsPage() (CmdbInstalledExternalRefsPage, error) {
+	var body CmdbInstalledExternalRefsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbInstalledExternalRefsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbInstalledExternalRefsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbInstalledExternalRefsPage(v CmdbInstalledExternalRefsPage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbInstalledExternalRefsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbInstalledExternalRefsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbInstalledExternalRefsPage(v CmdbInstalledExternalRefsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbInstalledSoftwarePage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbInstalledSoftwarePage
+func (t CmdbRevisionEngineeringPage) AsCmdbInstalledSoftwarePage() (CmdbInstalledSoftwarePage, error) {
+	var body CmdbInstalledSoftwarePage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbInstalledSoftwarePage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbInstalledSoftwarePage
+func (t *CmdbRevisionEngineeringPage) FromCmdbInstalledSoftwarePage(v CmdbInstalledSoftwarePage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbInstalledSoftwarePage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbInstalledSoftwarePage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbInstalledSoftwarePage(v CmdbInstalledSoftwarePage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbInstalledHardwareFactsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbInstalledHardwareFactsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbInstalledHardwareFactsPage() (CmdbInstalledHardwareFactsPage, error) {
+	var body CmdbInstalledHardwareFactsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbInstalledHardwareFactsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbInstalledHardwareFactsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbInstalledHardwareFactsPage(v CmdbInstalledHardwareFactsPage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbInstalledHardwareFactsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbInstalledHardwareFactsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbInstalledHardwareFactsPage(v CmdbInstalledHardwareFactsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbInstalledMigResourcesPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbInstalledMigResourcesPage
+func (t CmdbRevisionEngineeringPage) AsCmdbInstalledMigResourcesPage() (CmdbInstalledMigResourcesPage, error) {
+	var body CmdbInstalledMigResourcesPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbInstalledMigResourcesPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbInstalledMigResourcesPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbInstalledMigResourcesPage(v CmdbInstalledMigResourcesPage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbInstalledMigResourcesPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbInstalledMigResourcesPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbInstalledMigResourcesPage(v CmdbInstalledMigResourcesPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbInstalledComponentInstallationsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbInstalledComponentInstallationsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbInstalledComponentInstallationsPage() (CmdbInstalledComponentInstallationsPage, error) {
+	var body CmdbInstalledComponentInstallationsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbInstalledComponentInstallationsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbInstalledComponentInstallationsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbInstalledComponentInstallationsPage(v CmdbInstalledComponentInstallationsPage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbInstalledComponentInstallationsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbInstalledComponentInstallationsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbInstalledComponentInstallationsPage(v CmdbInstalledComponentInstallationsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t CmdbRevisionEngineeringPage) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"section"`
@@ -11438,8 +11735,14 @@ func (t CmdbRevisionEngineeringPage) ValueByDiscriminator() (interface{}, error)
 		return t.AsCmdbRevisionConnectionsPage()
 	case "expected_components":
 		return t.AsCmdbRevisionExpectedComponentsPage()
+	case "external_refs":
+		return t.AsCmdbInstalledExternalRefsPage()
+	case "installations":
+		return t.AsCmdbInstalledComponentInstallationsPage()
 	case "interfaces":
 		return t.AsCmdbRevisionInterfacesPage()
+	case "mig_resources":
+		return t.AsCmdbInstalledMigResourcesPage()
 	case "network_addressing":
 		return t.AsCmdbRevisionNetworkFactsPage()
 	case "network_adjacencies":
@@ -11456,6 +11759,10 @@ func (t CmdbRevisionEngineeringPage) ValueByDiscriminator() (interface{}, error)
 		return t.AsCmdbRevisionNetworkFactsPage()
 	case "network_software":
 		return t.AsCmdbRevisionNetworkFactsPage()
+	case "observed_facts":
+		return t.AsCmdbInstalledHardwareFactsPage()
+	case "observed_software_facts":
+		return t.AsCmdbInstalledSoftwarePage()
 	case "placements":
 		return t.AsCmdbRevisionPlacementsPage()
 	case "ports":
@@ -13090,7 +13397,7 @@ type ClientInterface interface {
 
 	// CmdbGetRevisionEngineering 读取固定工程事实 / Read pinned engineering facts
 	//
-	// Preparation read for Kickoff authoring, not a published Release execution endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
+	// Read fixed engineering facts for authoring or an exact producer delivery. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
 	//
 	// Corresponds with GET /cmdb/revisions/{revisionId}/engineering (the `CmdbGetRevisionEngineering` operationId).
 	CmdbGetRevisionEngineering(ctx context.Context, revisionId openapi_types.UUID, params *CmdbGetRevisionEngineeringParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -15498,7 +15805,7 @@ func (c *Client) CmdbListRevisionAssets(ctx context.Context, revisionId openapi_
 
 // CmdbGetRevisionEngineering 读取固定工程事实 / Read pinned engineering facts
 //
-// Preparation read for Kickoff authoring, not a published Release execution endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
+// Read fixed engineering facts for authoring or an exact producer delivery. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
 //
 // Corresponds with GET /cmdb/revisions/{revisionId}/engineering (the `CmdbGetRevisionEngineering` operationId).
 func (c *Client) CmdbGetRevisionEngineering(ctx context.Context, revisionId openapi_types.UUID, params *CmdbGetRevisionEngineeringParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -23850,6 +24157,18 @@ func NewCmdbGetRevisionEngineeringRequest(server string, revisionId openapi_type
 
 		}
 
+		if params.ProvisionDeliveryId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "provision_delivery_id", *params.ProvisionDeliveryId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Cursor != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -27026,7 +27345,7 @@ type ClientWithResponsesInterface interface {
 
 	// CmdbGetRevisionEngineeringWithResponse 读取固定工程事实 / Read pinned engineering facts
 	//
-	// Preparation read for Kickoff authoring, not a published Release execution endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
+	// Read fixed engineering facts for authoring or an exact producer delivery. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -40063,7 +40382,7 @@ func (c *ClientWithResponses) CmdbListRevisionAssetsWithResponse(ctx context.Con
 
 // CmdbGetRevisionEngineeringWithResponse 读取固定工程事实 / Read pinned engineering facts
 //
-// Preparation read for Kickoff authoring, not a published Release execution endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
+// Read fixed engineering facts for authoring or an exact producer delivery. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
 //
 // Returns a wrapper object for the known response body format(s).
 //

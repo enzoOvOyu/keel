@@ -60,6 +60,7 @@
 - 「计算补充信息」优先读取明确选定的入库批次，补录后更新原检查范围。机柜 Planning 读取固定快照的可用功率、供电方式、电压、A/B 路、故障域及已写入的规划负载。容量图使用已登记的可用、占用和保留 U。三个已入库项目逐柜核对 36 个柜位、180 个供电字段、93 条落位和 2,440 个端口的计数。NVL72 样例有 PA/PB 各 72 条端接及 4 条带外端接。整柜装配有 37 个子资产，现有型号缺物理柜高和柜内起始 U，采用装配示意。 [机柜投影](services/api/internal/cmdb/topology_projection.go) · [桌面验收](docs/qa/topology-nvl72/planning-supply-1440.png)
 - 实际实现从 [工作区入口](apps/web/src/features/topology/Workspace.tsx) 和 [查询适配](apps/web/src/features/topology/query.ts) 定位，具体图形看对应视图的设计。已有证据见 [概览](docs/qa/topology-overviews/)、[布线与追踪](docs/qa/topology-cabling-trace/) 和 [快照切换](docs/qa/topology-snapshots/)。
 - 网络架构与物理布线按固定规划快照展示端点用途、网络组、Plane、Rail、Bond 和线缆型号版本。网络实施页按交付、实际 Revision 和设备读取八类回采事实，保留原规划参照。CMDB `1.16.0` 选择性记录经核验的端口 VLAN 与网桥。 [字段对账与验收](docs/qa/kickoff-fabric-topology-audit/README.md)
+- Installed 可按实际交付直接分页查看设备，无现场机柜落位时仍可下钻。CMDB `1.17.0` 的单设备固定查询读取物理部件、GPU/PCI 身份、接口状态、交付冻结的软件和已有关系。计划与网络回执按交付的原规划版本独立切换。 [字段对账](docs/qa/kickoff-fabric-provision-topology-audit/README.md)
 
 ## Fabric
 
@@ -87,6 +88,7 @@
 - 生产网启动准备按目标 CI、启动网、双方端口和正式 Network Input 校验，读取对端交换机在同一 Network Input 下的交付 Revision 和端口配置。缺项按设备提示，独立 PXE 继续使用自身的引导条件。当前现场启动、地址域可达性仍靠实际装机网验证。 [装机校验](services/api/internal/kickoff/provision_scenario.go)
 - PXE 带外准备与设备详情共用单一抽屉。切换时更新当前批次的 URL 选择，关闭后保留批次和筛选。 [工作台](apps/web/src/features/provision/PxeWorkspace.tsx)
 - Provision 0.9.0 的配置拉齐按设备查看安装结果、实际配置与差异。一次选择共用执行配置的设备，由一个 Flows 工程任务只读采集并自动核对逐台结果。审核后的软件与硬件观测写回原 CMDB CI，交付绑定实际 Revision，供 Topology Installed、Fleet 和已交付命令目标消费。现场网络启动、安装与带外控制仍需真机验证。 [任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md) · [验收](docs/qa/provision-handoff-batch/) · [消费契约](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#22-provision-实际装机交付消费)
+- Provision 0.9.1 的批次读回固定型号。建批保留开局已确认的启动 MAC，生产网装机冻结发布与对端端口证据。在配置拉齐中随审核保存已实测的主机接口 MAC、状态和速率，并延用稳定接口身份。 [六段对账](docs/qa/kickoff-fabric-provision-topology-audit/README.md)
 
 ## 实施后设备工作区与 Provision 硬件维护
 

@@ -133,8 +133,8 @@ func (s *Service) recordEndpoint(w http.ResponseWriter, r *http.Request, kind, n
 }
 func (s *Service) endpointAlias(r *http.Request, tx pgx.Tx, tenant, id, scope uuid.UUID, family, kind string, value *string, valid, known time.Time, source string) error {
 	provider := "manual"
-	if r.Context().Value(networkDiscoveryKey{}) != nil {
-		provider = "fabric"
+	if observed, ok := networkObservationSource(r); ok {
+		provider = string(observed.Provenance.SourceSystem)
 	}
 	if r.Context().Value(importEvidenceKey{}) != nil {
 		provider = "kickoff"
@@ -164,6 +164,16 @@ func (s *Service) endpointAlias(r *http.Request, tx pgx.Tx, tenant, id, scope uu
 	}
 	if value == nil {
 		return nil
+	}
+	if provider == "provision" && kind == "mac_address" {
+		var shared bool
+		e = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.external_ref
+		 WHERE tenant_id=$1 AND ci_id<>$2 AND provider='provision' AND scope_ci_id=$3 AND identifier_type='mac_address'
+		 AND normalized_value=$4 AND valid_to IS NULL AND recorded_to IS NULL)`, tenant, id, scope, *value).Scan(&shared)
+		if e != nil || shared {
+			// 可观察到多个接口使用同一 MAC，例如 Bond 成员。保留观察值但不确立独立别名。
+			return e
+		}
 	}
 	_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,scope_ci_id,valid_from,recorded_from,first_seen_at,last_seen_at,source_revision,verification_state,match_method) VALUES($1,$2,$3,$11,$4,$5,$6,$6,$7,$8,$9,$8,$8,$10,'unverified','manual')`, uuid.New(), tenant, id, family, kind, *value, scope, valid, known, source, provider)
 	return e

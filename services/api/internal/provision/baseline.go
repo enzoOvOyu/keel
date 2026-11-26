@@ -49,15 +49,24 @@ type DiscoveryHardware struct {
 	CapacityBytes *int64 `json:"capacity_bytes,omitempty"`
 }
 
+type DiscoveryInterface struct {
+	Name         string `json:"name"`
+	Kind         string `json:"kind"`
+	MAC          string `json:"mac_address,omitempty"`
+	OperState    string `json:"oper_state"`
+	OperSpeedBPS *int   `json:"oper_speed_bps,omitempty"`
+}
+
 type DiscoveryResult struct {
-	BootID            string              `json:"boot_id"`
-	Serial            string              `json:"serial_number"`
-	Manufacturer      string              `json:"manufacturer"`
-	Software          map[string]string   `json:"software"`
-	GPU               []DiscoveryGPU      `json:"gpu"`
-	GPUInventoryState string              `json:"gpu_inventory_state,omitempty"`
-	Hardware          []DiscoveryHardware `json:"hardware,omitempty"`
-	HardwareTruncated bool                `json:"hardware_truncated,omitempty"`
+	BootID            string               `json:"boot_id"`
+	Serial            string               `json:"serial_number"`
+	Manufacturer      string               `json:"manufacturer"`
+	Software          map[string]string    `json:"software"`
+	GPU               []DiscoveryGPU       `json:"gpu"`
+	GPUInventoryState string               `json:"gpu_inventory_state,omitempty"`
+	Hardware          []DiscoveryHardware  `json:"hardware,omitempty"`
+	Interfaces        []DiscoveryInterface `json:"interfaces,omitempty"`
+	HardwareTruncated bool                 `json:"hardware_truncated,omitempty"`
 }
 
 type BaselineFacts struct {

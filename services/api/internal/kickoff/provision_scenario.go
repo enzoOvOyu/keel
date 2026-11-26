@@ -25,7 +25,7 @@ type provisionFacts interface {
 	ProvisionRackCompatibility(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) (map[uuid.UUID]uuid.UUID, error)
 }
 
-const provisionRuleRevision = "provision-input-v3"
+const provisionRuleRevision = "provision-input-v4"
 
 type provisionDraft struct {
 	ID          uuid.UUID
@@ -436,7 +436,6 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 	for _, override := range v.Preparation.DeviceOverrides {
 		overrides[override.AssetId] = append(overrides[override.AssetId], override)
 	}
-	bootMACs := map[string]bool{}
 	for _, asset := range assets {
 		id := asset.AssetId
 		if ambiguous[id] {
@@ -481,10 +480,6 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 				bootMAC, err = provision.NormalizeBootMAC(value)
 				if err != nil {
 					add(id, "PROVISION_BOOT_MAC_INVALID", "boot_mac", "Enter the MAC of the device’s confirmed Ethernet boot port")
-				} else if bootMACs[bootMAC] {
-					add(id, "PROVISION_BOOT_MAC_DUPLICATE", "boot_mac", "The boot MAC is used by more than one selected target")
-				} else {
-					bootMACs[bootMAC] = true
 				}
 			default:
 				add(id, "PROVISION_OVERRIDE_UNSUPPORTED", override.FieldPath, "Set this value in a versioned installation profile")
@@ -502,6 +497,16 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 	}
 	if err := s.checkProductionBoot(r.Context(), *iam.Current(r), revision, networks, &out, add); err != nil {
 		return out, findings, err
+	}
+	bootMACs := map[string]bool{}
+	for _, config := range out.Configs {
+		if config.BootMAC == "" {
+			continue
+		}
+		if bootMACs[config.BootMAC] {
+			add(config.Asset, "PROVISION_BOOT_MAC_DUPLICATE", "boot_mac", "The boot MAC is used by more than one selected target")
+		}
+		bootMACs[config.BootMAC] = true
 	}
 	return out, findings, nil
 }
@@ -535,6 +540,8 @@ func (s *Service) checkProductionBoot(ctx context.Context, p iam.Principal, revi
 		return iam.Unavailable
 	}
 	pathFound := map[uuid.UUID]bool{}
+	portMACMismatch := map[uuid.UUID]bool{}
+	checked := map[uuid.UUID][]provision.InstallBootPath{}
 	out.BootDeliveryRevisions = map[uuid.UUID]uuid.UUID{}
 	for _, network := range networks {
 		manifest, err := reader.ReadRevision(ctx, p, network.CmdbRevisionId)
@@ -550,7 +557,15 @@ func (s *Service) checkProductionBoot(ctx context.Context, p iam.Principal, revi
 			return err
 		}
 		paths = slices.DeleteFunc(paths, func(path ports.ProvisionBootPath) bool {
-			return !bootPathMatches(production[path.TargetID], path)
+			config := production[path.TargetID]
+			if !bootPathMatches(config, path) {
+				return true
+			}
+			if config.BootMAC != "" && len(path.ObservedMACs) > 0 && !slices.Contains(path.ObservedMACs, config.BootMAC) {
+				portMACMismatch[path.TargetID] = true
+				return true
+			}
+			return false
 		})
 		if len(paths) == 0 {
 			continue
@@ -582,26 +597,37 @@ func (s *Service) checkProductionBoot(ctx context.Context, p iam.Principal, revi
 			return err
 		}
 		for _, path := range paths {
-			if _, ok := out.BootDeliveryRevisions[path.TargetID]; !ok && ports[path.SwitchPortID] {
-				out.BootDeliveryRevisions[path.TargetID] = delivery[path.SwitchID]
+			if captured := delivery[path.SwitchID]; captured != uuid.Nil && ports[path.SwitchPortID] {
+				checked[path.TargetID] = append(checked[path.TargetID], provision.InstallBootPath{
+					NetworkReleaseID: network.ReleaseId, DeliveryRevision: captured, TargetPortID: path.TargetPortID,
+					SwitchID: path.SwitchID, SwitchPortID: path.SwitchPortID, MACs: path.ObservedMACs,
+				})
+				if out.BootDeliveryRevisions[path.TargetID] == uuid.Nil {
+					out.BootDeliveryRevisions[path.TargetID] = captured
+				}
 			}
 		}
 	}
 	for _, id := range targets {
 		switch {
+		case !pathFound[id] && portMACMismatch[id]:
+			add(id, "PROVISION_BOOT_MAC_MISMATCH", "boot_mac", "启动 MAC 不属于选定启动网的已登记网口 / The boot MAC does not belong to a recorded port on the selected boot network")
 		case !pathFound[id]:
 			add(id, "PROVISION_BOOT_PATH_NOT_IN_RELEASE", "boot_network", "所选发布未覆盖本设备启动网的端接，请核对启动网、端口及发布范围 / The published input does not cover this target’s boot connection")
 		case out.BootDeliveryRevisions[id] == uuid.Nil:
 			add(id, "PROVISION_BOOT_PORT_NOT_DELIVERED", "boot_network", "启动链路的交换机端口尚无实施交付记录 / The peer switch port has no implementation delivery")
 		}
 	}
+	for i := range out.Configs {
+		config := &out.Configs[i]
+		if paths := checked[config.Asset]; len(paths) > 0 {
+			config.BindBootPaths(paths)
+		}
+	}
 	return nil
 }
 
 func bootPathMatches(config provision.InstallConfig, path ports.ProvisionBootPath) bool {
-	if config.BootMAC != "" && len(path.ObservedMACs) > 0 && !slices.Contains(path.ObservedMACs, config.BootMAC) {
-		return false
-	}
 	normalize := func(s string) string {
 		s = strings.ReplaceAll(strings.ToLower(strings.TrimSpace(s)), "-", "_")
 		switch s {
@@ -616,8 +642,8 @@ func bootPathMatches(config provision.InstallConfig, path ports.ProvisionBootPat
 	if network == "" || network == "oob" || plane == "oob" {
 		return false
 	}
-	if plane == "" && len(path.Purposes) > 0 && !slices.ContainsFunc(path.Purposes, func(p string) bool {
-		return normalize(p) != "oob"
+	if slices.ContainsFunc(path.Purposes, func(p string) bool {
+		return normalize(p) == "oob"
 	}) {
 		return false
 	}

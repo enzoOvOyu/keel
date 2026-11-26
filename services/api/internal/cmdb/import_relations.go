@@ -29,7 +29,7 @@ func qualifiedSourcePort(reference string, scope ports.EndpointScope) string {
 }
 
 func domainProvenance(r *http.Request, now time.Time, ref string) []byte {
-	if source, ok := r.Context().Value(networkDiscoveryKey{}).(networkDiscoverySource); ok {
+	if source, ok := networkObservationSource(r); ok {
 		v := source.Provenance
 		v.ReceivedAt = now
 		v.EvidenceRef = ref

@@ -147,6 +147,12 @@ func (s *Service) provisionInventoryObservations(ctx context.Context, actor iam.
 
 	seenGPUs := map[string]bool{}
 	var out []provisionInventoryItem
+	label := func(value string) *string {
+		if value = strings.TrimSpace(value); value != "" {
+			return &value
+		}
+		return nil
+	}
 	for _, gpu := range in.GPU {
 		key, err := NormalizeIdentity(c.CmdbIdentityKey{Provider: "nvml", EntityFamily: "gpu", IdentifierType: "gpu_uuid", IdentifierValue: gpu.UUID})
 		if err != nil {
@@ -163,7 +169,8 @@ func (s *Service) provisionInventoryObservations(ctx context.Context, actor iam.
 		out = append(out, provisionInventoryItem{
 			CI: uuid.NewSHA1(in.AssetID, []byte("provision-gpu-candidate:"+key.IdentifierValue)), Item: "gpu/" + key.IdentifierValue, Slot: gpu.Slot,
 			Observation: c.CmdbInventoryObservation{ParentCiId: in.AssetID, ComponentType: "gpu",
-				ExternalRefs: appendBDF([]c.CmdbIdentityKey{key}, "gpu", gpu.PCIBDF), ModelRevisionId: exact},
+				ExternalRefs: appendBDF([]c.CmdbIdentityKey{key}, "gpu", gpu.PCIBDF), ModelRevisionId: exact,
+				Model: label(gpu.Name), ReportedSlot: label(gpu.Slot)},
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Item < out[j].Item })
@@ -188,11 +195,17 @@ func (s *Service) provisionInventoryObservations(ctx context.Context, actor iam.
 			return nil, err
 		}
 		id := uuid.NewSHA1(in.AssetID, []byte("provision-hardware-candidate:"+provisionComponentIdentityKey(refs[0])))
+		capacity := data.CapacityBytes
+		if capacity != nil && *capacity <= 0 {
+			capacity = nil
+		}
 		out = append(out, provisionInventoryItem{
 			CI: id, Item: "hardware/" + id.String(), Slot: data.Slot,
 			Observation: c.CmdbInventoryObservation{ParentCiId: in.AssetID,
 				ComponentType: c.CmdbInventoryObservationComponentType(data.ComponentType),
-				ExternalRefs:  appendBDF(refs, data.ComponentType, data.PCIBDF), ModelRevisionId: exact},
+				ExternalRefs:  appendBDF(refs, data.ComponentType, data.PCIBDF), ModelRevisionId: exact,
+				Manufacturer: label(data.Vendor), Model: label(data.Model), PartNumber: label(data.PartNumber),
+				ReportedSlot: label(data.Slot), CapacityBytes: capacity},
 		})
 	}
 	return out, nil

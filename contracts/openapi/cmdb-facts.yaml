@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.16.0
+  version: 1.17.0
   description:
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
     owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
@@ -220,8 +220,7 @@ paths:
     get:
       operationId: cmdbGetRevisionEngineering
       summary: 读取固定工程事实 / Read pinned engineering facts
-      description: Preparation read for Kickoff authoring, not a published Release execution
-        endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit.
+      description: Read fixed engineering facts for authoring or an exact producer delivery. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit.
         Later recorded-time closure does not change the captured version. Unknown historical
         labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never
         current names. Existing assets/model-revisions/external-refs endpoints complete
@@ -255,6 +254,11 @@ paths:
           - relationships
           - expected_components
           - slots
+          - external_refs
+          - observed_software_facts
+          - observed_facts
+          - mig_resources
+          - installations
           - network_software
           - network_interface_states
           - network_adjacencies
@@ -265,11 +269,15 @@ paths:
           - network_addressing
       - name: asset_id
         in: query
-        description: Select connections incident to this captured asset, or observed network facts owned by this exact asset.
+        description: Select connections incident to this captured asset or observed facts owned by this exact asset. Required for Provision delivery reads.
         schema: {type: string, format: uuid}
       - name: fabric_delivery_id
         in: query
         description: Network sections only. Restrict observed facts to the qualified targets of this Fabric Delivery at its exact actual Revision.
+        schema: {type: string, format: uuid}
+      - name: provision_delivery_id
+        in: query
+        description: Restrict installation engineering facts to one delivered asset and the exact actual Revision. Supplied instead of fabric_delivery_id.
         schema: {type: string, format: uuid}
       - $ref: '#/components/parameters/Cursor'
       - $ref: '#/components/parameters/Limit'
@@ -7160,6 +7168,96 @@ components:
           type:
           - string
           - 'null'
+    CmdbInstalledExternalRefsPage:
+      type: object
+      additionalProperties: false
+      required: [cmdb_revision, section, items, has_more, next_cursor]
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum: [external_refs]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbExternalRef'
+        has_more:
+          type: boolean
+        next_cursor:
+          type: [string, 'null']
+    CmdbInstalledSoftwarePage:
+      type: object
+      additionalProperties: false
+      required: [cmdb_revision, section, items, has_more, next_cursor]
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum: [observed_software_facts]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbObservedSoftwareFact'
+        has_more:
+          type: boolean
+        next_cursor:
+          type: [string, 'null']
+    CmdbInstalledHardwareFactsPage:
+      type: object
+      additionalProperties: false
+      required: [cmdb_revision, section, items, has_more, next_cursor]
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum: [observed_facts]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbEngineeringFact'
+        has_more:
+          type: boolean
+        next_cursor:
+          type: [string, 'null']
+    CmdbInstalledMigResourcesPage:
+      type: object
+      additionalProperties: false
+      required: [cmdb_revision, section, items, has_more, next_cursor]
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum: [mig_resources]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbMIGResourceState'
+        has_more:
+          type: boolean
+        next_cursor:
+          type: [string, 'null']
+    CmdbInstalledComponentInstallationsPage:
+      type: object
+      additionalProperties: false
+      required: [cmdb_revision, section, items, has_more, next_cursor]
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum: [installations]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbComponentInstallation'
+        has_more:
+          type: boolean
+        next_cursor:
+          type: [string, 'null']
     CmdbRevisionEngineeringPage:
       oneOf:
       - $ref: '#/components/schemas/CmdbRevisionComponentsPage'
@@ -7173,6 +7271,11 @@ components:
       - $ref: '#/components/schemas/CmdbRevisionExpectedComponentsPage'
       - $ref: '#/components/schemas/CmdbRevisionSlotsPage'
       - $ref: '#/components/schemas/CmdbRevisionNetworkFactsPage'
+      - $ref: '#/components/schemas/CmdbInstalledExternalRefsPage'
+      - $ref: '#/components/schemas/CmdbInstalledSoftwarePage'
+      - $ref: '#/components/schemas/CmdbInstalledHardwareFactsPage'
+      - $ref: '#/components/schemas/CmdbInstalledMigResourcesPage'
+      - $ref: '#/components/schemas/CmdbInstalledComponentInstallationsPage'
       discriminator:
         propertyName: section
         mapping:
@@ -7194,6 +7297,11 @@ components:
           network_routing: '#/components/schemas/CmdbRevisionNetworkFactsPage'
           network_roce: '#/components/schemas/CmdbRevisionNetworkFactsPage'
           network_addressing: '#/components/schemas/CmdbRevisionNetworkFactsPage'
+          external_refs: '#/components/schemas/CmdbInstalledExternalRefsPage'
+          observed_software_facts: '#/components/schemas/CmdbInstalledSoftwarePage'
+          observed_facts: '#/components/schemas/CmdbInstalledHardwareFactsPage'
+          mig_resources: '#/components/schemas/CmdbInstalledMigResourcesPage'
+          installations: '#/components/schemas/CmdbInstalledComponentInstallationsPage'
     CmdbPlanningBatch:
       type: object
       additionalProperties: false
@@ -15366,6 +15474,23 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CmdbIdentityKey"
+        manufacturer:
+          type: string
+          description: Manufacturer label reported by the inventory source.
+        model:
+          type: string
+          description: Product label reported by the inventory source, independent of catalog resolution.
+        part_number:
+          type: string
+          description: Part number reported by the inventory source.
+        reported_slot:
+          type: string
+          description: Slot label reported by the inventory source. A formal component installation uses slot_id.
+        capacity_bytes:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Capacity reported by the inventory source, in bytes.
       required:
         - component_type
         - parent_ci_id
