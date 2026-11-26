@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-26.5"
+const Version = "planning-2026-11-26.6"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -68,6 +69,7 @@ type device struct {
 	externalPurposes             []string
 	key, group, role, kind, face string
 	parent, assemblyPath         string
+	referenceModelID             uuid.UUID
 	model                        cm.CmdbModelRevision
 	height                       float32
 	power                        *float32
@@ -951,7 +953,16 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			logical := plannedInterface("interface:"+portKey, ep.d.key, e.technology, interfaceUse, ep.p)
 			out = append(out, c.KickoffPlanningRecord{RecordKey: "31-interface:" + portKey, Kind: "interface", Label: ep.d.key + "/" + value(logical.Attributes.InterfaceName), Status: "planned", Plane: ptr(e.plane), Item: logical})
 		}
-		engineering := map[string]string{"network.technology": e.technology, "network.purpose": purpose, "network.group": e.group}
+		engineering := map[string]string{"network.technology": e.technology, "network.purpose": purpose, "network.group": e.group, "network.planning_source": "interactive"}
+		for _, end := range []struct {
+			device device
+			port   cm.CmdbPortTemplate
+		}{{a, e.ap}, {b, e.bp}} {
+			if count := storageBondMember(end.device, end.port, storageModes[e.group], e.plane, e.technology); count > 0 {
+				engineering["network.planning_bond_owner"] = end.device.key
+				engineering["network.planning_bond_count"] = strconv.Itoa(count)
+			}
+		}
 		if e.purpose == "site_handoff" {
 			engineering["network.site_handoff"] = "true"
 		}
@@ -1168,6 +1179,16 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				out = append(out, record)
 				continue
 			}
+			if len(candidates) == 0 && !lengthUnavailable && basis != "unknown" {
+				gapKey := "CABLE_COMPATIBILITY_UNAVAILABLE|" + compatibilityKey
+				gap := cableGaps[gapKey]
+				if gap.Code == "" {
+					gap = issue("cable", "CABLE_COMPATIBILITY_UNAVAILABLE", e.group, "目录未找到符合两端口、速率和介质的组合 / No catalog assembly matches the endpoint modes, rate and medium", 0)
+					gap.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &e.group, Plane: &e.plane}
+				}
+				gap.Count++
+				cableGaps[gapKey] = gap
+			}
 			if len(candidates) == 0 && lengthUnavailable {
 				gapKey := "CABLE_CATALOG_LENGTH_UNAVAILABLE|" + compatibilityKey
 				gap := cableGaps[gapKey]
@@ -1288,7 +1309,6 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		sum += assemblyMeters
 		waste += assemblySlack
 		missing -= selectedChannels
-		issues = append(issues, issue("contract", "CABLE_ASSEMBLY_DRAFT_ONLY", "cables", "分支成套线缆已选型，通道明细保留在规划和采购表 / Multi-ended assembly selected; branch relations remain in the draft", selectedChannels))
 	}
 	channelRecords := map[string]string{}
 	unknown = 0
@@ -1712,7 +1732,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			}
 			m, _ := planningModel(g, models[value(g.ModelRevisionId)])
 			convergedPorts = append(convergedPorts,
-				siteAccessSlots(nil, filteredStorageSlots(demandSlots(g, m, models, "storage"), value(g.StorageBondPorts)), storageMode)...)
+				siteAccessSlots(nil, demandSlots(g, m, models, "storage"), storageMode)...)
 		}
 	}
 	portCapacity := func(g c.KickoffInteractiveDeviceGroup, role string) int64 {
@@ -1794,11 +1814,8 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				}
 				m, _ := planningModel(g, models[value(g.ModelRevisionId)])
 				slots := demandSlots(g, m, models, plane)
-				if plane == "storage" {
-					slots = filteredStorageSlots(slots, value(g.StorageBondPorts))
-				}
 				if plane == "management" && storageMode == "converged" {
-					slots = siteAccessSlots(slots, filteredStorageSlots(demandSlots(g, m, models, "storage"), value(g.StorageBondPorts)), storageMode)
+					slots = siteAccessSlots(slots, demandSlots(g, m, models, "storage"), storageMode)
 				}
 				endpoints += int64(g.Quantity) * int64(len(slots))
 			}
@@ -1806,11 +1823,8 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				for _, g := range unassigned {
 					m, _ := planningModel(g, models[value(g.ModelRevisionId)])
 					slots := demandSlots(g, m, models, plane)
-					if plane == "storage" {
-						slots = filteredStorageSlots(slots, value(g.StorageBondPorts))
-					}
 					if plane == "management" && storageMode == "converged" {
-						slots = siteAccessSlots(slots, filteredStorageSlots(demandSlots(g, m, models, "storage"), value(g.StorageBondPorts)), storageMode)
+						slots = siteAccessSlots(slots, demandSlots(g, m, models, "storage"), storageMode)
 					}
 					endpoints += int64(g.Quantity) * int64(len(slots))
 				}

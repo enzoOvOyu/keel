@@ -266,8 +266,51 @@ export function PlanReview({
     !!implementation &&
     implementation.cmdb_revision_id !== workspace.cmdb_revision_id;
 
+  const bonds =
+    (review || implementation?.implementation_review)?.planned_bonds?.filter(
+      (bond) =>
+        !selected ||
+        bond.members.some((member) =>
+          selected.ids.includes(member.peer_asset_id),
+        ),
+    ) || [];
+
   return (
     <>
+      {bonds.length > 0 && (
+        <section className="mb-4 rounded-lg border px-4 py-3 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-semibold">
+              {w("计划 Bond 成员", "Planned Bond members")}
+            </h3>
+            <span className="tabular-nums text-muted-foreground">
+              {bonds.length}
+            </span>
+          </div>
+          <ul className="mt-2 max-h-56 divide-y overflow-auto">
+            {bonds.map((bond) => (
+              <li
+                key={bond.bond_id}
+                className="grid gap-1 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+              >
+                <span className="break-all font-medium">
+                  {bond.owner_name || bond.owner_asset_id} ·{" "}
+                  {bond.members.length}/{bond.expected_member_count}
+                </span>
+                <ul className="text-xs text-muted-foreground">
+                  {bond.members.map((member) => (
+                    <li key={member.connection_id} className="break-all">
+                      {member.local_port_name || member.local_port_id} →{" "}
+                      {member.peer_name || member.peer_asset_id} /{" "}
+                      {member.peer_port_name || member.peer_port_id}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="@container">
         <div
           className={`grid overflow-hidden rounded-xl border bg-card ${implementation ? "@3xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]" : ""}`}

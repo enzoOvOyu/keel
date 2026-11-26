@@ -3491,6 +3491,7 @@ type FabricImplementationReview struct {
 	Connections      int                         `json:"connections"`
 	KickoffReleaseId openapi_types.UUID          `json:"kickoff_release_id"`
 	NetworkGroups    *[]FabricReviewNetworkGroup `json:"network_groups,omitempty"`
+	PlannedBonds     *[]FabricPlannedBond        `json:"planned_bonds,omitempty"`
 }
 
 // FabricImport defines model for FabricImport.
@@ -3831,6 +3832,27 @@ type FabricPlanePurpose string
 
 // FabricPlaneTechnology defines model for FabricPlane.Technology.
 type FabricPlaneTechnology string
+
+// FabricPlannedBond defines model for FabricPlannedBond.
+type FabricPlannedBond struct {
+	BondId              openapi_types.UUID        `json:"bond_id"`
+	ExpectedMemberCount int                       `json:"expected_member_count"`
+	Members             []FabricPlannedBondMember `json:"members"`
+	NetworkGroup        *string                   `json:"network_group,omitempty"`
+	OwnerAssetId        openapi_types.UUID        `json:"owner_asset_id"`
+	OwnerName           *string                   `json:"owner_name,omitempty"`
+}
+
+// FabricPlannedBondMember defines model for FabricPlannedBondMember.
+type FabricPlannedBondMember struct {
+	ConnectionId  openapi_types.UUID `json:"connection_id"`
+	LocalPortId   openapi_types.UUID `json:"local_port_id"`
+	LocalPortName *string            `json:"local_port_name,omitempty"`
+	PeerAssetId   openapi_types.UUID `json:"peer_asset_id"`
+	PeerName      *string            `json:"peer_name,omitempty"`
+	PeerPortId    openapi_types.UUID `json:"peer_port_id"`
+	PeerPortName  *string            `json:"peer_port_name,omitempty"`
+}
 
 // FabricPortConfig defines model for FabricPortConfig.
 type FabricPortConfig struct {

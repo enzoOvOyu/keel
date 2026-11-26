@@ -1,0 +1,42 @@
+{
+  "rack_configuration": {
+    "model_id": "d37b6f83-8317-4e1b-b8ff-abeff468f980",
+    "model_revision_id": "4a6b0e6b-c56a-423c-b15a-cd343a5eaae8",
+    "based_on_revision_id": "77a63a65-123b-4d20-9335-8a20f12f5b94",
+    "variant_id": "d59aa8d2-b168-4c2f-9d04-b15e55637210",
+    "source": "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html",
+    "published": "published"
+  },
+  "oob_cables": [
+    {
+      "part_number": "MFA1A00-C003",
+      "model_revision_id": "ceae78df-c082-41d3-b774-7ded5b4c629e",
+      "length_m": 3,
+      "source": "https://docs.nvidia.com/mfa1a00-xxxx-100gb-s-qsfp28-mmf-active-optical-cable-product-specifications.pdf"
+    },
+    {
+      "part_number": "MFA1A00-C005",
+      "model_revision_id": "6d536e4b-fb65-4005-80c8-28d2693e0e08",
+      "length_m": 5,
+      "source": "https://docs.nvidia.com/mfa1a00-xxxx-100gb-s-qsfp28-mmf-active-optical-cable-product-specifications.pdf"
+    },
+    {
+      "part_number": "MFA1A00-C010",
+      "model_revision_id": "3d46fca7-0cd8-44c9-bba2-99433cf84e41",
+      "length_m": 10,
+      "source": "https://docs.nvidia.com/mfa1a00-xxxx-100gb-s-qsfp28-mmf-active-optical-cable-product-specifications.pdf"
+    },
+    {
+      "part_number": "MFA1A00-C020",
+      "model_revision_id": "cf26b70e-92b0-45cb-a62f-3ad6a24a0064",
+      "length_m": 20,
+      "source": "https://docs.nvidia.com/mfa1a00-xxxx-100gb-s-qsfp28-mmf-active-optical-cable-product-specifications.pdf"
+    },
+    {
+      "part_number": "MFA1A00-C030",
+      "model_revision_id": "0674c947-af2f-4d1c-a3a8-82549598edc8",
+      "length_m": 30,
+      "source": "https://docs.nvidia.com/mfa1a00-xxxx-100gb-s-qsfp28-mmf-active-optical-cable-product-specifications.pdf"
+    }
+  ]
+}

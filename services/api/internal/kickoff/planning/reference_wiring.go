@@ -17,7 +17,7 @@ func referenceForGroups(p c.KickoffEngineeringProposal, groups []c.KickoffIntera
 	var selected *skill.WiringProfile
 	unmatchedPlatform := false
 	for _, g := range groups {
-		if g.AssetType != "server" || !usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
+		if (g.AssetType != "server" && g.AssetType != "rack_scale_system") || !usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
 			continue
 		}
 		platform := string(value(g.Platform))
@@ -115,7 +115,9 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 	available := func(d device) []cm.CmdbPortTemplate {
 		var ports []cm.CmdbPortTemplate
 		for _, p := range Slots(d.model, "all") {
-			if !isManagementPath(strings.ToLower(p.TemplatePath)) && (!isCopperAccess(p) || speed(p) > 1000000000) {
+			path := strings.ToLower(p.TemplatePath)
+			rackUplink := d.parent != "" && hasAssemblyPurpose(d.externalPurposes, "oob") && strings.HasPrefix(path, "oob/") && speed(p) > 1_000_000_000
+			if rackUplink || !isManagementPath(path) && (!isCopperAccess(p) || speed(p) > 1_000_000_000) {
 				ports = append(ports, p)
 			}
 		}
@@ -147,6 +149,9 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 				}
 				linked := false
 				for _, bp := range ports[b.key] {
+					if rate > 0 && (!slices.Contains(a.SupportedSpeedBps, rate) || !slices.Contains(bp.SupportedSpeedBps, rate)) {
+						continue
+					}
 					if add(leaf, b, a, bp) {
 						peers[b.key] = true
 						linked = true
@@ -162,9 +167,13 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 				break
 			}
 		}
-		if count < requiredUplinks {
-			i := issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, "带外交换机和汇聚设备缺少共同支持的上联端口 / The OOB switch and aggregation lack a compatible uplink", requiredUplinks-count)
-			i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{leaf.group}), ModelRevisionId: leaf.groupInput.ModelRevisionId, Required: ptr(requiredUplinks), Available: ptr(count)}
+		expected := requiredUplinks
+		if leaf.parent != "" {
+			expected = target
+		}
+		if count < expected {
+			i := issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, "带外交换机和汇聚设备缺少共同支持的上联端口 / The OOB switch and aggregation lack a compatible uplink", expected-count)
+			i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{leaf.group}), ModelRevisionId: leaf.groupInput.ModelRevisionId, Required: ptr(expected), Available: ptr(count)}
 			issues = append(issues, i)
 		}
 	}
@@ -226,11 +235,23 @@ func referenceRail(rule *skill.WiringProfile, port cm.CmdbPortTemplate, dual boo
 }
 
 func referenceServerModes(rule *skill.WiringProfile, g c.KickoffInteractiveDeviceGroup, model cm.CmdbModelRevision) []c.KickoffPlanningPortMode {
-	if rule == nil || g.AssetType != "server" || !rule.Supports(string(value(g.Platform))) || g.Purpose == "management" || g.Purpose == "storage" {
+	if rule == nil || (g.AssetType != "server" && g.AssetType != "rack_scale_system") || !rule.Supports(string(value(g.Platform))) || g.Purpose == "management" || g.Purpose == "storage" {
 		return nil
 	}
 	var result []c.KickoffPlanningPortMode
-	for _, path := range rule.RailPortPaths {
+	paths := rule.RailPortPaths
+	if g.AssetType == "rack_scale_system" {
+		paths = nil
+		for _, member := range value(model.AssemblyTemplates) {
+			if member.AssetType != "compute_tray" || !templateAllowsPurpose(member, "compute") || member.PortTemplatePrefix == nil {
+				continue
+			}
+			for _, path := range rule.RailPortPaths {
+				paths = append(paths, *member.PortTemplatePrefix+"/"+path)
+			}
+		}
+	}
+	for _, path := range paths {
 		for _, port := range value(model.PortTemplates) {
 			if port.TemplatePath != path {
 				continue

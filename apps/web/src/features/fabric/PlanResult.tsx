@@ -539,6 +539,9 @@ export function PlanResult({
               assignment={editingAssignment}
               initialAsset={editing?.assetId}
               profile={editingProfile}
+              plannedBonds={
+                (review || impl.implementation_review)?.planned_bonds
+              }
               plan={active}
               workspace={workspace}
               queryKey={[...queryKey, workspace.revision]}

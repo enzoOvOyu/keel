@@ -179,19 +179,25 @@ type CmdbComponentTemplate struct {
 }
 
 type CmdbConnectionPeriod struct {
-	PeriodID      uuid.UUID
-	TenantID      uuid.UUID
-	ConnectionID  uuid.UUID
-	CableID       pgtype.UUID
-	OwnerAssetAID uuid.UUID
-	OwnerAssetBID uuid.UUID
-	FactState     string
-	Revision      int64
-	ValidFrom     pgtype.Timestamptz
-	ValidTo       pgtype.Timestamptz
-	RecordedFrom  pgtype.Timestamptz
-	RecordedTo    pgtype.Timestamptz
-	Provenance    []byte
+	PeriodID                uuid.UUID
+	TenantID                uuid.UUID
+	ConnectionID            uuid.UUID
+	CableID                 pgtype.UUID
+	OwnerAssetAID           uuid.UUID
+	OwnerAssetBID           uuid.UUID
+	FactState               string
+	Revision                int64
+	ValidFrom               pgtype.Timestamptz
+	ValidTo                 pgtype.Timestamptz
+	RecordedFrom            pgtype.Timestamptz
+	RecordedTo              pgtype.Timestamptz
+	Provenance              []byte
+	PlanningNetworkGroup    pgtype.Text
+	PlanningPlane           pgtype.Text
+	PlanningRail            pgtype.Text
+	PlanningBondID          pgtype.UUID
+	PlanningBondOwnerID     pgtype.UUID
+	PlanningBondMemberCount pgtype.Int4
 }
 
 type CmdbConnectionPortOccupancy struct {

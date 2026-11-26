@@ -2,7 +2,7 @@
 
 **收口日期 2026-11-25。** 从当前模块和用户任务继续，旧阶段、历史实现和验收过程可在 Git 及各模块证据中查阅。工作方式见 [AGENTS.md](AGENTS.md)。
 
-- 本地开发入口为前端 `8999`、后端 `8082`、数据库 `keel_dev`、Kestra OSS `2.0.7`。仓库迁移与本地开发数据库已核对至 `00099`。外部访问与热更新沿现有代理和 `KEEL_VITE_CLIENT_PORT` 配置。 [开发环境](infra/dev/README.md)
+- 本地开发入口为前端 `8999`、后端 `8082`、数据库 `keel_dev`、Kestra OSS `2.0.7`。仓库迁移与本地开发数据库已核对至 `00101`。外部访问与热更新沿现有代理和 `KEEL_VITE_CLIENT_PORT` 配置。 [开发环境](infra/dev/README.md)
 - 正式 HTTP 版本、生成客户端和消费规范集中在契约总表。`2aa314f` 已同步九模块版本、两处 CMDB 兼容入口与打包产物，并修正 Kickoff 既有请求头和 Provision 独立契约的会话引用。本地九模块代表性只读接口已验证。 [契约总表](contracts/README.md)
 - 工程链路沿 **Kickoff 确认入库 → CMDB 固定 Revision → 三个场景按用途消费**。Fabric／Provision 回写实际事实并分别形成交付，Topology 在相应周期读取精确版本，Flows 承担模块发起的执行。规划、型号预期、观测和核验各有独立含义。 [交付状态规则](contracts/governance/API-CONTRACT-GOVERNANCE.md#14-交付阶段状态与消费基线2026-11-16已批准)
 
@@ -32,9 +32,10 @@
 ### 交互式工程开局
 
 - 工程输入 → 规划生成 → 集中检查 → 场景准备。机房资源在同一卡片切换手工录入或施工图识别。图纸后台任务保留图签、标注、坐标和原图证据。MVAC／HVAC 图提取柜位、冷热通道、围护及朝向，明确适用于柜位或机房的供电证据才进入草稿。缺失的可用功率可直接补填。DZ 验收在单任务中应用了 230 个柜位及空间特征，测试供电数值沿后续规划保留，记录见 `ff55074`。 [任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) · [施工图任务](services/api/internal/kickoff/room_drawing.go)
-- 生成器 `planning-2026-11-26.5`。工程输入沿精确型号、设备角色、落位、电力及线缆方案约束。设备需求核查复用数量、端口和功率计算，AI 辅助架构提案。Go 按型号能力和已输入条件生成端接、落位及选型，独立处理主机管理和 OOB。线缆按可用路径、安装余量、介质和目录标准长度选型，入库长度是匹配 SKU 的规格。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [64 台 B300 验收](docs/qa/kickoff-planning-upgrade/README.md)
+- 生成器 `planning-2026-11-26.6`。工程输入沿精确型号、设备角色、落位、电力及线缆方案约束。设备需求核查复用数量、端口和功率计算，AI 辅助架构提案。Go 按型号能力和已输入条件生成端接、落位及选型，独立处理主机管理和 OOB。线缆按可用路径、安装余量、介质和目录标准长度选型，入库长度是匹配 SKU 的规格。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [64 台 B300 验收](docs/qa/kickoff-planning-upgrade/README.md)
 - 工程输入沿原有工作区管理现场条件。机房资源在同一个电力设置中维护单柜上限和当前机房共享供电，走线路径沿原布局和导入。已登记液冷、桥架容量保留给诊断。网络要求直接选择存储接入方式并就地编辑客户外联，启动网络在设备组配置中维护。集中检查在端接行显示路径估算。Kickoff HTTP 1.29.0。AI 提案 v11 聚焦本期。CPU 计算组沿当前型号的带内、带外及适用存储端口展开，GPU 端口分配独立。已登记的旧扩容参数保留供历史读取。实现和验收边界见 [现场条件验收](docs/qa/kickoff-site-planning/README.md)。
 - GPU 端口需求、模式建议与实际布线共用型号和托盘端口目录。CPU 的两条带内链路优先分配到不同交换机，存储与纯带内交换机分开匹配，BMC 保留独立带外路径。混合 B300 和 GB300 NVL72 两个新建项目均核对生成、CMDB 入库与 Fabric 发布成员数量。记录包含 CPU 网卡、NVL72 管理上联及选线的缺项。 [验收](docs/qa/kickoff-network-handoff/README.md)
+- 逐设备计划 Bond、Plane 与 Rail 已随规划端接进入 CMDB 1.15.0 固定版本。Fabric 0.29.0 在方案核查显示成员及对端，原参数编辑可按这些 Port ID 选目标。Topology 1.11.0 可读取明确的计划平面与 Rail。GB300 双平面配置与五个 100 GbE AOC 目录规格已发布。五个新建项目核对生成、入库、消费，共网项目已发布 Provision 输入并建批。 [契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#16-已确认的计划布线及-bond-成员) · [验收](docs/qa/kickoff-network-closure/README.md)
 - NVL72 按精确型号建模为整柜系统，以稳定父 CI 与装配模板路径生成和读取柜内资产。外联按已登记成员端口和用途规划，内部工厂连接属于装配。柜内实际几何、最大功耗等以证据为准。GB200／GB300 既有 QA 分别对账 300／298 条入库端接，型号和采购边界见 [整柜验收](docs/qa/kickoff-rack-scale/)。
 - 最新的 64 台 DGX B300 验收项目为 `00189435-b02b-45fa-aa12-2c3a0f58fc01`。11,054 项已入库，Revision `f29fb32e-7f17-455e-b380-8a5fea2474c8` 对齐 24 柜、115 台设备落位、2,160 条双端与目录长度、4,320 个接口端口映射。Topology 准备为 ready，Fabric 同版待填 51 个管理地址、48 个 Loopback。QA 使用测试场地数据，该次验收未执行现场下发。 [验收记录](docs/qa/kickoff-planning-upgrade/README.md)
 

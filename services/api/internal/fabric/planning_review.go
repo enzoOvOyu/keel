@@ -19,6 +19,9 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 		review.NetworkGroups = &topology.NetworkGroups
 	}
 	review.Checks = append(review.Checks, topology.NetworkFindings...)
+	if groups := planningBonds(topology.connectionFacts); len(groups) > 0 {
+		review.PlannedBonds = &groups
+	}
 	findings := map[f.FabricPlanFindingCode][]uuid.UUID{}
 	add := func(code f.FabricPlanFindingCode, id uuid.UUID) { findings[code] = append(findings[code], id) }
 	for _, ports := range topology.Ports {

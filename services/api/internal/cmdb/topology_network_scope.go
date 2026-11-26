@@ -1,6 +1,7 @@
 package cmdb
 
 import (
+	"encoding/json"
 	api "keel/services/api/internal/platform/httpapi"
 	"strings"
 )
@@ -31,6 +32,20 @@ func topologyNetworkDescriptor(key string, refs []string) api.TopologyNetworkSco
 		v.PlaneType = "other"
 		if strings.HasSuffix(key, ":oob") || strings.HasSuffix(key, ":power_management") {
 			v.PlaneType = "out_of_band_management"
+		}
+	case strings.HasPrefix(key, "planned:"):
+		var parts []string
+		if json.Unmarshal([]byte(strings.TrimPrefix(key, "planned:")), &parts) == nil && len(parts) == 4 {
+			v.ClassificationBasis = "planned_wiring"
+			v.Technology = &parts[0]
+			v.PlaneType = api.TopologyNetworkScopePlaneType(parts[0])
+			if parts[0] != "ethernet" && parts[0] != "infiniband" {
+				v.PlaneType = "other"
+			}
+			v.Label = strings.Trim(strings.Join([]string{parts[1], "Plane " + parts[2]}, " · "), " ·")
+			if parts[3] != "" {
+				v.Label += " · Rail " + parts[3]
+			}
 		}
 	case key == "role:oob":
 		v.Label = "OOB · 登记角色端接 / Reviewed role connections"

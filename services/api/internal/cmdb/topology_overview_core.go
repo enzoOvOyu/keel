@@ -20,6 +20,11 @@ const overviewScopeAssets = `, scoped_assets AS MATERIALIZED(
  WHERE ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4)
  AND ($5::text='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM cmdb.model_revision mr JOIN cmdb.product_model pm ON pm.model_id=mr.model_id WHERE mr.model_revision_id=a.model_revision_id AND pm.model_name ILIKE '%'||$5||'%') OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')))
 )`
+
+// Structured input avoids guessing a plane or merging different project rails.
+const topologyPlannedNetworkScopeSQL = `p.planning_plane IS NOT NULL THEN
+ 'planned:'||jsonb_build_array(c.technology,coalesce(p.planning_network_group,''),p.planning_plane,coalesce(p.planning_rail,''))::text`
+
 const overviewLinksCTE = topologyPortIdentityCTE + `, interfaces AS MATERIALIZED(
  SELECT i.ci_id,i.port_id,i.owner_asset_id,i.network_purpose FROM members m JOIN cmdb.network_interface_period i ON i.tenant_id=m.tenant_id AND i.period_id=m.interfaces_ref WHERE m.section='interfaces' AND i.fact_state=$3
 ), purpose_index AS MATERIALIZED(
@@ -29,7 +34,7 @@ const overviewLinksCTE = topologyPortIdentityCTE + `, interfaces AS MATERIALIZED
  ) p GROUP BY kind,id
 ), base_links AS MATERIALIZED(
  SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,
- CASE WHEN ns.n>1 THEN 'multi-purpose:'||p.connection_id::text WHEN ns.purpose IS NOT NULL THEN 'purpose:'||ns.purpose WHEN lower(a.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') OR lower(b.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') THEN 'role:oob' WHEN c.technology<>'unknown' THEN 'technology:'||c.technology END network_scope,
+ CASE WHEN  ` + topologyPlannedNetworkScopeSQL + ` WHEN ns.n>1 THEN 'multi-purpose:'||p.connection_id::text WHEN ns.purpose IS NOT NULL THEN 'purpose:'||ns.purpose WHEN lower(a.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') OR lower(b.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') THEN 'role:oob' WHEN c.technology<>'unknown' THEN 'technology:'||c.technology END network_scope,
  a.display_name a_name,b.display_name b_name,a.asset_type a_type,b.asset_type b_type,a.source_role a_source_role,b.source_role b_source_role,a.source_role a_role,b.source_role b_role,a.reviewed_role a_reviewed_role,b.reviewed_role b_reviewed_role,a.asset_revision a_revision,b.asset_revision b_revision,a.model_revision_id a_model_revision_id,b.model_revision_id b_model_revision_id,
  pa.period_id a_port_period_id,pb.period_id b_port_period_id,pa.name a_port_name,pb.name b_port_name,cp.period_id cable_period_id,coalesce(cp.media_type,'unknown') media,
  la.rack_id a_rack,lb.rack_id b_rack,la.u_start a_u_start,lb.u_start b_u_start,la.u_height a_u_height,lb.u_height b_u_height,la.mounting_face a_face,lb.mounting_face b_face,
@@ -55,7 +60,7 @@ const topologyReviewedNetworkLinks = `, nvl_systems AS MATERIALIZED (
  LEFT JOIN cmdb.asset_version cv ON cv.tenant_id=$1 AND cv.ci_id=ca.assets_ref AND cv.revision=ca.version_number
 ), raw_links AS MATERIALIZED (
  SELECT l.tenant_id,l.connection_period_id,l.connection_id,l.endpoint_a_id,l.endpoint_b_id,l.physical_port_a_id,l.physical_port_b_id,l.owner_asset_a_id,l.owner_asset_b_id,l.cable_id,l.technology,
- CASE WHEN $3='planned' AND EXISTS(SELECT 1 FROM nvl_systems) AND coalesce(l.network_scope,'') NOT LIKE 'multi-purpose:%' THEN
+ CASE WHEN $3='planned' AND EXISTS(SELECT 1 FROM nvl_systems) AND coalesce(l.network_scope,'') NOT LIKE 'multi-purpose:%' AND coalesce(l.network_scope,'') NOT LIKE 'planned:%' THEN
  CASE WHEN l.a_type='power_shelf' OR l.b_type='power_shelf' OR source_group ~ '(^|[^a-z])oob-power([^a-z]|$)' THEN 'reviewed:nvl72:power_management'
  WHEN source_group ~ '(^|[^a-z])oob([^a-z]|$)' OR l.network_scope IN ('purpose:oob','role:oob') OR ((l.a_type IN ('switch','switch_tray') OR l.b_type IN ('switch','switch_tray')) AND declared_roles ~ '\moob\M') THEN 'reviewed:nvl72:oob'
  WHEN declared_roles ~ '\mpa\M' AND declared_roles !~ '\mpb\M' AND (declared_roles ~ '\mew\M' OR source_group ~ '^pa-') THEN 'reviewed:nvl72:compute_pa'

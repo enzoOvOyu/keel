@@ -238,3 +238,11 @@ Kickoff HTTP **1.13.0** 在两种既有开局路由的场景准备中接入 `POS
 - `POST /kickoff/scenarios/fabric/spares` 使用批次或生成版本、核对所用的 CMDB Revision 与明确的 CI 集合。复用场景准备和 CMDB 写权限、幂等回执。CMDB 将这些 CI 的项目归属 `assignment_role` 转为 `spare`，记录生效时间与原归属版本。资产角色、型号、生命周期、端接事实和原入库版本保留。同一事务捕获补录后的 Fabric 输入快照并重算缺项。
 - 新 `network_input` 引用补录后的固定 CMDB Revision，成员排除快照归属为 `spare` 的 CI。已确认的其余实施设备和有效对端仍可消费。设备范围、端口和端接均沿同一 Release 读取，关联的备件端接按成员边界排除。已发布和已接收的历史版本继续按精确引用读取，工作区通过现有发布／接收流程切换到新输入。
 - CMDB `1.11.0` 的项目备件库使用 `GET /cmdb/assets?project_id=…&assignment_role=spare`。可选部署、现有 CMDB 授权、游标和搜索规则沿用。备件登记描述项目用途，规划状态仍描述资产实际处于哪个业务阶段。
+
+## 16. 已确认的计划布线及 Bond 成员
+
+CMDB 1.15.0 的原固定 `connections` 分区可返回 `planning_network_group`、`planning_plane`、`planning_rail`。这些字段来自对应的规划端接期间，作用域为项目和当前 CMDB Revision。Topology 1.11.0 以 `planned_wiring` 呈现明确的平面与 Rail。旧快照及缺少明确字段的连接沿原登记用途消费。
+
+用户明确选择存储 Bond 端口时，Kickoff 将已配对的端口按同一主机／托盘分组。CMDB 使用 `planning_bond_id` 和 `planning_bond_owner_id` 标识组及所有者。真实成员以端接的 `physical_port_a_id`、`physical_port_b_id` 和 `connection_id` 为准。`planning_bond_member_count` 保留用户要求的成员数，允许识别部分成员。网络共用、独立链路和 Bond 是不同的语义。
+
+Fabric 0.29.0 在原方案核查返回 `planned_bonds`，按 Scope 关联主机成员及对端交换机端口，使用原参数编辑保存配置目标。计划组仅表达主机聚合意图，交换机侧模式、Bond 名称和 VLAN 等配置由用户在实施界面确认。Provision 的固定目标端接读取沿原 Release 可读取同一事实。 [验收](../../docs/qa/kickoff-network-closure/README.md)

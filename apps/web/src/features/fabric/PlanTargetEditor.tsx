@@ -83,6 +83,7 @@ export function PlanTargetEditor({
   assignment,
   initialAsset,
   profile,
+  plannedBonds,
   queryKey,
   plan,
   workspace,
@@ -92,6 +93,7 @@ export function PlanTargetEditor({
   assignment: Assignment;
   initialAsset?: string;
   profile: S["FabricConfigProfile"];
+  plannedBonds?: S["FabricPlannedBond"][];
   plan: S["FabricPlan"] | S["FabricPlanWrite"];
   workspace: S["FabricWorkspace"];
   queryKey: unknown[];
@@ -224,6 +226,18 @@ export function PlanTargetEditor({
     ),
     layer2: {},
   };
+  const bondPeerPorts = [
+    ...new Set(
+      (plannedBonds || [])
+        .flatMap((bond) => bond.members)
+        .filter(
+          (member) =>
+            member.peer_asset_id === asset &&
+            (!inScope || inScope.has(member.peer_port_id)),
+        )
+        .map((member) => member.peer_port_id),
+    ),
+  ];
   const patchPorts = (value: Partial<PortEdits>) =>
     setPortEdits((values) => ({
       ...values,
@@ -421,6 +435,18 @@ export function PlanTargetEditor({
             <h4 className="text-sm font-medium">
               {t("targetPorts")} · {activePorts.ids.length}
             </h4>
+            {bondPeerPorts.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => patchPorts({ ids: bondPeerPorts })}
+              >
+                {w("选择计划 Bond 对端", "Select planned Bond peer ports")} ·{" "}
+                {bondPeerPorts.length}
+              </Button>
+            )}
+
             <ErrorNotice
               error={propsPorts.error}
               retry={() => void propsPorts.refetch()}

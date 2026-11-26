@@ -406,11 +406,24 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 		if wire.purpose == planningUnknown {
 			continue
 		}
-		if wire.memberA {
-			wire.a.device.addWiredMembership(wire.purpose)
-		}
-		if wire.memberB {
-			wire.b.device.addWiredMembership(wire.purpose)
+		for _, end := range []struct {
+			wireEnd planningWireEnd
+			member  bool
+		}{{wire.a, wire.memberA}, {wire.b, wire.memberB}} {
+			if !end.member {
+				continue
+			}
+			planned := capturedPlanningMembership(wire, end.wireEnd)
+			if planned.planeName != "" && end.wireEnd.portIntent.PlaneId == uuid.Nil &&
+				!slices.ContainsFunc(end.wireEnd.device.memberships, func(m planningNetworkMembership) bool {
+					return m.planeID != uuid.Nil && m.purpose == wire.purpose
+				}) {
+				if !slices.Contains(end.wireEnd.device.memberships, planned) {
+					end.wireEnd.device.memberships = append(end.wireEnd.device.memberships, planned)
+				}
+				continue
+			}
+			end.wireEnd.device.addWiredMembership(wire.purpose)
 		}
 	}
 	t.networkByDevice = make(map[uuid.UUID]*planningDeviceNetwork, len(ids))
@@ -439,6 +452,10 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 				continue
 			}
 			value, ok := choosePlanningMembership(local.device.memberships, wire.purpose, local, peer)
+			planned := capturedPlanningMembership(wire, local)
+			if planned.planeName != "" && slices.Contains(local.device.memberships, planned) {
+				value, ok = planned, true
+			}
 			if !ok {
 				if wire.speedMismatch() {
 					unscopedSpeedConflicts[id] = append(unscopedSpeedConflicts[id], wire.link.ID)
@@ -457,6 +474,17 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 		}
 	}
 	t.finishNetworkScope(workspace, plan, coverage, unscopedSpeedConflicts)
+}
+
+func capturedPlanningMembership(wire planningScopedWire, end planningWireEnd) planningNetworkMembership {
+	if wire.link.PlanningPlane == "" || wire.purpose != planningCompute {
+		return planningNetworkMembership{}
+	}
+	name := "Plane " + wire.link.PlanningPlane
+	if wire.link.PlanningNetworkGroup != "" {
+		name = wire.link.PlanningNetworkGroup + " · " + name
+	}
+	return planningNetworkMembership{purpose: wire.purpose, role: planningNetworkTerm(end.device.fact.Role), planeName: name, technology: wire.link.Technology}
 }
 
 func (d *planningDeviceNetwork) addWiredMembership(purpose string) {
@@ -560,6 +588,12 @@ func (t *planningTopology) finishNetworkScope(workspace uuid.UUID, plan f.Fabric
 	}
 	for id, d := range t.networkByDevice {
 		for _, m := range d.memberships {
+			if m.planeName == "" && m.planeID == uuid.Nil && coverage[id][m] == nil &&
+				slices.ContainsFunc(d.memberships, func(candidate planningNetworkMembership) bool {
+					return candidate.purpose == m.purpose && candidate.planeName != "" && coverage[id][candidate] != nil
+				}) {
+				continue
+			}
 			key := uuid.NewSHA1(workspace, jsonBytes([]any{m.purpose, m.role, m.planeID, m.planeName})).String()
 			g := groups[key]
 			if g == nil {

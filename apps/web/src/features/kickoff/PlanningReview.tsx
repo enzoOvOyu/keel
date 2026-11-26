@@ -365,6 +365,12 @@ export function PlanningReview({
         <div className="font-medium">
           {device || text(side === "a" ? r.endpoint_a : r.endpoint_b)}
         </div>
+        {device &&
+          a?.engineering?.["network.planning_bond_owner"] === device && (
+            <span className="text-xs text-muted-foreground">
+              {w("计划 Bond 成员", "Planned Bond member")}
+            </span>
+          )}
         {port && (
           <div className="mt-1 text-xs text-muted-foreground">{port}</div>
         )}

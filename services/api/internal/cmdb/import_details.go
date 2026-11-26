@@ -259,9 +259,18 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 			}
 		}
 	}
+	if key := fields["expected.cable_assembly.key"]; fields["network.planning_source"] == "interactive" && key != "" {
+		fields["expected.cable_assembly.id"] = uuid.NewSHA1(project, []byte("cable-assembly:"+key)).String()
+	}
 	rev, err := s.recordImportDetails(r, tx, *cable, in, evidence)
+	if err != nil {
+		return out, err
+	}
 	out.Revisions[cable.String()] = rev
-	return out, err
+	if fields["network.planning_source"] == "interactive" {
+		return s.applyImportedConnectionPlanning(r, tx, project, out, fields, evidence.EvidenceIDs[0])
+	}
+	return out, nil
 }
 
 // The explicit rack identity can exist before a geometry template. Rack identity

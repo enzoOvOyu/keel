@@ -48,7 +48,7 @@ const topologySourcesCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  ) p GROUP BY endpoint_kind,endpoint_id
 ), base_links AS (
  SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,
- CASE WHEN ns.purpose_count>1 THEN 'multi-purpose:'||c.ci_id::text WHEN ns.network_scope IS NOT NULL THEN ns.network_scope
+ CASE WHEN ` + topologyPlannedNetworkScopeSQL + ` WHEN ns.purpose_count>1 THEN 'multi-purpose:'||c.ci_id::text WHEN ns.network_scope IS NOT NULL THEN ns.network_scope
  WHEN lower(aa.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') OR lower(bb.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') THEN 'role:oob'
  WHEN c.technology<>'unknown' THEN 'technology:'||c.technology END network_scope,
  aa.display_name a_name,bb.display_name b_name,aa.asset_type a_type,bb.asset_type b_type,aa.role a_role,bb.role b_role,aa.source_role a_source_role,bb.source_role b_source_role,

@@ -198,7 +198,12 @@ func (t planningTopology) forPlanScope(workspace f.FabricWorkspace, key *string,
 			out.NetworkFindings = append(out.NetworkFindings, check)
 		}
 	}
-	out.summarizePlanningLinks(ids, assets, plan, t.connectionFacts, ports)
+	for _, link := range t.connectionFacts {
+		if ports[planningCoveredPort{link.ID, link.A.PortID}] || ports[planningCoveredPort{link.ID, link.B.PortID}] {
+			out.connectionFacts = append(out.connectionFacts, link)
+		}
+	}
+	out.summarizePlanningLinks(ids, assets, plan, out.connectionFacts, ports)
 	return out, nil
 }
 

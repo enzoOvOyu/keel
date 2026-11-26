@@ -9297,6 +9297,29 @@ export interface components {
             plane_name?: string;
             connection_count: number;
         };
+        FabricPlannedBondMember: {
+            /** Format: uuid */
+            connection_id: string;
+            /** Format: uuid */
+            local_port_id: string;
+            local_port_name?: string;
+            /** Format: uuid */
+            peer_asset_id: string;
+            peer_name?: string;
+            /** Format: uuid */
+            peer_port_id: string;
+            peer_port_name?: string;
+        };
+        FabricPlannedBond: {
+            /** Format: uuid */
+            bond_id: string;
+            /** Format: uuid */
+            owner_asset_id: string;
+            owner_name?: string;
+            network_group?: string;
+            expected_member_count: number;
+            members: components["schemas"]["FabricPlannedBondMember"][];
+        };
         FabricPlanFinding: {
             /** @enum {string} */
             code: "network_plane_unknown" | "no_baseline_profile" | "no_port_policy" | "no_routing_profile" | "no_roce_profile" | "missing_management_address" | "missing_confirmed_ports" | "missing_routing_parameters" | "missing_routing_peers" | "missing_compute_uplink" | "missing_compute_downlink" | "missing_compute_host_link" | "link_speed_mismatch";
@@ -9314,6 +9337,7 @@ export interface components {
             connections: number;
             connected_ports: number;
             network_groups?: components["schemas"]["FabricReviewNetworkGroup"][];
+            planned_bonds?: components["schemas"]["FabricPlannedBond"][];
             checks: components["schemas"]["FabricPlanFinding"][];
         };
         FabricPortSettings: {
@@ -11483,7 +11507,7 @@ export interface components {
             /** @enum {string} */
             plane_type: "ethernet" | "infiniband" | "nvlink" | "out_of_band_management" | "in_band_management" | "storage" | "other" | "unknown";
             /** @enum {string} */
-            classification_basis: "interface_purpose" | "connection_technology" | "hardware_relationship" | "reviewed_role" | "unclassified";
+            classification_basis: "interface_purpose" | "connection_technology" | "hardware_relationship" | "reviewed_role" | "planned_wiring" | "unclassified";
             /** @enum {string} */
             support: "available" | "partial" | "unsupported";
             /**
@@ -11927,6 +11951,24 @@ export interface components {
             physical_port_a_id?: string;
             /** Format: uuid */
             physical_port_b_id?: string;
+            /** @description Explicit project planning group from the captured connection period. */
+            planning_network_group?: string;
+            /** @description Explicit reference wiring plane within the planning network group. */
+            planning_plane?: string;
+            /** @description Explicit reference wiring rail, scoped by the planning group and plane. */
+            planning_rail?: string;
+            /**
+             * Format: uuid
+             * @description Stable planned host Link Aggregation group, never a configured interface.
+             */
+            planning_bond_id?: string;
+            /**
+             * Format: uuid
+             * @description Host CI owning the local member port on this connection.
+             */
+            planning_bond_owner_id?: string;
+            /** @description Number of requested member ports, including those not yet wired. */
+            planning_bond_member_count?: number;
             /** @description Captured interface purposes on the local endpoint or its physical port in the connection fact layer. */
             endpoint_a_purposes?: string[];
             /** @description Captured interface purposes on the remote endpoint or its physical port in the connection fact layer. */

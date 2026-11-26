@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.10.1
+  version: 1.11.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -2561,6 +2561,7 @@ components:
             - connection_technology
             - hardware_relationship
             - reviewed_role
+            - planned_wiring
             - unclassified
         support:
           type: string

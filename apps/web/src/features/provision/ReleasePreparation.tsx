@@ -581,7 +581,9 @@ function InputForm({
           }),
         );
         if (page.section !== "connections")
-          throw Error(w("端接响应类型不匹配", "Unexpected connection response"));
+          throw Error(
+            w("端接响应类型不匹配", "Unexpected connection response"),
+          );
         return page;
       }
       const page = unwrap(
@@ -621,6 +623,7 @@ function InputForm({
       return [
         {
           id: link.connection_id,
+          plannedBond: link.planning_bond_owner_id === editing.id,
           label: oob
             ? w("规划带外", "Planned OOB")
             : w("规划带内", "Planned in-band"),
@@ -1009,6 +1012,7 @@ function InputForm({
                     >
                       <span className="text-muted-foreground">
                         {link.label}
+                        {link.plannedBond && " · Bond"}
                       </span>
                       <span className="break-words font-mono text-xs">
                         {link.local} → {link.peer && link.peer + " / "}

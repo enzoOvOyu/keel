@@ -2,6 +2,7 @@ package planning
 
 import (
 	"fmt"
+
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
@@ -29,6 +30,7 @@ func expandAssemblyDevices(ds []device, models map[uuid.UUID]cm.CmdbModelRevisio
 				g.AssetType = string(member.AssetType)
 				g.ModelRevisionId = member.ModelRevisionId
 				g.ModelDescription = ""
+				g.StorageBondPorts = memberStorageBondPorts(d.groupInput, member)
 				g.FixedUStart = nil
 				g.FixedUPositions = nil
 				g.SameRack = nil
@@ -47,7 +49,7 @@ func expandAssemblyDevices(ds []device, models map[uuid.UUID]cm.CmdbModelRevisio
 				if member.AssetType == "switch" && hasAssemblyPurpose(external, "oob") {
 					role = "oob_switch"
 				}
-				child := device{externalPurposes: external, key: fmt.Sprintf("%s/%s-%03d", d.key, member.TemplatePath, n+1), group: d.group, kind: string(member.AssetType), role: role, model: m, groupInput: g, parent: d.key, assemblyPath: fmt.Sprintf("%s/%d", member.TemplatePath, n+1), face: string(value(member.MountingFace)), height: value(member.UHeight)}
+				child := device{referenceModelID: d.model.ModelId, externalPurposes: external, key: fmt.Sprintf("%s/%s-%03d", d.key, member.TemplatePath, n+1), group: d.group, kind: string(member.AssetType), role: role, model: m, groupInput: g, parent: d.key, assemblyPath: fmt.Sprintf("%s/%d", member.TemplatePath, n+1), face: string(value(member.MountingFace)), height: value(member.UHeight)}
 				if child.face == "" {
 					child.face = "both"
 				}
@@ -158,10 +160,34 @@ func assemblyMemberModel(parent cm.CmdbModelRevision, member cm.CmdbAssemblyTemp
 	return model
 }
 
+func memberStorageBondPorts(g c.KickoffInteractiveDeviceGroup, member cm.CmdbAssemblyTemplate) *[]string {
+	if g.StorageBondPorts == nil || member.AssetType != "compute_tray" {
+		return nil
+	}
+	if member.PortTemplatePrefix == nil {
+		return g.StorageBondPorts
+	}
+	prefix := *member.PortTemplatePrefix + "/"
+	var paths []string
+	for _, path := range *g.StorageBondPorts {
+		if local, found := strings.CutPrefix(path, prefix); found {
+			paths = append(paths, local)
+		}
+	}
+	if len(paths) == 0 {
+		return nil
+	}
+	return &paths
+}
+
 // 整柜容量估算与端接展开使用同一个成员型号及外联端口定义。
 func demandSlots(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, models map[uuid.UUID]cm.CmdbModelRevision, purpose string) []cm.CmdbPortTemplate {
 	if g.AssetType != "rack_scale_system" {
-		return endpointSlots(m, purpose, g.AssetType == "switch")
+		ports := endpointSlots(m, purpose, g.AssetType == "switch")
+		if purpose == "storage" {
+			ports = filteredStorageSlots(ports, value(g.StorageBondPorts))
+		}
+		return ports
 	}
 	var out []cm.CmdbPortTemplate
 	for _, member := range value(m.AssemblyTemplates) {
@@ -169,6 +195,9 @@ func demandSlots(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, mode
 			continue
 		}
 		ports := endpointSlots(assemblyMemberModel(m, member, models), purpose, member.AssetType == "switch")
+		if purpose == "storage" {
+			ports = filteredStorageSlots(ports, value(memberStorageBondPorts(g, member)))
+		}
 		for n := 0; n < member.Quantity; n++ {
 			out = append(out, ports...)
 		}

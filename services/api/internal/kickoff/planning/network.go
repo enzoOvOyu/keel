@@ -2,6 +2,7 @@ package planning
 
 import (
 	"fmt"
+	"github.com/google/uuid"
 	"slices"
 	"sort"
 	"strconv"
@@ -258,16 +259,15 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 				if plane == "management" && mode == "converged" {
 					ports[d.key] = siteAccessSlots(ports[d.key], deviceEndpointSlots(d, "storage"), mode)
 				}
-				if plane == "storage" && len(value(d.groupInput.StorageBondPorts)) > len(ports[d.key]) {
-					required, available := len(value(d.groupInput.StorageBondPorts)), len(ports[d.key])
-					i := issue("network", "STORAGE_BOND_MEMBER_UNKNOWN", d.key, "部分存储 Bond 成员不属于此型号的存储端口 / Some storage bond members are absent from this revision", required-available)
-					i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{d.group}), ModelRevisionId: d.groupInput.ModelRevisionId, Plane: ptr(plane), Required: &required, Available: &available}
-					issues = append(issues, i)
-				}
+
 				if plane == "compute" {
 					rails = max(rails, len(ports[d.key]))
 					platform := string(value(d.groupInput.Platform))
-					rule := skill.ReferenceWiringForModel(p, platform, d.model.ModelId)
+					modelID := d.model.ModelId
+					if d.kind == "compute_tray" && d.referenceModelID != uuid.Nil {
+						modelID = d.referenceModelID
+					}
+					rule := skill.ReferenceWiringForModel(p, platform, modelID)
 					switch {
 					case rule == nil:
 						unmatchedPlatform = unmatchedPlatform || platform != ""
@@ -550,6 +550,15 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 			if unmapped > 0 {
 				issues = append(issues, issue("network", "REFERENCE_RAIL_PORT_UNMAPPED", group, "部分计算端口缺少参考 Rail 映射或 2×400G 模式；已保留可匹配端接 / Some compute ports lack a reference rail or compatible breakout", unmapped))
 			}
+			if plane == "oob" && len(oobAggregation) == 0 {
+				for _, leaf := range leaves {
+					if leaf.parent != "" {
+						i := issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, "整柜带外已选出口；请选择可接入的带外汇聚设备 / Select the upstream switch for the rack OOB uplinks", 1)
+						i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{leaf.group}), NetworkGroup: &group, Plane: &plane}
+						issues = append(issues, i)
+					}
+				}
+			}
 			if plane == "oob" && len(leaves) > 0 && len(oobAggregation) > 0 {
 				issues = append(issues, connectOOBUplinks(oobReference, leaves, oobAggregation, add)...)
 			}
@@ -645,6 +654,7 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 		}
 	}
 	issues = append(issues, checkSiteStorage(ds, site, out)...)
+	issues = append(issues, checkStorageBonds(ds, storageModes, out)...)
 	return out, issues
 }
 

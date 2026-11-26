@@ -5417,12 +5417,30 @@ type CmdbConnection struct {
 	OwnerAssetBId   *openapi_types.UUID `json:"owner_asset_b_id,omitempty"`
 	PhysicalPortAId *openapi_types.UUID `json:"physical_port_a_id,omitempty"`
 	PhysicalPortBId *openapi_types.UUID `json:"physical_port_b_id,omitempty"`
-	Provenance      []CmdbProvenanceRef `json:"provenance"`
-	RecordedFrom    time.Time           `json:"recorded_from"`
-	RecordedTo      *time.Time          `json:"recorded_to"`
-	Revision        int                 `json:"revision"`
-	ValidFrom       time.Time           `json:"valid_from"`
-	ValidTo         *time.Time          `json:"valid_to"`
+
+	// PlanningBondId Stable planned host Link Aggregation group, never a configured interface.
+	PlanningBondId *openapi_types.UUID `json:"planning_bond_id,omitempty"`
+
+	// PlanningBondMemberCount Number of requested member ports, including those not yet wired.
+	PlanningBondMemberCount *int `json:"planning_bond_member_count,omitempty"`
+
+	// PlanningBondOwnerId Host CI owning the local member port on this connection.
+	PlanningBondOwnerId *openapi_types.UUID `json:"planning_bond_owner_id,omitempty"`
+
+	// PlanningNetworkGroup Explicit project planning group from the captured connection period.
+	PlanningNetworkGroup *string `json:"planning_network_group,omitempty"`
+
+	// PlanningPlane Explicit reference wiring plane within the planning network group.
+	PlanningPlane *string `json:"planning_plane,omitempty"`
+
+	// PlanningRail Explicit reference wiring rail, scoped by the planning group and plane.
+	PlanningRail *string             `json:"planning_rail,omitempty"`
+	Provenance   []CmdbProvenanceRef `json:"provenance"`
+	RecordedFrom time.Time           `json:"recorded_from"`
+	RecordedTo   *time.Time          `json:"recorded_to"`
+	Revision     int                 `json:"revision"`
+	ValidFrom    time.Time           `json:"valid_from"`
+	ValidTo      *time.Time          `json:"valid_to"`
 
 	// VerificationState 本记录的核验结论，非规划消费门禁 / Verification outcome for this record, not a planning gate. unverified means no verification conclusion, not invalid connectivity or a required manual approval. A canonical verified fact projects verified; complete endpoints, discovered ports and successful jobs do not imply it.
 	VerificationState CmdbConnectionVerificationState `json:"verification_state"`

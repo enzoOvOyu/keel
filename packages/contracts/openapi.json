@@ -50117,6 +50117,79 @@
           "connection_count"
         ]
       },
+      "FabricPlannedBondMember": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "local_port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "local_port_name": {
+            "type": "string"
+          },
+          "peer_asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "peer_name": {
+            "type": "string"
+          },
+          "peer_port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "peer_port_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "connection_id",
+          "local_port_id",
+          "peer_asset_id",
+          "peer_port_id"
+        ]
+      },
+      "FabricPlannedBond": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "bond_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner_asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner_name": {
+            "type": "string"
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "expected_member_count": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlannedBondMember"
+            }
+          }
+        },
+        "required": [
+          "bond_id",
+          "owner_asset_id",
+          "expected_member_count",
+          "members"
+        ]
+      },
       "FabricPlanFinding": {
         "type": "object",
         "additionalProperties": false,
@@ -50196,6 +50269,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FabricReviewNetworkGroup"
+            }
+          },
+          "planned_bonds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlannedBond"
             }
           },
           "checks": {
@@ -58944,6 +59023,7 @@
               "connection_technology",
               "hardware_relationship",
               "reviewed_role",
+              "planned_wiring",
               "unclassified"
             ]
           },
@@ -60905,6 +60985,33 @@
           "physical_port_b_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "planning_network_group": {
+            "type": "string",
+            "description": "Explicit project planning group from the captured connection period."
+          },
+          "planning_plane": {
+            "type": "string",
+            "description": "Explicit reference wiring plane within the planning network group."
+          },
+          "planning_rail": {
+            "type": "string",
+            "description": "Explicit reference wiring rail, scoped by the planning group and plane."
+          },
+          "planning_bond_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable planned host Link Aggregation group, never a configured interface."
+          },
+          "planning_bond_owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Host CI owning the local member port on this connection."
+          },
+          "planning_bond_member_count": {
+            "type": "integer",
+            "minimum": 2,
+            "description": "Number of requested member ports, including those not yet wired."
           },
           "endpoint_a_purposes": {
             "description": "Captured interface purposes on the local endpoint or its physical port in the connection fact layer.",

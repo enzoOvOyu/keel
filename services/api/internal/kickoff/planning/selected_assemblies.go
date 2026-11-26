@@ -2,7 +2,9 @@ package planning
 
 import (
 	"fmt"
+	"math"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -16,7 +18,8 @@ type assemblyLink struct {
 }
 
 // A breakout assembly is bought once for a complete set of branches. Its
-// channel pairings stay in the draft because the frozen CMDB cable is two-ended.
+// channel pairings carry a shared procurement reference; each physical branch
+// retains its own two-ended connection.
 func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, index *cableIndex, in c.KickoffInteractiveInput, route func(pair, string) (float32, float32, string)) ([]c.KickoffPlanningRecord, int, float32, float32) {
 	byKey := map[string]*c.KickoffPlanningRecord{}
 	for i := range records {
@@ -33,7 +36,7 @@ func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, in
 	}
 	bom := map[uuid.UUID]*c.KickoffPlanningRecord{}
 	selected, meters, slack := 0, float32(0), float32(0)
-	for _, links := range groups {
+	for anchor, links := range groups {
 		first := links[0]
 		port := first.ap
 		if !isPlannedChannel(port) {
@@ -101,6 +104,12 @@ func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, in
 			lo, hi, basis := route(member.pair, cableMedium(str(Ext(chosen), "cable_construction")))
 			member.record.LengthMinM, member.record.LengthMaxM, member.record.LengthBasis = &lo, &hi, &basis
 			member.record.Status = "assembly_sku"
+			if member.record.Item != nil && member.record.Item.Attributes.Engineering != nil {
+				planning := *member.record.Item.Attributes.Engineering
+				planning["expected.cable_assembly.key"] = anchor
+				planning["expected.cable_assembly.model_revision_id"] = id.String()
+				planning["expected.cable_assembly.length_mm"] = strconv.Itoa(int(math.Round(float64(chosenLength) * 1000)))
+			}
 			member.record.Message = ptr(fmt.Sprintf("%s · 共用组件 / Shared cable assembly", cableRevisionLabel(chosen)))
 			member.record.CableCandidates = ptr([]c.KickoffPlanningCableCandidate{{ModelRevisionId: id, Label: cableRevisionLabel(chosen), NominalLengthM: &chosenLength}})
 			selected++

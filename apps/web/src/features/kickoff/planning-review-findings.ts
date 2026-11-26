@@ -195,6 +195,14 @@ const rules: Record<string, Rule> = {
       "Links are retained. Set AOC or transceivers with APC fiber in Engineering Inputs, then regenerate against the ports, routes and catalog.",
     ],
   },
+  CABLE_COMPATIBILITY_UNAVAILABLE: {
+    tab: "cables",
+    focus: "cabling",
+    impact: [
+      "按当前两端端口模式核对可用线缆或模块组合。",
+      "Check the available cable or transceiver assembly for both selected port modes.",
+    ],
+  },
   CABLE_CATALOG_LENGTH_UNAVAILABLE: {
     tab: "cables",
     focus: "cabling",

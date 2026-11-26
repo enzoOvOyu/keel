@@ -58,6 +58,9 @@ func TestPlanningScopeUsesOnlyItsRolesLinksAndPorts(t *testing.T) {
 		if isCompute {
 			port, role = dataWire.A.PortID, "leaf"
 		}
+		if len(selected.connectionFacts) != 1 {
+			t.Fatalf("scoped plan lost members or retained sibling links: %#v", selected.connectionFacts)
+		}
 		if selected.Connections != 1 || !slices.Equal(selected.Ports[leaf.AssetID], []uuid.UUID{port}) {
 			t.Fatalf("scope included sibling physical wires: %#v", selected.Ports[leaf.AssetID])
 		}

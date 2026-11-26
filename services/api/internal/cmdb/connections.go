@@ -349,7 +349,7 @@ func (s *Service) applyConnectionClose(r *http.Request, tx pgx.Tx, id uuid.UUID,
 	}
 	next := uuid.New()
 	prov := domainProvenance(r, known, in.EvidenceRef)
-	if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.connection_period SELECT $3,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision+1,valid_from,$4,$5,NULL,provenance||$6::jsonb FROM cmdb.connection_period WHERE tenant_id=$1 AND period_id=$2`, tenant, period, next, to, known, prov); e != nil {
+	if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.connection_period SELECT $3,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision+1,valid_from,$4,$5,NULL,provenance||$6::jsonb,planning_network_group,planning_plane,planning_rail,planning_bond_id,planning_bond_owner_id,planning_bond_member_count FROM cmdb.connection_period WHERE tenant_id=$1 AND period_id=$2`, tenant, period, next, to, known, prov); e != nil {
 		return commandResult{}, connectionError(e)
 	}
 	if _, e := tx.Exec(r.Context(), `UPDATE cmdb.ci SET revision=revision+1,updated_at=$3 WHERE tenant_id=$1 AND ci_id=$2`, tenant, id, known); e != nil {

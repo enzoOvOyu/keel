@@ -260,13 +260,7 @@ func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, pro
 		x := revisionEngineeringQueries[section]
 		member = x.section
 		join = x.join
-		body = x.body
-		// Names are enriched only after paging, from the same immutable Revision.
-		body += `||jsonb_build_object('owner_asset_a_id',p.owner_asset_a_id,'owner_asset_b_id',p.owner_asset_b_id,
-   'asset_a_name',(SELECT v.display_name FROM cmdb.revision_member a JOIN cmdb.asset_version v ON v.tenant_id=a.tenant_id AND v.ci_id=a.assets_ref AND v.revision=a.version_number WHERE a.revision_id=rm.revision_id AND a.section='assets' AND a.object_id=p.owner_asset_a_id),
-   'asset_b_name',(SELECT v.display_name FROM cmdb.revision_member a JOIN cmdb.asset_version v ON v.tenant_id=a.tenant_id AND v.ci_id=a.assets_ref AND v.revision=a.version_number WHERE a.revision_id=rm.revision_id AND a.section='assets' AND a.object_id=p.owner_asset_b_id),
-   'endpoint_a_name',(SELECT coalesce(ep.name,ei.name) FROM cmdb.revision_member e LEFT JOIN cmdb.network_port_period ep ON ep.period_id=e.ports_ref AND ep.tenant_id=e.tenant_id LEFT JOIN cmdb.network_interface_period ei ON ei.period_id=e.interfaces_ref AND ei.tenant_id=e.tenant_id WHERE e.revision_id=rm.revision_id AND e.section IN('ports','interfaces') AND e.object_id=c.endpoint_a_id ORDER BY e.section DESC LIMIT 1),
-   'endpoint_b_name',(SELECT coalesce(ep.name,ei.name) FROM cmdb.revision_member e LEFT JOIN cmdb.network_port_period ep ON ep.period_id=e.ports_ref AND ep.tenant_id=e.tenant_id LEFT JOIN cmdb.network_interface_period ei ON ei.period_id=e.interfaces_ref AND ei.tenant_id=e.tenant_id WHERE e.revision_id=rm.revision_id AND e.section IN('ports','interfaces') AND e.object_id=c.endpoint_b_id ORDER BY e.section DESC LIMIT 1))`
+		body = namedConnectionsBody()
 
 		endpointInScope := func(column, parameter string) string {
 			return `EXISTS(SELECT 1 FROM cmdb.revision_member endpoint LEFT JOIN cmdb.network_port_period ep ON ep.tenant_id=endpoint.tenant_id AND ep.period_id=endpoint.ports_ref LEFT JOIN cmdb.network_interface_period ei ON ei.tenant_id=endpoint.tenant_id AND ei.period_id=endpoint.interfaces_ref WHERE endpoint.revision_id=rm.revision_id AND endpoint.section IN('ports','interfaces') AND endpoint.object_id=` + column + ` AND coalesce(ep.owner_asset_id,ei.owner_asset_id)=ANY(` + parameter + `))`

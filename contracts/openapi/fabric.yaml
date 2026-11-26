@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.28.0
+  version: 0.29.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -5957,10 +5957,38 @@ components:
         network_groups:
           type: array
           items: {$ref: '#/components/schemas/FabricReviewNetworkGroup'}
+        planned_bonds:
+          type: array
+          items: {$ref: '#/components/schemas/FabricPlannedBond'}
         checks:
           type: array
           items: {$ref: '#/components/schemas/FabricPlanFinding'}
       required: [kickoff_release_id, cmdb_revision_id, connections, connected_ports, checks]
+    FabricPlannedBond:
+      type: object
+      additionalProperties: false
+      properties:
+        bond_id: {type: string, format: uuid}
+        owner_asset_id: {type: string, format: uuid}
+        owner_name: {type: string}
+        network_group: {type: string}
+        expected_member_count: {type: integer, minimum: 2}
+        members:
+          type: array
+          items: {$ref: '#/components/schemas/FabricPlannedBondMember'}
+      required: [bond_id, owner_asset_id, expected_member_count, members]
+    FabricPlannedBondMember:
+      type: object
+      additionalProperties: false
+      properties:
+        connection_id: {type: string, format: uuid}
+        local_port_id: {type: string, format: uuid}
+        local_port_name: {type: string}
+        peer_asset_id: {type: string, format: uuid}
+        peer_name: {type: string}
+        peer_port_id: {type: string, format: uuid}
+        peer_port_name: {type: string}
+      required: [connection_id, local_port_id, peer_asset_id, peer_port_id]
     FabricReviewNetworkGroup:
       type: object
       additionalProperties: false

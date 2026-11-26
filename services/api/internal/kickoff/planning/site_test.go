@@ -73,8 +73,10 @@ func TestComputeUsesSameStorageIntentForSizingAndWiring(t *testing.T) {
 		minimumGbps  float32
 		wantIssue    bool
 		wantCapacity bool
+		bond         bool
 	}{
 		{name: "two independent storage peers", mode: "converged", highPorts: 2, minimumGbps: 200},
+		{name: "two explicit storage bond members", mode: "converged", highPorts: 2, minimumGbps: 200, bond: true},
 		{name: "ordinary management rate cannot complete storage budget", mode: "converged", highPorts: 2, minimumGbps: 201, wantIssue: true},
 		{name: "no switch ports behind the management interface", mode: "converged", minimumGbps: 100, wantIssue: true, wantCapacity: true},
 		{name: "disabled group overrides the older dedicated switch flag", mode: "none"},
@@ -83,6 +85,9 @@ func TestComputeUsesSameStorageIntentForSizingAndWiring(t *testing.T) {
 			in, models := fixture(1, 2)
 			server := &in.DeviceGroups[0]
 			server.NetworkGroup = group
+			if tt.bond {
+				server.StorageBondPorts = ptr([]string{"storage-inband/p1", "storage-inband/p2"})
+			}
 			model := models[*server.ModelRevisionId]
 			model.PortTemplates = ptr([]cm.CmdbPortTemplate{
 				port("host", "management/host", "RJ45", gigabit),
@@ -130,7 +135,7 @@ func TestComputeUsesSameStorageIntentForSizingAndWiring(t *testing.T) {
 				gotIssue = gotIssue || issue.Code == "SITE_STORAGE_CAPACITY"
 			}
 			peers := map[string]bool{}
-			sharedInterfaces := 0
+			sharedInterfaces, annotated := 0, 0
 			for _, record := range out.Records[solution.SolutionKey] {
 				if record.Kind == "interface" && record.Item != nil && value(record.Item.Attributes.NetworkPurpose) == "storage_inband" {
 					sharedInterfaces++
@@ -141,9 +146,20 @@ func TestComputeUsesSameStorageIntentForSizingAndWiring(t *testing.T) {
 				if value(record.Plane) == "storage" {
 					t.Fatalf("unexpected dedicated storage link: %+v", record)
 				}
-				if value(record.Item.Attributes.Engineering)["network.storage_on_inband"] == "true" {
+				eng := value(record.Item.Attributes.Engineering)
+				if eng["network.planning_bond_count"] == "2" && eng["network.planning_bond_owner"] == value(record.Item.Attributes.EndpointADevice) {
+					annotated++
+				}
+				if eng["network.storage_on_inband"] == "true" {
 					peers[value(record.Item.Attributes.EndpointBDevice)] = true
 				}
+			}
+			expectedAnnotations := 0
+			if tt.bond {
+				expectedAnnotations = tt.highPorts
+			}
+			if annotated != expectedAnnotations {
+				t.Fatalf("planned bond members = %d, want %d", annotated, expectedAnnotations)
 			}
 			if sharedInterfaces != 2*tt.highPorts {
 				t.Fatalf("expected both planned interfaces per shared connection; got %d", sharedInterfaces)

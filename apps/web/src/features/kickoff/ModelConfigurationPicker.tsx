@@ -309,15 +309,39 @@ export function ModelConfigurationPicker({
             </SelectContent>
           </Select>
           {missing.length ? (
-            <p role="status" className="text-xs text-warning">
-              {w("本配置待补", "Configuration gaps")} · {missing.join(" · ")}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <p role="status" className="text-warning">
+                {w("本配置待补", "Configuration gaps")} · {missing.join(" · ")}
+              </p>
+              {selectedRevision && (
+                <Link
+                  className="font-medium text-primary hover:underline"
+                  to={`/cmdb/models/${selectedRevision.model_id}?revision=${selectedRevision.model_revision_id}`}
+                >
+                  {w("打开型号配置", "Open model configuration")}
+                </Link>
+              )}
+            </div>
           ) : null}
+          {selectedRevision && storagePorts && (bondPorts?.length ?? 0) < 2 && (
+            <p className="text-xs text-muted-foreground">
+              {w(
+                "本配置没有两个可指定的存储端口。需要 Bond 时请选择带实际网卡端口的已发布配置。",
+                "Select a published adapter configuration with two storage ports to plan a Bond.",
+              )}
+            </p>
+          )}
           {bondPorts && bondPorts.length > 1 && storagePorts && (
             <section className="border-t pt-3">
               <h3 className="text-sm font-medium">
-                {w("已确认的存储 Bond 成员", "Confirmed storage bond members")}
+                {w("计划存储 Bond 成员", "Planned storage Bond members")}
               </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {w(
+                  "同组设备共用所选端口。留空按独立链路规划。",
+                  "Selected ports apply to this device group. Leave empty for independent links.",
+                )}
+              </p>
               <div className="mt-2 grid gap-2 text-sm">
                 {bondPorts.map((p) => (
                   <label

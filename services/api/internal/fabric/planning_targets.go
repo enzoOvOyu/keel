@@ -53,8 +53,8 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 	}
 	out.Purposes = facts.Purposes
 	out.ArchitectureModels = facts.ArchitectureModels
+	out.connectionFacts = facts.Links
 	if len(assets) > 0 {
-		out.connectionFacts = facts.Links
 		out.populateNetworkScope(w.WorkspaceId, ids, assets, plan, facts)
 	}
 	out.summarizePlanningLinks(ids, assets, plan, facts.Links, nil)

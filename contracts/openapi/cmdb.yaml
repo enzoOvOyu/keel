@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.14.0
+  version: 1.15.0
   description: >-
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering
     facts and IPAM. Kickoff owns import/review/scenario readiness/releases;

@@ -130,6 +130,9 @@ func validatePlanningInput(in c.KickoffInteractiveInput) error {
 		if strings.TrimSpace(g.GroupKey) == "" || keys[g.GroupKey] || g.Quantity < 1 || g.Quantity > 100000 {
 			return iam.Invalid
 		}
+		if paths := deref(g.StorageBondPorts); len(paths) == 1 {
+			return planningError("STORAGE_BOND_REQUIRES_MEMBERS", g.GroupKey+": Bond 至少选择两个成员，独立链路可留空 / A Bond requires at least two members; leave empty for independent links")
+		}
 		keys[g.GroupKey] = true
 		if (g.FixedUStart != nil || g.FixedUPositions != nil) && deref(g.FixedRack) == "" {
 			return planningError("FIXED_RACK_REQUIRED", "固定U位必须同时指定机柜 / Fixed U requires a rack")
@@ -930,7 +933,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 	headers := [][]any{
 		{"Rack", "Rack CI", "Model Revision", "Site", "Room", "Row", "Row order", "Available U", "Occupied U", "Reserved U", "Available power W", "Feeds (capacity/existing/reserved W)", "PDUs", "Path entry", "Planning X m", "Planning Y m", "Width m", "Depth m", "Facing", "Room layout ID", "Rack display name", "Failure domain"},
 		{"Planning key", "Group", "Asset type", "Role", "Model description", "Model Revision", "Rack", "U start", "U height", "Mounting face", "Status", "Parent asset", "Assembly member path", "Compute platform", "Procurement"},
-		{"Planning key", "Endpoint A device/port", "Endpoint B device/port", "Network purpose", "Technology", "Length min m", "Length max m", "Length basis", "Cable Model Revision", "Procurement length m", "Status", "Planning plane", "Rail", "Scalable unit"},
+		{"Planning key", "Endpoint A device/port", "Endpoint B device/port", "Network purpose", "Technology", "Length min m", "Length max m", "Length basis", "Cable Model Revision", "Procurement length m", "Status", "Planning plane", "Rail", "Scalable unit", "Planned bond owner", "Requested bond member count", "Cable assembly key", "Cable assembly Model Revision", "Cable assembly standard length mm"},
 		{"Cable SKU / requirement", "Model Revision", "Quantity", "Standard length m", "Status", "Procurement kind", "Quantity basis", "Connector A", "Connector B", "Target speed bps", "Details"},
 	}
 	writers := []*excelize.StreamWriter{}
@@ -1048,7 +1051,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 			if v.Item != nil {
 				engineering = deref(v.Item.Attributes.Engineering)
 			}
-			if e = put(2, []any{v.RecordKey, deref(v.EndpointA), deref(v.EndpointB), deref(v.Plane), deref(v.Technology), excelOptional(v.LengthMinM), excelOptional(v.LengthMaxM), deref(v.LengthBasis), excelUUID(v.ModelRevisionId), excelOptional(v.LengthM), v.Status, engineering["network.planning_plane"], engineering["network.planning_rail"], engineering["network.planning_unit"]}); e != nil {
+			if e = put(2, []any{v.RecordKey, deref(v.EndpointA), deref(v.EndpointB), deref(v.Plane), deref(v.Technology), excelOptional(v.LengthMinM), excelOptional(v.LengthMaxM), deref(v.LengthBasis), excelUUID(v.ModelRevisionId), excelOptional(v.LengthM), v.Status, engineering["network.planning_plane"], engineering["network.planning_rail"], engineering["network.planning_unit"], engineering["network.planning_bond_owner"], engineering["network.planning_bond_count"], engineering["expected.cable_assembly.key"], engineering["expected.cable_assembly.model_revision_id"], engineering["expected.cable_assembly.length_mm"]}); e != nil {
 				return e
 			}
 		case "bom":
