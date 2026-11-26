@@ -12034,6 +12034,13 @@ export interface components {
         /** @description Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs. */
         CmdbPlanningGPUAffinity: {
             gpu_slot: number;
+            /**
+             * @description When present, GPU number refers to the vendor reference host index.
+             * @enum {string}
+             */
+            gpu_label_basis?: "reference_index";
+            /** Format: uri */
+            port_source_url?: string;
             nic_label: string;
             /** Format: uuid */
             model_revision_id: string;
@@ -13601,6 +13608,119 @@ export interface components {
             /** Format: uuid */
             expected_active_revision_id: string | null;
         };
+        CmdbPlanningComputeUnit: {
+            /** Format: uuid */
+            unit_id: string;
+            unit_key: string;
+            network_group: string;
+            reference_id: string;
+            reference_nodes?: number;
+            compute_pod?: string;
+            node_count: number;
+            tray_count: number;
+            gpu_count?: number;
+        };
+        CmdbRevisionComputeUnitsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "compute_units";
+            items: components["schemas"]["CmdbPlanningComputeUnit"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbPlanningComputeFacility: {
+            /** Format: uuid */
+            rack_id?: string;
+            rack_name?: string;
+            /** Format: uuid */
+            placement_id?: string;
+            u_start?: number;
+            u_height?: number;
+            mounting_face?: string;
+            rack_failure_domain?: string;
+            power_zones: string[];
+            cooling_zones: string[];
+            /** @description Declared PDUs in the captured rack. These do not assert device outlet assignments. */
+            pdu_asset_ids: string[];
+        };
+        CmdbPlanningComputeMember: {
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            parent_asset_id?: string;
+            /** Format: uuid */
+            unit_id: string;
+            display_name: string;
+            asset_type: string;
+            platform?: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            gpu_count?: number;
+            planning_power_w?: number;
+            power_basis?: string;
+            facility: components["schemas"]["CmdbPlanningComputeFacility"];
+        };
+        CmdbRevisionComputeMembersPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "compute_members";
+            items: components["schemas"]["CmdbPlanningComputeMember"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbPlanningComputePlane: {
+            /** Format: uuid */
+            plane_id: string;
+            network_group: string;
+            plane: string;
+            connection_count: number;
+            switch_count: number;
+            /** @description Documented local NICs used by both planes. Zero only means none identified from captured mapping. */
+            shared_host_nic_count: number;
+            shared_switch_count: number;
+            shared_rack_count: number;
+            shared_domain_count: number;
+            unknown_domain_switch_count: number;
+            /** @enum {string} */
+            isolation: "shared" | "separate_registered_switch_domains" | "incomplete" | "single_plane";
+        };
+        CmdbRevisionComputePlanesPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "compute_planes";
+            items: components["schemas"]["CmdbPlanningComputePlane"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbPlanningComputeTraceLink: {
+            /** Format: uuid */
+            plane_id: string;
+            /** @enum {string} */
+            hop: "access" | "leaf_spine" | "spine_core";
+            /** @description Nominal length of the captured cable asset. */
+            cable_length_mm?: number;
+            connection: components["schemas"]["CmdbConnection"];
+        };
+        CmdbRevisionComputeTracePage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "compute_trace";
+            items: components["schemas"]["CmdbPlanningComputeTraceLink"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
         CmdbRevisionComponentsPage: {
             cmdb_revision: components["schemas"]["CmdbRevisionRef"];
             /**
@@ -14059,7 +14179,7 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
         };
-        CmdbRevisionEngineeringPage: components["schemas"]["CmdbRevisionComponentsPage"] | components["schemas"]["CmdbRevisionRealizationsPage"] | components["schemas"]["CmdbRevisionInterfacesPage"] | components["schemas"]["CmdbRevisionPortsPage"] | components["schemas"]["CmdbRevisionPlacementsPage"] | components["schemas"]["CmdbRevisionCablesPage"] | components["schemas"]["CmdbRevisionConnectionsPage"] | components["schemas"]["CmdbRevisionRelationshipsPage"] | components["schemas"]["CmdbRevisionExpectedComponentsPage"] | components["schemas"]["CmdbRevisionSlotsPage"] | components["schemas"]["CmdbRevisionNetworkFactsPage"] | components["schemas"]["CmdbInstalledExternalRefsPage"] | components["schemas"]["CmdbInstalledSoftwarePage"] | components["schemas"]["CmdbInstalledHardwareFactsPage"] | components["schemas"]["CmdbInstalledMigResourcesPage"] | components["schemas"]["CmdbInstalledComponentInstallationsPage"];
+        CmdbRevisionEngineeringPage: components["schemas"]["CmdbRevisionComponentsPage"] | components["schemas"]["CmdbRevisionRealizationsPage"] | components["schemas"]["CmdbRevisionInterfacesPage"] | components["schemas"]["CmdbRevisionPortsPage"] | components["schemas"]["CmdbRevisionPlacementsPage"] | components["schemas"]["CmdbRevisionCablesPage"] | components["schemas"]["CmdbRevisionConnectionsPage"] | components["schemas"]["CmdbRevisionRelationshipsPage"] | components["schemas"]["CmdbRevisionExpectedComponentsPage"] | components["schemas"]["CmdbRevisionSlotsPage"] | components["schemas"]["CmdbRevisionNetworkFactsPage"] | components["schemas"]["CmdbInstalledExternalRefsPage"] | components["schemas"]["CmdbInstalledSoftwarePage"] | components["schemas"]["CmdbInstalledHardwareFactsPage"] | components["schemas"]["CmdbInstalledMigResourcesPage"] | components["schemas"]["CmdbInstalledComponentInstallationsPage"] | components["schemas"]["CmdbRevisionComputeUnitsPage"] | components["schemas"]["CmdbRevisionComputeMembersPage"] | components["schemas"]["CmdbRevisionComputePlanesPage"] | components["schemas"]["CmdbRevisionComputeTracePage"];
         /** @description Create a Tenant-owned CI/Asset. Tenant is derived from authenticated context. Project membership is created only through the temporal project-assignment endpoint. */
         CmdbAssetCreate: {
             /**
@@ -27918,9 +28038,11 @@ export interface operations {
     cmdbGetRevisionEngineering: {
         parameters: {
             query: {
-                section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots" | "external_refs" | "observed_software_facts" | "observed_facts" | "mig_resources" | "installations" | "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce" | "network_addressing";
-                /** @description Select connections incident to this captured asset or observed facts owned by this exact asset. Required for Provision delivery reads. */
+                section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots" | "external_refs" | "observed_software_facts" | "observed_facts" | "mig_resources" | "installations" | "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce" | "network_addressing" | "compute_units" | "compute_members" | "compute_planes" | "compute_trace";
+                /** @description Select the exact captured asset. Required for compute_trace and Provision delivery reads; optional for compute_members and connections. */
                 asset_id?: string;
+                /** @description Optional stable SU selector for compute_members. */
+                compute_unit_id?: string;
                 /** @description Network sections only. Restrict observed facts to the qualified targets of this Fabric Delivery at its exact actual Revision. */
                 fabric_delivery_id?: string;
                 /** @description Restrict installation engineering facts to one delivered asset and the exact actual Revision. Supplied instead of fabric_delivery_id. */

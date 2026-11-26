@@ -69,6 +69,16 @@ func computeUnitAssignments(ds []device, proposal c.KickoffEngineeringProposal) 
 	return out
 }
 
+func plannedGPUCount(model cm.CmdbModelRevision) int {
+	count := 0
+	for _, component := range value(model.ComponentTemplates) {
+		if component.ComponentType == "gpu" {
+			count += component.Quantity
+		}
+	}
+	return count
+}
+
 type unitLane struct{ unit, plane string }
 type fabricSwitch struct{ name, plane string }
 type assessedUnit struct {
@@ -143,12 +153,7 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 		} else {
 			entry.view.MissingPowerNodes++
 		}
-		count := 0
-		for _, component := range value(d.model.ComponentTemplates) {
-			if component.ComponentType == "gpu" {
-				count += component.Quantity
-			}
-		}
+		count := plannedGPUCount(d.model)
 		entry.gpus += count
 		entry.gpuUnknown = entry.gpuUnknown || count == 0
 	}

@@ -2,6 +2,8 @@ package cmdb
 
 import (
 	"context"
+	"encoding/json"
+	"net/http/httptest"
 	"os"
 	"testing"
 	"time"
@@ -393,6 +395,102 @@ func TestImportDomainTransaction(t *testing.T) {
 			t.Fatal("rack overlap accepted")
 		}
 		tx.Rollback(ctx)
+		t.Run("compute trace uses captured SU, plane and rack facts", func(t *testing.T) {
+			withDetails := func(out ports.ImportResult, kind, role string, fields map[string]string) {
+				t.Helper()
+				tx, err := pool.Begin(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer tx.Rollback(ctx)
+				if _, err = svc.ApplyImportDetails(ctx, tx, p, evidence, pr, nil, out, ports.ReviewedImportDetails{EntityType: kind, DeviceRole: role, Engineering: fields}); err != nil {
+					t.Fatal(err)
+				}
+				if err = tx.Commit(ctx); err != nil {
+					t.Fatal(err)
+				}
+			}
+			withDetails(result, "device", "gpu_compute", map[string]string{
+				"network.group": "training", "network.compute_unit": "dgx-b300-spectrum/SU-1",
+				"network.compute_reference": "dgx-b300-spectrum", "network.compute_reference_nodes": "64",
+				"network.compute_gpu_count": "8", "power.planned_device_w": "15000",
+			})
+			withDetails(rack, "device", "", map[string]string{
+				"location.rack_resource_key": "r-a", "location.failure_domain": "power-A",
+				"facility.power.A": "A", "facility.liquid_cooling.CDU1": "CDU1",
+			})
+			pdu := create("pdu-a", "pdu", nil)
+			withDetails(pdu, "device", "", map[string]string{"location.rack_resource_key": "r-a"})
+			leaf := create("leaf-twin", "switch", nil)
+			spine := create("spine-a", "switch", nil)
+			withDetails(leaf, "device", "leaf", nil)
+			withDetails(spine, "device", "spine", nil)
+			for _, item := range []struct {
+				a, b                ports.ImportResult
+				an, bn, port, plane string
+			}{
+				{result, leaf, "server-a", "leaf-twin", "twin-a", "A"},
+				{result, leaf, "server-a", "leaf-twin", "twin-b", "B"},
+				{leaf, spine, "leaf-twin", "spine-a", "spine-a", "A"},
+			} {
+				applyRelation(ports.ImportRelationQuery{ItemID: "a", Kind: "port", AssetID: &item.a.CIID, AssetName: item.an, EndpointName: item.port, PortKind: "ethernet", SupportedSpeeds: []int{400_000_000_000}})
+				applyRelation(ports.ImportRelationQuery{ItemID: "b", Kind: "port", AssetID: &item.b.CIID, AssetName: item.bn, EndpointName: item.port, PortKind: "ethernet", SupportedSpeeds: []int{400_000_000_000}})
+				edge := applyRelation(ports.ImportRelationQuery{ItemID: "edge", Kind: "physical_connection", EndpointA: item.an + "/" + item.port, EndpointB: item.bn + "/" + item.port})
+				withDetails(edge, "physical_connection", "", map[string]string{
+					"network.group": "training", "network.planning_plane": item.plane,
+					"network.planning_rail": "1", "network.planning_line_rate_bps": "400000000000",
+					"network.planning_source": "interactive", "expected.cable_assembly.key": "reviewed-fanout",
+				})
+			}
+			manifest, err := svc.CaptureEngineeringRevision(ctx, p, uuid.NewString(), c.CmdbRevisionCreate{ProjectId: pr, ValidAt: time.Now(), SourceRevisionIds: []string{"compute-trace-fixture"}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			read := func(section string, dst any) {
+				t.Helper()
+				r := httptest.NewRequest("GET", "/cmdb/revisions/x/engineering?section="+section, nil)
+				r = r.WithContext(iam.WithPrincipal(r.Context(), &p))
+				r.SetPathValue("revisionId", manifest.CmdbRevision.RevisionId.String())
+				r.Header.Set("X-Project-ID", pr.String())
+				w := httptest.NewRecorder()
+				if err := svc.revisionEngineering(w, r); err != nil {
+					t.Fatal(section, err)
+				}
+				if err := json.Unmarshal(w.Body.Bytes(), dst); err != nil {
+					t.Fatal(section, w.Body.String(), err)
+				}
+			}
+			var units c.CmdbRevisionComputeUnitsPage
+			read("compute_units", &units)
+			if len(units.Items) != 1 || units.Items[0].NodeCount != 1 || units.Items[0].GpuCount == nil || *units.Items[0].GpuCount != 8 {
+				t.Fatalf("incorrect SU rollup: %+v", units)
+			}
+			var members c.CmdbRevisionComputeMembersPage
+			read("compute_members&compute_unit_id="+units.Items[0].UnitId.String(), &members)
+			if len(members.Items) != 1 || members.Items[0].Facility.RackId == nil || *members.Items[0].Facility.RackId != rack.CIID ||
+				len(members.Items[0].Facility.PduAssetIds) != 1 || len(members.Items[0].Facility.CoolingZones) != 1 {
+				t.Fatalf("incorrect member facility: %+v", members)
+			}
+			var planes c.CmdbRevisionComputePlanesPage
+			read("compute_planes", &planes)
+			for _, plane := range planes.Items {
+				if plane.Isolation != "shared" || plane.SharedSwitchCount != 1 || plane.SharedHostNicCount != 1 {
+					t.Fatalf("common resources were lost: %+v", plane)
+				}
+			}
+			var trace c.CmdbRevisionComputeTracePage
+			read("compute_trace&asset_id="+result.CIID.String(), &trace)
+			if len(planes.Items) != 2 || len(trace.Items) != 3 {
+				t.Fatalf("wrong trace or plane count: %+v / %+v", trace, planes)
+			}
+			for _, link := range trace.Items {
+				if link.Connection.PhysicalPortAId == nil || link.Connection.PlanningLineRateBps == nil ||
+					*link.Connection.PlanningLineRateBps != 400_000_000_000 ||
+					(link.Hop == "leaf_spine" && (link.Connection.PlanningPlane == nil || *link.Connection.PlanningPlane != "A")) {
+					t.Fatalf("trace hop lacks its exact endpoint or mixes planes: %+v", link)
+				}
+			}
+		})
 		applyRelation(ports.ImportRelationQuery{ItemID: "move", Kind: "rack_placement", Action: "replace", AssetID: &result.CIID, RackID: &rack.CIID, UStart: 5, UHeight: 2, MountingFace: "front"})
 		applyRelation(ports.ImportRelationQuery{ItemID: "remove-placement", Kind: "rack_placement", Action: "remove", AssetID: &result.CIID, RackID: &rack.CIID})
 		applyRelation(ports.ImportRelationQuery{ItemID: "remove-link", Kind: "physical_connection", Action: "remove", EndpointA: "server-a/eth1", EndpointB: "server-b/eth1"})

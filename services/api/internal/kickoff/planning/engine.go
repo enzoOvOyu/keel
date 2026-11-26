@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-26.11"
+const Version = "planning-2026-11-26.12"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -1019,6 +1019,9 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			engineering["network.planning_unit"] = e.planningUnit
 		}
 		if e.plane == "compute" {
+			if e.planningPlane == "" {
+				engineering["network.planning_plane"] = "compute"
+			}
 			if affinity := affinityJSON(a, e.ap); affinity != "" {
 				engineering["network.planning_endpoint_a_affinity"] = affinity
 			}

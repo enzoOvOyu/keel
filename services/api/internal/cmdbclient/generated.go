@@ -2241,16 +2241,16 @@ func (e CmdbNetworkRoCEConfigMode) Valid() bool {
 
 // Defines values for CmdbNetworkSwitchportConfigMode.
 const (
-	Access CmdbNetworkSwitchportConfigMode = "access"
-	Trunk  CmdbNetworkSwitchportConfigMode = "trunk"
+	CmdbNetworkSwitchportConfigModeAccess CmdbNetworkSwitchportConfigMode = "access"
+	CmdbNetworkSwitchportConfigModeTrunk  CmdbNetworkSwitchportConfigMode = "trunk"
 )
 
 // Valid indicates whether the value is a known member of the CmdbNetworkSwitchportConfigMode enum.
 func (e CmdbNetworkSwitchportConfigMode) Valid() bool {
 	switch e {
-	case Access:
+	case CmdbNetworkSwitchportConfigModeAccess:
 		return true
-	case Trunk:
+	case CmdbNetworkSwitchportConfigModeTrunk:
 		return true
 	default:
 		return false
@@ -2713,6 +2713,66 @@ func (e CmdbPlacementPatchMountingFace) Valid() bool {
 	case CmdbPlacementPatchMountingFaceFront:
 		return true
 	case CmdbPlacementPatchMountingFaceRear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlanningComputePlaneIsolation.
+const (
+	Incomplete                      CmdbPlanningComputePlaneIsolation = "incomplete"
+	SeparateRegisteredSwitchDomains CmdbPlanningComputePlaneIsolation = "separate_registered_switch_domains"
+	Shared                          CmdbPlanningComputePlaneIsolation = "shared"
+	SinglePlane                     CmdbPlanningComputePlaneIsolation = "single_plane"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningComputePlaneIsolation enum.
+func (e CmdbPlanningComputePlaneIsolation) Valid() bool {
+	switch e {
+	case Incomplete:
+		return true
+	case SeparateRegisteredSwitchDomains:
+		return true
+	case Shared:
+		return true
+	case SinglePlane:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlanningComputeTraceLinkHop.
+const (
+	CmdbPlanningComputeTraceLinkHopAccess    CmdbPlanningComputeTraceLinkHop = "access"
+	CmdbPlanningComputeTraceLinkHopLeafSpine CmdbPlanningComputeTraceLinkHop = "leaf_spine"
+	CmdbPlanningComputeTraceLinkHopSpineCore CmdbPlanningComputeTraceLinkHop = "spine_core"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningComputeTraceLinkHop enum.
+func (e CmdbPlanningComputeTraceLinkHop) Valid() bool {
+	switch e {
+	case CmdbPlanningComputeTraceLinkHopAccess:
+		return true
+	case CmdbPlanningComputeTraceLinkHopLeafSpine:
+		return true
+	case CmdbPlanningComputeTraceLinkHopSpineCore:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlanningGPUAffinityGpuLabelBasis.
+const (
+	ReferenceIndex CmdbPlanningGPUAffinityGpuLabelBasis = "reference_index"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningGPUAffinityGpuLabelBasis enum.
+func (e CmdbPlanningGPUAffinityGpuLabelBasis) Valid() bool {
+	switch e {
+	case ReferenceIndex:
 		return true
 	default:
 		return false
@@ -3397,6 +3457,66 @@ const (
 func (e CmdbRevisionComponentsPageSection) Valid() bool {
 	switch e {
 	case CmdbRevisionComponentsPageSectionComponents:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionComputeMembersPageSection.
+const (
+	CmdbRevisionComputeMembersPageSectionComputeMembers CmdbRevisionComputeMembersPageSection = "compute_members"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionComputeMembersPageSection enum.
+func (e CmdbRevisionComputeMembersPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionComputeMembersPageSectionComputeMembers:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionComputePlanesPageSection.
+const (
+	CmdbRevisionComputePlanesPageSectionComputePlanes CmdbRevisionComputePlanesPageSection = "compute_planes"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionComputePlanesPageSection enum.
+func (e CmdbRevisionComputePlanesPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionComputePlanesPageSectionComputePlanes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionComputeTracePageSection.
+const (
+	CmdbRevisionComputeTracePageSectionComputeTrace CmdbRevisionComputeTracePageSection = "compute_trace"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionComputeTracePageSection enum.
+func (e CmdbRevisionComputeTracePageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionComputeTracePageSectionComputeTrace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionComputeUnitsPageSection.
+const (
+	CmdbRevisionComputeUnitsPageSectionComputeUnits CmdbRevisionComputeUnitsPageSection = "compute_units"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionComputeUnitsPageSection enum.
+func (e CmdbRevisionComputeUnitsPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionComputeUnitsPageSectionComputeUnits:
 		return true
 	default:
 		return false
@@ -4673,6 +4793,10 @@ func (e CmdbGetTopologyInputSnapshotParamsSection) Valid() bool {
 const (
 	CmdbGetRevisionEngineeringParamsSectionCables                    CmdbGetRevisionEngineeringParamsSection = "cables"
 	CmdbGetRevisionEngineeringParamsSectionComponents                CmdbGetRevisionEngineeringParamsSection = "components"
+	CmdbGetRevisionEngineeringParamsSectionComputeMembers            CmdbGetRevisionEngineeringParamsSection = "compute_members"
+	CmdbGetRevisionEngineeringParamsSectionComputePlanes             CmdbGetRevisionEngineeringParamsSection = "compute_planes"
+	CmdbGetRevisionEngineeringParamsSectionComputeTrace              CmdbGetRevisionEngineeringParamsSection = "compute_trace"
+	CmdbGetRevisionEngineeringParamsSectionComputeUnits              CmdbGetRevisionEngineeringParamsSection = "compute_units"
 	CmdbGetRevisionEngineeringParamsSectionConnections               CmdbGetRevisionEngineeringParamsSection = "connections"
 	CmdbGetRevisionEngineeringParamsSectionExpectedComponents        CmdbGetRevisionEngineeringParamsSection = "expected_components"
 	CmdbGetRevisionEngineeringParamsSectionExternalRefs              CmdbGetRevisionEngineeringParamsSection = "external_refs"
@@ -4702,6 +4826,14 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 	case CmdbGetRevisionEngineeringParamsSectionCables:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionComponents:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionComputeMembers:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionComputePlanes:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionComputeTrace:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionComputeUnits:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionConnections:
 		return true
@@ -7491,13 +7623,95 @@ type CmdbPlanningBatchResult struct {
 	Validation CmdbPlanningValidation `json:"validation"`
 }
 
+// CmdbPlanningComputeFacility defines model for CmdbPlanningComputeFacility.
+type CmdbPlanningComputeFacility struct {
+	CoolingZones []string `json:"cooling_zones"`
+	MountingFace *string  `json:"mounting_face,omitempty"`
+
+	// PduAssetIds Declared PDUs in the captured rack. These do not assert device outlet assignments.
+	PduAssetIds       []openapi_types.UUID `json:"pdu_asset_ids"`
+	PlacementId       *openapi_types.UUID  `json:"placement_id,omitempty"`
+	PowerZones        []string             `json:"power_zones"`
+	RackFailureDomain *string              `json:"rack_failure_domain,omitempty"`
+	RackId            *openapi_types.UUID  `json:"rack_id,omitempty"`
+	RackName          *string              `json:"rack_name,omitempty"`
+	UHeight           *float32             `json:"u_height,omitempty"`
+	UStart            *float32             `json:"u_start,omitempty"`
+}
+
+// CmdbPlanningComputeMember defines model for CmdbPlanningComputeMember.
+type CmdbPlanningComputeMember struct {
+	AssetId         openapi_types.UUID          `json:"asset_id"`
+	AssetType       string                      `json:"asset_type"`
+	DisplayName     string                      `json:"display_name"`
+	Facility        CmdbPlanningComputeFacility `json:"facility"`
+	GpuCount        *int                        `json:"gpu_count,omitempty"`
+	ModelRevisionId *openapi_types.UUID         `json:"model_revision_id,omitempty"`
+	ParentAssetId   *openapi_types.UUID         `json:"parent_asset_id,omitempty"`
+	PlanningPowerW  *float32                    `json:"planning_power_w,omitempty"`
+	Platform        *string                     `json:"platform,omitempty"`
+	PowerBasis      *string                     `json:"power_basis,omitempty"`
+	UnitId          openapi_types.UUID          `json:"unit_id"`
+}
+
+// CmdbPlanningComputePlane defines model for CmdbPlanningComputePlane.
+type CmdbPlanningComputePlane struct {
+	ConnectionCount   int                               `json:"connection_count"`
+	Isolation         CmdbPlanningComputePlaneIsolation `json:"isolation"`
+	NetworkGroup      string                            `json:"network_group"`
+	Plane             string                            `json:"plane"`
+	PlaneId           openapi_types.UUID                `json:"plane_id"`
+	SharedDomainCount int                               `json:"shared_domain_count"`
+
+	// SharedHostNicCount Documented local NICs used by both planes. Zero only means none identified from captured mapping.
+	SharedHostNicCount       int `json:"shared_host_nic_count"`
+	SharedRackCount          int `json:"shared_rack_count"`
+	SharedSwitchCount        int `json:"shared_switch_count"`
+	SwitchCount              int `json:"switch_count"`
+	UnknownDomainSwitchCount int `json:"unknown_domain_switch_count"`
+}
+
+// CmdbPlanningComputePlaneIsolation defines model for CmdbPlanningComputePlane.Isolation.
+type CmdbPlanningComputePlaneIsolation string
+
+// CmdbPlanningComputeTraceLink defines model for CmdbPlanningComputeTraceLink.
+type CmdbPlanningComputeTraceLink struct {
+	// CableLengthMm Nominal length of the captured cable asset.
+	CableLengthMm *int                            `json:"cable_length_mm,omitempty"`
+	Connection    CmdbConnection                  `json:"connection"`
+	Hop           CmdbPlanningComputeTraceLinkHop `json:"hop"`
+	PlaneId       openapi_types.UUID              `json:"plane_id"`
+}
+
+// CmdbPlanningComputeTraceLinkHop defines model for CmdbPlanningComputeTraceLink.Hop.
+type CmdbPlanningComputeTraceLinkHop string
+
+// CmdbPlanningComputeUnit defines model for CmdbPlanningComputeUnit.
+type CmdbPlanningComputeUnit struct {
+	ComputePod     *string            `json:"compute_pod,omitempty"`
+	GpuCount       *int               `json:"gpu_count,omitempty"`
+	NetworkGroup   string             `json:"network_group"`
+	NodeCount      int                `json:"node_count"`
+	ReferenceId    string             `json:"reference_id"`
+	ReferenceNodes *int               `json:"reference_nodes,omitempty"`
+	TrayCount      int                `json:"tray_count"`
+	UnitId         openapi_types.UUID `json:"unit_id"`
+	UnitKey        string             `json:"unit_key"`
+}
+
 // CmdbPlanningGPUAffinity Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs.
 type CmdbPlanningGPUAffinity struct {
-	GpuSlot         int                `json:"gpu_slot"`
-	ModelRevisionId openapi_types.UUID `json:"model_revision_id"`
-	NicLabel        string             `json:"nic_label"`
-	SourceUrl       string             `json:"source_url"`
+	// GpuLabelBasis When present, GPU number refers to the vendor reference host index.
+	GpuLabelBasis   *CmdbPlanningGPUAffinityGpuLabelBasis `json:"gpu_label_basis,omitempty"`
+	GpuSlot         int                                   `json:"gpu_slot"`
+	ModelRevisionId openapi_types.UUID                    `json:"model_revision_id"`
+	NicLabel        string                                `json:"nic_label"`
+	PortSourceUrl   *string                               `json:"port_source_url,omitempty"`
+	SourceUrl       string                                `json:"source_url"`
 }
+
+// CmdbPlanningGPUAffinityGpuLabelBasis When present, GPU number refers to the vendor reference host index.
+type CmdbPlanningGPUAffinityGpuLabelBasis string
 
 // CmdbPlanningRuleResult defines model for CmdbPlanningRuleResult.
 type CmdbPlanningRuleResult struct {
@@ -8158,6 +8372,54 @@ type CmdbRevisionComponentsPage struct {
 
 // CmdbRevisionComponentsPageSection defines model for CmdbRevisionComponentsPage.Section.
 type CmdbRevisionComponentsPageSection string
+
+// CmdbRevisionComputeMembersPage defines model for CmdbRevisionComputeMembersPage.
+type CmdbRevisionComputeMembersPage struct {
+	CmdbRevision CmdbRevisionRef                       `json:"cmdb_revision"`
+	HasMore      bool                                  `json:"has_more"`
+	Items        []CmdbPlanningComputeMember           `json:"items"`
+	NextCursor   *string                               `json:"next_cursor"`
+	Section      CmdbRevisionComputeMembersPageSection `json:"section"`
+}
+
+// CmdbRevisionComputeMembersPageSection defines model for CmdbRevisionComputeMembersPage.Section.
+type CmdbRevisionComputeMembersPageSection string
+
+// CmdbRevisionComputePlanesPage defines model for CmdbRevisionComputePlanesPage.
+type CmdbRevisionComputePlanesPage struct {
+	CmdbRevision CmdbRevisionRef                      `json:"cmdb_revision"`
+	HasMore      bool                                 `json:"has_more"`
+	Items        []CmdbPlanningComputePlane           `json:"items"`
+	NextCursor   *string                              `json:"next_cursor"`
+	Section      CmdbRevisionComputePlanesPageSection `json:"section"`
+}
+
+// CmdbRevisionComputePlanesPageSection defines model for CmdbRevisionComputePlanesPage.Section.
+type CmdbRevisionComputePlanesPageSection string
+
+// CmdbRevisionComputeTracePage defines model for CmdbRevisionComputeTracePage.
+type CmdbRevisionComputeTracePage struct {
+	CmdbRevision CmdbRevisionRef                     `json:"cmdb_revision"`
+	HasMore      bool                                `json:"has_more"`
+	Items        []CmdbPlanningComputeTraceLink      `json:"items"`
+	NextCursor   *string                             `json:"next_cursor"`
+	Section      CmdbRevisionComputeTracePageSection `json:"section"`
+}
+
+// CmdbRevisionComputeTracePageSection defines model for CmdbRevisionComputeTracePage.Section.
+type CmdbRevisionComputeTracePageSection string
+
+// CmdbRevisionComputeUnitsPage defines model for CmdbRevisionComputeUnitsPage.
+type CmdbRevisionComputeUnitsPage struct {
+	CmdbRevision CmdbRevisionRef                     `json:"cmdb_revision"`
+	HasMore      bool                                `json:"has_more"`
+	Items        []CmdbPlanningComputeUnit           `json:"items"`
+	NextCursor   *string                             `json:"next_cursor"`
+	Section      CmdbRevisionComputeUnitsPageSection `json:"section"`
+}
+
+// CmdbRevisionComputeUnitsPageSection defines model for CmdbRevisionComputeUnitsPage.Section.
+type CmdbRevisionComputeUnitsPageSection string
 
 // CmdbRevisionConnectionsPage defines model for CmdbRevisionConnectionsPage.
 type CmdbRevisionConnectionsPage struct {
@@ -9944,8 +10206,11 @@ type CmdbListRevisionAssetsParams struct {
 type CmdbGetRevisionEngineeringParams struct {
 	Section CmdbGetRevisionEngineeringParamsSection `form:"section" json:"section"`
 
-	// AssetId Select connections incident to this captured asset or observed facts owned by this exact asset. Required for Provision delivery reads.
+	// AssetId Select the exact captured asset. Required for compute_trace and Provision delivery reads; optional for compute_members and connections.
 	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+
+	// ComputeUnitId Optional stable SU selector for compute_members.
+	ComputeUnitId *openapi_types.UUID `form:"compute_unit_id,omitempty" json:"compute_unit_id,omitempty"`
 
 	// FabricDeliveryId Network sections only. Restrict observed facts to the qualified targets of this Fabric Delivery at its exact actual Revision.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
@@ -11733,6 +11998,110 @@ func (t *CmdbRevisionEngineeringPage) MergeCmdbInstalledComponentInstallationsPa
 	return err
 }
 
+// AsCmdbRevisionComputeUnitsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionComputeUnitsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionComputeUnitsPage() (CmdbRevisionComputeUnitsPage, error) {
+	var body CmdbRevisionComputeUnitsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionComputeUnitsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionComputeUnitsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionComputeUnitsPage(v CmdbRevisionComputeUnitsPage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionComputeUnitsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionComputeUnitsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionComputeUnitsPage(v CmdbRevisionComputeUnitsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionComputeMembersPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionComputeMembersPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionComputeMembersPage() (CmdbRevisionComputeMembersPage, error) {
+	var body CmdbRevisionComputeMembersPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionComputeMembersPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionComputeMembersPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionComputeMembersPage(v CmdbRevisionComputeMembersPage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionComputeMembersPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionComputeMembersPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionComputeMembersPage(v CmdbRevisionComputeMembersPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionComputePlanesPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionComputePlanesPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionComputePlanesPage() (CmdbRevisionComputePlanesPage, error) {
+	var body CmdbRevisionComputePlanesPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionComputePlanesPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionComputePlanesPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionComputePlanesPage(v CmdbRevisionComputePlanesPage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionComputePlanesPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionComputePlanesPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionComputePlanesPage(v CmdbRevisionComputePlanesPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionComputeTracePage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionComputeTracePage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionComputeTracePage() (CmdbRevisionComputeTracePage, error) {
+	var body CmdbRevisionComputeTracePage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionComputeTracePage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionComputeTracePage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionComputeTracePage(v CmdbRevisionComputeTracePage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionComputeTracePage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionComputeTracePage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionComputeTracePage(v CmdbRevisionComputeTracePage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t CmdbRevisionEngineeringPage) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"section"`
@@ -11751,6 +12120,14 @@ func (t CmdbRevisionEngineeringPage) ValueByDiscriminator() (interface{}, error)
 		return t.AsCmdbRevisionCablesPage()
 	case "components":
 		return t.AsCmdbRevisionComponentsPage()
+	case "compute_members":
+		return t.AsCmdbRevisionComputeMembersPage()
+	case "compute_planes":
+		return t.AsCmdbRevisionComputePlanesPage()
+	case "compute_trace":
+		return t.AsCmdbRevisionComputeTracePage()
+	case "compute_units":
+		return t.AsCmdbRevisionComputeUnitsPage()
 	case "connections":
 		return t.AsCmdbRevisionConnectionsPage()
 	case "expected_components":
@@ -24156,6 +24533,18 @@ func NewCmdbGetRevisionEngineeringRequest(server string, revisionId openapi_type
 		if params.AssetId != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "asset_id", *params.AssetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ComputeUnitId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "compute_unit_id", *params.ComputeUnitId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

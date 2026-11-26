@@ -36,6 +36,7 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 			attrs["asset_id"] = r.input.RackCiId
 		}
 		eng := rackEngineering(r)
+		eng["location.rack_resource_key"] = r.input.ResourceKey
 		const load = "location.rack_power.planned_load"
 		eng[load] = ""
 		eng[load+"_basis"] = ""
@@ -106,7 +107,7 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 				continue
 			}
 			sitePDUs[name] = true
-			pdAttrs := map[string]interface{}{"display_name": name, "asset_type": "pdu", "rack_name": label, "engineering": map[string]string{"power.feed_reference": pdu.FeedKey}}
+			pdAttrs := map[string]interface{}{"display_name": name, "asset_type": "pdu", "rack_name": label, "engineering": map[string]string{"power.feed_reference": pdu.FeedKey, "location.rack_resource_key": r.input.ResourceKey}}
 			if r.input.RackCiId != nil {
 				pdAttrs["rack_id"] = r.input.RackCiId
 			}
@@ -193,6 +194,19 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		if group := value(d.groupInput.NetworkGroup); group != "" {
 			engineering["network.group"] = group
 		}
+		if d.power != nil {
+			engineering["power.planned_device_w"] = fmt.Sprint(*d.power)
+			engineering["power.planned_device_basis"] = d.powerBasis
+		}
+		if usesGPUFabric(d.kind, d.role) && d.groupInput.Platform != nil {
+			engineering["network.compute_platform"] = string(*d.groupInput.Platform)
+			if count := plannedGPUCount(d.model); count > 0 {
+				engineering["network.compute_gpu_count"] = fmt.Sprint(count)
+			}
+		}
+		if d.kind == "rack_scale_system" && d.rack != "" {
+			engineering["location.rack_resource_key"] = d.rack
+		}
 		if boot, ok := bootGroups[d.group]; ok && (d.kind == "server" || d.kind == "storage" || d.kind == "compute_tray" || d.kind == "management_server") {
 			engineering["provision.boot_group"] = d.group
 			engineering["provision.boot_network"] = boot.Network
@@ -278,6 +292,7 @@ func recordComputeMembership(records []c.KickoffPlanningRecord, units map[string
 		}
 		engineering["network.compute_unit"] = unit.key
 		engineering["network.compute_reference"] = unit.reference.ReferenceId
+		engineering["network.compute_reference_nodes"] = fmt.Sprint(unit.reference.ScalableUnitSize)
 		if pod := value(requirements[networkRequirementKey{unit.group, "compute"}].ComputePod); pod != "" {
 			engineering["network.compute_pod"] = pod
 		}

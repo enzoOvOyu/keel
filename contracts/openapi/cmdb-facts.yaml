@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.18.0
+  version: 1.19.0
   description:
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
     owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
@@ -267,9 +267,17 @@ paths:
           - network_routing
           - network_roce
           - network_addressing
+          - compute_units
+          - compute_members
+          - compute_planes
+          - compute_trace
       - name: asset_id
         in: query
-        description: Select connections incident to this captured asset or observed facts owned by this exact asset. Required for Provision delivery reads.
+        description: Select the exact captured asset. Required for compute_trace and Provision delivery reads; optional for compute_members and connections.
+        schema: {type: string, format: uuid}
+      - name: compute_unit_id
+        in: query
+        description: Optional stable SU selector for compute_members.
         schema: {type: string, format: uuid}
       - name: fabric_delivery_id
         in: query
@@ -7258,6 +7266,116 @@ components:
           type: boolean
         next_cursor:
           type: [string, 'null']
+    CmdbPlanningComputeUnit:
+      type: object
+      additionalProperties: false
+      required: [unit_id, unit_key, network_group, reference_id, node_count, tray_count]
+      properties:
+        unit_id: &ComputeId {type: string, format: uuid}
+        unit_key: {type: string}
+        network_group: {type: string}
+        reference_id: {type: string}
+        reference_nodes: {type: integer, minimum: 1}
+        compute_pod: {type: string}
+        node_count: {type: integer, minimum: 0}
+        tray_count: {type: integer, minimum: 0}
+        gpu_count: {type: integer, minimum: 0}
+    CmdbPlanningComputeFacility:
+      type: object
+      additionalProperties: false
+      required: [power_zones, cooling_zones, pdu_asset_ids]
+      properties:
+        rack_id: *ComputeId
+        rack_name: {type: string}
+        placement_id: *ComputeId
+        u_start: {type: number}
+        u_height: {type: number}
+        mounting_face: {type: string}
+        rack_failure_domain: {type: string}
+        power_zones: {type: array, items: {type: string}}
+        cooling_zones: {type: array, items: {type: string}}
+        pdu_asset_ids: {type: array, items: *ComputeId, description: Declared PDUs in the captured rack. These do not assert device outlet assignments.}
+    CmdbPlanningComputeMember:
+      type: object
+      additionalProperties: false
+      required: [asset_id, display_name, asset_type, unit_id, facility]
+      properties:
+        asset_id: *ComputeId
+        parent_asset_id: *ComputeId
+        unit_id: *ComputeId
+        display_name: {type: string}
+        asset_type: {type: string}
+        platform: {type: string}
+        model_revision_id: *ComputeId
+        gpu_count: {type: integer, minimum: 0}
+        planning_power_w: {type: number, minimum: 0}
+        power_basis: {type: string}
+        facility: {$ref: '#/components/schemas/CmdbPlanningComputeFacility'}
+    CmdbPlanningComputePlane:
+      type: object
+      additionalProperties: false
+      required: [plane_id, network_group, plane, connection_count, switch_count, shared_host_nic_count, shared_switch_count, shared_rack_count, shared_domain_count, unknown_domain_switch_count, isolation]
+      properties:
+        plane_id: *ComputeId
+        network_group: {type: string}
+        plane: {type: string}
+        connection_count: {type: integer, minimum: 1}
+        switch_count: {type: integer, minimum: 0}
+        shared_host_nic_count: {type: integer, minimum: 0, description: Documented local NICs used by both planes. Zero only means none identified from captured mapping.}
+        shared_switch_count: {type: integer, minimum: 0}
+        shared_rack_count: {type: integer, minimum: 0}
+        shared_domain_count: {type: integer, minimum: 0}
+        unknown_domain_switch_count: {type: integer, minimum: 0}
+        isolation: {type: string, enum: [shared, separate_registered_switch_domains, incomplete, single_plane]}
+    CmdbPlanningComputeTraceLink:
+      type: object
+      additionalProperties: false
+      required: [plane_id, hop, connection]
+      properties:
+        plane_id: *ComputeId
+        hop: {type: string, enum: [access, leaf_spine, spine_core]}
+        cable_length_mm: {type: integer, minimum: 0, description: Nominal length of the captured cable asset.}
+        connection: {$ref: '#/components/schemas/CmdbConnection'}
+    CmdbRevisionComputeUnitsPage:
+      type: object
+      additionalProperties: false
+      required: [cmdb_revision, section, items, has_more, next_cursor]
+      properties:
+        cmdb_revision: {$ref: '#/components/schemas/CmdbRevisionRef'}
+        section: {type: string, enum: [compute_units]}
+        items: {type: array, items: {$ref: '#/components/schemas/CmdbPlanningComputeUnit'}}
+        has_more: {type: boolean}
+        next_cursor: {type: [string, 'null']}
+    CmdbRevisionComputeMembersPage:
+      type: object
+      additionalProperties: false
+      required: [cmdb_revision, section, items, has_more, next_cursor]
+      properties:
+        cmdb_revision: {$ref: '#/components/schemas/CmdbRevisionRef'}
+        section: {type: string, enum: [compute_members]}
+        items: {type: array, items: {$ref: '#/components/schemas/CmdbPlanningComputeMember'}}
+        has_more: {type: boolean}
+        next_cursor: {type: [string, 'null']}
+    CmdbRevisionComputePlanesPage:
+      type: object
+      additionalProperties: false
+      required: [cmdb_revision, section, items, has_more, next_cursor]
+      properties:
+        cmdb_revision: {$ref: '#/components/schemas/CmdbRevisionRef'}
+        section: {type: string, enum: [compute_planes]}
+        items: {type: array, items: {$ref: '#/components/schemas/CmdbPlanningComputePlane'}}
+        has_more: {type: boolean}
+        next_cursor: {type: [string, 'null']}
+    CmdbRevisionComputeTracePage:
+      type: object
+      additionalProperties: false
+      required: [cmdb_revision, section, items, has_more, next_cursor]
+      properties:
+        cmdb_revision: {$ref: '#/components/schemas/CmdbRevisionRef'}
+        section: {type: string, enum: [compute_trace]}
+        items: {type: array, items: {$ref: '#/components/schemas/CmdbPlanningComputeTraceLink'}}
+        has_more: {type: boolean}
+        next_cursor: {type: [string, 'null']}
     CmdbRevisionEngineeringPage:
       oneOf:
       - $ref: '#/components/schemas/CmdbRevisionComponentsPage'
@@ -7276,9 +7394,17 @@ components:
       - $ref: '#/components/schemas/CmdbInstalledHardwareFactsPage'
       - $ref: '#/components/schemas/CmdbInstalledMigResourcesPage'
       - $ref: '#/components/schemas/CmdbInstalledComponentInstallationsPage'
+      - $ref: '#/components/schemas/CmdbRevisionComputeUnitsPage'
+      - $ref: '#/components/schemas/CmdbRevisionComputeMembersPage'
+      - $ref: '#/components/schemas/CmdbRevisionComputePlanesPage'
+      - $ref: '#/components/schemas/CmdbRevisionComputeTracePage'
       discriminator:
         propertyName: section
         mapping:
+          compute_units: '#/components/schemas/CmdbRevisionComputeUnitsPage'
+          compute_members: '#/components/schemas/CmdbRevisionComputeMembersPage'
+          compute_planes: '#/components/schemas/CmdbRevisionComputePlanesPage'
+          compute_trace: '#/components/schemas/CmdbRevisionComputeTracePage'
           components: '#/components/schemas/CmdbRevisionComponentsPage'
           realizations: '#/components/schemas/CmdbRevisionRealizationsPage'
           interfaces: '#/components/schemas/CmdbRevisionInterfacesPage'
@@ -8867,6 +8993,8 @@ components:
       required: [gpu_slot, nic_label, model_revision_id, source_url]
       properties:
         gpu_slot: {type: integer, minimum: 0}
+        gpu_label_basis: {type: string, enum: [reference_index], description: 'When present, GPU number refers to the vendor reference host index.'}
+        port_source_url: {type: string, format: uri}
         nic_label: {type: string, minLength: 1}
         model_revision_id: {type: string, format: uuid}
         source_url: {type: string, format: uri}

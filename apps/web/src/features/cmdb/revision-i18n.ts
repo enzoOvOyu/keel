@@ -61,6 +61,47 @@ const sections: Record<string, [string, string]> = {
   expected_ports: ["预期端口", "Expected ports"],
   models: ["型号版本", "Model revisions"],
 };
+const compute: Record<string, [string, string]> = {
+  title: ["计算架构与端接追踪", "Compute fabric and link tracing"],
+  units: ["计算单元", "Scalable units"],
+  planes: ["计算网络平面", "Compute fabric planes"],
+  members: ["SU 设备与机柜资源", "SU devices and rack resources"],
+  trace: ["规划端接路径", "Planned link path"],
+  nodes: ["节点", "nodes"],
+  gpuReference: ["GPU 参考索引", "GPU reference index"],
+  gpuSlot: ["GPU 槽位", "GPU slot"],
+  counts: [
+    "{{links}} 条端接 · {{switches}} 台交换机",
+    "{{links}} links · {{switches}} switches",
+  ],
+  sharedCounts: [
+    "共用 {{switches}} 台交换机、{{racks}} 个机柜、{{domains}} 个故障域、{{nics}} 个本机网卡",
+    "{{switches}} shared switches, {{racks}} racks, {{domains}} domains, {{nics}} local NICs",
+  ],
+  shared: ["存在共用设施", "Shared infrastructure"],
+  separate_registered_switch_domains: [
+    "已登记的交换机故障域分离",
+    "Registered switch domains separated",
+  ],
+  incomplete: ["故障域待补", "Domain coverage incomplete"],
+  unknownDomains: [
+    "另有 {{count}} 台交换机未登记故障域",
+    "{{count}} switches have no registered fault domain",
+  ],
+  single_plane: ["单计算平面", "Single compute plane"],
+  noUnits: ["该快照未登记 SU。", "No SU membership captured in this snapshot."],
+  noPlanes: [
+    "该快照未登记计算网络平面。",
+    "No compute plane captured in this snapshot.",
+  ],
+  noTrace: [
+    "该设备在此快照没有可追踪的计算端接。",
+    "No traceable compute links for this device in the snapshot.",
+  ],
+  access: ["主机 → Leaf", "Host → Leaf"],
+  leaf_spine: ["Leaf → Spine", "Leaf → Spine"],
+  spine_core: ["Spine → Core", "Spine → Core"],
+};
 for (const [index, locale] of ["zh-CN", "en-US"].entries())
   i18n.addResourceBundle(
     locale,
@@ -69,6 +110,9 @@ for (const [index, locale] of ["zh-CN", "en-US"].entries())
       cmr: {
         ...Object.fromEntries(
           Object.entries(words).map(([k, v]) => [k, v[index]]),
+        ),
+        compute: Object.fromEntries(
+          Object.entries(compute).map(([k, v]) => [k, v[index]]),
         ),
         sections: Object.fromEntries(
           Object.entries(sections).map(([k, v]) => [k, v[index]]),

@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.18.0
+  version: 1.19.0
   description: >-
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering
     facts and IPAM. Kickoff owns import/review/scenario readiness/releases;
@@ -391,6 +391,33 @@ components:
     CmdbInstalledComponentInstallationsPage:
       $ref: >-
         ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbInstalledComponentInstallationsPage
+    CmdbPlanningComputeUnit:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbPlanningComputeUnit
+    CmdbPlanningComputeFacility:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbPlanningComputeFacility
+    CmdbPlanningComputeMember:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbPlanningComputeMember
+    CmdbPlanningComputePlane:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbPlanningComputePlane
+    CmdbPlanningComputeTraceLink:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbPlanningComputeTraceLink
+    CmdbRevisionComputeUnitsPage:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbRevisionComputeUnitsPage
+    CmdbRevisionComputeMembersPage:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbRevisionComputeMembersPage
+    CmdbRevisionComputePlanesPage:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbRevisionComputePlanesPage
+    CmdbRevisionComputeTracePage:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbRevisionComputeTracePage
     CmdbRevisionEngineeringPage:
       $ref: >-
         ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbRevisionEngineeringPage

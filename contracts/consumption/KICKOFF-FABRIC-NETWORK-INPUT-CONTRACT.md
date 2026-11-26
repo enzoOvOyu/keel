@@ -263,10 +263,21 @@ Kickoff 1.33.0 在已选方案的 `compute_units` 中列出每个计算网络组
 
 [NVIDIA DGX B300](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) · [NVIDIA DGX GB200](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html) · [NVIDIA Enterprise AI Factory](https://docs.nvidia.com/enterprise-reference-architectures/white-paper/latest/design-tenets.html) · [NVIDIA DGX H100](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html)
 
-CMDB 1.18.0 在固定连接投影中新增 `planning_unit`、`planning_compute_pod`、`planning_line_rate_bps` 和可选的 `planning_endpoint_a_affinity`。成员身份沿原 CI、端口和 Connection ID。GPU 对应关系仅在精确型号及其发布修订有明确的端口映射证据时写入。初始覆盖 NVIDIA DGX H100、H200、B200 的对应目录，记录 GPU 槽、网卡标签和证据引用。现场 GPU UUID、BDF、转发性能及实物成员后续由实际采集提供。规划线速是计划的配对档位。跨 SU 数值为可达 SU 及现有物理路径的容量上界，不能用来证明任意通信矩阵下的实测带宽。叶、脊、核心按每条实际规划端接追溯。历史 Revision 保持原值。
+CMDB 1.18.0 在固定连接投影中新增 `planning_unit`、`planning_compute_pod`、`planning_line_rate_bps` 和可选的 `planning_endpoint_a_affinity`。成员身份沿原 CI、端口和 Connection ID。GPU 对应关系仅在精确型号及其发布修订有明确的端口映射证据时写入。覆盖 NVIDIA DGX H100、H200、B200 和 B300 的对应目录，记录 GPU 槽或明确标注的厂商参考索引、网卡标签和证据引用。DGX B300 通过厂商公布的 OSFP 到 PCIe 功能表及同款设备的 GPU 亲和表关联两条平面通道。 [DGX B300 端口](https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html#dgx-b300-port-description) · [DGX B300 参考 PCIe 拓扑](https://docs.nvidia.com/ai-enterprise/planning-resource/optimizing-vm-configuration-ai-inference-blackwell-ultra-hgx/appendix/#b300-nvl8-physical-topology)现场 GPU UUID、BDF、转发性能及实物成员后续由实际采集提供。规划线速是计划的配对档位。跨 SU 数值为可达 SU 及现有物理路径的容量上界，不能用来证明任意通信矩阵下的实测带宽。叶、脊、核心按每条实际规划端接追溯。历史 Revision 保持原值。
 
 ### 17.2 存储意图
 
 独立存储按网络组选配方案。用户确认的产品族、传输技术和每链路线速随原 `network_input` 发布到 `payload.storage_networks`，来源为完成入库且对应发布快照的规划输入。配置可以覆盖厂商方案的参考默认值；生成按所选端口、链路数量、对端和目录线缆能力核算。管理与存储分设意图。明确共用物理设施时，复用原带内共网和计划 Bond 规则。
 
 Fabric 0.30.0 从同一发布与 CMDB Revision 读取这些意图和真实成员，在实施方案中显示产品和档位。是否适用 RoCE 要同时具备相应意图和计划端口。配置下发、现场端口确认、协议布署及验收沿原流程。已发布且早于本变更的资料开局或交互开局读取原字段。
+
+### 17.3 CMDB 固定计算规划查询
+
+CMDB 1.19.0 在原 `GET /cmdb/revisions/{revisionId}/engineering` 增加四个可分页分区。所有结果来自同一快照成员及其指定版本，可直接在资产总览的「工程快照」下查询。
+
+- `compute_units` 返回项目内稳定 SU ID、参考规格、网络组及逻辑 Pod、实际规划节点数、柜内计算托盘数。整柜只按一台节点计数。GPU 总数只在所有根节点都登记目录数量时返回。
+- `compute_members` 可按 SU 或资产 CI 筛选。记录平台、绑定型号、目录 GPU 数、功耗口径、规划 Rack CI、已登记 U 位与安装面、供电和冷却分区、柜内已登记 PDU CI。没有登记 PSU 插座或设备电源连接时，只展示柜级关联。整柜沿已确认的机柜归属，没有确认安装位置时不补造 U 位。
+- `compute_planes` 返回稳定平面 ID、端接与交换机数量，以及两个平面已知共用的交换机、柜位、声明的故障域和本机 NIC。未知故障域会降低覆盖结论。独立性结论只覆盖已记录的要素；没有电源路径资料时不能据此证明完整的 A/B 物理冗余。
+- `compute_trace` 要求服务器或计算托盘的稳定资产 CI。返回访问边、Leaf 到 Spine、Spine 到 Core 的去重成员，每条连接保留端口、设备、Cable ID、已知线缆目录长度、Rail、平面和线速。按同组同平面追踪，游标以连接期间 ID 排序，角色来自已捕获资产。规划边描述工程端接路径，不等同于现场报文转发或最短路径。
+
+四个分区复用 Revision 授权与游标，其键包含 Revision、快照哈希、分区、选择对象及分页大小。新字段从新一轮审核后的入库累积，旧快照按原可用范围读取。

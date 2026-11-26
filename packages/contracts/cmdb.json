@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel CMDB & IPAM Domain API",
-    "version": "1.18.0",
+    "version": "1.19.0",
     "description": "Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network intent/configuration; Provision owns installation plans/execution. This API exposes CMDB facts and consumer-specific read projections, not the other modules’ business resources. Tenant scope is derived from authenticated context.",
     "license": {
       "name": "Proprietary",
@@ -458,14 +458,27 @@
                 "network_port_configurations",
                 "network_routing",
                 "network_roce",
-                "network_addressing"
+                "network_addressing",
+                "compute_units",
+                "compute_members",
+                "compute_planes",
+                "compute_trace"
               ]
             }
           },
           {
             "name": "asset_id",
             "in": "query",
-            "description": "Select connections incident to this captured asset or observed facts owned by this exact asset. Required for Provision delivery reads.",
+            "description": "Select the exact captured asset. Required for compute_trace and Provision delivery reads; optional for compute_members and connections.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "compute_unit_id",
+            "in": "query",
+            "description": "Optional stable SU selector for compute_members.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -11250,6 +11263,317 @@
           "created_at"
         ]
       },
+      "CmdbPlanningComputeUnit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit_id",
+          "unit_key",
+          "network_group",
+          "reference_id",
+          "node_count",
+          "tray_count"
+        ],
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unit_key": {
+            "type": "string"
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "reference_nodes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "compute_pod": {
+            "type": "string"
+          },
+          "node_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tray_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gpu_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "CmdbRevisionComputeUnitsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": ["compute_units"]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbPlanningComputeUnit"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "CmdbPlanningComputeFacility": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["power_zones", "cooling_zones", "pdu_asset_ids"],
+        "properties": {
+          "rack_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rack_name": {
+            "type": "string"
+          },
+          "placement_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "u_start": {
+            "type": "number"
+          },
+          "u_height": {
+            "type": "number"
+          },
+          "mounting_face": {
+            "type": "string"
+          },
+          "rack_failure_domain": {
+            "type": "string"
+          },
+          "power_zones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cooling_zones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pdu_asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Declared PDUs in the captured rack. These do not assert device outlet assignments."
+          }
+        }
+      },
+      "CmdbPlanningComputeMember": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "display_name",
+          "asset_type",
+          "unit_id",
+          "facility"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "asset_type": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gpu_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "planning_power_w": {
+            "type": "number",
+            "minimum": 0
+          },
+          "power_basis": {
+            "type": "string"
+          },
+          "facility": {
+            "$ref": "#/components/schemas/CmdbPlanningComputeFacility"
+          }
+        }
+      },
+      "CmdbRevisionComputeMembersPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": ["compute_members"]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbPlanningComputeMember"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "CmdbPlanningComputePlane": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plane_id",
+          "network_group",
+          "plane",
+          "connection_count",
+          "switch_count",
+          "shared_host_nic_count",
+          "shared_switch_count",
+          "shared_rack_count",
+          "shared_domain_count",
+          "unknown_domain_switch_count",
+          "isolation"
+        ],
+        "properties": {
+          "plane_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "plane": {
+            "type": "string"
+          },
+          "connection_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "switch_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "shared_host_nic_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Documented local NICs used by both planes. Zero only means none identified from captured mapping."
+          },
+          "shared_switch_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "shared_rack_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "shared_domain_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unknown_domain_switch_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "isolation": {
+            "type": "string",
+            "enum": [
+              "shared",
+              "separate_registered_switch_domains",
+              "incomplete",
+              "single_plane"
+            ]
+          }
+        }
+      },
+      "CmdbRevisionComputePlanesPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": ["compute_planes"]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbPlanningComputePlane"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        }
+      },
       "CmdbObservationSource": {
         "type": "string",
         "enum": [
@@ -11310,6 +11634,281 @@
           "received_at",
           "authority_policy_revision"
         ]
+      },
+      "CmdbPlanningGPUAffinity": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs.",
+        "required": [
+          "gpu_slot",
+          "nic_label",
+          "model_revision_id",
+          "source_url"
+        ],
+        "properties": {
+          "gpu_slot": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gpu_label_basis": {
+            "type": "string",
+            "enum": ["reference_index"],
+            "description": "When present, GPU number refers to the vendor reference host index."
+          },
+          "port_source_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "nic_label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "CmdbConnection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "endpoint_a_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "endpoint_b_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cable_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "connection_kind": {
+            "type": "string"
+          },
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "verification_state": {
+            "description": "本记录的核验结论，非规划消费门禁 / Verification outcome for this record, not a planning gate. unverified means no verification conclusion, not invalid connectivity or a required manual approval. A canonical verified fact projects verified; complete endpoints, discovered ports and successful jobs do not imply it.",
+            "type": "string",
+            "enum": ["unverified", "verified", "rejected"]
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            },
+            "minItems": 1
+          },
+          "endpoint_a_name": {
+            "type": "string"
+          },
+          "endpoint_b_name": {
+            "type": "string"
+          },
+          "asset_a_name": {
+            "type": "string"
+          },
+          "asset_b_name": {
+            "type": "string"
+          },
+          "owner_asset_a_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner_asset_b_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "physical_port_a_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "physical_port_b_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planning_network_group": {
+            "type": "string",
+            "description": "Explicit project planning group from the captured connection period."
+          },
+          "planning_plane": {
+            "type": "string",
+            "description": "Explicit reference wiring plane within the planning network group."
+          },
+          "planning_rail": {
+            "type": "string",
+            "description": "Explicit reference wiring rail, scoped by the planning group and plane."
+          },
+          "planning_unit": {
+            "type": "string",
+            "description": "Stable planning scalable-unit key within the project, scoped by the fixed network group."
+          },
+          "planning_compute_pod": {
+            "type": "string",
+            "description": "User-declared logical compute Pod, independent of physical site location."
+          },
+          "planning_line_rate_bps": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Planned nominal line rate selected for these endpoints."
+          },
+          "planning_endpoint_a_affinity": {
+            "$ref": "#/components/schemas/CmdbPlanningGPUAffinity"
+          },
+          "planning_bond_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable planned host Link Aggregation group, never a configured interface."
+          },
+          "planning_bond_owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Host CI owning the local member port on this connection."
+          },
+          "planning_bond_member_count": {
+            "type": "integer",
+            "minimum": 2,
+            "description": "Number of requested member ports, including those not yet wired."
+          },
+          "endpoint_a_purposes": {
+            "description": "Captured interface purposes on the local endpoint or its physical port in the connection fact layer.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "endpoint_b_purposes": {
+            "description": "Captured interface purposes on the remote endpoint or its physical port in the connection fact layer.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "connection_id",
+          "endpoint_a_id",
+          "endpoint_b_id",
+          "cable_id",
+          "connection_kind",
+          "fact_state",
+          "verification_state",
+          "valid_from",
+          "valid_to",
+          "recorded_from",
+          "recorded_to",
+          "revision",
+          "provenance"
+        ]
+      },
+      "CmdbPlanningComputeTraceLink": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["plane_id", "hop", "connection"],
+        "properties": {
+          "plane_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hop": {
+            "type": "string",
+            "enum": ["access", "leaf_spine", "spine_core"]
+          },
+          "cable_length_mm": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Nominal length of the captured cable asset."
+          },
+          "connection": {
+            "$ref": "#/components/schemas/CmdbConnection"
+          }
+        }
+      },
+      "CmdbRevisionComputeTracePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": ["compute_trace"]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbPlanningComputeTraceLink"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        }
       },
       "CmdbHardwareComponent": {
         "type": "object",
@@ -12172,217 +12771,6 @@
             "type": ["string", "null"]
           }
         }
-      },
-      "CmdbPlanningGPUAffinity": {
-        "type": "object",
-        "additionalProperties": false,
-        "description": "Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs.",
-        "required": [
-          "gpu_slot",
-          "nic_label",
-          "model_revision_id",
-          "source_url"
-        ],
-        "properties": {
-          "gpu_slot": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "nic_label": {
-            "type": "string",
-            "minLength": 1
-          },
-          "model_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "source_url": {
-            "type": "string",
-            "format": "uri"
-          }
-        }
-      },
-      "CmdbConnection": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "connection_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "endpoint_a_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "endpoint_b_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "cable_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "connection_kind": {
-            "type": "string"
-          },
-          "fact_state": {
-            "$ref": "#/components/schemas/CmdbFactState"
-          },
-          "verification_state": {
-            "description": "本记录的核验结论，非规划消费门禁 / Verification outcome for this record, not a planning gate. unverified means no verification conclusion, not invalid connectivity or a required manual approval. A canonical verified fact projects verified; complete endpoints, discovered ports and successful jobs do not imply it.",
-            "type": "string",
-            "enum": ["unverified", "verified", "rejected"]
-          },
-          "valid_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recorded_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recorded_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            },
-            "minItems": 1
-          },
-          "endpoint_a_name": {
-            "type": "string"
-          },
-          "endpoint_b_name": {
-            "type": "string"
-          },
-          "asset_a_name": {
-            "type": "string"
-          },
-          "asset_b_name": {
-            "type": "string"
-          },
-          "owner_asset_a_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "owner_asset_b_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "physical_port_a_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "physical_port_b_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "planning_network_group": {
-            "type": "string",
-            "description": "Explicit project planning group from the captured connection period."
-          },
-          "planning_plane": {
-            "type": "string",
-            "description": "Explicit reference wiring plane within the planning network group."
-          },
-          "planning_rail": {
-            "type": "string",
-            "description": "Explicit reference wiring rail, scoped by the planning group and plane."
-          },
-          "planning_unit": {
-            "type": "string",
-            "description": "Stable planning scalable-unit key within the project, scoped by the fixed network group."
-          },
-          "planning_compute_pod": {
-            "type": "string",
-            "description": "User-declared logical compute Pod, independent of physical site location."
-          },
-          "planning_line_rate_bps": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1,
-            "description": "Planned nominal line rate selected for these endpoints."
-          },
-          "planning_endpoint_a_affinity": {
-            "$ref": "#/components/schemas/CmdbPlanningGPUAffinity"
-          },
-          "planning_bond_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Stable planned host Link Aggregation group, never a configured interface."
-          },
-          "planning_bond_owner_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Host CI owning the local member port on this connection."
-          },
-          "planning_bond_member_count": {
-            "type": "integer",
-            "minimum": 2,
-            "description": "Number of requested member ports, including those not yet wired."
-          },
-          "endpoint_a_purposes": {
-            "description": "Captured interface purposes on the local endpoint or its physical port in the connection fact layer.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "endpoint_b_purposes": {
-            "description": "Captured interface purposes on the remote endpoint or its physical port in the connection fact layer.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "connection_id",
-          "endpoint_a_id",
-          "endpoint_b_id",
-          "cable_id",
-          "connection_kind",
-          "fact_state",
-          "verification_state",
-          "valid_from",
-          "valid_to",
-          "recorded_from",
-          "recorded_to",
-          "revision",
-          "provenance"
-        ]
       },
       "CmdbRevisionConnectionsPage": {
         "type": "object",
@@ -14177,11 +14565,27 @@
           },
           {
             "$ref": "#/components/schemas/CmdbInstalledComponentInstallationsPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionComputeUnitsPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionComputeMembersPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionComputePlanesPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionComputeTracePage"
           }
         ],
         "discriminator": {
           "propertyName": "section",
           "mapping": {
+            "compute_units": "#/components/schemas/CmdbRevisionComputeUnitsPage",
+            "compute_members": "#/components/schemas/CmdbRevisionComputeMembersPage",
+            "compute_planes": "#/components/schemas/CmdbRevisionComputePlanesPage",
+            "compute_trace": "#/components/schemas/CmdbRevisionComputeTracePage",
             "components": "#/components/schemas/CmdbRevisionComponentsPage",
             "realizations": "#/components/schemas/CmdbRevisionRealizationsPage",
             "interfaces": "#/components/schemas/CmdbRevisionInterfacesPage",

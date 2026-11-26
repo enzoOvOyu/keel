@@ -1,3 +1,4 @@
+import { RevisionCompute } from "./RevisionCompute";
 import { RevisionAssets } from "./RevisionAssets";
 import "./revision-i18n";
 import { useState } from "react";
@@ -150,6 +151,7 @@ export function FactRevision() {
                 </div>
               ))}
           </div>
+          <RevisionCompute key={`compute:${id}`} revisionId={id!} />
           <RevisionAssets key={id!} revisionId={id!} />
           <details className="text-sm">
             <summary className="cursor-pointer text-muted-foreground">
