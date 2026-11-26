@@ -89,7 +89,9 @@
 
 ## Provision
 
-- 新走查项目 `d97e8ae8-3299-4530-8336-4e59ec6253e9` 在装机准备正确列出两台 DGX B300。当前部署装机目录有 6 条配置，其中 0 条属于此项目。本轮停在选择装机配置，尚未发布本项目的装机输入。 [装机目录及镜像配置](infra/dev/README.md#provision-装机输入配置)
+- 同一走查项目 `d97e8ae8-3299-4530-8336-4e59ec6253e9` 已配置项目专属的独立 iPXE 模拟镜像、引导工件及双机 SSH。开局装机输入 `f6d91e84-6fc0-4fc3-aba1-8031864cbf92` 检查无阻塞，原规划 Revision、两条启动 MAC、镜像摘要及目标盘沿发布进入装机批次 `01a2176d-f5cd-7689-8cad-a97260268549`。两台本地模拟设备通过真实引导 HTTP 资源与签名安装回报，同一 Flows 批次 `19ac7b69-e64f-4981-a35c-f2fb1d30b5c9` SSH 回采两台通过。 [装机目录与本地部署](infra/dev/README.md#provision-装机输入配置)
+- 两台新序列号以首启与同 CI 的 SSH 回采对照，经 CMDB 审核后发布交付 `582d22b1-8f05-583d-8bf6-f8a7e1237f0b`，固定实际 Revision `3f6e6341-6c40-4a0f-8b65-59ee70e1a7c3`。Topology 从交付入口读取两台设备的序列号、共 16 个 GPU UUID 和 16 条 PCI BDF、56 个实物部件、6 条软件事实及 2 条网口 MAC／状态／速率。此轮使用独立引导网络和模拟回报，现场 DHCP、写盘和 U 位仍待实测。首启管理地址留在 Provision 回报，实际快照有接口状态、无地址事实或现场落位。
+- 本轮发现交付审核在 CMDB 序列号待确认时已显示「可交付」，提交才返回 409。配置拉齐的待处理计数仍读取最初写入回执，曾逐台显示 29 项，CMDB 当时实际仅有一条身份待审核。两台均已按真实入口审核完成，当前开放身份候选为 0。
 
 - 项目装机入口为 `/projects/:projectId/provision/pxe` 与 `/projects/:projectId/provision/os-gpu`。固定输入可建批、准备 PXE/iPXE 镜像及工件、处理逐目标回报、重试和异常。NVL72 计算托盘以独立 CI 为目标，沿同版装配路径解析其型号配置。
 - Kickoff 装机准备按设备补充实际启动网卡 MAC 和目标盘，可将已确认值随发布传给 PXE；缺 MAC 时在装机批次补录一次。具备相应权限时，可从场景准备直接建批。PXE 以批次显示引导准备、现场启动与真实安装回报。网络启动需要可从装机网络访问的 DHCP 和引导服务、有效镜像及明确目标盘。通过带外控制启动时才需要可用 BMC。 [工作台](apps/web/src/features/provision/PxeWorkspace.tsx) · [HTTP 契约](contracts/openapi/provision.yaml)
