@@ -13,6 +13,12 @@ import (
 // The model selects architecture; it does not need every port instance, U interval,
 // cable path or future placement. Full source snapshots stay pinned server-side.
 func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map[string]any {
+	selected := map[string]bool{}
+	for _, group := range input.DeviceGroups {
+		if group.ModelRevisionId != nil {
+			selected[group.ModelRevisionId.String()] = true
+		}
+	}
 	summaries := map[string]any{}
 	for id, raw := range models {
 		m, ok := raw.(cm.CmdbModelRevision)
@@ -39,7 +45,7 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 					ports[key] = map[string]any{"purpose": purpose, "port_kind": p.PortKind, "connector": connector, "supported_speed_bps": speeds, "breakout_modes": p.BreakoutModes, "count": 0}
 				}
 				ports[key]["count"] = ports[key]["count"].(int) + 1
-				if len(valuePlanningModes(p)) > 0 {
+				if selected[id] && len(valuePlanningModes(p)) > 0 {
 					paths, _ := ports[key]["template_paths"].([]string)
 					ports[key]["template_paths"] = append(paths, p.TemplatePath)
 				}
@@ -64,16 +70,29 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 	rackLocations := map[string]map[string]string{}
 	preferred := map[string]string{}
 	platformsWithGenericModel := map[string]bool{}
+	type scaleKey struct{ group, reference string }
+	nodeCounts := map[scaleKey]int{}
+	references := EngineeringCatalog().References
 	for _, g := range input.DeviceGroups {
 		if g.Platform == nil || g.ModelRevisionId == nil || (g.AssetType != "server" && g.AssetType != "rack_scale_system") {
 			continue
 		}
 		platform := string(*g.Platform)
 		m, _ := models[g.ModelRevisionId.String()].(cm.CmdbModelRevision)
+		group := ""
+		if g.NetworkGroup != nil {
+			group = *g.NetworkGroup
+		}
 		if ref := PreferredReference(platform, m.ModelId); ref != "" {
 			preferred[platform] = ref
+			nodeCounts[scaleKey{group, ref}] += g.Quantity
 		} else {
 			platformsWithGenericModel[platform] = true
+			for _, ref := range references {
+				if ref.FormFactor == g.AssetType && contains(ref.Platforms, platform) && ref.PreferredModelIds == nil {
+					nodeCounts[scaleKey{group, ref.ReferenceId}] += g.Quantity
+				}
+			}
 		}
 	}
 	for platform := range platformsWithGenericModel {
@@ -99,6 +118,23 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 		}
 	}
 	siteScope := map[string]any{}
+	if len(nodeCounts) > 0 {
+		scaleReview := []map[string]any{}
+		for k, nodes := range nodeCounts {
+			if scale, ok := ArchitectureScale(k.reference); ok {
+				scaleReview = append(scaleReview, map[string]any{
+					"network_group": k.group, "reference_id": k.reference, "selected_nodes": nodes,
+					"reference_scope": scale, "above_detailed_topology": nodes > scale.DetailedNodes,
+					"above_published_count": nodes > scale.PublishedNodes,
+				})
+			}
+		}
+		sort.Slice(scaleReview, func(i, j int) bool {
+			return fmt.Sprint(scaleReview[i]["network_group"], "/", scaleReview[i]["reference_id"]) <
+				fmt.Sprint(scaleReview[j]["network_group"], "/", scaleReview[j]["reference_id"])
+		})
+		siteScope["reference_scale_review"] = scaleReview
+	}
 	if input.PathSegments != nil && len(*input.PathSegments) > 0 {
 		siteScope["path_count"] = len(*input.PathSegments)
 	}

@@ -269,8 +269,9 @@ func TestDedicatedStorageUsesSelectedRateAndKeepsPeersForEveryHost(t *testing.T)
 		Intent: &c.StorageNetworkIntent{Solution: "ddn_ai400x3", Transport: "roce", LinkGbps: 200},
 	}})}
 	pairs, issues := networkWithSite(hosts, c.KickoffEngineeringProposal{PatternIds: []string{"storage-fanout"}}, site)
-	if len(pairs) != 6 || len(issues) != 0 {
-		t.Fatalf("expected two links per GPU and two appliance uplinks, got %d and %+v", len(pairs), issues)
+	if len(pairs) != 6 || len(issues) != 1 || issues[0].Code != "SITE_STORAGE_CONCURRENT_CUT" ||
+		value(issues[0].Detail.Required) != 800 || value(issues[0].Detail.Available) != 400 {
+		t.Fatalf("expected intact host links, with 800G concurrent demand against a 400G appliance cut, got %d and %+v", len(pairs), issues)
 	}
 	peers := map[string]map[string]bool{}
 	for _, link := range pairs {

@@ -1,6 +1,7 @@
 package planning
 
 import (
+	"fmt"
 	"testing"
 
 	cm "keel/services/api/internal/cmdbclient"
@@ -105,5 +106,63 @@ func TestComputeUnitCapacityKeepsPlaneMembershipSeparate(t *testing.T) {
 			value(unit.Planes[1].CrossSuUpperBoundGbps) != 0 || len(value(unit.RackKeys)) != 1 {
 			t.Fatalf("only A should reach the other SU, with its own rack assignment: %+v", unit)
 		}
+	}
+}
+
+func TestComputeBandwidthCountsOneDirectionAndOnlyComputePorts(t *testing.T) {
+	var templates []cm.CmdbPortTemplate
+	d := device{key: "host", kind: "server", role: "gpu_compute", group: "gpu"}
+	var links []pair
+	for n := 0; n < 8; n++ {
+		name := fmt.Sprintf("nic%d", n)
+		port := cm.CmdbPortTemplate{Name: name, TemplatePath: "cluster/" + name, PortKind: "ethernet", SupportedSpeedBps: []int{400_000_000_000}}
+		templates = append(templates, port)
+		links = append(links, pair{a: d.key, pa: name, b: "leaf", plane: "compute",
+			planningPlane: planeLabel(n % 2), ap: port, bp: port})
+	}
+	templates = append(templates, cm.CmdbPortTemplate{Name: "storage", TemplatePath: "storage/data", SupportedSpeedBps: []int{400_000_000_000}})
+	d.model.PortTemplates = &templates
+	proposal := c.KickoffEngineeringProposal{PatternIds: []string{"ethernet-dual-plane"}}
+	findings := computeNodeBandwidthFindings(proposal, []device{d}, append(links, links[0]))
+	if len(findings) != 3 {
+		t.Fatalf("expected per-plane and combined budgets, got %+v", findings)
+	}
+	want := map[string]int{"A": 1600, "B": 1600, "total": 3200}
+	for _, finding := range findings {
+		if value(finding.Detail.Available) != want[value(finding.Detail.Plane)] || finding.Code != "COMPUTE_NODE_LINK_BUDGET" {
+			t.Fatalf("duplicate or storage port counted: %+v", finding)
+		}
+	}
+	// Each plane has the same four ports, but one switch port can only negotiate 200G.
+	links[0].bp.SupportedSpeedBps = []int{200_000_000_000}
+	links[0].ap.SupportedSpeedBps = []int{400_000_000_000, 200_000_000_000}
+	findings = computeNodeBandwidthFindings(proposal, []device{d}, links)
+	for _, finding := range findings {
+		if value(finding.Detail.Plane) == "A" && (value(finding.Detail.Available) != 1400 || finding.Code != "COMPUTE_NODE_LINK_DEFICIT") {
+			t.Fatalf("lower switch rate should reduce the 1.6T plane to 1.4T: %+v", finding)
+		}
+	}
+}
+
+func TestSharedLeafCannotPromiseMoreThanItsPeerAccess(t *testing.T) {
+	link := func(a, b string, rate int) pair {
+		return pair{a: a, b: b, plane: "compute", planningPlane: "A", linkRateBPS: rate * bitsPerGb}
+	}
+	devices := []device{{key: "host-1"}, {key: "host-2"}, {key: "leaf", role: "leaf"}, {key: "spine", role: "spine"}}
+	units, findings := computeUnitAssessment(c.KickoffInteractiveInput{}, devices,
+		[]pair{link("host-1", "leaf", 800), link("host-2", "leaf", 100), link("leaf", "spine", 800)},
+		map[string]computeUnit{"host-1": {key: "SU-1"}, "host-2": {key: "SU-2"}}, "ethernet-dual-plane")
+	if len(units) != 2 || len(units[0].Planes) != 2 || value(units[0].Planes[0].CrossSuUpperBoundGbps) != 100 ||
+		units[0].Planes[1].AccessGbps != 0 {
+		t.Fatalf("local peer cannot accept the 800G source budget: %+v", units)
+	}
+	var absent int
+	for _, f := range findings {
+		if f.Code == "COMPUTE_PLANE_UNWIRED" {
+			absent++
+		}
+	}
+	if absent != 2 {
+		t.Fatalf("unwired B plane must be visible on both SUs: %+v", findings)
 	}
 }

@@ -2,11 +2,12 @@ package planning
 
 import (
 	"fmt"
-	"github.com/google/uuid"
+	"math"
 	"slices"
 	"sort"
 	"strings"
 
+	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
@@ -74,30 +75,6 @@ func networkPort(p cm.CmdbPortTemplate, technology string) bool {
 
 // Existing project input selects one compute mode. Conflicting recommendations
 // leave compute unresolved while independent planes can still be generated.
-func planningPatterns(ids []string) ([]string, bool) {
-	var patterns []string
-	compute := ""
-	conflict := false
-	for _, id := range ids {
-		switch id {
-		case "roce-rail-leaf-spine", "ib-rail-leaf-spine", "ethernet-dual-plane":
-			if compute != "" && compute != id {
-				conflict = true
-			}
-			compute = id
-		default:
-			if !slices.Contains(patterns, id) {
-				patterns = append(patterns, id)
-			}
-		}
-	}
-	if !conflict && compute != "" {
-		patterns = append(patterns, compute)
-	}
-	sort.Strings(patterns)
-	return patterns, conflict
-}
-
 const ManagementSwitchRole = skill.HostManagementRole
 
 func planningSwitchSlots(model cm.CmdbModelRevision, plane string) []cm.CmdbPortTemplate {
@@ -142,7 +119,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		}
 	}
 	planned := map[string]bool{}
-	patterns, conflict := planningPatterns(p.PatternIds)
+	patterns := slices.Clone(p.PatternIds)
+	slices.Sort(patterns)
+	patterns = slices.Compact(patterns)
 	managementGroups := map[string]bool{}
 	oobAssemblyUplinks := map[string]bool{}
 	for _, d := range ds {
@@ -164,10 +143,21 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		patterns = append(patterns, skill.HostManagementPattern)
 	}
 	p.PatternIds = patterns
-	if conflict {
-		issues = append(issues, issue("network", "COMPUTE_PATTERN_CONFLICT", "compute", "计算网候选架构冲突，请选择一种计算网模式；其他网络仍可生成 / Choose a compute pattern; independent networks remain available", 1))
+	recipes := deviceComputeRecipes(p, ds)
+	recipeGroups := make([]string, 0, len(recipes))
+	for group := range recipes {
+		recipeGroups = append(recipeGroups, group)
 	}
-	oobReference := skill.ReferenceUplink(p)
+	slices.Sort(recipeGroups)
+	for _, group := range recipeGroups {
+		if !recipes[group].conflict {
+			continue
+		}
+		i := issue("network", "COMPUTE_PATTERN_CONFLICT", group,
+			"该网络组的计算参考和模式不兼容或未唯一确定；请核对所选型号并按独立网络组拆分 / This compute group has incompatible or ambiguous references and patterns. Review its models or separate the network groups.", 1)
+		i.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: ptr(group)}
+		issues = append(issues, i)
+	}
 	sort.SliceStable(ds, func(i, j int) bool { return ds[i].key < ds[j].key })
 	computeUnits := computeUnitAssignments(ds, p)
 	byGroup := make(map[string][]device)
@@ -197,7 +187,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		default:
 			continue
 		}
-		if planned[plane] {
+		if plane != "compute" && planned[plane] {
 			issues = append(issues, issue("network", "OVERLAPPING_NETWORK_PATTERN", plane, "同一平面存在重叠模式，保留首个模式，未重复占用端口 / Overlapping pattern not expanded twice", 1))
 			continue
 		}
@@ -214,6 +204,11 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		}
 		sort.Strings(groupKeys)
 		for _, group := range groupKeys {
+			recipe := recipes[group]
+			if plane == "compute" && (recipe.conflict || recipe.pattern != id) {
+				continue
+			}
+			scopedProposal := scopeComputeProposal(p, recipe)
 			groupTechnology := technology
 			mode := storageModes[group]
 			storagePlan := dedicatedPlans[group]
@@ -296,7 +291,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					if d.kind == "compute_tray" && d.referenceModelID != uuid.Nil {
 						modelID = d.referenceModelID
 					}
-					rule := skill.ReferenceWiringForModel(p, platform, modelID)
+					rule := skill.ReferenceWiringForModel(scopedProposal, platform, modelID)
 					switch {
 					case rule == nil:
 						unmatchedPlatform = unmatchedPlatform || platform != ""
@@ -667,7 +662,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			if plane == "oob" {
 				firstUplink := len(out)
 				if len(leaves) > 0 && len(oobAggregation) > 0 {
-					issues = append(issues, connectOOBUplinks(oobReference, leaves, oobAggregation, add, value(requirement.MinimumUplinkPeers))...)
+					issues = append(issues, connectOOBUplinks(skill.ReferenceUplink(scopedProposal), leaves, oobAggregation, add, value(requirement.MinimumUplinkPeers))...)
 				}
 				if requirement.MinimumUplinkPeers != nil {
 					issues = append(issues, oobRequirementIssue(requirement, leaves, oobAggregation, out[firstUplink:]))
@@ -689,9 +684,20 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					return spineDomain{}
 				}
 				spinesByDomain := make(map[spineDomain][]int)
+				spineRemaining := make(map[string]int64, len(spines))
+				coreRatio := max(float64(1), float64(value(requirement.MaxInterSuOversubscription)))
 				for si := range spines {
 					key := peerDomain(si, false)
 					spinesByDomain[key] = append(spinesByDomain[key], si)
+					if len(cores) == 0 {
+						continue
+					}
+					spine := spines[si].key
+					for _, port := range ports[spine] {
+						if !used[spine+"/"+port.Name] && networkPort(port, groupTechnology) {
+							spineRemaining[spine] += int64(speed(port))
+						}
+					}
 				}
 				for li, leaf := range leaves {
 					needed := leafLoad[leaf.key]
@@ -736,6 +742,14 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						for _, si := range order {
 							spine := spines[si]
 							for _, bp := range ports[spine.key] {
+								bandwidth := int64(commonSpeed(ap, bp))
+								if len(cores) > 0 {
+									// A local downlink must leave a separate port budget for Core.
+									required := int64(math.Ceil(float64(spineLoad[spine.key]+bandwidth) / coreRatio))
+									if spineRemaining[spine.key]-int64(speed(bp)) < required {
+										continue
+									}
+								}
 								if add(leaf, spine, ap, bp) {
 									if dual {
 										out[len(out)-1].planningPlane = planeLabel(li % 2)
@@ -744,7 +758,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 										out[len(out)-1].planningUnit = leafUnit[leaf.key]
 										peerLinks[spine.key]++
 									}
-									bandwidth := int64(commonSpeed(ap, bp))
+									spineRemaining[spine.key] -= int64(speed(bp))
 									spineLoad[spine.key] += bandwidth
 									needed -= bandwidth
 									connected = true

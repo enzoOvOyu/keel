@@ -544,8 +544,16 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 	var proposal c.KickoffEngineeringProposal
 	var pRaw []byte
-	var proposalRev int
-	if e = s.IAM.Pool.QueryRow(ctx, `SELECT proposal,proposal_revision FROM kickoff.interactive_plan WHERE plan_id=$1`, payload.ImportID).Scan(&pRaw, &proposalRev); e != nil {
+	proposalRev := req.ExpectedProposalRevision
+	if req.Mode != "existing" {
+		proposalRev++
+	}
+	// Use the version selected or created by this generation. A later
+	// recommendation on the same draft cannot replace the queued recipe.
+	if e = s.IAM.Pool.QueryRow(ctx, `SELECT proposal FROM kickoff.interactive_proposal_version WHERE plan_id=$1 AND revision=$2`, payload.ImportID, proposalRev).Scan(&pRaw); e != nil {
+		if e == pgx.ErrNoRows {
+			return planningError("PROPOSAL_REQUIRED", "请选择参考方案 / Select a reference pattern")
+		}
 		return e
 	}
 	if e = json.Unmarshal(pRaw, &proposal); e != nil {

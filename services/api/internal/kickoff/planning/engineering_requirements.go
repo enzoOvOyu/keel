@@ -61,7 +61,10 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 	}
 	nodes := map[string]device{}
 	hosts := map[string]*endpoint{}
-	peers := map[string]map[string]bool{}
+	type fabricTierKey struct{ group, plane, device string }
+	peers := map[fabricTierKey]map[string]bool{}
+	corePeers := map[fabricTierKey]map[string]bool{}
+	hasCore := map[string]bool{}
 	domains := map[string]map[string]string{}
 	for _, d := range ds {
 		group := value(d.groupInput.NetworkGroup)
@@ -70,6 +73,9 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 			continue
 		}
 		nodes[d.key] = d
+		if networkRole(d.role) == "super_spine" {
+			hasCore[group] = true
+		}
 		if d.kind != "rack_scale_system" && usesGPUFabric(d.kind, d.role) &&
 			(d.parent == "" || hasAssemblyPurpose(d.externalPurposes, "compute")) {
 			hosts[d.key] = &endpoint{loss: map[string]int64{}}
@@ -80,11 +86,21 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 			continue
 		}
 		a, b := nodes[e.a], nodes[e.b]
-		if networkRole(a.role) == "leaf" && networkRole(b.role) == "spine" && b.rack != "" && commonSpeed(e.ap, e.bp) > 0 {
-			if peers[a.key] == nil {
-				peers[a.key] = map[string]bool{}
+		key := fabricTierKey{e.group, e.planningPlane, a.key}
+		if b.rack != "" && pairRate(e) > 0 {
+			var peersByTier map[fabricTierKey]map[string]bool
+			switch {
+			case networkRole(a.role) == "leaf" && networkRole(b.role) == "spine":
+				peersByTier = peers
+			case networkRole(a.role) == "spine" && networkRole(b.role) == "super_spine":
+				peersByTier = corePeers
 			}
-			peers[a.key][b.key] = true
+			if peersByTier != nil {
+				if peersByTier[key] == nil {
+					peersByTier[key] = map[string]bool{}
+				}
+				peersByTier[key][b.key] = true
+			}
 		}
 		if e.planningPlane != "" && a.key != "" && b.key != "" {
 			if domains[e.group] == nil {
@@ -111,21 +127,42 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 		if e.plane != "compute" || hosts[e.a] == nil || nodes[e.b].key == "" {
 			continue
 		}
-		to := peers[e.b]
+		to := peers[fabricTierKey{e.group, e.planningPlane, e.b}]
 		switches := domains[e.group]
-		needsUplink := spines[e.group] || rail || len(switches) > 2
+		singlePlaneRail := rail && e.planningPlane != "A" && e.planningPlane != "B"
+		needsUplink := spines[e.group] || singlePlaneRail || len(switches) > 2 || hasCore[e.group]
 		if needsUplink && len(to) == 0 || nodes[e.a].rack == "" || nodes[e.b].rack == "" {
 			continue
 		}
 		h := hosts[e.a]
-		rate := int64(commonSpeed(e.ap, e.bp))
-		h.rate += rate
-		h.loss[e.b] += rate
-		if len(to) == 1 {
-			for peer := range to {
-				h.loss[peer] += rate
+		rate := int64(pairRate(e))
+		liveSpines, soleSpine := 0, ""
+		liveCores := map[string]bool{}
+		for spine := range to {
+			cores := corePeers[fabricTierKey{e.group, e.planningPlane, spine}]
+			if hasCore[e.group] && len(cores) == 0 {
+				continue
+			}
+			liveSpines++
+			soleSpine = spine
+			for core := range cores {
+				liveCores[core] = true
 			}
 		}
+		if needsUplink && liveSpines == 0 {
+			continue
+		}
+		h.rate += rate
+		h.loss[e.b] += rate
+		if liveSpines == 1 {
+			h.loss[soleSpine] += rate
+		}
+		if len(liveCores) == 1 {
+			for core := range liveCores {
+				h.loss[core] += rate
+			}
+		}
+
 	}
 	worst := map[string]int64{}
 	for key, h := range hosts {
@@ -170,7 +207,7 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 				}
 			}
 			passes = passes && planes["A"] && planes["B"]
-			message := "A/B 平面已使用互不重叠的已登记故障域 / A/B planes use disjoint declared failure domains"
+			message := "A/B 交换机使用互不重叠的已登记机柜故障域 / A/B switches use disjoint declared rack failure domains"
 			if !passes {
 				message = "要求 A/B 故障域独立，请核对计算网双平面、交换机落位及机柜故障域 / Review the dual-plane architecture, switch placement and declared rack failure domains"
 			}

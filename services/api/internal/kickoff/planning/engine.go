@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-26.12"
+const Version = "planning-2026-11-26.13"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -446,18 +446,23 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		allocate(ds, rs, demandPairs, policy, strategy, in)
 		repairPlacement(ds, in, models, policy)
 		rs, _ = rebuildRacks(ds, in, models, policy)
-		pairs, _ := networkWithSite(ds, proposal, in.SiteConstraints, routingForPlacement(rs, in, policy, cableIndex))
-		improve(ds, in, models, pairs, policy, strategy)
-		rs, _ = rebuildRacks(ds, in, models, policy)
 		routing := routingForPlacement(rs, in, policy, cableIndex)
 		reservations := map[string][]sitePortReservation{}
 		pairs, networkIssues := networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
+		if improve(ds, in, models, pairs, policy, strategy) {
+			rs, _ = rebuildRacks(ds, in, models, policy)
+			routing = routingForPlacement(rs, in, policy, cableIndex)
+			clear(reservations)
+			pairs, networkIssues = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
+		}
 		issues = append(issues, networkIssues...)
 		issues = append(issues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
 		issues = append(issues, densityRequirementIssues(in, ds)...)
 		issues = append(issues, siteFacilityIssues(in, ds)...)
 		assignments := computeUnitAssignments(ds, proposal)
-		units, unitIssues := computeUnitAssessment(in, ds, pairs, assignments)
+		issues = append(issues, architectureScaleFindings(assignments, ds)...)
+		issues = append(issues, computeNodeBandwidthFindings(proposal, ds, pairs)...)
+		units, unitIssues := computeUnitAssessment(in, ds, pairs, assignments, proposal.PatternIds...)
 		solution := c.KickoffPlanningSolution{SolutionKey: strategy, Title: strategy, Issues: append(issues, unitIssues...), Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
 		if len(units) > 0 {
 			solution.ComputeUnits = &units
@@ -1470,9 +1475,9 @@ func rebuildRacks(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUI
 	}
 	return rs, true
 }
-func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, pairs []pair, p c.KickoffPlanningPolicy, strategy string) {
+func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, pairs []pair, p c.KickoffPlanningPolicy, strategy string) bool {
 	if len(ds) > 20000 {
-		return
+		return false
 	} // Resource-bounded batch repair; no device permutation search.
 	type batch struct {
 		group, rack string
@@ -1560,6 +1565,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 	}
 	best := score(ds)
 	attempts := 0
+	changed := false
 	apply := func(first, second []int, target, other string) bool {
 		if attempts >= 64 {
 			return false
@@ -1608,6 +1614,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 		v := score(candidate)
 		if lexLess(v, best) {
 			copy(ds, candidate)
+			changed = true
 			best = v
 			return true
 		}
@@ -1643,10 +1650,11 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 				a.rack, b.rack = b.rack, a.rack
 			}
 			if attempts >= 64 {
-				return
+				return changed
 			}
 		}
 	}
+	return changed
 }
 
 // AssignSwitches consumes finite pattern policy and exact catalog cages. It may
@@ -1662,7 +1670,7 @@ func AssignSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal
 
 func SizeSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffPlanningIssue) {
 	p = ApplyNetworkIntent(in, p)
-	p.PatternIds, _ = planningPatterns(p.PatternIds)
+	recipes := matchComputeRecipes(p, in.DeviceGroups, models)
 	groups := map[string][]c.KickoffInteractiveDeviceGroup{}
 	keys := []string{}
 	for _, g := range in.DeviceGroups {
@@ -1678,7 +1686,7 @@ func SizeSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, 
 	for _, key := range keys {
 		part := in
 		part.DeviceGroups = groups[key]
-		assigned, suggestions := assignSwitchGroup(part, p, models)
+		assigned, suggestions := assignSwitchGroup(part, scopeComputeProposal(p, recipes[key]), models)
 		out = append(out, assigned...)
 		issues = append(issues, suggestions...)
 	}
@@ -1796,9 +1804,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 						break
 					}
 				}
-				if units > 16 {
-					issues = append(issues, issue("network", "REFERENCE_SCALE_ADAPTED", group, "当前 GB200 规模超出 NVIDIA 16 SU 参考范围，请按多个独立 Compute Pod 设计 / GB200 exceeds the documented 16-SU fabric; design multiple independent compute pods", units))
-				}
+
 			}
 		} else if reference.SUSize > 0 {
 			units := (referenceNodes + reference.SUSize - 1) / reference.SUSize
@@ -1819,9 +1825,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 						leafDemand[offset+key%cohorts] = int64(min(64, referenceNodes-(offset/cohorts)*64))
 					}
 				}
-				if referenceNodes > 512 {
-					issues = append(issues, issue("network", "REFERENCE_SCALE_ADAPTED", group, "当前 DGX B300 规模超出 NVIDIA 512 节点两层示例；按登记的跨 SU 上联计算实际规划容量 / DGX B300 exceeds the documented 512-node two-tier example; assess the registered inter-SU plan", referenceNodes))
-				}
+
 			} else {
 				leafDemand = make([]int64, referenceLeafCohortCount(reference, referenceNodes, dual))
 				for key, links := range referenceDemand {
@@ -1868,6 +1872,15 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			plane = "management"
 		}
 		ports := planningSwitchSlots(m, plane)
+		if plane == "compute" {
+			technology := "ethernet"
+			if patterns["ib-rail-leaf-spine"] {
+				technology = "infiniband"
+			}
+			ports = slices.DeleteFunc(slices.Clone(ports), func(port cm.CmdbPortTemplate) bool {
+				return !networkPort(port, technology)
+			})
+		}
 		if plane == "storage" && storagePlan.Intent != nil {
 			ports = slices.DeleteFunc(slices.Clone(ports), func(port cm.CmdbPortTemplate) bool {
 				return !networkPort(port, storageTechnology(storagePlan.Intent)) ||
@@ -2195,7 +2208,10 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 			kept = appendSiteReservations(kept, reservations)
 			wiringIssues = append(wiringIssues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
 			solution.ConnectionCount = len(pairs)
-			units, issues := computeUnitAssessment(in, ds, pairs, computeUnitAssignments(ds, proposal))
+			assignments := computeUnitAssignments(ds, proposal)
+			wiringIssues = append(wiringIssues, architectureScaleFindings(assignments, ds)...)
+			wiringIssues = append(wiringIssues, computeNodeBandwidthFindings(proposal, ds, pairs)...)
+			units, issues := computeUnitAssessment(in, ds, pairs, assignments, proposal.PatternIds...)
 			if len(units) > 0 {
 				solution.ComputeUnits = &units
 			}

@@ -2,7 +2,9 @@ package planning
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 
@@ -224,6 +226,8 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		peers map[string]bool
 	}
 	links := map[string]coverage{}
+	type portCut struct{ hosts, storage int64 }
+	bySwitch := map[string]map[string]portCut{}
 	handoffs := map[string]bool{}
 	modes := siteStorageModes(site)
 	devices := make(map[string]device, len(ds))
@@ -254,6 +258,18 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 			}
 			entry.peers[end.peer] = true
 			links[end.key] = entry
+			if mode == "dedicated" && devices[end.peer].kind == "switch" {
+				if bySwitch[e.group] == nil {
+					bySwitch[e.group] = map[string]portCut{}
+				}
+				cut := bySwitch[e.group][end.peer]
+				if storageAppliance(d) {
+					cut.storage += int64(pairRate(e))
+				} else {
+					cut.hosts += int64(pairRate(e))
+				}
+				bySwitch[e.group][end.peer] = cut
+			}
 		}
 	}
 	var issues []c.KickoffPlanningIssue
@@ -268,7 +284,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		if plan.Mode != "dedicated" {
 			plane = "management"
 		}
-		missing, appliances, backend := 0, 0, 0
+		missing, appliances, backend, hostCount := 0, 0, 0, 0
 		for _, d := range ds {
 			if value(d.groupInput.NetworkGroup) != plan.NetworkGroup || !storagePlanningTarget(d.kind) ||
 				(d.parent != "" && !hasAssemblyPurpose(d.externalPurposes, plane) &&
@@ -296,6 +312,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 					continue
 				}
 			}
+			hostCount++
 			if link.gbps < value(plan.MinimumHostGbps) || len(link.peers) < max(1, value(plan.MinimumMemberCount)) {
 				missing++
 			}
@@ -311,6 +328,21 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 				notice := issue("network", "SITE_STORAGE_BACKEND_SCOPE", plan.NetworkGroup, "本方案包含存储后端接口，后端互联按厂商方案和实际交付范围独立确定 / Confirm internal storage links with the vendor and delivery scope", backend)
 				notice.Severity = "info"
 				issues = append(issues, notice)
+			}
+		}
+		if plan.Mode == "dedicated" && value(plan.Source) == "project" && appliances > 0 {
+			var provided int64
+			for _, cut := range bySwitch[plan.NetworkGroup] {
+				provided += min(cut.hosts, cut.storage)
+			}
+			neededGbps := float64(hostCount) * float64(value(plan.MinimumHostGbps))
+			providedGbps := float64(provided) / bitsPerGb
+			if neededGbps > providedGbps {
+				group := plan.NetworkGroup
+				i := issue("network", "SITE_STORAGE_CONCURRENT_CUT", group,
+					fmt.Sprintf("如果 %d 台主机同时使用所填最低速率，合计需 %.2f Gbps；按主机和存储端的实际规划接入口径，上界 %.2f Gbps / %d concurrent hosts at the requested minimum need %.2f Gbps; the planned host-to-storage network cut is at most %.2f Gbps.", hostCount, neededGbps, providedGbps, hostCount, neededGbps, providedGbps), 1)
+				i.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &group, Required: ptr(int(math.Ceil(neededGbps))), Available: ptr(int(math.Floor(providedGbps)))}
+				issues = append(issues, i)
 			}
 		}
 		if missing > 0 {

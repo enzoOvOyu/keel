@@ -281,3 +281,26 @@ CMDB 1.19.0 在原 `GET /cmdb/revisions/{revisionId}/engineering` 增加四个�
 - `compute_trace` 要求服务器或计算托盘的稳定资产 CI。返回访问边、Leaf 到 Spine、Spine 到 Core 的去重成员，每条连接保留端口、设备、Cable ID、已知线缆目录长度、Rail、平面和线速。按同组同平面追踪，游标以连接期间 ID 排序，角色来自已捕获资产。规划边描述工程端接路径，不等同于现场报文转发或最短路径。
 
 四个分区复用 Revision 授权与游标，其键包含 Revision、快照哈希、分区、选择对象及分页大小。新字段从新一轮审核后的入库累积，旧快照按原可用范围读取。
+
+### 17.4 大规模规划核查与 AI 传参
+
+AI Skill 从已选型号修订、工程输入和审核知识包读取参考。它输出参考 ID、模式 ID、已登记的型号候选、端口模式候选及解释。生成任务按版本读取这份提案，再由 Go 按网络组和精确型号匹配参考和计算模式。同一项目的独立 RoCE 和 InfiniBand 组可以使用不同参考；同一组无法匹配时，报告具体组并保留其他平面的规划。当前网络组范围内的物理连通由逐条端接决定，逻辑 Pod 名称不表示跨组连通。
+
+| 核查项 | 规划判定与证据边界 |
+| --- | --- |
+| 规模和工作负载 | GPU 数用于资源规模。集合通信的流量模式、并发与尾延迟决定容量和验收目标。训练、推理与存储峰值不能用一个固定的每卡数字替代。 |
+| 参考匹配 | 按产品、型号修订、服务器或整柜、选定技术和布线覆盖匹配。不同产品即使 GPU 数相同，其 SU、管理接入、冷却和交换层也可能不同。公开 BOM 的节点数量与详细布线覆盖单独记录。 |
+| 节点单向带宽 | 对有效计算端点按配对线速求和，逐节点、逐 A/B 平面取最低覆盖，再展示 A+B 单向合计。8 × 400G 为 3.2 Tb/s；若 4+4，则每面 1.6 Tb/s。DGX B300 Twin-Planar 的 8 个 800G 笼口在有效 2×400G 配对后则是每面 3.2 Tb/s。存储、管理和 NVLink 从外部计算网预算中排除。 |
+| GPU、PCIe、NIC、CPU | 型号槽位和端口能力用于规划。真实 GPU↔NIC 拓扑、PCIe 当前代际与宽度、NUMA 归属、GPUDirect RDMA 及应用吞吐需要现场采集。规划节点的线速上界不能作为性能实测。 |
+| Rail 与拆分 | 同一物理口只能选一种模式，父口和拆分子通道不重复计数。按原模板及端接计算 Rail；缺失平面和降速都会产生核查结果。 |
+| Leaf、Spine、Core | 保留 Leaf 上联和已选 Core 的独立端口预算。按物理路径核对跨 SU 可达性、源端和对侧接入限制，避免把同一份容量在两个层级重复相加。登记端接提供可计算的容量上界；任意流量矩阵的无阻塞需要另行验收。 |
+| 冗余 | 分开核对单交换机失效与跨电力／机柜故障域。A/B 可能共用同一块主机 NIC；同一 Core 可切断多个 Spine 的上联。配对的接入线速与失效后的应用带宽分别验证。 |
+| 光链路 | 型号、端头、介质和路径长度参与选线。成套分支按真实总成计数。插损、光预算、固件与实装互操作需要按组件及现场长度核验。 |
+| 存储与管理 | 主机侧有足够接入不代表存储侧足够。项目内独立存储按实际所选接入的主机侧和设备侧割核查并发目标；文件系统的读写、检查点和小 I/O 须实测。已有存储的跨域能力以交接记录为准。 |
+| 供电、制冷、落位 | 用实际型号功耗和 U 位检查；参考功耗、现有负载、故障后容量、PDU 插座及冷却回路分别核实。缺少热分担时，不能把满电功耗直接当成冷却需求的实测值。 |
+| 网络实施 | RoCE 的 PFC、ECN、MTU、队列与路由，InfiniBand 的 UFM、端口速率和路由，由 Fabric 配置与采集确认。单向线速只计端接容量。 |
+| 验收与大规模性能 | 模型不写 CMDB，不发布交付。规划确认后生成固定 Revision。千卡、万卡按产品原型和工作负载分别验收，记录实际耗时、内存、未配端口、割上界及 NCCL 行为。 |
+
+DGX B300 Spectrum-X 的详细示例覆盖 512 台，公开 BOM 有 1,024 台档位；DGX B300 Quantum-X800 是独立 72 台/SU 的参考。DGX B200 架构表 8 SU 档位采用两层，16/32/64 SU 档位给出 Core；布线章节详细展示 127 台。GB200 SuperPOD 四 Rail 的详细扩展覆盖 16 SU、9,216 GPU。GB300 Enterprise Spectrum-X 与 DGX GB300 SuperPOD Quantum-X800 分属不同参考，其中后者公开覆盖 128 整柜、9,216 GPU。H100/H200 的公开布线表为 127 台，含 UFM 预留要求。按同一架构将多个独立组并列放置不会自动生成跨组链路。
+
+[NVIDIA DGX B300 架构](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/dgx-superpod-architecture.html) · [NVIDIA DGX B300 Spectrum-X 布线](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) · [NVIDIA DGX B300 Quantum-X800](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/dgx-superpod-architecture.html) · [NVIDIA DGX B200 规模表](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-architecture.html) · [NVIDIA GB200 SLG](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html) · [NVIDIA GB300 SuperPOD](https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf) · [NVIDIA H100](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html) · [NVIDIA H200](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h200/latest/network-fabrics.html) · [NVIDIA Enterprise Design Tenets](https://docs.nvidia.com/enterprise-reference-architectures/white-paper/latest/design-tenets.html) · [NVIDIA 高性能存储规划](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/storage-architecture.html)

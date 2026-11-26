@@ -13,6 +13,7 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 	issues := []c.KickoffPlanningIssue{}
 	p = ApplyNetworkIntent(in, p)
 	storage := storagePlans(in.SiteConstraints)
+	recipes := matchComputeRecipes(p, in.DeviceGroups, models)
 	groups := map[string]int{}
 	for i, g := range in.DeviceGroups {
 		groups[g.GroupKey] = i
@@ -22,7 +23,7 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 				in.DeviceGroups[i].PortModes = &modes
 				continue
 			}
-			rule := skill.ReferenceWiringForModel(p, string(value(g.Platform)), model.ModelId)
+			rule := skill.ReferenceWiringForModel(scopeComputeProposal(p, recipes[value(g.NetworkGroup)]), string(value(g.Platform)), model.ModelId)
 			if modes := referenceServerModes(rule, g, model); len(modes) > 0 {
 				in.DeviceGroups[i].PortModes = &modes
 			}

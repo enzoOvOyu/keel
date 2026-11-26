@@ -87,6 +87,13 @@ const rules: Record<string, Rule> = {
   SITE_STORAGE_APPLIANCE_LINK_MISSING: modelPorts,
   SITE_STORAGE_APPLIANCE_MISSING: sizing,
   SITE_STORAGE_CLUSTER_SIZE: sizing,
+  SITE_STORAGE_CONCURRENT_CUT: {
+    ...network,
+    impact: [
+      "核对并发读写目标、存储设备侧端口和独立对端，结合文件系统实测验收。",
+      "Review concurrent read/write targets, appliance ports and peer diversity. Verify filesystem throughput separately.",
+    ],
+  },
   DUPLICATE_RACK: rack,
   U_OUT_OF_RANGE: rack,
   U_OVERLAP: rack,
@@ -222,12 +229,67 @@ const rules: Record<string, Rule> = {
       "The BOM counts physical assemblies. Branch endpoints are available in the planning export.",
     ],
   },
+  COMPUTE_NODE_LINK_DEFICIT: modelPorts,
+  COMPUTE_PLANE_UNWIRED: sizing,
+  COMPUTE_NODE_LINK_BUDGET: {
+    tab: "connections",
+    advisory: true,
+    impact: [
+      "按端点和对端均支持的单向线速计算；GPU 有效吞吐与现场线缆另行核验。",
+      "Uses one-way rates supported by both ends. Validate application throughput and the installed optics separately.",
+    ],
+  },
+  REFERENCE_DETAILED_WIRING_EXCEEDED: {
+    ...network,
+    impact: [
+      "核对跨 SU 的上联层级与端口余量、故障域、跨组互连和存储容量。",
+      "Review inter-SU tiers and port headroom, fault domains, inter-group paths and storage capacity.",
+    ],
+  },
+  REFERENCE_PUBLISHED_SCALE_EXCEEDED: {
+    ...network,
+    impact: [
+      "按项目适配核查现有端接，参考图和采购数量表均不覆盖当前规模。",
+      "Review the captured links as a project adaptation beyond the published wiring and component counts.",
+    ],
+  },
+  REFERENCE_CORE_TIER_CAPACITY: {
+    ...sizing,
+    impact: [
+      "逐层核对 Spine/Core 的独立端口及容量，参考数量用于比较。",
+      "Check distinct Spine/Core ports and capacity. Reference quantities are a comparison point.",
+    ],
+  },
+  REFERENCE_VENDOR_REVIEW: {
+    tab: "connections",
+    advisory: true,
+    impact: [
+      "由厂商复核逐层容量与实际布线方案。",
+      "Have the vendor review tier capacities and the implemented wiring plan.",
+    ],
+  },
+  COMPUTE_HOST_PATH_UNVERIFIED: {
+    tab: "connections",
+    advisory: true,
+    impact: [
+      "在实施验收核实 NIC/PCIe 速率、NUMA 亲和及实际应用吞吐。",
+      "Validate NIC/PCIe rate, NUMA locality and actual application throughput during acceptance.",
+    ],
+  },
   REFERENCE_SCALE_ADAPTED: {
     tab: "connections",
     advisory: true,
     impact: [
       "端接已按项目规模生成，可继续核查。",
       "Links have been sized for this project and are ready for review.",
+    ],
+  },
+  REFERENCE_TWIN_PLANAR_SHARED_ENDPOINT: {
+    tab: "connections",
+    advisory: true,
+    impact: [
+      "分别核查交换机故障和本机 NIC 故障；更换单 NIC 会影响其两个通道。",
+      "Evaluate a switch failure separately from a local NIC failure. Replacing one NIC affects both channels.",
     ],
   },
   REFERENCE_DUAL_PLANE_ADAPTED: {

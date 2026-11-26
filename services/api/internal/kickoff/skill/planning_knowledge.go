@@ -98,6 +98,7 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 	}
 	if scope, ok := input["site_scope"].(map[string]any); ok {
 		for _, topic := range []struct{ key, name, query string }{
+			{"reference_scale_review", "scale_out", `"component counts" OR "scale out" OR "spine-leaf group" OR "oversubscription" OR "non-blocking"`},
 			{"external_handoff_count", "customer_edge", `"customer edge" OR "customer gateway" OR border`},
 			{"storage_groups", "site_storage", `"storage fabric" OR "converged network" OR "user storage"`},
 			{"facility_group_count", "facility", `"liquid cooling" OR CDU OR "power distribution"`},
@@ -327,7 +328,7 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 			for _, item := range []struct{ key, term string }{
 				{"external_handoff_count", "customer edge boundary uplink"},
 				{"storage_groups", "dedicated storage converged host in-band storage connectivity"},
-				{"target_sizes", "partial scalable unit and scale-out capacity reservation"},
+				{"reference_scale_review", "documented scale-out table, multi-SU shared uplinks, per-plane one-direction rail bandwidth, oversubscription and core tier"},
 				{"facility_group_count", "rack power distribution liquid cooling CDU capacity"},
 				{"boot_group_count", "management network boot DHCP and site prerequisites"},
 				{"path_count", "cable routing optical channel and installation"},
@@ -512,6 +513,7 @@ func planningTopicPriority(chunk knowledge.PlanningChunk) int {
 	choices := map[string][]string{
 		"architecture":    {"network-logical-architecture", "dgx-superpod-architecture", "architecture overview"},
 		"compute":         {"network-fabrics", "networking-physical-topologies", "compute fabric"},
+		"scale_out":       {"component counts", "scale out", "spine-leaf group", "dgx-superpod-architecture", "network-fabrics"},
 		"ports":           {"networking-hardware", "components", "interface", "port"},
 		"storage":         {"storage-architecture", "storage fabric"},
 		"oob":             {"out-of-band", "bmc", "network-fabrics"},

@@ -181,14 +181,77 @@ func TestReferenceOOBRetainsAccessAndOnlyConnectsDeclaredAggregation(t *testing.
 	}
 }
 
-func TestPlanningPatternConflictsAreIndependentOfSuggestionOrder(t *testing.T) {
+func TestComputeRecipesScopeMixedReferencesByNetworkGroup(t *testing.T) {
+	newGroup := func(key, platform, kind, model string) (c.KickoffInteractiveDeviceGroup, cm.CmdbModelRevision) {
+		p := c.KickoffInteractiveDeviceGroupPlatform(platform)
+		rev := uuid.New()
+		return c.KickoffInteractiveDeviceGroup{GroupKey: key, NetworkGroup: &key, Platform: &p, AssetType: kind, ModelRevisionId: &rev},
+			cm.CmdbModelRevision{ModelId: uuid.MustParse(model), ModelRevisionId: rev}
+	}
+	b300, dgx := newGroup("spectrum", "b300", "server", "22d2d008-7f9a-53a9-be9d-9c204bb69193")
+	gb200, rack := newGroup("quantum", "gb200", "rack_scale_system", "e1225982-5eda-52e5-853b-8b6e37320a63")
+	models := map[uuid.UUID]cm.CmdbModelRevision{dgx.ModelRevisionId: dgx, rack.ModelRevisionId: rack}
 	for _, modes := range [][]string{
 		{"oob-fanout", "ethernet-dual-plane", "ib-rail-leaf-spine"},
 		{"ib-rail-leaf-spine", "ethernet-dual-plane", "oob-fanout"},
 	} {
-		resolved, conflict := planningPatterns(modes)
-		if !conflict || len(resolved) != 1 || resolved[0] != "oob-fanout" {
-			t.Fatal(resolved, conflict)
+		p := c.KickoffEngineeringProposal{ReferenceId: "dgx-b300-spectrum", ReferenceIds: ptr([]string{"gb200-nvl72"}), PatternIds: modes}
+		recipes := matchComputeRecipes(p, []c.KickoffInteractiveDeviceGroup{b300, gb200}, models)
+		if recipes["spectrum"] != (computeRecipe{reference: "dgx-b300-spectrum", pattern: "ethernet-dual-plane"}) ||
+			recipes["quantum"] != (computeRecipe{reference: "gb200-nvl72", pattern: "ib-rail-leaf-spine"}) {
+			t.Fatalf("independent groups must select their exact reference and pattern: %+v", recipes)
+		}
+		sameGroup := gb200
+		sameGroup.NetworkGroup = b300.NetworkGroup
+		recipe := matchComputeRecipes(p, []c.KickoffInteractiveDeviceGroup{b300, sameGroup}, models)["spectrum"]
+		scoped := scopeComputeProposal(p, recipe)
+		if !recipe.conflict || len(scoped.PatternIds) != 1 || scoped.PatternIds[0] != "oob-fanout" {
+			t.Fatalf("one group with incompatible fabrics must preserve only independent planes: %+v / %+v", recipe, scoped)
+		}
+	}
+}
+
+func TestMixedComputeRecipesWireEachTechnologyIndependently(t *testing.T) {
+	group := func(key, platform string) c.KickoffInteractiveDeviceGroup {
+		return c.KickoffInteractiveDeviceGroup{GroupKey: key, NetworkGroup: &key, Platform: ptr(c.KickoffInteractiveDeviceGroupPlatform(platform))}
+	}
+	port := func(path, kind string) cm.CmdbPortTemplate {
+		return cm.CmdbPortTemplate{Name: path, TemplatePath: path, PortKind: kind, SupportedSpeedBps: []int{400_000_000_000}}
+	}
+	ethernet := group("spectrum", "b300")
+	ib := group("quantum", "gb200")
+	server := device{key: "b300", group: ethernet.GroupKey, kind: "server", groupInput: ethernet}
+	server.model.ModelId = uuid.MustParse("22d2d008-7f9a-53a9-be9d-9c204bb69193")
+	server.model.ModelRevisionId = uuid.New()
+	var split []cm.CmdbPortTemplate
+	for _, lane := range []string{"1", "2"} {
+		p := port("cluster/OSFP1"+planningModePath+"2x400G/"+lane, "ethernet")
+		p.BreakoutModes = ptr([]cm.CmdbBreakoutMode{{ModeName: "2x400G", ChildCount: 2, ChildSpeedBps: 400_000_000_000}})
+		split = append(split, p)
+	}
+	server.model.PortTemplates = &split
+	rack := device{key: "gb200", group: ib.GroupKey, kind: "rack_scale_system", groupInput: ib}
+	rack.model.ModelId = uuid.MustParse("e1225982-5eda-52e5-853b-8b6e37320a63")
+	rack.model.ModelRevisionId = uuid.New()
+	tray := device{key: "gb200/tray", kind: "compute_tray", groupInput: ib, parent: rack.key,
+		referenceModelID: rack.model.ModelId, externalPurposes: []string{"compute"}}
+	tray.model.PortTemplates = ptr([]cm.CmdbPortTemplate{port("cluster/OSFP1", "infiniband")})
+	leaf := func(name, kind string, g c.KickoffInteractiveDeviceGroup) device {
+		d := device{key: name, kind: "switch", role: "leaf", groupInput: g}
+		d.model.PortTemplates = ptr([]cm.CmdbPortTemplate{port("ports/1", kind)})
+		return d
+	}
+	p := c.KickoffEngineeringProposal{ReferenceId: "dgx-b300-spectrum", ReferenceIds: ptr([]string{"gb200-nvl72"}),
+		PatternIds: []string{"ethernet-dual-plane", "ib-rail-leaf-spine"}}
+	pairs, findings := network([]device{server, rack, tray, leaf("eth-a", "ethernet", ethernet),
+		leaf("eth-b", "ethernet", ethernet), leaf("ib-leaf", "infiniband", ib)}, p)
+	if len(pairs) != 3 {
+		t.Fatalf("expected two Spectrum and one IB access links, got %+v / %+v", pairs, findings)
+	}
+	for _, pair := range pairs {
+		if pair.a == "b300" && pair.technology != "ethernet" ||
+			pair.a == "gb200/tray" && (pair.technology != "infiniband" || pair.b != "ib-leaf") {
+			t.Fatalf("wired outside of exact architecture: %+v", pair)
 		}
 	}
 }
