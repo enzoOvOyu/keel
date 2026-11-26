@@ -163,25 +163,245 @@ export function PowerPlanningSettings({
 
 export function EngineeringConstraints({
   value,
+  w,
+}: {
+  value: InputModel;
+  w: NetworkWords;
+}) {
+  const site = value.site_constraints;
+  const requirements = site?.network_requirements ?? [];
+  const auto = w("由规划安排", "Automatic planning");
+  const reserve = Number(
+    ((value.policy?.power_reserve_ratio ?? 0.3) * 100).toFixed(2),
+  );
+  const rackLabels = new Map(
+    value.resources.map((rack) => [
+      rack.resource_key,
+      rack.display_name || rack.resource_key,
+    ]),
+  );
+  const rackLabel = (key: string) => rackLabels.get(key) ?? key;
+  const rowLabel = (row: string) => row.split("/").filter(Boolean).join(" / ");
+  const mountingFace = {
+    front: w("正面", "Front"),
+    rear: w("背面", "Rear"),
+    both: w("占用两面", "Both faces"),
+  };
+  const placements = value.device_groups.flatMap((group) => {
+    const details = [
+      group.fixed_rack &&
+        w("指定机柜 ", "Fixed rack ") + rackLabel(group.fixed_rack),
+      group.fixed_row && w("指定排 ", "Fixed row ") + rowLabel(group.fixed_row),
+      group.fixed_u_start != null &&
+        w("连续起始 U 位 ", "Contiguous start U ") + group.fixed_u_start,
+      !!group.fixed_u_positions?.length &&
+        w("逐台 U 位 ", "Exact U positions ") +
+          group.fixed_u_positions?.join("、"),
+      !!group.excluded_racks?.length &&
+        w("禁放机柜 ", "Excluded racks ") +
+          group.excluded_racks?.map(rackLabel).join("、"),
+      !!group.excluded_rows?.length &&
+        w("禁放排 ", "Excluded rows ") +
+          group.excluded_rows?.map(rowLabel).join("、"),
+      group.same_rack && w("整组同柜", "One rack for the group"),
+      group.separate_racks && w("每台分柜", "One device per rack"),
+      group.max_devices_per_rack != null &&
+        w(
+          `每柜最多 ${group.max_devices_per_rack} 台`,
+          `Max ${group.max_devices_per_rack} per rack`,
+        ),
+      group.mounting_face &&
+        w("安装面 ", "Mounting face ") + mountingFace[group.mounting_face],
+      !!group.psu_feeds?.length &&
+        w("PSU 回路 ", "PSU feeds ") + group.psu_feeds?.join("、"),
+    ].filter(Boolean);
+    return details.length
+      ? [{ label: group.group_key, details: details.join(" · ") }]
+      : [];
+  });
+  const planeLabels: Record<NetworkRequirement["plane"], string> = {
+    compute: w("GPU 计算", "GPU compute"),
+    management: w("带内管理", "In-band management"),
+    storage: w("独立存储", "Dedicated storage"),
+    oob: w("带外", "OOB"),
+  };
+  const visibleRequirements = requirements.filter(
+    (item) => item.plane !== "oob" || value.include_oob !== false,
+  );
+  const network = visibleRequirements.flatMap((item) => {
+    const details = [
+      item.independent_failure_domains &&
+        w("A/B 故障域独立", "Disjoint A/B failure domains"),
+      item.minimum_surviving_gbps != null &&
+        w(
+          `单台交换机失效后每节点 ≥ ${item.minimum_surviving_gbps} Gbps`,
+          `≥ ${item.minimum_surviving_gbps} Gbps per node after one switch fails`,
+        ),
+      item.minimum_uplink_peers != null &&
+        w(
+          `每台接入交换机至少 ${item.minimum_uplink_peers} 个汇聚对端`,
+          `At least ${item.minimum_uplink_peers} aggregation peers per access switch`,
+        ),
+    ].filter(Boolean);
+    return details.length
+      ? [
+          {
+            label:
+              networkGroupLabel(item.network_group, w) +
+              " · " +
+              planeLabels[item.plane],
+            details: details.join(" · "),
+          },
+        ]
+      : [];
+  });
+  for (const group of site?.storage_groups ?? []) {
+    if (group.mode === "none") continue;
+    const details = [
+      group.minimum_host_gbps != null &&
+        w(
+          `每台主机至少 ${group.minimum_host_gbps} Gbps`,
+          `At least ${group.minimum_host_gbps} Gbps per host`,
+        ),
+      group.minimum_member_count != null &&
+        w(
+          `至少 ${group.minimum_member_count} 个独立接入对端`,
+          `At least ${group.minimum_member_count} distinct access peers`,
+        ),
+    ].filter(Boolean);
+    if (details.length) {
+      network.push({
+        label:
+          networkGroupLabel(group.network_group, w) +
+          " · " +
+          (group.mode === "converged"
+            ? w("存储与带内共网", "Converged storage")
+            : planeLabels.storage),
+        details: details.join(" · "),
+      });
+    }
+  }
+  if (value.include_oob === false) {
+    network.push({
+      label: planeLabels.oob,
+      details: w("本期不规划", "Omitted from this plan"),
+    });
+  }
+
+  const cablingLabels = {
+    aoc: "AOC",
+    apc: w("光模块＋APC 光纤", "Transceivers + APC fiber"),
+    dac: "DAC",
+    optical_transceiver: w("光模块＋光纤", "Transceivers + fiber"),
+  };
+  const medium = site?.allowed_cable_media?.map((m) =>
+    m === "fiber" ? w("光纤", "Fiber") : w("铜缆", "Copper"),
+  );
+  const method = value.cabling_method;
+  const preference = site?.preferred_cabling;
+  const materials =
+    method && method !== "recommend"
+      ? w("指定方案 ", "Required method ") + cablingLabels[method]
+      : preference
+        ? w("优先方案 ", "Preferred method ") + cablingLabels[preference]
+        : w("按端口和距离选型", "Match ports and distance");
+  const reuse = visibleRequirements
+    .filter((item) => item.existing_switches_only)
+    .map(
+      (item) =>
+        networkGroupLabel(item.network_group, w) +
+        " · " +
+        planeLabels[item.plane],
+    );
+
+  const scopedValues = (entries: { label: string; details: string }[]) =>
+    entries.length > 0 ? (
+      <ul className="min-w-0 space-y-2">
+        {entries.map(({ label, details }) => (
+          <li
+            key={label + details}
+            className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 break-words"
+          >
+            <span className="font-medium">{label}</span>
+            <span className="text-muted-foreground">{details}</span>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p className="text-muted-foreground">{auto}</p>
+    );
+  const titleStyle = "shrink-0 font-medium sm:w-32";
+  const rowStyle =
+    "flex flex-col items-start gap-1.5 py-3 sm:flex-row sm:gap-4";
+
+  return (
+    <section
+      id="interactive-resilience"
+      tabIndex={-1}
+      className="overflow-hidden rounded-xl border bg-card focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <h2 className="flex items-center gap-2 border-b px-5 py-4 font-semibold">
+        <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
+        {w("工程约束", "Engineering requirements")}
+      </h2>
+      <div className="divide-y px-5 text-sm">
+        <div className={rowStyle}>
+          <h3 className={titleStyle}>{w("供电", "Power")}</h3>
+          <p className="text-muted-foreground">
+            {w(`电力预留 ${reserve}%`, `${reserve}% power reserve`)}
+            {" · "}
+            {value.policy?.require_n_minus_one
+              ? w("核算单路失效", "Check single-feed loss")
+              : w("未启用单路失效核算", "Single-feed loss check off")}
+          </p>
+        </div>
+        <div className={rowStyle}>
+          <h3 className={titleStyle}>{w("设备落位", "Device placement")}</h3>
+          {scopedValues(placements)}
+        </div>
+        <div className={rowStyle}>
+          <h3 className={titleStyle}>
+            {w("网络约束", "Network requirements")}
+          </h3>
+          {scopedValues(network)}
+        </div>
+        <div className={rowStyle}>
+          <h3 className={titleStyle}>
+            {w("物料与利旧", "Materials and reuse")}
+          </h3>
+          <div className="min-w-0 space-y-1 break-words text-muted-foreground">
+            <p>
+              {medium?.length
+                ? w("允许介质 ", "Allowed media ") + medium.join("、")
+                : w("不限介质", "Any compatible medium")}
+              {" · "}
+              {materials}
+            </p>
+            {reuse.length > 0 && (
+              <p>
+                {w("仅使用已有交换机", "Existing switches only")} ·{" "}
+                {reuse.join("；")}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function CustomerPlanningNotes({
+  value,
   change,
-  editGroup,
   disabled,
   w,
 }: {
   value: InputModel;
-  change: (value: InputModel) => void;
-  editGroup: (index: number) => void;
+  change: (input: InputModel) => void;
   disabled: boolean;
   w: NetworkWords;
 }) {
-  const requirements = value.site_constraints?.network_requirements ?? [];
   const notes = value.customer_notes ?? [];
-  const cablePreference = value.site_constraints?.preferred_cabling;
-  const cablePreferenceLabels = {
-    aoc: "AOC",
-    dac: "DAC",
-    optical_transceiver: w("光模块＋光纤", "Transceivers + fiber"),
-  };
   const legacy = [
     ...value.objectives.map((note, index) => ({
       field: "objectives" as const,
@@ -194,220 +414,76 @@ export function EngineeringConstraints({
       index,
     })),
   ].filter(({ note }) => note.trim());
-  const groups = value.device_groups.flatMap((g, i) =>
-    g.fixed_rack ||
-    g.fixed_row ||
-    g.excluded_racks?.length ||
-    g.excluded_rows?.length ||
-    g.same_rack ||
-    g.separate_racks ||
-    g.fixed_u_start ||
-    g.fixed_u_positions?.length ||
-    g.max_devices_per_rack
-      ? [{ group: g, index: i }]
-      : [],
-  );
-  const planeLabels: Record<NetworkRequirement["plane"], string> = {
-    compute: w("GPU 计算", "GPU compute"),
-    management: w("带内管理", "In-band management"),
-    storage: w("存储", "Storage"),
-    oob: w("带外", "OOB"),
-  };
-  const reserve = Number(
-    ((value.policy?.power_reserve_ratio ?? 0.3) * 100).toFixed(2),
-  );
   return (
-    <section
-      id="interactive-resilience"
-      tabIndex={-1}
-      className="overflow-hidden rounded-xl border bg-card focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <h2 className="flex items-center gap-2 border-b px-5 py-4 font-semibold">
-        <ShieldCheck className="size-5 text-primary" aria-hidden="true" />{" "}
-        {w("工程约束", "Engineering requirements")}
-      </h2>
-      <div className="divide-y px-5">
-        <div className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
-          <div>
-            <p className="font-medium">
-              {w("供电与落位", "Power and placement")}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
+    <div className="rounded-xl border bg-card px-5 py-3">
+      <Field label={w("客户说明（选填）", "Customer notes (optional)")}>
+        <Textarea
+          disabled={disabled}
+          value={notes.join("\n")}
+          rows={2}
+          onChange={(event) =>
+            change({
+              ...value,
+              customer_notes: event.target.value.split("\n"),
+            })
+          }
+        />
+      </Field>
+      {legacy.length > 0 && (
+        <Sheet>
+          <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <p>
               {w(
-                `电力预留 ${reserve}% · ${groups.length} 个设备组有落位限制`,
-                `${reserve}% power reserve · ${groups.length} groups have placement limits`,
+                `保留 ${legacy.length} 条历史要求`,
+                `${legacy.length} prior requirements retained`,
               )}
-              {value.policy?.require_n_minus_one
-                ? w(" · 核算供电单路失效", " · Check single-feed loss")
-                : ""}
             </p>
-            {groups.length > 0 && (
-              <ul className="mt-1 flex flex-wrap gap-2">
-                {groups.map(({ group, index }) => (
-                  <li key={group.group_key}>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={disabled}
-                      onClick={() => editGroup(index)}
-                    >
-                      {group.group_key}
-                      {group.max_devices_per_rack
-                        ? w(
-                            ` · 最多 ${group.max_devices_per_rack} 台/柜`,
-                            ` · max ${group.max_devices_per_rack}/rack`,
-                          )
-                        : ""}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <SheetTrigger asChild>
+              <Button type="button" size="sm" variant="ghost">
+                {w("查看历史要求", "View prior requirements")}
+              </Button>
+            </SheetTrigger>
           </div>
-          <div className="flex gap-3 text-xs text-primary">
-            <a className="hover:underline" href="#interactive-power-reserve">
-              {w("供电设置", "Power settings")}
-            </a>
-            <a className="hover:underline" href="#interactive-device-demand">
-              {w("设备落位", "Device placement")}
-            </a>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
-          <div>
-            <p className="font-medium">
-              {w("网络与物料", "Network and materials")}
-            </p>
-            {requirements.length ? (
-              <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
-                {requirements.map((item) => (
-                  <li key={JSON.stringify([item.network_group, item.plane])}>
-                    {[
-                      networkGroupLabel(item.network_group, w),
-                      planeLabels[item.plane],
-                      item.independent_failure_domains &&
-                        w("A/B 故障域独立", "Disjoint A/B domains"),
-                      item.minimum_surviving_gbps &&
-                        w(
-                          `失效后 ≥ ${item.minimum_surviving_gbps} Gbps`,
-                          `≥ ${item.minimum_surviving_gbps} Gbps after failure`,
-                        ),
-                      item.minimum_uplink_peers &&
-                        w(
-                          `${item.minimum_uplink_peers} 个独立上联对端`,
-                          `${item.minimum_uplink_peers} independent upstream peers`,
-                        ),
-                      item.existing_switches_only &&
-                        w("仅利旧", "Existing switches only"),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-1 text-xs text-muted-foreground">
-                {w("沿用所选网络方案", "Use the selected network design")}
-              </p>
-            )}
-            {value.site_constraints?.allowed_cable_media?.length ? (
-              <p className="mt-1 text-xs text-muted-foreground">
-                {w("允许介质", "Allowed media")} ·{" "}
-                {value.site_constraints.allowed_cable_media
-                  .map((m) =>
-                    m === "fiber" ? w("光纤", "Fiber") : w("铜缆", "Copper"),
-                  )
-                  .join(" / ")}
-              </p>
-            ) : null}
-            {cablePreference &&
-              (!value.cabling_method ||
-                value.cabling_method === "recommend") && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {w("方案偏好", "Cabling preference")} ·{" "}
-                  {cablePreferenceLabels[cablePreference]}
-                </p>
-              )}
-          </div>
-          <a
-            className="text-xs text-primary hover:underline"
-            href="#interactive-network"
+          <SheetContent
+            aria-describedby={undefined}
+            className="overflow-y-auto sm:max-w-xl"
           >
-            {w("网络设置", "Network settings")}
-          </a>
-        </div>
-        <div className="py-3">
-          <Field label={w("客户说明（选填）", "Customer notes (optional)")}>
-            <Textarea
-              disabled={disabled}
-              value={notes.join("\n")}
-              rows={2}
-              onChange={(event) =>
-                change({
-                  ...value,
-                  customer_notes: event.target.value.split("\n"),
-                })
-              }
-            />
-          </Field>
-          {legacy.length > 0 && (
-            <Sheet>
-              <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <p>
-                  {w(
-                    `保留 ${legacy.length} 条历史要求`,
-                    `${legacy.length} prior requirements retained`,
-                  )}
-                </p>
-                <SheetTrigger asChild>
-                  <Button type="button" size="sm" variant="ghost">
-                    {w("查看历史要求", "View prior requirements")}
+            <SheetHeader>
+              <SheetTitle>{w("历史要求", "Prior requirements")}</SheetTitle>
+            </SheetHeader>
+            <div className="divide-y px-5 pb-5 text-sm [&>div]:py-3">
+              {legacy.map(({ field, note, index }) => (
+                <div
+                  key={field + ":" + index}
+                  className="flex items-center justify-between gap-3"
+                >
+                  <p>{note}</p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={disabled}
+                    onClick={() =>
+                      change({
+                        ...value,
+                        [field]: value[field].map((text, i) =>
+                          i === index ? "" : text,
+                        ),
+                        customer_notes: [
+                          ...notes.filter((text) => text.trim()),
+                          note,
+                        ],
+                      })
+                    }
+                  >
+                    {w("转为客户说明", "Move to customer notes")}
                   </Button>
-                </SheetTrigger>
-              </div>
-              <SheetContent
-                aria-describedby={undefined}
-                className="overflow-y-auto sm:max-w-xl"
-              >
-                <SheetHeader>
-                  <SheetTitle>{w("历史要求", "Prior requirements")}</SheetTitle>
-                </SheetHeader>
-                <div className="divide-y px-5 pb-5 text-sm [&>div]:py-3">
-                  {legacy.map(({ field, note, index }) => (
-                    <div
-                      key={field + ":" + index}
-                      className="flex items-center justify-between gap-3"
-                    >
-                      <p>{note}</p>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={disabled}
-                        onClick={() =>
-                          change({
-                            ...value,
-                            [field]: value[field].map((text, i) =>
-                              i === index ? "" : text,
-                            ),
-                            customer_notes: [
-                              ...notes.filter((text) => text.trim()),
-                              note,
-                            ],
-                          })
-                        }
-                      >
-                        {w("转为客户说明", "Move to customer notes")}
-                      </Button>
-                    </div>
-                  ))}
                 </div>
-              </SheetContent>
-            </Sheet>
-          )}
-        </div>
-      </div>
-    </section>
+              ))}
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
+    </div>
   );
 }

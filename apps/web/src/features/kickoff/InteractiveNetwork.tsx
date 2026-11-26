@@ -23,6 +23,7 @@ import {
 } from "./SitePlanningInputs";
 
 import {
+  CustomerPlanningNotes,
   EngineeringConstraints,
   requirementFor,
   setRequirement,
@@ -67,14 +68,12 @@ export function NetworkPlanningInputs({
   value,
   patterns,
   change,
-  editGroup,
   focus,
   disabled,
 }: {
   value: InputModel;
   patterns?: components["schemas"]["KickoffEngineeringPattern"][];
   change: (value: InputModel) => void;
-  editGroup: (index: number) => void;
   focus?: PlanningInputTarget;
   disabled: boolean;
 }) {
@@ -793,10 +792,10 @@ export function NetworkPlanningInputs({
           </div>
         </div>
       </section>
-      <EngineeringConstraints
+      <EngineeringConstraints value={value} w={w} />
+      <CustomerPlanningNotes
         value={value}
         change={change}
-        editGroup={editGroup}
         disabled={disabled}
         w={w}
       />

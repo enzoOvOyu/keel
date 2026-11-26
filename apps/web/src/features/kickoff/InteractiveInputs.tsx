@@ -1656,7 +1656,6 @@ export function PlanningInputs({
           focus={focus}
           disabled={disabled}
           change={change}
-          editGroup={(index) => openEditor("constraints", index)}
         />
         <Sheet
           open={!!edit}
