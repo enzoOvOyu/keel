@@ -42,7 +42,7 @@ const topologySourcesCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  JOIN cmdb.network_interface_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.interfaces_ref
  WHERE r.section='interfaces' AND p.fact_state=$3
 )` + topologyPurposeIndex + `, base_links AS (
- SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,p.planning_plane,
+ SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,p.planning_plane,p.planning_network_group,
  CASE WHEN ` + topologyPlannedNetworkScopeSQL + ` WHEN ns.purpose_count>1 THEN 'multi-purpose:'||c.ci_id::text WHEN ns.network_scope IS NOT NULL THEN ns.network_scope
  WHEN lower(aa.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') OR lower(bb.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') THEN 'role:oob'
  WHEN c.technology<>'unknown' THEN 'technology:'||c.technology END network_scope,

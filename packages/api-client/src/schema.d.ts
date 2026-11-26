@@ -11544,6 +11544,8 @@ export interface components {
         TopologyNetworkScope: {
             /** @description Full authorized revision's exact physical connection count in this scope, independent of displayed graph windows. */
             connection_count?: number;
+            /** @description Opaque selector of the containing planned plane, when this scope selects a single Rail or only links without a recorded Rail. Parent and child counts overlap. */
+            parent_scope_key?: string;
             key: string;
             label: string;
             /** @enum {string} */

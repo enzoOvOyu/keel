@@ -19,10 +19,7 @@ func topologyQueryCTE(t topologyRead) string {
 	if t.NetworkScope == "" {
 		return topologyCTE
 	}
-	if t.NetworkScope == "multi_purpose" {
-		return topologySourcesCTE + `, links AS (SELECT * FROM raw_links WHERE network_scope LIKE 'multi-purpose:%')`
-	}
-	return topologySourcesCTE + ", links AS (SELECT * FROM raw_links WHERE coalesce(network_scope,'unclassified')=" + topologyLiteral(t.NetworkScope) + ")"
+	return topologySourcesCTE + ", links AS (SELECT * FROM raw_links WHERE " + topologyNetworkScopeFilter(topologyLiteral(t.NetworkScope)) + ")"
 }
 func topologyCoverage(total, included, visible int, unit string, partial bool) api.TopologyCoverage {
 	u := api.TopologyCoverageUnit(unit)
@@ -75,17 +72,16 @@ func (s *Service) topologyContext(r *http.Request, t *topologyRead) error {
 }
 
 const topologyNetworkScopesSQL = topologyCTE + `, catalog AS (
- SELECT CASE WHEN network_scope LIKE 'multi-purpose:%' THEN 'multi_purpose' ELSE coalesce(network_scope,'unclassified') END key,
- 'connections' section,count(*) n FROM links GROUP BY 1
- UNION ALL SELECT DISTINCT 'purpose:'||network_purpose,'interfaces',NULL::bigint FROM interfaces WHERE network_purpose<>''
- UNION ALL SELECT DISTINCT 'role:oob','assets',NULL::bigint FROM assets WHERE lower(source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch')
- UNION ALL SELECT DISTINCT 'hardware:nvlink','hardware_relations',NULL::bigint FROM members m
+ SELECT key,parent_key,'connections' section,n FROM (` + topologyNetworkConnectionScopeCounts + `) counts
+ UNION ALL SELECT DISTINCT 'purpose:'||network_purpose,NULL,'interfaces',NULL::integer FROM interfaces WHERE network_purpose<>''
+ UNION ALL SELECT DISTINCT 'role:oob',NULL,'assets',NULL::integer FROM assets WHERE lower(source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch')
+ UNION ALL SELECT DISTINCT 'hardware:nvlink',NULL,'hardware_relations',NULL::integer FROM members m
  JOIN cmdb.hardware_relation_period h ON h.tenant_id=m.tenant_id AND h.period_id=m.hardware_relations_ref
  WHERE m.section='hardware_relations' AND h.technology='nvlink' AND h.fact_state=$3
 ), scopes AS (
- SELECT key,sum(n) connections,array_agg('cmdb_revision:'||$2::text||':'||section ORDER BY section) refs
- FROM catalog GROUP BY key
- UNION ALL SELECT 'unclassified',0,ARRAY[]::text[] WHERE NOT EXISTS(SELECT 1 FROM catalog WHERE key='unclassified')
+ SELECT key,parent_key,sum(n) connections,array_agg('cmdb_revision:'||$2::text||':'||section ORDER BY section) refs
+ FROM catalog GROUP BY key,parent_key
+ UNION ALL SELECT 'unclassified',NULL,0,ARRAY[]::text[] WHERE NOT EXISTS(SELECT 1 FROM catalog WHERE key='unclassified')
 ) SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY (key='unclassified'),key),'[]') FROM scopes s`
 
 // Context is fetched once by the shell; detail reads never rebuild the scope catalog.
@@ -104,6 +100,7 @@ func (s *Service) topologyGetContext(w http.ResponseWriter, r *http.Request) err
 	}
 	var rows []struct {
 		Key         string   `json:"key"`
+		ParentKey   *string  `json:"parent_key"`
 		References  []string `json:"refs"`
 		Connections *int     `json:"connections"`
 	}
@@ -113,6 +110,7 @@ func (s *Service) topologyGetContext(w http.ResponseWriter, r *http.Request) err
 	scopes := make([]api.TopologyNetworkScope, 0, len(rows))
 	for _, row := range rows {
 		scope := topologyNetworkDescriptor(row.Key, row.References)
+		scope.ParentScopeKey = row.ParentKey
 		scope.ConnectionCount = row.Connections
 		scopes = append(scopes, scope)
 	}

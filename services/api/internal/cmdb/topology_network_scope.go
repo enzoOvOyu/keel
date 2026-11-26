@@ -33,9 +33,10 @@ func topologyNetworkDescriptor(key string, refs []string) api.TopologyNetworkSco
 		if strings.HasSuffix(key, ":oob") || strings.HasSuffix(key, ":power_management") {
 			v.PlaneType = "out_of_band_management"
 		}
-	case strings.HasPrefix(key, "planned:"):
+	case strings.HasPrefix(key, "planned:"), strings.HasPrefix(key, "planned-plane:"):
+		kind, payload, _ := strings.Cut(key, ":")
 		var parts []string
-		if json.Unmarshal([]byte(strings.TrimPrefix(key, "planned:")), &parts) == nil && len(parts) == 4 {
+		if json.Unmarshal([]byte(payload), &parts) == nil && (kind == "planned-plane" && len(parts) == 3 || kind == "planned" && len(parts) == 4) {
 			v.ClassificationBasis = "planned_wiring"
 			v.Technology = &parts[0]
 			v.PlaneType = api.TopologyNetworkScopePlaneType(parts[0])
@@ -43,8 +44,12 @@ func topologyNetworkDescriptor(key string, refs []string) api.TopologyNetworkSco
 				v.PlaneType = "other"
 			}
 			v.Label = strings.Trim(strings.Join([]string{parts[1], "Plane " + parts[2]}, " · "), " ·")
-			if parts[3] != "" {
-				v.Label += " · Rail " + parts[3]
+			if kind == "planned" {
+				rail := parts[3]
+				if rail == "" {
+					rail = "—"
+				}
+				v.Label += " · Rail " + rail
 			}
 		}
 	case key == "role:oob":

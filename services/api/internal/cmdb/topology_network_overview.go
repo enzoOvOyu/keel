@@ -17,7 +17,7 @@ func overviewNetworkSQL(t topologyRead, mode, grouping string) string {
 		if mode == "global" {
 			requested = "'*'"
 		} else {
-			requested = "coalesce((SELECT key FROM scope_counts ORDER BY n DESC,key LIMIT 1),'unclassified')"
+			requested = "coalesce((SELECT key FROM scope_counts WHERE parent_key IS NULL ORDER BY (key NOT LIKE 'planned-plane:%'),n DESC,key LIMIT 1),'unclassified')"
 		}
 	}
 	groupID := `jsonb_build_array('role',a.asset_type,a.source_role)::text`
@@ -38,11 +38,11 @@ func overviewNetworkSQL(t topologyRead, mode, grouping string) string {
 	if grouping == "architecture" || mode == "global" {
 		label = `CASE WHEN kind IN('rack','host_group') THEN coalesce(min(location_label),'未落位 / Unplaced') WHEN kind='unplaced' THEN '未落位 / Unplaced' ELSE coalesce(nullif(min(source_role),''),min(asset_type)) END`
 	}
-	return overviewAssetsCTE + overviewLinksCTE + overviewScopeAssets + `, scope_counts AS MATERIALIZED(
- SELECT CASE WHEN network_scope LIKE 'multi-purpose:%' THEN 'multi_purpose' ELSE coalesce(network_scope,'unclassified') END key,count(*)::integer n FROM raw_links GROUP BY 1
- UNION ALL SELECT 'unclassified',0 WHERE NOT EXISTS(SELECT 1 FROM raw_links WHERE network_scope IS NULL)
+	return overviewAssetsCTE + overviewLinksCTE + overviewScopeAssets + `, scope_counts AS MATERIALIZED(` + topologyNetworkConnectionScopeCounts + `
+ UNION ALL SELECT 'unclassified',NULL,0 WHERE NOT EXISTS(SELECT 1 FROM raw_links WHERE network_scope IS NULL)
  ), chosen_scope AS(SELECT ` + requested + ` key), links AS MATERIALIZED(
- SELECT * FROM raw_links WHERE (SELECT key FROM chosen_scope)='*' OR coalesce(network_scope,'unclassified')=(SELECT key FROM chosen_scope) OR ((SELECT key FROM chosen_scope)='multi_purpose' AND network_scope LIKE 'multi-purpose:%')
+ SELECT raw_links.*,CASE WHEN planned_plane_scope=k.key THEN k.key ELSE coalesce(network_scope,'unclassified') END bundle_scope
+ FROM raw_links CROSS JOIN chosen_scope k WHERE k.key='*' OR ` + topologyNetworkScopeFilter("k.key") + `
  ), network_members AS MATERIALIZED(
  SELECT owner_asset_a_id id FROM links UNION SELECT owner_asset_b_id FROM links
  UNION SELECT owner_asset_id FROM interfaces WHERE 'purpose:'||network_purpose=(SELECT key FROM chosen_scope)
@@ -63,8 +63,8 @@ func overviewNetworkSQL(t topologyRead, mode, grouping string) string {
  ), grouped_links AS MATERIALIZED(
  SELECT l.*,least(a.group_id,b.group_id) source_group_id,greatest(a.group_id,b.group_id) target_group_id FROM links l JOIN grouped_assets a ON a.ci_id=l.owner_asset_a_id JOIN grouped_assets b ON b.ci_id=l.owner_asset_b_id WHERE l.integrity='complete'
  ), bundles AS MATERIALIZED(
- SELECT source_group_id,target_group_id,coalesce(network_scope,'unclassified') network_scope,media,technology,count(*)::integer connection_count,count(DISTINCT cable_id)::integer cable_count,
- jsonb_build_array(source_group_id,target_group_id,network_scope,media,technology)::text key FROM grouped_links GROUP BY source_group_id,target_group_id,network_scope,media,technology
+ SELECT source_group_id,target_group_id,bundle_scope network_scope,media,technology,count(*)::integer connection_count,count(DISTINCT cable_id)::integer cable_count,
+ jsonb_build_array(source_group_id,target_group_id,bundle_scope,media,technology)::text key FROM grouped_links GROUP BY source_group_id,target_group_id,bundle_scope,media,technology
  )`
 }
 
@@ -115,7 +115,7 @@ func overviewNetworkResponseSQL(t topologyRead, mode, grouping string) string {
  SELECT (SELECT key FROM chosen_scope),(SELECT count(*) FROM scoped_assets WHERE asset_type<>'rack'),(SELECT count(*) FROM grouped_assets WHERE is_primary AND asset_type<>'rack'),(SELECT count(*) FROM links),(SELECT count(*) FROM grouped_links),(SELECT count(*) FROM groups WHERE is_primary),
  coalesce((SELECT jsonb_agg(` + overviewGroupBody + `||jsonb_build_object('member_preview',coalesce((SELECT jsonb_agg(` + topologyAssetBody("av", "p.model_revision_id", "p.source_role", true) + ` ORDER BY p.display_name COLLATE "C",p.ci_id) FROM preview_page p JOIN cmdb.asset_version av ON av.tenant_id=p.tenant_id AND av.ci_id=p.ci_id AND av.revision=p.asset_revision WHERE p.group_id=g.group_id),'[]'),'members_has_more',g.asset_count>(SELECT count(*) FROM preview_page p WHERE p.group_id=g.group_id)) ORDER BY g.group_id) FROM shown_groups g),'[]'),
  coalesce((SELECT jsonb_agg(jsonb_build_object('bundle_id',key,'source_group_id',source_group_id,'target_group_id',target_group_id,'internal',source_group_id=target_group_id,'network_scope',network_scope,'fact_state',$3,'media_type',media,'technology',technology,'connection_count',connection_count,'cable_count',cable_count,'member_query_ref',key) ORDER BY key) FROM bp),'[]'),
- coalesce((SELECT jsonb_agg(jsonb_build_object('key',key,'count',n) ORDER BY n DESC,key) FROM scope_counts),'[]'),
+ coalesce((SELECT jsonb_agg(jsonb_build_object('key',key,'parent_key',parent_key,'count',n) ORDER BY n DESC,key) FROM scope_counts),'[]'),
  EXISTS(SELECT 1 FROM members m JOIN cmdb.hardware_relation_period h ON h.tenant_id=m.tenant_id AND h.period_id=m.hardware_relations_ref WHERE m.section='hardware_relations' AND h.technology='nvlink' AND h.fact_state=$3),
  coalesce((SELECT jsonb_agg(group_id ORDER BY group_id) FROM gp),'[]')`
 }
@@ -143,8 +143,9 @@ func (s *Service) overviewNetworkGraph(w http.ResponseWriter, r *http.Request, t
 	bundles := []api.TopologyBundle{}
 	ids := []string{}
 	counts := []struct {
-		Key   string `json:"key"`
-		Count int    `json:"count"`
+		Key       string  `json:"key"`
+		ParentKey *string `json:"parent_key"`
+		Count     int     `json:"count"`
 	}{}
 	for _, v := range []struct {
 		raw []byte
@@ -195,6 +196,7 @@ func (s *Service) overviewNetworkGraph(w http.ResponseWriter, r *http.Request, t
 	scopes := []api.TopologyNetworkScope{}
 	for _, v := range counts {
 		d := topologyNetworkDescriptor(v.Key, []string{"cmdb_revision:" + t.Manifest.CmdbRevision.RevisionId.String() + ":connections"})
+		d.ParentScopeKey = v.ParentKey
 		n := v.Count
 		d.ConnectionCount = &n
 		scopes = append(scopes, d)
@@ -246,7 +248,7 @@ func overviewBundleSelection(r *http.Request, t topologyRead, ref topologyMember
 	} else if cable != uuid.Nil {
 		filter += " AND cable_id=" + topologyLiteral(cable.String()) + "::uuid"
 	}
-	return overviewNetworkSQL(t, ref.View, ref.GroupBy) + `, eligible AS MATERIALIZED(SELECT * FROM grouped_links WHERE source_group_id=$11 AND target_group_id=$12 AND media=$13 AND coalesce(network_scope,'unclassified')=$14 AND technology=$15 AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + filter + `)`, args, nil
+	return overviewNetworkSQL(t, ref.View, ref.GroupBy) + `, eligible AS MATERIALIZED(SELECT * FROM grouped_links WHERE source_group_id=$11 AND target_group_id=$12 AND media=$13 AND bundle_scope=$14 AND technology=$15 AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + filter + `)`, args, nil
 }
 
 // Interactive projections spend more time compiling their shared CTEs than reading

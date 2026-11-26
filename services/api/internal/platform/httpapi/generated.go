@@ -26059,17 +26059,20 @@ type TopologyNetworkScope struct {
 	ConnectionCount *int `json:"connection_count,omitempty"`
 
 	// FabricId Canonical Fabric reference only when captured; a purpose, role or technology never creates a Fabric CI.
-	FabricId      *openapi_types.UUID           `json:"fabric_id"`
-	Key           string                        `json:"key"`
-	Label         string                        `json:"label"`
-	MissingFields []string                      `json:"missing_fields"`
-	PlaneType     TopologyNetworkScopePlaneType `json:"plane_type"`
-	Protocol      *string                       `json:"protocol,omitempty"`
-	Purpose       *string                       `json:"purpose,omitempty"`
-	SourceRefs    []string                      `json:"source_refs"`
-	State         TopologyNetworkScopeState     `json:"state"`
-	Support       TopologyNetworkScopeSupport   `json:"support"`
-	Technology    *string                       `json:"technology,omitempty"`
+	FabricId      *openapi_types.UUID `json:"fabric_id"`
+	Key           string              `json:"key"`
+	Label         string              `json:"label"`
+	MissingFields []string            `json:"missing_fields"`
+
+	// ParentScopeKey Opaque selector of the containing planned plane, when this scope selects a single Rail or only links without a recorded Rail. Parent and child counts overlap.
+	ParentScopeKey *string                       `json:"parent_scope_key,omitempty"`
+	PlaneType      TopologyNetworkScopePlaneType `json:"plane_type"`
+	Protocol       *string                       `json:"protocol,omitempty"`
+	Purpose        *string                       `json:"purpose,omitempty"`
+	SourceRefs     []string                      `json:"source_refs"`
+	State          TopologyNetworkScopeState     `json:"state"`
+	Support        TopologyNetworkScopeSupport   `json:"support"`
+	Technology     *string                       `json:"technology,omitempty"`
 }
 
 // TopologyNetworkScopeClassificationBasis defines model for TopologyNetworkScope.ClassificationBasis.

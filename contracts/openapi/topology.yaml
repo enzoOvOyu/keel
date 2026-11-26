@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.11.0
+  version: 1.12.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -2533,6 +2533,9 @@ components:
           type: integer
           minimum: 0
           description: Full authorized revision's exact physical connection count in this scope, independent of displayed graph windows.
+        parent_scope_key:
+          type: string
+          description: Opaque selector of the containing planned plane, when this scope selects a single Rail or only links without a recorded Rail. Parent and child counts overlap.
         key: *id001
         label: *id001
         state:

@@ -69,6 +69,8 @@ export function QueryNetwork({
     scopeKey = physical.data?.resolved_network_scope ?? p.get("network") ?? "",
     scopes = physical.data?.context.network_scopes ?? [],
     plane = scopes.find((s) => s.key === scopeKey),
+    planeKey = plane?.parent_scope_key ?? scopeKey,
+    rails = scopes.filter((s) => s.parent_scope_key === planeKey),
     hardware = plane?.plane_type === "nvlink";
   const groups = useMemo(
     () => [
@@ -160,32 +162,49 @@ export function QueryNetwork({
       network_directory_cursor: null,
       selected: null,
     });
+  const selectScope = (network: string) =>
+    set({
+      ...reset,
+      network,
+      network_detail: null,
+      q: null,
+      network_directory: null,
+    });
   return (
     <div className="space-y-3 network-overview">
       <NetworkActualFacts source={source} />
       <div className="flex flex-wrap items-center gap-2">
         <Choice
           label={c("网络平面", "Network plane")}
-          value={scopeKey || "__loading"}
+          value={planeKey || "__loading"}
           options={
             scopes.length
-              ? scopes.map((s) => ({
-                  id: s.key,
-                  label: `${planeLabel(s, c)}${s.connection_count != null ? ` · ${s.connection_count}` : ""}`,
-                }))
+              ? scopes
+                  .filter((s) => !s.parent_scope_key)
+                  .map((s) => ({
+                    id: s.key,
+                    label: `${planeLabel(s, c)}${s.connection_count != null ? ` · ${s.connection_count}` : ""}`,
+                  }))
               : [{ id: "__loading", label: c("网络范围", "Network scope") }]
           }
           onChange={(network) => {
-            if (network !== "__loading")
-              set({
-                ...reset,
-                network,
-                network_detail: null,
-                q: null,
-                network_directory: null,
-              });
+            if (network !== "__loading") selectScope(network);
           }}
         />
+        {rails.length > 0 && (
+          <Choice
+            label={c("平面内 Rail", "Rail within plane")}
+            value={scopeKey}
+            options={[
+              { id: planeKey, label: c("完整平面", "Entire plane") },
+              ...rails.map((rail) => ({
+                id: rail.key,
+                label: `${rail.label} · ${rail.connection_count}`,
+              })),
+            ]}
+            onChange={selectScope}
+          />
+        )}
         <Choice
           label={c("事实层", "Evidence layer")}
           value={layer}
@@ -526,7 +545,11 @@ function planeLabel(
   scope: S["TopologyNetworkScope"],
   c: (zh: string, en: string) => string,
 ) {
-  if (scope.key.startsWith("reviewed:nvl72:")) return scope.label;
+  if (
+    scope.classification_basis === "planned_wiring" ||
+    scope.key.startsWith("reviewed:nvl72:")
+  )
+    return scope.label;
   const labels: Record<string, string> = {
     ethernet: scope.protocol === "roce" ? "Ethernet / RoCE" : "Ethernet",
     infiniband: "InfiniBand",
