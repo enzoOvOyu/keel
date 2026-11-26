@@ -315,18 +315,23 @@ func TestImportDomainTransaction(t *testing.T) {
 			if e != nil || again.Revision != enriched.Revision {
 				t.Fatal("duplicate enrichment", again, e)
 			}
+			initial := ports.ReviewedImportDetails{EntityType: "physical_connection", Engineering: map[string]string{"network.technology": "ethernet"}}
+			registered, e := svc.ApplyImportDetails(ctx, tx, p, evidence, pr, nil, link, initial)
+			if e != nil {
+				t.Fatal(e)
+			}
 			cableDetails := ports.ReviewedImportDetails{EntityType: "physical_connection", Engineering: map[string]string{"cable.model": "reviewed-cable", "cable.length": "15m", "cable.speed": "400G", "endpoint_a.module.model": "reviewed-module"}}
-			connected, e := svc.ApplyImportDetails(ctx, tx, p, evidence, pr, nil, link, cableDetails)
+			connected, e := svc.ApplyImportDetails(ctx, tx, p, evidence, pr, nil, registered, cableDetails)
 			if e != nil {
 				t.Fatal(e)
 			}
 			var length, speed int64
 			var origin, module string
-			if e = tx.QueryRow(ctx, `SELECT p.length_mm,p.rated_speed_bps,p.provenance->0->>'source_system',a.attributes->'reviewed_import'->'engineering'->>'endpoint_a.module.model' FROM cmdb.physical_connection l JOIN cmdb.cable_period p ON p.cable_id=l.cable_id JOIN cmdb.asset a ON a.ci_id=l.cable_id WHERE l.ci_id=$1 AND p.recorded_to IS NULL`, connected.CIID).Scan(&length, &speed, &origin, &module); e != nil || length != 15000 || speed != 400000000000 || origin != "kickoff" || module != "reviewed-module" {
+			if e = tx.QueryRow(ctx, `SELECT p.length_mm,p.rated_speed_bps,p.provenance->0->>'source_system',a.attributes->'reviewed_import'->'engineering'->>'endpoint_a.module.model' FROM cmdb.physical_connection l JOIN cmdb.cable_period p ON p.cable_id=l.cable_id JOIN cmdb.asset a ON a.ci_id=l.cable_id WHERE l.ci_id=$1 AND p.recorded_to IS NULL AND p.valid_to IS NULL`, connected.CIID).Scan(&length, &speed, &origin, &module); e != nil || length != 15000 || speed != 400000000000 || origin != "kickoff" || module != "reviewed-module" {
 				t.Fatal(length, speed, origin, module, e)
 			}
 			replay, e := svc.ApplyImportDetails(ctx, tx, p, evidence, pr, nil, connected, cableDetails)
-			if e != nil || replay.CIID != connected.CIID {
+			if e != nil || replay.CIID != registered.CIID || replay.CIID != connected.CIID {
 				t.Fatal("connection duplicated", replay, e)
 			}
 

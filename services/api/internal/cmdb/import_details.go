@@ -207,6 +207,22 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 	if _, err = s.authorize(r, tx, *cable, "cmdb.assets.update"); err != nil {
 		return out, err
 	}
+	var revision int64
+	if err = tx.QueryRow(r.Context(), `SELECT revision FROM cmdb.ci WHERE ci_id=$1 FOR UPDATE`, cable).Scan(&revision); err != nil {
+		return out, err
+	}
+	var existingModel *uuid.UUID
+	var modelID uuid.UUID
+	if exact := fields["cable.model_revision_id"]; exact != "" {
+		modelID, err = uuid.Parse(exact)
+		if err != nil {
+			return out, iam.Invalid
+		}
+		err = tx.QueryRow(r.Context(), `SELECT (SELECT model_revision_id FROM cmdb.model_binding_period WHERE tenant_id=$1 AND asset_id=$2 AND recorded_to IS NULL AND valid_to IS NULL LIMIT 1)`, iam.Current(r).TenantID, cable).Scan(&existingModel)
+		if err != nil {
+			return out, err
+		}
+	}
 	// Profile columns use only explicit units; bare measurements are retained in
 	// reviewed_import rather than inventing metres or port speed capability.
 	get := func(key string) string {
@@ -219,50 +235,38 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 	if v := fields["cable.model"]; v != "" {
 		profile.PartNumber = &v
 	}
-	var exists bool
-	if err = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.cable_period WHERE tenant_id=$1 AND cable_id=$2 AND fact_state='planned' AND recorded_to IS NULL AND valid_to IS NULL)`, iam.Current(r).TenantID, cable).Scan(&exists); err != nil {
+	var current c.CmdbCableRecord
+	err = tx.QueryRow(r.Context(), `SELECT cable_type,media_type,connector_a_type,connector_b_type,length_mm,rated_speed_bps,part_number
+		FROM cmdb.cable_period WHERE tenant_id=$1 AND cable_id=$2 AND fact_state='planned' AND recorded_to IS NULL AND valid_to IS NULL`,
+		iam.Current(r).TenantID, cable).Scan(&current.CableType, &current.MediaType, &current.ConnectorAType, &current.ConnectorBType, &current.LengthMm, &current.RatedSpeedBps, &current.PartNumber)
+	if err != nil && err != pgx.ErrNoRows {
 		return out, err
 	}
-	if !exists {
-		var rev int64
-		if err = tx.QueryRow(r.Context(), `UPDATE cmdb.ci SET revision=revision+1,updated_at=clock_timestamp() WHERE ci_id=$1 RETURNING revision`, cable).Scan(&rev); err != nil {
+	compatible := (existingModel == nil || *existingModel == modelID) && compatibleImportedCableProfile(profile, current)
+	writeProfile := compatible && (err == pgx.ErrNoRows || completeImportedCableProfile(&profile, current))
+	if writeProfile {
+		if err = tx.QueryRow(r.Context(), `UPDATE cmdb.ci SET revision=revision+1,updated_at=clock_timestamp() WHERE ci_id=$1 RETURNING revision`, cable).Scan(&revision); err != nil {
 			return out, err
 		}
-		if _, err = s.applyCableProfile(r, tx, *iam.Current(r).TenantID, *cable, time.Now().UTC(), rev, profile); err != nil {
+		if _, err = s.applyCableProfile(r, tx, *iam.Current(r).TenantID, *cable, time.Now().UTC(), revision, profile); err != nil {
 			return out, err
 		}
-		if err = s.change(r, tx, *cable, rev, "CableProfileRecorded", []string{"cable_profile"}); err != nil {
+		if err = s.change(r, tx, *cable, revision, "CableProfileRecorded", []string{"cable_profile"}); err != nil {
 			return out, err
 		}
 	}
 
-	if exact := fields["cable.model_revision_id"]; exact != "" {
-		modelID, e := uuid.Parse(exact)
-		if e != nil {
-			return out, iam.Invalid
-		}
-		var existing *uuid.UUID
-		e = tx.QueryRow(r.Context(), `SELECT (SELECT model_revision_id FROM cmdb.model_binding_period WHERE tenant_id=$1 AND asset_id=$2 AND recorded_to IS NULL AND valid_to IS NULL LIMIT 1)`, iam.Current(r).TenantID, cable).Scan(&existing)
+	if modelID != uuid.Nil && compatible && existingModel == nil {
+		canRead, e := s.tenantCatalogRead(r)
 		if e != nil {
 			return out, e
 		}
-		// An existing instance binding wins; a planning suggestion never overwrites it.
-		if existing == nil {
-			var revision int64
-			if e = tx.QueryRow(r.Context(), `SELECT revision FROM cmdb.ci WHERE ci_id=$1`, cable).Scan(&revision); e != nil {
-				return out, e
-			}
-			canRead, e := s.tenantCatalogRead(r)
-			if e != nil {
-				return out, e
-			}
-			bound, e := s.applyOptionalImportModel(r, tx, *cable, revision, c.CmdbModelBindingCreate{ModelRevisionId: modelID}, canRead)
-			if e != nil {
-				return out, e
-			}
-			if !bound {
-				out.SkippedModelRevisionID = &modelID
-			}
+		bound, e := s.applyOptionalImportModel(r, tx, *cable, revision, c.CmdbModelBindingCreate{ModelRevisionId: modelID}, canRead)
+		if e != nil {
+			return out, e
+		}
+		if !bound {
+			out.SkippedModelRevisionID = &modelID
 		}
 	}
 	rev, err := s.recordImportDetails(r, tx, *cable, in, evidence)
@@ -274,6 +278,42 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 		return s.applyImportedConnectionPlanning(r, tx, project, out, fields, evidence.EvidenceIDs[0])
 	}
 	return out, nil
+}
+
+// 补齐原 Cable 的缺项。同一条端接的新候选不能覆盖已登记的规格。
+func compatibleImportedCableProfile(next, current c.CmdbCableRecord) bool {
+	return (current.PartNumber == nil || next.PartNumber == nil || strings.EqualFold(*current.PartNumber, *next.PartNumber)) &&
+		(current.LengthMm == nil || next.LengthMm == nil || *current.LengthMm == *next.LengthMm)
+}
+
+func completeImportedCableProfile(next *c.CmdbCableRecord, current c.CmdbCableRecord) bool {
+	fill := func(stored string, incoming *string) bool {
+		if stored == "" || stored == "unknown" {
+			return *incoming != "" && *incoming != "unknown"
+		}
+		*incoming = stored
+		return false
+	}
+	changed := fill(current.CableType, &next.CableType)
+	changed = fill(current.MediaType, &next.MediaType) || changed
+	changed = fill(current.ConnectorAType, &next.ConnectorAType) || changed
+	changed = fill(current.ConnectorBType, &next.ConnectorBType) || changed
+	if current.LengthMm != nil {
+		next.LengthMm = current.LengthMm
+	} else {
+		changed = changed || next.LengthMm != nil
+	}
+	if current.RatedSpeedBps != nil {
+		next.RatedSpeedBps = current.RatedSpeedBps
+	} else {
+		changed = changed || next.RatedSpeedBps != nil
+	}
+	if current.PartNumber != nil {
+		next.PartNumber = current.PartNumber
+	} else {
+		changed = changed || next.PartNumber != nil
+	}
+	return changed
 }
 
 // The explicit rack identity can exist before a geometry template. Rack identity

@@ -284,7 +284,7 @@ func TestCableSpatialEnvelopeAndCatalogQuantity(t *testing.T) {
 	b := device{key: "switch", rack: "R1", start: 42, height: 1}
 	p := c.KickoffPlanningPolicy{}
 	lo, hi, basis := cableRouteRange(a, b, r, r, nil, nil, p)
-	if basis == "unknown" || lo < 1.7 || hi < 4.3 {
+	if basis == "unknown" || lo < 1.7 || hi < 3.42 || hi > 3.43 {
 		t.Fatalf("U/geometry not included: %g–%g %s", lo, hi, basis)
 	}
 	near := b
@@ -295,14 +295,14 @@ func TestCableSpatialEnvelopeAndCatalogQuantity(t *testing.T) {
 	}
 	pairs := []pair{{a: "server", b: "switch", pa: "eth1", pb: "eth1", ap: port, bp: port, plane: "oob", technology: "ethernet"}}
 	ds := []device{a, b}
-	catalog := []cm.CmdbModelRevision{mk(2), mk(5)}
+	catalog := []cm.CmdbModelRevision{mk(2), mk(4), mk(5)}
 	records, bom, _, _, _, _ := planCables(ds, []*rack{r}, pairs, catalog, c.KickoffInteractiveInput{}, p, "balanced", catalogTypes(catalog, "cable"))
-	if len(bom) != 1 || value(bom[0].LengthM) != 5 || value(bom[0].Quantity) != 1 {
+	if len(bom) != 1 || value(bom[0].LengthM) != 4 || value(bom[0].Quantity) != 1 {
 		t.Fatal("spatial bound did not select the fitting catalog SKU", bom)
 	}
 	for _, v := range records {
 		if v.Kind == "connection" && v.Item != nil && v.Item.Attributes.Engineering != nil {
-			if length := (*v.Item.Attributes.Engineering)["cable.length"]; length != "5m" {
+			if length := (*v.Item.Attributes.Engineering)["cable.length"]; length != "4m" {
 				t.Fatal("selected nominal SKU length missing from planned cable payload", length)
 			}
 			if _, exists := (*v.Item.Attributes.Engineering)["cable.route_length_max_m"]; exists {
@@ -314,7 +314,7 @@ func TestCableSpatialEnvelopeAndCatalogQuantity(t *testing.T) {
 	ds[1].rack = "R2"
 	r2 := &rack{input: c.KickoffInteractiveRackResource{ResourceKey: "R2"}, heightU: 52, depthM: 1, widthM: 0.6}
 	_, bom, _, total, _, _ := planCables(ds, []*rack{r, r2}, pairs, catalog, c.KickoffInteractiveInput{}, p, "balanced", catalogTypes(catalog, "cable"))
-	if len(bom) != 1 || bom[0].ModelRevisionId != nil || value(bom[0].Quantity) != 1 || len(value(bom[0].CableCandidates)) != 2 || total != nil {
+	if len(bom) != 1 || bom[0].ModelRevisionId != nil || value(bom[0].Quantity) != 1 || len(value(bom[0].CableCandidates)) != len(catalog) || total != nil {
 		t.Fatal("unknown path lost demand or silently chose shortest SKU", bom)
 	}
 }

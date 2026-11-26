@@ -1068,7 +1068,7 @@ function RackConnectionGuide({
             }
           }}
         >
-          <rect width={190} height={79} rx={5} />
+          <rect width={190} height={length == null ? 79 : 95} rx={5} />
           <text x={10} y={17} className="sr-endpoint-context">
             {remote.location?.rack_id === rack.rack_id
               ? rack.name
@@ -1081,7 +1081,16 @@ function RackConnectionGuide({
           <text x={10} y={51} className="sr-endpoint-port">
             {remote.port?.name ?? t("rack.unknown")}
           </text>
-          <text x={10} y={67} className="sr-endpoint-action">
+          {length != null && (
+            <text x={10} y={67} className="sr-endpoint-port">
+              {length / 1000} m
+            </text>
+          )}
+          <text
+            x={10}
+            y={length == null ? 67 : 83}
+            className="sr-endpoint-action"
+          >
             {t("rack.locatePeer")} ↗
           </text>
         </g>

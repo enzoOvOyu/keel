@@ -2250,7 +2250,12 @@ func cableRouteRange(a, b device, ar, br *rack, graph map[string][]pathEdge, cac
 	if ar == br {
 		lo := max(float32(0), max(alo-bhi, blo-ahi))
 		hi := max(float32(math.Abs(float64(alo-bhi))), float32(math.Abs(float64(ahi-blo))))
-		return lo + amin + bmin, hi + amax + bmax, "u_placement_and_cabinet_routing_envelope"
+		horizontalMax := amax + bmax
+		if p.InternalLengthMaxM == nil {
+			// 同柜走线沿一条竖向通道。两端各计半柜宽，前后面转换按一段柜深预留。
+			horizontalMax = ar.widthM + ar.depthM
+		}
+		return lo + amin + bmin, hi + horizontalMax, "u_placement_and_cabinet_routing_envelope"
 	}
 	if value(ar.input.PathNode) == "" || value(br.input.PathNode) == "" {
 		if lo, hi, basis := roomCableRange(a, b, ar, br); basis != "unknown" {
