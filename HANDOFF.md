@@ -89,6 +89,8 @@
 
 ## Provision
 
+- 新走查项目 `d97e8ae8-3299-4530-8336-4e59ec6253e9` 在装机准备正确列出两台 DGX B300。当前部署装机目录有 6 条配置，其中 0 条属于此项目。本轮停在选择装机配置，尚未发布本项目的装机输入。 [装机目录及镜像配置](infra/dev/README.md#provision-装机输入配置)
+
 - 项目装机入口为 `/projects/:projectId/provision/pxe` 与 `/projects/:projectId/provision/os-gpu`。固定输入可建批、准备 PXE/iPXE 镜像及工件、处理逐目标回报、重试和异常。NVL72 计算托盘以独立 CI 为目标，沿同版装配路径解析其型号配置。
 - Kickoff 装机准备按设备补充实际启动网卡 MAC 和目标盘，可将已确认值随发布传给 PXE；缺 MAC 时在装机批次补录一次。具备相应权限时，可从场景准备直接建批。PXE 以批次显示引导准备、现场启动与真实安装回报。网络启动需要可从装机网络访问的 DHCP 和引导服务、有效镜像及明确目标盘。通过带外控制启动时才需要可用 BMC。 [工作台](apps/web/src/features/provision/PxeWorkspace.tsx) · [HTTP 契约](contracts/openapi/provision.yaml)
 - CMDB HTTP 1.14.0 支持在装机准备中按目标 CI 和固定 Revision 分页读取规划端接。正式装机输入发布时，读取同时绑定 Release 和目标范围。界面在设备详情显示适用的带内／带外端接，启动网卡 MAC 与目标盘仍独立填写。 [验收](docs/qa/kickoff-network-handoff/README.md)
