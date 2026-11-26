@@ -60,6 +60,32 @@ func TestChangedRelationRevisionIDsSkipsReceiptLookupWhenStable(t *testing.T) {
 	}
 }
 
+func TestGeneratedRelationCanReuseOnlyTheConfirmedEndpoints(t *testing.T) {
+	generation, ownerA, ownerB, portA, portB, connection := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	candidate := reviewCandidate{Generation: &generation, Content: map[string]any{
+		"entity_type": "physical_connection",
+		"attributes":  map[string]any{"endpoint_a": "server/eth1", "endpoint_b": "leaf/port7"},
+	}}
+	frozen := ports.ImportRelationPlan{SourceEndpoints: []ports.SourceEndpoint{
+		{AssetID: ownerA, Name: "server/eth1", PortID: &portA},
+		{AssetID: ownerB, Name: "port7"},
+	}}
+	fresh := ports.ImportRelationPlan{
+		Connection: &cm.CmdbConnectionCreate{
+			ATerminationPointCiId: portA, ZTerminationPointCiId: portB, FactState: "planned", ConnectionType: "physical",
+		},
+		NoChangeCIID: &connection,
+		Revisions:    map[string]int64{ownerA.String(): 1, ownerB.String(): 1, portA.String(): 1, portB.String(): 1, connection.String(): 1},
+	}
+	if !equivalentPlanningRelationReuse(candidate, frozen, fresh) {
+		t.Fatal("the confirmed connection must be reusable when the missing endpoint resolves")
+	}
+	fresh.Connection.ATerminationPointCiId = uuid.New()
+	if equivalentPlanningRelationReuse(candidate, frozen, fresh) {
+		t.Fatal("the previously resolved stable endpoint must be retained")
+	}
+}
+
 func TestPlacementReplacementPlansCloseAllOldRowsBeforeCreatingNewRows(t *testing.T) {
 	asset, rack, placement := uuid.New(), uuid.New(), uuid.New()
 	plan := ports.ImportRelationPlan{

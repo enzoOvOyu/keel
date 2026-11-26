@@ -11,11 +11,9 @@ import (
 	"keel/services/api/internal/kickoff/ports"
 )
 
-// refreshCommitRelationPlans refreshes only the dependency revisions of an
-// accepted relation plan when its reviewed intent is unchanged. A revision
-// advance is trusted only when the immutable receipts from earlier chunks of
-// this same import account for every increment from the frozen plan to the
-// current plan. Any semantic or external change stays blocked for review.
+// refreshCommitRelationPlans re-resolves accepted relations from their frozen
+// inputs. Previously known dependencies may advance through this import's
+// receipts. Equivalent reuse may add dependencies for newly resolved CI IDs.
 func (s *Service) refreshCommitRelationPlans(ctx context.Context, tx pgx.Tx, p iam.Principal, project uuid.UUID, dep *uuid.UUID, importID uuid.UUID, candidates []reviewCandidate) error {
 	selected := make([]reviewCandidate, 0, len(candidates))
 	positions := make([]int, 0, len(candidates))
@@ -36,10 +34,11 @@ func (s *Service) refreshCommitRelationPlans(ctx context.Context, tx pgx.Tx, p i
 	changed := make(map[string]struct{})
 	for i, fresh := range selected {
 		frozen := candidates[positions[i]].Plan
-		if frozen == nil || fresh.Plan == nil || fresh.Plan.Issue != "" || !sameRelationPlanIntent(*frozen, *fresh.Plan) {
+		if fresh.Plan == nil || fresh.Plan.Issue != "" {
 			return failure("RELATION_PLAN_CHANGED")
 		}
-		if !sameRevisionKeys(frozen.Revisions, fresh.Plan.Revisions) {
+		same := sameRelationPlanIntent(*frozen, *fresh.Plan) && sameRevisionKeys(frozen.Revisions, fresh.Plan.Revisions)
+		if !same && !equivalentPlanningRelationReuse(fresh, *frozen, *fresh.Plan) {
 			return failure("RELATION_PLAN_CHANGED")
 		}
 		for _, ci := range changedRelationRevisionIDs(frozen.Revisions, fresh.Plan.Revisions) {
@@ -60,11 +59,12 @@ func (s *Service) refreshCommitRelationPlans(ctx context.Context, tx pgx.Tx, p i
 		}
 		for i, fresh := range selected {
 			frozen := candidates[positions[i]].Plan
-			for ci, revision := range fresh.Plan.Revisions {
-				if frozen.Revisions[ci] == revision {
+			for ci, previous := range frozen.Revisions {
+				revision := fresh.Plan.Revisions[ci]
+				if previous == revision {
 					continue
 				}
-				if !receiptTrailCovers(frozen.Revisions[ci], revision, receipts[ci]) {
+				if !receiptTrailCovers(previous, revision, receipts[ci]) {
 					return failure("RELATION_DEPENDENCY_CHANGED")
 				}
 			}
@@ -72,19 +72,65 @@ func (s *Service) refreshCommitRelationPlans(ctx context.Context, tx pgx.Tx, p i
 	}
 	for i, fresh := range selected {
 		candidates[positions[i]].Plan = fresh.Plan
+		candidates[positions[i]].Kind = fresh.Kind
 	}
 	return nil
 }
 
 func changedRelationRevisionIDs(frozen, current map[string]int64) []string {
 	ids := make([]string, 0)
-	for id, revision := range current {
-		if frozen[id] != revision {
+	for id, revision := range frozen {
+		if current[id] != revision {
 			ids = append(ids, id)
 		}
 	}
 	sort.Strings(ids)
 	return ids
+}
+
+// 生成批次冻结的是端口规格和端接两端。CMDB 重新解析同一候选时已核对端口规格和项目范围。
+// 已存在的同一规划端口或连接可直接复用，保留原来已经确定的端点身份。
+func equivalentPlanningRelationReuse(candidate reviewCandidate, frozen, fresh ports.ImportRelationPlan) bool {
+	if candidate.Generation == nil || frozen.NoChangeCIID != nil || fresh.NoChangeCIID == nil ||
+		frozen.Action != fresh.Action || (fresh.Action != "" && fresh.Action != "add") {
+		return false
+	}
+	for ci := range frozen.Revisions {
+		if _, ok := fresh.Revisions[ci]; !ok {
+			return false
+		}
+	}
+	switch textField(candidate.Content, "entity_type") {
+	case "port":
+		return frozen.Port != nil && frozen.OwnerID != nil && *fresh.NoChangeCIID == *frozen.OwnerID && fresh.Port == nil
+	case "physical_connection":
+		if fresh.Connection == nil || fresh.Connection.FactState != "planned" || fresh.Connection.ConnectionType != "physical" {
+			return false
+		}
+		if frozen.Connection != nil {
+			frozen.NoChangeCIID = fresh.NoChangeCIID
+			return sameRelationPlanIntent(frozen, fresh)
+		}
+		if len(frozen.SourceEndpoints) != 2 {
+			return false
+		}
+		ids := [2]uuid.UUID{fresh.Connection.ATerminationPointCiId, fresh.Connection.ZTerminationPointCiId}
+		for i, endpoint := range frozen.SourceEndpoints {
+			owner, name, _ := sourceConnectionEndpoint(candidate, sourceConnectionSides[i])
+			if owner == "" || endpoint.AssetID == uuid.Nil || fresh.Revisions[endpoint.AssetID.String()] == 0 {
+				return false
+			}
+			if endpoint.PortID != nil {
+				if *endpoint.PortID != ids[i] {
+					return false
+				}
+			} else if name != endpoint.Name {
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }
 
 func relationCandidate(candidate reviewCandidate) bool {
