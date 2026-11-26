@@ -133,8 +133,14 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 	}
 	endpoints := map[string][]endpoint{}
 	eps := []string{}
+	endpointRefs := []uuid.UUID{}
 	for _, q := range inputs {
 		eps = append(eps, q.EndpointA, q.EndpointB, q.AssetName+"/"+q.EndpointName)
+		for _, ref := range []string{q.EndpointA, q.EndpointB} {
+			if id, err := uuid.Parse(ref); err == nil {
+				endpointRefs = append(endpointRefs, id)
+			}
+		}
 		if q.EndpointAScope != (ports.EndpointScope{}) {
 			eps = append(eps, qualifiedSourcePort(q.EndpointA, q.EndpointAScope))
 		}
@@ -142,12 +148,33 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 			eps = append(eps, qualifiedSourcePort(q.EndpointB, q.EndpointBScope))
 		}
 	}
-	// 回采可以更新 CI 展示名。规划重入库仍需以有效规划端口的名称和规格复用同一个 CI。
-	rows, e = s.IAM.Pool.Query(ctx, `SELECT DISTINCT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||names.name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text,ni.port_id,coalesce(hs.slot_name,'')
- FROM cmdb.termination_point ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id
+	allIDs := []uuid.UUID{}
+	for id := range byID {
+		allIDs = append(allIDs, id)
+	}
+	// 限定本批设备及显式端点，再解析规划名和回采后的显示名。
+	rows, e = s.IAM.Pool.Query(ctx, `WITH candidates AS (
+ SELECT ep.ci_id FROM cmdb.termination_point ep
+ WHERE ep.tenant_id=$1 AND ep.asset_id=ANY($5::uuid[])
+ UNION
+ SELECT ep.ci_id FROM cmdb.hardware_component_period h
+ JOIN cmdb.termination_point ep ON ep.tenant_id=h.tenant_id AND ep.asset_id IS NULL AND ep.component_id=h.ci_id
+ WHERE h.tenant_id=$1 AND h.root_asset_id=ANY($5::uuid[]) AND h.recorded_to IS NULL
+ AND tstzrange(h.valid_from,h.valid_to,'[)') @> now()
+ UNION
+ SELECT unnest($6::uuid[])
+ ), scoped AS MATERIALIZED (
+ SELECT DISTINCT ep.tenant_id,ep.ci_id,ep.endpoint_kind,a.ci_id AS owner_id,h.slot_id
+ FROM candidates k JOIN cmdb.termination_point ep ON ep.tenant_id=$1 AND ep.ci_id=k.ci_id
  LEFT JOIN cmdb.hardware_component_period h ON h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND tstzrange(h.valid_from,h.valid_to,'[)') @> now()
- LEFT JOIN cmdb.hardware_slot hs ON hs.tenant_id=h.tenant_id AND hs.ci_id=h.slot_id
- JOIN cmdb.ci owner ON owner.ci_id=coalesce(ep.asset_id,h.root_asset_id)
+ JOIN cmdb.project_ci_assignment a ON a.tenant_id=ep.tenant_id AND a.ci_id=coalesce(ep.asset_id,h.root_asset_id)
+ WHERE a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL
+ AND tstzrange(a.valid_from,a.valid_to,'[)') @> now()
+ )
+ SELECT DISTINCT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||names.name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text,ni.port_id,coalesce(hs.slot_name,'')
+ FROM scoped ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id
+ JOIN cmdb.ci owner ON owner.ci_id=ep.owner_id
+ LEFT JOIN cmdb.hardware_slot hs ON hs.tenant_id=ep.tenant_id AND hs.ci_id=ep.slot_id
  LEFT JOIN LATERAL (
    SELECT p.ci_id,p.name,p.port_kind,p.fact_state,p.supported_speed_bps
    FROM cmdb.network_port_period p
@@ -156,11 +183,9 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
  ) np ON true
  LEFT JOIN cmdb.network_interface_period ni ON ni.tenant_id=ep.tenant_id AND ni.ci_id=ep.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now()
  CROSS JOIN LATERAL unnest(ARRAY[ci.display_name,NULLIF(np.name,ci.display_name)]) names(name)
- JOIN cmdb.project_ci_assignment a ON a.tenant_id=owner.tenant_id AND a.ci_id=owner.ci_id
- WHERE ep.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now()
- AND ci.lifecycle_state<>'retired' AND (np.ci_id IS NOT NULL OR ni.ci_id IS NOT NULL)
+ WHERE ci.lifecycle_state<>'retired' AND (np.ci_id IS NOT NULL OR ni.ci_id IS NOT NULL)
  AND names.name IS NOT NULL
- AND (ep.ci_id::text=ANY($4::text[]) OR owner.display_name||'/'||names.name=ANY($4::text[]) OR owner.ci_id::text||'/'||names.name=ANY($4::text[]))`, p.TenantID, project, dep, eps)
+ AND (ep.ci_id=ANY($6::uuid[]) OR owner.display_name||'/'||names.name=ANY($4::text[]) OR owner.ci_id::text||'/'||names.name=ANY($4::text[]))`, p.TenantID, project, dep, eps, allIDs, endpointRefs)
 	if e != nil {
 		return nil, e
 	}
@@ -187,10 +212,6 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 	}
 
 	// Batch-read existing temporal relationships for duplicate detection.
-	allIDs := []uuid.UUID{}
-	for id := range byID {
-		allIDs = append(allIDs, id)
-	}
 	type placement struct {
 		id                     uuid.UUID
 		revision, rackRevision int64
