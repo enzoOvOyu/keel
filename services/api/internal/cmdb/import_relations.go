@@ -142,17 +142,25 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 			eps = append(eps, qualifiedSourcePort(q.EndpointB, q.EndpointBScope))
 		}
 	}
-	rows, e = s.IAM.Pool.Query(ctx, `SELECT DISTINCT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||ci.display_name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text,ni.port_id,coalesce(hs.slot_name,'')
+	// 回采可以更新 CI 展示名。规划重入库仍需以有效规划端口的名称和规格复用同一个 CI。
+	rows, e = s.IAM.Pool.Query(ctx, `SELECT DISTINCT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||names.name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text,ni.port_id,coalesce(hs.slot_name,'')
  FROM cmdb.termination_point ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id
  LEFT JOIN cmdb.hardware_component_period h ON h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND tstzrange(h.valid_from,h.valid_to,'[)') @> now()
  LEFT JOIN cmdb.hardware_slot hs ON hs.tenant_id=h.tenant_id AND hs.ci_id=h.slot_id
  JOIN cmdb.ci owner ON owner.ci_id=coalesce(ep.asset_id,h.root_asset_id)
- LEFT JOIN cmdb.network_port_period np ON np.tenant_id=ep.tenant_id AND np.ci_id=ep.ci_id AND np.recorded_to IS NULL AND tstzrange(np.valid_from,np.valid_to,'[)') @> now()
+ LEFT JOIN LATERAL (
+   SELECT p.ci_id,p.name,p.port_kind,p.fact_state,p.supported_speed_bps
+   FROM cmdb.network_port_period p
+   WHERE p.tenant_id=ep.tenant_id AND p.ci_id=ep.ci_id AND p.recorded_to IS NULL AND tstzrange(p.valid_from,p.valid_to,'[)') @> now()
+   ORDER BY (p.fact_state='planned') DESC,p.recorded_from DESC LIMIT 1
+ ) np ON true
  LEFT JOIN cmdb.network_interface_period ni ON ni.tenant_id=ep.tenant_id AND ni.ci_id=ep.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now()
+ CROSS JOIN LATERAL unnest(ARRAY[ci.display_name,NULLIF(np.name,ci.display_name)]) names(name)
  JOIN cmdb.project_ci_assignment a ON a.tenant_id=owner.tenant_id AND a.ci_id=owner.ci_id
  WHERE ep.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now()
  AND ci.lifecycle_state<>'retired' AND (np.ci_id IS NOT NULL OR ni.ci_id IS NOT NULL)
- AND (ep.ci_id::text=ANY($4::text[]) OR owner.display_name||'/'||ci.display_name=ANY($4::text[]) OR owner.ci_id::text||'/'||ci.display_name=ANY($4::text[]))`, p.TenantID, project, dep, eps)
+ AND names.name IS NOT NULL
+ AND (ep.ci_id::text=ANY($4::text[]) OR owner.display_name||'/'||names.name=ANY($4::text[]) OR owner.ci_id::text||'/'||names.name=ANY($4::text[]))`, p.TenantID, project, dep, eps)
 	if e != nil {
 		return nil, e
 	}
@@ -162,7 +170,10 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 			rows.Close()
 			return nil, e
 		}
-		endpoints[v.id.String()] = append(endpoints[v.id.String()], v)
+		idKey := v.id.String()
+		if v.kind != "port" || len(endpoints[idKey]) == 0 {
+			endpoints[idKey] = append(endpoints[idKey], v)
+		}
 		endpoints[v.name] = append(endpoints[v.name], v)
 		if owner, ok := byID[v.owner]; ok {
 			key := v.owner.String() + "/" + strings.TrimPrefix(v.name, owner.name+"/")

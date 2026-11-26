@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -291,6 +292,32 @@ func TestImportDomainTransaction(t *testing.T) {
 			plan, e := svc.PlanImportRelations(ctx, p, pr, nil, []ports.ImportRelationQuery{{ItemID: "reuse-planning-port", Kind: "port", AssetID: &result.CIID, AssetName: "server-a", EndpointName: "generic-planned", PortKind: "ethernet", SupportedSpeeds: []int{100000000000}}})
 			if e != nil || plan["reuse-planning-port"].Issue != "" || plan["reuse-planning-port"].NoChangeCIID == nil {
 				t.Fatal("rerunning a plan rejected its own stable generic endpoint", plan, e)
+			}
+			var portID uuid.UUID
+			if e = pool.QueryRow(ctx, `SELECT ci_id FROM cmdb.network_port_period WHERE owner_asset_id=$1 AND name='generic-planned'`, result.CIID).Scan(&portID); e != nil {
+				t.Fatal(e)
+			}
+			tx, e := pool.Begin(ctx)
+			if e != nil {
+				t.Fatal(e)
+			}
+			defer tx.Rollback(ctx)
+			now := time.Now().UTC()
+			observed := c.CmdbPortRecord{Name: "swp7s1", PortKind: "ethernet", SupportedSpeedBps: []int{400000000000}}
+			if _, e = svc.applyEndpoint(importContext(ctx, &p), tx, tenant, result.CIID, now, portID, "port", observed.Name, nil, "observed", now, evidence.EvidenceIDs[0].String(), nil, nil, observed); e != nil {
+				t.Fatal(e)
+			}
+			if e = tx.Commit(ctx); e != nil {
+				t.Fatal(e)
+			}
+			plan, e = svc.PlanImportRelations(ctx, p, pr, nil, []ports.ImportRelationQuery{{ItemID: "reuse-renamed-port", Kind: "port", AssetID: &result.CIID, AssetName: "server-a", EndpointName: "generic-planned", PortKind: "ethernet", SupportedSpeeds: []int{100000000000}}})
+			reused := plan["reuse-renamed-port"]
+			if e != nil || reused.NoChangeCIID == nil || reused.Revisions[portID.String()] == 0 {
+				t.Fatal("discovery alias lost the stable planning port", plan, e)
+			}
+			linkPlan := ports.ImportRelationQuery{ItemID: "replay-link", Kind: "physical_connection", EndpointA: "server-a/generic-planned", EndpointB: "server-b/generic-planned"}
+			if replayed := applyRelation(linkPlan); replayed.CIID != link.CIID {
+				t.Fatal("replay duplicated the original connection", replayed)
 			}
 
 		})

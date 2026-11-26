@@ -52,7 +52,13 @@ func (s *Service) applySourceConnection(r *http.Request, tx pgx.Tx, evidence por
 			continue
 		}
 		found := []uuid.UUID{}
-		rows, err := tx.Query(r.Context(), `SELECT p.ci_id FROM cmdb.termination_point p JOIN cmdb.ci c USING(tenant_id,ci_id) WHERE p.tenant_id=$1 AND p.asset_id=$2 AND c.display_name=$3 AND c.lifecycle_state<>'retired'`, iam.Current(r).TenantID, ep.AssetID, ep.Name)
+		rows, err := tx.Query(r.Context(), `SELECT p.ci_id FROM cmdb.termination_point p JOIN cmdb.ci c USING(tenant_id,ci_id)
+ WHERE p.tenant_id=$1 AND p.asset_id=$2 AND c.lifecycle_state<>'retired'
+ AND (c.display_name=$3 OR EXISTS (
+   SELECT 1 FROM cmdb.network_port_period n
+   WHERE n.tenant_id=p.tenant_id AND n.ci_id=p.ci_id AND n.fact_state='planned' AND n.name=$3
+   AND n.recorded_to IS NULL AND tstzrange(n.valid_from,n.valid_to,'[)') @> now()
+ ))`, iam.Current(r).TenantID, ep.AssetID, ep.Name)
 		if err != nil {
 			return out, err
 		}
