@@ -1,15 +1,26 @@
 package cmdb
 
 import (
-	"github.com/google/uuid"
 	"net/url"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
+	api "keel/services/api/internal/platform/httpapi"
 )
 
 type topologyTestCall func(uuid.UUID, string, string, any, string, any, int) map[string]any
+
+func TestPlanningRackFreeUsesDeclaredSpacesAndReservation(t *testing.T) {
+	fields := []byte(`{"facility.available_u":"[{\"start\":2,\"height\":20}]","facility.occupied_u":"[{\"start\":4,\"height\":1.5}]","facility.reserved_u":"[{\"start\":10,\"height\":2,\"face\":\"rear\"}]"}`)
+	free, err := plannedRackFree([]api.TopologyUInterval{{StartU: 1, EndU: 53}}, fields)
+	want := []api.TopologyUInterval{{StartU: 2, EndU: 4}, {StartU: 5.5, EndU: 10}, {StartU: 12, EndU: 22}}
+	if err != nil || !reflect.DeepEqual(free, want) {
+		t.Fatalf("free intervals = %+v, error = %v; want %+v", free, err, want)
+	}
+}
 
 func verifyTopologyProjectionWindows(t *testing.T, call topologyTestCall, owner uuid.UUID, query, asset, connection string) {
 	t.Helper()

@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -544,7 +545,7 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
  SELECT p.*,coalesce(p.rack_height_u,h.rack_height_u) source_height
  FROM placements p LEFT JOIN cmdb.infrastructure_profile h ON h.model_revision_id=p.rack_model_revision_id AND h.category='rack'
  ), rack_inventory AS MATERIALIZED (
- SELECT p.rack_id,p.asset_id,a.asset_type,a.model_revision_id
+ SELECT p.rack_id,p.asset_id,a.asset_type,a.model_revision_id,a.source_role
  FROM asset_locations p JOIN assets a ON a.ci_id=p.asset_id WHERE a.asset_type<>'rack' AND p.rack_id=ANY($6::uuid[])
  ), rack_ports AS (
  SELECT ri.rack_id,count(*) n FROM ports p JOIN rack_inventory ri ON ri.asset_id=p.owner_asset_id GROUP BY ri.rack_id
@@ -593,11 +594,11 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
  CASE WHEN count(p.rack_model_revision_id)=0 THEN a.model_revision_id WHEN count(DISTINCT p.rack_model_revision_id)=1 THEN (array_agg(p.rack_model_revision_id) FILTER(WHERE p.rack_model_revision_id IS NOT NULL))[1] END geometry_model,
  range_agg(numrange(p.u_start,p.u_start+p.u_height,'[)')) FILTER(WHERE p.placement_id IS NOT NULL) occupied,
  count(p.asset_id)::integer device_count,count(p.asset_id) FILTER(WHERE d.asset_type='server')::integer server_count,count(p.asset_id) FILTER(WHERE d.asset_type='switch')::integer switch_count,
- CASE WHEN count(p.asset_id) FILTER(WHERE d.asset_type='server' AND NOT EXISTS(SELECT 1 FROM cmdb.component_template ct WHERE ct.model_revision_id=d.model_revision_id AND ct.component_type='gpu'))>0 THEN NULL ELSE coalesce(sum((SELECT sum(quantity) FROM cmdb.component_template ct WHERE ct.model_revision_id=d.model_revision_id AND ct.component_type='gpu')),0)::integer END expected_gpu_count
+ CASE WHEN count(p.asset_id) FILTER(WHERE d.asset_type='server' AND lower(d.source_role) NOT IN ('cpu_compute','cpu_server','management_server','storage_server') AND NOT EXISTS(SELECT 1 FROM cmdb.component_template ct WHERE ct.model_revision_id=d.model_revision_id AND ct.component_type='gpu'))>0 THEN NULL ELSE coalesce(sum((SELECT sum(quantity) FROM cmdb.component_template ct WHERE ct.model_revision_id=d.model_revision_id AND ct.component_type='gpu')),0)::integer END expected_gpu_count
  FROM assets a LEFT JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id AND ip.category='rack'
  LEFT JOIN rack_placements p ON p.rack_id=a.ci_id LEFT JOIN assets d ON d.ci_id=p.asset_id WHERE a.ci_id=ANY($6::uuid[]) AND a.asset_type='rack'
  GROUP BY a.ci_id,a.display_name,a.model_revision_id,ip.rack_height_u
- ) SELECT coalesce(jsonb_agg(jsonb_build_object('spatial_input',jsonb_build_object('nvl72_grid',scale.nvl72_grid,'engineering',av.attributes#>'{reviewed_import,engineering}','fact_state',av.fact_state,'width_mm',gm.width_mm,'depth_mm',gm.depth_mm,'height_mm',gm.height_mm),'rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'planned_rack_height_u',scale.height_u,'has_recorded_planned_u_positions',CASE WHEN scale.rack_id IS NOT NULL THEN pos.rack_id IS NOT NULL END,'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id),'server_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='server'),'switch_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='switch'),'expected_gpu_count',CASE WHEN EXISTS(SELECT 1 FROM rack_inventory ri WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system') AND NOT EXISTS(SELECT 1 FROM cmdb.component_template ct WHERE ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu')) THEN NULL ELSE (SELECT coalesce(sum(ct.quantity),0) FROM rack_inventory ri JOIN cmdb.component_template ct ON ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu' WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system')) END,
+ ) SELECT coalesce(jsonb_agg(jsonb_build_object('spatial_input',jsonb_build_object('nvl72_grid',scale.nvl72_grid,'engineering',av.attributes#>'{reviewed_import,engineering}','fact_state',av.fact_state,'width_mm',gm.width_mm,'depth_mm',gm.depth_mm,'height_mm',gm.height_mm),'rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'planned_rack_height_u',scale.height_u,'has_recorded_planned_u_positions',CASE WHEN scale.rack_id IS NOT NULL THEN pos.rack_id IS NOT NULL END,'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id),'server_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='server'),'switch_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='switch'),'expected_gpu_count',CASE WHEN EXISTS(SELECT 1 FROM rack_inventory ri WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system') AND lower(ri.source_role) NOT IN ('cpu_compute','cpu_server','management_server','storage_server') AND NOT EXISTS(SELECT 1 FROM cmdb.component_template ct WHERE ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu')) THEN NULL ELSE (SELECT coalesce(sum(ct.quantity),0) FROM rack_inventory ri JOIN cmdb.component_template ct ON ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu' WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system')) END,
  'port_count',coalesce(rp.n,0),'registered_gpu_count',coalesce(rg.n,0),'placement_count',placement_count,'preview_partial',placement_count>64,'placement_preview',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY u_start,asset_id) FROM(SELECT p.asset_id,a.display_name,a.asset_type,p.u_start,p.u_height,p.mounting_face,a.source_role device_role,(SELECT sum(quantity) FROM cmdb.component_template WHERE model_revision_id=a.model_revision_id AND component_type='gpu')::integer expected_gpu_count FROM placements p JOIN assets a ON a.ci_id=p.asset_id WHERE p.rack_id=s.ci_id ORDER BY p.u_start,p.asset_id LIMIT 64)v),'[]')) ORDER BY s.ci_id),'[]') FROM rack_stats s JOIN assets captured ON captured.ci_id=s.ci_id JOIN cmdb.asset_version av ON av.tenant_id=$1 AND av.ci_id=s.ci_id AND av.revision=captured.asset_revision LEFT JOIN cmdb.model_revision gm ON gm.model_revision_id=s.geometry_model
  LEFT JOIN rack_ports rp ON rp.rack_id=s.ci_id LEFT JOIN rack_gpus rg ON rg.rack_id=s.ci_id
  LEFT JOIN nvl72_planning_scale scale ON scale.rack_id=s.ci_id LEFT JOIN nvl72_planning_positions pos ON pos.rack_id=s.ci_id`
@@ -645,13 +646,87 @@ func (s *Service) topologyRackFree(r *http.Request, t topologyRead, id uuid.UUID
 	args := append([]any{}, t.Args...)
 	args[3] = id
 	args = append(args, *height)
-	query := topologyQueryCTE(t) + ` SELECT coalesce(jsonb_agg(jsonb_build_object('start_u',lower(x),'end_u',upper(x)) ORDER BY lower(x)),'[]') FROM unnest(nummultirange(numrange(1,1+$6::numeric,'[)'))-coalesce((SELECT range_agg(numrange(u_start,u_start+u_height,'[)')) FROM placements WHERE rack_id=$4),'{}'::nummultirange)) x`
-	var raw []byte
-	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&raw); e != nil {
+	query := topologyQueryCTE(t) + ` SELECT coalesce(jsonb_agg(jsonb_build_object('start_u',lower(x),'end_u',upper(x)) ORDER BY lower(x)),'[]'),
+	 coalesce((SELECT av.attributes#>'{reviewed_import,engineering}' FROM assets a JOIN cmdb.asset_version av ON av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision WHERE a.ci_id=$4 AND $3='planned'),'{}'::jsonb)
+ FROM unnest(nummultirange(numrange(1,1+$6::numeric,'[)'))-coalesce((SELECT range_agg(numrange(u_start,u_start+u_height,'[)')) FROM placements WHERE rack_id=$4),'{}'::nummultirange)) x`
+	var raw, reviewed []byte
+	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&raw, &reviewed); e != nil {
 		return nil, e
 	}
-	e := json.Unmarshal(raw, &out)
-	return out, e
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, err
+	}
+	return plannedRackFree(out, reviewed)
+}
+
+// The public interval is free on the whole cabinet. Face-specific reserved
+// space therefore cannot be shown as an unrestricted free interval.
+func plannedRackFree(free []api.TopologyUInterval, raw []byte) ([]api.TopologyUInterval, error) {
+	var fields map[string]string
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return nil, err
+	}
+	intervals := func(key string) ([]api.TopologyUInterval, bool) {
+		var spans []struct{ Start, Height float32 }
+		if fields[key] == "" || json.Unmarshal([]byte(fields[key]), &spans) != nil || spans == nil {
+			return nil, false
+		}
+		out := make([]api.TopologyUInterval, 0, len(spans))
+		for _, span := range spans {
+			if span.Start >= 1 && span.Height > 0 {
+				out = append(out, api.TopologyUInterval{StartU: span.Start, EndU: span.Start + span.Height})
+			}
+		}
+		return out, true
+	}
+	if allowed, ok := intervals("facility.available_u"); ok {
+		selected := []api.TopologyUInterval{}
+		for _, source := range free {
+			for _, limit := range allowed {
+				lo, hi := max(source.StartU, limit.StartU), min(source.EndU, limit.EndU)
+				if lo < hi {
+					selected = append(selected, api.TopologyUInterval{StartU: lo, EndU: hi})
+				}
+			}
+		}
+		slices.SortFunc(selected, func(a, b api.TopologyUInterval) int {
+			if a.StartU < b.StartU {
+				return -1
+			}
+			if a.StartU > b.StartU {
+				return 1
+			}
+			return 0
+		})
+		free = []api.TopologyUInterval{}
+		for _, span := range selected {
+			if n := len(free); n > 0 && span.StartU <= free[n-1].EndU {
+				free[n-1].EndU = max(free[n-1].EndU, span.EndU)
+			} else {
+				free = append(free, span)
+			}
+		}
+	}
+	for _, key := range []string{"facility.occupied_u", "facility.reserved_u"} {
+		blocked, _ := intervals(key)
+		for _, used := range blocked {
+			next := []api.TopologyUInterval{}
+			for _, span := range free {
+				if used.EndU <= span.StartU || used.StartU >= span.EndU {
+					next = append(next, span)
+					continue
+				}
+				if used.StartU > span.StartU {
+					next = append(next, api.TopologyUInterval{StartU: span.StartU, EndU: used.StartU})
+				}
+				if used.EndU < span.EndU {
+					next = append(next, api.TopologyUInterval{StartU: used.EndU, EndU: span.EndU})
+				}
+			}
+			free = next
+		}
+	}
+	return free, nil
 }
 func (s *Service) topologyPorts(w http.ResponseWriter, r *http.Request, t topologyRead, asset uuid.UUID) error {
 	if asset == uuid.Nil {

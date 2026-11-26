@@ -19,6 +19,7 @@ type Props = {
   connection?: S["TopologyConnectionMember"];
   mode: string;
   overlay?: string;
+  freeU?: S["TopologyUInterval"][];
   focus?: boolean;
   explode?: boolean;
   side?: boolean;
@@ -50,6 +51,7 @@ export function RackCanvas({
   connection,
   mode,
   overlay = "asset",
+  freeU,
   focus = false,
   explode = false,
   side = false,
@@ -151,8 +153,12 @@ export function RackCanvas({
         }
       : undefined,
   });
-  const capacity: number[][] = [];
-  if (overlay === "capacity" && valid.length === devices.length) {
+  const hasDraft = Object.keys(drafts).length > 0;
+  const capacity =
+    overlay === "capacity" && !hasDraft
+      ? (freeU ?? []).map(({ start_u, end_u }) => [start_u, end_u])
+      : [];
+  if (overlay === "capacity" && hasDraft && valid.length === devices.length) {
     const spans = valid
       .map((d) => [
         Math.max(1, u(d)),

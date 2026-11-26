@@ -285,3 +285,28 @@ func (s *Service) ReadTopologyDelivery(ctx context.Context, p iam.Principal, m c
 	e = json.Unmarshal(raw, &out)
 	return &out, e
 }
+
+// Provision consumes the fixed delivery scopes of its selected Network Input.
+func (s *Service) ProvisionBootDeliveries(ctx context.Context, p iam.Principal, project uuid.UUID, deployment *uuid.UUID, release uuid.UUID, switches []uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
+	if err := s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, &p, project, deployment, "kickoff.scenario.read", false); err != nil {
+		return nil, err
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON(member.id) member.id,(d.cmdb_revision->>'revision_id')::uuid
+	FROM fabric.delivery d CROSS JOIN LATERAL unnest(d.asset_ids) member(id)
+	WHERE tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid
+	AND planning_release_id=$4 AND asset_ids && $5::uuid[] AND member.id=ANY($5)
+	ORDER BY member.id,created_at DESC,delivery_id DESC`, p.TenantID, project, deployment, release, switches)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[uuid.UUID]uuid.UUID{}
+	for rows.Next() {
+		var id, revision uuid.UUID
+		if err = rows.Scan(&id, &revision); err != nil {
+			return nil, err
+		}
+		out[id] = revision
+	}
+	return out, rows.Err()
+}

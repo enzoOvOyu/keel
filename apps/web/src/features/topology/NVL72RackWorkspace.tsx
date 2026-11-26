@@ -42,6 +42,7 @@ import {
 } from "./NVL72Connections";
 import { NVL72Scene } from "./NVL72Scene";
 import { NVL72Details, nvl72DetailTab } from "./NVL72Details";
+import { rackPlanningPower } from "./rackPlanningPower";
 type Source = ReturnType<typeof useTopologySource>;
 export function NVL72RackWorkspace({
   source,
@@ -360,11 +361,11 @@ export function NVL72RackWorkspace({
   const expected = assemblyExpectedGPUs(root);
   const assembly = root.model?.assembly_templates ?? [];
   const expectedMembers = assembly.reduce((n, a) => n + a.quantity, 0);
-  const loadKey = "location.rack_power.planned_load";
-  const powerSource =
-    root.asset.source_details ?? rackNode.asset.source_details;
-  const plannedLoad = powerSource?.engineering?.[loadKey];
-  const loadUnit = powerSource?.units?.[loadKey];
+  const plannedLoad = rackPlanningPower(
+    "planned_load",
+    root.asset.source_details,
+    rackNode.asset.source_details,
+  );
   const exportSVG = () => {
     if (!svg.current) return;
     const clone = svg.current.cloneNode(true) as SVGSVGElement;
@@ -455,12 +456,14 @@ export function NVL72RackWorkspace({
         <span>
           <b>{expected ?? "—"}</b> {w("预期 GPU", "expected GPUs")}
         </span>
-        {plannedLoad && loadUnit && (
+        {plannedLoad && (
           <span>
             <b>
-              {plannedLoad} {loadUnit}
+              {plannedLoad.value} {plannedLoad.unit}
             </b>{" "}
-            {w("规划功率", "planned load")}
+            {plannedLoad.basis === "reference_estimate"
+              ? w("参考功耗估算", "estimated planning load")
+              : w("规划功率", "planned load")}
           </span>
         )}
         {!rear && cablingSummary.data && !missingAssembly && (

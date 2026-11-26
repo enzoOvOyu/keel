@@ -262,6 +262,7 @@ func run() error {
 
 	cmdbService.FabricDelivery = fabricService.DeliveryProgress
 	cmdbService.FabricTopologyDelivery = fabricService.ReadTopologyDelivery
+	kickoffService.ProvisionBootDeliveries = fabricService.ProvisionBootDeliveries
 	flowService.ValidateRelease = fabricService.ValidateExecutionRelease
 	flowService.ValidateArtifact = fabricService.ValidateConfigurationArtifact
 	worker.Handlers["fabric"] = fabricService.HandleBackgroundTask

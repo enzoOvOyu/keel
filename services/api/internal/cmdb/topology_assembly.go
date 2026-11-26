@@ -23,7 +23,22 @@ const topologyAssemblyLocations = `, rack_inputs AS MATERIALIZED (
 )`
 
 // 在目录结果中保留与同一快照机柜相符的原表坐标，区别于正式落位。
-const topologyReviewedRackDetails = `CASE WHEN a.fact_state='planned' AND $3='planned' AND a.reviewed_rack_ref=p.rack_id::text
+const topologyRackPowerDetails = `CASE WHEN $3='planned' AND av.attributes#>'{reviewed_import,engineering}' IS NOT NULL
+ THEN jsonb_build_object('entity_type','device','engineering',(
+  SELECT coalesce(jsonb_object_agg(key,value),'{}') FROM jsonb_each(av.attributes#>'{reviewed_import,engineering}')
+  WHERE key LIKE 'location.rack_power.%' OR key IN (
+   'power.available_power_w','power.input_voltage_v','power.supply_type','power.dual_feed_declared','power.failure_domain'
+  )
+ ),'units',(
+  SELECT coalesce(jsonb_object_agg(key,value),'{}') FROM jsonb_each(av.attributes#>'{reviewed_import,units}')
+  WHERE key LIKE 'location.rack_power.%' OR key='power.available_power_w'
+ )) END`
+
+const topologyReviewedRackDetails = `CASE
+ WHEN a.asset_type='rack_scale_system' THEN ` + topologyRackPowerDetails + `
+ WHEN a.fact_state='planned' AND $3='planned' AND p.rack_id IS NOT NULL
+  AND (a.reviewed_rack_ref=p.rack_id::text OR (a.reviewed_rack_ref IS NULL AND a.parent_asset_id IS NOT NULL))
  THEN jsonb_strip_nulls(jsonb_build_object('entity_type','device','rack_id',p.rack_id,
- 'rack_name',av.attributes#>>'{reviewed_import,rack_name}','u_start',av.attributes#>'{reviewed_import,u_start}',
- 'u_height',av.attributes#>'{reviewed_import,u_height}')) END`
+  'rack_name',av.attributes#>>'{reviewed_import,rack_name}','u_start',av.attributes#>'{reviewed_import,u_start}',
+  'u_height',av.attributes#>'{reviewed_import,u_height}','mounting_face',av.attributes#>'{reviewed_import,mounting_face}'))
+ END`

@@ -1,6 +1,8 @@
 package planning
 
 import (
+	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 
@@ -46,7 +48,15 @@ func filteredStorageSlots(ports []cm.CmdbPortTemplate, bond []string) []cm.CmdbP
 	})
 }
 
-func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used map[string]bool) ([]pair, []c.KickoffPlanningIssue) {
+type sitePortReservation struct {
+	Port        string   `json:"port"`
+	Label       string   `json:"label"`
+	Network     string   `json:"network"`
+	MinimumGbps *float32 `json:"minimum_gbps,omitempty"`
+	template    cm.CmdbPortTemplate
+}
+
+func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used map[string]bool, reservations map[string][]sitePortReservation) ([]pair, []c.KickoffPlanningIssue) {
 	if site == nil || len(value(site.ExternalLinks)) == 0 {
 		return nil, nil
 	}
@@ -78,13 +88,20 @@ func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used
 			continue
 		}
 		used[ak] = true
+		reserve := func() {
+			if reservations != nil {
+				reservations[a.key] = append(reservations[a.key], sitePortReservation{ap.Name, link.Label, string(link.Network), link.MinimumGbps, ap})
+			}
+		}
 		if link.Remote == nil {
+			reserve()
 			issues = append(issues, issue("network", "SITE_HANDOFF_REMOTE", link.Label, "本端端口已预留，待确认对端后生成线缆和采购项 / Local port reserved; confirm the peer for cabling and procurement", 1))
 			continue
 		}
 		b, bp, ok := endpoint(*link.Remote)
 		bk := b.key + "/" + bp.Name
 		if !ok || used[bk] || a.key == b.key || !networkPort(bp, "ethernet") || !compatible(ap, bp) || float32(commonSpeed(ap, bp)) < value(link.MinimumGbps)*1e9 {
+			reserve()
 			issues = append(issues, issue("network", "SITE_HANDOFF_REMOTE_PORT", link.Label, "本端已预留，对端需核对设备、端口、速率或介质 / Local port reserved; verify peer identity, port, rate or media", 1))
 			continue
 		}
@@ -93,6 +110,36 @@ func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used
 			plane: string(link.Network), purpose: "site_handoff", group: value(a.groupInput.NetworkGroup), technology: "ethernet"})
 	}
 	return pairs, issues
+}
+
+// 保留已确定的本端端口和交接意图，对端未确定时不生成连接。
+func appendSiteReservations(records []c.KickoffPlanningRecord, reservations map[string][]sitePortReservation) []c.KickoffPlanningRecord {
+	for i := range records {
+		r := &records[i]
+		if r.Kind != "device" || value(r.AssetType) != "switch" || r.Item == nil {
+			continue
+		}
+		ports := reservations[r.Label]
+		fields := value(r.Item.Attributes.Engineering)
+		fields = maps.Clone(fields)
+		if fields == nil {
+			fields = map[string]string{}
+		}
+		if ports == nil {
+			ports = []sitePortReservation{}
+		}
+		raw, _ := json.Marshal(ports)
+		fields["network.site_handoffs"] = string(raw)
+		item := *r.Item
+		item.Attributes.Engineering = &fields
+		r.Item = &item
+		for _, port := range ports {
+			key := "port:" + r.Label + "/" + port.Port
+			records = append(records, c.KickoffPlanningRecord{RecordKey: "30-" + key, Kind: "port", Label: port.Port,
+				Status: "reserved", Item: portItem(key, r.Label, "ethernet", port.Network, port.template)})
+		}
+	}
+	return records
 }
 
 func storagePlanningTarget(kind string) bool {

@@ -572,19 +572,17 @@ export function DeviceImplementationDetail({
             queryKey={queryKey}
             w={w}
           />
-          {plan && (
-            <section className="rounded-xl border bg-card p-5">
-              <PlanDeviceDetails
-                device={device}
-                workspace={workspace}
-                profiles={[...profiles.values()]}
-                plan={plan}
-                queryKey={queryKey}
-                w={w}
-                showSettings={false}
-              />
-            </section>
-          )}
+          <section className="rounded-xl border bg-card p-5">
+            <PlanDeviceDetails
+              device={device}
+              workspace={workspace}
+              profiles={[...profiles.values()]}
+              plan={plan}
+              queryKey={queryKey}
+              w={w}
+              showSettings={false}
+            />
+          </section>
         </TabsContent>
         <TabsContent value="neighbors">
           <DeviceNeighbors

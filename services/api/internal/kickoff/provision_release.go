@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -77,6 +78,11 @@ func (s *Service) publishProvision(w http.ResponseWriter, r *http.Request) error
 		if len(resolved.Configs) == 0 || len(resolved.Configs) != len(v.Preparation.DeviceIds) {
 			return v.ID, nil, failure("SCENARIO_NOT_READY")
 		}
+		for _, config := range resolved.Configs {
+			if config.Profile.ProductionBoot && resolved.BootDeliveryRevisions[config.Asset] == uuid.Nil {
+				return v.ID, nil, &iam.Failure{Status: 409, Code: "PROVISION_BOOT_CHECK_REQUIRED", Message: "请重新核查生产启动网络 / Recheck the production boot network"}
+			}
+		}
 		out := newProvisionRelease(manifest, actor, v, resolved, in)
 		raw := marsh(out)
 		_, err = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_release(release_id,tenant_id,project_id,deployment_id,scenario_key,scenario_revision_id,readiness_id,cmdb_revision_id,payload)
@@ -103,6 +109,16 @@ func newProvisionRelease(manifest cm.CmdbRevisionManifest, actor iam.Principal, 
 	out.Payload.ProfileCatalogRevision = resolved.Catalog
 	out.Payload.CompatibilityMatrixRevision = resolved.Compatibility
 	out.Payload.NetworkDependencyReleaseIds = append([]uuid.UUID{}, v.Preparation.NetworkDependencyReleaseIds...)
+	var bootRevisions []string
+	for _, revision := range resolved.BootDeliveryRevisions {
+		bootRevisions = append(bootRevisions, revision.String())
+	}
+	slices.Sort(bootRevisions)
+	for _, revision := range slices.Compact(bootRevisions) {
+		if !slices.Contains(out.SourceRevisionIds, revision) {
+			out.SourceRevisionIds = append(out.SourceRevisionIds, revision)
+		}
+	}
 	overrides := map[uuid.UUID][]uuid.UUID{}
 	for _, override := range v.Preparation.DeviceOverrides {
 		overrides[override.AssetId] = append(overrides[override.AssetId], uuid.NewSHA1(in.ScenarioRevisionId, marsh(override)))

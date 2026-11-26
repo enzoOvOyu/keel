@@ -167,6 +167,12 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 	if state != "planned" {
 		return out, nil
 	}
+	// Each selected breakout branch has two distinct planned ports. The
+	// source evidence retains the shared procurement assembly and its SKU.
+	// Do not allocate a manufactured point-to-point Cable CI to each branch.
+	if fields["network.planning_source"] == "interactive" && fields["expected.cable_assembly.key"] != "" {
+		return s.applyImportedConnectionPlanning(r, tx, project, out, fields, evidence.EvidenceIDs[0])
+	}
 	if cable == nil {
 		key := "kickoff:cable:" + project.String() + ":" + out.CIID.String()
 		name := fields["cable.model"]
@@ -258,9 +264,6 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 				out.SkippedModelRevisionID = &modelID
 			}
 		}
-	}
-	if key := fields["expected.cable_assembly.key"]; fields["network.planning_source"] == "interactive" && key != "" {
-		fields["expected.cable_assembly.id"] = uuid.NewSHA1(project, []byte("cable-assembly:"+key)).String()
 	}
 	rev, err := s.recordImportDetails(r, tx, *cable, in, evidence)
 	if err != nil {

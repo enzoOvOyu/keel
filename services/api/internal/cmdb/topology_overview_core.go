@@ -33,7 +33,7 @@ const overviewLinksCTE = topologyPortIdentityCTE + `, interfaces AS MATERIALIZED
  UNION ALL SELECT 'port',port_id,network_purpose FROM interfaces WHERE port_id IS NOT NULL AND network_purpose<>''
  ) p GROUP BY kind,id
 ), base_links AS MATERIALIZED(
- SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,
+ SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,p.planning_plane,
  CASE WHEN  ` + topologyPlannedNetworkScopeSQL + ` WHEN ns.n>1 THEN 'multi-purpose:'||p.connection_id::text WHEN ns.purpose IS NOT NULL THEN 'purpose:'||ns.purpose WHEN lower(a.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') OR lower(b.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') THEN 'role:oob' WHEN c.technology<>'unknown' THEN 'technology:'||c.technology END network_scope,
  a.display_name a_name,b.display_name b_name,a.asset_type a_type,b.asset_type b_type,a.source_role a_source_role,b.source_role b_source_role,a.source_role a_role,b.source_role b_role,a.reviewed_role a_reviewed_role,b.reviewed_role b_reviewed_role,a.asset_revision a_revision,b.asset_revision b_revision,a.model_revision_id a_model_revision_id,b.model_revision_id b_model_revision_id,
  pa.period_id a_port_period_id,pb.period_id b_port_period_id,pa.name a_port_name,pb.name b_port_name,cp.period_id cable_period_id,coalesce(cp.media_type,'unknown') media,
@@ -52,15 +52,20 @@ const overviewLinksCTE = topologyPortIdentityCTE + `, interfaces AS MATERIALIZED
 const topologyReviewedNetworkLinks = `, nvl_systems AS MATERIALIZED (
  SELECT a.ci_id FROM assets a JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id
  WHERE a.asset_type='rack_scale_system' AND ip.compute_platform IN ('gb200','gb300')
+ UNION
+ SELECT a.ci_id FROM assets a JOIN nvl_systems parent ON a.parent_asset_id=parent.ci_id
 ), overview_nvl_labels AS (
  SELECT l.*,lower(coalesce(cv.attributes#>>'{reviewed_import,engineering,source.group}','')) source_group,
- lower(concat_ws(' ',l.a_reviewed_role,l.b_reviewed_role)) declared_roles
+ lower(concat_ws(' ',l.a_reviewed_role,l.b_reviewed_role)) declared_roles,
+ (na.ci_id IS NOT NULL OR nb.ci_id IS NOT NULL) nvl_member
  FROM base_links l
- LEFT JOIN members ca ON ca.section='assets' AND ca.object_id=l.cable_id AND $3='planned' AND EXISTS(SELECT 1 FROM nvl_systems)
+ LEFT JOIN nvl_systems na ON na.ci_id=l.owner_asset_a_id AND $3='planned'
+ LEFT JOIN nvl_systems nb ON nb.ci_id=l.owner_asset_b_id AND $3='planned'
+ LEFT JOIN members ca ON ca.section='assets' AND ca.object_id=l.cable_id AND (na.ci_id IS NOT NULL OR nb.ci_id IS NOT NULL)
  LEFT JOIN cmdb.asset_version cv ON cv.tenant_id=$1 AND cv.ci_id=ca.assets_ref AND cv.revision=ca.version_number
 ), raw_links AS MATERIALIZED (
- SELECT l.tenant_id,l.connection_period_id,l.connection_id,l.endpoint_a_id,l.endpoint_b_id,l.physical_port_a_id,l.physical_port_b_id,l.owner_asset_a_id,l.owner_asset_b_id,l.cable_id,l.technology,
- CASE WHEN $3='planned' AND EXISTS(SELECT 1 FROM nvl_systems) AND coalesce(l.network_scope,'') NOT LIKE 'multi-purpose:%' AND coalesce(l.network_scope,'') NOT LIKE 'planned:%' THEN
+ SELECT l.tenant_id,l.connection_period_id,l.connection_id,l.endpoint_a_id,l.endpoint_b_id,l.physical_port_a_id,l.physical_port_b_id,l.owner_asset_a_id,l.owner_asset_b_id,l.cable_id,l.technology,l.planning_plane,
+ CASE WHEN nvl_member AND coalesce(l.network_scope,'') NOT LIKE 'multi-purpose:%' AND coalesce(l.network_scope,'') NOT LIKE 'planned:%' THEN
  CASE WHEN l.a_type='power_shelf' OR l.b_type='power_shelf' OR source_group ~ '(^|[^a-z])oob-power([^a-z]|$)' THEN 'reviewed:nvl72:power_management'
  WHEN source_group ~ '(^|[^a-z])oob([^a-z]|$)' OR l.network_scope IN ('purpose:oob','role:oob') OR ((l.a_type IN ('switch','switch_tray') OR l.b_type IN ('switch','switch_tray')) AND declared_roles ~ '\moob\M') THEN 'reviewed:nvl72:oob'
  WHEN declared_roles ~ '\mpa\M' AND declared_roles !~ '\mpb\M' AND (declared_roles ~ '\mew\M' OR source_group ~ '^pa-') THEN 'reviewed:nvl72:compute_pa'

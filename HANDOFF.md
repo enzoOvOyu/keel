@@ -32,7 +32,7 @@
 ### 交互式工程开局
 
 - 工程输入 → 规划生成 → 集中检查 → 场景准备。机房资源在同一卡片切换手工录入或施工图识别。图纸后台任务保留图签、标注、坐标和原图证据。MVAC／HVAC 图提取柜位、冷热通道、围护及朝向，明确适用于柜位或机房的供电证据才进入草稿。缺失的可用功率可直接补填。DZ 验收在单任务中应用了 230 个柜位及空间特征，测试供电数值沿后续规划保留，记录见 `ff55074`。 [任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) · [施工图任务](services/api/internal/kickoff/room_drawing.go)
-- 生成器 `planning-2026-11-26.7`。工程输入沿精确型号、设备角色、落位、电力及线缆方案约束。设备需求核查复用数量、端口和功率计算，AI 辅助架构提案。Go 按型号能力和已输入条件生成端接、落位及选型，独立处理主机管理和 OOB。线缆按可用路径、安装余量、介质和目录标准长度选型，入库长度是匹配 SKU 的规格。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [64 台 B300 验收](docs/qa/kickoff-planning-upgrade/README.md)
+- 生成器 `planning-2026-11-26.8`。Go 按型号和工程输入生成端接、落位及选型，独立处理主机管理和 OOB。普通线缆记录匹配 SKU 的标准长度。共用分支组件以一个采购项计数，每条已确认双端分支独立写入 CMDB Connection。外联对端待定时保留已确认的本端端口及预留信息，Fabric 的备件确认排除这些设备。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [分支入库回归](services/api/internal/kickoff/interactive_test.go)
 - 工程输入中，手工填写和施工图识别沿各自的画布预览布局。机房、机柜布局、空间走线、单柜调整与电力通过摘要行打开右侧设置，电力仍覆盖单柜上限及机房共享供电。已登记液冷、桥架容量保留给诊断，启动网络在设备组配置中维护。 [机房资源](docs/qa/kickoff-input-workspace/room-resources-1440.png)
 - 网络要求按 GPU 东西向、CPU／管理与存储南北向、OOB 带外分区，左侧通过摘要打开设置，右侧 React Flow 按设备需求的用途、数量、网络组和草稿参数绘制意图。已选型号按精确 Revision 和端口接口类型显示速率与拆分能力。存储需求按每台主机的链路合计速率录入。画布线标由 Kickoff 网络预览读取所选型号两端共同支持的单链路线速，图例可按速率档位高亮。速率预览沿用草稿的明确端口模式和已登记角色，光模块与线缆 SKU 由生成器按两端和路径匹配。设备需求核查按型号、三类网络与电力返回分区结论，复用 AI Gateway 给一条建议。Kickoff HTTP 1.32.0 保留设备核查的旧版扁平结果。 [网络画布](docs/qa/kickoff-network-workspace/network-1440.png) · [端口能力](docs/qa/kickoff-network-workspace/capabilities-1440.png)
 - 「工程约束」只读展示本期供电、设备组落位、网络和物料利旧的实际草稿值。固定机柜、排和 U 位直接显示。机房资源管理电力预留和供电单路失效，设备组管理每柜上限，网络组管理 GPU A/B 故障域与失效后接入线速、OOB 独立汇聚对端和交换机利旧。线缆设置区分允许介质与优先方案，仍按兼容性和规划路径选目录 SKU。集中检查展示规划结果并定位修改入口。客户说明独立填写，交给 AI 生成待人工核对的建议，保留历史草稿可迁移。 [HTTP 契约](contracts/openapi/kickoff.yaml) · [桌面验收](docs/qa/kickoff-network-workspace/engineering-constraints-1440.png)
@@ -57,6 +57,7 @@
 - 统一固定项目、Revision、周期及适用 Release／Delivery。Planning 可查看未发布的准备快照。Network Implementation 与 Installed 分别按同项目交付及精确实际 Revision 读取。快照切换沿统一入口清除旧选择、成员引用和游标，历史快照独立可读。跨视图传递稳定 ID 与站内返回路径。
 - Global／Network 用轻上下文与 `/global`、`/network` 专用投影。矩阵双轴分页，束线成员与端口按需，Gallery／Room 读摘要，单柜与部件按选择分页。聚合总量独立于显示窗口，成员与分页绑定授权范围、筛选及版本。 [查询和周期契约](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md) · [查询入口](services/api/internal/cmdb/topology_projection.go)
 - 机柜保留空间、双面、正背、剖面及端接导航，用户确认的画布采用约 16px/U 等比尺寸。Room 区分规划空间、测绘与示意。NVL72 精确型号启用专用画布，按柜及成员分页查看 PA/PB、南北向、带外和电源管理，背视选择真实线缆。相同快照按正式落位、装配或已审核柜 ID 读取归属。源 U 刻度及模板占高可分别呈现，缺少有效几何时使用装配示意。 [Rack 消费](contracts/consumption/RACK-CONSUMPTION-CONTRACT.md) · [NVL72 验收](docs/qa/topology-nvl72/)
+- 「计算补充信息」优先读取明确选定的入库批次，补录后更新原检查范围。机柜 Planning 读取固定快照的可用功率、供电方式、电压、A/B 路、故障域及已写入的规划负载。容量图使用已登记的可用、占用和保留 U。三个已入库项目逐柜核对 36 个柜位、180 个供电字段、93 条落位和 2,440 个端口的计数。NVL72 样例有 PA/PB 各 72 条端接及 4 条带外端接。整柜装配有 37 个子资产，现有型号缺物理柜高和柜内起始 U，采用装配示意。 [机柜投影](services/api/internal/cmdb/topology_projection.go) · [桌面验收](docs/qa/topology-nvl72/planning-supply-1440.png)
 - 实际实现从 [工作区入口](apps/web/src/features/topology/Workspace.tsx) 和 [查询适配](apps/web/src/features/topology/query.ts) 定位，具体图形看对应视图的设计。已有证据见 [概览](docs/qa/topology-overviews/)、[布线与追踪](docs/qa/topology-cabling-trace/) 和 [快照切换](docs/qa/topology-snapshots/)。
 
 ## Fabric
@@ -81,6 +82,7 @@
 - 项目装机入口为 `/projects/:projectId/provision/pxe` 与 `/projects/:projectId/provision/os-gpu`。固定输入可建批、准备 PXE/iPXE 镜像及工件、处理逐目标回报、重试和异常。NVL72 计算托盘以独立 CI 为目标，沿同版装配路径解析其型号配置。
 - Kickoff 装机准备按设备补充实际启动网卡 MAC 和目标盘，可将已确认值随发布传给 PXE；缺 MAC 时在装机批次补录一次。具备相应权限时，可从场景准备直接建批。PXE 以批次显示引导准备、现场启动与真实安装回报。网络启动需要可从装机网络访问的 DHCP 和引导服务、有效镜像及明确目标盘。通过带外控制启动时才需要可用 BMC。 [工作台](apps/web/src/features/provision/PxeWorkspace.tsx) · [HTTP 契约](contracts/openapi/provision.yaml)
 - CMDB HTTP 1.14.0 支持在装机准备中按目标 CI 和固定 Revision 分页读取规划端接。正式装机输入发布时，读取同时绑定 Release 和目标范围。界面在设备详情显示适用的带内／带外端接，启动网卡 MAC 与目标盘仍独立填写。 [验收](docs/qa/kickoff-network-handoff/README.md)
+- 生产网启动准备按目标 CI、启动网、双方端口和正式 Network Input 校验，读取对端交换机在同一 Network Input 下的交付 Revision 和端口配置。缺项按设备提示，独立 PXE 继续使用自身的引导条件。当前现场启动、地址域可达性仍靠实际装机网验证。 [装机校验](services/api/internal/kickoff/provision_scenario.go)
 - PXE 带外准备与设备详情共用单一抽屉。切换时更新当前批次的 URL 选择，关闭后保留批次和筛选。 [工作台](apps/web/src/features/provision/PxeWorkspace.tsx)
 - Provision 0.9.0 的配置拉齐按设备查看安装结果、实际配置与差异。一次选择共用执行配置的设备，由一个 Flows 工程任务只读采集并自动核对逐台结果。审核后的软件与硬件观测写回原 CMDB CI，交付绑定实际 Revision，供 Topology Installed、Fleet 和已交付命令目标消费。现场网络启动、安装与带外控制仍需真机验证。 [任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md) · [验收](docs/qa/provision-handoff-batch/) · [消费契约](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#22-provision-实际装机交付消费)
 

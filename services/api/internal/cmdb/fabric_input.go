@@ -14,11 +14,12 @@ import (
 )
 
 // A rack-internal management switch becomes an implementation candidate only
-// when the fixed project snapshot contains its uplink to separate network gear.
+// when the fixed project snapshot contains its external uplink or reservation.
 const fabricNetworkTypes = "('switch','router','network_device','firewall','load_balancer')"
 const fabricImplementationDevice = `v.asset_type IN ` + fabricNetworkTypes + `
  AND (v.parent_asset_id IS NULL
    OR coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,device_role}','') IS DISTINCT FROM 'assembly_management_switch'
+   OR coalesce(nullif(v.attributes#>>'{reviewed_import,engineering,network.site_handoffs}',''),'[]')<>'[]'
    OR EXISTS (
      SELECT 1 FROM (
        SELECT p.period_id,p.owner_asset_b_id peer_id FROM cmdb.connection_period p

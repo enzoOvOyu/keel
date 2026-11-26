@@ -54,9 +54,17 @@ func TestSiteUnknownExternalPeerReservesOnlyTheExactLocalPort(t *testing.T) {
 		Local: c.KickoffSiteEndpoint{Device: "leaf-00001", Port: "fabric/swp1"},
 	}})}
 	used := map[string]bool{}
-	pairs, issues := siteExternalPairs([]device{{key: "leaf-00001", kind: "switch", model: model}}, site, used)
+	reservations := map[string][]sitePortReservation{}
+	pairs, issues := siteExternalPairs([]device{{key: "leaf-00001", kind: "switch", model: model}}, site, used, reservations)
 	if len(pairs) != 0 || !used["leaf-00001/swp1"] || len(issues) != 1 || issues[0].Code != "SITE_HANDOFF_REMOTE" {
 		t.Fatalf("expected only the exact port reservation while the peer is unknown: %+v %+v %+v", pairs, issues, used)
+	}
+	records := appendSiteReservations([]c.KickoffPlanningRecord{{
+		Kind: "device", Label: "leaf-00001", AssetType: ptr("switch"), Item: &c.KickoffInteractiveItem{},
+	}}, reservations)
+	if len(records) != 2 || records[1].Item == nil || value(records[1].Item.Attributes.PortName) != "swp1" ||
+		value(records[0].Item.Attributes.Engineering)["network.site_handoffs"] != `[{"port":"swp1","label":"customer edge","network":"management"}]` {
+		t.Fatalf("fixed local port and handoff details are missing: %+v", records)
 	}
 }
 

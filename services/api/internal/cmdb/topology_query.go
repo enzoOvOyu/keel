@@ -47,7 +47,7 @@ const topologySourcesCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  UNION ALL SELECT 'port',port_id,network_purpose FROM interfaces WHERE port_id IS NOT NULL AND network_purpose<>''
  ) p GROUP BY endpoint_kind,endpoint_id
 ), base_links AS (
- SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,
+ SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,p.planning_plane,
  CASE WHEN ` + topologyPlannedNetworkScopeSQL + ` WHEN ns.purpose_count>1 THEN 'multi-purpose:'||c.ci_id::text WHEN ns.network_scope IS NOT NULL THEN ns.network_scope
  WHEN lower(aa.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') OR lower(bb.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') THEN 'role:oob'
  WHEN c.technology<>'unknown' THEN 'technology:'||c.technology END network_scope,
@@ -304,8 +304,13 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 		placementBody = strings.ReplaceAll(placementBody, "to_jsonb(pp)", "(to_jsonb(pp)||jsonb_build_object('provenance',"+topologyFirstEvidence("pp.provenance")+"))")
 	}
 	assetBody := topologyAssetBody("av", "a.model_revision_id", "a.source_role", t.Summary)
-	if t.Summary && t.RackInventory && assetType == "!rack" {
-		assetBody = strings.Replace(assetBody, "'source_details',NULL", "'source_details',"+topologyReviewedRackDetails, 1)
+	if t.Summary && t.RackInventory {
+		switch assetType {
+		case "rack":
+			assetBody = strings.Replace(assetBody, "'source_details',NULL", "'source_details',"+topologyRackPowerDetails, 1)
+		case "!rack":
+			assetBody = strings.Replace(assetBody, "'source_details',NULL", "'source_details',"+topologyReviewedRackDetails, 1)
+		}
 	}
 	// Count IDs before materializing model evidence; template expansion is limited to this page.
 	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN asset_locations p ON p.asset_id=a.ci_id

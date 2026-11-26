@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { QueryState } from "./QueryShared";
 import { NVL72Connections } from "./NVL72Connections";
 import { RackInformation } from "./RackInformation";
+import { rackPlanningPower, rackPowerSettings } from "./rackPlanningPower";
 import {
   useSubgraph,
   type S,
@@ -181,10 +182,13 @@ export function NVL72Details({
   );
   const importDetails = details.asset.source_details;
   const engineering = importDetails?.engineering;
-  const projectMeasure = (key: string) => {
-    const name = `location.rack_power.${key}`;
-    const unit = importDetails?.units?.[name];
-    return unit ? withUnit(engineering?.[name], unit) : null;
+  const projectMeasure = (key: Parameters<typeof rackPlanningPower>[0]) => {
+    const power = rackPlanningPower(
+      key,
+      importDetails,
+      rack.asset.source_details,
+    );
+    return power ? withUnit(power.value, power.unit) : null;
   };
   const reference = (key: string) =>
     typeof ext?.[key] === "number" ? (ext[key] as number) : null;
@@ -376,6 +380,10 @@ export function NVL72Details({
                   w("规划柜高", "Planned rack height"),
                   withUnit(summary?.planned_rack_height_u, "U"),
                 ],
+                [
+                  w("单柜可用功率", "Available rack power"),
+                  projectMeasure("capacity"),
+                ],
                 [w("规划负载", "Planned load"), projectMeasure("planned_load")],
                 [w("供电余量", "Planned headroom"), projectMeasure("headroom")],
               ]}
@@ -526,9 +534,10 @@ export function NVL72Details({
                   )}
                   entries={[
                     [
-                      w("规划供电容量", "Planned supply capacity"),
+                      w("单柜可用功率", "Available rack power"),
                       projectMeasure("capacity"),
                     ],
+                    ...rackPowerSettings(rack.asset.source_details, w),
                     [
                       w("规划负载", "Planned load"),
                       projectMeasure("planned_load"),

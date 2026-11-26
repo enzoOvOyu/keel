@@ -25,6 +25,23 @@ import {
   planDomainNames,
 } from "./planPresentation";
 type S = components["schemas"];
+type SiteHandoff = {
+  port: string;
+  label: string;
+  network: string;
+  minimum_gbps?: number;
+};
+
+function siteHandoffs(device: S["CmdbAsset"]): SiteHandoff[] {
+  const value = device.source_details?.engineering?.["network.site_handoffs"];
+  if (!value) return [];
+  try {
+    return JSON.parse(value) as SiteHandoff[];
+  } catch {
+    return [];
+  }
+}
+
 export function PlanDeviceDetails({
   device,
   workspace,
@@ -37,7 +54,7 @@ export function PlanDeviceDetails({
   device: S["CmdbAsset"];
   workspace: S["FabricWorkspace"];
   profiles: S["FabricConfigProfile"][];
-  plan: S["FabricPlan"] | S["FabricPlanWrite"];
+  plan?: S["FabricPlan"] | S["FabricPlanWrite"];
   queryKey: unknown[];
   w: W;
   showSettings?: boolean;
@@ -81,6 +98,7 @@ export function PlanDeviceDetails({
   const ports = source.data?.section === "ports" ? source.data.items : [];
   const connections =
     source.data?.section === "connections" ? source.data.items : [];
+  const handoffs = siteHandoffs(device);
   return (
     <Tabs
       value={tab}
@@ -102,6 +120,25 @@ export function PlanDeviceDetails({
           {w("登记连接", "Registered connections")}
         </TabsTrigger>
       </TabsList>
+      {handoffs.length > 0 && (
+        <div className="my-3 divide-y rounded-md border">
+          {handoffs.map((handoff) => (
+            <div
+              key={handoff.port}
+              className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2 text-sm"
+            >
+              <span className="font-mono font-medium">{handoff.port}</span>
+              <span>{handoff.label}</span>
+              {handoff.minimum_gbps != null && (
+                <span>{handoff.minimum_gbps} Gb/s</span>
+              )}
+              <span className="text-muted-foreground">
+                {w("已预留 · 对端待确认", "Reserved · peer pending")}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       <TabsContent value="settings" className="space-y-4">
         {profiles.length ? (
           profiles.map((p) => (
@@ -159,7 +196,7 @@ export function PlanDeviceDetails({
                     (v) =>
                       v.port_id === port.port_id || v.port_id === port.ci_id,
                   );
-                const purpose = plan.port_intents?.find(
+                const purpose = plan?.port_intents?.find(
                   (v) =>
                     v.asset_id === device.ci_id &&
                     (v.port_id === port.port_id || v.port_id === port.ci_id),

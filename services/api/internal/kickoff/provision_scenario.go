@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ports"
 	k "keel/services/api/internal/kickoffclient"
 	"keel/services/api/internal/provision"
 )
@@ -23,7 +25,7 @@ type provisionFacts interface {
 	ProvisionRackCompatibility(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) (map[uuid.UUID]uuid.UUID, error)
 }
 
-const provisionRuleRevision = "provision-input-v2"
+const provisionRuleRevision = "provision-input-v3"
 
 type provisionDraft struct {
 	ID          uuid.UUID
@@ -32,9 +34,10 @@ type provisionDraft struct {
 }
 
 type provisionResolution struct {
-	Catalog       uuid.UUID                 `json:"catalog"`
-	Compatibility *uuid.UUID                `json:"compatibility"`
-	Configs       []provision.InstallConfig `json:"configs"`
+	Catalog               uuid.UUID                 `json:"catalog"`
+	Compatibility         *uuid.UUID                `json:"compatibility"`
+	Configs               []provision.InstallConfig `json:"configs"`
+	BootDeliveryRevisions map[uuid.UUID]uuid.UUID   `json:"boot_delivery_revisions,omitempty"`
 }
 
 func (s *Service) loadProvision(r *http.Request, project uuid.UUID, deployment *uuid.UUID, tx pgx.Tx) (v provisionDraft, err error) {
@@ -341,7 +344,7 @@ func (s *Service) validateProvision(w http.ResponseWriter, r *http.Request, proj
 			return v.ID, nil, err
 		}
 		check := uuid.New()
-		resolved, findings, err := s.resolveProvision(r, v, assets, rackModels, check)
+		resolved, findings, err := s.resolveProvision(r, v, assets, rackModels, in.CmdbRevisionId, check)
 		if err != nil {
 			return v.ID, nil, err
 		}
@@ -366,7 +369,7 @@ func (s *Service) validateProvision(w http.ResponseWriter, r *http.Request, proj
 	return nil
 }
 
-func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []cm.CmdbAsset, rackModels map[uuid.UUID]uuid.UUID, check uuid.UUID) (provisionResolution, []k.KickoffRuleResult, error) {
+func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []cm.CmdbAsset, rackModels map[uuid.UUID]uuid.UUID, revision, check uuid.UUID) (provisionResolution, []k.KickoffRuleResult, error) {
 	out := provisionResolution{Configs: []provision.InstallConfig{}}
 	findings := []k.KickoffRuleResult{}
 	add := func(asset uuid.UUID, code, field, message string) {
@@ -417,6 +420,7 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 			groups[id] = binding.GroupId
 		}
 	}
+	networks := []k.NetworkInput{}
 	for _, id := range v.Preparation.NetworkDependencyReleaseIds {
 		network, err := s.networkRelease(r.Context(), *iam.Current(r), id)
 		if err != nil && err != iam.Missing && err != iam.Denied {
@@ -424,6 +428,8 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 		}
 		if err != nil || network.ProjectId != project || !sameUUID(network.DeploymentId, dep) {
 			add(id, "PROVISION_NETWORK_RELEASE_UNAVAILABLE", "network_dependency_release_ids", "The selected network dependency is not a published release for this scope")
+		} else {
+			networks = append(networks, network)
 		}
 	}
 	overrides := map[uuid.UUID][]k.KickoffOverride{}
@@ -450,9 +456,6 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 		if model == uuid.Nil || !provisionIncludes(profile.ModelRevisions, model) {
 			add(id, "PROVISION_MODEL_PROFILE_MISMATCH", "model_revision_id", "Select a profile that covers the target's exact model revision")
 			continue
-		}
-		if profile.ProductionBoot && len(v.Preparation.NetworkDependencyReleaseIds) == 0 {
-			add(id, "PROVISION_NETWORK_RELEASE_REQUIRED", "network_dependency_release_ids", "The selected boot path uses the production network and requires its published network input")
 		}
 		if asset.SourceDetails != nil {
 			if bootNetwork := deref(asset.SourceDetails.Engineering)["provision.boot_network"]; bootNetwork != "" {
@@ -497,7 +500,134 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 		}
 		out.Configs = append(out.Configs, provision.Freeze(id, model, group, hostname, bootMAC, profile))
 	}
+	if err := s.checkProductionBoot(r.Context(), *iam.Current(r), revision, networks, &out, add); err != nil {
+		return out, findings, err
+	}
 	return out, findings, nil
+}
+
+type provisionBootFacts interface {
+	ReadRevision(context.Context, iam.Principal, uuid.UUID) (cm.CmdbRevisionManifest, error)
+	ProvisionBootPaths(context.Context, iam.Principal, uuid.UUID, uuid.UUID, []uuid.UUID, []uuid.UUID) ([]ports.ProvisionBootPath, error)
+	ProvisionDeliveredBootPorts(context.Context, iam.Principal, []uuid.UUID, []uuid.UUID, []uuid.UUID) (map[uuid.UUID]bool, error)
+}
+
+func (s *Service) checkProductionBoot(ctx context.Context, p iam.Principal, revision uuid.UUID, networks []k.NetworkInput, out *provisionResolution, add func(uuid.UUID, string, string, string)) error {
+	production := make(map[uuid.UUID]provision.InstallConfig)
+	var targets []uuid.UUID
+	for _, config := range out.Configs {
+		if config.Profile.ProductionBoot {
+			production[config.Asset] = config
+			targets = append(targets, config.Asset)
+		}
+	}
+	if len(targets) == 0 {
+		return nil
+	}
+	if len(networks) == 0 {
+		for _, id := range targets {
+			add(id, "PROVISION_NETWORK_RELEASE_REQUIRED", "network_dependency_release_ids", "请选择本设备启动网络的已发布网络输入 / Select a published input for this target’s boot network")
+		}
+		return nil
+	}
+	reader, ok := s.CMDB.(provisionBootFacts)
+	if !ok || s.ProvisionBootDeliveries == nil {
+		return iam.Unavailable
+	}
+	pathFound := map[uuid.UUID]bool{}
+	out.BootDeliveryRevisions = map[uuid.UUID]uuid.UUID{}
+	for _, network := range networks {
+		manifest, err := reader.ReadRevision(ctx, p, network.CmdbRevisionId)
+		if err != nil {
+			return err
+		}
+		switches, _, err := s.VerifyFabricRelease(ctx, p, manifest, network.ReleaseId, network.Payload.IpPlanRevisionId)
+		if err != nil {
+			return err
+		}
+		paths, err := reader.ProvisionBootPaths(ctx, p, revision, network.CmdbRevisionId, targets, switches)
+		if err != nil {
+			return err
+		}
+		paths = slices.DeleteFunc(paths, func(path ports.ProvisionBootPath) bool {
+			return !bootPathMatches(production[path.TargetID], path)
+		})
+		if len(paths) == 0 {
+			continue
+		}
+		peers := map[uuid.UUID]bool{}
+		var peerIDs []uuid.UUID
+		for _, path := range paths {
+			pathFound[path.TargetID] = true
+			if !peers[path.SwitchID] {
+				peerIDs = append(peerIDs, path.SwitchID)
+				peers[path.SwitchID] = true
+			}
+		}
+		delivery, err := s.ProvisionBootDeliveries(ctx, p, network.ProjectId, network.DeploymentId, network.ReleaseId, peerIDs)
+		if err != nil {
+			return err
+		}
+		var revisions, owners, portIDs []uuid.UUID
+		for _, path := range paths {
+			if deliveryRevision, ok := delivery[path.SwitchID]; ok {
+				revisions, owners, portIDs = append(revisions, deliveryRevision), append(owners, path.SwitchID), append(portIDs, path.SwitchPortID)
+			}
+		}
+		if len(revisions) == 0 {
+			continue
+		}
+		ports, err := reader.ProvisionDeliveredBootPorts(ctx, p, revisions, owners, portIDs)
+		if err != nil {
+			return err
+		}
+		for _, path := range paths {
+			if _, ok := out.BootDeliveryRevisions[path.TargetID]; !ok && ports[path.SwitchPortID] {
+				out.BootDeliveryRevisions[path.TargetID] = delivery[path.SwitchID]
+			}
+		}
+	}
+	for _, id := range targets {
+		switch {
+		case !pathFound[id]:
+			add(id, "PROVISION_BOOT_PATH_NOT_IN_RELEASE", "boot_network", "所选发布未覆盖本设备启动网的端接，请核对启动网、端口及发布范围 / The published input does not cover this target’s boot connection")
+		case out.BootDeliveryRevisions[id] == uuid.Nil:
+			add(id, "PROVISION_BOOT_PORT_NOT_DELIVERED", "boot_network", "启动链路的交换机端口尚无实施交付记录 / The peer switch port has no implementation delivery")
+		}
+	}
+	return nil
+}
+
+func bootPathMatches(config provision.InstallConfig, path ports.ProvisionBootPath) bool {
+	if config.BootMAC != "" && len(path.ObservedMACs) > 0 && !slices.Contains(path.ObservedMACs, config.BootMAC) {
+		return false
+	}
+	normalize := func(s string) string {
+		s = strings.ReplaceAll(strings.ToLower(strings.TrimSpace(s)), "-", "_")
+		switch s {
+		case "inband", "in_band", "inband_management", "in_band_management", "host_management", "cpu_management":
+			return "management"
+		case "oob", "bmc", "out_of_band", "out_of_band_management":
+			return "oob"
+		}
+		return s
+	}
+	network, plane := normalize(config.Profile.BootNetwork), normalize(path.Plane)
+	if network == "" || network == "oob" || plane == "oob" {
+		return false
+	}
+	if plane == "" && len(path.Purposes) > 0 && !slices.ContainsFunc(path.Purposes, func(p string) bool {
+		return normalize(p) != "oob"
+	}) {
+		return false
+	}
+	if plane == network || network == "compute" && (plane == "a" || plane == "b") {
+		return true
+	}
+	if slices.ContainsFunc(path.Purposes, func(p string) bool { return normalize(p) == network }) {
+		return true
+	}
+	return normalize(path.Group) == network && plane != "" && plane != "storage" && plane != "compute"
 }
 
 func provisionIncludes(ids []uuid.UUID, id uuid.UUID) bool {

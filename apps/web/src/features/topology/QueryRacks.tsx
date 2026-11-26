@@ -61,15 +61,22 @@ export function rackFromSummary(
   model?: S["CmdbPinnedModelRevision"] | null,
 ): Rack | null {
   if (s.rack_height_u == null) return null;
+  const specification =
+    model?.model_revision_id === s.model_revision_id
+      ? model?.specification
+      : undefined;
   return {
     rack_id: s.rack_id,
     name: s.name,
     pod_id: "",
     height_u: s.rack_height_u,
-    depth_mm: model?.specification.depth_mm ?? null,
+    depth_mm:
+      s.spatial?.depth_m != null
+        ? Math.round(s.spatial.depth_m * 1000)
+        : (specification?.depth_mm ?? null),
     model_name: "",
     model_revision_id: s.model_revision_id ?? "",
-    specification: model?.specification ?? {},
+    specification: specification ?? {},
     expected_power_models: [],
   };
 }
@@ -1093,6 +1100,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                           }
                           mode={mode}
                           overlay={p.get("overlay") ?? "asset"}
+                          freeU={detail.data.free_u_intervals}
                           focus={focus}
                           explode={explode}
                           side={side}

@@ -127,8 +127,12 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 }
 
 func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.KickoffSitePlanningConstraints, routes ...placementRouting) ([]pair, []c.KickoffPlanningIssue) {
+	return networkWithSiteReservations(ds, p, site, nil, routes...)
+}
+
+func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, site *c.KickoffSitePlanningConstraints, reservations map[string][]sitePortReservation, routes ...placementRouting) ([]pair, []c.KickoffPlanningIssue) {
 	used := map[string]bool{}
-	out, issues := siteExternalPairs(ds, site, used)
+	out, issues := siteExternalPairs(ds, site, used, reservations)
 	storageModes := siteStorageModes(site)
 	requirements := networkRequirements(site)
 	storagePeers := map[string]int{}

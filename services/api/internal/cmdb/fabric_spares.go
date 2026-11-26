@@ -33,12 +33,14 @@ func fabricSpareCandidates(ctx context.Context, db database.DBTX, p iam.Principa
 	rows, err := db.Query(ctx, `
 WITH spares AS MATERIALIZED (`+fabricSnapshotSpareIDs+`), switches AS MATERIALIZED (
  SELECT v.ci_id,v.display_name,v.fact_state,v.lifecycle_state,v.parent_asset_id,
-   coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,device_role}','') AS role
+   coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,device_role}','') AS role,
+   coalesce(nullif(v.attributes#>>'{reviewed_import,engineering,network.site_handoffs}',''),'[]')<>'[]' AS has_site_handoff
  FROM cmdb.revision_member rm JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
  WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets' AND v.asset_type='switch'
 ), candidates AS MATERIALIZED (
  SELECT sw.* FROM switches sw
  WHERE sw.fact_state='planned' AND sw.lifecycle_state IN ('planned','ordered','received','inventoried')
+   AND NOT sw.has_site_handoff
    AND sw.parent_asset_id IS NULL AND ($3::uuid[] IS NULL OR sw.ci_id=ANY($3))
    AND sw.ci_id NOT IN (SELECT object_id FROM spares)
    AND NOT EXISTS (SELECT 1 FROM cmdb.network_software_period p WHERE p.tenant_id=$1 AND p.asset_id=sw.ci_id

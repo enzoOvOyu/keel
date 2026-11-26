@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-26.7"
+const Version = "planning-2026-11-26.8"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -434,13 +434,15 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		improve(ds, in, models, pairs, policy, strategy)
 		rs, _ = rebuildRacks(ds, in, models, policy)
 		routing := routingForPlacement(rs, in, policy, cableIndex)
-		pairs, networkIssues := networkWithSite(ds, proposal, in.SiteConstraints, routing)
+		reservations := map[string][]sitePortReservation{}
+		pairs, networkIssues := networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
 		issues = append(issues, networkIssues...)
 		issues = append(issues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
 		issues = append(issues, densityRequirementIssues(in, ds)...)
 		issues = append(issues, siteFacilityIssues(in, ds)...)
 		solution := c.KickoffPlanningSolution{SolutionKey: strategy, Title: strategy, Issues: issues, Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
 		records := placementRecords(&solution, ds, rs, policy, in.SiteConstraints)
+		records = appendSiteReservations(records, reservations)
 		out.Metrics["allocation_ms"] += float32(time.Since(placeStart).Microseconds()) / 1000
 		if err := notify("cables/" + strategy); err != nil {
 			return out, err
@@ -2072,7 +2074,8 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 				ds = append(ds, d)
 				byKey[d.key] = len(ds) - 1
 			}
-			if r.Kind == "resource" || r.Kind == "demand" || r.Kind == "device" || r.Kind == "placement" || r.Kind == "assembly" {
+			if r.Kind == "resource" || r.Kind == "demand" || r.Kind == "device" || r.Kind == "placement" || r.Kind == "assembly" ||
+				(len(rewire) == 0 && r.Kind == "port" && r.Status == "reserved") {
 				kept = append(kept, r)
 			}
 		}
@@ -2092,7 +2095,9 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		if len(rewire) > 0 {
 			proposal := ApplyNetworkIntent(in, rewire[0])
 			routing := routingForPlacement(rs, in, policy, index)
-			pairs, wiringIssues = networkWithSite(ds, proposal, in.SiteConstraints, routing)
+			reservations := map[string][]sitePortReservation{}
+			pairs, wiringIssues = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
+			kept = appendSiteReservations(kept, reservations)
 			wiringIssues = append(wiringIssues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
 			solution.ConnectionCount = len(pairs)
 		} else {

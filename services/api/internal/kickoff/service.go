@@ -31,16 +31,17 @@ import (
 )
 
 type Service struct {
-	ProvisionCatalog *provision.Catalog
-	CMDB             ports.CMDBImports
-	Skill            *skill.Runner
-	SkillEnabled     bool
-	Knowledge        *knowledge.Service
-	IAM              *iam.Service
-	Projects         *project.Service
-	Store            func(context.Context) (storage.ObjectStore, error)
-	Scanner          ingestion.FileScanner
-	Worker           *jobs.Worker
+	ProvisionCatalog        *provision.Catalog
+	ProvisionBootDeliveries func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, []uuid.UUID) (map[uuid.UUID]uuid.UUID, error)
+	CMDB                    ports.CMDBImports
+	Skill                   *skill.Runner
+	SkillEnabled            bool
+	Knowledge               *knowledge.Service
+	IAM                     *iam.Service
+	Projects                *project.Service
+	Store                   func(context.Context) (storage.ObjectStore, error)
+	Scanner                 ingestion.FileScanner
+	Worker                  *jobs.Worker
 }
 
 func failure(code string) error { return &iam.Failure{Status: 409, Code: code, Message: code} }

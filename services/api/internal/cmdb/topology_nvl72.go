@@ -53,13 +53,17 @@ const nvl72MemberCTE = `, nvl_local AS MATERIALIZED (
  SELECT l.*,
  CASE
   WHEN local_type='power_shelf' OR source_group ~ '(^|[^a-z])oob-power([^a-z]|$)' THEN 'power_management'
-  WHEN source_group ~ '(^|[^a-z])oob([^a-z]|$)' OR network_scope IN ('purpose:oob','role:oob') OR
+  WHEN network_scope IN ('reviewed:nvl72:compute_pa','reviewed:nvl72:compute_pb','reviewed:nvl72:north_south','reviewed:nvl72:oob','reviewed:nvl72:power_management') THEN split_part(network_scope,':',3)
+  WHEN $3='planned' AND planning_plane='A' THEN 'compute_pa'
+  WHEN $3='planned' AND planning_plane='B' THEN 'compute_pb'
+  WHEN planning_plane='oob' OR source_group ~ '(^|[^a-z])oob([^a-z]|$)' OR network_scope IN ('purpose:oob','role:oob') OR
        (local_type IN ('switch','switch_tray') AND declared_roles ~ '\moob\M') THEN 'oob'
   WHEN declared_roles ~ '\mpa\M' AND declared_roles !~ '\mpb\M' AND (declared_roles ~ '\mew\M' OR source_group ~ '^pa-') THEN 'compute_pa'
   WHEN declared_roles ~ '\mpb\M' AND declared_roles !~ '\mpa\M' AND (declared_roles ~ '\mew\M' OR source_group ~ '^pb-') THEN 'compute_pb'
-  WHEN network_scope='purpose:compute' THEN 'compute'
+  WHEN planning_plane='compute' OR network_scope IN ('purpose:compute','purpose:roce','purpose:infiniband') THEN 'compute'
   WHEN source_group ~ '^(ns-|hdd|ssd|ctrl-cpu|cpu)' OR declared_roles ~ '\mns\M' OR
-       network_scope IN ('purpose:storage','purpose:inband','purpose:in_band','purpose:management') THEN 'north_south'
+       planning_plane IN ('storage','storage_inband','inband','in_band','management') OR
+       network_scope IN ('purpose:storage','purpose:storage_inband','purpose:inband','purpose:in_band','purpose:management') THEN 'north_south'
   ELSE 'unclassified' END AS nvl_group,
  CASE WHEN integrity<>'complete' THEN 'incomplete'
       WHEN remote.rack_id=$4 THEN 'internal'

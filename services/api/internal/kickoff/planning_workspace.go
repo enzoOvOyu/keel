@@ -746,7 +746,7 @@ func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
 		var stagingState *string
 		var stageJob *uuid.UUID
 		var busy bool
-		e := tx.QueryRow(r.Context(), `SELECT p.input_version,g.input_version,g.state,g.staged_solution,g.staging_state,g.stage_job_id,(SELECT count(*) FROM kickoff.planning_record WHERE generation_id=g.generation_id AND solution_key=$3 AND record ? 'item' AND record->>'status'<>'assembly_sku'),EXISTS(SELECT 1 FROM kickoff.planning_run WHERE plan_id=$2 AND staging_state IN('queued','running')) FROM kickoff.planning_run g JOIN kickoff.interactive_plan p USING(plan_id) WHERE g.generation_id=$1 FOR UPDATE OF p,g`, generation, plan, in.SolutionKey).Scan(&version, &runVersion, &state, &staged, &stagingState, &stageJob, &count, &busy)
+		e := tx.QueryRow(r.Context(), `SELECT p.input_version,g.input_version,g.state,g.staged_solution,g.staging_state,g.stage_job_id,(SELECT count(*) FROM kickoff.planning_record WHERE generation_id=g.generation_id AND solution_key=$3 AND record ? 'item'),EXISTS(SELECT 1 FROM kickoff.planning_run WHERE plan_id=$2 AND staging_state IN('queued','running')) FROM kickoff.planning_run g JOIN kickoff.interactive_plan p USING(plan_id) WHERE g.generation_id=$1 FOR UPDATE OF p,g`, generation, plan, in.SolutionKey).Scan(&version, &runVersion, &state, &staged, &stagingState, &stageJob, &count, &busy)
 		if e != nil {
 			return generation, nil, e
 		}
@@ -848,7 +848,7 @@ func (s *Service) handlePlanningStage(ctx context.Context, j jobs.Job) (err erro
 	}
 	until := time.Now().Add(15 * time.Second)
 	for time.Now().Before(until) {
-		rows, e := s.IAM.Pool.Query(ctx, `SELECT record_key,record->'item' FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 AND record ? 'item' AND record->>'status'<>'assembly_sku' AND record_key>$3 ORDER BY record_key LIMIT 200`, p.GenerationID, solution, after)
+		rows, e := s.IAM.Pool.Query(ctx, `SELECT record_key,record->'item' FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 AND record ? 'item' AND record_key>$3 ORDER BY record_key LIMIT 200`, p.GenerationID, solution, after)
 		if e != nil {
 			return e
 		}

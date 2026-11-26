@@ -259,9 +259,8 @@ export function TopologyPreparation({
         committedInput?.import_id || committedInput?.generation_id;
       const refresh =
         action === "refresh" ||
-        changed ||
-        outdatedCheck ||
-        (!explicitInput && !!scenario.data?.readiness_id);
+        (!explicitInput &&
+          (changed || outdatedCheck || !!scenario.data?.readiness_id));
       const currentReadiness = refresh
         ? (await scenario.refetch({ throwOnError: true })).data?.readiness_id
         : undefined;

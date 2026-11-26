@@ -18,6 +18,7 @@ import { CopyValue, DateValue } from "../admin/common";
 import { QueryState, Pager } from "./QueryShared";
 import { type S, type useTopologySource, useConnections } from "./query";
 import { type SetView } from "./shared";
+import { rackPlanningPower, rackPowerSettings } from "./rackPlanningPower";
 type Source = ReturnType<typeof useTopologySource>;
 export const speed = (n: number | null | undefined) =>
   n == null || n === 0
@@ -54,6 +55,22 @@ export function RackInformation({
     port = p.get("port");
   const spec = node?.model?.specification;
   const rackSpec = rackNode.model?.specification;
+  const rackPower = rackNode.asset.source_details;
+  const plannedLoad = rackPlanningPower("planned_load", rackPower);
+  const availablePower = rackPlanningPower("capacity", rackPower);
+  const sourceDimensions =
+    source.source.stage === "planning" ? node?.asset.source_details : undefined;
+  const height =
+    node?.placement?.u_height ?? sourceDimensions?.u_height ?? spec?.u_height;
+  const heightLabel = node?.placement
+    ? t("rack.uHeight")
+    : sourceDimensions?.u_height != null
+      ? w("资料占高", "Source height")
+      : spec?.u_height != null
+        ? w("型号占高", "Model height")
+        : t("rack.uHeight");
+  const mountingFace =
+    node?.placement?.mounting_face ?? sourceDimensions?.mounting_face;
   const portQuery = useConnections(
     source,
     {
@@ -233,7 +250,9 @@ export function RackInformation({
       ["rack.apparentPower", s?.infrastructure?.rated_power_va, "VA"],
       ["rack.outlets", s?.infrastructure?.outlet_count, ""],
       ["rack.weight", s?.weight_kg, "kg"],
-    ].map(([label, v, u]) => metric(t(String(label)), v, String(u)));
+    ]
+      .filter(([, value]) => value != null)
+      .map(([label, v, u]) => metric(t(String(label)), v, String(u)));
   const fact = (v: string) => t("topo." + v);
   return (
     <aside
@@ -316,12 +335,7 @@ export function RackInformation({
                         ? t("rack.sourceU")
                         : t("rack.knownPosition"),
                     ],
-                    [
-                      node.placement?.u_height != null
-                        ? node.placement.u_height + "U"
-                        : "—",
-                      t("rack.uHeight"),
-                    ],
+                    [height != null ? height + "U" : "—", heightLabel],
                     [node.port_count ?? "—", t("rack.ports")],
                   ].map(([value, label]) => (
                     <div className="px-2 first:pl-0" key={String(label)}>
@@ -814,26 +828,24 @@ export function RackInformation({
             {tab === "installation" && (
               <dl className="divide-y p-4">
                 {metric(t("rack.rack"), rackNode.asset.display_name)}
-                {metric(t("rack.uStart"), node.placement?.u_start, "U")}
-                {!node.placement &&
-                  node.asset.source_details?.u_start != null &&
-                  metric(
-                    t("rack.sourceU"),
-                    node.asset.source_details.u_start,
-                    "U",
-                  )}
-                {metric(t("rack.uHeight"), node.placement?.u_height, "U")}
+                {node.placement || sourceDimensions?.u_start == null
+                  ? metric(t("rack.uStart"), node.placement?.u_start, "U")
+                  : metric(t("rack.sourceU"), sourceDimensions.u_start, "U")}
+                {metric(heightLabel, height, "U")}
                 {metric(
-                  t("rack.face"),
-                  node.placement?.mounting_face
-                    ? {
-                        front: t("rack.front"),
-                        rear: t("rack.rear"),
-                        both: t("rack.dual"),
-                      }[node.placement.mounting_face]
+                  !node.placement && mountingFace
+                    ? w("资料安装面", "Source mounting face")
+                    : t("rack.face"),
+                  mountingFace
+                    ? (
+                        {
+                          front: t("rack.front"),
+                          rear: t("rack.rear"),
+                          both: t("rack.dual"),
+                        } as Record<string, string>
+                      )[mountingFace]
                     : null,
                 )}
-                {metric(t("rack.fullDepth"), null)}
                 {metric(t("rack.width"), spec?.width_mm, "mm")}
                 {metric(t("rack.depth"), spec?.depth_mm, "mm")}
                 {metric(
@@ -864,6 +876,23 @@ export function RackInformation({
                   {rackNode.asset.display_name}
                 </h4>
                 <dl className="divide-y">
+                  {availablePower &&
+                    metric(
+                      w("单柜可用功率", "Available rack power"),
+                      availablePower.value,
+                      availablePower.unit,
+                    )}
+                  {rackPowerSettings(rackPower, w).flatMap(([label, value]) =>
+                    value ? [metric(label, value)] : [],
+                  )}
+                  {plannedLoad &&
+                    metric(
+                      plannedLoad.basis === "reference_estimate"
+                        ? w("参考功耗估算", "Estimated planning load")
+                        : w("规划负载", "Planned load"),
+                      plannedLoad.value,
+                      plannedLoad.unit,
+                    )}
                   {powerRows(rackSpec)}
                   {metric(
                     t("rack.staticLoad"),

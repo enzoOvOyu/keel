@@ -28,6 +28,25 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 			attrs["asset_id"] = r.input.RackCiId
 		}
 		eng := rackEngineering(r)
+		const load = "location.rack_power.planned_load"
+		eng[load] = ""
+		eng[load+"_basis"] = ""
+		reserved := append([]c.KickoffPlanningInterval{}, value(r.input.ReservedU)...)
+		if policy.ReserveU > 0 && r.heightU > 0 {
+			reserved = append(reserved, c.KickoffPlanningInterval{Start: max(1, 1+r.heightU-policy.ReserveU), Height: policy.ReserveU})
+		}
+		if encoded, err := json.Marshal(reserved); err == nil {
+			eng["facility.reserved_u"] = string(encoded)
+		}
+		if r.devices > 0 && r.unknown == 0 {
+			eng[load] = fmt.Sprint(r.power)
+			basis := string(policy.PowerBasis)
+			if r.referencePower {
+				basis = referencePowerBasis
+			}
+			eng[load+"_basis"] = basis
+			attrs["engineering_units"] = map[string]string{load: "W"}
+		}
 		if len(eng) > 0 {
 			attrs["engineering"] = eng
 		}
@@ -278,8 +297,7 @@ func rackEngineering(r *rack) map[string]string {
 	put("location.row", r.input.Row)
 	put("location.row_order", r.input.RowOrder)
 	put("facility.available_u", r.input.AvailableU)
-	put("facility.occupied_u", r.input.OccupiedU)
-	put("facility.reserved_u", r.input.ReservedU)
+	put("facility.occupied_u", append([]c.KickoffPlanningInterval{}, value(r.input.OccupiedU)...))
 	put("power.available_power_w", r.input.AvailablePowerW)
 	put("power.existing_load_w", r.input.ExistingLoadW)
 	put("power.reserved_power_w", r.input.ReservedPowerW)

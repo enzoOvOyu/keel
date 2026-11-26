@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	c "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ports"
 )
 
 const provisionAssetJoin = `JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
@@ -49,6 +50,73 @@ func (s *Service) ProvisionTargets(ctx context.Context, actor iam.Principal, rev
 			return nil, err
 		}
 		out = append(out, asset)
+	}
+	return out, rows.Err()
+}
+
+// 两个固定版本须包含同一端接。Fabric 发布可以只选交换机，装机目标按
+// Provision 的稳定 CI 单独匹配，不要求服务器也出现在交换机发布清单中。
+func (s *Service) ProvisionBootPaths(ctx context.Context, actor iam.Principal, revision, networkRevision uuid.UUID, targets, switches []uuid.UUID) ([]ports.ProvisionBootPath, error) {
+	rows, err := s.IAM.Pool.Query(ctx, `WITH links AS (
+		SELECT p.connection_id,p.owner_asset_a_id target,p.owner_asset_b_id peer,
+			c.physical_port_a_id local_port,c.physical_port_b_id peer_port,p.planning_network_group,p.planning_plane,p.fact_state
+		FROM cmdb.connection_period p JOIN cmdb.physical_connection c ON c.tenant_id=p.tenant_id AND c.ci_id=p.connection_id
+		JOIN cmdb.revision_member m ON m.tenant_id=p.tenant_id AND m.revision_id=$2 AND m.section='connections' AND m.connections_ref=p.period_id
+		WHERE p.tenant_id=$1 AND p.owner_asset_a_id=ANY($4) AND p.owner_asset_b_id=ANY($5) AND c.technology='ethernet'
+		UNION ALL
+		SELECT p.connection_id,p.owner_asset_b_id,p.owner_asset_a_id,c.physical_port_b_id,c.physical_port_a_id,p.planning_network_group,p.planning_plane,p.fact_state
+		FROM cmdb.connection_period p JOIN cmdb.physical_connection c ON c.tenant_id=p.tenant_id AND c.ci_id=p.connection_id
+		JOIN cmdb.revision_member m ON m.tenant_id=p.tenant_id AND m.revision_id=$2 AND m.section='connections' AND m.connections_ref=p.period_id
+		WHERE p.tenant_id=$1 AND p.owner_asset_b_id=ANY($4) AND p.owner_asset_a_id=ANY($5) AND c.technology='ethernet'
+	), eligible AS (
+		SELECT DISTINCT ON(l.connection_id) l.* FROM links l
+		JOIN cmdb.revision_member n ON n.tenant_id=$1 AND n.revision_id=$3 AND n.section='connections' AND n.object_id=l.connection_id
+		JOIN cmdb.revision_member m ON m.tenant_id=$1 AND m.revision_id=$3 AND m.section='assets' AND m.object_id=l.peer
+		JOIN cmdb.asset_version v ON v.tenant_id=m.tenant_id AND v.ci_id=m.assets_ref AND v.revision=m.version_number AND v.asset_type IN('switch','router')
+		ORDER BY l.connection_id,(l.fact_state='planned') DESC
+	)
+	SELECT l.target,l.local_port,l.peer,l.peer_port,coalesce(l.planning_network_group,''),coalesce(l.planning_plane,''),
+		coalesce(array_agg(DISTINCT i.network_purpose) FILTER(WHERE i.network_purpose IS NOT NULL),'{}'),
+		coalesce(array_agg(DISTINCT i.mac_address::text) FILTER(WHERE i.mac_address IS NOT NULL),'{}')
+	FROM eligible l LEFT JOIN cmdb.network_interface_period i ON i.tenant_id=$1 AND i.owner_asset_id=l.target AND i.port_id=l.local_port
+		AND EXISTS(SELECT 1 FROM cmdb.revision_member im WHERE im.tenant_id=i.tenant_id AND im.revision_id=$2 AND im.section='interfaces' AND im.interfaces_ref=i.period_id)
+	WHERE l.local_port IS NOT NULL AND l.peer_port IS NOT NULL
+	GROUP BY l.target,l.local_port,l.peer,l.peer_port,l.planning_network_group,l.planning_plane`,
+		actor.TenantID, revision, networkRevision, targets, switches)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ports.ProvisionBootPath
+	for rows.Next() {
+		var path ports.ProvisionBootPath
+		if err = rows.Scan(&path.TargetID, &path.TargetPortID, &path.SwitchID, &path.SwitchPortID, &path.Group, &path.Plane, &path.Purposes, &path.ObservedMACs); err != nil {
+			return nil, err
+		}
+		out = append(out, path)
+	}
+	return out, rows.Err()
+}
+
+// 交付快照必须包含同一物理端口的已实施配置；仅关联到交付设备不足以证明具体链路。
+func (s *Service) ProvisionDeliveredBootPorts(ctx context.Context, actor iam.Principal, revisions, owners, portIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT p.port_id
+	FROM unnest($2::uuid[],$3::uuid[],$4::uuid[]) path(revision_id,owner_id,port_id)
+	JOIN cmdb.revision_network_member m ON m.tenant_id=$1 AND m.revision_id=path.revision_id
+	  AND m.section='network_port_configurations' AND m.object_id=path.owner_id
+	JOIN cmdb.network_port_configuration_period p ON p.tenant_id=m.tenant_id AND p.period_id=m.port_config_ref
+	  AND p.port_id=path.port_id AND p.admin_state IS DISTINCT FROM 'down'`, actor.TenantID, revisions, owners, portIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[uuid.UUID]bool{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err = rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
 	}
 	return out, rows.Err()
 }

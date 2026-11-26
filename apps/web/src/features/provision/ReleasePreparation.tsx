@@ -548,13 +548,19 @@ function InputForm({
     publish.data?.release_type === "provision_input"
       ? publish.data.release_id
       : scenario.current_release_id;
+  const targetRelease =
+    published &&
+    scenario.cmdb_revision_id === current.revision &&
+    saved?.device_ids.includes(editing?.id ?? "")
+      ? published
+      : undefined;
   const networkPaths = useInfiniteQuery({
     queryKey: [
       ...cacheKey,
       "target-connections",
       current.revision,
       editing?.id,
-      published,
+      targetRelease,
     ],
     enabled: !!current.revision && !!editing?.id,
     initialPageParam: undefined as string | undefined,
@@ -565,7 +571,7 @@ function InputForm({
         limit: 50,
         cursor: pageParam,
       };
-      if (published && scenario.cmdb_revision_id === current.revision) {
+      if (targetRelease) {
         const page = unwrap(
           await api.GET("/cmdb/projects/{projectId}/provision-input", {
             signal,
@@ -574,7 +580,7 @@ function InputForm({
               query: {
                 ...selection,
                 cmdb_revision_id: current.revision,
-                kickoff_release_id: published,
+                kickoff_release_id: targetRelease,
                 deployment_id: query.deployment_id,
               },
             },
@@ -1305,9 +1311,13 @@ function InputForm({
                     PROVISION_NETWORK_RELEASE_UNAVAILABLE: "networkUnavailable",
                     PROVISION_NETWORK_RELEASE_REQUIRED: "networkRequired",
                   };
-                  const name = devices.find(
-                    ({ asset }) => asset.asset_id === item.entity_ref,
-                  )?.asset.display_name;
+                  const name =
+                    devices.find(
+                      ({ asset }) => asset.asset_id === item.entity_ref,
+                    )?.asset.display_name ??
+                    (current.ids.includes(item.entity_ref)
+                      ? item.entity_ref
+                      : undefined);
                   const bootField =
                     item.field_path === "target_disk" ||
                     item.field_path === "boot_mac";
@@ -1315,9 +1325,18 @@ function InputForm({
                     project_profile_revision_id: "provision-input-profile",
                     model_revision_id: "provision-input-profile",
                     network_dependency_release_ids: "provision-network-release",
+                    boot_network: "provision-network-release",
                   };
                   const focusId = focusFields[item.field_path];
                   const bootMessages: Record<string, string> = {
+                    PROVISION_BOOT_PATH_NOT_IN_RELEASE: w(
+                      "所选网络输入未覆盖本设备的启动端接",
+                      "The selected network input does not cover this target’s boot link",
+                    ),
+                    PROVISION_BOOT_PORT_NOT_DELIVERED: w(
+                      "启动链路的交换机端口尚未交付",
+                      "The switch port on this target’s boot link has not been delivered",
+                    ),
                     PROVISION_TARGET_DISK_REQUIRED: w(
                       "缺少适用目标盘",
                       "Applicable target disk is missing",

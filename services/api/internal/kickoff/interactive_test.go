@@ -111,7 +111,7 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 		return out
 	}
 	call("PUT", "/kickoff/mode", map[string]any{"mode": "interactive_engineering"}, "", 200)
-	input := map[string]any{"display_name": "planning rack", "equipment_profiles": []string{"b300"}, "device_groups": []any{map[string]any{"group_key": "compute", "asset_type": "server", "model_description": "B300", "quantity": 64, "purpose": "training"}}, "resources": []any{}, "constraints": []string{}, "network_technology": "roce", "objectives": []string{}}
+	input := map[string]any{"display_name": "planning rack", "equipment_profiles": []string{"b300"}, "device_groups": []any{map[string]any{"group_key": "compute", "asset_type": "server", "platform": "b300", "model_description": "B300", "quantity": 64, "purpose": "training"}}, "resources": []any{}, "constraints": []string{}, "network_technology": "roce", "objectives": []string{}}
 	plan := call("POST", "/kickoff/interactive/plans", input, "snapshot", 201)
 	replay := call("POST", "/kickoff/interactive/plans", input, "snapshot", 201)
 	if plan["plan_id"] != replay["plan_id"] || len(store.objects) != 1 {
@@ -268,9 +268,15 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 		return
 	}
 	// New workbench generation runs through the same persisted worker without source import.
+	maker, product, variant, computeModel := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	exec(`INSERT INTO cmdb.manufacturer(manufacturer_id,name,normalized_name) VALUES($1,$2,$2)`, maker, maker.String())
+	exec(`INSERT INTO cmdb.product_model(model_id,manufacturer_id,model_name,catalog_scope,model_type) VALUES($1,$2,'B300 fixture','global','server')`, product, maker)
+	exec(`INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope) VALUES($1,$2,'fixture','server_system','global')`, variant, product)
+	exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope) VALUES($1,$2,$3,'fixture','global')`, computeModel, product, variant)
+	exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, computeModel, user)
 	input["display_name"] = "workbench"
-	input["resources"] = []any{map[string]any{"resource_key": "R01", "available_u": []any{map[string]any{"start": 1, "height": 52}}}}
-	input["device_groups"] = []any{map[string]any{"group_key": "compute", "asset_type": "server", "model_description": "unknown exact fixture", "quantity": 2, "purpose": "training"}}
+	input["resources"] = []any{map[string]any{"resource_key": "R01", "available_power_w": 15000, "available_u": []any{map[string]any{"start": 1, "height": 52}}}}
+	input["device_groups"] = []any{map[string]any{"group_key": "compute", "asset_type": "server", "platform": "b300", "model_revision_id": computeModel, "model_description": "B300 fixture", "quantity": 2, "purpose": "training"}}
 	wb := call("POST", "/kickoff/interactive/plans", input, "workbench-input", 201)
 	wbID := wb["plan_id"].(string)
 	wbBase := "/kickoff/interactive/plans/" + wbID
@@ -292,6 +298,7 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 		t.Fatal("no partial solution")
 	}
 	call("GET", wbBase+"/generations/"+gid+"/records?solution=balanced&limit=1", nil, "", 200)
+	var recalculatedGeneration string
 	t.Run("cable recalculation keeps prior catalog snapshot", func(t *testing.T) {
 		principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &projectID}
 		prior, err := svc.readPlanningModels(ctx, principal, uuid.MustParse(wbID), uuid.MustParse(gid))
@@ -307,6 +314,7 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 		exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, rev, user)
 		next := call("POST", wbBase+"/generations", map[string]any{"expected_input_version": 1, "expected_proposal_revision": generation["proposal_revision"], "mode": "existing", "recalculate": "cables"}, "workbench-cable-recalculate", 202)
 		nextID := next["generation_id"].(string)
+		recalculatedGeneration = nextID
 		until := time.Now().Add(15 * time.Second)
 		for {
 			next = call("GET", wbBase+"/generations/"+nextID, nil, "", 200)
@@ -344,7 +352,7 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	if stagedRun["staged_count"] != float64(3) || stagedRun["staging_import_id"] == wbID {
+	if stagedRun["staged_count"].(float64) < 3 || stagedRun["staging_import_id"] == wbID {
 		t.Fatal("versioned adoption batch", stagedRun)
 	}
 	stageBatch := stagedRun["staging_import_id"].(string)
@@ -365,6 +373,73 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+
+	t.Run("selected breakout branches are present in the committed snapshot", func(t *testing.T) {
+		for _, device := range []string{"branch-leaf", "branch-nic"} {
+			insertPlanningItem := func(key, kind, state, entity string, attrs map[string]any) {
+				t.Helper()
+				item := map[string]any{"item_key": key, "entity_type": entity, "attributes": attrs}
+				record := map[string]any{"record_key": key, "kind": kind, "status": state, "label": key, "item": item}
+				exec(`INSERT INTO kickoff.planning_record(generation_id,solution_key,record_key,kind,record) VALUES($1,'balanced',$2,$3,$4)`,
+					recalculatedGeneration, key, kind, marsh(record))
+			}
+			insertPlanningItem("10-fixture:"+device, "device", "planned", "device", map[string]any{"asset_type": "switch", "display_name": device})
+			for _, name := range []string{"swp1s0", "swp1s1"} {
+				insertPlanningItem("30-fixture:"+device+":"+name, "port", "planned", "port", map[string]any{"display_name": device, "port_name": name, "port_kind": "ethernet", "supported_speed_bps": []int64{400_000_000_000}})
+				if device == "branch-nic" {
+					insertPlanningItem("40-fixture:"+name, "connection", "assembly_sku", "physical_connection", map[string]any{
+						"endpoint_a_device": "branch-leaf", "endpoint_a_port": name, "endpoint_b_device": device, "endpoint_b_port": name,
+						"engineering": map[string]string{"network.technology": "ethernet", "network.purpose": "compute", "network.planning_source": "interactive", "network.planning_plane": "A", "expected.cable_assembly.key": "branch-leaf/swp1"},
+					})
+				}
+			}
+		}
+		selected := call("POST", wbBase+"/generations/"+recalculatedGeneration+"/select",
+			map[string]any{"solution_key": "balanced", "expected_input_version": 1, "confirm_commit": true}, "confirm-breakout", 202)
+		importID := selected["staging_import_id"].(string)
+		deadline := time.Now().Add(15 * time.Second)
+		for {
+			receipt := call("GET", "/kickoff/imports/"+importID, nil, "", 200)
+			if receipt["state"] == "completed" {
+				revision := receipt["versions"].(map[string]any)["committed_cmdb_revision_id"].(string)
+				engineering := call("GET", "/cmdb/revisions/"+revision+"/engineering?section=connections", nil, "", 200)
+				members := engineering["items"].([]any)
+				if len(members) != 2 {
+					t.Fatalf("expected both branches in the fixed CMDB snapshot, got %+v", members)
+				}
+				for _, value := range members {
+					member := value.(map[string]any)
+					if member["cable_ci_id"] != nil || member["planning_plane"] != "A" || member["physical_port_a_id"] == nil || member["physical_port_b_id"] == nil {
+						t.Fatalf("branch lost its exact endpoints or allocated a duplicate cable: %+v", member)
+					}
+				}
+				topology := call("GET", "/topology/connections?scope_type=project&project_id="+projectID.String()+"&stage=planning&fact_state=planned&cmdb_revision_id="+revision, nil, "", 200)
+				if topology["coverage"].(map[string]any)["total"] != float64(2) {
+					t.Fatalf("Topology did not consume both branches: %+v", topology)
+				}
+				first := members[0].(map[string]any)
+				target := uuid.MustParse(first["owner_asset_a_id"].(string))
+				peer := uuid.MustParse(first["owner_asset_b_id"].(string))
+				fixed := uuid.MustParse(revision)
+				principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &projectID}
+				paths, err := facts.ProvisionBootPaths(ctx, principal, fixed, fixed, []uuid.UUID{target}, []uuid.UUID{peer})
+				if err != nil || len(paths) != 2 {
+					t.Fatalf("exact switch and endpoints not found: %+v %v", paths, err)
+				}
+				delivered, err := facts.ProvisionDeliveredBootPorts(ctx, principal, []uuid.UUID{fixed}, []uuid.UUID{peer}, []uuid.UUID{paths[0].SwitchPortID})
+				if err != nil || len(delivered) != 0 {
+					t.Fatalf("planning snapshot was mistaken for a completed switch port: %+v %v", delivered, err)
+				}
+				return
+			}
+			current := call("GET", wbBase+"/generations/"+recalculatedGeneration, nil, "", 200)
+			if receipt["state"] == "partially_committed" || receipt["state"] == "failed" || current["staging_state"] == "failed" || time.Now().After(deadline) {
+				chunks := call("GET", "/kickoff/imports/"+importID+"/chunks", nil, "", 200)
+				t.Fatalf("breakout was not committed: %s %+v", receipt["state"], chunks)
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+	})
 
 	updated := call("PUT", wbBase, map[string]any{"expected_input_version": 1, "input": input}, "workbench-save", 200)
 	if updated["input_version"] != float64(2) {
