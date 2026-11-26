@@ -39,11 +39,12 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 	if strings.HasPrefix(r.Header.Get("Accept-Language"), "en") {
 		language = "en"
 	}
-	result := c.KickoffDeviceDemandCheck{Checks: planning.CheckDeviceDemand(input, models, language)}
+	sections := planning.DeviceDemand(input, models, language)
+	result := c.KickoffDeviceDemandCheck{Checks: planning.FlattenDeviceDemand(sections), Sections: &sections}
 	if s.SkillEnabled && s.Skill != nil {
 		advice, err := s.Skill.ExplainDeviceDemand(r.Context(), skill.Request{
 			TenantID: *actor.TenantID, ActorID: actor.UserID, ProjectID: project,
-		}, result.Checks, language)
+		}, sections, language)
 		if err == nil && advice != "" {
 			result.Advice = &advice
 		}

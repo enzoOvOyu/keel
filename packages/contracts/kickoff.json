@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.29.0",
+    "version": "1.30.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -7045,7 +7045,7 @@
       "post": {
         "operationId": "kickoffCheckDeviceDemand",
         "summary": "核查设备需求 / Check device demand",
-        "description": "Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.",
+        "description": "按工程输入中的设备组、网络目的和所选型号核查端口及电力，返回分区结果。 / Review draft device groups, network intent, selected model ports, and power by area without saving the draft.",
         "tags": ["kickoff"],
         "security": [
           {
@@ -11861,9 +11861,32 @@
               "type": "string"
             }
           },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDeviceDemandSection"
+            }
+          },
           "advice": {
             "type": "string",
             "maxLength": 180
+          }
+        }
+      },
+      "KickoffDeviceDemandSection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["area", "checks"],
+        "properties": {
+          "area": {
+            "type": "string",
+            "enum": ["equipment", "compute", "access", "oob", "power"]
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

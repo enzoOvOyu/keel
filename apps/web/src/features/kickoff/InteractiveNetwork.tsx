@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api, unwrap } from "@keel/api-client/index";
 import { useTranslation } from "react-i18next";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -6,6 +8,7 @@ import { Input } from "@keel/ui/components/input";
 import { Textarea } from "@keel/ui/components/textarea";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import {
+  Cable,
   Cpu,
   Network,
   Server,
@@ -13,9 +16,28 @@ import {
   Waypoints,
   type LucideIcon,
 } from "lucide-react";
-import { Field, PlanningChoices } from "./InteractiveFields";
+import { Choice, Field, PlanningChoices } from "./InteractiveFields";
 import { hasB300Compute } from "./compute-platform";
-import { ExternalHandoffs, StorageRequirements } from "./SitePlanningInputs";
+import {
+  ExternalHandoffs,
+  StorageRequirements,
+  siteInputAnchor,
+} from "./SitePlanningInputs";
+
+import { RoomSettingsSheet } from "./RoomSettingsSheet";
+import { NetworkPortCapabilities } from "./NetworkPortCapabilities";
+import { NetworkIntentCanvas } from "./NetworkIntentCanvas";
+import {
+  deviceCount,
+  networkDemand,
+  networkGroupLabel,
+  storageMode,
+  type NetworkArea,
+} from "./network-demand";
+import { SheetClose } from "@keel/ui/components/sheet";
+import { planningHeaders } from "./interactive-api";
+import { useEngineering } from "../project/context";
+import type { PlanningInputTarget } from "./planning-review-findings";
 
 type InputModel = components["schemas"]["KickoffInteractiveInput"];
 export function hasStorageDemand(value: InputModel) {
@@ -36,65 +58,46 @@ function useWords() {
   const { i18n } = useTranslation();
   return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
 }
-function NetworkArea({
-  icon: Icon,
-  title,
-  direction,
-  path,
-  summary,
-  children,
-}: {
-  icon: LucideIcon;
-  title: string;
-  direction: string;
-  path: string;
-  summary: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="grid gap-4 border-t px-5 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-6">
-      <div className="flex items-start gap-3">
-        <Icon
-          className="mt-0.5 size-5 shrink-0 text-primary"
-          aria-hidden="true"
-        />
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <h3 className="text-sm font-semibold">{title}</h3>
-            <span className="text-xs font-medium text-primary">
-              {direction}
-            </span>
-          </div>
-          <p className="text-xs leading-5 text-muted-foreground">{path}</p>
-          <p className="break-words text-xs leading-5 text-muted-foreground">
-            {summary}
-          </p>
-        </div>
-      </div>
-      <div className="min-w-0 space-y-4">{children}</div>
-    </section>
-  );
-}
 export function NetworkPlanningInputs({
   value,
   patterns,
   change,
   editGroup,
+  focus,
+  disabled,
 }: {
   value: InputModel;
   patterns?: components["schemas"]["KickoffEngineeringPattern"][];
   change: (value: InputModel) => void;
   editGroup: (index: number) => void;
+  focus?: PlanningInputTarget;
+  disabled: boolean;
 }) {
   const w = useWords();
   const policy = value.policy!;
   const allowInfiniBand = !hasB300Compute(value);
-  const compute = value.device_groups.filter(
-    (g) =>
-      ["server", "rack_scale_system"].includes(g.asset_type) &&
-      (["training", "inference", "compute"].includes(g.purpose) ||
-        g.role === "gpu_compute"),
+  const groupKeys = [
+    ...new Set(value.device_groups.map((g) => g.network_group ?? "")),
+  ];
+  const [requestedGroup, setGroup] = useState("");
+  const activeGroup = groupKeys.includes(requestedGroup)
+    ? requestedGroup
+    : (groupKeys[0] ?? "");
+  const demand = networkDemand(
+    value.device_groups.filter((g) => (g.network_group ?? "") === activeGroup),
   );
+  const projectDemand = networkDemand(value.device_groups);
+  const [editing, setEditing] = useState<NetworkArea | undefined>(() => {
+    if (focus?.focus === "cabling") return "cabling";
+    if (focus?.focus === "site" && focus.subject === "external_links_oob")
+      return "oob";
+    if (
+      focus?.focus === "site" &&
+      ["storage_groups", "external_links"].includes(focus.subject ?? "")
+    )
+      return "access";
+    return undefined;
+  });
   const computePatterns = (patterns || []).filter(
     (pattern) =>
       pattern.network_plane === "compute" &&
@@ -107,152 +110,241 @@ export function NetworkPlanningInputs({
     "ib-rail-leaf-spine": ["InfiniBand 分 Rail", "InfiniBand rail leaf–spine"],
     "ethernet-dual-plane": ["以太网双平面", "Ethernet dual plane"],
   };
-  const northSouth = value.device_groups.filter(
-    (g) =>
-      g.asset_type === "storage" ||
-      ["cpu_compute", "management", "storage"].includes(g.purpose) ||
-      [
-        "cpu_compute",
-        "management_server",
-        "management_switch",
-        "storage_server",
-        "storage_switch",
-      ].includes(g.role ?? ""),
-  );
-  const oob = value.device_groups.filter(
-    (g) =>
-      g.asset_type === "switch" &&
-      (g.purpose === "oob" ||
-        g.role === "oob_switch" ||
-        g.role === "oob_aggregation"),
-  );
-  const hasExternalLinks =
-    value.device_groups.some((g) => g.asset_type === "switch") ||
-    !!value.site_constraints?.external_links?.length;
-  const includeOob = value.include_oob ?? true;
-  const groupSummary = (groups: InputModel["device_groups"], empty: string) =>
-    groups.length
-      ? groups.map((g) => `${g.group_key} × ${g.quantity}`).join(" · ")
-      : empty;
+  const externalLinks = value.site_constraints?.external_links ?? [];
+  const hasAccessHandoffs =
+    projectDemand.management.length > 0 ||
+    projectDemand.storage.length > 0 ||
+    externalLinks.some((link) => link.network !== "oob");
+  const hasOobHandoffs =
+    projectDemand.oob.length > 0 ||
+    projectDemand.oobAggregation.length > 0 ||
+    externalLinks.some((link) => link.network === "oob");
+  const includeOob = value.include_oob;
   const architectures = computePatterns.flatMap((pattern) => {
     const label = patternLabels[pattern.pattern_id];
     return label ? [[pattern.pattern_id, w(...label)] as const] : [];
   });
-  return (
+  const selectedPattern = patternLabels[value.compute_pattern ?? ""];
+  const technology = {
+    recommend: w("自动推荐", "Automatic recommendation"),
+    roce: "Ethernet / RoCE",
+    ethernet: "Ethernet",
+    infiniband: "InfiniBand",
+  }[value.network_technology];
+  const computeSettings = (
     <>
-      <section
-        id="interactive-network"
-        tabIndex={-1}
-        className="scroll-mt-20 overflow-hidden rounded-xl border bg-card focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <header className="flex items-center gap-2 px-5 py-4">
-          <Network className="size-5 text-primary" aria-hidden="true" />
-          <h2 className="font-semibold">
-            {w("网络连接要求", "Network requirements")}
-          </h2>
-        </header>
-        <NetworkArea
-          icon={Cpu}
-          title={w("GPU 计算", "GPU compute")}
-          direction={w("东西向", "East–west")}
-          path={w(
-            "GPU 节点之间的高速互联",
-            "High-speed links between GPU nodes",
-          )}
-          summary={groupSummary(
-            compute,
-            w(
-              "设备需求尚未添加 GPU 计算组",
-              "No GPU compute group in device requirements",
+      <PlanningChoices
+        label={w("网络技术", "Network technology")}
+        value={value.network_technology}
+        options={[
+          ["recommend", w("自动推荐", "Recommend")],
+          ["roce", "Ethernet / RoCE"],
+          ...(allowInfiniBand ? ([["infiniband", "InfiniBand"]] as const) : []),
+          ["ethernet", "Ethernet"],
+        ]}
+        onChange={(network_technology) =>
+          change({ ...value, network_technology, compute_pattern: undefined })
+        }
+      />
+      {architectures.length > 0 && (
+        <PlanningChoices
+          label={w("计算网架构", "Compute fabric architecture")}
+          value={value.compute_pattern || ""}
+          options={[["", w("自动推荐", "Recommend")], ...architectures]}
+          onChange={(v) =>
+            change({
+              ...value,
+              compute_pattern: (v ||
+                undefined) as InputModel["compute_pattern"],
+            })
+          }
+        />
+      )}
+    </>
+  );
+  const cablingOptions: [NonNullable<InputModel["cabling_method"]>, string][] =
+    [
+      ["recommend", w("按端口和距离匹配", "Match ports and distance")],
+      ["aoc", w("AOC 一体式有源光缆", "AOC active optical cable")],
+      ["apc", w("光模块＋APC 光纤", "Transceivers + APC fiber")],
+    ];
+  if (value.cabling_method === "dac") cablingOptions.push(["dac", "DAC"]);
+  if (value.cabling_method === "optical_transceiver")
+    cablingOptions.push([
+      "optical_transceiver",
+      w("光模块＋光纤", "Transceivers + fiber"),
+    ]);
+  const cableLabel =
+    cablingOptions.find(
+      ([key]) => key === (value.cabling_method ?? "recommend"),
+    )?.[1] ?? "";
+  const mode = storageMode(value, activeGroup);
+  const storageLabel = {
+    none: w("未规划存储接入", "No storage access"),
+    dedicated: w("独立存储网", "Dedicated storage"),
+    converged: w("存储与带内共网", "Converged storage"),
+  }[mode];
+  const capabilityGroups = {
+    compute: [...demand.compute, ...demand.computeSwitches],
+    access: [...demand.hosts, ...demand.management, ...demand.storage],
+    oob: [
+      ...demand.hosts,
+      ...demand.oob,
+      ...demand.oobAggregation,
+      ...demand.oobClients,
+    ],
+  };
+  const scope = useEngineering().data;
+  const capabilityRevisions =
+    editing && editing !== "cabling"
+      ? [
+          ...new Set(
+            capabilityGroups[editing].flatMap((group) =>
+              group.model_revision_id ? [group.model_revision_id] : [],
             ),
-          )}
-        >
-          {compute.length > 0 ? (
-            <>
-              <PlanningChoices
-                label={w("网络技术", "Network technology")}
-                value={value.network_technology}
-                options={[
-                  ["recommend", w("自动推荐", "Recommend")],
-                  ["roce", "Ethernet / RoCE"],
-                  ...(allowInfiniBand
-                    ? [["infiniband", "InfiniBand"] as const]
-                    : []),
-                  ["ethernet", "Ethernet"],
-                ]}
-                onChange={(network_technology) =>
-                  change({
-                    ...value,
-                    network_technology,
-                    compute_pattern: undefined,
-                  })
-                }
-              />
-              {architectures.length > 0 && (
-                <PlanningChoices
-                  label={w("计算网架构", "Compute fabric architecture")}
-                  value={value.compute_pattern || ""}
-                  options={[["", w("自动推荐", "Recommend")], ...architectures]}
-                  onChange={(v) =>
-                    change({
-                      ...value,
-                      compute_pattern: (v ||
-                        undefined) as InputModel["compute_pattern"],
-                    })
-                  }
-                />
-              )}
-            </>
-          ) : (
-            <a
-              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-              href="#interactive-device-demand"
-            >
-              {w("前往设备需求", "Go to device requirements")}
-            </a>
-          )}
-        </NetworkArea>
-        <NetworkArea
-          icon={Server}
-          title={w("CPU、管理与存储", "CPU, management and storage")}
-          direction={w("南北向接入", "North–south access")}
-          path={w(
-            "主机业务与带内管理接入，存储可独立或共网",
-            "Host and in-band management access with dedicated or converged storage",
-          )}
-          summary={groupSummary(
-            northSouth,
-            w(
-              "尚未指定 CPU、管理或存储设备组",
-              "No CPU, management or storage groups specified",
+          ),
+        ].sort()
+      : [];
+  const capabilities = useQuery({
+    queryKey: [
+      "interactive",
+      scope?.project_id,
+      scope?.deployment_id,
+      "model-capabilities",
+      capabilityRevisions,
+    ],
+    enabled: !disabled && !!scope?.project_id && capabilityRevisions.length > 0,
+    staleTime: 300_000,
+    queryFn: async ({ signal }) => {
+      const readModels = async (ids: string[]) => {
+        const models: components["schemas"]["CmdbModelRevision"][] = [];
+        for (let start = 0; start < ids.length; start += 200) {
+          const batch = unwrap(
+            await api.GET("/kickoff/interactive/patterns", {
+              signal,
+              params: {
+                header: planningHeaders(),
+                query: { model_revision_id: ids.slice(start, start + 200) },
+              },
+            }),
+          );
+          models.push(...(batch.model_capabilities ?? []));
+        }
+        return models;
+      };
+      const roots = await readModels(capabilityRevisions);
+      const childIds = [
+        ...new Set(
+          roots.flatMap((model) =>
+            (model.assembly_templates ?? []).flatMap((member) =>
+              member.model_revision_id &&
+              member.external_network_purposes?.length &&
+              !capabilityRevisions.includes(member.model_revision_id)
+                ? [member.model_revision_id]
+                : [],
             ),
-          )}
+          ),
+        ),
+      ];
+      return [...roots, ...(await readModels(childIds))];
+    },
+  });
+  const networkName = networkGroupLabel(activeGroup, w);
+  const settings: {
+    area: NetworkArea;
+    icon: LucideIcon;
+    title: string;
+    summary: string;
+    description: string;
+    content: ReactNode;
+    anchor?: string;
+  }[] = [
+    {
+      area: "compute",
+      icon: Cpu,
+      title: w("GPU 东西向", "GPU east–west"),
+      summary: projectDemand.compute.length
+        ? technology
+        : w("尚无 GPU 计算设备组", "No GPU compute group"),
+      description: w(
+        "为设备需求中的 GPU 服务器和整柜系统设置计算网。该技术和架构适用于本期。",
+        "Set the compute fabric for GPU servers and rack-scale systems in device requirements. This preference applies to the plan.",
+      ),
+      content: projectDemand.compute.length ? (
+        computeSettings
+      ) : (
+        <a
+          className="text-sm font-medium text-primary hover:underline"
+          href="#interactive-device-demand"
         >
-          <StorageRequirements value={value} change={change} w={w} />
-          {hasExternalLinks && (
+          {w("前往设备需求", "Go to device requirements")}
+        </a>
+      ),
+    },
+    {
+      area: "access",
+      icon: Server,
+      title: w("CPU、管理与存储", "CPU, management and storage"),
+      summary: demand.management.length
+        ? w(
+            `${deviceCount(demand.management)} 台带内交换机 · ${storageLabel}`,
+            `${deviceCount(demand.management)} in-band switches · ${storageLabel}`,
+          )
+        : storageLabel,
+      description: w(
+        `当前网络组：${networkName}。主机和交换机沿用设备需求中的用途及数量。`,
+        `Scope: ${networkName}. Host and switch roles and quantities come from device requirements.`,
+      ),
+      content: (
+        <>
+          <StorageRequirements
+            value={value}
+            change={change}
+            w={w}
+            networkGroup={activeGroup}
+            hasHosts={demand.hosts.length > 0}
+          />
+          {hasAccessHandoffs && (
             <ExternalHandoffs value={value} change={change} w={w} />
           )}
-        </NetworkArea>
-        <NetworkArea
-          icon={Waypoints}
-          title={w("OOB 管理", "OOB management")}
-          direction={w("独立带外", "Out of band")}
-          path={w(
-            "服务器 BMC、交换机管理口接入带外交换机",
-            "Server BMCs and switch management ports connect to OOB switches",
-          )}
-          summary={groupSummary(
-            oob,
-            w(
-              "设备需求尚未添加带外交换机",
-              "No OOB switches in device requirements",
-            ),
-          )}
-        >
+        </>
+      ),
+    },
+    {
+      area: "oob",
+      icon: Waypoints,
+      title: w("独立带外 OOB", "Independent OOB"),
+      summary:
+        includeOob === false
+          ? w("本期不规划", "Omitted from this plan")
+          : demand.oob.length
+            ? w(
+                `${deviceCount(demand.oob)} 台带外交换机`,
+                `${deviceCount(demand.oob)} OOB switches`,
+              )
+            : includeOob
+              ? w(
+                  "需要带外接入 · 待补交换机",
+                  "OOB requested · switches pending",
+                )
+              : w("由规划确认带外接入", "OOB access to be determined"),
+      description: w(
+        "设置服务器 BMC 与交换机管理口的带外接入。带外交换机来自设备需求。",
+        "Set out-of-band access for BMCs and switch management ports. Switches come from device requirements.",
+      ),
+      content: (
+        <>
           <PlanningChoices
             label={w("带外接入", "OOB access")}
-            value={includeOob ? "required" : "omitted"}
+            value={
+              includeOob === undefined
+                ? "recommend"
+                : includeOob
+                  ? "required"
+                  : "omitted"
+            }
             options={[
+              ["recommend", w("由规划推荐", "Recommend during planning")],
               [
                 "required",
                 w("规划独立带外网络", "Plan independent OOB network"),
@@ -260,44 +352,164 @@ export function NetworkPlanningInputs({
               ["omitted", w("本期不规划", "Omit from this plan")],
             ]}
             onChange={(v) =>
-              change({ ...value, include_oob: v === "required" })
+              change({
+                ...value,
+                include_oob: v === "recommend" ? undefined : v === "required",
+              })
             }
           />
-          {hasExternalLinks && (
+          {hasOobHandoffs && (
             <ExternalHandoffs value={value} change={change} w={w} oob />
           )}
-        </NetworkArea>
+        </>
+      ),
+    },
+    {
+      area: "cabling",
+      icon: Cable,
+      title: w("线缆方案", "Cabling method"),
+      anchor: "interactive-cabling",
+      summary: cableLabel,
+      description: w(
+        "用于计算网与独立存储网。规划生成按端口和路径匹配型号库规格。",
+        "For compute and dedicated storage. Planning matches catalog options to ports and routes.",
+      ),
+      content: (
+        <PlanningChoices
+          label={w("线缆", "Cabling")}
+          value={value.cabling_method || "recommend"}
+          options={cablingOptions}
+          onChange={(cabling_method) =>
+            change({ ...value, cabling_method, cable_choices: undefined })
+          }
+        />
+      ),
+    },
+  ];
+  return (
+    <>
+      <section
+        id="interactive-network"
+        tabIndex={-1}
+        className="scroll-mt-20 overflow-hidden rounded-xl border bg-card focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <header className="flex items-center gap-2 border-b px-5 py-4">
+          <Network className="size-5 text-primary" aria-hidden="true" />
+          <h2 className="font-semibold">
+            {w("网络连接要求", "Network requirements")}
+          </h2>
+        </header>
         <div
-          id="interactive-cabling"
-          tabIndex={-1}
-          className="space-y-2 scroll-mt-4 border-t bg-muted/25 px-5 py-4 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          id={siteInputAnchor("storage_groups")}
+          className="grid items-start gap-5 p-5 xl:grid-cols-[300px_minmax(0,1fr)]"
         >
-          <PlanningChoices
-            label={w(
-              "计算网与独立存储网的线缆",
-              "Compute and dedicated storage cabling",
+          <div className="divide-y border-y">
+            {settings.map(
+              ({
+                area,
+                icon,
+                title,
+                summary,
+                description,
+                content,
+                anchor,
+              }) => (
+                <div
+                  key={area}
+                  id={
+                    anchor ||
+                    (area === "access"
+                      ? siteInputAnchor("external_links")
+                      : area === "oob"
+                        ? siteInputAnchor("external_links_oob")
+                        : undefined)
+                  }
+                  tabIndex={-1}
+                  className="scroll-mt-20"
+                >
+                  <RoomSettingsSheet
+                    icon={icon}
+                    title={title}
+                    summary={summary}
+                    action={
+                      {
+                        compute: w("设置计算网", "Set compute fabric"),
+                        access: w("设置带内与存储", "Set in-band and storage"),
+                        oob: w("设置带外", "Set OOB"),
+                        cabling: w("设置线缆", "Set cabling"),
+                      }[area]
+                    }
+                    description={description}
+                    disabled={disabled}
+                    open={!disabled && editing === area}
+                    onOpenChange={(open) => setEditing(open ? area : undefined)}
+                  >
+                    <div className="space-y-4">
+                      {content}
+                      {area === "cabling" ? (
+                        <p className="text-xs leading-5 text-muted-foreground">
+                          {w(
+                            "AOC 自带光模块。分体光方案按两端接口、速率和介质匹配模块，再按布线路径选择标准长度。",
+                            "AOCs have integrated optics. Separate optics are matched to both endpoints by connector, speed and media. The route determines the standard fiber length.",
+                          )}
+                        </p>
+                      ) : (
+                        <NetworkPortCapabilities
+                          area={area}
+                          groups={capabilityGroups[area]}
+                          models={capabilities.data ?? []}
+                          pending={capabilities.isFetching}
+                          w={w}
+                        />
+                      )}
+                      <div className="flex justify-end border-t pt-3">
+                        <SheetClose asChild>
+                          <Button type="button">{w("完成设置", "Done")}</Button>
+                        </SheetClose>
+                      </div>
+                    </div>
+                  </RoomSettingsSheet>
+                </div>
+              ),
             )}
-            value={value.cabling_method || "recommend"}
-            options={[
-              ["recommend", w("按端口和距离匹配", "Match ports and distance")],
-              ["aoc", w("AOC 一体式有源光缆", "AOC active optical cable")],
-              ["apc", w("光模块＋APC 光纤", "Transceivers + APC fiber")],
-              ...(value.cabling_method === "dac"
-                ? ([["dac", "DAC"]] as const)
-                : []),
-              ...(value.cabling_method === "optical_transceiver"
-                ? ([
-                    [
-                      "optical_transceiver",
-                      w("光模块＋光纤", "Transceivers + fiber"),
-                    ],
-                  ] as const)
-                : []),
-            ]}
-            onChange={(cabling_method) =>
-              change({ ...value, cabling_method, cable_choices: undefined })
-            }
-          />
+          </div>
+          <div className="min-w-0 overflow-hidden rounded-xl border bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+              <div>
+                <h3 className="text-sm font-semibold">
+                  {w("网络规划示意", "Network intent preview")}
+                </h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {w(
+                    "虚线表示规划关系；逐端口端接在规划生成后查看。",
+                    "Dashed paths show intent. Port pairings are available after generation.",
+                  )}
+                </p>
+              </div>
+              {groupKeys.length > 1 && (
+                <Choice
+                  label={w("预览网络组", "Preview network group")}
+                  value={activeGroup}
+                  options={groupKeys.map((key) => [
+                    key,
+                    networkGroupLabel(key, w),
+                  ])}
+                  onChange={setGroup}
+                />
+              )}
+            </div>
+            <NetworkIntentCanvas
+              input={value}
+              group={activeGroup}
+              demand={demand}
+              computePattern={selectedPattern ? w(...selectedPattern) : ""}
+              cabling={cableLabel}
+              w={w}
+              onEdit={(area) => {
+                if (!disabled) setEditing(area);
+              }}
+            />
+          </div>
         </div>
       </section>
       <section

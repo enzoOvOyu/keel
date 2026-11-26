@@ -7226,7 +7226,7 @@ export interface paths {
         put?: never;
         /**
          * 核查设备需求 / Check device demand
-         * @description Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+         * @description 按工程输入中的设备组、网络目的和所选型号核查端口及电力，返回分区结果。 / Review draft device groups, network intent, selected model ports, and power by area without saving the draft.
          */
         post: operations["kickoffCheckDeviceDemand"];
         delete?: never;
@@ -17777,8 +17777,14 @@ export interface components {
                 unit?: string;
             }[];
         };
+        KickoffDeviceDemandSection: {
+            /** @enum {string} */
+            area: "equipment" | "compute" | "access" | "oob" | "power";
+            checks: string[];
+        };
         KickoffDeviceDemandCheck: {
             checks: string[];
+            sections?: components["schemas"]["KickoffDeviceDemandSection"][];
             advice?: string;
         };
         KickoffFabricSpareConfirmation: {

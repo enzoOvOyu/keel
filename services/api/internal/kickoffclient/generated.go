@@ -553,6 +553,33 @@ func (e KickoffChunkState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffDeviceDemandSectionArea.
+const (
+	KickoffDeviceDemandSectionAreaAccess    KickoffDeviceDemandSectionArea = "access"
+	KickoffDeviceDemandSectionAreaCompute   KickoffDeviceDemandSectionArea = "compute"
+	KickoffDeviceDemandSectionAreaEquipment KickoffDeviceDemandSectionArea = "equipment"
+	KickoffDeviceDemandSectionAreaOob       KickoffDeviceDemandSectionArea = "oob"
+	KickoffDeviceDemandSectionAreaPower     KickoffDeviceDemandSectionArea = "power"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDeviceDemandSectionArea enum.
+func (e KickoffDeviceDemandSectionArea) Valid() bool {
+	switch e {
+	case KickoffDeviceDemandSectionAreaAccess:
+		return true
+	case KickoffDeviceDemandSectionAreaCompute:
+		return true
+	case KickoffDeviceDemandSectionAreaEquipment:
+		return true
+	case KickoffDeviceDemandSectionAreaOob:
+		return true
+	case KickoffDeviceDemandSectionAreaPower:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffDrawingAnnotationKind.
 const (
 	KickoffDrawingAnnotationKindCapacity         KickoffDrawingAnnotationKind = "capacity"
@@ -3683,9 +3710,19 @@ type KickoffCounts struct {
 
 // KickoffDeviceDemandCheck defines model for KickoffDeviceDemandCheck.
 type KickoffDeviceDemandCheck struct {
-	Advice *string  `json:"advice,omitempty"`
-	Checks []string `json:"checks"`
+	Advice   *string                       `json:"advice,omitempty"`
+	Checks   []string                      `json:"checks"`
+	Sections *[]KickoffDeviceDemandSection `json:"sections,omitempty"`
 }
+
+// KickoffDeviceDemandSection defines model for KickoffDeviceDemandSection.
+type KickoffDeviceDemandSection struct {
+	Area   KickoffDeviceDemandSectionArea `json:"area"`
+	Checks []string                       `json:"checks"`
+}
+
+// KickoffDeviceDemandSectionArea defines model for KickoffDeviceDemandSection.Area.
+type KickoffDeviceDemandSectionArea string
 
 // KickoffDrawingAnnotation defines model for KickoffDrawingAnnotation.
 type KickoffDrawingAnnotation struct {
@@ -7754,7 +7791,7 @@ type ClientInterface interface {
 
 	// KickoffCheckDeviceDemandWithBody 核查设备需求 / Check device demand
 	//
-	// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+	// 按工程输入中的设备组、网络目的和所选型号核查端口及电力，返回分区结果。 / Review draft device groups, network intent, selected model ports, and power by area without saving the draft.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -7763,7 +7800,7 @@ type ClientInterface interface {
 
 	// KickoffCheckDeviceDemand 核查设备需求 / Check device demand
 	//
-	// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+	// 按工程输入中的设备组、网络目的和所选型号核查端口及电力，返回分区结果。 / Review draft device groups, network intent, selected model ports, and power by area without saving the draft.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -9355,7 +9392,7 @@ func (c *Client) KickoffStartImport(ctx context.Context, importId openapi_types.
 
 // KickoffCheckDeviceDemandWithBody 核查设备需求 / Check device demand
 //
-// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+// 按工程输入中的设备组、网络目的和所选型号核查端口及电力，返回分区结果。 / Review draft device groups, network intent, selected model ports, and power by area without saving the draft.
 //
 // Takes any type of body and a specified content type.
 //
@@ -9374,7 +9411,7 @@ func (c *Client) KickoffCheckDeviceDemandWithBody(ctx context.Context, params *K
 
 // KickoffCheckDeviceDemand 核查设备需求 / Check device demand
 //
-// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+// 按工程输入中的设备组、网络目的和所选型号核查端口及电力，返回分区结果。 / Review draft device groups, network intent, selected model ports, and power by area without saving the draft.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -17612,7 +17649,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffCheckDeviceDemandWithBodyWithResponse 核查设备需求 / Check device demand
 	//
-	// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+	// 按工程输入中的设备组、网络目的和所选型号核查端口及电力，返回分区结果。 / Review draft device groups, network intent, selected model ports, and power by area without saving the draft.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -17621,7 +17658,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffCheckDeviceDemandWithResponse 核查设备需求 / Check device demand
 	//
-	// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+	// 按工程输入中的设备组、网络目的和所选型号核查端口及电力，返回分区结果。 / Review draft device groups, network intent, selected model ports, and power by area without saving the draft.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -26730,7 +26767,7 @@ func (c *ClientWithResponses) KickoffStartImportWithResponse(ctx context.Context
 
 // KickoffCheckDeviceDemandWithBodyWithResponse 核查设备需求 / Check device demand
 //
-// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+// 按工程输入中的设备组、网络目的和所选型号核查端口及电力，返回分区结果。 / Review draft device groups, network intent, selected model ports, and power by area without saving the draft.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -26745,7 +26782,7 @@ func (c *ClientWithResponses) KickoffCheckDeviceDemandWithBodyWithResponse(ctx c
 
 // KickoffCheckDeviceDemandWithResponse 核查设备需求 / Check device demand
 //
-// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+// 按工程输入中的设备组、网络目的和所选型号核查端口及电力，返回分区结果。 / Review draft device groups, network intent, selected model ports, and power by area without saving the draft.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //

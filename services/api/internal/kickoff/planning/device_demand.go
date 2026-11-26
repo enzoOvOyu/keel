@@ -23,106 +23,207 @@ func switchRolePendingMessage(quantity int, language string) string {
 	return fmt.Sprintf("%d 台交换机未分配角色，保留为设备，暂不分配计算网端接。请在设备需求中调整该组数量，或拆分设备组并指定 Leaf / Spine。", quantity)
 }
 
-// CheckDeviceDemand runs capacity sizing on a copy of the draft. Only the
-// engineer's selected model revisions are eligible for numerical suggestions.
-func CheckDeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string) []string {
+// DeviceDemand checks a draft with the selected revisions and the same finite
+// network rules used by generation. Findings remain independent of AI advice.
+func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string) []c.KickoffDeviceDemandSection {
 	local := func(zh, en string) string {
 		if language == "en" {
 			return en
 		}
 		return zh
 	}
-	if len(in.DeviceGroups) == 0 {
-		return []string{local("先添加设备并选择型号。", "Add devices and select their models first.")}
+	findings := map[string][]string{}
+	add := func(area, message string) {
+		if !slices.Contains(findings[area], message) {
+			findings[area] = append(findings[area], message)
+		}
 	}
-	checks := checkDevicePower(in, models, local)
-	networkStart := len(checks)
-	unresolved, servers, switches := 0, 0, 0
-	switchRoles := map[string]int{}
+	type scope struct {
+		gpu, hosts, accessHosts, oobClients, storageTarget, incomplete bool
+		switches                                                       map[string]int
+	}
+	scopes := map[string]*scope{}
+	var keys []string
 	for _, group := range in.DeviceGroups {
-		if group.ModelRevisionId == nil || models[*group.ModelRevisionId].ModelRevisionId == uuid.Nil || group.Quantity <= 0 {
-			unresolved++
+		key := value(group.NetworkGroup)
+		demand := scopes[key]
+		if demand == nil {
+			demand = &scope{switches: map[string]int{}}
+			scopes[key] = demand
+			keys = append(keys, key)
 		}
-		switch group.AssetType {
-		case "server", "rack_scale_system", "storage":
-			servers += group.Quantity
-		case "switch":
-			switches += group.Quantity
-			role := switchGroupRole(group)
-			switchRoles[role] += group.Quantity
+		model := models[value(group.ModelRevisionId)]
+		if model.ModelRevisionId == uuid.Nil || group.Quantity <= 0 {
+			demand.incomplete = true
+			add("equipment", fmt.Sprintf(local("%s：请核对已发布型号及设备数量。", "%s: select a published model and verify the quantity."), group.GroupKey))
+		}
+		role := hostPlanningRole(group)
+		if group.AssetType == "switch" {
+			role = switchGroupRole(group)
+			demand.switches[role] += group.Quantity
+			demand.oobClients = demand.oobClients || oobEndpoint(group.AssetType, role)
+			continue
+		}
+		if storagePlanningTarget(group.AssetType) || group.AssetType == "rack_scale_system" {
+			demand.hosts, demand.oobClients = true, true
+		}
+		demand.gpu = demand.gpu || usesGPUFabric(group.AssetType, role)
+		demand.accessHosts = demand.accessHosts || role == "cpu_compute" || role == "cpu_server" || role == "management_server" || role == "storage_server"
+		demand.storageTarget = demand.storageTarget || role == "storage_server" || group.AssetType == "storage" || group.AssetType == "storage_appliance"
+	}
+	if len(keys) == 0 {
+		add("equipment", local("先添加设备并选择型号。", "Add devices and select their models first."))
+	}
+	storageModes := siteStorageModes(in.SiteConstraints)
+	storageSources := map[string]string{}
+	handoffPlanes := map[string]string{}
+	if site := in.SiteConstraints; site != nil {
+		for _, storage := range value(site.StorageGroups) {
+			storageSources[storage.NetworkGroup] = string(value(storage.Source))
+		}
+		for _, link := range value(site.ExternalLinks) {
+			handoffPlanes[link.Label] = string(link.Network)
 		}
 	}
-	if unresolved > 0 {
-		checks = append(checks, fmt.Sprintf(local("%d 个设备组需要确认已发布型号或数量。", "%d device groups need a published model or valid quantity."), unresolved))
+	for _, key := range keys {
+		demand := scopes[key]
+		label := key
+		if label == "" {
+			label = local("默认网络组", "Default network group")
+		}
+		report := func(area, zh, en string) { add(area, label+" · "+local(zh, en)) }
+		sw := demand.switches
+		switch {
+		case !demand.gpu:
+		case sw["leaf"]+sw[""]+sw["unassigned"] == 0:
+			report("compute", "缺计算接入交换机，请在设备需求选择计算网型号和数量。", "Add a compute access switch model and quantity in Device Demand.")
+		case in.ComputePattern == nil:
+			report("compute", "计算网架构为自动推荐，Leaf／Spine 数量将在确定架构后核算。", "Compute architecture is automatic; Leaf and Spine quantities are sized once the pattern is selected.")
+		case sw["spine"]+sw[""]+sw["unassigned"] == 0 && (string(*in.ComputePattern) != "ethernet-dual-plane" || sw["leaf"] > 2):
+			report("compute", "当前架构需核对 Spine 上联，请在设备需求补充对应型号和数量。", "Add the Spine model and quantity required to check uplinks for this pattern.")
+		}
+		mode, specified := storageModes[key]
+		if !specified && value(in.IncludeStorage) {
+			mode = "dedicated"
+		}
+		if demand.hosts && mode == "dedicated" && sw["storage_switch"] == 0 {
+			report("access", "已选独立存储网，设备需求缺存储交换机。", "Dedicated storage selected; add a storage switch in Device Demand.")
+		}
+		if sw[ManagementSwitchRole] == 0 && (demand.accessHosts || demand.hosts && mode == "converged") {
+			report("access", "带内或存储共网缺接入交换机，请核对设备需求中的主机管理用途。", "In-band or converged storage needs a host-management switch. Check the switch purpose in Device Demand.")
+		}
+		if mode != "" && mode != "none" && storageSources[key] == "project" && !demand.storageTarget {
+			report("access", "已选项目内存储，设备需求缺存储服务器或存储设备。", "Project storage selected; add a storage server or appliance in Device Demand.")
+		}
+		if value(in.IncludeOob) && demand.oobClients && sw["oob_switch"] == 0 {
+			report("oob", "带外接入缺交换机。带外汇聚设备不能替代 BMC 接入交换机。", "Add an OOB access switch. An aggregation switch does not replace BMC access.")
+		}
 	}
-	if servers == 0 {
-		checks = append(checks, local("尚无服务器或整柜系统，无法核算接入需求。", "Add servers or rack-scale systems to size network access."))
+	for _, message := range checkDevicePower(in, models, local) {
+		add("power", message)
 	}
-	if switches == 0 {
-		checks = append(checks, local("尚未填写交换机。请按网络用途从型号库选择交换机，再核算数量。", "No switches entered. Select catalog models for the required network planes to size quantities."))
-	}
-	if in.ComputePattern == nil {
-		checks = append(checks, local("尚未明确计算网络架构，Leaf 和 Spine 数量需在选择架构后核算。", "Select a compute network pattern to size Leaf and Spine."))
-	}
-	if unresolved > 0 || servers == 0 || switches == 0 {
-		return checks
-	}
-	autoSwitches := switchRoles[""] + switchRoles["unassigned"]
-	if in.ComputePattern != nil && autoSwitches == 0 && switchRoles["leaf"] == 0 {
-		checks = append(checks, local("计算网缺少明确的 Leaf 型号与数量。", "Select a Leaf model and quantity for the compute network."))
-	} else if in.ComputePattern != nil && autoSwitches == 0 && switchRoles["spine"] == 0 &&
-		(string(*in.ComputePattern) != "ethernet-dual-plane" || switchRoles["leaf"] > 2) {
-		checks = append(checks, local("当前计算网络架构需要核查 Spine，请选择型号与数量。", "Select a Spine model and quantity to check uplink capacity for this pattern."))
-	}
-	if value(in.IncludeOob) && switchRoles["oob_switch"] == 0 {
-		checks = append(checks, local("带外管理网络尚缺交换机型号与数量。", "Select an OOB switch model and quantity."))
-	}
-	if value(in.IncludeStorage) && switchRoles["storage_switch"] == 0 {
-		checks = append(checks, local("存储网络尚缺交换机型号与数量。", "Select a storage switch model and quantity."))
-	}
-	proposal := ApplyNetworkIntent(in, c.KickoffEngineeringProposal{})
-	var references []string
-	if in.ComputePattern != nil {
-		for _, g := range in.DeviceGroups {
+
+	// A model missing in one group must not hide findings for other groups.
+	draft := in
+	draft.DeviceGroups = slices.DeleteFunc(slices.Clone(in.DeviceGroups), func(g c.KickoffInteractiveDeviceGroup) bool {
+		return scopes[value(g.NetworkGroup)].incomplete
+	})
+	if len(draft.DeviceGroups) > 0 {
+		if len(draft.DeviceGroups) != len(in.DeviceGroups) && draft.SiteConstraints != nil {
+			site := *draft.SiteConstraints
+			site.ExternalLinks = nil // The local or remote may be in an unresolved group.
+			storage := slices.DeleteFunc(slices.Clone(value(site.StorageGroups)), func(g c.KickoffSiteStorageGroup) bool {
+				return scopes[g.NetworkGroup] == nil || scopes[g.NetworkGroup].incomplete
+			})
+			site.StorageGroups = &storage
+			draft.SiteConstraints = &site
+		}
+		proposal := ApplyNetworkIntent(draft, c.KickoffEngineeringProposal{})
+		var references []string
+		for _, g := range draft.DeviceGroups {
 			if candidate := skill.PreferredReference(string(value(g.Platform)), models[value(g.ModelRevisionId)].ModelId); candidate != "" && !slices.Contains(references, candidate) {
 				references = append(references, candidate)
 			}
 		}
-	}
-	if len(references) > 0 {
-		proposal.ReferenceId = references[0]
-		proposal.ReferenceIds = &references
-	}
-	input, modeIssues := ApplyProposalModes(in, proposal, models)
-	for _, item := range modeIssues {
-		checks = append(checks, item.Message)
-	}
-	sized, suggestions := SizeSwitches(input, proposal, models)
-	for _, group := range sized.DeviceGroups {
-		if switchRolePending(group) && in.ComputePattern != nil {
-			checks = append(checks, group.GroupKey+" · "+switchRolePendingMessage(group.Quantity, language))
+		if len(references) > 0 {
+			proposal.ReferenceId, proposal.ReferenceIds = references[0], &references
+		}
+		sized, modeIssues := ApplyProposalModes(draft, proposal, models)
+		sized, suggestions := SizeSwitches(sized, proposal, models)
+		if in.ComputePattern != nil {
+			for _, group := range sized.DeviceGroups {
+				if scopes[value(group.NetworkGroup)].gpu && switchRolePending(group) {
+					add("compute", group.GroupKey+" · "+switchRolePendingMessage(group.Quantity, language))
+				}
+			}
+		}
+		devices, _ := planningDevices(sized, models, Policy(sized))
+		_, networkIssues := networkWithSite(devices, proposal, sized.SiteConstraints)
+		deviceGroups := make(map[string]string, len(devices))
+		for _, d := range devices {
+			deviceGroups[d.key] = d.group
+		}
+		var relevant []c.KickoffPlanningIssue
+		for _, item := range append(append(modeIssues, suggestions...), networkIssues...) {
+			switch item.Code {
+			case "FAILURE_DOMAIN_UNEVALUATED", "REFERENCE_SCALE_ADAPTED", "REFERENCE_DUAL_PLANE_ADAPTED":
+				continue
+			case "OOB_MANAGEMENT_PORT_UNKNOWN", "ASSEMBLY_OOB_UPLINK_UNKNOWN", "OOB_UPLINK_CAPACITY_GAP", "UPLINK_CAPACITY_GAP":
+				if group := deviceGroups[item.Subject]; group != "" {
+					item.Subject = group
+				}
+			}
+			relevant = append(relevant, item)
+		}
+		for _, item := range groupIssues(relevant) {
+			area := "compute"
+			plane := ""
+			if item.Detail != nil {
+				plane = value(item.Detail.Plane)
+			}
+			switch {
+			case plane == "oob" || strings.Contains(item.Code, "OOB") || strings.HasSuffix(item.Subject, "oob_switch") ||
+				strings.HasPrefix(item.Code, "SITE_HANDOFF_") && handoffPlanes[item.Subject] == "oob":
+				area = "oob"
+			case plane == "storage" || plane == "management" || strings.HasPrefix(item.Code, "SITE_") ||
+				strings.HasPrefix(item.Code, "HOST_MANAGEMENT") || strings.Contains(item.Code, "STORAGE") ||
+				strings.HasSuffix(item.Subject, ManagementSwitchRole) || strings.HasSuffix(item.Subject, "storage_switch"):
+				area = "access"
+			case strings.Contains(item.Code, "PORT_MODE"):
+				area = "equipment"
+			}
+			message, en, ok := strings.Cut(item.Message, " / ")
+			if language == "en" && ok {
+				message = en
+			}
+			subject := item.Subject
+			if subject == "" {
+				subject = local("默认网络组", "Default network group")
+			}
+			if item.Count > 1 && item.Code != "SWITCH_QUANTITY_RECOMMENDED" {
+				message = fmt.Sprintf("%s (%d)", message, item.Count)
+			}
+			add(area, subject+" · "+message)
 		}
 	}
-	appendIssue := func(item c.KickoffPlanningIssue) {
-		zh, en, ok := strings.Cut(item.Message, " / ")
-		message := zh
-		if language == "en" && ok {
-			message = en
-		}
-		checks = append(checks, fmt.Sprintf("%s · %s (%d)", item.Subject, message, item.Count))
-	}
-	for _, item := range suggestions {
-		appendIssue(item)
-	}
-	devices, _ := planningDevices(sized, models, Policy(sized))
-	_, issues := network(devices, proposal)
-	for _, item := range issues {
-		if item.Code != "FAILURE_DOMAIN_UNEVALUATED" && item.Code != "REFERENCE_SCALE_ADAPTED" && item.Code != "REFERENCE_DUAL_PLANE_ADAPTED" {
-			appendIssue(item)
+	var sections []c.KickoffDeviceDemandSection
+	for _, area := range []string{"equipment", "compute", "access", "oob", "power"} {
+		if checks := findings[area]; len(checks) > 0 {
+			sections = append(sections, c.KickoffDeviceDemandSection{Area: c.KickoffDeviceDemandSectionArea(area), Checks: checks})
 		}
 	}
-	if len(checks) == networkStart {
-		checks = append(checks, local("已核对设备数量，现有容量估算未发现数量缺口。", "The capacity estimate found no quantity shortfall."))
+	return sections
+}
+
+// CheckDeviceDemand preserves the flat findings used by older clients.
+func CheckDeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string) []string {
+	return FlattenDeviceDemand(DeviceDemand(in, models, language))
+}
+
+func FlattenDeviceDemand(sections []c.KickoffDeviceDemandSection) []string {
+	checks := []string{}
+	for _, section := range sections {
+		checks = append(checks, section.Checks...)
 	}
 	return checks
 }

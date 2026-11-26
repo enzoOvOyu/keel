@@ -5868,16 +5868,16 @@ func (e FabricRoCEConfigMode) Valid() bool {
 
 // Defines values for FabricSwitchportIntentMode.
 const (
-	Access FabricSwitchportIntentMode = "access"
-	Trunk  FabricSwitchportIntentMode = "trunk"
+	FabricSwitchportIntentModeAccess FabricSwitchportIntentMode = "access"
+	FabricSwitchportIntentModeTrunk  FabricSwitchportIntentMode = "trunk"
 )
 
 // Valid indicates whether the value is a known member of the FabricSwitchportIntentMode enum.
 func (e FabricSwitchportIntentMode) Valid() bool {
 	switch e {
-	case Access:
+	case FabricSwitchportIntentModeAccess:
 		return true
-	case Trunk:
+	case FabricSwitchportIntentModeTrunk:
 		return true
 	default:
 		return false
@@ -6640,6 +6640,33 @@ func (e KickoffChunkState) Valid() bool {
 	case KickoffChunkStateSkipped:
 		return true
 	case KickoffChunkStateSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffDeviceDemandSectionArea.
+const (
+	KickoffDeviceDemandSectionAreaAccess    KickoffDeviceDemandSectionArea = "access"
+	KickoffDeviceDemandSectionAreaCompute   KickoffDeviceDemandSectionArea = "compute"
+	KickoffDeviceDemandSectionAreaEquipment KickoffDeviceDemandSectionArea = "equipment"
+	KickoffDeviceDemandSectionAreaOob       KickoffDeviceDemandSectionArea = "oob"
+	KickoffDeviceDemandSectionAreaPower     KickoffDeviceDemandSectionArea = "power"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDeviceDemandSectionArea enum.
+func (e KickoffDeviceDemandSectionArea) Valid() bool {
+	switch e {
+	case KickoffDeviceDemandSectionAreaAccess:
+		return true
+	case KickoffDeviceDemandSectionAreaCompute:
+		return true
+	case KickoffDeviceDemandSectionAreaEquipment:
+		return true
+	case KickoffDeviceDemandSectionAreaOob:
+		return true
+	case KickoffDeviceDemandSectionAreaPower:
 		return true
 	default:
 		return false
@@ -20749,9 +20776,19 @@ type KickoffCounts struct {
 
 // KickoffDeviceDemandCheck defines model for KickoffDeviceDemandCheck.
 type KickoffDeviceDemandCheck struct {
-	Advice *string  `json:"advice,omitempty"`
-	Checks []string `json:"checks"`
+	Advice   *string                       `json:"advice,omitempty"`
+	Checks   []string                      `json:"checks"`
+	Sections *[]KickoffDeviceDemandSection `json:"sections,omitempty"`
 }
+
+// KickoffDeviceDemandSection defines model for KickoffDeviceDemandSection.
+type KickoffDeviceDemandSection struct {
+	Area   KickoffDeviceDemandSectionArea `json:"area"`
+	Checks []string                       `json:"checks"`
+}
+
+// KickoffDeviceDemandSectionArea defines model for KickoffDeviceDemandSection.Area.
+type KickoffDeviceDemandSectionArea string
 
 // KickoffDrawingAnnotation defines model for KickoffDrawingAnnotation.
 type KickoffDrawingAnnotation struct {

@@ -42242,7 +42242,7 @@
       "post": {
         "operationId": "kickoffCheckDeviceDemand",
         "summary": "核查设备需求 / Check device demand",
-        "description": "Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.",
+        "description": "按工程输入中的设备组、网络目的和所选型号核查端口及电力，返回分区结果。 / Review draft device groups, network intent, selected model ports, and power by area without saving the draft.",
         "tags": [
           "kickoff"
         ],
@@ -87582,6 +87582,32 @@
           }
         }
       },
+      "KickoffDeviceDemandSection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "area",
+          "checks"
+        ],
+        "properties": {
+          "area": {
+            "type": "string",
+            "enum": [
+              "equipment",
+              "compute",
+              "access",
+              "oob",
+              "power"
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "KickoffDeviceDemandCheck": {
         "type": "object",
         "required": [
@@ -87592,6 +87618,12 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDeviceDemandSection"
             }
           },
           "advice": {

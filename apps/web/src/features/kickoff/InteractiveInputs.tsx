@@ -59,6 +59,7 @@ import { Field, Choice } from "./InteractiveFields";
 import { BootRequirements } from "./SitePlanningInputs";
 import { updateRoomPowerGroups } from "./RoomPowerSettings";
 import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
+import { reconcileStorageScopes } from "./network-demand";
 import type { PlanningInputTarget } from "./planning-review-findings";
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
@@ -206,6 +207,13 @@ export function PlanningInputs({
       ),
   });
   const currentDemandCheck = demandCheck.variables === value;
+  const demandAreas = {
+    equipment: w("型号与数量", "Models and quantities"),
+    compute: w("GPU 东西向", "GPU east–west"),
+    access: w("CPU、管理与存储南北向", "CPU, management and storage"),
+    oob: w("独立带外 OOB", "Independent OOB"),
+    power: w("机房电力", "Room power"),
+  };
   const purposes: [string, string][] = [
     ["compute", w("GPU计算", "GPU compute")],
     ["cpu_compute", w("CPU计算", "CPU compute")],
@@ -371,7 +379,7 @@ export function PlanningInputs({
   const change = (v: PlanningInput) => {
     setGroupSelection({});
     setHistory((h) => [...h.slice(-19), value]);
-    v = computeProfiles(v);
+    v = computeProfiles(reconcileStorageScopes(v, value));
     onChange(
       v.device_groups !== value.device_groups && !hasStorageDemand(v)
         ? { ...v, include_storage: false }
@@ -1121,7 +1129,7 @@ export function PlanningInputs({
                 ) : (
                   <Sparkles className="size-4" />
                 )}
-                {w("AI 核查", "AI check")}
+                {w("AI 核查设备需求", "AI device demand review")}
               </Button>
               <Button
                 variant="ghost"
@@ -1559,24 +1567,68 @@ export function PlanningInputs({
               </tbody>
             </table>
           </div>
-          {currentDemandCheck && (
-            <div className="border-t px-5 py-3 text-sm" aria-live="polite">
-              {demandCheck.isPending &&
-                w("正在核查设备需求…", "Checking device demand…")}
-              {demandCheck.isError && <ErrorNotice error={demandCheck.error} />}
-              {demandCheck.data && (
-                <>
-                  <ul className="list-disc space-y-1 pl-5">
-                    {demandCheck.data.checks.map((check, index) => (
-                      <li key={index}>{check}</li>
-                    ))}
-                  </ul>
-                  {demandCheck.data.advice && (
-                    <p className="mt-2 text-muted-foreground">
-                      {demandCheck.data.advice}
-                    </p>
+          {demandCheck.variables && (
+            <div
+              className="space-y-3 border-t px-5 py-4 text-sm"
+              aria-live="polite"
+            >
+              <h3 className="font-semibold">
+                {w("设备需求核查", "Device demand review")}
+              </h3>
+              {!currentDemandCheck ? (
+                <p className="text-muted-foreground">
+                  {w(
+                    "工程输入已更新，请重新核查。",
+                    "Engineering inputs changed. Run the review again.",
                   )}
-                </>
+                </p>
+              ) : demandCheck.isPending ? (
+                <p className="text-muted-foreground">
+                  {w(
+                    "正在核对型号、网络和电力…",
+                    "Checking models, networks and power…",
+                  )}
+                </p>
+              ) : demandCheck.isError ? (
+                <ErrorNotice error={demandCheck.error} />
+              ) : (
+                demandCheck.data && (
+                  <>
+                    <dl className="divide-y">
+                      {(
+                        demandCheck.data.sections ?? [
+                          {
+                            area: "equipment" as const,
+                            checks: demandCheck.data.checks,
+                          },
+                        ]
+                      ).map(({ area, checks }) => (
+                        <div
+                          key={area}
+                          className="grid gap-1 py-2.5 md:grid-cols-[11.5rem_minmax(0,1fr)]"
+                        >
+                          <dt className="font-medium">{demandAreas[area]}</dt>
+                          <dd>
+                            <ul className="space-y-1 text-muted-foreground">
+                              {checks.map((check) => (
+                                <li key={check}>{check}</li>
+                              ))}
+                            </ul>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {demandCheck.data.advice && (
+                      <p className="flex gap-2 rounded-md bg-primary/5 px-3 py-2.5">
+                        <Sparkles
+                          className="mt-0.5 size-4 shrink-0 text-primary"
+                          aria-hidden="true"
+                        />
+                        <span>{demandCheck.data.advice}</span>
+                      </p>
+                    )}
+                  </>
+                )
               )}
             </div>
           )}
@@ -1584,6 +1636,8 @@ export function PlanningInputs({
         <NetworkPlanningInputs
           value={value}
           patterns={patterns}
+          focus={focus}
+          disabled={disabled}
           change={change}
           editGroup={(index) => openEditor("constraints", index)}
         />

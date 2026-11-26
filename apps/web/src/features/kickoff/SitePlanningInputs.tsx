@@ -3,6 +3,7 @@ import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import type { components } from "@keel/api-client/schema";
 import { PlanningChoices } from "./InteractiveFields";
+import { storageMode } from "./network-demand";
 
 type S = components["schemas"];
 type Draft = S["KickoffInteractiveInput"];
@@ -105,11 +106,7 @@ export function ExternalHandoffs({
     setError("");
   };
   return (
-    <section
-      id={siteInputAnchor(oob ? "external_links_oob" : "external_links")}
-      tabIndex={-1}
-      className="scroll-mt-4 space-y-3"
-    >
+    <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="text-xs font-medium text-muted-foreground">
           {oob
@@ -201,6 +198,9 @@ export function ExternalHandoffs({
                   {title(key)}
                   <Input
                     value={draft[key] ?? ""}
+                    type={key === "minimum_gbps" ? "number" : "text"}
+                    min={key === "minimum_gbps" ? 0 : undefined}
+                    step={key === "minimum_gbps" ? "any" : undefined}
                     onChange={(event) => {
                       const cell = event.target.value;
                       setDraft((prev) => ({ ...prev, [key]: cell }));
@@ -248,17 +248,18 @@ export function siteInputAnchor(section: string) {
   return "interactive-site-" + section;
 }
 
-export function StorageRequirements({ value, change, w }: EditorProps) {
-  const groups = [
-    ...new Set(value.device_groups.map((g) => g.network_group ?? "")),
-  ];
-  const [selected, setSelected] = useState(groups[0] ?? "");
-  const key = groups.includes(selected) ? selected : (groups[0] ?? "");
+export function StorageRequirements({
+  value,
+  change,
+  w,
+  networkGroup: key,
+  hasHosts,
+}: EditorProps & { networkGroup: string; hasHosts: boolean }) {
   const site = value.site_constraints ?? {};
   const existing = site.storage_groups?.find(
     (item) => item.network_group === key,
   );
-  const mode = existing?.mode ?? (value.include_storage ? "dedicated" : "none");
+  const mode = storageMode(value, key);
   const update = (patch: Partial<S["KickoffSiteStorageGroup"]>) => {
     const rows = (site.storage_groups ?? []).filter(
       (item) => item.network_group !== key,
@@ -275,23 +276,18 @@ export function StorageRequirements({ value, change, w }: EditorProps) {
     });
   };
 
+  if (!hasHosts && mode === "none")
+    return (
+      <p className="text-sm text-muted-foreground">
+        {w(
+          "先在设备需求添加接入存储的设备组。",
+          "Add a host group in device requirements to plan storage access.",
+        )}
+      </p>
+    );
+
   return (
-    <section
-      id={siteInputAnchor("storage_groups")}
-      tabIndex={-1}
-      className="scroll-mt-4 space-y-3"
-    >
-      {groups.length > 1 && (
-        <PlanningChoices
-          label={w("存储接入范围", "Storage access scope")}
-          value={key}
-          options={groups.map((group) => [
-            group,
-            group || w("默认网络组", "Default network group"),
-          ])}
-          onChange={setSelected}
-        />
-      )}
+    <section className="space-y-3">
       <PlanningChoices
         label={w("存储接入", "Storage access")}
         value={mode}
