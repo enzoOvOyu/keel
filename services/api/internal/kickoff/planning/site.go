@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -21,17 +22,31 @@ func siteStorageModes(site *c.KickoffSitePlanningConstraints) map[string]string 
 	return out
 }
 
-func convergedEndpointSlots(d device) []cm.CmdbPortTemplate {
-	result := deviceEndpointSlots(d, "management")
-	for _, port := range deviceEndpointSlots(d, "storage") {
-		if isManagementPath(port.TemplatePath) || !strings.Contains(port.TemplatePath, "storage-inband/") {
-			continue
-		}
-		if !slices.ContainsFunc(result, func(other cm.CmdbPortTemplate) bool { return other.TemplatePath == port.TemplatePath }) {
-			result = append(result, port)
+// Use catalog purpose and explicit member selection for both sizing and wiring.
+func storageAccessSlot(port cm.CmdbPortTemplate) bool {
+	return skill.PlanningPortPurpose(port.TemplatePath, false) == "storage_inband_capable"
+}
+
+func siteAccessSlots(management, storage []cm.CmdbPortTemplate, mode string) []cm.CmdbPortTemplate {
+	if mode != "converged" {
+		return management
+	}
+	ports := slices.Clone(management)
+	for _, port := range storage {
+		if storageAccessSlot(port) {
+			ports = append(ports, port)
 		}
 	}
-	return result
+	return ports
+}
+
+func filteredStorageSlots(ports []cm.CmdbPortTemplate, bond []string) []cm.CmdbPortTemplate {
+	if len(bond) == 0 {
+		return ports
+	}
+	return slices.DeleteFunc(ports, func(p cm.CmdbPortTemplate) bool {
+		return !slices.Contains(bond, p.TemplatePath)
+	})
 }
 
 func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used map[string]bool) ([]pair, []c.KickoffPlanningIssue) {
@@ -89,26 +104,37 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		gbps  float32
 		peers map[string]bool
 	}
-	links := map[string]map[string]coverage{}
+	links := map[string]coverage{}
 	handoffs := map[string]bool{}
+	modes := siteStorageModes(site)
+	devices := make(map[string]device, len(ds))
+	for _, d := range ds {
+		devices[d.key] = d
+	}
 	for _, e := range pairs {
-		if e.purpose == "site_handoff" && e.plane == "storage" {
-			handoffs[e.group] = true
-		}
-		if e.plane != "management" && e.plane != "storage" {
+		if e.purpose == "site_handoff" {
+			if e.plane == "storage" || e.plane == "management" && modes[e.group] == "converged" {
+				handoffs[e.group] = true
+			}
 			continue
 		}
-		if links[e.plane] == nil {
-			links[e.plane] = map[string]coverage{}
-		}
-		for _, nodes := range [][2]string{{e.a, e.b}, {e.b, e.a}} {
-			entry := links[e.plane][nodes[0]]
+		for _, end := range []struct {
+			key, peer string
+			port      cm.CmdbPortTemplate
+		}{{e.a, e.b, e.ap}, {e.b, e.a, e.bp}} {
+			d := devices[end.key]
+			mode := modes[value(d.groupInput.NetworkGroup)]
+			if d.kind == "switch" || (mode != "dedicated" || e.plane != "storage") &&
+				(mode != "converged" || e.plane != "management" || !storageAccessSlot(end.port)) {
+				continue
+			}
+			entry := links[end.key]
 			entry.gbps += float32(commonSpeed(e.ap, e.bp)) / 1e9
 			if entry.peers == nil {
 				entry.peers = map[string]bool{}
 			}
-			entry.peers[nodes[1]] = true
-			links[e.plane][nodes[0]] = entry
+			entry.peers[end.peer] = true
+			links[end.key] = entry
 		}
 	}
 	var issues []c.KickoffPlanningIssue
@@ -126,10 +152,11 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		missing := 0
 		for _, d := range ds {
 			if value(d.groupInput.NetworkGroup) != plan.NetworkGroup || d.kind == "switch" || d.kind == "rack_scale_system" ||
-				(d.parent != "" && !hasAssemblyPurpose(d.externalPurposes, plane)) {
+				(d.parent != "" && !hasAssemblyPurpose(d.externalPurposes, plane) &&
+					(plan.Mode != "converged" || !hasAssemblyPurpose(d.externalPurposes, "storage"))) {
 				continue
 			}
-			link := links[plane][d.key]
+			link := links[d.key]
 			if link.gbps < value(plan.MinimumHostGbps) || len(link.peers) < max(1, value(plan.MinimumMemberCount)) {
 				missing++
 			}
@@ -169,6 +196,9 @@ func bindSitePower(site *c.KickoffSitePlanningConstraints, racks []*rack, nMinus
 }
 
 func siteFacilityIssues(in c.KickoffInteractiveInput, ds []device) []c.KickoffPlanningIssue {
+	if in.SiteConstraints == nil || len(value(in.SiteConstraints.FacilityGroups)) == 0 {
+		return nil
+	}
 	byRack := map[string][]device{}
 	policy := Policy(in)
 	for _, d := range ds {
@@ -178,7 +208,7 @@ func siteFacilityIssues(in c.KickoffInteractiveInput, ds []device) []c.KickoffPl
 	}
 	cooling := map[string]bool{}
 	var issues []c.KickoffPlanningIssue
-	for _, group := range value(value(in.SiteConstraints).FacilityGroups) {
+	for _, group := range value(in.SiteConstraints.FacilityGroups) {
 		unknown, load := 0, float32(0)
 		for _, key := range group.RackKeys {
 			if group.Kind == "liquid_cooling" {
@@ -251,6 +281,7 @@ func siteExpansionIssues(in c.KickoffInteractiveInput, ds []device, pairs []pair
 		groups[group.GroupKey] = group
 	}
 	used := map[string]bool{}
+	siteExternalPairs(ds, in.SiteConstraints, used)
 	for _, pair := range pairs {
 		used[pair.a+"/"+pair.pa] = true
 		used[pair.b+"/"+pair.pb] = true
@@ -334,8 +365,8 @@ func sitePathIssues(in c.KickoffInteractiveInput, ds []device, pairs []pair, rec
 		catalogByID[m.ModelRevisionId.String()] = m
 	}
 	for _, r := range records {
-		if r.Kind == "connection" && r.ModelRevisionId != nil {
-			selected[r.RecordKey] = catalogByID[r.ModelRevisionId.String()]
+		if r.Kind == "connection" && r.Item != nil && r.ModelRevisionId != nil {
+			selected[r.Item.ItemKey] = catalogByID[r.ModelRevisionId.String()]
 		}
 	}
 	type step struct {

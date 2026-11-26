@@ -21,7 +21,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-26.1"
+const Version = "planning-2026-11-26.2"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -890,6 +890,7 @@ func distances(graph map[string][]pathEdge, source, medium string) map[string]fl
 	return dist
 }
 func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRevision, in c.KickoffInteractiveInput, p c.KickoffPlanningPolicy, strategy string, kinds ModelKinds, prepared ...*cableIndex) ([]c.KickoffPlanningRecord, []c.KickoffPlanningRecord, int, *float32, *float32, []c.KickoffPlanningIssue) {
+	storageModes := siteStorageModes(in.SiteConstraints)
 	var index *cableIndex
 	if len(prepared) > 0 {
 		index = prepared[0]
@@ -943,7 +944,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		label := e.a + "/" + e.pa + " ↔ " + e.b + "/" + e.pb
 		record := c.KickoffPlanningRecord{RecordKey: "40-" + key, Kind: "connection", Label: label, EndpointA: ptr(e.a + "/" + e.pa), EndpointB: ptr(e.b + "/" + e.pb), Plane: ptr(e.plane), Technology: ptr(e.technology), Status: "planned"}
 		purpose := e.purpose
-		if purpose == "" {
+		if purpose == "" || purpose == "site_handoff" {
 			purpose = interfacePurpose(e.plane, e.technology, string(in.NetworkTechnology))
 		}
 		// Generic planning ports preserve expected capability; no installed FRU/PCI binding.
@@ -963,6 +964,10 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		engineering := map[string]string{"network.technology": e.technology, "network.purpose": purpose, "network.group": e.group}
 		if e.purpose == "site_handoff" {
 			engineering["network.site_handoff"] = "true"
+		}
+		if e.plane == "management" && storageModes[e.group] == "converged" &&
+			(storageAccessSlot(e.ap) || storageAccessSlot(e.bp)) {
+			engineering["network.storage_on_inband"] = "true"
 		}
 		if e.planningPlane != "" {
 			engineering["network.planning_plane"] = e.planningPlane
@@ -1709,6 +1714,18 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			}
 		}
 	}
+	storageMode := siteStorageModes(in.SiteConstraints)[value(groups[0].NetworkGroup)]
+	var convergedPorts []cm.CmdbPortTemplate
+	if storageMode == "converged" {
+		for _, g := range groups {
+			if g.AssetType == "switch" {
+				continue
+			}
+			m, _ := planningModel(g, models[value(g.ModelRevisionId)])
+			convergedPorts = append(convergedPorts,
+				siteAccessSlots(nil, filteredStorageSlots(demandSlots(g, m, "storage"), value(g.StorageBondPorts)), storageMode)...)
+		}
+	}
 	portCapacity := func(g c.KickoffInteractiveDeviceGroup, role string) int64 {
 		m, _ := planningModel(g, models[value(g.ModelRevisionId)])
 		plane := "compute"
@@ -1721,6 +1738,14 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			plane = "management"
 		}
 		ports := planningSwitchSlots(m, plane)
+		if role == ManagementSwitchRole && len(convergedPorts) > 0 &&
+			!slices.ContainsFunc(ports, func(port cm.CmdbPortTemplate) bool {
+				return slices.ContainsFunc(convergedPorts, func(endpoint cm.CmdbPortTemplate) bool {
+					return compatible(endpoint, port) && isCopperAccess(endpoint) == isCopperAccess(port)
+				})
+			}) {
+			return 0
+		}
 		if plane != "compute" {
 			return int64(len(ports))
 		}
@@ -1763,7 +1788,11 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			if role == ManagementSwitchRole {
 				plane = "management"
 			}
-			if !patterns[plane+"-fanout"] && (plane != "management" || existing[role] == 0) {
+			if plane == "storage" && (storageMode == "converged" || storageMode == "none") {
+				continue
+			}
+			if !patterns[plane+"-fanout"] && (plane != "management" ||
+				(existing[role] == 0 && (storageMode != "converged" || choices[role] == uuid.Nil))) {
 				continue
 			}
 			var endpoints int64
@@ -1772,12 +1801,26 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 					continue
 				}
 				m, _ := planningModel(g, models[value(g.ModelRevisionId)])
-				endpoints += int64(g.Quantity) * int64(len(demandSlots(g, m, plane)))
+				slots := demandSlots(g, m, plane)
+				if plane == "storage" {
+					slots = filteredStorageSlots(slots, value(g.StorageBondPorts))
+				}
+				if plane == "management" && storageMode == "converged" {
+					slots = siteAccessSlots(slots, filteredStorageSlots(demandSlots(g, m, "storage"), value(g.StorageBondPorts)), storageMode)
+				}
+				endpoints += int64(g.Quantity) * int64(len(slots))
 			}
 			if plane == "oob" {
 				for _, g := range unassigned {
 					m, _ := planningModel(g, models[value(g.ModelRevisionId)])
-					endpoints += int64(g.Quantity) * int64(len(demandSlots(g, m, plane)))
+					slots := demandSlots(g, m, plane)
+					if plane == "storage" {
+						slots = filteredStorageSlots(slots, value(g.StorageBondPorts))
+					}
+					if plane == "management" && storageMode == "converged" {
+						slots = siteAccessSlots(slots, filteredStorageSlots(demandSlots(g, m, "storage"), value(g.StorageBondPorts)), storageMode)
+					}
+					endpoints += int64(g.Quantity) * int64(len(slots))
 				}
 			}
 			demand = []int64{endpoints}
@@ -1846,6 +1889,10 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 					recommendation, unit = g, capacity
 				}
 			}
+		}
+		if role == ManagementSwitchRole && len(convergedPorts) > 0 && unit == 0 {
+			group := value(groups[0].NetworkGroup)
+			issues = append(issues, issue("network", "SITE_STORAGE_SWITCH_CAPABILITY", group, "带内交换机没有与存储接入口匹配的端口，请调整设备需求中的交换机型号 / Select an in-band switch model with compatible storage access ports", 1))
 		}
 		if unit > 0 {
 			// Proposed purchases extend the selected group with its exact port mode.
@@ -1975,6 +2022,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		var wiringIssues []c.KickoffPlanningIssue
 		if len(rewire) > 0 {
 			pairs, wiringIssues = networkWithSite(ds, ApplyNetworkIntent(in, rewire[0]), in.SiteConstraints, routingForPlacement(rs, in, policy, index))
+			wiringIssues = append(wiringIssues, siteExpansionIssues(in, ds, pairs, futureSiteSizing(in, rewire[0], models))...)
 			solution.ConnectionCount = len(pairs)
 		} else {
 			for _, r := range records[solution.SolutionKey] {

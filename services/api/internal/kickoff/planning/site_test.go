@@ -35,8 +35,8 @@ func TestSitePathCapacityUsesTheSelectedMedium(t *testing.T) {
 	a := pair{a: "a1", b: "b1", pa: "p1", pb: "p1"}
 	b := pair{a: "a1", b: "b1", pa: "p2", pb: "p2"}
 	records := []c.KickoffPlanningRecord{
-		{Kind: "connection", RecordKey: plannedConnectionKey(a), ModelRevisionId: &id},
-		{Kind: "connection", RecordKey: plannedConnectionKey(b), ModelRevisionId: &id},
+		{Kind: "connection", RecordKey: "40-" + plannedConnectionKey(a), Item: connectionItem(plannedConnectionKey(a), a, nil), ModelRevisionId: &id},
+		{Kind: "connection", RecordKey: "40-" + plannedConnectionKey(b), Item: connectionItem(plannedConnectionKey(b), b, nil), ModelRevisionId: &id},
 	}
 	model := cm.CmdbModelRevision{ModelRevisionId: id}
 	model.Specification.Extensions = ptr(map[string]any{"cable_construction": "dac"})
@@ -56,5 +56,93 @@ func TestSiteUnknownExternalPeerReservesOnlyTheExactLocalPort(t *testing.T) {
 	pairs, issues := siteExternalPairs([]device{{key: "leaf-00001", kind: "switch", model: model}}, site, used)
 	if len(pairs) != 0 || !used["leaf-00001/swp1"] || len(issues) != 1 || issues[0].Code != "SITE_HANDOFF_REMOTE" {
 		t.Fatalf("expected only the exact port reservation while the peer is unknown: %+v %+v %+v", pairs, issues, used)
+	}
+}
+
+func TestComputeUsesSameStorageIntentForSizingAndWiring(t *testing.T) {
+	group := ptr("workload")
+	port := func(name, path, connector string, rate int) cm.CmdbPortTemplate {
+		return cm.CmdbPortTemplate{Name: name, TemplatePath: path, Connector: ptr(connector), PortKind: "ethernet", SupportedSpeedBps: []int{rate}}
+	}
+	const gigabit = 1_000_000_000
+	for _, tt := range []struct {
+		name         string
+		mode         c.KickoffSiteStorageGroupMode
+		highPorts    int
+		minimumGbps  float32
+		wantIssue    bool
+		wantCapacity bool
+	}{
+		{name: "two independent storage peers", mode: "converged", highPorts: 2, minimumGbps: 200},
+		{name: "ordinary management rate cannot complete storage budget", mode: "converged", highPorts: 2, minimumGbps: 201, wantIssue: true},
+		{name: "no switch ports behind the management interface", mode: "converged", minimumGbps: 100, wantIssue: true, wantCapacity: true},
+		{name: "disabled group overrides the older dedicated switch flag", mode: "none"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			in, models := fixture(1, 2)
+			server := &in.DeviceGroups[0]
+			server.NetworkGroup = group
+			model := models[*server.ModelRevisionId]
+			model.PortTemplates = ptr([]cm.CmdbPortTemplate{
+				port("host", "management/host", "RJ45", gigabit),
+				port("sf1", "storage-inband/p1", "QSFP28", 100*gigabit),
+				port("sf2", "storage-inband/p2", "QSFP28", 100*gigabit),
+			})
+			models[model.ModelRevisionId] = model
+			in.IncludeStorage = ptr(true)
+			in.SiteConstraints = &c.KickoffSitePlanningConstraints{StorageGroups: ptr([]c.KickoffSiteStorageGroup{{
+				NetworkGroup: *group, Mode: tt.mode, MinimumHostGbps: &tt.minimumGbps, MinimumMemberCount: ptr(2),
+			}})}
+			switchID := uuid.New()
+			switchPorts := []cm.CmdbPortTemplate{port("lan", "ports/p1", "RJ45", gigabit)}
+			if tt.highPorts > 0 {
+				switchPorts = append(switchPorts, port("swp2", "ports/p2", "QSFP28", 100*gigabit), port("swp3", "ports/p3", "QSFP28", 100*gigabit))
+			}
+			models[switchID] = cm.CmdbModelRevision{ModelRevisionId: switchID, PortTemplates: &switchPorts,
+				Specification: cm.CmdbModelSpecification{UHeight: ptr(float32(1)), Infrastructure: &cm.CmdbInfrastructureProfile{Category: "switch", MaximumPowerW: ptr(float32(1000))}}}
+			quantity := 2
+			if tt.highPorts == 0 {
+				quantity = 1
+			}
+			in.DeviceGroups = append(in.DeviceGroups, c.KickoffInteractiveDeviceGroup{
+				GroupKey: "mgmt", AssetType: "switch", Quantity: quantity, ModelRevisionId: &switchID, Role: ptr(ManagementSwitchRole), NetworkGroup: group,
+			})
+			proposal := c.KickoffEngineeringProposal{PatternIds: []string{"storage-fanout"}}
+			in, sizing := SizeSwitches(in, proposal, models)
+			recommended := false
+			for _, issue := range sizing {
+				if issue.Scope == "network" && value(issue.Detail).Plane != nil && *issue.Detail.Plane == "storage" {
+					t.Fatalf("dedicated storage was incorrectly retained: %+v", issue)
+				}
+				recommended = recommended || issue.Code == "SITE_STORAGE_SWITCH_CAPABILITY"
+			}
+			if recommended != tt.wantCapacity {
+				t.Fatalf("management sizing recommendation = %t: %+v", recommended, sizing)
+			}
+			out := Compute(in, proposal, models, nil, nil)
+			if len(out.Solutions) == 0 {
+				t.Fatal("generator returned no solutions")
+			}
+			solution := out.Solutions[0]
+			gotIssue := false
+			for _, issue := range solution.Issues {
+				gotIssue = gotIssue || issue.Code == "SITE_STORAGE_CAPACITY"
+			}
+			peers := map[string]bool{}
+			for _, record := range out.Records[solution.SolutionKey] {
+				if record.Kind != "connection" || record.Item == nil {
+					continue
+				}
+				if value(record.Plane) == "storage" {
+					t.Fatalf("unexpected dedicated storage link: %+v", record)
+				}
+				if value(record.Item.Attributes.Engineering)["network.storage_on_inband"] == "true" {
+					peers[value(record.Item.Attributes.EndpointBDevice)] = true
+				}
+			}
+			if gotIssue != tt.wantIssue || len(peers) != tt.highPorts {
+				t.Fatalf("got storage shortfall=%t and peers=%v, issues=%+v", gotIssue, peers, solution.Issues)
+			}
+		})
 	}
 }

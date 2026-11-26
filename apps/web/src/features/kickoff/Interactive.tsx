@@ -32,6 +32,7 @@ import { KickoffLayout } from "./Layout";
 import { useEngineering } from "../project/context";
 import { ErrorNotice } from "../admin/common";
 import { PlanningReview } from "./PlanningReview";
+import { siteInputAnchor } from "./SitePlanningInputs";
 import {
   inputAnchors,
   type PlanningInputFocus,
@@ -184,15 +185,23 @@ function InteractiveProject() {
   const inputFocus = params.get("input_focus") as PlanningInputFocus | null;
   const inputSubject = params.get("input_subject") || undefined;
   const focusAnchor =
-    inputFocus && Object.hasOwn(inputAnchors, inputFocus)
-      ? inputAnchors[inputFocus]
-      : undefined;
+    inputFocus === "site" && inputSubject
+      ? inputSubject.startsWith("boot_groups")
+        ? inputAnchors.devices
+        : siteInputAnchor(inputSubject)
+      : inputFocus && Object.hasOwn(inputAnchors, inputFocus)
+        ? inputAnchors[inputFocus]
+        : undefined;
   const groupTarget = input.device_groups.some(
     (g) => g.group_key === inputSubject,
   );
   useEffect(() => {
     if (step !== "input" || !focusAnchor || plan.isPending) return;
-    const section = document.getElementById(focusAnchor);
+    const section =
+      document.getElementById(focusAnchor) ||
+      (inputFocus === "site" && inputSubject === "paths"
+        ? document.getElementById(inputAnchors.room)
+        : null);
     const rowId =
       inputFocus === "rack"
         ? "interactive-rack-"
@@ -211,7 +220,8 @@ function InteractiveProject() {
         groupTarget &&
         (inputFocus === "model" || inputFocus === "placement")
       ) &&
-      !(inputFocus === "rack" && row)
+      !(inputFocus === "rack" && row) &&
+      !(inputFocus === "site" && inputSubject?.startsWith("boot_groups:"))
     )
       (row || section)?.focus({ preventScroll: true });
   }, [
@@ -245,6 +255,17 @@ function InteractiveProject() {
           pattern.pattern_id === key && pattern.network_plane !== "compute",
       ),
   );
+  const dedicatedStorage =
+    input.site_constraints?.storage_groups?.some(
+      (group) => group.mode === "dedicated",
+    ) ||
+    (input.include_storage &&
+      input.device_groups.some(
+        (device) =>
+          !input.site_constraints?.storage_groups?.some(
+            (group) => group.network_group === (device.network_group ?? ""),
+          ),
+      ));
   const currentPatterns = patterns.length
     ? patterns
     : availablePatterns.filter(
@@ -255,7 +276,7 @@ function InteractiveProject() {
                 input.network_technology === "infiniband" ? "ib-" : "roce-",
               )) ||
           (input.include_oob && p === "oob-fanout") ||
-          (input.include_storage && p === "storage-fanout"),
+          (dedicatedStorage && p === "storage-fanout"),
       );
   const save = useMutation({
     mutationFn: async () => {

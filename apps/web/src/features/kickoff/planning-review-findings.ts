@@ -294,7 +294,7 @@ export const inputAnchors: Record<PlanningInputFocus, string> = {
   requirements: "interactive-resilience",
   "power-reserve": "interactive-power-reserve",
   cabling: "interactive-cabling",
-  site: "interactive-site-conditions",
+  site: "interactive-room-resources",
 };
 
 export const inputAction: Record<PlanningInputFocus, Copy> = {
@@ -333,10 +333,13 @@ export function reviewFindings(
                 issue.code.startsWith("SITE_COOLING")
               ? "facility_groups"
               : issue.code.startsWith("SITE_BOOT")
-                ? "boot_groups"
+                ? `boot_groups:${issue.subject}`
                 : undefined;
       const rule: Rule =
         rules[issue.code] ??
+        (issue.code === "SITE_STORAGE_SWITCH_CAPABILITY"
+          ? sizing
+          : undefined) ??
         (issue.code.startsWith("SITE_")
           ? {
               tab:
@@ -407,7 +410,7 @@ export function reviewFindings(
         ? {
             focus: rule.focus,
             subject:
-              siteSection ??
+              (rule.focus === "site" ? siteSection : undefined) ??
               (issue.scope === "cable" && issue.code.startsWith("SITE_")
                 ? "paths"
                 : subject),

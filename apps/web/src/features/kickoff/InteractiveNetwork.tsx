@@ -8,6 +8,11 @@ import { Badge } from "@keel/ui/components/badge";
 import { Network, ShieldCheck } from "lucide-react";
 import { Field, Choice } from "./InteractiveFields";
 import { hasB300Compute } from "./compute-platform";
+import {
+  ExpansionRequirements,
+  SiteConditionEditor,
+  StorageRequirements,
+} from "./SitePlanningInputs";
 
 type InputModel = components["schemas"]["KickoffInteractiveInput"];
 export function hasStorageDemand(value: InputModel) {
@@ -33,11 +38,13 @@ export function NetworkPlanningInputs({
   patterns,
   change,
   editGroup,
+  siteFocus,
 }: {
   value: InputModel;
   patterns?: components["schemas"]["KickoffEngineeringPattern"][];
   change: (value: InputModel) => void;
   editGroup: (index: number) => void;
+  siteFocus?: string;
 }) {
   const w = useWords();
   const policy = value.policy!;
@@ -60,7 +67,6 @@ export function NetworkPlanningInputs({
     "ib-rail-leaf-spine": ["InfiniBand 分 Rail", "InfiniBand rail leaf–spine"],
     "ethernet-dual-plane": ["以太网双平面", "Ethernet dual plane"],
   };
-  const storage = hasStorageDemand(value);
   const hostManagement = value.device_groups.filter(
     (g) => g.asset_type === "switch" && g.role === "management_switch",
   );
@@ -234,27 +240,20 @@ export function NetworkPlanningInputs({
                   </span>
                 </div>
               )}
-              {storage && !value.site_constraints?.storage_groups?.length && (
-                <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
-                  <Checkbox
-                    checked={value.include_storage ?? false}
-                    onCheckedChange={(v) =>
-                      change({ ...value, include_storage: v === true })
-                    }
-                  />
-                  <span>
-                    {w(
-                      "需要独立存储网络",
-                      "Require a separate storage network",
-                    )}
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      {w(
-                        "用于已选择的存储设备及存储用途设备组。",
-                        "For the selected storage devices and storage-purpose groups.",
-                      )}
-                    </span>
-                  </span>
-                </label>
+              <StorageRequirements
+                value={value}
+                change={change}
+                w={w}
+                focused={siteFocus === "storage_groups"}
+              />
+              {value.device_groups.some((g) => g.asset_type === "switch") && (
+                <SiteConditionEditor
+                  value={value}
+                  change={change}
+                  w={w}
+                  section="external_links"
+                  focused={siteFocus === "external_links"}
+                />
               )}
             </div>
           </>
@@ -271,8 +270,8 @@ export function NetworkPlanningInputs({
         </h2>
         <p className="text-sm text-muted-foreground">
           {w(
-            "填写希望规划满足的结果，并注明设备组或网络。例如：计算网络允许单台交换机故障；扩容至128台服务器或8柜整柜系统。没有明确要求可留空。",
-            "Describe the desired result and group: tolerate one compute switch failure; expand to 128 servers or 8 rack-scale systems. Leave blank if unspecified.",
+            "填写已明确的冗余要求，并注明作用范围。例如：计算网络允许单台交换机故障。",
+            "Add confirmed redundancy requirements and their scope, such as tolerating a single compute switch failure.",
           )}
         </p>
         <Field
@@ -328,6 +327,12 @@ export function NetworkPlanningInputs({
             rows={3}
           />
         </Field>
+        <ExpansionRequirements
+          value={value}
+          change={change}
+          w={w}
+          focused={siteFocus === "expansion_groups"}
+        />
         <details className="rounded-lg border p-3">
           <summary className="cursor-pointer text-sm">
             {w(

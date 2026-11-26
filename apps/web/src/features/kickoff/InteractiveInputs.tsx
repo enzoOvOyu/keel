@@ -55,7 +55,11 @@ import {
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
-import { SitePlanningInputs } from "./SitePlanningInputs";
+import {
+  BootRequirements,
+  RoomPathCapacity,
+  SiteConditionEditor,
+} from "./SitePlanningInputs";
 import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
 import type { PlanningInputTarget } from "./planning-review-findings";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
@@ -260,8 +264,14 @@ export function PlanningInputs({
   });
   const tr = (key: string) => t("interactive." + key);
   const [history, setHistory] = useState<PlanningInput[]>([]);
+  const bootFocus =
+    focus?.focus === "site" && focus.subject?.startsWith("boot_groups:");
   const focusGroupIndex = value.device_groups.findIndex(
-    (group) => group.group_key === focus?.subject,
+    (group) =>
+      group.group_key ===
+      (bootFocus
+        ? focus?.subject?.slice("boot_groups:".length)
+        : focus?.subject),
   );
   const [edit, setEdit] = useState<{
     kind: "rack" | "group" | "constraints";
@@ -275,7 +285,7 @@ export function PlanningInputs({
       return index >= 0 ? { kind: "rack", index } : null;
     }
     if (focusGroupIndex < 0) return null;
-    if (focus.focus === "model")
+    if (focus.focus === "model" || bootFocus)
       return { kind: "group", index: focusGroupIndex };
     if (focus.focus === "placement")
       return { kind: "constraints", index: focusGroupIndex };
@@ -344,6 +354,13 @@ export function PlanningInputs({
     onGlobalFilterChange: setGroupFilter,
     onRowSelectionChange: setGroupSelection,
   });
+  const editedNetworkGroup =
+    edit?.kind === "group"
+      ? (value.device_groups[edit.index]?.network_group ?? "")
+      : "";
+  const editedStorageMode = value.site_constraints?.storage_groups?.find(
+    (item) => item.network_group === editedNetworkGroup,
+  )?.mode;
   const change = (v: PlanningInput) => {
     setGroupSelection({});
     setHistory((h) => [...h.slice(-19), value]);
@@ -1059,6 +1076,25 @@ export function PlanningInputs({
               )}
             </TabsContent>
           </Tabs>
+          {!!value.resources.length && (
+            <div className="grid gap-3 border-t p-5">
+              <SiteConditionEditor
+                value={value}
+                change={change}
+                w={w}
+                section="facility_groups"
+                focused={
+                  focus?.focus === "site" && focus.subject === "facility_groups"
+                }
+              />
+              <RoomPathCapacity
+                value={value}
+                change={change}
+                w={w}
+                focused={focus?.focus === "site" && focus.subject === "paths"}
+              />
+            </div>
+          )}
         </section>
         <section
           id="interactive-device-demand"
@@ -1557,12 +1593,7 @@ export function PlanningInputs({
           patterns={patterns}
           change={change}
           editGroup={(index) => openEditor("constraints", index)}
-        />
-        <SitePlanningInputs
-          disabled={disabled}
-          value={value}
-          change={change}
-          initialSection={focus?.focus === "site" ? focus.subject : undefined}
+          siteFocus={focus?.focus === "site" ? focus.subject : undefined}
         />
         <Sheet
           open={!!edit}
@@ -1614,7 +1645,10 @@ export function PlanningInputs({
                   <ModelConfigurationPicker
                     planningCheck
                     storagePorts={
-                      edit.kind === "group" && value.include_storage
+                      edit.kind === "group" &&
+                      (editedStorageMode
+                        ? editedStorageMode !== "none"
+                        : value.include_storage)
                         ? {
                             value:
                               value.device_groups[edit.index]
@@ -1713,6 +1747,16 @@ export function PlanningInputs({
                       </Field>
                     );
                   })()}
+                {edit.kind === "group" &&
+                  value.device_groups[edit.index].asset_type !== "switch" && (
+                    <BootRequirements
+                      value={value}
+                      change={change}
+                      w={w}
+                      groupKey={value.device_groups[edit.index].group_key}
+                      focused={bootFocus || undefined}
+                    />
+                  )}
                 {edit.kind === "rack"
                   ? (() => {
                       const r = value.resources[edit.index];

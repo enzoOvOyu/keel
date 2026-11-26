@@ -99,6 +99,12 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 	used := map[string]bool{}
 	out, issues := siteExternalPairs(ds, site, used)
 	storageModes := siteStorageModes(site)
+	storagePeers := map[string]int{}
+	if site != nil {
+		for _, storage := range value(site.StorageGroups) {
+			storagePeers[storage.NetworkGroup] = value(storage.MinimumMemberCount)
+		}
+	}
 	planned := map[string]bool{}
 	patterns, conflict := planningPatterns(p.PatternIds)
 	managementGroups := map[string]bool{}
@@ -185,7 +191,8 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 				if value(d.groupInput.NetworkGroup) != group {
 					continue
 				}
-				if d.parent != "" && d.kind != "rack_scale_system" && !hasAssemblyPurpose(d.externalPurposes, plane) {
+				if d.parent != "" && d.kind != "rack_scale_system" && !hasAssemblyPurpose(d.externalPurposes, plane) &&
+					!(plane == "management" && mode == "converged" && hasAssemblyPurpose(d.externalPurposes, "storage")) {
 					continue
 				}
 				role := networkRole(d.role)
@@ -216,7 +223,7 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 				endpoints = append(endpoints, d)
 				ports[d.key] = deviceEndpointSlots(d, plane)
 				if plane == "management" && mode == "converged" {
-					ports[d.key] = convergedEndpointSlots(d)
+					ports[d.key] = siteAccessSlots(ports[d.key], deviceEndpointSlots(d, "storage"), mode)
 				}
 				if plane == "storage" && len(value(d.groupInput.StorageBondPorts)) > len(ports[d.key]) {
 					required, available := len(value(d.groupInput.StorageBondPorts)), len(ports[d.key])
@@ -352,6 +359,7 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 				return true
 			}
 			for _, d := range endpoints {
+				peers := map[string]bool{}
 				eps := ports[d.key]
 				if len(eps) == 0 {
 					if plane == "oob" {
@@ -397,8 +405,11 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 						planeKey = planeLabel(slot.plane)
 					}
 					capacityKey := fmt.Sprintf("%d|%s|%v|%t", bucket, ap.PortKind, ap.SupportedSpeedBps, isCopperAccess(ap))
-					var fallback device
-					var fallbackPort cm.CmdbPortTemplate
+					var fallback, repeatPeer device
+					var fallbackPort, repeatPort cm.CmdbPortTemplate
+					storageEndpoint := mode == "dedicated" && plane == "storage" ||
+						mode == "converged" && plane == "management" && storageAccessSlot(ap)
+					preferNewPeer := storageEndpoint && len(peers) < storagePeers[group]
 					commit := func(leaf device, bp cm.CmdbPortTemplate) bool {
 						if !add(d, leaf, ap, bp) {
 							return false
@@ -412,11 +423,18 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 								out[len(out)-1].planningUnit = strconv.Itoa(unitByDevice[d.key] + 1)
 							}
 						}
+						if storageEndpoint {
+							peers[leaf.key] = true
+						}
 						leafLoad[leaf.key] += int64(commonSpeed(ap, bp))
 						availableBandwidth[leaf.key] -= int64(speed(bp))
 						return true
 					}
-					for oi := leafStart[capacityKey]; oi < len(order); oi++ {
+					start := leafStart[capacityKey]
+					if preferNewPeer {
+						start = 0
+					}
+					for oi := start; oi < len(order); oi++ {
 						li := order[oi]
 						leaf := leaves[li]
 						if rail && !structured && li%rails != pn%rails {
@@ -448,6 +466,12 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 								availableBandwidth[leaf.key]-int64(speed(bp)) < leafLoad[leaf.key]+int64(commonSpeed(ap, bp)) {
 								continue
 							}
+							if preferNewPeer && peers[leaf.key] {
+								if repeatPeer.key == "" {
+									repeatPeer, repeatPort = leaf, bp
+								}
+								break
+							}
 							if len(routes) > 0 && routes[0].canPair != nil && !routes[0].canPair(d, leaf, ap, bp, plane, groupTechnology) {
 								if fallback.key == "" {
 									fallback, fallbackPort = leaf, bp
@@ -463,12 +487,15 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 							break
 						}
 						// For this capability demand, used/reserved capacity only shrinks.
-						if fallback.key == "" {
+						if !preferNewPeer && fallback.key == "" {
 							leafStart[capacityKey] = oi + 1
 						}
 					}
 					if !found && fallback.key != "" {
 						found = commit(fallback, fallbackPort)
+					}
+					if !found && repeatPeer.key != "" {
+						found = commit(repeatPeer, repeatPort)
 					}
 					gap(d, planeKey, slot.label, found)
 				}
@@ -590,10 +617,8 @@ func sortedStringKeys(m map[string]bool) []string {
 
 func deviceEndpointSlots(d device, plane string) []cm.CmdbPortTemplate {
 	ports := endpointSlots(d.model, plane, d.kind == "switch")
-	if plane == "storage" && len(value(d.groupInput.StorageBondPorts)) > 0 {
-		return slices.DeleteFunc(ports, func(p cm.CmdbPortTemplate) bool {
-			return !slices.Contains(*d.groupInput.StorageBondPorts, p.TemplatePath)
-		})
+	if plane == "storage" {
+		return filteredStorageSlots(ports, value(d.groupInput.StorageBondPorts))
 	}
 	return ports
 }
