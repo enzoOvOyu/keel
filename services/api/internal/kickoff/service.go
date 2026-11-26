@@ -141,6 +141,7 @@ func (s *Service) Register(m *http.ServeMux) {
 		"POST /kickoff/interactive/resources":                                        s.uploadPlanningResources,
 		"POST /kickoff/interactive/resources/reuse":                                  s.reuseProjectRacks,
 		"POST /kickoff/interactive/device-demand/check":                              s.checkDeviceDemand,
+		"POST /kickoff/interactive/network-preview":                                  s.previewNetworkLinks,
 		"POST /kickoff/interactive/resources/layout":                                 s.previewRoomLayout,
 		"POST /kickoff/interactive/resources/drawings":                               s.uploadRoomDrawing,
 		"GET /kickoff/interactive/resources/drawings":                                s.listRoomDrawings,

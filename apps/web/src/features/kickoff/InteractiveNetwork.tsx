@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useDeferredValue, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import { useTranslation } from "react-i18next";
@@ -40,6 +40,7 @@ import { useEngineering } from "../project/context";
 import type { PlanningInputTarget } from "./planning-review-findings";
 
 type InputModel = components["schemas"]["KickoffInteractiveInput"];
+type PreviewInput = components["schemas"]["KickoffNetworkPreviewInput"];
 export function hasStorageDemand(value: InputModel) {
   return (
     !!value.site_constraints?.storage_groups?.some(
@@ -195,6 +196,65 @@ export function NetworkPlanningInputs({
     ],
   };
   const scope = useEngineering().data;
+  const previewInput = {
+    device_groups: value.device_groups
+      .filter((g) => (g.network_group ?? "") === activeGroup && g.quantity > 0)
+      .map((g) => ({
+        group_key: g.group_key,
+        model_description: "",
+        quantity: 1,
+        asset_type: g.asset_type,
+        purpose: g.purpose,
+        role: g.role,
+        platform: g.platform,
+        network_group: g.network_group,
+        model_revision_id: g.model_revision_id,
+        port_modes: g.port_modes,
+        storage_bond_ports: g.storage_bond_ports,
+      })),
+    network_technology: value.network_technology,
+    compute_pattern: value.compute_pattern,
+    include_oob: value.include_oob,
+    include_storage: value.include_storage,
+    storage_groups: value.site_constraints?.storage_groups
+      ?.filter((g) => g.network_group === activeGroup)
+      .map(({ network_group, mode }) => ({ network_group, mode })),
+  } satisfies PreviewInput;
+  const previewKey = JSON.stringify({
+    group: activeGroup,
+    input: previewInput,
+  });
+  const deferredPreviewKey = useDeferredValue(previewKey);
+  const rates = useQuery({
+    queryKey: [
+      "interactive",
+      scope?.project_id,
+      scope?.deployment_id,
+      "network-link-preview",
+      deferredPreviewKey,
+    ],
+    enabled: !!scope?.project_id && previewInput.device_groups.length > 0,
+    staleTime: 60_000,
+    queryFn: async ({ signal }) => {
+      const draft = JSON.parse(deferredPreviewKey) as {
+        group: string;
+        input: PreviewInput;
+      };
+      return unwrap(
+        await api.POST("/kickoff/interactive/network-preview", {
+          signal,
+          params: {
+            header: planningHeaders(),
+            query: { network_group: draft.group },
+          },
+          body: draft.input,
+        }),
+      );
+    },
+  });
+  const updatingRates =
+    (deferredPreviewKey !== previewKey || rates.isPending) &&
+    previewInput.device_groups.length > 0;
   const capabilityRevisions =
     editing && editing !== "cabling"
       ? [
@@ -481,8 +541,8 @@ export function NetworkPlanningInputs({
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {w(
-                    "虚线表示规划关系；逐端口端接在规划生成后查看。",
-                    "Dashed paths show intent. Port pairings are available after generation.",
+                    "线旁显示两端共同支持的单链路线速。",
+                    "Labels show compatible catalog rates per link.",
                   )}
                 </p>
               </div>
@@ -504,6 +564,10 @@ export function NetworkPlanningInputs({
               demand={demand}
               computePattern={selectedPattern ? w(...selectedPattern) : ""}
               cabling={cableLabel}
+              linkRates={updatingRates ? undefined : rates.data}
+              ratesStatus={
+                updatingRates ? "loading" : rates.isError ? "error" : "ready"
+              }
               w={w}
               onEdit={(area) => {
                 if (!disabled) setEditing(area);

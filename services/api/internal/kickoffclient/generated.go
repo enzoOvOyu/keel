@@ -1699,6 +1699,108 @@ func (e KickoffNamingInferenceFieldPath) Valid() bool {
 	}
 }
 
+// Defines values for KickoffNetworkLinkPreviewLink.
+const (
+	ComputeAccess    KickoffNetworkLinkPreviewLink = "compute_access"
+	ComputeUplink    KickoffNetworkLinkPreviewLink = "compute_uplink"
+	ManagementAccess KickoffNetworkLinkPreviewLink = "management_access"
+	OobAccess        KickoffNetworkLinkPreviewLink = "oob_access"
+	OobUplink        KickoffNetworkLinkPreviewLink = "oob_uplink"
+	StorageAccess    KickoffNetworkLinkPreviewLink = "storage_access"
+	StorageConverged KickoffNetworkLinkPreviewLink = "storage_converged"
+)
+
+// Valid indicates whether the value is a known member of the KickoffNetworkLinkPreviewLink enum.
+func (e KickoffNetworkLinkPreviewLink) Valid() bool {
+	switch e {
+	case ComputeAccess:
+		return true
+	case ComputeUplink:
+		return true
+	case ManagementAccess:
+		return true
+	case OobAccess:
+		return true
+	case OobUplink:
+		return true
+	case StorageAccess:
+		return true
+	case StorageConverged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffNetworkLinkPreviewState.
+const (
+	Compatible      KickoffNetworkLinkPreviewState = "compatible"
+	EndpointMissing KickoffNetworkLinkPreviewState = "endpoint_missing"
+	Incompatible    KickoffNetworkLinkPreviewState = "incompatible"
+	RateUnknown     KickoffNetworkLinkPreviewState = "rate_unknown"
+)
+
+// Valid indicates whether the value is a known member of the KickoffNetworkLinkPreviewState enum.
+func (e KickoffNetworkLinkPreviewState) Valid() bool {
+	switch e {
+	case Compatible:
+		return true
+	case EndpointMissing:
+		return true
+	case Incompatible:
+		return true
+	case RateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffNetworkPreviewInputComputePattern.
+const (
+	NetworkPreviewDualPlane KickoffNetworkPreviewInputComputePattern = "ethernet-dual-plane"
+	NetworkPreviewIBRail    KickoffNetworkPreviewInputComputePattern = "ib-rail-leaf-spine"
+	NetworkPreviewRoCERail  KickoffNetworkPreviewInputComputePattern = "roce-rail-leaf-spine"
+)
+
+// Valid indicates whether the value is a known member of the KickoffNetworkPreviewInputComputePattern enum.
+func (e KickoffNetworkPreviewInputComputePattern) Valid() bool {
+	switch e {
+	case NetworkPreviewDualPlane:
+		return true
+	case NetworkPreviewIBRail:
+		return true
+	case NetworkPreviewRoCERail:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffNetworkPreviewInputNetworkTechnology.
+const (
+	NetworkPreviewEthernet   KickoffNetworkPreviewInputNetworkTechnology = "ethernet"
+	NetworkPreviewInfiniBand KickoffNetworkPreviewInputNetworkTechnology = "infiniband"
+	NetworkPreviewRecommend  KickoffNetworkPreviewInputNetworkTechnology = "recommend"
+	NetworkPreviewRoCE       KickoffNetworkPreviewInputNetworkTechnology = "roce"
+)
+
+// Valid indicates whether the value is a known member of the KickoffNetworkPreviewInputNetworkTechnology enum.
+func (e KickoffNetworkPreviewInputNetworkTechnology) Valid() bool {
+	switch e {
+	case NetworkPreviewEthernet:
+		return true
+	case NetworkPreviewInfiniBand:
+		return true
+	case NetworkPreviewRecommend:
+		return true
+	case NetworkPreviewRoCE:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffPlanningColumnMapDataset.
 const (
 	Devices   KickoffPlanningColumnMapDataset = "devices"
@@ -4752,6 +4854,37 @@ type KickoffNamingInference_Value struct {
 	union json.RawMessage
 }
 
+// KickoffNetworkLinkPreview defines model for KickoffNetworkLinkPreview.
+type KickoffNetworkLinkPreview struct {
+	Link KickoffNetworkLinkPreviewLink `json:"link"`
+
+	// SpeedsBps Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.
+	SpeedsBps []int64                        `json:"speeds_bps"`
+	State     KickoffNetworkLinkPreviewState `json:"state"`
+}
+
+// KickoffNetworkLinkPreviewLink defines model for KickoffNetworkLinkPreview.Link.
+type KickoffNetworkLinkPreviewLink string
+
+// KickoffNetworkLinkPreviewState defines model for KickoffNetworkLinkPreview.State.
+type KickoffNetworkLinkPreviewState string
+
+// KickoffNetworkPreviewInput defines model for KickoffNetworkPreviewInput.
+type KickoffNetworkPreviewInput struct {
+	ComputePattern    *KickoffNetworkPreviewInputComputePattern   `json:"compute_pattern,omitempty"`
+	DeviceGroups      []KickoffInteractiveDeviceGroup             `json:"device_groups"`
+	IncludeOob        *bool                                       `json:"include_oob,omitempty"`
+	IncludeStorage    *bool                                       `json:"include_storage,omitempty"`
+	NetworkTechnology KickoffNetworkPreviewInputNetworkTechnology `json:"network_technology"`
+	StorageGroups     *[]KickoffSiteStorageGroup                  `json:"storage_groups,omitempty"`
+}
+
+// KickoffNetworkPreviewInputComputePattern defines model for KickoffNetworkPreviewInput.ComputePattern.
+type KickoffNetworkPreviewInputComputePattern string
+
+// KickoffNetworkPreviewInputNetworkTechnology defines model for KickoffNetworkPreviewInput.NetworkTechnology.
+type KickoffNetworkPreviewInputNetworkTechnology string
+
 // KickoffOverride defines model for KickoffOverride.
 type KickoffOverride struct {
 	AssetId      openapi_types.UUID   `json:"asset_id"`
@@ -6327,6 +6460,14 @@ type KickoffCheckDeviceDemandParams struct {
 	AcceptLanguage *string            `json:"Accept-Language,omitempty"`
 }
 
+// KickoffPreviewNetworkLinksParams defines parameters for KickoffPreviewNetworkLinks.
+type KickoffPreviewNetworkLinksParams struct {
+	// NetworkGroup Empty or omitted addresses the default network group.
+	NetworkGroup *string            `form:"network_group,omitempty" json:"network_group,omitempty"`
+	XProjectID   openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken   string             `json:"X-CSRF-Token"`
+}
+
 // KickoffEngineeringPatternsParams defines parameters for KickoffEngineeringPatterns.
 type KickoffEngineeringPatternsParams struct {
 	// ModelRevisionId Exact authorized model revisions needed by the input capability selector; no catalog-wide scan.
@@ -6790,6 +6931,9 @@ type KickoffStartImportJSONRequestBody = KickoffRevisionCommand
 
 // KickoffCheckDeviceDemandJSONRequestBody defines body for KickoffCheckDeviceDemand for application/json ContentType.
 type KickoffCheckDeviceDemandJSONRequestBody = KickoffInteractiveInput
+
+// KickoffPreviewNetworkLinksJSONRequestBody defines body for KickoffPreviewNetworkLinks for application/json ContentType.
+type KickoffPreviewNetworkLinksJSONRequestBody = KickoffNetworkPreviewInput
 
 // KickoffCreateInteractivePlanJSONRequestBody defines body for KickoffCreateInteractivePlan for application/json ContentType.
 type KickoffCreateInteractivePlanJSONRequestBody = KickoffInteractiveInput
@@ -7806,6 +7950,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/interactive/device-demand/check (the `KickoffCheckDeviceDemand` operationId).
 	KickoffCheckDeviceDemand(ctx context.Context, params *KickoffCheckDeviceDemandParams, body KickoffCheckDeviceDemandJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffPreviewNetworkLinksWithBody 预览草稿线速 / Preview draft link rates
+	//
+	// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/interactive/network-preview (the `KickoffPreviewNetworkLinks` operationId).
+	KickoffPreviewNetworkLinksWithBody(ctx context.Context, params *KickoffPreviewNetworkLinksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffPreviewNetworkLinks 预览草稿线速 / Preview draft link rates
+	//
+	// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/interactive/network-preview (the `KickoffPreviewNetworkLinks` operationId).
+	KickoffPreviewNetworkLinks(ctx context.Context, params *KickoffPreviewNetworkLinksParams, body KickoffPreviewNetworkLinksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffEngineeringPatterns 查询工程参考与有限模式 / Read engineering references and patterns
 	//
@@ -9418,6 +9580,44 @@ func (c *Client) KickoffCheckDeviceDemandWithBody(ctx context.Context, params *K
 // Corresponds with POST /kickoff/interactive/device-demand/check (the `KickoffCheckDeviceDemand` operationId).
 func (c *Client) KickoffCheckDeviceDemand(ctx context.Context, params *KickoffCheckDeviceDemandParams, body KickoffCheckDeviceDemandJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffCheckDeviceDemandRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffPreviewNetworkLinksWithBody 预览草稿线速 / Preview draft link rates
+//
+// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/interactive/network-preview (the `KickoffPreviewNetworkLinks` operationId).
+func (c *Client) KickoffPreviewNetworkLinksWithBody(ctx context.Context, params *KickoffPreviewNetworkLinksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffPreviewNetworkLinksRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffPreviewNetworkLinks 预览草稿线速 / Preview draft link rates
+//
+// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/interactive/network-preview (the `KickoffPreviewNetworkLinks` operationId).
+func (c *Client) KickoffPreviewNetworkLinks(ctx context.Context, params *KickoffPreviewNetworkLinksParams, body KickoffPreviewNetworkLinksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffPreviewNetworkLinksRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -13175,6 +13375,95 @@ func NewKickoffCheckDeviceDemandRequestWithBody(server string, params *KickoffCh
 
 			req.Header.Set("Accept-Language", headerParam2)
 		}
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffPreviewNetworkLinksRequest calls the generic KickoffPreviewNetworkLinks builder with application/json body
+func NewKickoffPreviewNetworkLinksRequest(server string, params *KickoffPreviewNetworkLinksParams, body KickoffPreviewNetworkLinksJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffPreviewNetworkLinksRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewKickoffPreviewNetworkLinksRequestWithBody constructs an http.Request for the KickoffPreviewNetworkLinks method, with any body, and a specified content type
+func NewKickoffPreviewNetworkLinksRequestWithBody(server string, params *KickoffPreviewNetworkLinksParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/network-preview")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.NetworkGroup != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "network_group", *params.NetworkGroup, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
 
 	}
 
@@ -17665,6 +17954,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /kickoff/interactive/device-demand/check (the `KickoffCheckDeviceDemand` operationId).
 	KickoffCheckDeviceDemandWithResponse(ctx context.Context, params *KickoffCheckDeviceDemandParams, body KickoffCheckDeviceDemandJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffCheckDeviceDemandResponse, error)
 
+	// KickoffPreviewNetworkLinksWithBodyWithResponse 预览草稿线速 / Preview draft link rates
+	//
+	// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/network-preview (the `KickoffPreviewNetworkLinks` operationId).
+	KickoffPreviewNetworkLinksWithBodyWithResponse(ctx context.Context, params *KickoffPreviewNetworkLinksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffPreviewNetworkLinksResponse, error)
+
+	// KickoffPreviewNetworkLinksWithResponse 预览草稿线速 / Preview draft link rates
+	//
+	// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/network-preview (the `KickoffPreviewNetworkLinks` operationId).
+	KickoffPreviewNetworkLinksWithResponse(ctx context.Context, params *KickoffPreviewNetworkLinksParams, body KickoffPreviewNetworkLinksJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffPreviewNetworkLinksResponse, error)
+
 	// KickoffEngineeringPatternsWithResponse 查询工程参考与有限模式 / Read engineering references and patterns
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -21585,6 +21892,61 @@ func (r KickoffCheckDeviceDemandResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r KickoffCheckDeviceDemandResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffPreviewNetworkLinksResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *[]KickoffNetworkLinkPreview
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffPreviewNetworkLinksResponse) GetJSON200() *[]KickoffNetworkLinkPreview {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffPreviewNetworkLinksResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffPreviewNetworkLinksResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffPreviewNetworkLinksResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffPreviewNetworkLinksResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffPreviewNetworkLinksResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffPreviewNetworkLinksResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -26795,6 +27157,36 @@ func (c *ClientWithResponses) KickoffCheckDeviceDemandWithResponse(ctx context.C
 	return ParseKickoffCheckDeviceDemandResponse(rsp)
 }
 
+// KickoffPreviewNetworkLinksWithBodyWithResponse 预览草稿线速 / Preview draft link rates
+//
+// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/network-preview (the `KickoffPreviewNetworkLinks` operationId).
+func (c *ClientWithResponses) KickoffPreviewNetworkLinksWithBodyWithResponse(ctx context.Context, params *KickoffPreviewNetworkLinksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffPreviewNetworkLinksResponse, error) {
+	rsp, err := c.KickoffPreviewNetworkLinksWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffPreviewNetworkLinksResponse(rsp)
+}
+
+// KickoffPreviewNetworkLinksWithResponse 预览草稿线速 / Preview draft link rates
+//
+// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/network-preview (the `KickoffPreviewNetworkLinks` operationId).
+func (c *ClientWithResponses) KickoffPreviewNetworkLinksWithResponse(ctx context.Context, params *KickoffPreviewNetworkLinksParams, body KickoffPreviewNetworkLinksJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffPreviewNetworkLinksResponse, error) {
+	rsp, err := c.KickoffPreviewNetworkLinks(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffPreviewNetworkLinksResponse(rsp)
+}
+
 // KickoffEngineeringPatternsWithResponse 查询工程参考与有限模式 / Read engineering references and patterns
 //
 // Returns a wrapper object for the known response body format(s).
@@ -30582,6 +30974,46 @@ func ParseKickoffCheckDeviceDemandResponse(rsp *http.Response) (*KickoffCheckDev
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest KickoffDeviceDemandCheck
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffPreviewNetworkLinksResponse parses an HTTP response from a KickoffPreviewNetworkLinksWithResponse call
+func ParseKickoffPreviewNetworkLinksResponse(rsp *http.Response) (*KickoffPreviewNetworkLinksResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffPreviewNetworkLinksResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []KickoffNetworkLinkPreview
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

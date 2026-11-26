@@ -42310,6 +42310,82 @@
         }
       }
     },
+    "/kickoff/interactive/network-preview": {
+      "post": {
+        "operationId": "kickoffPreviewNetworkLinks",
+        "summary": "预览草稿线速 / Preview draft link rates",
+        "description": "按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission": "kickoff.import.read",
+        "x-permission-code": "kickoff.import.read",
+        "x-implementation-status": "implemented",
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "network_group",
+            "in": "query",
+            "description": "Empty or omitted addresses the default network group.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffNetworkPreviewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rates and capability states for schematic links",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KickoffNetworkLinkPreview"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/kickoff/scenario-input": {
       "post": {
         "operationId": "kickoffPrepareScenarioInput",
@@ -87629,6 +87705,103 @@
           "advice": {
             "type": "string",
             "maxLength": 180
+          }
+        }
+      },
+      "KickoffNetworkPreviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "device_groups",
+          "network_technology"
+        ],
+        "properties": {
+          "device_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveDeviceGroup"
+            }
+          },
+          "network_technology": {
+            "type": "string",
+            "enum": [
+              "recommend",
+              "ethernet",
+              "roce",
+              "infiniband"
+            ],
+            "x-enum-varnames": [
+              "NetworkPreviewRecommend",
+              "NetworkPreviewEthernet",
+              "NetworkPreviewRoCE",
+              "NetworkPreviewInfiniBand"
+            ]
+          },
+          "compute_pattern": {
+            "type": "string",
+            "enum": [
+              "roce-rail-leaf-spine",
+              "ib-rail-leaf-spine",
+              "ethernet-dual-plane"
+            ],
+            "x-enum-varnames": [
+              "NetworkPreviewRoCERail",
+              "NetworkPreviewIBRail",
+              "NetworkPreviewDualPlane"
+            ]
+          },
+          "include_oob": {
+            "type": "boolean"
+          },
+          "include_storage": {
+            "type": "boolean"
+          },
+          "storage_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteStorageGroup"
+            }
+          }
+        }
+      },
+      "KickoffNetworkLinkPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "link",
+          "state",
+          "speeds_bps"
+        ],
+        "properties": {
+          "link": {
+            "type": "string",
+            "enum": [
+              "compute_access",
+              "compute_uplink",
+              "management_access",
+              "storage_access",
+              "storage_converged",
+              "oob_access",
+              "oob_uplink"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "compatible",
+              "endpoint_missing",
+              "rate_unknown",
+              "incompatible"
+            ]
+          },
+          "speeds_bps": {
+            "description": "Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.",
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
           }
         }
       },

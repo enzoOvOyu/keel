@@ -7235,6 +7235,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/interactive/network-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 预览草稿线速 / Preview draft link rates
+         * @description 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+         */
+        post: operations["kickoffPreviewNetworkLinks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/scenario-input": {
         parameters: {
             query?: never;
@@ -17786,6 +17806,24 @@ export interface components {
             checks: string[];
             sections?: components["schemas"]["KickoffDeviceDemandSection"][];
             advice?: string;
+        };
+        KickoffNetworkPreviewInput: {
+            device_groups: components["schemas"]["KickoffInteractiveDeviceGroup"][];
+            /** @enum {string} */
+            network_technology: "recommend" | "ethernet" | "roce" | "infiniband";
+            /** @enum {string} */
+            compute_pattern?: "roce-rail-leaf-spine" | "ib-rail-leaf-spine" | "ethernet-dual-plane";
+            include_oob?: boolean;
+            include_storage?: boolean;
+            storage_groups?: components["schemas"]["KickoffSiteStorageGroup"][];
+        };
+        KickoffNetworkLinkPreview: {
+            /** @enum {string} */
+            link: "compute_access" | "compute_uplink" | "management_access" | "storage_access" | "storage_converged" | "oob_access" | "oob_uplink";
+            /** @enum {string} */
+            state: "compatible" | "endpoint_missing" | "rate_unknown" | "incompatible";
+            /** @description Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds. */
+            speeds_bps: number[];
         };
         KickoffFabricSpareConfirmation: {
             /** Format: uuid */
@@ -39431,6 +39469,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KickoffDeviceDemandCheck"];
+                };
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    kickoffPreviewNetworkLinks: {
+        parameters: {
+            query?: {
+                /** @description Empty or omitted addresses the default network group. */
+                network_group?: string;
+            };
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffNetworkPreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Rates and capability states for schematic links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffNetworkLinkPreview"][];
                 };
             };
             403: components["responses"]["Error"];

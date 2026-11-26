@@ -7792,6 +7792,108 @@ func (e KickoffNamingInferenceFieldPath) Valid() bool {
 	}
 }
 
+// Defines values for KickoffNetworkLinkPreviewLink.
+const (
+	ComputeAccess    KickoffNetworkLinkPreviewLink = "compute_access"
+	ComputeUplink    KickoffNetworkLinkPreviewLink = "compute_uplink"
+	ManagementAccess KickoffNetworkLinkPreviewLink = "management_access"
+	OobAccess        KickoffNetworkLinkPreviewLink = "oob_access"
+	OobUplink        KickoffNetworkLinkPreviewLink = "oob_uplink"
+	StorageAccess    KickoffNetworkLinkPreviewLink = "storage_access"
+	StorageConverged KickoffNetworkLinkPreviewLink = "storage_converged"
+)
+
+// Valid indicates whether the value is a known member of the KickoffNetworkLinkPreviewLink enum.
+func (e KickoffNetworkLinkPreviewLink) Valid() bool {
+	switch e {
+	case ComputeAccess:
+		return true
+	case ComputeUplink:
+		return true
+	case ManagementAccess:
+		return true
+	case OobAccess:
+		return true
+	case OobUplink:
+		return true
+	case StorageAccess:
+		return true
+	case StorageConverged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffNetworkLinkPreviewState.
+const (
+	Compatible      KickoffNetworkLinkPreviewState = "compatible"
+	EndpointMissing KickoffNetworkLinkPreviewState = "endpoint_missing"
+	Incompatible    KickoffNetworkLinkPreviewState = "incompatible"
+	RateUnknown     KickoffNetworkLinkPreviewState = "rate_unknown"
+)
+
+// Valid indicates whether the value is a known member of the KickoffNetworkLinkPreviewState enum.
+func (e KickoffNetworkLinkPreviewState) Valid() bool {
+	switch e {
+	case Compatible:
+		return true
+	case EndpointMissing:
+		return true
+	case Incompatible:
+		return true
+	case RateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffNetworkPreviewInputComputePattern.
+const (
+	NetworkPreviewDualPlane KickoffNetworkPreviewInputComputePattern = "ethernet-dual-plane"
+	NetworkPreviewIBRail    KickoffNetworkPreviewInputComputePattern = "ib-rail-leaf-spine"
+	NetworkPreviewRoCERail  KickoffNetworkPreviewInputComputePattern = "roce-rail-leaf-spine"
+)
+
+// Valid indicates whether the value is a known member of the KickoffNetworkPreviewInputComputePattern enum.
+func (e KickoffNetworkPreviewInputComputePattern) Valid() bool {
+	switch e {
+	case NetworkPreviewDualPlane:
+		return true
+	case NetworkPreviewIBRail:
+		return true
+	case NetworkPreviewRoCERail:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffNetworkPreviewInputNetworkTechnology.
+const (
+	NetworkPreviewEthernet   KickoffNetworkPreviewInputNetworkTechnology = "ethernet"
+	NetworkPreviewInfiniBand KickoffNetworkPreviewInputNetworkTechnology = "infiniband"
+	NetworkPreviewRecommend  KickoffNetworkPreviewInputNetworkTechnology = "recommend"
+	NetworkPreviewRoCE       KickoffNetworkPreviewInputNetworkTechnology = "roce"
+)
+
+// Valid indicates whether the value is a known member of the KickoffNetworkPreviewInputNetworkTechnology enum.
+func (e KickoffNetworkPreviewInputNetworkTechnology) Valid() bool {
+	switch e {
+	case NetworkPreviewEthernet:
+		return true
+	case NetworkPreviewInfiniBand:
+		return true
+	case NetworkPreviewRecommend:
+		return true
+	case NetworkPreviewRoCE:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffPlanningColumnMapDataset.
 const (
 	KickoffPlanningColumnMapDatasetDevices   KickoffPlanningColumnMapDataset = "devices"
@@ -21818,6 +21920,37 @@ type KickoffNamingInference_Value struct {
 	union json.RawMessage
 }
 
+// KickoffNetworkLinkPreview defines model for KickoffNetworkLinkPreview.
+type KickoffNetworkLinkPreview struct {
+	Link KickoffNetworkLinkPreviewLink `json:"link"`
+
+	// SpeedsBps Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.
+	SpeedsBps []int64                        `json:"speeds_bps"`
+	State     KickoffNetworkLinkPreviewState `json:"state"`
+}
+
+// KickoffNetworkLinkPreviewLink defines model for KickoffNetworkLinkPreview.Link.
+type KickoffNetworkLinkPreviewLink string
+
+// KickoffNetworkLinkPreviewState defines model for KickoffNetworkLinkPreview.State.
+type KickoffNetworkLinkPreviewState string
+
+// KickoffNetworkPreviewInput defines model for KickoffNetworkPreviewInput.
+type KickoffNetworkPreviewInput struct {
+	ComputePattern    *KickoffNetworkPreviewInputComputePattern   `json:"compute_pattern,omitempty"`
+	DeviceGroups      []KickoffInteractiveDeviceGroup             `json:"device_groups"`
+	IncludeOob        *bool                                       `json:"include_oob,omitempty"`
+	IncludeStorage    *bool                                       `json:"include_storage,omitempty"`
+	NetworkTechnology KickoffNetworkPreviewInputNetworkTechnology `json:"network_technology"`
+	StorageGroups     *[]KickoffSiteStorageGroup                  `json:"storage_groups,omitempty"`
+}
+
+// KickoffNetworkPreviewInputComputePattern defines model for KickoffNetworkPreviewInput.ComputePattern.
+type KickoffNetworkPreviewInputComputePattern string
+
+// KickoffNetworkPreviewInputNetworkTechnology defines model for KickoffNetworkPreviewInput.NetworkTechnology.
+type KickoffNetworkPreviewInputNetworkTechnology string
+
 // KickoffOverride defines model for KickoffOverride.
 type KickoffOverride struct {
 	AssetId      openapi_types.UUID   `json:"asset_id"`
@@ -29290,6 +29423,14 @@ type KickoffCheckDeviceDemandParams struct {
 	AcceptLanguage *string            `json:"Accept-Language,omitempty"`
 }
 
+// KickoffPreviewNetworkLinksParams defines parameters for KickoffPreviewNetworkLinks.
+type KickoffPreviewNetworkLinksParams struct {
+	// NetworkGroup Empty or omitted addresses the default network group.
+	NetworkGroup *string            `form:"network_group,omitempty" json:"network_group,omitempty"`
+	XProjectID   openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken   string             `json:"X-CSRF-Token"`
+}
+
 // KickoffEngineeringPatternsParams defines parameters for KickoffEngineeringPatterns.
 type KickoffEngineeringPatternsParams struct {
 	// ModelRevisionId Exact authorized model revisions needed by the input capability selector; no catalog-wide scan.
@@ -31226,6 +31367,9 @@ type KickoffStartImportJSONRequestBody = KickoffRevisionCommand
 
 // KickoffCheckDeviceDemandJSONRequestBody defines body for KickoffCheckDeviceDemand for application/json ContentType.
 type KickoffCheckDeviceDemandJSONRequestBody = KickoffInteractiveInput
+
+// KickoffPreviewNetworkLinksJSONRequestBody defines body for KickoffPreviewNetworkLinks for application/json ContentType.
+type KickoffPreviewNetworkLinksJSONRequestBody = KickoffNetworkPreviewInput
 
 // KickoffCreateInteractivePlanJSONRequestBody defines body for KickoffCreateInteractivePlan for application/json ContentType.
 type KickoffCreateInteractivePlanJSONRequestBody = KickoffInteractiveInput
@@ -34961,6 +35105,9 @@ type ServerInterface interface {
 	// KickoffCheckDeviceDemand 核查设备需求 / Check device demand
 	// (POST /kickoff/interactive/device-demand/check)
 	KickoffCheckDeviceDemand(w http.ResponseWriter, r *http.Request, params KickoffCheckDeviceDemandParams)
+	// KickoffPreviewNetworkLinks 预览草稿线速 / Preview draft link rates
+	// (POST /kickoff/interactive/network-preview)
+	KickoffPreviewNetworkLinks(w http.ResponseWriter, r *http.Request, params KickoffPreviewNetworkLinksParams)
 	// KickoffEngineeringPatterns 查询工程参考与有限模式 / Read engineering references and patterns
 	// (GET /kickoff/interactive/patterns)
 	KickoffEngineeringPatterns(w http.ResponseWriter, r *http.Request, params KickoffEngineeringPatternsParams)
@@ -59351,6 +59498,87 @@ func (siw *ServerInterfaceWrapper) KickoffCheckDeviceDemand(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffPreviewNetworkLinks operation middleware
+func (siw *ServerInterfaceWrapper) KickoffPreviewNetworkLinks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffPreviewNetworkLinksParams
+
+	// ------------- Optional query parameter "network_group" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "network_group", r.URL.Query(), &params.NetworkGroup, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "network_group"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network_group", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffPreviewNetworkLinks(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffEngineeringPatterns operation middleware
 func (siw *ServerInterfaceWrapper) KickoffEngineeringPatterns(w http.ResponseWriter, r *http.Request) {
 
@@ -72691,6 +72919,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/sections", wrapper.KickoffListSections)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/start", wrapper.KickoffStartImport)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/device-demand/check", wrapper.KickoffCheckDeviceDemand)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/network-preview", wrapper.KickoffPreviewNetworkLinks)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/patterns", wrapper.KickoffEngineeringPatterns)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/plans", wrapper.KickoffListInteractivePlans)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans", wrapper.KickoffCreateInteractivePlan)

@@ -104,6 +104,18 @@ func planeLabel(plane int) string {
 	return "B"
 }
 
+func oobUplinkSlots(model cm.CmdbModelRevision, rackExternal bool) []cm.CmdbPortTemplate {
+	var ports []cm.CmdbPortTemplate
+	for _, p := range Slots(model, "all") {
+		path := strings.ToLower(p.TemplatePath)
+		rackUplink := rackExternal && strings.HasPrefix(path, "oob/") && speed(p) > 1_000_000_000
+		if rackUplink || !isManagementPath(path) && (!isCopperAccess(p) || speed(p) > 1_000_000_000) {
+			ports = append(ports, p)
+		}
+	}
+	return ports
+}
+
 func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, add func(device, device, cm.CmdbPortTemplate, cm.CmdbPortTemplate) bool) []c.KickoffPlanningIssue {
 	// The existing input selects aggregation devices, but has no dedicated OOB
 	// redundancy requirement. One supported uplink fulfills that explicit intent.
@@ -113,14 +125,7 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 		rate, target = rule.OOBRateBps, max(requiredUplinks, rule.OOBUplinks)
 	}
 	available := func(d device) []cm.CmdbPortTemplate {
-		var ports []cm.CmdbPortTemplate
-		for _, p := range Slots(d.model, "all") {
-			path := strings.ToLower(p.TemplatePath)
-			rackUplink := d.parent != "" && hasAssemblyPurpose(d.externalPurposes, "oob") && strings.HasPrefix(path, "oob/") && speed(p) > 1_000_000_000
-			if rackUplink || !isManagementPath(path) && (!isCopperAccess(p) || speed(p) > 1_000_000_000) {
-				ports = append(ports, p)
-			}
-		}
+		ports := oobUplinkSlots(d.model, d.parent != "" && hasAssemblyPurpose(d.externalPurposes, "oob"))
 		if rate > 0 {
 			slices.SortStableFunc(ports, func(a, b cm.CmdbPortTemplate) int {
 				if slices.Contains(a.SupportedSpeedBps, rate) == slices.Contains(b.SupportedSpeedBps, rate) {

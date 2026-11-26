@@ -328,7 +328,10 @@ export function StorageRequirements({
             </div>
           </div>
           <label className="grid gap-1 text-xs text-muted-foreground">
-            {w("主机链路速率下限（Gbps）", "Minimum link rate per host (Gbps)")}
+            {w(
+              "每台主机的存储链路合计速率下限（Gbps）",
+              "Minimum total storage link rate per host (Gbps)",
+            )}
             <Input
               className="w-28"
               type="number"
@@ -342,7 +345,7 @@ export function StorageRequirements({
             />
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
-            {w("最少独立对端", "Minimum independent peers")}
+            {w("每台主机最少独立对端数", "Minimum independent peers per host")}
             <Input
               className="w-24"
               type="number"
