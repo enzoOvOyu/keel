@@ -3,11 +3,20 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Check, FileText, Loader2, ScanLine, Upload } from "lucide-react";
+import {
+  Check,
+  FileText,
+  LayoutGrid,
+  Loader2,
+  Route,
+  ScanLine,
+  Upload,
+} from "lucide-react";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
+import { SheetClose } from "@keel/ui/components/sheet";
 import { Input } from "@keel/ui/components/input";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
@@ -21,6 +30,7 @@ import {
   isNonRack,
 } from "./DrawingRoomCanvas";
 import { DrawingEvidence, type DrawingFocus } from "./DrawingEvidence";
+import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import {
   RoomPowerSettings,
   type RackPower,
@@ -757,28 +767,129 @@ function DrawingRoomReview({
             </Button>
           </div>
         )}
-        <Field label={t("roomDrawing.room")}>
-          <Input
-            maxLength={120}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </Field>
-        <Field label={t("roomDrawing.site")}>
-          <Input
-            maxLength={120}
-            value={site}
-            onChange={(e) => setSite(e.target.value)}
-          />
-        </Field>
-        <div className="space-y-1.5">
-          <span className="text-sm font-medium">{t("roomDrawing.model")}</span>
-          <ModelConfigurationPicker
-            compact
-            modelType="rack"
-            value={model}
-            onChange={setModel}
-          />
+        <div className="divide-y border-y">
+          <RoomSettingsSheet
+            icon={LayoutGrid}
+            title={t("roomDrawing.roomSettings")}
+            summary={
+              [name, site].filter(Boolean).join(" · ") ||
+              t("roomLayout.missing")
+            }
+            action={t("roomDrawing.editRoomSettings")}
+            description={t("roomDrawing.editRoomDescription")}
+            disabled={disabled}
+          >
+            <div className="space-y-4">
+              <Field label={t("roomDrawing.room")}>
+                <Input
+                  maxLength={120}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </Field>
+              <Field label={t("roomDrawing.site")}>
+                <Input
+                  maxLength={120}
+                  value={site}
+                  onChange={(e) => setSite(e.target.value)}
+                />
+              </Field>
+              <div className="space-y-1.5">
+                <span className="text-sm font-medium">
+                  {t("roomDrawing.model")}
+                </span>
+                <ModelConfigurationPicker
+                  compact
+                  modelType="rack"
+                  value={model}
+                  onChange={setModel}
+                />
+              </div>
+              <div className="flex justify-end border-t pt-3">
+                <SheetClose asChild>
+                  <Button type="button">{t("roomLayout.settingsDone")}</Button>
+                </SheetClose>
+              </div>
+            </div>
+          </RoomSettingsSheet>
+          <RoomSettingsSheet
+            icon={Route}
+            title={t("roomDrawing.routing")}
+            summary={t("roomLayout." + (routing.routing_kind || "unknown"))}
+            action={t("roomLayout.setSpaceRouting")}
+            description={t("roomLayout.spaceDescription")}
+            disabled={disabled}
+          >
+            <div className="space-y-4">
+              <Field label={t("roomLayout.routing")}>
+                <Choice
+                  label={t("roomLayout.routing")}
+                  value={routing.routing_kind || "unknown"}
+                  options={["unknown", "overhead", "underfloor", "side"].map(
+                    (k) => [k, t("roomLayout." + k)],
+                  )}
+                  onChange={(v) =>
+                    setRouting((r) => ({
+                      ...r,
+                      routing_kind: v as Routing["routing_kind"],
+                      routing_offset_m: undefined,
+                    }))
+                  }
+                />
+              </Field>
+              {(routing.routing_kind === "overhead" ||
+                routing.routing_kind === "underfloor") && (
+                <Field label={t("roomLayout.routingOffset")}>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={routing.routing_offset_m ?? ""}
+                    onChange={(e) => {
+                      const value =
+                        e.target.value === ""
+                          ? undefined
+                          : Number(e.target.value);
+                      setRouting((r) => ({ ...r, routing_offset_m: value }));
+                    }}
+                  />
+                </Field>
+              )}
+              <Field label={t("roomLayout.crossing")}>
+                <Choice
+                  label={t("roomLayout.crossing")}
+                  value={routing.cross_row_at || "unknown"}
+                  options={["unknown", "row_start", "row_end", "custom"].map(
+                    (k) => [k, t("roomLayout." + k)],
+                  )}
+                  onChange={(v) =>
+                    setRouting((r) => ({
+                      ...r,
+                      cross_row_at: v as Routing["cross_row_at"],
+                    }))
+                  }
+                />
+              </Field>
+
+              <div className="flex justify-end border-t pt-3">
+                <SheetClose asChild>
+                  <Button type="button">{t("roomLayout.settingsDone")}</Button>
+                </SheetClose>
+              </div>
+            </div>
+          </RoomSettingsSheet>
+          {count > 0 &&
+            !disabled &&
+            (resources.length > 0 || !hasDrawingPower) && (
+              <RoomPowerSettings
+                resources={powerResources}
+                rackLabel={(key) => powerLabels.get(key) || key}
+                appliedRoom={resources}
+                facilityGroups={facilityGroups}
+                onSharedPower={onSharedPower}
+                onApply={setPower}
+              />
+            )}
         </div>
         <div className="min-h-20 space-y-2 border-t pt-3">
           <div className="flex items-center justify-between gap-2">
@@ -896,72 +1007,6 @@ function DrawingRoomReview({
             </p>
           )}
         </div>
-        {count > 0 &&
-          !disabled &&
-          (resources.length > 0 || !hasDrawingPower) && (
-            <RoomPowerSettings
-              resources={powerResources}
-              rackLabel={(key) => powerLabels.get(key) || key}
-              appliedRoom={resources}
-              facilityGroups={facilityGroups}
-              onSharedPower={onSharedPower}
-              onApply={setPower}
-            />
-          )}
-        <section className="border-t pt-3 text-sm">
-          <h3 className="font-medium">{t("roomDrawing.routing")}</h3>
-          <div className="mt-3 grid gap-3">
-            <Field label={t("roomLayout.routing")}>
-              <Choice
-                label={t("roomLayout.routing")}
-                value={routing.routing_kind || "unknown"}
-                options={["unknown", "overhead", "underfloor", "side"].map(
-                  (k) => [k, t("roomLayout." + k)],
-                )}
-                onChange={(v) =>
-                  setRouting((r) => ({
-                    ...r,
-                    routing_kind: v as Routing["routing_kind"],
-                    routing_offset_m: undefined,
-                  }))
-                }
-              />
-            </Field>
-            {(routing.routing_kind === "overhead" ||
-              routing.routing_kind === "underfloor") && (
-              <Field label={t("roomLayout.routingOffset")}>
-                <Input
-                  type="number"
-                  min={0}
-                  step="any"
-                  value={routing.routing_offset_m ?? ""}
-                  onChange={(e) => {
-                    const value =
-                      e.target.value === ""
-                        ? undefined
-                        : Number(e.target.value);
-                    setRouting((r) => ({ ...r, routing_offset_m: value }));
-                  }}
-                />
-              </Field>
-            )}
-            <Field label={t("roomLayout.crossing")}>
-              <Choice
-                label={t("roomLayout.crossing")}
-                value={routing.cross_row_at || "unknown"}
-                options={["unknown", "row_start", "row_end", "custom"].map(
-                  (k) => [k, t("roomLayout." + k)],
-                )}
-                onChange={(v) =>
-                  setRouting((r) => ({
-                    ...r,
-                    cross_row_at: v as Routing["cross_row_at"],
-                  }))
-                }
-              />
-            </Field>
-          </div>
-        </section>
         <div className="mt-auto space-y-2 border-t pt-3">
           {unread > 0 && (
             <p className="text-xs text-muted-foreground">

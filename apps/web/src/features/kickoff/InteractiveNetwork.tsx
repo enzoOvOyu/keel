@@ -1,11 +1,19 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Textarea } from "@keel/ui/components/textarea";
 import { Checkbox } from "@keel/ui/components/checkbox";
-import { Network, ShieldCheck } from "lucide-react";
-import { Field, Choice } from "./InteractiveFields";
+import {
+  Cpu,
+  Network,
+  Server,
+  ShieldCheck,
+  Waypoints,
+  type LucideIcon,
+} from "lucide-react";
+import { Field, PlanningChoices } from "./InteractiveFields";
 import { hasB300Compute } from "./compute-platform";
 import { ExternalHandoffs, StorageRequirements } from "./SitePlanningInputs";
 
@@ -27,6 +35,45 @@ export function hasStorageDemand(value: InputModel) {
 function useWords() {
   const { i18n } = useTranslation();
   return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
+}
+function NetworkArea({
+  icon: Icon,
+  title,
+  direction,
+  path,
+  summary,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  direction: string;
+  path: string;
+  summary: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="grid gap-4 border-t px-5 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-6">
+      <div className="flex items-start gap-3">
+        <Icon
+          className="mt-0.5 size-5 shrink-0 text-primary"
+          aria-hidden="true"
+        />
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <h3 className="text-sm font-semibold">{title}</h3>
+            <span className="text-xs font-medium text-primary">
+              {direction}
+            </span>
+          </div>
+          <p className="text-xs leading-5 text-muted-foreground">{path}</p>
+          <p className="break-words text-xs leading-5 text-muted-foreground">
+            {summary}
+          </p>
+        </div>
+      </div>
+      <div className="min-w-0 space-y-4">{children}</div>
+    </section>
+  );
 }
 export function NetworkPlanningInputs({
   value,
@@ -60,179 +107,198 @@ export function NetworkPlanningInputs({
     "ib-rail-leaf-spine": ["InfiniBand 分 Rail", "InfiniBand rail leaf–spine"],
     "ethernet-dual-plane": ["以太网双平面", "Ethernet dual plane"],
   };
-  const hostManagement = value.device_groups.filter(
-    (g) => g.asset_type === "switch" && g.role === "management_switch",
+  const northSouth = value.device_groups.filter(
+    (g) =>
+      g.asset_type === "storage" ||
+      ["cpu_compute", "management", "storage"].includes(g.purpose) ||
+      [
+        "cpu_compute",
+        "management_server",
+        "management_switch",
+        "storage_server",
+        "storage_switch",
+      ].includes(g.role ?? ""),
   );
-  const managed = value.device_groups.filter((g) =>
-    ["server", "switch", "storage", "rack_scale_system"].includes(g.asset_type),
+  const oob = value.device_groups.filter(
+    (g) =>
+      g.asset_type === "switch" &&
+      (g.purpose === "oob" ||
+        g.role === "oob_switch" ||
+        g.role === "oob_aggregation"),
   );
+  const hasExternalLinks =
+    value.device_groups.some((g) => g.asset_type === "switch") ||
+    !!value.site_constraints?.external_links?.length;
+  const includeOob = value.include_oob ?? true;
+  const groupSummary = (groups: InputModel["device_groups"], empty: string) =>
+    groups.length
+      ? groups.map((g) => `${g.group_key} × ${g.quantity}`).join(" · ")
+      : empty;
+  const architectures = computePatterns.flatMap((pattern) => {
+    const label = patternLabels[pattern.pattern_id];
+    return label ? [[pattern.pattern_id, w(...label)] as const] : [];
+  });
   return (
     <>
       <section
         id="interactive-network"
         tabIndex={-1}
-        className="scroll-mt-4 space-y-5 rounded-xl border bg-card p-5 focus-visible:ring-2 focus-visible:ring-ring"
+        className="scroll-mt-20 overflow-hidden rounded-xl border bg-card focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <h2 className="flex items-center gap-2 font-medium">
-          <Network className="size-5 text-primary" />
-          {w("网络连接要求", "Network requirements")}
-        </h2>
-        {!managed.length ? (
-          <p className="text-sm text-muted-foreground">
-            {w(
-              "先添加设备并选择用途，再设置对应的网络要求。",
-              "Add devices and their purposes to define network requirements.",
-            )}
-          </p>
-        ) : (
-          <>
-            <div className="grid gap-5 md:grid-cols-2">
-              {compute.some((g) => g.asset_type === "rack_scale_system") && (
-                <p className="rounded-lg bg-primary/5 px-3 py-2 text-sm text-muted-foreground">
-                  {w(
-                    "整柜内部组成随型号配置继承；此处设置计算、管理及存储的外部连接要求。",
-                    "Internal assembly follows the model revision; configure external compute, management and storage connections here.",
-                  )}
-                </p>
-              )}
-              {compute.length > 0 && (
-                <Field
-                  label={w("计算网络技术偏好", "Compute network preference")}
-                >
-                  <Choice
-                    label={w("计算网络技术偏好", "Compute network preference")}
-                    value={value.network_technology}
-                    onChange={(v) =>
-                      change({
-                        ...value,
-                        compute_pattern: undefined,
-                        network_technology:
-                          v as InputModel["network_technology"],
-                      })
-                    }
-                    options={[
-                      [
-                        "recommend",
-                        w("由规划推荐", "Recommend during planning"),
-                      ],
-                      ["roce", "Ethernet / RoCE"],
-                      ...(allowInfiniBand
-                        ? [["infiniband", "InfiniBand"] as [string, string]]
-                        : []),
-                      ["ethernet", "Ethernet"],
-                    ]}
-                  />
-                  <span className="text-xs font-normal">
-                    {compute.map((g) => g.group_key).join(" · ")}
-                  </span>
-                </Field>
-              )}
-              {compute.length > 0 && computePatterns.length > 0 && (
-                <Field label={w("计算网络架构", "Compute fabric architecture")}>
-                  <Choice
-                    label={w("计算网络架构", "Compute fabric architecture")}
-                    value={value.compute_pattern || ""}
-                    onChange={(v) =>
-                      change({
-                        ...value,
-                        compute_pattern: v
-                          ? (v as InputModel["compute_pattern"])
-                          : undefined,
-                      })
-                    }
-                    options={[
-                      ["", w("由规划推荐", "Recommend during planning")],
-                      ...computePatterns
-                        .filter((p) => patternLabels[p.pattern_id])
-                        .map((p): [string, string] => [
-                          p.pattern_id,
-                          w(...patternLabels[p.pattern_id]),
-                        ]),
-                    ]}
-                  />
-                </Field>
-              )}
-              <div
-                id="interactive-cabling"
-                tabIndex={-1}
-                className="scroll-mt-4 focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Field label={w("线缆方案", "Cabling method")}>
-                  <Choice
-                    label={w("线缆方案", "Cabling method")}
-                    value={value.cabling_method || "recommend"}
-                    onChange={(v) =>
-                      change({
-                        ...value,
-                        cabling_method: v as InputModel["cabling_method"],
-                        cable_choices: undefined,
-                      })
-                    }
-                    options={[
-                      ["recommend", w("由规划匹配", "Automatic matching")],
-                      [
-                        "aoc",
-                        w("AOC 一体式有源光缆", "AOC active optical cable"),
-                      ],
-                      [
-                        "apc",
-                        w("光模块＋APC 光纤", "Transceivers + APC fiber"),
-                      ],
-                      ...(value.cabling_method === "dac"
-                        ? [["dac", "DAC"] as [string, string]]
-                        : []),
-                      ...(value.cabling_method === "optical_transceiver"
-                        ? [
-                            [
-                              "optical_transceiver",
-                              w("光模块＋光纤", "Transceivers + fiber"),
-                            ] as [string, string],
-                          ]
-                        : []),
-                    ]}
-                  />
-                  <span className="text-xs font-normal">
-                    {w(
-                      "用于计算网和存储网。生成时按端口和布线路径匹配型号库中的标准长度。",
-                      "For compute and storage networks. Planning selects standard catalog lengths that fit the ports and routes.",
-                    )}
-                  </span>
-                </Field>
-              </div>
-            </div>
-            <div className="space-y-4">
-              <label className="flex items-start gap-3 border-t pt-4 text-sm">
-                <Checkbox
-                  checked={value.include_oob ?? true}
-                  onCheckedChange={(v) =>
-                    change({ ...value, include_oob: v === true })
+        <header className="flex items-center gap-2 px-5 py-4">
+          <Network className="size-5 text-primary" aria-hidden="true" />
+          <h2 className="font-semibold">
+            {w("网络连接要求", "Network requirements")}
+          </h2>
+        </header>
+        <NetworkArea
+          icon={Cpu}
+          title={w("GPU 计算", "GPU compute")}
+          direction={w("东西向", "East–west")}
+          path={w(
+            "GPU 节点之间的高速互联",
+            "High-speed links between GPU nodes",
+          )}
+          summary={groupSummary(
+            compute,
+            w(
+              "设备需求尚未添加 GPU 计算组",
+              "No GPU compute group in device requirements",
+            ),
+          )}
+        >
+          {compute.length > 0 ? (
+            <>
+              <PlanningChoices
+                label={w("网络技术", "Network technology")}
+                value={value.network_technology}
+                options={[
+                  ["recommend", w("自动推荐", "Recommend")],
+                  ["roce", "Ethernet / RoCE"],
+                  ...(allowInfiniBand
+                    ? [["infiniband", "InfiniBand"] as const]
+                    : []),
+                  ["ethernet", "Ethernet"],
+                ]}
+                onChange={(network_technology) =>
+                  change({
+                    ...value,
+                    network_technology,
+                    compute_pattern: undefined,
+                  })
+                }
+              />
+              {architectures.length > 0 && (
+                <PlanningChoices
+                  label={w("计算网架构", "Compute fabric architecture")}
+                  value={value.compute_pattern || ""}
+                  options={[["", w("自动推荐", "Recommend")], ...architectures]}
+                  onChange={(v) =>
+                    change({
+                      ...value,
+                      compute_pattern: (v ||
+                        undefined) as InputModel["compute_pattern"],
+                    })
                   }
                 />
-                <span>
-                  {w("需要独立带外管理网络", "Require a separate OOB network")}
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    {w(
-                      "接入服务器专用 BMC、交换机管理口等带外接口。",
-                      "Connects dedicated server BMC and switch management interfaces.",
-                    )}
-                  </span>
-                </span>
-              </label>
-              {hostManagement.length > 0 && (
-                <div className="flex flex-wrap items-baseline gap-x-3 text-sm">
-                  {w("主机管理网络", "Host management network")}
-                  <span className="text-xs text-muted-foreground">
-                    {hostManagement.map((g) => g.group_key).join(" · ")}
-                  </span>
-                </div>
               )}
-              <StorageRequirements value={value} change={change} w={w} />
-              {value.device_groups.some((g) => g.asset_type === "switch") && (
-                <ExternalHandoffs value={value} change={change} w={w} />
-              )}
-            </div>
-          </>
-        )}
+            </>
+          ) : (
+            <a
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+              href="#interactive-device-demand"
+            >
+              {w("前往设备需求", "Go to device requirements")}
+            </a>
+          )}
+        </NetworkArea>
+        <NetworkArea
+          icon={Server}
+          title={w("CPU、管理与存储", "CPU, management and storage")}
+          direction={w("南北向接入", "North–south access")}
+          path={w(
+            "主机业务与带内管理接入，存储可独立或共网",
+            "Host and in-band management access with dedicated or converged storage",
+          )}
+          summary={groupSummary(
+            northSouth,
+            w(
+              "尚未指定 CPU、管理或存储设备组",
+              "No CPU, management or storage groups specified",
+            ),
+          )}
+        >
+          <StorageRequirements value={value} change={change} w={w} />
+          {hasExternalLinks && (
+            <ExternalHandoffs value={value} change={change} w={w} />
+          )}
+        </NetworkArea>
+        <NetworkArea
+          icon={Waypoints}
+          title={w("OOB 管理", "OOB management")}
+          direction={w("独立带外", "Out of band")}
+          path={w(
+            "服务器 BMC、交换机管理口接入带外交换机",
+            "Server BMCs and switch management ports connect to OOB switches",
+          )}
+          summary={groupSummary(
+            oob,
+            w(
+              "设备需求尚未添加带外交换机",
+              "No OOB switches in device requirements",
+            ),
+          )}
+        >
+          <PlanningChoices
+            label={w("带外接入", "OOB access")}
+            value={includeOob ? "required" : "omitted"}
+            options={[
+              [
+                "required",
+                w("规划独立带外网络", "Plan independent OOB network"),
+              ],
+              ["omitted", w("本期不规划", "Omit from this plan")],
+            ]}
+            onChange={(v) =>
+              change({ ...value, include_oob: v === "required" })
+            }
+          />
+          {hasExternalLinks && (
+            <ExternalHandoffs value={value} change={change} w={w} oob />
+          )}
+        </NetworkArea>
+        <div
+          id="interactive-cabling"
+          tabIndex={-1}
+          className="space-y-2 scroll-mt-4 border-t bg-muted/25 px-5 py-4 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <PlanningChoices
+            label={w(
+              "计算网与独立存储网的线缆",
+              "Compute and dedicated storage cabling",
+            )}
+            value={value.cabling_method || "recommend"}
+            options={[
+              ["recommend", w("按端口和距离匹配", "Match ports and distance")],
+              ["aoc", w("AOC 一体式有源光缆", "AOC active optical cable")],
+              ["apc", w("光模块＋APC 光纤", "Transceivers + APC fiber")],
+              ...(value.cabling_method === "dac"
+                ? ([["dac", "DAC"]] as const)
+                : []),
+              ...(value.cabling_method === "optical_transceiver"
+                ? ([
+                    [
+                      "optical_transceiver",
+                      w("光模块＋光纤", "Transceivers + fiber"),
+                    ],
+                  ] as const)
+                : []),
+            ]}
+            onChange={(cabling_method) =>
+              change({ ...value, cabling_method, cable_choices: undefined })
+            }
+          />
+        </div>
       </section>
       <section
         id="interactive-resilience"

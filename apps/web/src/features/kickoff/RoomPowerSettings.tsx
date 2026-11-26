@@ -5,14 +5,7 @@ import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Field, Choice } from "./InteractiveFields";
 import { Zap } from "lucide-react";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@keel/ui/components/sheet";
+import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import {
   Tabs,
   TabsContent,
@@ -156,80 +149,62 @@ export function RoomPowerSettings({
     </div>
   ) : null;
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-y py-3 text-sm">
-        <div className="flex min-w-0 items-center gap-3">
-          <Zap className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <div>
-            <div className="font-medium">{w("机房电力", "Room power")}</div>
-            <div className="text-xs text-muted-foreground">
-              {resources.length
-                ? w(
-                    `单柜上限已填写 ${resources.length - missing}/${resources.length}`,
-                    `Rack limits set for ${resources.length - missing}/${resources.length}`,
-                  )
-                : w(
-                    "应用机柜布局后可设置",
-                    "Available after applying the rack layout",
-                  )}
-              {shared?.available_w != null &&
-                ` · ${w("共享容量", "Shared capacity")} ${shared.available_w / 1000} kW`}
-            </div>
-          </div>
-        </div>
-        <SheetTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={disabled || !resources.length}
-          >
-            {w("设置电力", "Set power")}
-          </Button>
-        </SheetTrigger>
-      </div>
-      <SheetContent className="overflow-y-auto sm:max-w-lg">
-        <SheetHeader>
-          <SheetTitle>{w("机房电力", "Room power")}</SheetTitle>
-          <SheetDescription>
-            {w(
-              "设备落位同时遵守单柜可用上限和已登记的机房共享容量。",
-              "Device placement honors rack limits and any documented shared capacity.",
-            )}
-          </SheetDescription>
-        </SheetHeader>
-        <div className="p-5">
-          {hasSharedEditor && appliedRoom && onSharedPower ? (
-            <Tabs defaultValue="rack">
-              <TabsList>
-                <TabsTrigger value="rack">
-                  {w("单柜上限", "Rack limits")}
-                </TabsTrigger>
-                <TabsTrigger value="shared">
-                  {w("共享容量", "Shared capacity")}
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="rack" className="mt-3">
-                {rackEditor}
-              </TabsContent>
-              <TabsContent value="shared" className="mt-3">
-                <SharedPowerForm
-                  racks={appliedRoom}
-                  current={shared}
-                  w={w}
-                  onApply={(patch) => {
-                    onSharedPower(appliedRoom, patch);
-                    setOpen(false);
-                  }}
-                />
-              </TabsContent>
-            </Tabs>
-          ) : (
-            rackEditor
-          )}
-        </div>
-      </SheetContent>
-    </Sheet>
+    <RoomSettingsSheet
+      icon={Zap}
+      title={w("机房电力", "Room power")}
+      action={w("设置电力", "Set power")}
+      description={w(
+        "设备落位同时遵守单柜可用上限和已登记的机房共享容量。",
+        "Device placement honors rack limits and any documented shared capacity.",
+      )}
+      open={open}
+      onOpenChange={setOpen}
+      disabled={disabled || !resources.length}
+      summary={
+        <>
+          {resources.length
+            ? w(
+                `单柜上限已填写 ${resources.length - missing}/${resources.length}`,
+                `Rack limits set for ${resources.length - missing}/${resources.length}`,
+              )
+            : w(
+                "应用机柜布局后可设置",
+                "Available after applying the rack layout",
+              )}
+          {shared?.available_w != null &&
+            ` · ${w("共享容量", "Shared capacity")} ${shared.available_w / 1000} kW`}
+        </>
+      }
+    >
+      {hasSharedEditor && appliedRoom && onSharedPower ? (
+        <Tabs defaultValue="rack">
+          <TabsList>
+            <TabsTrigger value="rack">
+              {w("单柜上限", "Rack limits")}
+            </TabsTrigger>
+            <TabsTrigger value="shared">
+              {w("共享容量", "Shared capacity")}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="rack" className="mt-3">
+            {rackEditor}
+          </TabsContent>
+          <TabsContent value="shared" className="mt-3">
+            <SharedPowerForm
+              racks={appliedRoom}
+              current={shared}
+              w={w}
+              onApply={(patch) => {
+                onSharedPower(appliedRoom, patch);
+                setOpen(false);
+              }}
+            />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        rackEditor
+      )}
+    </RoomSettingsSheet>
   );
 }
 

@@ -48,6 +48,7 @@ import {
   Undo2,
   Trash2,
   Settings2,
+  Server,
   FileSpreadsheet,
   Loader2,
   Sparkles,
@@ -59,6 +60,7 @@ import { BootRequirements } from "./SitePlanningInputs";
 import { updateRoomPowerGroups } from "./RoomPowerSettings";
 import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
 import type { PlanningInputTarget } from "./planning-review-findings";
+import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
 import { RoomDrawingImport } from "./RoomDrawingImport";
 export { Field, Choice } from "./InteractiveFields";
@@ -303,9 +305,7 @@ export function PlanningInputs({
       value.device_groups[focusGroupIndex]?.fixed_u_positions?.join(", ") ?? "",
   );
   const [catalog, setCatalog] = useState(false);
-  const [showRackExceptions, setShowRackExceptions] = useState(
-    focus?.focus === "rack",
-  );
+  const [showRackExceptions, setShowRackExceptions] = useState(false);
   const [paste, setPaste] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -935,158 +935,155 @@ export function PlanningInputs({
                     value={value}
                     onChange={change}
                     disabled={disabled}
-                  />
-                  <section className="border-t">
-                    <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                      <h3 className="text-sm font-medium">
-                        {t("roomLayout.exceptions")} · {value.resources.length}
-                      </h3>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-expanded={showRackExceptions}
-                        aria-controls="interactive-rack-exceptions"
-                        onClick={() => setShowRackExceptions((open) => !open)}
-                      >
-                        {showRackExceptions
-                          ? w("收起柜位清单", "Hide rack list")
-                          : w("查看柜位清单", "View rack list")}
-                      </Button>
-                    </div>
-                    {showRackExceptions && (
-                      <div id="interactive-rack-exceptions">
-                        <div className="max-h-96 overflow-auto">
-                          <table className="w-full text-left text-sm">
-                            <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground">
-                              <tr>
-                                {[
-                                  "rack",
-                                  "room",
-                                  "row",
-                                  "availableU",
-                                  "power",
-                                  "model",
-                                ].map((k) => (
-                                  <th key={k} className="px-4 py-3 font-medium">
-                                    {k === "modelDescription"
-                                      ? w("型号配置", "Model configuration")
-                                      : tr(k)}
-                                  </th>
-                                ))}
-                                <th />
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {value.resources.map((r, n) => (
-                                <tr
-                                  key={n}
-                                  id={"interactive-rack-" + r.resource_key}
-                                  tabIndex={-1}
-                                  className={`scroll-mt-4 border-t transition-colors hover:bg-accent/30 ${focus?.focus === "rack" && focus.subject === r.resource_key ? "bg-primary/5" : ""}`}
-                                >
-                                  <td className="px-4 py-2">
-                                    <Input
-                                      aria-label={tr("rack")}
-                                      className="h-9 w-28"
-                                      value={r.resource_key}
-                                      onChange={(e) =>
-                                        rack(n, {
-                                          resource_key: e.target.value,
-                                        })
-                                      }
-                                    />
-                                  </td>
-                                  <td className="px-4 py-2">
-                                    <Input
-                                      className="h-9 w-28"
-                                      value={r.room || ""}
-                                      onChange={(e) =>
-                                        rack(n, { room: e.target.value })
-                                      }
-                                    />
-                                  </td>
-                                  <td className="px-4 py-2">
-                                    <Input
-                                      className="h-9 w-24"
-                                      value={r.row || ""}
-                                      onChange={(e) =>
-                                        rack(n, { row: e.target.value })
-                                      }
-                                    />
-                                  </td>
-                                  <td className="px-4 py-2">
-                                    <IntervalInput
-                                      key={"interval-" + n}
-                                      value={r.available_u}
-                                      onChange={(v) =>
-                                        rack(n, { available_u: v })
-                                      }
-                                      label={tr("availableU")}
-                                    />
-                                  </td>
-                                  <td className="px-4 py-2">
-                                    <Input
-                                      className="h-9 w-32"
-                                      type="number"
-                                      min="0"
-                                      value={r.available_power_w ?? ""}
-                                      onChange={(e) =>
-                                        rack(n, {
-                                          available_power_w:
-                                            e.target.value === ""
-                                              ? undefined
-                                              : Number(e.target.value),
-                                        })
-                                      }
-                                    />
-                                  </td>
-                                  <td className="px-4 py-2">
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={(event) =>
-                                        openEditor(
-                                          "rack",
-                                          n,
-                                          event.currentTarget,
-                                        )
-                                      }
-                                    >
-                                      {t("roomLayout.singleRackEdit")}
-                                    </Button>
-                                  </td>
-                                  <td className="px-3">
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      aria-label={tr("remove")}
-                                      onClick={() =>
-                                        change({
-                                          ...value,
-                                          resources: value.resources.filter(
-                                            (_, i) => i !== n,
-                                          ),
-                                        })
-                                      }
-                                    >
-                                      <Trash2 className="size-3.5" />
-                                    </Button>
-                                  </td>
-                                </tr>
+                  >
+                    <RoomSettingsSheet
+                      icon={Server}
+                      title={t("roomLayout.exceptions")}
+                      summary={w(
+                        `${value.resources.length} 个机柜可单独调整`,
+                        `${value.resources.length} racks available for individual adjustment`,
+                      )}
+                      action={w("查看柜位清单", "View rack list")}
+                      description={t("roomLayout.exceptionHint")}
+                      triggerId="interactive-rack-settings"
+                      disabled={disabled || !value.resources.length}
+                      open={showRackExceptions}
+                      onOpenChange={setShowRackExceptions}
+                      wide
+                    >
+                      <div className="overflow-x-auto rounded-lg border">
+                        <table className="w-full text-left text-sm">
+                          <thead className="bg-muted/70 text-xs text-muted-foreground">
+                            <tr>
+                              {[
+                                "rack",
+                                "room",
+                                "row",
+                                "availableU",
+                                "power",
+                                "model",
+                              ].map((k) => (
+                                <th key={k} className="px-4 py-3 font-medium">
+                                  {k === "modelDescription"
+                                    ? w("型号配置", "Model configuration")
+                                    : tr(k)}
+                                </th>
                               ))}
-                            </tbody>
-                          </table>
-                        </div>
-                        {!value.resources.length && (
-                          <div className="flex flex-col items-center gap-3 p-10 text-muted-foreground">
-                            <FileSpreadsheet className="size-7" />
-                            <p className="text-sm">{tr("noResources")}</p>
-                          </div>
-                        )}
+                              <th />
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {value.resources.map((r, n) => (
+                              <tr
+                                key={n}
+                                id={"interactive-rack-" + r.resource_key}
+                                tabIndex={-1}
+                                className={`scroll-mt-4 border-t transition-colors hover:bg-accent/30 ${focus?.focus === "rack" && focus.subject === r.resource_key ? "bg-primary/5" : ""}`}
+                              >
+                                <td className="px-4 py-2">
+                                  <Input
+                                    aria-label={tr("rack")}
+                                    className="h-9 w-28"
+                                    value={r.resource_key}
+                                    onChange={(e) =>
+                                      rack(n, {
+                                        resource_key: e.target.value,
+                                      })
+                                    }
+                                  />
+                                </td>
+                                <td className="px-4 py-2">
+                                  <Input
+                                    className="h-9 w-28"
+                                    value={r.room || ""}
+                                    onChange={(e) =>
+                                      rack(n, { room: e.target.value })
+                                    }
+                                  />
+                                </td>
+                                <td className="px-4 py-2">
+                                  <Input
+                                    className="h-9 w-24"
+                                    value={r.row || ""}
+                                    onChange={(e) =>
+                                      rack(n, { row: e.target.value })
+                                    }
+                                  />
+                                </td>
+                                <td className="px-4 py-2">
+                                  <IntervalInput
+                                    key={"interval-" + n}
+                                    value={r.available_u}
+                                    onChange={(v) =>
+                                      rack(n, { available_u: v })
+                                    }
+                                    label={tr("availableU")}
+                                  />
+                                </td>
+                                <td className="px-4 py-2">
+                                  <Input
+                                    className="h-9 w-32"
+                                    type="number"
+                                    min="0"
+                                    value={r.available_power_w ?? ""}
+                                    onChange={(e) =>
+                                      rack(n, {
+                                        available_power_w:
+                                          e.target.value === ""
+                                            ? undefined
+                                            : Number(e.target.value),
+                                      })
+                                    }
+                                  />
+                                </td>
+                                <td className="px-4 py-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      setShowRackExceptions(false);
+                                      openEditor(
+                                        "rack",
+                                        n,
+                                        document.getElementById(
+                                          "interactive-rack-settings",
+                                        ) ?? undefined,
+                                      );
+                                    }}
+                                  >
+                                    {t("roomLayout.singleRackEdit")}
+                                  </Button>
+                                </td>
+                                <td className="px-3">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={tr("remove")}
+                                    onClick={() =>
+                                      change({
+                                        ...value,
+                                        resources: value.resources.filter(
+                                          (_, i) => i !== n,
+                                        ),
+                                      })
+                                    }
+                                  >
+                                    <Trash2 className="size-3.5" />
+                                  </Button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
-                    )}
-                  </section>
+                      {!value.resources.length && (
+                        <div className="flex flex-col items-center gap-3 p-10 text-muted-foreground">
+                          <FileSpreadsheet className="size-7" />
+                          <p className="text-sm">{tr("noResources")}</p>
+                        </div>
+                      )}
+                    </RoomSettingsSheet>
+                  </RoomResourceWorkspace>
                 </>
               )}
             </TabsContent>
@@ -1608,7 +1605,11 @@ export function PlanningInputs({
                       ? "interactive-rack-"
                       : "interactive-group-") + focus.subject,
                   )) ||
-                document.getElementById("interactive-device-demand")
+                document.getElementById(
+                  focus?.focus === "rack"
+                    ? "interactive-rack-settings"
+                    : "interactive-device-demand",
+                )
               )?.focus();
             }}
           >

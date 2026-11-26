@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import type { components } from "@keel/api-client/schema";
+import { PlanningChoices } from "./InteractiveFields";
 
 type S = components["schemas"];
 type Draft = S["KickoffInteractiveInput"];
@@ -83,12 +84,18 @@ type EditorProps = {
   change: (value: Draft) => void;
   w: Word;
 };
-export function ExternalHandoffs({ value, change, w }: EditorProps) {
-  const [editing, setEditing] = useState<number>();
+export function ExternalHandoffs({
+  value,
+  change,
+  w,
+  oob = false,
+}: EditorProps & { oob?: boolean }) {
+  const [editing, setEditing] = useState<Row | null>();
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const site = value.site_constraints ?? {};
   const rows = site.external_links ?? [];
+  const visibleRows = rows.filter((row) => (row.network === "oob") === oob);
   const setRows = (next: Row[]) =>
     change({ ...value, site_constraints: { ...site, external_links: next } });
   const title = (column: string) =>
@@ -99,103 +106,108 @@ export function ExternalHandoffs({ value, change, w }: EditorProps) {
   };
   return (
     <section
-      id={siteInputAnchor("external_links")}
+      id={siteInputAnchor(oob ? "external_links_oob" : "external_links")}
       tabIndex={-1}
-      className="scroll-mt-4 space-y-3 border-t pt-4"
+      className="scroll-mt-4 space-y-3"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-medium">
-          {w("客户外联", "External handoffs")}
-        </h3>
-        {editing == null && (
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 className="text-xs font-medium text-muted-foreground">
+          {oob
+            ? w("带外外联", "OOB handoffs")
+            : w("带内与存储外联", "In-band and storage handoffs")}
+        </h4>
+        {editing === undefined && (
           <Button
             type="button"
             size="sm"
-            variant="ghost"
+            variant="outline"
             onClick={() => {
-              setEditing(rows.length);
-              setDraft({ network: "management" });
+              setEditing(null);
+              setDraft({ network: oob ? "oob" : "management" });
             }}
           >
-            {w("添加外联", "Add handoff")}
+            {oob
+              ? w("添加带外外联", "Add OOB handoff")
+              : w("添加外联", "Add handoff")}
           </Button>
         )}
       </div>
-      {rows.length > 0 && (
-        <ul className="divide-y">
-          {rows.map((row, i) => {
-            const detail = fields(row);
-            return (
-              <li
-                key={i}
-                className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
-              >
-                <span className="min-w-0 break-words">
-                  {Object.values(detail)
-                    .filter(Boolean)
-                    .map((item) => (names[item] ? w(...names[item]) : item))
-                    .join(" · ")}
-                </span>
-                <div className="flex shrink-0 gap-1">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      reset();
-                      setEditing(i);
-                      setDraft(detail);
-                    }}
-                  >
-                    {w("编辑", "Edit")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      reset();
-                      setRows(rows.filter((_, n) => n !== i));
-                    }}
-                  >
-                    {w("移除", "Remove")}
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
+      {visibleRows.length > 0 && (
+        <ul className="divide-y rounded-md border">
+          {visibleRows.map((row, i) => (
+            <li
+              key={i}
+              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
+            >
+              <div className="min-w-0 break-words">
+                <p className="font-medium">{row.label}</p>
+                <p className="text-xs text-muted-foreground">
+                  {w(...names[row.network])} · {row.local.device} /{" "}
+                  {row.local.port}
+                  {row.remote && ` ↔ ${row.remote.device} / ${row.remote.port}`}
+                  {row.minimum_gbps && ` · ≥ ${row.minimum_gbps} Gbps`}
+                </p>
+              </div>
+              <div className="flex shrink-0 gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setError("");
+                    setEditing(row);
+                    setDraft(fields(row));
+                  }}
+                >
+                  {w("编辑", "Edit")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    if (editing === row) reset();
+                    setRows(rows.filter((current) => current !== row));
+                  }}
+                >
+                  {w("移除", "Remove")}
+                </Button>
+              </div>
+            </li>
+          ))}
         </ul>
       )}
-      {editing != null && (
+      {editing !== undefined && (
         <div className="space-y-3 border-l-2 pl-3">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {columns.map((key) => {
-              const update = (v: string) =>
-                setDraft((prev) => ({ ...prev, [key]: v }));
-              return (
-                <label key={key} className="grid gap-1 text-sm">
+          {!oob && (
+            <PlanningChoices
+              label={title("network")}
+              value={draft.network}
+              options={["management", "storage"].map((choice) => [
+                choice,
+                w(...names[choice]),
+              ])}
+              onChange={(network) => setDraft((prev) => ({ ...prev, network }))}
+            />
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {columns
+              .filter((key) => key !== "network")
+              .map((key) => (
+                <label
+                  key={key}
+                  className="grid gap-1 text-xs text-muted-foreground"
+                >
                   {title(key)}
-                  {key === "network" ? (
-                    <select
-                      className="h-9 rounded-md border bg-background px-2"
-                      value={draft[key] ?? ""}
-                      onChange={(event) => update(event.target.value)}
-                    >
-                      {["management", "storage", "oob"].map((choice) => (
-                        <option value={choice} key={choice}>
-                          {w(...names[choice])}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <Input
-                      value={draft[key] ?? ""}
-                      onChange={(event) => update(event.target.value)}
-                    />
-                  )}
+                  <Input
+                    value={draft[key] ?? ""}
+                    onChange={(event) => {
+                      const cell = event.target.value;
+                      setDraft((prev) => ({ ...prev, [key]: cell }));
+                    }}
+                  />
                 </label>
-              );
-            })}
+              ))}
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" size="sm" variant="ghost" onClick={reset}>
@@ -206,9 +218,12 @@ export function ExternalHandoffs({ value, change, w }: EditorProps) {
               size="sm"
               onClick={() => {
                 try {
-                  const next = [...rows];
-                  next[editing] = rowFrom(draft);
-                  setRows(next);
+                  const next = rowFrom(draft);
+                  setRows(
+                    editing
+                      ? rows.map((row) => (row === editing ? next : row))
+                      : [...rows, next],
+                  );
                   reset();
                 } catch (err) {
                   setError(title((err as Error).message));
@@ -264,61 +279,29 @@ export function StorageRequirements({ value, change, w }: EditorProps) {
     <section
       id={siteInputAnchor("storage_groups")}
       tabIndex={-1}
-      className="scroll-mt-4 space-y-3 border-t pt-4"
+      className="scroll-mt-4 space-y-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">
-          {w("存储接入", "Storage access")}
-        </h3>
-        {groups.length > 1 && (
-          <div
-            className="flex flex-wrap gap-1"
-            role="group"
-            aria-label={w("网络组", "Network group")}
-          >
-            {groups.map((group) => (
-              <Button
-                key={group}
-                type="button"
-                size="sm"
-                variant={group === key ? "secondary" : "ghost"}
-                aria-pressed={group === key}
-                onClick={() => setSelected(group)}
-              >
-                {group || w("默认网络组", "Default network group")}
-              </Button>
-            ))}
-          </div>
-        )}
-      </div>
-      <div
-        className="flex flex-wrap items-center gap-2"
-        role="group"
-        aria-label={w("存储组网", "Storage network mode")}
-      >
-        {(["dedicated", "converged"] as const).map((choice) => (
-          <Button
-            key={choice}
-            type="button"
-            size="sm"
-            variant={mode === choice ? "secondary" : "outline"}
-            aria-pressed={mode === choice}
-            onClick={() => update({ mode: choice })}
-          >
-            {w(...names[choice])}
-          </Button>
-        ))}
-        {mode !== "none" && (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => update({ mode: "none" })}
-          >
-            {w("取消接入", "Clear storage access")}
-          </Button>
-        )}
-      </div>
+      {groups.length > 1 && (
+        <PlanningChoices
+          label={w("存储接入范围", "Storage access scope")}
+          value={key}
+          options={groups.map((group) => [
+            group,
+            group || w("默认网络组", "Default network group"),
+          ])}
+          onChange={setSelected}
+        />
+      )}
+      <PlanningChoices
+        label={w("存储接入", "Storage access")}
+        value={mode}
+        options={[
+          ["none", w("本期不规划", "Omit from this plan")],
+          ["dedicated", w(...names.dedicated)],
+          ["converged", w(...names.converged)],
+        ]}
+        onChange={(mode) => update({ mode })}
+      />
       {mode !== "none" && (
         <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
           <div className="space-y-1">

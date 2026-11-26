@@ -1,16 +1,18 @@
 import "./room-layout-i18n";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { components } from "@keel/api-client/schema";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
+import { SheetClose } from "@keel/ui/components/sheet";
 import { Input } from "@keel/ui/components/input";
 import { Badge } from "@keel/ui/components/badge";
-import { Plus, Check, Loader2, LayoutGrid } from "lucide-react";
+import { Plus, Check, Loader2, LayoutGrid, Route } from "lucide-react";
 import { Field, Choice } from "./InteractiveFields";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { RoomPowerSettings, updateRoomPowerGroups } from "./RoomPowerSettings";
+import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { RoomDimensionCanvas } from "./RoomDimensionCanvas";
 import { ErrorNotice } from "../admin/common";
 import { newPlanningID, planningHeaders } from "./interactive-api";
@@ -46,12 +48,14 @@ export function RoomResourceWorkspace({
   disabled,
   active = true,
   initialLayoutId,
+  children,
 }: {
   value: InputData;
   onChange: (v: InputData) => void;
   disabled: boolean;
   active?: boolean;
   initialLayoutId?: string;
+  children?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const tr = (k: string) => t("roomLayout." + k);
@@ -93,6 +97,7 @@ export function RoomResourceWorkspace({
       ),
     ),
   );
+  const [layoutOpen, setLayoutOpen] = useState(false);
   const [picker, setPicker] = useState(false);
   const [applied, setApplied] = useState(
     () =>
@@ -269,6 +274,7 @@ export function RoomResourceWorkspace({
               setCountsText(null);
               setPicker(true);
               setApplied(false);
+              setLayoutOpen(true);
             }}
           >
             <Plus />
@@ -278,254 +284,328 @@ export function RoomResourceWorkspace({
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={tr("room")}>
-              <Input
-                aria-label={tr("room")}
-                value={spec.room}
-                placeholder={tr("roomPlaceholder")}
-                onChange={(e) => patch({ room: e.target.value })}
-              />
-            </Field>
-            <Field label={tr("site")}>
-              <Input
-                aria-label={tr("site")}
-                value={spec.site || ""}
-                onChange={(e) => patch({ site: e.target.value || undefined })}
-              />
-            </Field>
-          </div>
-          <div className="space-y-2 rounded-lg border p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium">{tr("model")}</span>
-              {(spec.model_revision_id || members.length > 0) && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setPicker(!picker)}
-                >
-                  {tr(picker ? "hidePicker" : "changeModel")}
-                </Button>
-              )}
-            </div>
-            {spec.model_revision_id && !picker && (
-              <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Check className="size-3.5" />
-                {tr("modelSelected")}
-                {preview.data?.racks[0]?.height_u
-                  ? ` · ${preview.data.racks[0].height_u}U`
-                  : ""}
-              </p>
-            )}
-            {(picker || (!spec.model_revision_id && !members.length)) && (
-              <ModelConfigurationPicker
-                compact
-                modelType="rack"
-                value={spec.model_revision_id || ""}
-                onChange={(v) => {
-                  if (v) {
-                    patch({ model_revision_id: v });
-                    setPicker(false);
-                  }
-                }}
-              />
-            )}
-            <p className="text-xs text-muted-foreground">{tr("modelHint")}</p>
-          </div>
-          {spec.drawing ? (
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary">{t("roomDrawing.imported")}</Badge>
-              <Badge variant="outline">
-                {t("roomDrawing.page", { page: spec.drawing.page })}
-              </Badge>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label={tr("rows")}>
-                  <Input
-                    type="number"
-                    min="1"
-                    max="2000"
-                    step="1"
-                    aria-label={tr("rows")}
-                    value={spec.row_counts.length}
-                    onChange={(e) => {
-                      const n = Number(e.target.value);
-                      if (n > 0 && n <= 2000) {
-                        patch({
-                          row_counts: Array.from(
-                            { length: n },
-                            (_, i) =>
-                              spec.row_counts[i] || spec.row_counts[0] || 1,
-                          ),
-                          row_names: undefined,
-                          row_facings: undefined,
-                        });
-                        setCountsText(null);
-                      }
-                    }}
-                  />
-                </Field>
-                <Field label={tr("perRow")}>
-                  <Input
-                    type="number"
-                    min="1"
-                    step="1"
-                    aria-label={tr("perRow")}
-                    value={spec.row_counts[0]}
-                    onChange={(e) => {
-                      const n = Number(e.target.value);
-                      if (n > 0) {
-                        patch({ row_counts: spec.row_counts.map(() => n) });
-                        setCountsText(null);
-                      }
-                    }}
-                  />
-                </Field>
-              </div>
-              <Choice
-                label={tr("arrangement")}
-                value={
-                  !spec.alternating
-                    ? "same"
-                    : spec.first_row_facing === "positive_y"
-                      ? "cold"
-                      : "hot"
-                }
-                options={[
-                  ["cold", tr("coldFirst")],
-                  ["hot", tr("hotFirst")],
-                  ["same", tr("sameFacing")],
-                ]}
-                onChange={(v) =>
-                  patch({
-                    alternating: v !== "same",
-                    first_row_facing: v === "hot" ? "negative_y" : "positive_y",
-                    row_facings: undefined,
-                  })
-                }
-              />
-              <div className="grid grid-cols-2 gap-3">
-                {Math.max(...spec.row_counts) > 1 &&
-                  number("rack_gap_m", "rackGap")}
-                {aisleKinds.has("cold") && number("cold_aisle_m", "coldGap")}
-                {aisleKinds.has("hot") && number("hot_aisle_m", "hotGap")}
-                {aisleKinds.has("service") &&
-                  number("service_aisle_m", "serviceGap")}
-              </div>
-              <p className="text-xs leading-5 text-muted-foreground">
-                {tr("numberHint")}
-              </p>
-            </>
-          )}
-          <section className="border-t pt-3 text-sm">
-            <h3 className="font-medium">{tr("boundary")}</h3>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              {number("room_width_m", "width")}
-              {number("room_depth_m", "depth")}
-              {number("offset_x_m", "offsetX")}
-              {number("offset_y_m", "offsetY")}
-            </div>
-            <div className="mt-4 grid gap-3">
-              <Field label={tr("routing")}>
-                <Choice
-                  label={tr("routing")}
-                  value={spec.routing_kind || "unknown"}
-                  options={["unknown", "overhead", "underfloor", "side"].map(
-                    (k) => [k, tr(k)],
-                  )}
-                  onChange={(v) =>
-                    patch({ routing_kind: v as Spec["routing_kind"] })
-                  }
-                />
-              </Field>
-              {spec.routing_kind &&
-                spec.routing_kind !== "unknown" &&
-                number("routing_offset_m", "routingOffset")}
-              <Field label={tr("crossing")}>
-                <Choice
-                  label={tr("crossing")}
-                  value={spec.cross_row_at || "unknown"}
-                  options={["unknown", "row_start", "row_end", "custom"].map(
-                    (k) => [k, tr(k)],
-                  )}
-                  onChange={(v) =>
-                    patch({ cross_row_at: v as Spec["cross_row_at"] })
-                  }
-                />
-              </Field>
-            </div>
-          </section>
-          {!spec.drawing && (
-            <section className="border-t pt-3 text-sm">
-              <h3 className="font-medium">{tr("details")}</h3>
-              <div className="mt-3 space-y-3">
-                <Field label={tr("counts")}>
-                  <Input
-                    aria-label={tr("counts")}
-                    value={countsText ?? spec.row_counts.join(", ")}
-                    onChange={(e) => {
-                      setCountsText(e.target.value);
-                      const ns = e.target.value
-                        .split(/[,，]/)
-                        .map((v) => Number(v.trim()));
-                      if (ns.every((n) => Number.isInteger(n) && n > 0)) {
-                        e.currentTarget.setCustomValidity("");
-                        patch({ row_counts: ns });
-                      } else
-                        e.currentTarget.setCustomValidity(tr("countsHint"));
-                    }}
-                  />
-                  <span className="text-xs font-normal">
-                    {tr("countsHint")}
-                  </span>
-                </Field>
-                <Field label={tr("rowNames")}>
-                  <Input
-                    value={spec.row_names?.join(", ") || ""}
-                    onChange={(e) =>
-                      patch({
-                        row_names: e.target.value
-                          ? e.target.value.split(/[,，]/).map((v) => v.trim())
-                          : undefined,
-                      })
-                    }
-                  />
-                </Field>
-                {!target && (
-                  <Field label={tr("prefix")}>
+          <div className="divide-y border-y">
+            <RoomSettingsSheet
+              icon={LayoutGrid}
+              title={tr("rackLayout")}
+              summary={
+                spec.room
+                  ? t("roomLayout.layoutSummary", {
+                      rows: spec.row_counts.length,
+                      racks: spec.row_counts.reduce(
+                        (sum, count) => sum + count,
+                        0,
+                      ),
+                    })
+                  : tr("layoutPending")
+              }
+              action={tr("setLayout")}
+              description={tr("layoutDescription")}
+              disabled={disabled}
+              open={layoutOpen}
+              onOpenChange={setLayoutOpen}
+            >
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label={tr("room")}>
                     <Input
-                      value={spec.rack_prefix || ""}
+                      aria-label={tr("room")}
+                      value={spec.room}
+                      placeholder={tr("roomPlaceholder")}
+                      onChange={(e) => patch({ room: e.target.value })}
+                    />
+                  </Field>
+                  <Field label={tr("site")}>
+                    <Input
+                      aria-label={tr("site")}
+                      value={spec.site || ""}
                       onChange={(e) =>
-                        patch({ rack_prefix: e.target.value || undefined })
+                        patch({ site: e.target.value || undefined })
                       }
                     />
                   </Field>
+                </div>
+                <div className="space-y-2 rounded-lg border p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium">{tr("model")}</span>
+                    {(spec.model_revision_id || members.length > 0) && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setPicker(!picker)}
+                      >
+                        {tr(picker ? "hidePicker" : "changeModel")}
+                      </Button>
+                    )}
+                  </div>
+                  {spec.model_revision_id && !picker && (
+                    <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Check className="size-3.5" />
+                      {tr("modelSelected")}
+                      {preview.data?.racks[0]?.height_u
+                        ? ` · ${preview.data.racks[0].height_u}U`
+                        : ""}
+                    </p>
+                  )}
+                  {(picker || (!spec.model_revision_id && !members.length)) && (
+                    <ModelConfigurationPicker
+                      compact
+                      modelType="rack"
+                      value={spec.model_revision_id || ""}
+                      onChange={(v) => {
+                        if (v) {
+                          patch({ model_revision_id: v });
+                          setPicker(false);
+                        }
+                      }}
+                    />
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {tr("modelHint")}
+                  </p>
+                </div>
+                {spec.drawing ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant="secondary">
+                      {t("roomDrawing.imported")}
+                    </Badge>
+                    <Badge variant="outline">
+                      {t("roomDrawing.page", { page: spec.drawing.page })}
+                    </Badge>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Field label={tr("rows")}>
+                        <Input
+                          type="number"
+                          min="1"
+                          max="2000"
+                          step="1"
+                          aria-label={tr("rows")}
+                          value={spec.row_counts.length}
+                          onChange={(e) => {
+                            const n = Number(e.target.value);
+                            if (n > 0 && n <= 2000) {
+                              patch({
+                                row_counts: Array.from(
+                                  { length: n },
+                                  (_, i) =>
+                                    spec.row_counts[i] ||
+                                    spec.row_counts[0] ||
+                                    1,
+                                ),
+                                row_names: undefined,
+                                row_facings: undefined,
+                              });
+                              setCountsText(null);
+                            }
+                          }}
+                        />
+                      </Field>
+                      <Field label={tr("perRow")}>
+                        <Input
+                          type="number"
+                          min="1"
+                          step="1"
+                          aria-label={tr("perRow")}
+                          value={spec.row_counts[0]}
+                          onChange={(e) => {
+                            const n = Number(e.target.value);
+                            if (n > 0) {
+                              patch({
+                                row_counts: spec.row_counts.map(() => n),
+                              });
+                              setCountsText(null);
+                            }
+                          }}
+                        />
+                      </Field>
+                    </div>
+                    <Choice
+                      label={tr("arrangement")}
+                      value={
+                        !spec.alternating
+                          ? "same"
+                          : spec.first_row_facing === "positive_y"
+                            ? "cold"
+                            : "hot"
+                      }
+                      options={[
+                        ["cold", tr("coldFirst")],
+                        ["hot", tr("hotFirst")],
+                        ["same", tr("sameFacing")],
+                      ]}
+                      onChange={(v) =>
+                        patch({
+                          alternating: v !== "same",
+                          first_row_facing:
+                            v === "hot" ? "negative_y" : "positive_y",
+                          row_facings: undefined,
+                        })
+                      }
+                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      {Math.max(...spec.row_counts) > 1 &&
+                        number("rack_gap_m", "rackGap")}
+                      {aisleKinds.has("cold") &&
+                        number("cold_aisle_m", "coldGap")}
+                      {aisleKinds.has("hot") && number("hot_aisle_m", "hotGap")}
+                      {aisleKinds.has("service") &&
+                        number("service_aisle_m", "serviceGap")}
+                    </div>
+                    <p className="text-xs leading-5 text-muted-foreground">
+                      {tr("numberHint")}
+                    </p>
+                  </>
                 )}
+                {!spec.drawing && (
+                  <section className="border-t pt-3 text-sm">
+                    <h3 className="font-medium">{tr("details")}</h3>
+                    <div className="mt-3 space-y-3">
+                      <Field label={tr("counts")}>
+                        <Input
+                          aria-label={tr("counts")}
+                          value={countsText ?? spec.row_counts.join(", ")}
+                          onChange={(e) => {
+                            setCountsText(e.target.value);
+                            const ns = e.target.value
+                              .split(/[,，]/)
+                              .map((v) => Number(v.trim()));
+                            if (ns.every((n) => Number.isInteger(n) && n > 0)) {
+                              e.currentTarget.setCustomValidity("");
+                              patch({ row_counts: ns });
+                            } else
+                              e.currentTarget.setCustomValidity(
+                                tr("countsHint"),
+                              );
+                          }}
+                        />
+                        <span className="text-xs font-normal">
+                          {tr("countsHint")}
+                        </span>
+                      </Field>
+                      <Field label={tr("rowNames")}>
+                        <Input
+                          value={spec.row_names?.join(", ") || ""}
+                          onChange={(e) =>
+                            patch({
+                              row_names: e.target.value
+                                ? e.target.value
+                                    .split(/[,，]/)
+                                    .map((v) => v.trim())
+                                : undefined,
+                            })
+                          }
+                        />
+                      </Field>
+                      {!target && (
+                        <Field label={tr("prefix")}>
+                          <Input
+                            value={spec.rack_prefix || ""}
+                            onChange={(e) =>
+                              patch({
+                                rack_prefix: e.target.value || undefined,
+                              })
+                            }
+                          />
+                        </Field>
+                      )}
+                    </div>
+                  </section>
+                )}
+                <div className="flex justify-end border-t pt-3">
+                  <SheetClose asChild>
+                    <Button type="button">{tr("settingsDone")}</Button>
+                  </SheetClose>
+                </div>
               </div>
-            </section>
-          )}
-          <RoomPowerSettings
-            key={JSON.stringify(target)}
-            resources={members}
-            disabled={disabled}
-            appliedRoom={members}
-            facilityGroups={value.site_constraints?.facility_groups}
-            onSharedPower={(racks, patch) =>
-              onChange(updateRoomPowerGroups(value, racks, patch))
-            }
-            onApply={(keys, patch) => {
-              const selected = new Set(keys);
-              onChange({
-                ...value,
-                resources: value.resources.map((r) =>
-                  selected.has(r.resource_key) ? { ...r, ...patch } : r,
-                ),
-              });
-            }}
-          />
+            </RoomSettingsSheet>
+            <RoomSettingsSheet
+              icon={Route}
+              title={tr("spaceRouting")}
+              summary={
+                spec.room_width_m && spec.room_depth_m
+                  ? `${spec.room_width_m} × ${spec.room_depth_m} m · ${tr(spec.routing_kind || "unknown")}`
+                  : tr("spacePending")
+              }
+              action={tr("setSpaceRouting")}
+              description={tr("spaceDescription")}
+              disabled={disabled}
+            >
+              <div className="space-y-4">
+                <section className="text-sm">
+                  <div className="grid grid-cols-2 gap-3">
+                    {number("room_width_m", "width")}
+                    {number("room_depth_m", "depth")}
+                    {number("offset_x_m", "offsetX")}
+                    {number("offset_y_m", "offsetY")}
+                  </div>
+                  <div className="mt-4 grid gap-3">
+                    <Field label={tr("routing")}>
+                      <Choice
+                        label={tr("routing")}
+                        value={spec.routing_kind || "unknown"}
+                        options={[
+                          "unknown",
+                          "overhead",
+                          "underfloor",
+                          "side",
+                        ].map((k) => [k, tr(k)])}
+                        onChange={(v) =>
+                          patch({ routing_kind: v as Spec["routing_kind"] })
+                        }
+                      />
+                    </Field>
+                    {spec.routing_kind &&
+                      spec.routing_kind !== "unknown" &&
+                      number("routing_offset_m", "routingOffset")}
+                    <Field label={tr("crossing")}>
+                      <Choice
+                        label={tr("crossing")}
+                        value={spec.cross_row_at || "unknown"}
+                        options={[
+                          "unknown",
+                          "row_start",
+                          "row_end",
+                          "custom",
+                        ].map((k) => [k, tr(k)])}
+                        onChange={(v) =>
+                          patch({ cross_row_at: v as Spec["cross_row_at"] })
+                        }
+                      />
+                    </Field>
+                  </div>
+                </section>
+                <div className="flex justify-end border-t pt-3">
+                  <SheetClose asChild>
+                    <Button type="button">{tr("settingsDone")}</Button>
+                  </SheetClose>
+                </div>
+              </div>
+            </RoomSettingsSheet>
+            <RoomPowerSettings
+              key={JSON.stringify(target)}
+              resources={members}
+              disabled={disabled}
+              appliedRoom={members}
+              facilityGroups={value.site_constraints?.facility_groups}
+              onSharedPower={(racks, patch) =>
+                onChange(updateRoomPowerGroups(value, racks, patch))
+              }
+              onApply={(keys, patch) => {
+                const selected = new Set(keys);
+                onChange({
+                  ...value,
+                  resources: value.resources.map((r) =>
+                    selected.has(r.resource_key) ? { ...r, ...patch } : r,
+                  ),
+                });
+              }}
+            />
+            {children}
+          </div>
           <ErrorNotice error={preview.error || applyError} />
           <Button
             type="button"
