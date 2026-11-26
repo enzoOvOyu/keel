@@ -73,7 +73,7 @@
 - 项目下有实施设备、ZTP、实施工作台和任务记录。实施设备以已确认规划为上下文，支持规划／实际对照、地址录入、Excel 和当前版本的 AI 缺项建议。NVL72 柜内管理交换机以已登记柜外连接确定实施范围。
 - Cumulus ZTP 使用原生 Kea，按项目管理接口和子网探活，关联租约、引导、设备回报及 SSH 互信。实施工作台的 `workbench/plan`、`workbench/commands`、`workbench/results` 分别承接逐设备配置目标、冻结命令及回采。正式下发和只读回采复用项目 Flows 执行配置，各自保留独立回执。
 - 「命令与实施」同页保留配置范围和生成操作，下面展示所选交换机的命令。设备深链接按稳定 ID 定位，刷新保留选择。 [入口验收](docs/qa/fabric-command-entry/)
-- 命令生成入口提示缺少项目实施权限。走查项目保留所有者 DL，另以该项目 NE 完成两设备命令草稿和 Kestra 只读发现 `3e3d29e9-1844-46dd-97e2-4fc726cda343`，两台模拟交换机各写回 11 项。重新生成时 Leaf／Spine 的 32／16 个规划端口均未匹配实际 Port ID，模拟器各只报告 8 个未分拆端口。整组端口命令被排除，预览仍显示待配置。停止于正式下发之前。 [发现身份匹配](services/api/internal/cmdb/network_discovery.go) · [命令配置域](services/api/internal/fabric/configuration_plan.go)
+- 命令生成入口提示缺少项目实施权限，命令组成不全的设备显示「部分配置待补」。Cumulus 只读发现以已绑定的 Spectrum 型号笼口、拆分能力和实读通道对齐原规划 Port CI。走查项目以 NE 重新发现后，Leaf 的 32 个、Spine 的 16 个 2×400G 通道全部复用规划 Port ID。两台设备的命令 r1 保存，由项目所有者 DL 审批变更 `d49b2e74-0a14-5ed6-b989-4887d74398b8`。走查停在正式提交，项目的 Flows 执行配置列表为空。 [发现身份匹配](services/api/internal/cmdb/network_breakout_discovery.go) · [项目 SSH 执行配置](contracts/FLOWS-API-BASELINE.md)
 - 正式下发按当前 CMDB 项目归属检查已选设备。包含已确认备件或已移出范围的目标时整批返回冲突。相同已保存命令版本和目标集合的重试返回原回执，目标有变化时返回冲突。 [下发约束](contracts/FABRIC-API-BASELINE.md#实施工作台命令下发)
 - Fabric `0.27.0` 的实施结果以设备选择、独立命令执行记录和直接展示的配置核对为主。命令记录沿冻结顺序显示任务提交、起止时间及逐命令结果。历史按已有 Flows 回执读取。 [结果契约](contracts/FABRIC-API-BASELINE.md#fabric-0270--逐命令执行记录)
 - Fabric `0.29.0` 以固定端接所在的网络组、平面及端口用途确定范围，实施设备展示同源的布线、接口用途、Rail 及规划 Bond。缩小选择保持范围 ID；OOB 与计算域各自编制。 [场景输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#16-已确认的计划布线及-bond-成员)

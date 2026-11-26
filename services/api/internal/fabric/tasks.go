@@ -570,6 +570,7 @@ func (s *Service) applyCollectedDevice(ctx context.Context, p iam.Principal, tas
 		return e
 	}
 	input := cmdb.NetworkDiscovery{AssetID: device.AssetId, ExecutionID: ex.KeelExecutionId, ObservedAt: device.ObservedAt, CollectorVersion: "cumulus-readonly.v1", Manufacturer: text(device.Manufacturer), Serial: text(device.SerialNumber), NOSVersion: text(device.NosVersion)}
+	input.CumulusPanelPorts = strings.EqualFold(text(device.NosName), "Cumulus Linux")
 	for _, iface := range device.Interfaces {
 		rec := cm.CmdbInterfaceRecord{Name: iface.Name, InterfaceKind: string(iface.Kind), NetworkPurpose: "unknown", MacAddress: iface.MacAddress}
 		endpoint := cmdb.NetworkDiscoveredEndpoint{Interface: rec, OperState: string(iface.OperState), OperSpeedBPS: int64Pointer(iface.OperSpeedBps)}

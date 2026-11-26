@@ -23,6 +23,7 @@ type NetworkDiscovery struct {
 	AssetID, ExecutionID                               uuid.UUID
 	ObservedAt                                         time.Time
 	CollectorVersion, Manufacturer, Serial, NOSVersion string
+	CumulusPanelPorts                                  bool `json:"cumulus_panel_ports,omitempty"`
 	Endpoints                                          []NetworkDiscoveredEndpoint
 	Neighbors                                          []NetworkDiscoveredNeighbor
 }
@@ -194,6 +195,13 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 			add(in.AssetID, "network.device_configuration", c.CmdbNetworkConfigurationObservation{Configuration: *in.Configuration})
 		}
 		ports := map[string]uuid.UUID{}
+		var plannedChannels map[string]uuid.UUID
+		if in.CumulusPanelPorts {
+			plannedChannels, e = plannedCumulusBreakouts(ctx, tx, *p.TenantID, in.AssetID, in.Endpoints)
+			if e != nil {
+				return commandResult{}, e
+			}
+		}
 		for _, endpoint := range in.Endpoints {
 			if endpoint.Interface.Name == "" {
 				continue
@@ -207,6 +215,9 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 				id, e := s.networkEndpointIdentity(r, tx, in.AssetID, "port", record.Name)
 				if e != nil {
 					return commandResult{}, e
+				}
+				if id == uuid.Nil {
+					id = plannedChannels[record.Name]
 				}
 				if id != uuid.Nil && len(record.SupportedSpeedBps) == 0 {
 					var speeds []int

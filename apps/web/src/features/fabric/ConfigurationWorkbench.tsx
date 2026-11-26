@@ -1200,7 +1200,9 @@ function ChangeWorkbench({
                     </span>
                   ) : (
                     <span className="text-xs text-muted-foreground">
-                      {w(...targetLabels[t.status])}
+                      {t.status === "ready" && !!t.module_issues?.length
+                        ? w("部分配置待补", "Configuration incomplete")
+                        : w(...targetLabels[t.status])}
                       {!resultsView && (
                         <>
                           {" "}
@@ -1746,7 +1748,13 @@ function CommandEditor({
                     {w(...moduleNames[issue.domain])}
                   </p>
                   <p className="mt-1 leading-relaxed text-muted-foreground">
-                    {issue.message}
+                    {issue.domain === "port" &&
+                    issue.message === "CONFIG_PORT_IDENTITY_MISSING"
+                      ? w(
+                          "规划端口缺少对应的实际通道。核对设备拆分方式并重新发现，再生成端口命令。",
+                          "Planned ports lack matching discovered channels. Check the device breakout, rediscover it, and regenerate port commands.",
+                        )
+                      : issue.message}
                   </p>
                 </div>
               ))}
