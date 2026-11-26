@@ -232,7 +232,7 @@ func siteFacilityIssues(in c.KickoffInteractiveInput, ds []device) []c.KickoffPl
 		}
 	}
 	for _, d := range ds {
-		if d.kind == "rack_scale_system" && d.rack != "" && !cooling[d.rack] &&
+		if len(cooling) > 0 && d.kind == "rack_scale_system" && d.rack != "" && !cooling[d.rack] &&
 			(string(value(d.groupInput.Platform)) == "gb200" || string(value(d.groupInput.Platform)) == "gb300") {
 			issues = append(issues, issue("placement", "SITE_COOLING_ZONE_REQUIRED", d.rack, "请确认整柜的液冷接入分区 / Confirm the rack-scale system cooling zone", 1))
 		}

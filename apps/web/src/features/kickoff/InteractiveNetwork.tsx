@@ -10,7 +10,7 @@ import { Field, Choice } from "./InteractiveFields";
 import { hasB300Compute } from "./compute-platform";
 import {
   ExpansionRequirements,
-  SiteConditionEditor,
+  ExternalHandoffs,
   StorageRequirements,
 } from "./SitePlanningInputs";
 
@@ -247,11 +247,10 @@ export function NetworkPlanningInputs({
                 focused={siteFocus === "storage_groups"}
               />
               {value.device_groups.some((g) => g.asset_type === "switch") && (
-                <SiteConditionEditor
+                <ExternalHandoffs
                   value={value}
                   change={change}
                   w={w}
-                  section="external_links"
                   focused={siteFocus === "external_links"}
                 />
               )}

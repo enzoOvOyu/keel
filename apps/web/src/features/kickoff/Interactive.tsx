@@ -188,7 +188,9 @@ function InteractiveProject() {
     inputFocus === "site" && inputSubject
       ? inputSubject.startsWith("boot_groups")
         ? inputAnchors.devices
-        : siteInputAnchor(inputSubject)
+        : ["facility_groups", "paths"].includes(inputSubject)
+          ? inputAnchors.room
+          : siteInputAnchor(inputSubject)
       : inputFocus && Object.hasOwn(inputAnchors, inputFocus)
         ? inputAnchors[inputFocus]
         : undefined;
@@ -197,11 +199,7 @@ function InteractiveProject() {
   );
   useEffect(() => {
     if (step !== "input" || !focusAnchor || plan.isPending) return;
-    const section =
-      document.getElementById(focusAnchor) ||
-      (inputFocus === "site" && inputSubject === "paths"
-        ? document.getElementById(inputAnchors.room)
-        : null);
+    const section = document.getElementById(focusAnchor);
     const rowId =
       inputFocus === "rack"
         ? "interactive-rack-"

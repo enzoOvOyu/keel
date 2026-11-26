@@ -55,11 +55,8 @@ import {
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
-import {
-  BootRequirements,
-  RoomPathCapacity,
-  SiteConditionEditor,
-} from "./SitePlanningInputs";
+import { BootRequirements } from "./SitePlanningInputs";
+import { updateRoomPowerGroups } from "./RoomPowerSettings";
 import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
 import type { PlanningInputTarget } from "./planning-review-findings";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
@@ -867,6 +864,9 @@ export function PlanningInputs({
                     ),
                   });
                 }}
+                onSharedPower={(room, patch) =>
+                  change(updateRoomPowerGroups(value, room, patch))
+                }
                 onApply={(data, power) => {
                   const next = mergeDrawingRoom(
                     drawingApplied
@@ -1076,25 +1076,6 @@ export function PlanningInputs({
               )}
             </TabsContent>
           </Tabs>
-          {!!value.resources.length && (
-            <div className="grid gap-3 border-t p-5">
-              <SiteConditionEditor
-                value={value}
-                change={change}
-                w={w}
-                section="facility_groups"
-                focused={
-                  focus?.focus === "site" && focus.subject === "facility_groups"
-                }
-              />
-              <RoomPathCapacity
-                value={value}
-                change={change}
-                w={w}
-                focused={focus?.focus === "site" && focus.subject === "paths"}
-              />
-            </div>
-          )}
         </section>
         <section
           id="interactive-device-demand"

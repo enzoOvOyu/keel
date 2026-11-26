@@ -10,7 +10,7 @@ import { Badge } from "@keel/ui/components/badge";
 import { Plus, Check, Loader2, LayoutGrid } from "lucide-react";
 import { Field, Choice } from "./InteractiveFields";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
-import { RoomPowerSettings } from "./RoomPowerSettings";
+import { RoomPowerSettings, updateRoomPowerGroups } from "./RoomPowerSettings";
 import { RoomDimensionCanvas } from "./RoomDimensionCanvas";
 import { ErrorNotice } from "../admin/common";
 import { newPlanningID, planningHeaders } from "./interactive-api";
@@ -514,6 +514,12 @@ export function RoomResourceWorkspace({
           <RoomPowerSettings
             key={JSON.stringify(target)}
             resources={members}
+            disabled={disabled}
+            appliedRoom={members}
+            facilityGroups={value.site_constraints?.facility_groups}
+            onSharedPower={(racks, patch) =>
+              onChange(updateRoomPowerGroups(value, racks, patch))
+            }
             onApply={(keys, patch) => {
               const selected = new Set(keys);
               onChange({

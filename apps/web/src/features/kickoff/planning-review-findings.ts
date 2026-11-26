@@ -329,8 +329,7 @@ export function reviewFindings(
           ? "storage_groups"
           : issue.code.startsWith("SITE_EXPANSION")
             ? "expansion_groups"
-            : issue.code.startsWith("SITE_FACILITY") ||
-                issue.code.startsWith("SITE_COOLING")
+            : issue.code.startsWith("SITE_FACILITY")
               ? "facility_groups"
               : issue.code.startsWith("SITE_BOOT")
                 ? `boot_groups:${issue.subject}`
@@ -339,6 +338,16 @@ export function reviewFindings(
         rules[issue.code] ??
         (issue.code === "SITE_STORAGE_SWITCH_CAPABILITY"
           ? sizing
+          : undefined) ??
+        (issue.code.startsWith("SITE_COOLING")
+          ? {
+              tab: "room",
+              advisory: true,
+              impact: [
+                "对照已登记的场地制冷方案核查。",
+                "Review against the recorded site cooling design.",
+              ],
+            }
           : undefined) ??
         (issue.code.startsWith("SITE_")
           ? {

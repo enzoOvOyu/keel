@@ -4,8 +4,76 @@ import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Field, Choice } from "./InteractiveFields";
+import { Zap } from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@keel/ui/components/sheet";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@keel/ui/components/tabs";
 
-type Rack = components["schemas"]["KickoffInteractiveRackResource"];
+type Schemas = components["schemas"];
+type Rack = Schemas["KickoffInteractiveRackResource"];
+type FacilityGroup = Schemas["KickoffSiteFacilityGroup"];
+type PlanningInput = Schemas["KickoffInteractiveInput"];
+type SharedCapacity = Pick<
+  FacilityGroup,
+  "available_w" | "available_after_failure_w"
+>;
+export type RoomSharedPowerUpdate = (
+  racks: Rack[],
+  power?: SharedCapacity,
+) => void;
+
+function roomPowerLabel(racks: Rack[]) {
+  return ["Room supply", racks[0]?.site, racks[0]?.room]
+    .filter(Boolean)
+    .join(" / ");
+}
+
+function roomPowerGroup(groups: FacilityGroup[], racks: Rack[]) {
+  const keys = new Set(racks.map((rack) => rack.resource_key));
+  return (
+    groups.find(
+      (group) =>
+        group.kind === "power" && group.label === roomPowerLabel(racks),
+    ) ??
+    groups.find(
+      (group) =>
+        group.kind === "power" &&
+        group.rack_keys.length === keys.size &&
+        group.rack_keys.every((key) => keys.has(key)),
+    )
+  );
+}
+
+export function updateRoomPowerGroups(
+  input: PlanningInput,
+  racks: Rack[],
+  power?: SharedCapacity,
+): PlanningInput {
+  const site = input.site_constraints ?? {};
+  const groups = site.facility_groups ?? [];
+  const current = roomPowerGroup(groups, racks);
+  const next = groups.filter((group) => group !== current);
+  if (power && racks.length) {
+    next.push({
+      label: current?.label ?? roomPowerLabel(racks),
+      kind: "power",
+      rack_keys: racks.map((rack) => rack.resource_key),
+      ...power,
+    });
+  }
+  return { ...input, site_constraints: { ...site, facility_groups: next } };
+}
 export type RackPower = Pick<
   Rack,
   "available_power_w" | "power_supply_type" | "input_voltage_v" | "dual_feed"
@@ -14,18 +82,29 @@ export function RoomPowerSettings({
   resources,
   onApply,
   rackLabel = (key) => key,
-  initiallyOpen = false,
+  appliedRoom,
+  facilityGroups = [],
+  onSharedPower,
+  disabled,
 }: {
   resources: Rack[];
   onApply: (keys: string[], patch: RackPower) => void;
   rackLabel?: (key: string) => string;
-  initiallyOpen?: boolean;
+  appliedRoom?: Rack[];
+  facilityGroups?: FacilityGroup[];
+  onSharedPower?: RoomSharedPowerUpdate;
+  disabled?: boolean;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const [target, setTarget] = useState("all");
-  const [open, setOpen] = useState(initiallyOpen);
+  const [open, setOpen] = useState(false);
+  const shared =
+    appliedRoom?.length && onSharedPower
+      ? roomPowerGroup(facilityGroups, appliedRoom)
+      : undefined;
+  const hasSharedEditor = !!appliedRoom?.length && !!onSharedPower;
   const scope = resources.some((r) => r.resource_key === target)
     ? target
     : "all";
@@ -36,69 +115,200 @@ export function RoomPowerSettings({
   const missing = resources.filter(
     (r) => !(r.available_power_w && r.available_power_w > 0),
   ).length;
-  return (
-    <details
-      open={open}
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-      className="rounded-lg border p-3 text-sm"
-    >
-      <summary className="cursor-pointer font-medium">
-        {w("电力信息", "Power information")}
-        <span className="ml-2 text-xs font-normal text-muted-foreground">
-          {missing
-            ? w(`${missing}柜待填写`, `${missing} racks need power limits`)
-            : resources.length
-              ? w("已填写", "Configured")
-              : w("必填", "Required")}
-        </span>
-      </summary>
-      {!resources.length ? (
-        <p className="mt-3 text-xs text-muted-foreground">
-          {w(
-            "先应用机柜布局，再填写各柜电力信息。",
-            "Apply the rack layout first, then enter its power information.",
-          )}
-        </p>
-      ) : (
-        <div className="mt-3 space-y-4">
-          <Field label={w("应用范围", "Apply to")}>
-            <Choice
-              label={w("电力信息应用范围", "Power information scope")}
-              value={scope}
-              onChange={setTarget}
-              options={[
-                [
-                  "all",
-                  w(
-                    `本机房全部${resources.length}个机柜`,
-                    `All ${resources.length} racks in this room`,
-                  ),
-                ],
-                ...resources.map(
-                  (r) =>
-                    [r.resource_key, rackLabel(r.resource_key)] as [
-                      string,
-                      string,
-                    ],
+  const rackEditor = resources.length ? (
+    <div className="space-y-4">
+      {resources.length > 1 && (
+        <Field label={w("应用范围", "Apply to")}>
+          <Choice
+            label={w("电力信息应用范围", "Power information scope")}
+            value={scope}
+            onChange={setTarget}
+            options={[
+              [
+                "all",
+                w(
+                  `本机房全部 ${resources.length} 柜`,
+                  `All ${resources.length} racks in this room`,
                 ),
-              ]}
-            />
-          </Field>
-          <PowerForm
-            key={JSON.stringify([scope, selected.map((r) => r.resource_key)])}
-            resources={selected}
-            onApply={(patch) =>
-              onApply(
-                selected.map((r) => r.resource_key),
-                patch,
-              )
-            }
+              ],
+              ...resources.map(
+                (rack) =>
+                  [rack.resource_key, rackLabel(rack.resource_key)] as [
+                    string,
+                    string,
+                  ],
+              ),
+            ]}
           />
-        </div>
+        </Field>
       )}
-    </details>
+      <PowerForm
+        key={scope}
+        resources={selected}
+        onApply={(patch) => {
+          onApply(
+            selected.map((rack) => rack.resource_key),
+            patch,
+          );
+          setOpen(false);
+        }}
+      />
+    </div>
+  ) : null;
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y py-3 text-sm">
+        <div className="flex min-w-0 items-center gap-3">
+          <Zap className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <div>
+            <div className="font-medium">{w("机房电力", "Room power")}</div>
+            <div className="text-xs text-muted-foreground">
+              {resources.length
+                ? w(
+                    `单柜上限已填写 ${resources.length - missing}/${resources.length}`,
+                    `Rack limits set for ${resources.length - missing}/${resources.length}`,
+                  )
+                : w(
+                    "应用机柜布局后可设置",
+                    "Available after applying the rack layout",
+                  )}
+              {shared?.available_w != null &&
+                ` · ${w("共享容量", "Shared capacity")} ${shared.available_w / 1000} kW`}
+            </div>
+          </div>
+        </div>
+        <SheetTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled || !resources.length}
+          >
+            {w("设置电力", "Set power")}
+          </Button>
+        </SheetTrigger>
+      </div>
+      <SheetContent className="overflow-y-auto sm:max-w-lg">
+        <SheetHeader>
+          <SheetTitle>{w("机房电力", "Room power")}</SheetTitle>
+          <SheetDescription>
+            {w(
+              "设备落位同时遵守单柜可用上限和已登记的机房共享容量。",
+              "Device placement honors rack limits and any documented shared capacity.",
+            )}
+          </SheetDescription>
+        </SheetHeader>
+        <div className="p-5">
+          {hasSharedEditor && appliedRoom && onSharedPower ? (
+            <Tabs defaultValue="rack">
+              <TabsList>
+                <TabsTrigger value="rack">
+                  {w("单柜上限", "Rack limits")}
+                </TabsTrigger>
+                <TabsTrigger value="shared">
+                  {w("共享容量", "Shared capacity")}
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="rack" className="mt-3">
+                {rackEditor}
+              </TabsContent>
+              <TabsContent value="shared" className="mt-3">
+                <SharedPowerForm
+                  racks={appliedRoom}
+                  current={shared}
+                  w={w}
+                  onApply={(patch) => {
+                    onSharedPower(appliedRoom, patch);
+                    setOpen(false);
+                  }}
+                />
+              </TabsContent>
+            </Tabs>
+          ) : (
+            rackEditor
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
+
+function SharedPowerForm({
+  racks,
+  current,
+  w,
+  onApply,
+}: {
+  racks: Rack[];
+  current?: SharedCapacity;
+  w: (zh: string, en: string) => string;
+  onApply: (power?: SharedCapacity) => void;
+}) {
+  const [limit, setLimit] = useState(
+    current?.available_w == null ? "" : String(current.available_w / 1000),
+  );
+  const [failover, setFailover] = useState(
+    current?.available_after_failure_w == null
+      ? ""
+      : String(current.available_after_failure_w / 1000),
+  );
+  const valid =
+    limit !== "" && Number(limit) >= 0 && (!failover || Number(failover) >= 0);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        {w(
+          `本机房 ${racks.length} 柜共用。填写可分配给本项目的总容量。`,
+          `Shared by ${racks.length} racks. Enter the total available to this project.`,
+        )}
+      </p>
+      <label className="grid gap-1 text-sm">
+        {w("共享可用功率（kW）", "Shared available power (kW)")}
+        <Input
+          type="number"
+          min={0}
+          step="any"
+          value={limit}
+          onChange={(event) => setLimit(event.target.value)}
+        />
+      </label>
+      <label className="grid gap-1 text-sm">
+        {w(
+          "故障后可用功率（kW，选填）",
+          "Available power after a failure (kW, optional)",
+        )}
+        <Input
+          type="number"
+          min={0}
+          step="any"
+          value={failover}
+          onChange={(event) => setFailover(event.target.value)}
+        />
+      </label>
+      <div className="flex justify-end gap-2">
+        {current && (
+          <Button type="button" variant="ghost" onClick={() => onApply()}>
+            {w("移除共享上限", "Remove shared limit")}
+          </Button>
+        )}
+        <Button
+          type="button"
+          disabled={!valid}
+          onClick={() =>
+            onApply({
+              available_w: Number(limit) * 1000,
+              available_after_failure_w:
+                failover === "" ? undefined : Number(failover) * 1000,
+            })
+          }
+        >
+          {w("应用共享上限", "Apply shared limit")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function PowerForm({
   resources,
   onApply,
@@ -110,7 +320,6 @@ function PowerForm({
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const [patch, setPatch] = useState<RackPower>({});
-  const [applied, setApplied] = useState(false);
   const common = <K extends keyof RackPower>(key: K): RackPower[K] => {
     const first = resources[0]?.[key];
     return resources.every((r) => r[key] === first) ? first : undefined;
@@ -119,7 +328,6 @@ function PowerForm({
     key in patch ? patch[key] : common(key);
   const update = (values: RackPower) => {
     setPatch((p) => ({ ...p, ...values }));
-    setApplied(false);
   };
   const power = current("available_power_w");
   const voltage = current("input_voltage_v");
@@ -221,18 +429,15 @@ function PowerForm({
         type="button"
         variant="outline"
         className="w-full"
-        disabled={!resources.length || !valid || applied}
+        disabled={!resources.length || !valid}
         onClick={() => {
           onApply({ ...patch, available_power_w: power });
-          setApplied(true);
         }}
       >
-        {applied
-          ? w("已应用电力信息", "Power information applied")
-          : w(
-              `应用到${resources.length}个机柜`,
-              `Apply to ${resources.length} racks`,
-            )}
+        {w(
+          `应用到 ${resources.length} 个机柜`,
+          `Apply to ${resources.length} racks`,
+        )}
       </Button>
     </div>
   );

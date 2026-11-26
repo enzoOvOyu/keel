@@ -21,7 +21,11 @@ import {
   isNonRack,
 } from "./DrawingRoomCanvas";
 import { DrawingEvidence, type DrawingFocus } from "./DrawingEvidence";
-import { RoomPowerSettings, type RackPower } from "./RoomPowerSettings";
+import {
+  RoomPowerSettings,
+  type RackPower,
+  type RoomSharedPowerUpdate,
+} from "./RoomPowerSettings";
 
 type S = components["schemas"];
 type Mapped = S["KickoffPlanningMapped"];
@@ -35,7 +39,7 @@ type Routing = Pick<
 >;
 type RoomInputs = Pick<
   S["KickoffInteractiveInput"],
-  "resources" | "room_layouts"
+  "resources" | "room_layouts" | "site_constraints"
 >;
 type UpdatePower = Parameters<typeof RoomPowerSettings>[0]["onApply"];
 type ApplyDrawing = (
@@ -49,12 +53,14 @@ export function RoomDrawingImport({
   onApply,
   roomInputs,
   onPower,
+  onSharedPower,
 }: {
   active: boolean;
   disabled: boolean;
   onApply: ApplyDrawing;
   roomInputs: RoomInputs;
   onPower: UpdatePower;
+  onSharedPower: RoomSharedPowerUpdate;
 }) {
   const { t } = useTranslation();
   const scope = useEngineering().data;
@@ -194,6 +200,7 @@ export function RoomDrawingImport({
             onApply={onApply}
             roomInputs={roomInputs}
             onPower={onPower}
+            onSharedPower={onSharedPower}
           />
         ) : (
           <div className="flex min-h-48 flex-col items-center justify-center gap-3 bg-surface p-6 text-center">
@@ -233,6 +240,7 @@ function DrawingReview({
   onApply,
   roomInputs,
   onPower,
+  onSharedPower,
 }: {
   drawingId: string;
   sourceId: string;
@@ -242,6 +250,7 @@ function DrawingReview({
   onApply: ApplyDrawing;
   roomInputs: RoomInputs;
   onPower: UpdatePower;
+  onSharedPower: RoomSharedPowerUpdate;
 }) {
   const { t } = useTranslation();
   const rooms = pages.flatMap((page) =>
@@ -296,6 +305,8 @@ function DrawingReview({
             layout.drawing?.room_key === selected.room.key,
         )}
         onPower={onPower}
+        onSharedPower={onSharedPower}
+        facilityGroups={roomInputs.site_constraints?.facility_groups}
       />
     </>
   );
@@ -324,6 +335,8 @@ function DrawingRoomReview({
   onApply,
   resources,
   onPower,
+  onSharedPower,
+  facilityGroups,
   savedLayout,
 }: {
   drawingId: string;
@@ -334,6 +347,8 @@ function DrawingRoomReview({
   onApply: ApplyDrawing;
   resources: RoomInputs["resources"];
   onPower: UpdatePower;
+  onSharedPower: RoomSharedPowerUpdate;
+  facilityGroups?: S["KickoffSiteFacilityGroup"][];
   savedLayout?: Layout;
 }) {
   const { t } = useTranslation();
@@ -887,7 +902,9 @@ function DrawingRoomReview({
             <RoomPowerSettings
               resources={powerResources}
               rackLabel={(key) => powerLabels.get(key) || key}
-              initiallyOpen={!resources.length}
+              appliedRoom={resources}
+              facilityGroups={facilityGroups}
+              onSharedPower={onSharedPower}
               onApply={setPower}
             />
           )}

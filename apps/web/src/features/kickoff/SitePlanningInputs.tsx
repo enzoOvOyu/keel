@@ -4,34 +4,16 @@ import { Input } from "@keel/ui/components/input";
 import type { components } from "@keel/api-client/schema";
 
 type S = components["schemas"];
-type Site = S["KickoffSitePlanningConstraints"];
 type Draft = S["KickoffInteractiveInput"];
-const sections = {
-  external_links: ["客户外联", "External handoffs"],
-  facility_groups: ["共享供电与液冷", "Shared power and cooling"],
-} as const;
-type Section = keyof typeof sections;
-type Row = NonNullable<Site[Section]>[number];
-
-const columns: Record<Section, string[]> = {
-  external_links: [
-    "label",
-    "network",
-    "local_device",
-    "local_port",
-    "remote_device",
-    "remote_port",
-    "minimum_gbps",
-  ],
-  facility_groups: [
-    "label",
-    "kind",
-    "rack_keys",
-    "available_kw",
-    "available_after_failure_kw",
-  ],
-};
-
+const columns = [
+  "label",
+  "network",
+  "local_device",
+  "local_port",
+  "remote_device",
+  "remote_port",
+  "minimum_gbps",
+];
 const labels: Record<string, [string, string]> = {
   label: ["名称", "Name"],
   network: ["网络", "Network"],
@@ -40,129 +22,60 @@ const labels: Record<string, [string, string]> = {
   remote_device: ["对端设备", "Peer device"],
   remote_port: ["对端型号端口路径", "Peer port template path"],
   minimum_gbps: ["最低速率 Gbps", "Minimum Gbps"],
-  kind: ["资源类型", "Resource type"],
-  rack_keys: ["适用柜位", "Covered racks"],
-  available_kw: ["项目可用 kW", "Available kW"],
-  available_after_failure_kw: ["故障后可用 kW", "Failover kW"],
   dhcp: ["DHCP", "DHCP"],
   dns: ["DNS", "DNS"],
   ntp: ["NTP", "NTP"],
   image_origin: ["镜像服务编号或名称", "Image service reference"],
 };
-const options: Record<string, string[]> = {
-  kind: ["power", "liquid_cooling"],
-  network: ["management", "storage", "oob"],
-};
+type Row = S["KickoffSiteExternalLink"];
+
 const names: Record<string, [string, string]> = {
   dedicated: ["独立存储网", "Dedicated"],
   converged: ["与带内共网", "Converged"],
   existing: ["接入已有存储", "Existing storage"],
   project: ["项目内存储", "Project storage"],
   none: ["暂不接入", "No storage"],
-  power: ["供电", "Power"],
-  liquid_cooling: ["液冷", "Liquid cooling"],
   management: ["带内管理", "In-band management"],
   storage: ["存储", "Storage"],
   oob: ["带外管理", "OOB management"],
 };
 
 function fields(row: Row): Record<string, string> {
-  if ("local" in row)
-    return {
-      label: row.label,
-      network: row.network,
-      local_device: row.local.device,
-      local_port: row.local.port,
-      remote_device: row.remote?.device ?? "",
-      remote_port: row.remote?.port ?? "",
-      minimum_gbps: row.minimum_gbps?.toString() ?? "",
-    };
   return {
     label: row.label,
-    kind: row.kind,
-    rack_keys: row.rack_keys.join(", "),
-    available_kw: row.available_w == null ? "" : String(row.available_w / 1000),
-    available_after_failure_kw:
-      row.available_after_failure_w == null
-        ? ""
-        : String(row.available_after_failure_w / 1000),
+    network: row.network,
+    local_device: row.local.device,
+    local_port: row.local.port,
+    remote_device: row.remote?.device ?? "",
+    remote_port: row.remote?.port ?? "",
+    minimum_gbps: row.minimum_gbps?.toString() ?? "",
   };
 }
 
-function rowFrom(
-  section: Section,
-  vals: Record<string, string>,
-  value: Draft,
-): Row {
+function rowFrom(vals: Record<string, string>): Row {
   const cell = (key: string) => vals[key]?.trim() ?? "";
   const require = (key: string) => {
     const v = cell(key);
     if (!v) throw Error(key);
     return v;
   };
-  const number = (key: string, min: number, integer = false) => {
-    const v = cell(key);
-    if (!v) return undefined;
-    const n = Number(v);
-    if (!Number.isFinite(n) || n < min || (integer && !Number.isInteger(n)))
-      throw Error(key);
-    return n;
+  const network = require("network");
+  if (network !== "management" && network !== "storage" && network !== "oob")
+    throw Error("network");
+  const minimum = cell("minimum_gbps");
+  const minimumGbps = Number(minimum);
+  if (minimum && (!Number.isFinite(minimumGbps) || minimumGbps <= 0))
+    throw Error("minimum_gbps");
+  return {
+    label: require("label"),
+    network,
+    local: { device: require("local_device"), port: require("local_port") },
+    remote:
+      cell("remote_device") || cell("remote_port")
+        ? { device: require("remote_device"), port: require("remote_port") }
+        : undefined,
+    minimum_gbps: minimum ? minimumGbps : undefined,
   };
-  switch (section) {
-    case "external_links": {
-      const network = require("network");
-      if (
-        network !== "management" &&
-        network !== "storage" &&
-        network !== "oob"
-      )
-        throw Error("network");
-      const local = {
-        device: require("local_device"),
-        port: require("local_port"),
-      };
-      const remote =
-        cell("remote_device") || cell("remote_port")
-          ? { device: require("remote_device"), port: require("remote_port") }
-          : undefined;
-      return {
-        label: require("label"),
-        network,
-        local,
-        remote,
-        minimum_gbps: number("minimum_gbps", 0.000001),
-      };
-    }
-    case "facility_groups": {
-      const kind = require("kind");
-      if (kind !== "power" && kind !== "liquid_cooling") throw Error("kind");
-      const rack_keys = [
-        ...new Set(
-          require("rack_keys")
-            .split(/[,，]/)
-            .map((k) => k.trim())
-            .filter(Boolean),
-        ),
-      ];
-      if (
-        !rack_keys.length ||
-        rack_keys.some(
-          (k) => !value.resources.some((r) => r.resource_key === k),
-        )
-      )
-        throw Error("rack_keys");
-      const cap = number("available_kw", 0),
-        failover = number("available_after_failure_kw", 0);
-      return {
-        label: require("label"),
-        kind,
-        rack_keys,
-        available_w: cap == null ? undefined : cap * 1000,
-        available_after_failure_w:
-          failover == null ? undefined : failover * 1000,
-      };
-    }
-  }
 }
 
 type Word = (zh: string, en: string) => string;
@@ -172,31 +85,14 @@ type EditorProps = {
   w: Word;
   focused?: boolean;
 };
-export function SiteConditionEditor({
-  value,
-  change,
-  w,
-  focused,
-  section,
-}: EditorProps & { section: Section }) {
+export function ExternalHandoffs({ value, change, w, focused }: EditorProps) {
   const [editing, setEditing] = useState<number>();
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const site = value.site_constraints ?? {};
-  const rows: Row[] = site[section] ?? [];
-  const rooms = new Map<string, string[]>();
-  if (section === "facility_groups") {
-    for (const rack of value.resources) {
-      const room =
-        [rack.site, rack.room].filter(Boolean).join(" / ") ||
-        w("当前机房", "Current room");
-      const racks = rooms.get(room);
-      if (racks) racks.push(rack.resource_key);
-      else rooms.set(room, [rack.resource_key]);
-    }
-  }
+  const rows = site.external_links ?? [];
   const setRows = (next: Row[]) =>
-    change({ ...value, site_constraints: { ...site, [section]: next } });
+    change({ ...value, site_constraints: { ...site, external_links: next } });
   const title = (column: string) =>
     labels[column] ? w(...labels[column]) : column;
   const reset = () => {
@@ -205,13 +101,13 @@ export function SiteConditionEditor({
   };
   return (
     <details
-      id={siteInputAnchor(section)}
+      id={siteInputAnchor("external_links")}
       tabIndex={-1}
       open={focused || undefined}
       className="scroll-mt-4 rounded-lg border p-3"
     >
       <summary className="cursor-pointer text-sm font-medium">
-        {w(sections[section][0], sections[section][1])}
+        {w("客户外联", "External handoffs")}
         {!!rows.length && (
           <span className="ml-2 text-muted-foreground">{rows.length}</span>
         )}
@@ -227,32 +123,10 @@ export function SiteConditionEditor({
                   className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
                 >
                   <span className="min-w-0 break-words">
-                    {"rack_keys" in row
-                      ? [
-                          row.label,
-                          w(...names[row.kind]),
-                          w(
-                            `${row.rack_keys.length} 个柜位`,
-                            `${row.rack_keys.length} racks`,
-                          ),
-                          row.available_w == null
-                            ? ""
-                            : `${row.available_w / 1000} kW`,
-                          row.available_after_failure_w == null
-                            ? ""
-                            : w(
-                                `故障后 ${row.available_after_failure_w / 1000} kW`,
-                                `${row.available_after_failure_w / 1000} kW after failure`,
-                              ),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")
-                      : Object.values(detail)
-                          .filter(Boolean)
-                          .map((item) =>
-                            names[item] ? w(...names[item]) : item,
-                          )
-                          .join(" · ")}
+                    {Object.values(detail)
+                      .filter(Boolean)
+                      .map((item) => (names[item] ? w(...names[item]) : item))
+                      .join(" · ")}
                   </span>
                   <div className="flex shrink-0 gap-1">
                     <Button
@@ -292,20 +166,7 @@ export function SiteConditionEditor({
             onClick={() => {
               reset();
               setEditing(rows.length);
-              setDraft(
-                section === "facility_groups"
-                  ? {
-                      kind: "power",
-                      ...(rooms.size === 1
-                        ? {
-                            rack_keys: value.resources
-                              .map((rack) => rack.resource_key)
-                              .join(", "),
-                          }
-                        : {}),
-                    }
-                  : { network: "management" },
-              );
+              setDraft({ network: "management" });
             }}
           >
             {w("添加", "Add")}
@@ -314,91 +175,21 @@ export function SiteConditionEditor({
         {editing != null && (
           <div className="space-y-3 rounded-md border p-3">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {columns[section].map((key) => {
-                const choices = options[key];
+              {columns.map((key) => {
                 const update = (v: string) =>
                   setDraft((prev) => ({ ...prev, [key]: v }));
-                const Field = key === "rack_keys" ? "div" : "label";
                 return (
-                  <Field key={key} className="grid gap-1 text-sm">
+                  <label key={key} className="grid gap-1 text-sm">
                     {title(key)}
-                    {key === "rack_keys" ? (
-                      <>
-                        {rooms.size > 1 && (
-                          <select
-                            className="h-9 rounded-md border bg-background px-2"
-                            aria-label={w(
-                              "按机房选择柜位",
-                              "Select racks by room",
-                            )}
-                            value={
-                              [...rooms].find(
-                                ([, keys]) => keys.join(", ") === draft[key],
-                              )?.[0] ?? ""
-                            }
-                            onChange={(event) =>
-                              update(
-                                rooms.get(event.target.value)?.join(", ") ?? "",
-                              )
-                            }
-                          >
-                            <option value="">
-                              {w("选择机房", "Choose a room")}
-                            </option>
-                            {[...rooms].map(([room, racks]) => (
-                              <option key={room} value={room}>
-                                {room} · {racks.length}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                        <details className="self-start text-xs">
-                          <summary className="cursor-pointer">
-                            {w("已选柜位", "Selected racks")}{" "}
-                            {
-                              (draft[key] ?? "")
-                                .split(/[,，]\s*/)
-                                .filter(Boolean).length
-                            }{" "}
-                            / {value.resources.length}
-                          </summary>
-                          <select
-                            multiple
-                            aria-label={w("适用柜位", "Covered racks")}
-                            className="mt-2 min-h-24 w-full rounded-md border bg-background p-2"
-                            value={(draft[key] ?? "")
-                              .split(/[,，]\s*/)
-                              .filter(Boolean)}
-                            onChange={(event) =>
-                              update(
-                                Array.from(
-                                  event.target.selectedOptions,
-                                  (item) => item.value,
-                                ).join(", "),
-                              )
-                            }
-                          >
-                            {value.resources.map((rack) => (
-                              <option
-                                key={rack.resource_key}
-                                value={rack.resource_key}
-                              >
-                                {rack.display_name || rack.resource_key}
-                              </option>
-                            ))}
-                          </select>
-                        </details>
-                      </>
-                    ) : choices ? (
+                    {key === "network" ? (
                       <select
                         className="h-9 rounded-md border bg-background px-2"
                         value={draft[key] ?? ""}
                         onChange={(event) => update(event.target.value)}
                       >
-                        <option value="">{w("请选择", "Select")}</option>
-                        {choices.map((choice) => (
+                        {["management", "storage", "oob"].map((choice) => (
                           <option value={choice} key={choice}>
-                            {names[choice] ? w(...names[choice]) : choice}
+                            {w(...names[choice])}
                           </option>
                         ))}
                       </select>
@@ -408,7 +199,7 @@ export function SiteConditionEditor({
                         onChange={(event) => update(event.target.value)}
                       />
                     )}
-                  </Field>
+                  </label>
                 );
               })}
             </div>
@@ -418,7 +209,7 @@ export function SiteConditionEditor({
               onClick={() => {
                 try {
                   const next = [...rows];
-                  next[editing] = rowFrom(section, draft, value);
+                  next[editing] = rowFrom(draft);
                   setRows(next);
                   reset();
                 } catch (err) {
@@ -699,101 +490,6 @@ export function BootRequirements({
               />
             </label>
           ))}
-      </div>
-    </details>
-  );
-}
-
-function PathCapacity({
-  value,
-  change,
-  w,
-}: {
-  value: Draft;
-  change: (value: Draft) => void;
-  w: (zh: string, en: string) => string;
-}) {
-  const paths = value.path_segments ?? [];
-  const [key, setKey] = useState(paths[0]?.segment_key ?? "");
-  const path = paths.find((path) => path.segment_key === key);
-  const update = (
-    field: "available_cables" | "identified_passive_loss_db",
-    raw: string,
-  ) => {
-    change({
-      ...value,
-      path_segments: paths.map((item) =>
-        item.segment_key === key
-          ? {
-              ...item,
-              [field]: raw === "" ? undefined : Number(raw),
-            }
-          : item,
-      ),
-    });
-  };
-  return !paths.length ? (
-    <p className="text-sm text-muted-foreground">
-      {w(
-        "请先在机房资源导入已知走线路径。",
-        "Import the known cable routes in Room resources first.",
-      )}
-    </p>
-  ) : (
-    <div className="grid gap-3 sm:grid-cols-3">
-      <label className="grid gap-1 text-sm">
-        {w("路径段", "Segment")}
-        <select
-          className="h-9 rounded-md border bg-background px-2"
-          value={key}
-          onChange={(event) => setKey(event.target.value)}
-        >
-          {paths.map((item) => (
-            <option key={item.segment_key} value={item.segment_key}>
-              {item.segment_key} · {item.from_node} ↔ {item.to_node}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="grid gap-1 text-sm">
-        {w("剩余可容纳线缆数", "Remaining cable slots")}
-        <Input
-          type="number"
-          min={0}
-          value={path?.available_cables ?? ""}
-          onChange={(event) => update("available_cables", event.target.value)}
-        />
-      </label>
-      <label className="grid gap-1 text-sm">
-        {w("已知无源损耗 dB", "Known passive loss dB")}
-        <Input
-          type="number"
-          min={0}
-          step="any"
-          value={path?.identified_passive_loss_db ?? ""}
-          onChange={(event) =>
-            update("identified_passive_loss_db", event.target.value)
-          }
-        />
-      </label>
-    </div>
-  );
-}
-
-export function RoomPathCapacity(props: EditorProps) {
-  if (!props.value.path_segments?.length) return null;
-  return (
-    <details
-      id={siteInputAnchor("paths")}
-      tabIndex={-1}
-      open={props.focused || undefined}
-      className="scroll-mt-4 rounded-lg border p-3"
-    >
-      <summary className="cursor-pointer text-sm font-medium">
-        {props.w("桥架容量", "Cable route capacity")}
-      </summary>
-      <div className="mt-3">
-        <PathCapacity {...props} />
       </div>
     </details>
   );
