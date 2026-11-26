@@ -47,6 +47,8 @@
 - 逐设备计划 Bond、Plane 与 Rail 已随规划端接进入 CMDB 1.15.0 固定版本。Fabric 0.29.0 在方案核查显示成员及对端，原参数编辑可按这些 Port ID 选目标。Topology 1.11.0 可读取明确的计划平面与 Rail。GB300 双平面配置与五个 100 GbE AOC 目录规格已发布。五个新建项目核对生成、入库、消费，共网项目已发布 Provision 输入并建批。 [契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#16-已确认的计划布线及-bond-成员) · [验收](docs/qa/kickoff-network-closure/README.md)
 - NVL72 按精确型号建模为整柜系统，以稳定父 CI 与装配模板路径生成和读取柜内资产。外联按已登记成员端口和用途规划，内部工厂连接属于装配。柜内实际几何、最大功耗等以证据为准。GB200／GB300 既有 QA 分别对账 300／298 条入库端接，型号和采购边界见 [整柜验收](docs/qa/kickoff-rack-scale/)。
 - 最新的 64 台 DGX B300 验收项目为 `00189435-b02b-45fa-aa12-2c3a0f58fc01`。11,054 项已入库，Revision `f29fb32e-7f17-455e-b380-8a5fea2474c8` 对齐 24 柜、115 台设备落位、2,160 条双端与目录长度、4,320 个接口端口映射。Topology 准备为 ready，Fabric 同版待填 51 个管理地址、48 个 Loopback。QA 使用测试场地数据，该次验收未执行现场下发。 [验收记录](docs/qa/kickoff-planning-upgrade/README.md)
+- 最新从零走查另用项目 `f40abd67-01a2-4e03-95d2-75e4185e47b8`、计划 `890be54d-4378-4c7a-9f36-6964d5bb59c1`。输入为 64 台 DGX B300、32 Leaf、16 Spine、3 OOB，四排 24 柜。第一轮缺 B/C 两排间热通道净宽，均衡方案 2,112 条路由待定。通过工程输入补填 1.2 m 后，生成 `01a217ac-1a14-73cf-b711-fa5cb3ed8979` 的三个方案均有 2,160 条双端、路径及选型，均衡方案分为 A/B 各 1,024 条 RoCE 与 112 条 OOB。集中核查四个分区均已打开，Excel 有 2,160 条端接明细。
+- 该轮停在正式批次 `13764afb-f248-4c39-a80f-60ef818105d5`。11,054 项通过自动审核，139 项已提交。首个 200 条端口分块 `028f3ff0-32f3-56ed-b662-6789c7fdf08a` 在 120 秒 Worker 执行窗口内未完成，同任务自动重试时仍停在端口查询。执行计划将约 19,000 条租户端点的历史与别名展开后才按项目归属连接，此时新项目有 0 条既有端点。修复应先按当前项目及当前批次请求匹配设备/规范端点 ID，再以所属设备、部件索引读取端点并精确比对规划名及展示名。走查保留原批次，未发布此项目的 Topology、Fabric 或 Provision 快照。 [端口解析查询](services/api/internal/cmdb/import_relations.go) · [Worker 执行窗口](services/api/internal/kickoff/jobs/worker.go)
 
 ### 场景交接
 
