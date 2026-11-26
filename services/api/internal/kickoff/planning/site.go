@@ -50,6 +50,7 @@ func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used
 	if site == nil || len(value(site.ExternalLinks)) == 0 {
 		return nil, nil
 	}
+	requirements := networkRequirements(site)
 	devices := map[string]device{}
 	for _, d := range ds {
 		devices[d.key] = d
@@ -71,7 +72,8 @@ func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used
 	for _, link := range value(site.ExternalLinks) {
 		a, ap, ok := endpoint(link.Local)
 		ak := a.key + "/" + ap.Name
-		if !ok || used[ak] || a.kind != "switch" || !networkPort(ap, "ethernet") || float32(speed(ap)) < value(link.MinimumGbps)*1e9 {
+		reuse := requirements[networkRequirementKey{value(a.groupInput.NetworkGroup), string(link.Network)}]
+		if !ok || used[ak] || a.kind != "switch" || value(reuse.ExistingSwitchesOnly) && value(a.groupInput.Procurement) != "existing" || !networkPort(ap, "ethernet") || float32(speed(ap)) < value(link.MinimumGbps)*1e9 {
 			issues = append(issues, issue("network", "SITE_HANDOFF_LOCAL_PORT", link.Label, "请选择未占用且速率符合要求的本端交换机端口 / Select a free local switch port meeting the rate", 1))
 			continue
 		}
@@ -227,12 +229,11 @@ func siteFacilityIssues(in c.KickoffInteractiveInput, ds []device) []c.KickoffPl
 			}
 		}
 		if group.AvailableW == nil || unknown > 0 ||
-			(policy.RequireNMinusOne && group.AvailableAfterFailureW == nil) {
+			(group.Kind == "power" && policy.RequireNMinusOne && group.AvailableAfterFailureW == nil) {
 			issues = append(issues, issue("power", "SITE_FACILITY_CAPACITY_UNKNOWN", group.Label, "请补确认容量、故障后容量或设备负载 / Confirm capacity, failover capacity or equipment load", 1))
 			continue
 		}
-		if group.Kind == "liquid_cooling" && (load > *group.AvailableW ||
-			(policy.RequireNMinusOne && load > value(group.AvailableAfterFailureW))) {
+		if group.Kind == "liquid_cooling" && load > *group.AvailableW {
 			issues = append(issues, issue("power", "SITE_COOLING_HEAT_SPLIT_REQUIRED", group.Label, "整柜电功率上界超过冷却容量，需确认液冷与风冷分担 / IT power envelope exceeds cooling capacity; confirm the liquid and air heat split", 1))
 		}
 	}

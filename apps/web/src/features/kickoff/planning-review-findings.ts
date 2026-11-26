@@ -297,7 +297,7 @@ export const inputAnchors: Record<PlanningInputFocus, string> = {
   rack: "interactive-room-resources",
   devices: "interactive-device-demand",
   model: "interactive-device-demand",
-  placement: "interactive-resilience",
+  placement: "interactive-device-demand",
   network: "interactive-network",
   requirements: "interactive-resilience",
   "power-reserve": "interactive-power-reserve",
@@ -312,11 +312,64 @@ export const inputAction: Record<PlanningInputFocus, Copy> = {
   model: ["核对型号配置", "Review model configuration"],
   placement: ["修改落位限制", "Edit placement constraints"],
   network: ["修改网络要求", "Edit network requirements"],
-  requirements: ["修改冗余要求", "Edit resilience"],
+  requirements: ["修改工程约束", "Edit engineering requirements"],
   "power-reserve": ["核对电力预留", "Review power reserve"],
   cabling: ["修改线缆方案", "Edit cabling method"],
   site: ["修改现场条件", "Edit site conditions"],
 };
+
+type RequirementFinding = {
+  code: string;
+  scope: string;
+  reason: Copy;
+  satisfied: boolean;
+  target: PlanningInputTarget;
+};
+
+function issueReason(message: string): Copy {
+  const separator = message.indexOf(" / ");
+  return separator < 0
+    ? [message, message]
+    : [message.slice(0, separator), message.slice(separator + 3)];
+}
+
+export function engineeringRequirementFindings(
+  issues: Issue[],
+): RequirementFinding[] {
+  return issues
+    .filter((issue) => issue.code.startsWith("SITE_REQUIREMENT_"))
+    .map((issue) => {
+      const subject = issue.detail?.network_group ?? "";
+      const plane = issue.detail?.plane;
+      let target: PlanningInputTarget;
+      switch (issue.code) {
+        case "SITE_REQUIREMENT_RACK_DENSITY":
+          target = {
+            focus: "placement",
+            subject: issue.detail?.group_keys?.[0],
+          };
+          break;
+        case "SITE_REQUIREMENT_REUSE_EXCLUDED":
+          target = { focus: "model", subject: issue.detail?.group_keys?.[0] };
+          break;
+        case "SITE_REQUIREMENT_CABLE_MATERIALS":
+          target = { focus: "cabling" };
+          break;
+        default:
+          target = {
+            focus: "site",
+            subject: `network_requirements:${plane}:${subject}`,
+          };
+      }
+      return {
+        code: issue.code,
+        scope: issue.subject,
+        reason: issueReason(issue.message),
+        satisfied: issue.severity === "info",
+        target,
+      };
+    });
+}
 
 export function reviewFindings(
   issues: Issue[],
@@ -326,9 +379,12 @@ export function reviewFindings(
   return issues
     .filter(
       (issue) =>
-        !["POWER_REFERENCE_ESTIMATE", "PLACEMENT_TEXT_APPLIED"].includes(
-          issue.code,
-        ),
+        !issue.code.startsWith("SITE_REQUIREMENT_") &&
+        ![
+          "POWER_REFERENCE_ESTIMATE",
+          "PLACEMENT_TEXT_APPLIED",
+          "PLACEMENT_GROUP_DENSITY_LIMIT",
+        ].includes(issue.code),
     )
     .map((issue) => {
       const siteSection = issue.code.startsWith("SITE_HANDOFF")
@@ -431,14 +487,6 @@ export function reviewFindings(
                 : subject),
           }
         : undefined;
-      const separator = issue.message.indexOf(" / ");
-      const reason: Copy =
-        separator < 0
-          ? [issue.message, issue.message]
-          : [
-              issue.message.slice(0, separator),
-              issue.message.slice(separator + 3),
-            ];
-      return { issue, ...rule, target, reason };
+      return { issue, ...rule, target, reason: issueReason(issue.message) };
     });
 }

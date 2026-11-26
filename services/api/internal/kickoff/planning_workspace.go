@@ -130,6 +130,9 @@ func validatePlanningInput(in c.KickoffInteractiveInput) error {
 		if strings.TrimSpace(g.GroupKey) == "" || keys[g.GroupKey] || g.Quantity < 1 || g.Quantity > 100000 {
 			return iam.Invalid
 		}
+		if g.MaxDevicesPerRack != nil && (*g.MaxDevicesPerRack < 1 || *g.MaxDevicesPerRack > 100000 || g.AssetType == "rack_scale_system") {
+			return planningError("INVALID_RACK_DENSITY", g.GroupKey+": 核对同组设备每柜上限 / Check the maximum devices in this group per rack")
+		}
 		if paths := deref(g.StorageBondPorts); len(paths) == 1 {
 			return planningError("STORAGE_BOND_REQUIRES_MEMBERS", g.GroupKey+": Bond 至少选择两个成员，独立链路可留空 / A Bond requires at least two members; leave empty for independent links")
 		}
@@ -178,6 +181,22 @@ func validateSitePlanningInput(in c.KickoffInteractiveInput) error {
 		}
 		unique[key] = true
 		return true
+	}
+	for _, r := range deref(site.NetworkRequirements) {
+		if !r.Plane.Valid() || !claim("network", string(r.Plane)+"/"+r.NetworkGroup) ||
+			r.MinimumSurvivingGbps != nil && (r.Plane != c.KickoffRequirementCompute || *r.MinimumSurvivingGbps <= 0) ||
+			deref(r.IndependentFailureDomains) && r.Plane != c.KickoffRequirementCompute ||
+			r.MinimumUplinkPeers != nil && (r.Plane != c.KickoffRequirementOOB || *r.MinimumUplinkPeers <= 0) {
+			return planningError("INVALID_SITE_NETWORK_REQUIREMENT", r.NetworkGroup+": 核对网络组及本平面的约束 / Check the network group and plane requirements")
+		}
+	}
+	for _, medium := range deref(site.AllowedCableMedia) {
+		if !medium.Valid() || !claim("medium", string(medium)) {
+			return planningError("INVALID_SITE_CABLE_MEDIA", "核对允许的线缆介质 / Check allowed cable media")
+		}
+	}
+	if site.PreferredCabling != nil && !site.PreferredCabling.Valid() {
+		return planningError("INVALID_SITE_CABLE_PREFERENCE", "核对线缆方案偏好 / Check the cabling preference")
 	}
 	for _, x := range deref(site.ExternalLinks) {
 		if !x.Network.Valid() || strings.TrimSpace(x.Label) == "" || strings.TrimSpace(x.Local.Device) == "" || strings.TrimSpace(x.Local.Port) == "" ||
@@ -1081,7 +1100,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 }
 
 func sameArchitecture(a, b c.KickoffInteractiveInput) bool {
-	return bytes.Equal(marsh(a.SiteConstraints), marsh(b.SiteConstraints)) && bytes.Equal(marsh(a.DeviceGroups), marsh(b.DeviceGroups)) && bytes.Equal(marsh(a.EquipmentProfiles), marsh(b.EquipmentProfiles)) && a.NetworkTechnology == b.NetworkTechnology && deref(a.ComputePattern) == deref(b.ComputePattern) && slices.Equal(a.Constraints, b.Constraints) && slices.Equal(a.Objectives, b.Objectives) && deref(a.IncludeOob) == deref(b.IncludeOob) && deref(a.IncludeStorage) == deref(b.IncludeStorage)
+	return bytes.Equal(marsh(a.SiteConstraints), marsh(b.SiteConstraints)) && bytes.Equal(marsh(a.DeviceGroups), marsh(b.DeviceGroups)) && bytes.Equal(marsh(a.EquipmentProfiles), marsh(b.EquipmentProfiles)) && a.NetworkTechnology == b.NetworkTechnology && deref(a.ComputePattern) == deref(b.ComputePattern) && slices.Equal(a.Constraints, b.Constraints) && slices.Equal(a.Objectives, b.Objectives) && slices.Equal(deref(a.CustomerNotes), deref(b.CustomerNotes)) && deref(a.IncludeOob) == deref(b.IncludeOob) && deref(a.IncludeStorage) == deref(b.IncludeStorage)
 }
 
 func excelOptional[T any](v *T) any {

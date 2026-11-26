@@ -59,6 +59,7 @@ import { computeQuantityConflict } from "./planning-review-input";
 import {
   inputAction,
   reviewFindings,
+  engineeringRequirementFindings,
   type PlanningInputTarget,
 } from "./planning-review-findings";
 type S = components["schemas"];
@@ -514,6 +515,7 @@ export function PlanningReview({
     savedInput?.device_groups,
     savedInput?.resources.map((rack) => rack.resource_key),
   );
+  const engineeringChecks = engineeringRequirementFindings(solution.issues);
   const pending = findings.filter((finding) => !finding.advisory);
   const historical =
     currentInputVersion != null &&
@@ -715,6 +717,52 @@ export function PlanningReview({
           </div>
         )}
       </section>
+      {engineeringChecks.length > 0 && (
+        <section className="overflow-hidden rounded-xl border bg-card">
+          <h3 className="border-b px-5 py-3 text-sm font-semibold">
+            {w("工程约束核查", "Engineering requirements check")}
+          </h3>
+          <ul className="divide-y px-5">
+            {engineeringChecks.map((check, index) => {
+              const Status = check.satisfied ? Info : AlertCircle;
+              return (
+                <li
+                  key={check.code + ":" + check.scope + ":" + index}
+                  className="flex flex-wrap items-center gap-3 py-3 text-sm"
+                >
+                  <Status
+                    className={
+                      check.satisfied
+                        ? "size-4 text-primary"
+                        : "size-4 text-warning"
+                    }
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p>{w(...check.reason)}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {check.satisfied
+                        ? w("满足", "Met")
+                        : w("待核对", "Needs review")}
+                      {check.scope && " · " + check.scope}
+                    </p>
+                  </div>
+                  {!check.satisfied && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onAdjust(check.target)}
+                    >
+                      {w(...inputAction[check.target.focus])}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <section
         id="planning-review-results"
         className="scroll-mt-4 overflow-hidden rounded-xl border bg-card"

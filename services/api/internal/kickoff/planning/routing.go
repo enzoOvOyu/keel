@@ -91,9 +91,13 @@ func preferredMedium(in c.KickoffInteractiveInput) string {
 		return "copper"
 	case "aoc", "apc", "optical_transceiver":
 		return "fiber"
-	default:
-		return ""
 	}
+	if in.SiteConstraints != nil {
+		if allowed := value(in.SiteConstraints.AllowedCableMedia); len(allowed) == 1 {
+			return string(allowed[0])
+		}
+	}
+	return ""
 }
 
 func orderSwitchesByDomain(leaves, spines []device, domain func(device) string) {

@@ -55175,6 +55175,12 @@
           "separate_racks": {
             "type": "boolean"
           },
+          "max_devices_per_rack": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "Cap per rack for devices in this group."
+          },
           "mounting_face": {
             "type": "string",
             "enum": [
@@ -57500,6 +57506,52 @@
           "deployment_id"
         ]
       },
+      "KickoffSiteNetworkRequirement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "network_group",
+          "plane"
+        ],
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "plane": {
+            "type": "string",
+            "enum": [
+              "compute",
+              "management",
+              "storage",
+              "oob"
+            ],
+            "x-enum-varnames": [
+              "KickoffRequirementCompute",
+              "KickoffRequirementManagement",
+              "KickoffRequirementStorage",
+              "KickoffRequirementOOB"
+            ]
+          },
+          "independent_failure_domains": {
+            "type": "boolean",
+            "description": "Compute A/B switches must use disjoint declared site failure domains."
+          },
+          "minimum_surviving_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s."
+          },
+          "minimum_uplink_peers": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count."
+          },
+          "existing_switches_only": {
+            "type": "boolean",
+            "description": "Use only switch groups declared as existing in the given scope and do not suggest purchases."
+          }
+        }
+      },
       "KickoffSiteEndpoint": {
         "type": "object",
         "additionalProperties": false,
@@ -57679,6 +57731,43 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "network_requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteNetworkRequirement"
+            }
+          },
+          "allowed_cable_media": {
+            "description": "Allowed media for compute and dedicated storage. Omitted permits any compatible catalog medium.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "fiber",
+                "copper"
+              ],
+              "x-enum-varnames": [
+                "KickoffAllowedFiber",
+                "KickoffAllowedCopper"
+              ]
+            }
+          },
+          "preferred_cabling": {
+            "description": "Candidate ranking preference for compute and dedicated storage. Compatible alternatives remain eligible.",
+            "type": "string",
+            "enum": [
+              "aoc",
+              "dac",
+              "optical_transceiver"
+            ],
+            "x-enum-varnames": [
+              "KickoffPreferAOC",
+              "KickoffPreferDAC",
+              "KickoffPreferTransceiver"
+            ]
+          },
           "external_links": {
             "type": "array",
             "items": {
@@ -57830,6 +57919,13 @@
             ]
           },
           "objectives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "customer_notes": {
+            "description": "Customer context for the planning Skill. Only confirmed structured inputs affect the deterministic planner.",
             "type": "array",
             "items": {
               "type": "string"

@@ -125,6 +125,14 @@ func modeParent(p cm.CmdbPortTemplate) (string, string) {
 }
 func ApplyNetworkIntent(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal) c.KickoffEngineeringProposal {
 	requested := string(value(in.ComputePattern))
+	if in.IncludeOob == nil && in.SiteConstraints != nil {
+		for _, r := range value(in.SiteConstraints.NetworkRequirements) {
+			if r.Plane == c.KickoffRequirementOOB && r.MinimumUplinkPeers != nil {
+				in.IncludeOob = ptr(true)
+				break
+			}
+		}
+	}
 	for _, mode := range siteStorageModes(in.SiteConstraints) {
 		if mode == "dedicated" {
 			in.IncludeStorage = ptr(true)
@@ -178,7 +186,39 @@ func ApplyNetworkIntent(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 	return p
 }
 
+func permittedCable(model cm.CmdbModelRevision, in c.KickoffInteractiveInput) bool {
+	if in.SiteConstraints == nil || len(value(in.SiteConstraints.AllowedCableMedia)) == 0 {
+		return true
+	}
+	medium := cableMedium(str(Ext(model), "cable_construction"))
+	for _, allowed := range value(in.SiteConstraints.AllowedCableMedia) {
+		if string(allowed) == medium {
+			return true
+		}
+	}
+	return false
+}
+
+func preferredCable(model cm.CmdbModelRevision, in c.KickoffInteractiveInput) bool {
+	if in.SiteConstraints == nil {
+		return false
+	}
+	construction := strings.ToLower(str(Ext(model), "cable_construction"))
+	switch value(in.SiteConstraints.PreferredCabling) {
+	case "aoc":
+		return strings.Contains(construction, "aoc") || strings.Contains(construction, "active_optical") || strings.Contains(construction, "active optical") || strings.Contains(construction, "active-optical")
+	case "dac":
+		return cableMedium(construction) == "copper" && strings.Contains(construction, "dac")
+	case "optical_transceiver":
+		return cableMedium(construction) == "fiber" && !strings.Contains(construction, "aoc") && !strings.Contains(construction, "active")
+	}
+	return false
+}
+
 func methodAllows(m cm.CmdbModelRevision, in c.KickoffInteractiveInput) bool {
+	if !permittedCable(m, in) {
+		return false
+	}
 	method := string(value(in.CablingMethod))
 	if method == "" || method == "recommend" {
 		return true

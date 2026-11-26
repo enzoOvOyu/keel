@@ -13,6 +13,7 @@ func (r *rack) copyOccupancy() *rack {
 	next.frontDepth = slices.Clone(r.frontDepth)
 	next.rearDepth = slices.Clone(r.rearDepth)
 	next.outletsUsed = maps.Clone(r.outletsUsed)
+	next.devicesByGroup = maps.Clone(r.devicesByGroup)
 	next.feedLoads = maps.Clone(r.feedLoads)
 	next.failoverLoads = maps.Clone(r.failoverLoads)
 	return &next

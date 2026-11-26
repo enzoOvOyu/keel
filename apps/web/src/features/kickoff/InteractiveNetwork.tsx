@@ -5,14 +5,12 @@ import { useTranslation } from "react-i18next";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
-import { Textarea } from "@keel/ui/components/textarea";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import {
   Cable,
   Cpu,
   Network,
   Server,
-  ShieldCheck,
   Waypoints,
   type LucideIcon,
 } from "lucide-react";
@@ -24,6 +22,12 @@ import {
   siteInputAnchor,
 } from "./SitePlanningInputs";
 
+import {
+  EngineeringConstraints,
+  requirementFor,
+  setRequirement,
+  type NetworkRequirement,
+} from "./EngineeringConstraints";
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { NetworkPortCapabilities } from "./NetworkPortCapabilities";
 import { NetworkIntentCanvas } from "./NetworkIntentCanvas";
@@ -75,12 +79,15 @@ export function NetworkPlanningInputs({
   disabled: boolean;
 }) {
   const w = useWords();
-  const policy = value.policy!;
   const allowInfiniBand = !hasB300Compute(value);
   const groupKeys = [
     ...new Set(value.device_groups.map((g) => g.network_group ?? "")),
   ];
-  const [requestedGroup, setGroup] = useState("");
+  const requirementFocus =
+    focus?.focus === "site"
+      ? focus.subject?.match(/^network_requirements:([^:]+):(.*)$/)
+      : undefined;
+  const [requestedGroup, setGroup] = useState(requirementFocus?.[2] ?? "");
   const activeGroup = groupKeys.includes(requestedGroup)
     ? requestedGroup
     : (groupKeys[0] ?? "");
@@ -90,6 +97,14 @@ export function NetworkPlanningInputs({
   const projectDemand = networkDemand(value.device_groups);
   const [editing, setEditing] = useState<NetworkArea | undefined>(() => {
     if (focus?.focus === "cabling") return "cabling";
+    if (requirementFocus) {
+      const plane = requirementFocus[1];
+      return plane === "compute"
+        ? "compute"
+        : plane === "oob"
+          ? "oob"
+          : "access";
+    }
     if (focus?.focus === "site" && focus.subject === "external_links_oob")
       return "oob";
     if (
@@ -132,6 +147,23 @@ export function NetworkPlanningInputs({
     ethernet: "Ethernet",
     infiniband: "InfiniBand",
   }[value.network_technology];
+  const req = (plane: NetworkRequirement["plane"]) =>
+    requirementFor(value, activeGroup, plane);
+  const update = (
+    plane: NetworkRequirement["plane"],
+    patch: Partial<NetworkRequirement>,
+  ) => change(setRequirement(value, { ...req(plane), ...patch }));
+  const reuse = (plane: NetworkRequirement["plane"], label: string) => (
+    <label className="flex items-center gap-2 text-sm">
+      <Checkbox
+        checked={req(plane).existing_switches_only ?? false}
+        onCheckedChange={(checked) =>
+          update(plane, { existing_switches_only: checked === true })
+        }
+      />
+      {label}
+    </label>
+  );
   const computeSettings = (
     <>
       <PlanningChoices
@@ -161,6 +193,51 @@ export function NetworkPlanningInputs({
           }
         />
       )}
+      {demand.compute.length > 0 && (
+        <div className="space-y-3 border-t pt-3">
+          <p className="text-sm font-medium">
+            {networkGroupLabel(activeGroup, w)}
+          </p>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={req("compute").independent_failure_domains ?? false}
+              onCheckedChange={(checked) =>
+                update("compute", {
+                  independent_failure_domains: checked === true,
+                })
+              }
+            />
+            {w(
+              "A/B 平面使用独立故障域",
+              "Require disjoint A/B failure domains",
+            )}
+          </label>
+          <Field
+            label={w(
+              "单台计算交换机失效后，每节点最低接入线速（Gbps）",
+              "Minimum per-node access rate after one compute switch fails (Gbps)",
+            )}
+          >
+            <Input
+              type="number"
+              min={1}
+              step={1}
+              value={req("compute").minimum_surviving_gbps ?? ""}
+              onChange={(event) => {
+                const n = event.target.valueAsNumber;
+                update("compute", {
+                  minimum_surviving_gbps:
+                    Number.isSafeInteger(n) && n > 0 ? n : undefined,
+                });
+              }}
+            />
+          </Field>
+          {reuse(
+            "compute",
+            w("计算网仅使用已有交换机", "Use existing compute switches only"),
+          )}
+        </div>
+      )}
     </>
   );
   const cablingOptions: [NonNullable<InputModel["cabling_method"]>, string][] =
@@ -169,16 +246,32 @@ export function NetworkPlanningInputs({
       ["aoc", w("AOC 一体式有源光缆", "AOC active optical cable")],
       ["apc", w("光模块＋APC 光纤", "Transceivers + APC fiber")],
     ];
-  if (value.cabling_method === "dac") cablingOptions.push(["dac", "DAC"]);
-  if (value.cabling_method === "optical_transceiver")
-    cablingOptions.push([
-      "optical_transceiver",
-      w("光模块＋光纤", "Transceivers + fiber"),
-    ]);
-  const cableLabel =
+  cablingOptions.push(["dac", "DAC"]);
+  cablingOptions.push([
+    "optical_transceiver",
+    w("光模块＋光纤", "Transceivers + fiber"),
+  ]);
+  const media = value.site_constraints?.allowed_cable_media ?? [];
+  const preference = value.site_constraints?.preferred_cabling;
+  const mediaLabel =
+    media.length === 1
+      ? media[0] === "fiber"
+        ? w("仅光纤", "Fiber only")
+        : w("仅铜缆", "Copper only")
+      : undefined;
+  const selectedMethod = value.cabling_method ?? "recommend";
+  const cableLabel = [
+    mediaLabel,
     cablingOptions.find(
-      ([key]) => key === (value.cabling_method ?? "recommend"),
-    )?.[1] ?? "";
+      ([key]) =>
+        key ===
+        (selectedMethod !== "recommend"
+          ? selectedMethod
+          : (preference ?? "recommend")),
+    )?.[1],
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const mode = storageMode(value, activeGroup);
   const storageLabel = {
     none: w("未规划存储接入", "No storage access"),
@@ -364,6 +457,19 @@ export function NetworkPlanningInputs({
             networkGroup={activeGroup}
             hasHosts={demand.hosts.length > 0}
           />
+          {demand.management.length > 0 &&
+            reuse(
+              "management",
+              w("带内网仅使用已有交换机", "Use existing in-band switches only"),
+            )}
+          {mode === "dedicated" &&
+            reuse(
+              "storage",
+              w(
+                "独立存储网仅使用已有交换机",
+                "Use existing dedicated storage switches only",
+              ),
+            )}
           {hasAccessHandoffs && (
             <ExternalHandoffs value={value} change={change} w={w} />
           )}
@@ -418,6 +524,38 @@ export function NetworkPlanningInputs({
               })
             }
           />
+          {includeOob !== false &&
+            (demand.oob.length > 0 ||
+              demand.oobAggregation.length > 0 ||
+              includeOob) && (
+              <div className="space-y-3 border-t pt-3">
+                <p className="text-sm font-medium">{networkName}</p>
+                <Field
+                  label={w(
+                    "每台 OOB 接入交换机的独立汇聚对端数",
+                    "Distinct aggregation peers per OOB access switch",
+                  )}
+                >
+                  <Input
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={req("oob").minimum_uplink_peers ?? ""}
+                    onChange={(event) => {
+                      const n = event.target.valueAsNumber;
+                      update("oob", {
+                        minimum_uplink_peers:
+                          Number.isSafeInteger(n) && n > 0 ? n : undefined,
+                      });
+                    }}
+                  />
+                </Field>
+                {reuse(
+                  "oob",
+                  w("带外网仅使用已有交换机", "Use existing OOB switches only"),
+                )}
+              </div>
+            )}
           {hasOobHandoffs && (
             <ExternalHandoffs value={value} change={change} w={w} oob />
           )}
@@ -435,14 +573,82 @@ export function NetworkPlanningInputs({
         "For compute and dedicated storage. Planning matches catalog options to ports and routes.",
       ),
       content: (
-        <PlanningChoices
-          label={w("线缆", "Cabling")}
-          value={value.cabling_method || "recommend"}
-          options={cablingOptions}
-          onChange={(cabling_method) =>
-            change({ ...value, cabling_method, cable_choices: undefined })
-          }
-        />
+        <>
+          <PlanningChoices
+            label={w("允许介质", "Allowed media")}
+            value={media.length === 1 ? media[0] : ""}
+            options={[
+              ["", w("光纤或铜缆", "Fiber or copper")],
+              ["fiber", w("仅光纤", "Fiber only")],
+              ["copper", w("仅铜缆", "Copper only")],
+            ]}
+            onChange={(medium) =>
+              change({
+                ...value,
+                cable_choices: undefined,
+                site_constraints: {
+                  ...value.site_constraints,
+                  allowed_cable_media: medium ? [medium] : undefined,
+                  preferred_cabling:
+                    (medium === "copper" && preference !== "dac") ||
+                    (medium === "fiber" && preference === "dac")
+                      ? undefined
+                      : preference,
+                },
+                cabling_method:
+                  medium &&
+                  selectedMethod !== "recommend" &&
+                  (medium === "copper") !== (selectedMethod === "dac")
+                    ? "recommend"
+                    : value.cabling_method,
+              })
+            }
+          />
+          <PlanningChoices
+            label={w("方案要求", "Cabling requirement")}
+            value={selectedMethod}
+            options={cablingOptions.filter(
+              ([method]) =>
+                method === "recommend" ||
+                !mediaLabel ||
+                (media[0] === "copper") === (method === "dac"),
+            )}
+            onChange={(cabling_method) =>
+              change({ ...value, cabling_method, cable_choices: undefined })
+            }
+          />
+          {selectedMethod === "recommend" && (
+            <PlanningChoices
+              label={w("方案偏好", "Cabling preference")}
+              value={preference ?? ""}
+              options={[
+                ["", w("按端口和距离匹配", "Match ports and distance")],
+                ...(mediaLabel && media[0] === "copper"
+                  ? []
+                  : ([
+                      ["aoc", "AOC"],
+                      [
+                        "optical_transceiver",
+                        w("光模块＋光纤", "Transceivers + fiber"),
+                      ],
+                    ] as const)),
+                ...(mediaLabel && media[0] === "fiber"
+                  ? []
+                  : ([["dac", "DAC"]] as const)),
+              ]}
+              onChange={(v) =>
+                change({
+                  ...value,
+                  site_constraints: {
+                    ...value.site_constraints,
+                    preferred_cabling: v || undefined,
+                  },
+                  cable_choices: undefined,
+                })
+              }
+            />
+          )}
+        </>
       ),
     },
   ];
@@ -505,6 +711,17 @@ export function NetworkPlanningInputs({
                     onOpenChange={(open) => setEditing(open ? area : undefined)}
                   >
                     <div className="space-y-4">
+                      {area !== "cabling" && groupKeys.length > 1 && (
+                        <Choice
+                          label={w("当前网络组", "Current network group")}
+                          value={activeGroup}
+                          options={groupKeys.map((key) => [
+                            key,
+                            networkGroupLabel(key, w),
+                          ])}
+                          onChange={setGroup}
+                        />
+                      )}
                       {content}
                       {area === "cabling" ? (
                         <p className="text-xs leading-5 text-muted-foreground">
@@ -576,133 +793,13 @@ export function NetworkPlanningInputs({
           </div>
         </div>
       </section>
-      <section
-        id="interactive-resilience"
-        tabIndex={-1}
-        className="scroll-mt-4 space-y-4 rounded-xl border bg-card p-5 focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <h2 className="flex items-center gap-2 font-medium">
-          <ShieldCheck className="size-5 text-primary" />
-          {w("冗余要求", "Resilience requirements")}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {w(
-            "填写已明确的冗余要求，并注明作用范围。例如：计算网络允许单台交换机故障。",
-            "Add confirmed redundancy requirements and their scope, such as tolerating a single compute switch failure.",
-          )}
-        </p>
-        <Field
-          label={w(
-            "电力预留比例（%，最低25%）",
-            "Power reserve (%, minimum 25%)",
-          )}
-        >
-          <Input
-            id="interactive-power-reserve"
-            className="scroll-mt-4"
-            type="number"
-            min="25"
-            max="99.99"
-            step="0.01"
-            required
-            aria-label={w("电力预留比例", "Power reserve percentage")}
-            value={Number(
-              ((policy.power_reserve_ratio ?? 0.3) * 100).toFixed(2),
-            )}
-            onChange={(e) =>
-              change({
-                ...value,
-                policy: {
-                  ...policy,
-                  power_reserve_ratio: Number(e.target.value) / 100,
-                },
-              })
-            }
-          />
-          <span className="font-normal">
-            {w(
-              "预留30%表示设备规划负载最多使用单柜可用功率的70%；不等同于A/B路冗余。",
-              "A 30% reserve permits planning loads up to 70% of the rack's available power; distinct from A/B redundancy.",
-            )}
-          </span>
-        </Field>
-        <Field
-          label={w(
-            "已知要求（可选，每行一项）",
-            "Known requirements (optional, one per line)",
-          )}
-        >
-          <Textarea
-            aria-label={w("冗余要求", "Resilience requirements")}
-            value={value.objectives.join("\n")}
-            onChange={(e) =>
-              change({ ...value, objectives: e.target.value.split("\n") })
-            }
-            rows={3}
-          />
-        </Field>
-
-        <div className="border-t pt-3">
-          <h3 className="text-sm font-medium">
-            {w(
-              "客户已确定的落位限制（可选）",
-              "Confirmed placement constraints (optional)",
-            )}
-          </h3>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {value.device_groups.map((g, index) => (
-              <Button
-                key={g.group_key}
-                variant="outline"
-                size="sm"
-                onClick={() => editGroup(index)}
-              >
-                {g.group_key} · {w("落位限制", "Placement constraints")}
-              </Button>
-            ))}
-          </div>
-        </div>
-        <div className="border-t pt-3">
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <Checkbox
-              checked={policy.require_n_minus_one}
-              onCheckedChange={(checked) =>
-                change({
-                  ...value,
-                  policy: { ...policy, require_n_minus_one: checked === true },
-                })
-              }
-            />
-            {w(
-              "核算双路供电单路失效容量",
-              "Evaluate dual-feed single-feed-loss capacity",
-            )}
-          </label>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            {w(
-              "使用机房资源中的独立 Feed、已有负载与预留核算；不代表网络冗余，也不代替实际接线验证。",
-              "Uses independent feeds, baseline loads and reservations; distinct from network redundancy and installed wiring verification.",
-            )}
-          </p>
-        </div>
-      </section>
-      <section className="border-t pt-4">
-        <h2 className="text-sm font-medium">
-          {w("客户已知限制（可选）", "Known customer constraints (optional)")}
-        </h2>
-        <Textarea
-          className="mt-3"
-          aria-label={w("客户已知限制", "Known customer constraints")}
-          placeholder={w(
-            "例如：只能采购光纤线缆；必须使用客户现有交换机。",
-            "For example: fiber cabling only; reuse customer-owned switches.",
-          )}
-          value={value.constraints.join("\n")}
-          onChange={(e) =>
-            change({ ...value, constraints: e.target.value.split("\n") })
-          }
-        />
-      </section>
+      <EngineeringConstraints
+        value={value}
+        change={change}
+        editGroup={editGroup}
+        disabled={disabled}
+        w={w}
+      />
     </>
   );
 }

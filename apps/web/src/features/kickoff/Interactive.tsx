@@ -189,9 +189,11 @@ function InteractiveProject() {
     inputFocus === "site" && inputSubject
       ? inputSubject.startsWith("boot_groups")
         ? inputAnchors.devices
-        : ["facility_groups", "paths"].includes(inputSubject)
-          ? inputAnchors.room
-          : siteInputAnchor(inputSubject)
+        : inputSubject.startsWith("network_requirements:")
+          ? inputAnchors.network
+          : ["facility_groups", "paths"].includes(inputSubject)
+            ? inputAnchors.room
+            : siteInputAnchor(inputSubject)
       : inputFocus && Object.hasOwn(inputAnchors, inputFocus)
         ? inputAnchors[inputFocus]
         : undefined;

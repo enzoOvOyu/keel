@@ -130,6 +130,7 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 	used := map[string]bool{}
 	out, issues := siteExternalPairs(ds, site, used)
 	storageModes := siteStorageModes(site)
+	requirements := networkRequirements(site)
 	storagePeers := map[string]int{}
 	if site != nil {
 		for _, storage := range value(site.StorageGroups) {
@@ -205,6 +206,7 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 		for _, group := range groupKeys {
 			groupTechnology := technology
 			mode := storageModes[group]
+			requirement := requirements[networkRequirementKey{group, plane}]
 			if plane == "storage" && (mode == "converged" || mode == "none") {
 				continue
 			}
@@ -227,6 +229,10 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 					continue
 				}
 				role := networkRole(d.role)
+				if d.kind == "switch" && d.parent == "" && rolePlane(role) == plane &&
+					value(requirement.ExistingSwitchesOnly) && value(d.groupInput.Procurement) != "existing" {
+					continue
+				}
 				if plane == "oob" && role == OOBUplinkRole {
 					oobAggregation = append(oobAggregation, d)
 				}
@@ -559,8 +565,14 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 					}
 				}
 			}
-			if plane == "oob" && len(leaves) > 0 && len(oobAggregation) > 0 {
-				issues = append(issues, connectOOBUplinks(oobReference, leaves, oobAggregation, add)...)
+			if plane == "oob" {
+				firstUplink := len(out)
+				if len(leaves) > 0 && len(oobAggregation) > 0 {
+					issues = append(issues, connectOOBUplinks(oobReference, leaves, oobAggregation, add, value(requirement.MinimumUplinkPeers))...)
+				}
+				if requirement.MinimumUplinkPeers != nil {
+					issues = append(issues, oobRequirementIssue(requirement, leaves, oobAggregation, out[firstUplink:]))
+				}
 			}
 			if rail || dual {
 				for li, leaf := range leaves {

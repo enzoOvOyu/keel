@@ -2863,6 +2863,69 @@ func (e KickoffSiteFacilityGroupKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffSiteNetworkRequirementPlane.
+const (
+	KickoffRequirementCompute    KickoffSiteNetworkRequirementPlane = "compute"
+	KickoffRequirementManagement KickoffSiteNetworkRequirementPlane = "management"
+	KickoffRequirementOOB        KickoffSiteNetworkRequirementPlane = "oob"
+	KickoffRequirementStorage    KickoffSiteNetworkRequirementPlane = "storage"
+)
+
+// Valid indicates whether the value is a known member of the KickoffSiteNetworkRequirementPlane enum.
+func (e KickoffSiteNetworkRequirementPlane) Valid() bool {
+	switch e {
+	case KickoffRequirementCompute:
+		return true
+	case KickoffRequirementManagement:
+		return true
+	case KickoffRequirementOOB:
+		return true
+	case KickoffRequirementStorage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffSitePlanningConstraintsAllowedCableMedia.
+const (
+	KickoffAllowedCopper KickoffSitePlanningConstraintsAllowedCableMedia = "copper"
+	KickoffAllowedFiber  KickoffSitePlanningConstraintsAllowedCableMedia = "fiber"
+)
+
+// Valid indicates whether the value is a known member of the KickoffSitePlanningConstraintsAllowedCableMedia enum.
+func (e KickoffSitePlanningConstraintsAllowedCableMedia) Valid() bool {
+	switch e {
+	case KickoffAllowedCopper:
+		return true
+	case KickoffAllowedFiber:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffSitePlanningConstraintsPreferredCabling.
+const (
+	KickoffPreferAOC         KickoffSitePlanningConstraintsPreferredCabling = "aoc"
+	KickoffPreferDAC         KickoffSitePlanningConstraintsPreferredCabling = "dac"
+	KickoffPreferTransceiver KickoffSitePlanningConstraintsPreferredCabling = "optical_transceiver"
+)
+
+// Valid indicates whether the value is a known member of the KickoffSitePlanningConstraintsPreferredCabling enum.
+func (e KickoffSitePlanningConstraintsPreferredCabling) Valid() bool {
+	switch e {
+	case KickoffPreferAOC:
+		return true
+	case KickoffPreferDAC:
+		return true
+	case KickoffPreferTransceiver:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffSiteStorageGroupMode.
 const (
 	Converged KickoffSiteStorageGroupMode = "converged"
@@ -4350,13 +4413,16 @@ type KickoffInteractiveDeviceGroup struct {
 	FixedRow      *string   `json:"fixed_row,omitempty"`
 
 	// FixedUPositions Ordered, explicit U starts for every device in a single fixed rack. Mutually exclusive with fixed_u_start.
-	FixedUPositions  *[]float32                                 `json:"fixed_u_positions,omitempty"`
-	FixedUStart      *float32                                   `json:"fixed_u_start,omitempty"`
-	GroupKey         string                                     `json:"group_key"`
-	ModelDescription string                                     `json:"model_description"`
-	ModelRevisionId  *openapi_types.UUID                        `json:"model_revision_id,omitempty"`
-	MountingFace     *KickoffInteractiveDeviceGroupMountingFace `json:"mounting_face,omitempty"`
-	NetworkGroup     *string                                    `json:"network_group,omitempty"`
+	FixedUPositions *[]float32 `json:"fixed_u_positions,omitempty"`
+	FixedUStart     *float32   `json:"fixed_u_start,omitempty"`
+	GroupKey        string     `json:"group_key"`
+
+	// MaxDevicesPerRack Cap per rack for devices in this group.
+	MaxDevicesPerRack *int                                       `json:"max_devices_per_rack,omitempty"`
+	ModelDescription  string                                     `json:"model_description"`
+	ModelRevisionId   *openapi_types.UUID                        `json:"model_revision_id,omitempty"`
+	MountingFace      *KickoffInteractiveDeviceGroupMountingFace `json:"mounting_face,omitempty"`
+	NetworkGroup      *string                                    `json:"network_group,omitempty"`
 
 	// Platform One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
 	Platform *KickoffInteractiveDeviceGroupPlatform `json:"platform,omitempty"`
@@ -4400,6 +4466,9 @@ type KickoffInteractiveInput struct {
 	// ComputePattern Explicit finite compute redundancy/architecture pattern; omitted retains evidence-based recommendation. Not a health or acceptance claim.
 	ComputePattern *KickoffInteractiveInputComputePattern `json:"compute_pattern,omitempty"`
 	Constraints    []string                               `json:"constraints"`
+
+	// CustomerNotes Customer context for the planning Skill. Only confirmed structured inputs affect the deterministic planner.
+	CustomerNotes *[]string `json:"customer_notes,omitempty"`
 
 	// CustomerUplink Legacy unsupported flag, retained for replay only; no upstream connectivity is generated.
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
@@ -5935,14 +6004,46 @@ type KickoffSiteFacilityGroup struct {
 // KickoffSiteFacilityGroupKind defines model for KickoffSiteFacilityGroup.Kind.
 type KickoffSiteFacilityGroupKind string
 
+// KickoffSiteNetworkRequirement defines model for KickoffSiteNetworkRequirement.
+type KickoffSiteNetworkRequirement struct {
+	// ExistingSwitchesOnly Use only switch groups declared as existing in the given scope and do not suggest purchases.
+	ExistingSwitchesOnly *bool `json:"existing_switches_only,omitempty"`
+
+	// IndependentFailureDomains Compute A/B switches must use disjoint declared site failure domains.
+	IndependentFailureDomains *bool `json:"independent_failure_domains,omitempty"`
+
+	// MinimumSurvivingGbps Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s.
+	MinimumSurvivingGbps *int `json:"minimum_surviving_gbps,omitempty"`
+
+	// MinimumUplinkPeers Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count.
+	MinimumUplinkPeers *int                               `json:"minimum_uplink_peers,omitempty"`
+	NetworkGroup       string                             `json:"network_group"`
+	Plane              KickoffSiteNetworkRequirementPlane `json:"plane"`
+}
+
+// KickoffSiteNetworkRequirementPlane defines model for KickoffSiteNetworkRequirement.Plane.
+type KickoffSiteNetworkRequirementPlane string
+
 // KickoffSitePlanningConstraints defines model for KickoffSitePlanningConstraints.
 type KickoffSitePlanningConstraints struct {
-	BootGroups      *[]KickoffSiteBootGroup      `json:"boot_groups,omitempty"`
-	ExpansionGroups *[]KickoffSiteExpansionGroup `json:"expansion_groups,omitempty"`
-	ExternalLinks   *[]KickoffSiteExternalLink   `json:"external_links,omitempty"`
-	FacilityGroups  *[]KickoffSiteFacilityGroup  `json:"facility_groups,omitempty"`
-	StorageGroups   *[]KickoffSiteStorageGroup   `json:"storage_groups,omitempty"`
+	// AllowedCableMedia Allowed media for compute and dedicated storage. Omitted permits any compatible catalog medium.
+	AllowedCableMedia   *[]KickoffSitePlanningConstraintsAllowedCableMedia `json:"allowed_cable_media,omitempty"`
+	BootGroups          *[]KickoffSiteBootGroup                            `json:"boot_groups,omitempty"`
+	ExpansionGroups     *[]KickoffSiteExpansionGroup                       `json:"expansion_groups,omitempty"`
+	ExternalLinks       *[]KickoffSiteExternalLink                         `json:"external_links,omitempty"`
+	FacilityGroups      *[]KickoffSiteFacilityGroup                        `json:"facility_groups,omitempty"`
+	NetworkRequirements *[]KickoffSiteNetworkRequirement                   `json:"network_requirements,omitempty"`
+
+	// PreferredCabling Candidate ranking preference for compute and dedicated storage. Compatible alternatives remain eligible.
+	PreferredCabling *KickoffSitePlanningConstraintsPreferredCabling `json:"preferred_cabling,omitempty"`
+	StorageGroups    *[]KickoffSiteStorageGroup                      `json:"storage_groups,omitempty"`
 }
+
+// KickoffSitePlanningConstraintsAllowedCableMedia defines model for KickoffSitePlanningConstraints.AllowedCableMedia.
+type KickoffSitePlanningConstraintsAllowedCableMedia string
+
+// KickoffSitePlanningConstraintsPreferredCabling Candidate ranking preference for compute and dedicated storage. Compatible alternatives remain eligible.
+type KickoffSitePlanningConstraintsPreferredCabling string
 
 // KickoffSiteStorageGroup defines model for KickoffSiteStorageGroup.
 type KickoffSiteStorageGroup struct {

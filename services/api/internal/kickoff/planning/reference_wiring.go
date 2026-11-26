@@ -116,10 +116,8 @@ func oobUplinkSlots(model cm.CmdbModelRevision, rackExternal bool) []cm.CmdbPort
 	return ports
 }
 
-func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, add func(device, device, cm.CmdbPortTemplate, cm.CmdbPortTemplate) bool) []c.KickoffPlanningIssue {
-	// The existing input selects aggregation devices, but has no dedicated OOB
-	// redundancy requirement. One supported uplink fulfills that explicit intent.
-	const requiredUplinks = 1
+func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, add func(device, device, cm.CmdbPortTemplate, cm.CmdbPortTemplate) bool, minimumPeers int) []c.KickoffPlanningIssue {
+	requiredUplinks := max(1, minimumPeers)
 	rate, target := 0, requiredUplinks
 	if rule != nil {
 		rate, target = rule.OOBRateBps, max(requiredUplinks, rule.OOBUplinks)

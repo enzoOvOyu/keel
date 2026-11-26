@@ -72,7 +72,7 @@ func solutionSignature(records []c.KickoffPlanningRecord) string {
 func placeIssue(d device, racks []*rack, p c.KickoffPlanningPolicy) c.KickoffPlanningIssue {
 	message, code := "找不到符合落位范围的可用柜位 / No available position matches the placement constraints", "PLACEMENT_GAP"
 	var targets []string
-	physicalFit, spaceFit := false, false
+	physicalFit, spaceFit, densityLimited := false, false, false
 	for _, r := range racks {
 		if r.assemblyReserved || !rackAllowed(d.groupInput, r.input) {
 			continue
@@ -85,6 +85,10 @@ func placeIssue(d device, racks []*rack, p c.KickoffPlanningPolicy) c.KickoffPla
 		}
 		physicalFit = true
 		if u, _ := bestSlot(r, d); u > 0 {
+			if !rackHasGroupCapacity(r, d) {
+				densityLimited = true
+				continue
+			}
 			spaceFit = true
 		}
 	}
@@ -95,6 +99,8 @@ func placeIssue(d device, racks []*rack, p c.KickoffPlanningPolicy) c.KickoffPla
 		code, message = "DEVICE_DEPTH_EXCEEDS_RACK", "型号深度超出可选机柜深度 / Device depth exceeds candidate cabinet depth"
 	case spaceFit:
 		code, message = "PLACEMENT_SUPPLY_LIMIT", "存在连续 U 位，但机柜功率、回路或插座不足 / Available U space lacks sufficient power, feeds or outlets"
+	case densityLimited:
+		code, message = "PLACEMENT_GROUP_DENSITY_LIMIT", "有空余 U 位的可选机柜已达到同组设备上限 / Candidate racks with free U positions reached the per-group device limit"
 	case len(targets) > 0:
 		code, message = "PLACEMENT_U_CAPACITY_GAP", fmt.Sprintf("缺少连续 %.1f U 或指定 U 位已占用 / Need %.1f contiguous U or the requested positions are occupied", d.height, d.height)
 	}

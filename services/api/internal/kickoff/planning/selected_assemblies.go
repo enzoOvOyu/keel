@@ -54,10 +54,12 @@ func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, in
 		options := index.direct[connectorKey(value(first.ap.Connector), value(first.bp.Connector))]
 		var chosen cm.CmdbModelRevision
 		var chosenLength, longest float32
+		var chosenPreferred bool
 		for _, m := range options {
 			x := Ext(m)
 			length := number(x, "length_m")
-			if length <= 0 || (chosenLength > 0 && length >= chosenLength) ||
+			preferred := !isManagementPlane(first.plane) && preferredCable(m, in)
+			if length <= 0 || (chosenLength > 0 && ((chosenPreferred && !preferred) || (chosenPreferred == preferred && length >= chosenLength))) ||
 				!supportsProtocol(m, first.technology) || (!isManagementPlane(first.plane) && !methodAllows(m, in)) ||
 				int64Number(x, "aggregate_speed_bps") != rate*int64(mode.ChildCount) {
 				continue
@@ -86,6 +88,7 @@ func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, in
 			}
 			if fits {
 				chosen, chosenLength, longest = m, length, longestBranch
+				chosenPreferred = preferred
 			}
 		}
 		if chosen.ModelRevisionId == uuid.Nil {

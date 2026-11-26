@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-26.6"
+const Version = "planning-2026-11-26.7"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -90,6 +90,7 @@ type rack struct {
 	unknown                  int
 	referencePower           bool
 	devices                  int
+	devicesByGroup           map[string]int
 	used                     float32
 	feedLimits               map[string]float32
 	failoverLimits           map[string]float32
@@ -432,8 +433,11 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		pairs, _ := networkWithSite(ds, proposal, in.SiteConstraints, routingForPlacement(rs, in, policy, cableIndex))
 		improve(ds, in, models, pairs, policy, strategy)
 		rs, _ = rebuildRacks(ds, in, models, policy)
-		pairs, networkIssues := networkWithSite(ds, proposal, in.SiteConstraints, routingForPlacement(rs, in, policy, cableIndex))
+		routing := routingForPlacement(rs, in, policy, cableIndex)
+		pairs, networkIssues := networkWithSite(ds, proposal, in.SiteConstraints, routing)
 		issues = append(issues, networkIssues...)
+		issues = append(issues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
+		issues = append(issues, densityRequirementIssues(in, ds)...)
 		issues = append(issues, siteFacilityIssues(in, ds)...)
 		solution := c.KickoffPlanningSolution{SolutionKey: strategy, Title: strategy, Issues: issues, Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
 		records := placementRecords(&solution, ds, rs, policy, in.SiteConstraints)
@@ -608,11 +612,16 @@ func bestSlot(r *rack, d device) (float32, int) {
 	return float32(best) / 2, waste
 }
 
+func rackHasGroupCapacity(r *rack, d device) bool {
+	limit := value(d.groupInput.MaxDevicesPerRack)
+	return limit <= 0 || r.devicesByGroup[d.group] < limit
+}
+
 func feasible(r *rack, d device, p c.KickoffPlanningPolicy) (float32, int) {
 	if r.assemblyReserved {
 		return 0, 0
 	}
-	if !rackAllowed(d.groupInput, r.input) {
+	if !rackAllowed(d.groupInput, r.input) || !rackHasGroupCapacity(r, d) {
 		return 0, 0
 	}
 	if r.depthM > 0 && value(d.model.Specification.DepthMm) > 1000*r.depthM {
@@ -640,6 +649,12 @@ func occupy(r *rack, d device) {
 	}
 	r.used += d.height
 	r.devices++
+	if value(d.groupInput.MaxDevicesPerRack) > 0 {
+		if r.devicesByGroup == nil {
+			r.devicesByGroup = map[string]int{}
+		}
+		r.devicesByGroup[d.group]++
+	}
 	r.addDevicePower(d)
 }
 func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, strategy string, inputs ...c.KickoffInteractiveInput) {
@@ -1060,6 +1075,13 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			if qualified(candidates[i]) != qualified(candidates[j]) {
 				return qualified(candidates[i])
 			}
+			if !management {
+				a := preferredCable(candidates[i], in)
+				b := preferredCable(candidates[j], in)
+				if a != b {
+					return a
+				}
+			}
 			a, b := number(Ext(candidates[i]), "length_m"), number(Ext(candidates[j]), "length_m")
 			if a != b {
 				return a < b
@@ -1149,6 +1171,11 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 					}
 				}
 				choicesByRecord[record.RecordKey] = choices
+			}
+			if !management && preferredCable(selected, in) {
+				choicesByRecord[record.RecordKey] = slices.DeleteFunc(choicesByRecord[record.RecordKey], func(m cm.CmdbModelRevision) bool {
+					return !preferredCable(m, in)
+				})
 			}
 			length := number(Ext(selected), "length_m")
 			record.ModelRevisionId = &selected.ModelRevisionId
@@ -1309,6 +1336,9 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		sum += assemblyMeters
 		waste += assemblySlack
 		missing -= selectedChannels
+	}
+	if report := materialRequirementIssue(in, out, index); report != nil {
+		issues = append(issues, *report)
 	}
 	channelRecords := map[string]string{}
 	unknown = 0
@@ -1619,6 +1649,23 @@ func SizeSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, 
 func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) ([]c.KickoffInteractiveDeviceGroup, []c.KickoffPlanningIssue) {
 	groups := append([]c.KickoffInteractiveDeviceGroup{}, in.DeviceGroups...)
 	sort.SliceStable(groups, func(i, j int) bool { return groups[i].GroupKey < groups[j].GroupKey })
+	group := value(groups[0].NetworkGroup)
+	requirements := networkRequirements(in.SiteConstraints)
+	var issues []c.KickoffPlanningIssue
+	groups = slices.DeleteFunc(groups, func(g c.KickoffInteractiveDeviceGroup) bool {
+		plane := rolePlane(switchGroupRole(g))
+		r := requirements[networkRequirementKey{group, plane}]
+		if g.AssetType != "switch" || !value(r.ExistingSwitchesOnly) || value(g.Procurement) == "existing" {
+			return false
+		}
+		i := issue("network", "SITE_REQUIREMENT_REUSE_EXCLUDED", g.GroupKey, "该网络仅利旧，此组未登记为已有设备，未用于本次配线 / Existing-only network excludes this switch group until marked as existing", g.Quantity)
+		i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{g.GroupKey}), NetworkGroup: &group, Plane: &plane}
+		issues = append(issues, i)
+		return true
+	})
+	if len(groups) == 0 {
+		return groups, issues
+	}
 	rails := 1
 	reference, referenceConflict := referenceForGroups(p, groups, models)
 	structured := reference != nil
@@ -1772,7 +1819,6 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		}
 		return total
 	}
-	var issues []c.KickoffPlanningIssue
 	for _, role := range []string{"leaf", "spine", "oob_switch", ManagementSwitchRole, "storage_switch"} {
 		demand := leafDemand
 		minimum := 0
@@ -1879,6 +1925,23 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 					recommendation, unit = part, capacity
 				}
 			}
+		}
+		r := requirements[networkRequirementKey{group, rolePlane(role)}]
+		if value(r.ExistingSwitchesOnly) {
+			var capacity int64
+			for _, g := range fleet {
+				capacity += g.capacity * int64(g.count)
+			}
+			var demandTotal int64
+			for _, needed := range demand {
+				demandTotal += needed
+			}
+			shortfall := unit > 0 && additionalSwitches(demand, minimum, fleet, recommendation.GroupKey, unit) > 0
+			if shortfall || demandTotal > capacity {
+				item := requirementIssue("SITE_REQUIREMENT_REUSE_SHORTFALL", role, "仅利旧范围内可用端口不足；核对现有交换机或修改采购约束 / Existing switch capacity is insufficient; review existing switches or the purchase constraint", r, int(demandTotal), int(capacity), false)
+				issues = append(issues, item)
+			}
+			continue
 		}
 		if unit == 0 && choices[role] != uuid.Nil {
 			id := choices[role]
@@ -2027,7 +2090,10 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		pairs := []pair{}
 		var wiringIssues []c.KickoffPlanningIssue
 		if len(rewire) > 0 {
-			pairs, wiringIssues = networkWithSite(ds, ApplyNetworkIntent(in, rewire[0]), in.SiteConstraints, routingForPlacement(rs, in, policy, index))
+			proposal := ApplyNetworkIntent(in, rewire[0])
+			routing := routingForPlacement(rs, in, policy, index)
+			pairs, wiringIssues = networkWithSite(ds, proposal, in.SiteConstraints, routing)
+			wiringIssues = append(wiringIssues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
 			solution.ConnectionCount = len(pairs)
 		} else {
 			for _, r := range records[solution.SolutionKey] {

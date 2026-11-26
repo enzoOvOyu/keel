@@ -65,8 +65,8 @@ func directCableFits(e pair, model cm.CmdbModelRevision, in c.KickoffInteractive
 
 func opticalMethodFits(e pair, fiber cm.CmdbModelRevision, in c.KickoffInteractiveInput) bool {
 	x := Ext(fiber)
-	return isManagementPlane(e.plane) || value(in.CablingMethod) != "apc" ||
-		(apcConnector(str(x, "connector_a")) && apcConnector(str(x, "connector_b")))
+	return isManagementPlane(e.plane) || (permittedCable(fiber, in) && (value(in.CablingMethod) != "apc" ||
+		(apcConnector(str(x, "connector_a")) && apcConnector(str(x, "connector_b")))))
 }
 func (index *cableIndex) endpointOptics(model cm.CmdbModelRevision, p cm.CmdbPortTemplate, rate int64, technology string) []cm.CmdbModelRevision {
 	count := 1

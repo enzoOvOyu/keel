@@ -10595,6 +10595,8 @@ export interface components {
             fixed_row?: string;
             same_rack?: boolean;
             separate_racks?: boolean;
+            /** @description Cap per rack for devices in this group. */
+            max_devices_per_rack?: number;
             /** @enum {string} */
             mounting_face?: "front" | "rear" | "both";
             fixed_u_start?: number;
@@ -11122,6 +11124,19 @@ export interface components {
             /** Format: uuid */
             deployment_id: string | null;
         };
+        KickoffSiteNetworkRequirement: {
+            network_group: string;
+            /** @enum {string} */
+            plane: "compute" | "management" | "storage" | "oob";
+            /** @description Compute A/B switches must use disjoint declared site failure domains. */
+            independent_failure_domains?: boolean;
+            /** @description Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s. */
+            minimum_surviving_gbps?: number;
+            /** @description Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count. */
+            minimum_uplink_peers?: number;
+            /** @description Use only switch groups declared as existing in the given scope and do not suggest purchases. */
+            existing_switches_only?: boolean;
+        };
         KickoffSiteEndpoint: {
             device: string;
             port: string;
@@ -11165,6 +11180,14 @@ export interface components {
             image_origin?: string;
         };
         KickoffSitePlanningConstraints: {
+            network_requirements?: components["schemas"]["KickoffSiteNetworkRequirement"][];
+            /** @description Allowed media for compute and dedicated storage. Omitted permits any compatible catalog medium. */
+            allowed_cable_media?: ("fiber" | "copper")[];
+            /**
+             * @description Candidate ranking preference for compute and dedicated storage. Compatible alternatives remain eligible.
+             * @enum {string}
+             */
+            preferred_cabling?: "aoc" | "dac" | "optical_transceiver";
             external_links?: components["schemas"]["KickoffSiteExternalLink"][];
             storage_groups?: components["schemas"]["KickoffSiteStorageGroup"][];
             expansion_groups?: components["schemas"]["KickoffSiteExpansionGroup"][];
@@ -11198,6 +11221,8 @@ export interface components {
             /** @enum {string} */
             network_technology: "recommend" | "ethernet" | "roce" | "infiniband";
             objectives: string[];
+            /** @description Customer context for the planning Skill. Only confirmed structured inputs affect the deterministic planner. */
+            customer_notes?: string[];
             /** @description Explicit catalog SKU choices for grouped connection specifications; independent of physical installed length. */
             cable_choices?: {
                 compatibility_key: string;

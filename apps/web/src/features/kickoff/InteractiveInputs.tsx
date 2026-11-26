@@ -52,7 +52,9 @@ import {
   FileSpreadsheet,
   Loader2,
   Sparkles,
+  MapPin,
 } from "lucide-react";
+import { PowerPlanningSettings } from "./EngineeringConstraints";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
@@ -786,6 +788,13 @@ export function PlanningInputs({
               </p>
             </div>
           </div>
+          <PowerPlanningSettings
+            value={value}
+            change={change}
+            disabled={disabled}
+            initialOpen={focus?.focus === "power-reserve"}
+            w={w}
+          />
           <Tabs value={roomMode} onValueChange={setRoomMode} className="gap-0">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
               <TabsList aria-label={tr("resources")}>
@@ -1299,6 +1308,7 @@ export function PlanningInputs({
                             group(n, {
                               asset_type: v,
                               platform: undefined,
+                              max_devices_per_rack: undefined,
                               model_revision_id: undefined,
                               model_description: "",
                               role: undefined,
@@ -1520,6 +1530,21 @@ export function PlanningInputs({
                       </td>
                       <td className="px-3">
                         <div className="flex">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            title={w(
+                              "修改落位限制",
+                              "Edit placement constraints",
+                            )}
+                            onClick={(event) =>
+                              openEditor("constraints", n, event.currentTarget)
+                            }
+                          >
+                            <MapPin className="size-4" aria-hidden="true" />{" "}
+                            {w("落位", "Placement")}
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -1954,6 +1979,33 @@ export function PlanningInputs({
                         const g = value.device_groups[edit.index];
                         return (
                           <>
+                            {g.asset_type !== "rack_scale_system" && (
+                              <Field
+                                label={w(
+                                  "同组设备每柜上限（台，可留空）",
+                                  "Maximum devices from this group per rack (optional)",
+                                )}
+                              >
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  max={100000}
+                                  step={1}
+                                  value={g.max_devices_per_rack ?? ""}
+                                  onChange={(event) => {
+                                    const n = event.target.valueAsNumber;
+                                    group(edit.index, {
+                                      max_devices_per_rack:
+                                        Number.isInteger(n) &&
+                                        n >= 1 &&
+                                        n <= 100000
+                                          ? n
+                                          : undefined,
+                                    });
+                                  }}
+                                />
+                              </Field>
+                            )}
                             <Field label={tr("fixedRack")}>
                               <Choice
                                 value={g.fixed_rack || "any"}
