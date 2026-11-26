@@ -48,7 +48,7 @@
 - NVL72 按精确型号建模为整柜系统，以稳定父 CI 与装配模板路径生成和读取柜内资产。外联按已登记成员端口和用途规划，内部工厂连接属于装配。柜内实际几何、最大功耗等以证据为准。GB200／GB300 既有 QA 分别对账 300／298 条入库端接，型号和采购边界见 [整柜验收](docs/qa/kickoff-rack-scale/)。
 - 最新的 64 台 DGX B300 验收项目为 `00189435-b02b-45fa-aa12-2c3a0f58fc01`。11,054 项已入库，Revision `f29fb32e-7f17-455e-b380-8a5fea2474c8` 对齐 24 柜、115 台设备落位、2,160 条双端与目录长度、4,320 个接口端口映射。Topology 准备为 ready，Fabric 同版待填 51 个管理地址、48 个 Loopback。QA 使用测试场地数据，该次验收未执行现场下发。 [验收记录](docs/qa/kickoff-planning-upgrade/README.md)
 - 最新从零走查另用项目 `f40abd67-01a2-4e03-95d2-75e4185e47b8`、计划 `890be54d-4378-4c7a-9f36-6964d5bb59c1`。输入为 64 台 DGX B300、32 Leaf、16 Spine、3 OOB，四排 24 柜。第一轮缺 B/C 两排间热通道净宽，均衡方案 2,112 条路由待定。通过工程输入补填 1.2 m 后，生成 `01a217ac-1a14-73cf-b711-fa5cb3ed8979` 的三个方案均有 2,160 条双端、路径及选型，均衡方案分为 A/B 各 1,024 条 RoCE 与 112 条 OOB。集中核查四个分区均已打开，Excel 有 2,160 条端接明细。
-- 该轮停在正式批次 `13764afb-f248-4c39-a80f-60ef818105d5`。11,054 项通过自动审核，139 项已提交。首个 200 条端口分块 `028f3ff0-32f3-56ed-b662-6789c7fdf08a` 在 120 秒 Worker 执行窗口内未完成，同任务自动重试时仍停在端口查询。执行计划将约 19,000 条租户端点的历史与别名展开后才按项目归属连接，此时新项目有 0 条既有端点。修复应先按当前项目及当前批次请求匹配设备/规范端点 ID，再以所属设备、部件索引读取端点并精确比对规划名及展示名。走查保留原批次，未发布此项目的 Topology、Fabric 或 Provision 快照。 [端口解析查询](services/api/internal/cmdb/import_relations.go) · [Worker 执行窗口](services/api/internal/kickoff/jobs/worker.go)
+- 正式批次 `13764afb-f248-4c39-a80f-60ef818105d5` 曾在 139／11,054 项停住。首个 200 端口分块原超出 120 秒执行窗口。按项目与批次限定真实端点后再展开历史与名称，原分块约 4 秒写完。原批次续提后 60 个分块均成功，固定 Revision `ad312480-8602-4102-a32f-73e737a96c5f`。拓扑准备 0 组补录，按该 Revision 分 11 页读回 2,160 条端接，双端、SKU、长度、平面与 Rail 逐条对齐，五个工作区入口可打开。2,112 条跨柜线缆全部有长度。 [端口解析查询](services/api/internal/cmdb/import_relations.go)
 
 ### 场景交接
 
@@ -71,6 +71,8 @@
 - Installed 可按实际交付直接分页查看设备，无现场机柜落位时仍可下钻。CMDB `1.17.0` 的单设备固定查询读取物理部件、GPU/PCI 身份、接口状态、交付冻结的软件和已有关系。计划与网络回执按交付的原规划版本独立切换。 [字段对账](docs/qa/kickoff-fabric-provision-topology-audit/README.md)
 
 ## Fabric
+
+- 64 台新走查项目接收 Release `d414059d-f0f6-42d6-b974-30a0fd571903`，同版显示 51 台网络设备，Excel 预览并保存 51 条管理地址与 48 条 Loopback。项目独立 Docker 管理网实际完成 Kea 租约、Option 239 和 TFTP 下载。ZTP 批次 `e69bbd68-7975-4285-aa81-40b8cda9d2fe` 的单台 Leaf 首次因本地旧模拟镜像未实现 `nv config save` 回报失败。同步当前模拟实现后设备端实际执行到 `Applied`、`Saved`，原引导票据已绑定第一次结果，新的执行回报返回 HTTP 409。走查停在该失败目标的再执行边界，后续需在该目标生成新引导尝试并保留首份结果，再继续 SSH 纳管、命令实施和装机。 [ZTP 回报处理](services/api/internal/fabric/ztp.go)
 
 - 上述重规划 Revision `e10b489b-2a48-4fe7-884f-a036b8b64a37` 已从开局网络实施准备发布为 Release `fecfbc20-8f97-4052-bcc6-0c567fb34f68`，Fabric 工作区接收为输入 r2，显示 5 台网络设备及既有管理地址。走查停在 ZTP 管理网入口。浏览器探活显示 Kea 运行且 TFTP 可用，该项目尚未配置 Kea 管理子网；两台原走查交换机是 SSH/NVUE 模拟，无法执行设备侧 DHCP/引导。续测需为当前项目提供隔离 DHCP 子网和能走 DHCP Option 239 / TFTP 的模拟目标。新输入下后续命令、交付及 Topology 实施视角未继续。 [Kea 本地接入](infra/dev/kea/README.md)
 
