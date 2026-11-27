@@ -14,4 +14,6 @@ Kickoff 1.34.0 负责工程输入、方案生成和确认。CMDB 1.20.0 负责�
 
 分页游标绑定固定 Revision、快照哈希、查询分区、限定范围及页大小。审批后需要补充时，通过原流程创建新 Planning Revision；旧版本保留原来已登记的事实。规划详情只从确认清单与 CMDB 固定事实读取，历史缺少新字段的快照仍可读取原有范围。
 
+端接通过结构化设备名解析唯一属主 CI，再解析端口名。整柜资产与子托盘分别持有各自端点。一个稳定 Fabric ID 在同一 Revision 返回一条摘要，成员仍逐条保留原技术和端点。
+
 正式字段见 [CMDB OpenAPI](../openapi/cmdb-facts.yaml) 与 [Kickoff OpenAPI](../openapi/kickoff.yaml)。Fabric、Topology、Provision 的读取适配保持原版本。
