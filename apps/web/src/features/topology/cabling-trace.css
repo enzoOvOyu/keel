@@ -402,12 +402,6 @@
   width: 6px;
   height: 6px;
 }
-.bio2-legend i.plane-A {
-  background: #4386da;
-}
-.bio2-legend i.plane-B {
-  background: #9f68d5;
-}
 .bio2-overview {
   width: min(216px, 100%);
   height: 44px;
@@ -534,4 +528,99 @@
     border-left: none;
     border-top: 1px solid var(--border);
   }
+}
+
+.bio2-lenses {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--muted);
+  border-radius: 0.45rem;
+}
+.bio2-lenses [aria-pressed="true"] {
+  background: var(--background);
+  color: var(--primary);
+  box-shadow: 0 1px 3px #0002;
+}
+.bio2-review {
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+}
+.bio2-review-head,
+.bio2-review-pages {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.8rem;
+}
+.bio2-review-head strong {
+  font-weight: 650;
+}
+.bio2-review-table {
+  overflow-x: auto;
+  max-height: 11rem;
+}
+.bio2-review table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.bio2-review thead {
+  position: sticky;
+  top: 0;
+  background: var(--muted);
+}
+.bio2-review :is(th, td) {
+  padding: 0.3rem 0.8rem;
+  border-block-end: 1px solid var(--border);
+  vertical-align: middle;
+}
+.bio2-review th {
+  font-weight: 550;
+}
+.bio2-review button[aria-pressed] {
+  color: var(--primary);
+  text-align: left;
+}
+.bio2-review button[aria-pressed="true"] {
+  text-decoration: underline;
+}
+.bio2-review p {
+  padding: 0.3rem 0.8rem;
+  color: var(--muted-foreground);
+}
+.bio2-review-pages {
+  justify-content: flex-end;
+}
+.bio2-legend b {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.bio2-legend .network-a {
+  background: #4386da;
+}
+.bio2-legend .network-b {
+  background: #9f68d5;
+}
+.bio2-legend .network-storage {
+  background: #1a9877;
+}
+.bio2-legend .network-storage_shared {
+  background: #5d841c;
+}
+.bio2-legend .network-inband {
+  background: #198899;
+}
+.bio2-legend .network-oob {
+  background: #a36183;
+}
+.bio2-legend .network-other {
+  background: #65809e;
+}
+
+.bio2-labels .bio2-access-tag {
+  fill: var(--primary);
+  font-size: 9px;
+  font-weight: 650;
 }

@@ -15,6 +15,11 @@ import { useConnections, type MemberQuery } from "./query";
 import { useEngineeringCopy, type QuerySource } from "./CablingTraceShared";
 import { BioFabricPixi } from "./BioFabricPixi";
 import {
+  BioFabricReview,
+  BioNetworkLegend,
+  bioLenses,
+} from "./BioFabricReview";
+import {
   bioGeometry,
   bioHit,
   bioTile,
@@ -48,6 +53,18 @@ export default function BioFabric({
   scopeControl: ReactNode;
 }) {
   const c = useEngineeringCopy();
+  const lens =
+    bioLenses.find((item) => item === source.params.get("bio_lens")) ?? "all";
+  const rack =
+    lens === "tor" ? source.params.get("bio_rack") || undefined : undefined;
+  const networkScope = source.source.network_scope ?? "";
+  const singlePlane =
+    collection.plane === "A" ||
+    collection.plane === "B" ||
+    /^(?:planned(?:-plane)?:\[.*,"[AB]"(?:,|\])|reviewed:nvl72:compute_p[ab]$)/.test(
+      networkScope,
+    );
+  const [reviewCursors, setReviewCursors] = useState<string[]>([]);
   const canvas = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   const autoFocus = useRef("");
@@ -82,6 +99,9 @@ export default function BioFabric({
       bio_rows: rowTile.count,
       bio_column: columnTile.start,
       bio_columns: columnTile.count,
+      bio_lens: lens,
+      bio_rack_id: rack,
+      bio_review_cursor: reviewCursors.at(-1),
       bio_device_id: device,
       bio_focus_id: cable,
       bio_exceptions: exceptionCursors != null || undefined,
@@ -214,9 +234,16 @@ export default function BioFabric({
     );
   }
 
-  const planes = Array.from(
-    new Set(geometry.columns.map((edge) => edge.plane)),
-  ).sort();
+  const displayCable =
+    cable ??
+    (lens !== "all" && device && !layout.isPlaceholderData
+      ? graph.focus_cable_id
+      : undefined);
+  const selections = {
+    bio_column: null,
+    bio_node: null,
+    bio_member_cursor: null,
+  };
   const detailVisible = !!(cable || device || exception);
   const viewportHeight =
     "clamp(16rem, " + worldHeight + "px, min(48rem, 52vh))";
@@ -243,6 +270,35 @@ export default function BioFabric({
           </p>
         </div>
         <div className="bio2-controls">
+          <div
+            className="bio2-lenses"
+            role="group"
+            aria-label={c("布线范围", "Cabling lenses")}
+          >
+            {bioLenses.map((item) => (
+              <Button
+                key={item}
+                size="sm"
+                variant="ghost"
+                aria-pressed={item === lens}
+                onClick={() =>
+                  set({
+                    ...selections,
+                    bio_lens: item === "all" ? null : item,
+                    bio_rack: null,
+                  })
+                }
+              >
+                {item === "all"
+                  ? c("全部", "All")
+                  : item === "tor"
+                    ? "ToR"
+                    : item === "ab"
+                      ? "A/B"
+                      : c("存储", "Storage")}
+              </Button>
+            ))}
+          </div>
           {scopeControl}
           <div className="bio2-zoom">
             <Button
@@ -285,6 +341,18 @@ export default function BioFabric({
         </div>
       </header>
       <QueryState query={layout} />
+      <BioFabricReview
+        graph={graph}
+        lens={lens}
+        rack={rack}
+        onRack={(id) => set({ ...selections, bio_rack: id ?? null })}
+        onRackCable={(id, owner) => choose(undefined, owner, id)}
+        previous={reviewCursors.length > 0}
+        onPrevious={() => setReviewCursors(reviewCursors.slice(0, -1))}
+        onNext={(cursor) => setReviewCursors([...reviewCursors, cursor])}
+        pending={layout.isPending || layout.isPlaceholderData}
+        singlePlane={singlePlane}
+      />
       <div className="bio2-stage">
         <div className="bio2-screen">
           <div className="bio2-index">
@@ -364,7 +432,7 @@ export default function BioFabric({
                     geometry={geometry}
                     width={paneWidth}
                     height={size.height}
-                    cable={cable}
+                    cable={displayCable}
                     device={device}
                     hovered={hovered}
                   />
@@ -402,7 +470,19 @@ export default function BioFabric({
                         );
                       }}
                     >
-                      <title>{row.label}</title>
+                      <title>
+                        {[
+                          row.label,
+                          row.rack_label,
+                          row.rack_access === "declared_tor"
+                            ? "ToR"
+                            : row.rack_access
+                              ? c("同柜接入", "Rack-local access")
+                              : undefined,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </title>
                       <rect
                         x="4"
                         y={-geometry.rowPitch / 2 + 1}
@@ -416,7 +496,7 @@ export default function BioFabric({
                       <svg
                         x="46"
                         y="-9"
-                        width={bioLabelWidth - 58}
+                        width={bioLabelWidth - (row.rack_access ? 88 : 58)}
                         height="18"
                         overflow="hidden"
                       >
@@ -424,6 +504,18 @@ export default function BioFabric({
                           {row.label}
                         </text>
                       </svg>
+                      {row.rack_access && (
+                        <text
+                          x={bioLabelWidth - 13}
+                          dy=".34em"
+                          textAnchor="end"
+                          className="bio2-access-tag"
+                        >
+                          {row.rack_access === "declared_tor"
+                            ? "ToR"
+                            : c("同柜", "Local")}
+                        </text>
+                      )}
                     </g>
                   ))}
                 </svg>
@@ -447,7 +539,7 @@ export default function BioFabric({
                       </text>
                     ))}
                   {geometry.columns
-                    .filter((edge) => edge.cable_id === cable)
+                    .filter((edge) => edge.cable_id === displayCable)
                     .flatMap((edge) =>
                       (edge.first_row === edge.last_row
                         ? [edge.first_row]
@@ -481,8 +573,9 @@ export default function BioFabric({
             set={set}
             graph={graph}
             graphPending={layout.isPlaceholderData}
-            cable={cable}
+            cable={displayCable}
             device={device}
+            waitForCable={lens !== "all" && !exception}
             exception={exception}
             onLocate={(cable, owner) => choose(undefined, owner, cable)}
             onClose={closeDetail}
@@ -499,14 +592,7 @@ export default function BioFabric({
             <i className="end" />
             {c("端接点", "Termination")}
           </span>
-          {planes
-            .filter((plane) => plane === "A" || plane === "B")
-            .map((plane) => (
-              <span key={plane}>
-                <i className={`plane-${plane}`} />
-                {c(`${plane} 面`, `Plane ${plane}`)}
-              </span>
-            ))}
+          <BioNetworkLegend counts={graph.network_counts} />
           {graph.exception_count > 0 && (
             <Button
               size="sm"

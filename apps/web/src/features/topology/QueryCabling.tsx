@@ -1037,7 +1037,12 @@ export function QueryCabling({
           fallback={<div className="topo-surface h-48 animate-pulse" />}
         >
           <BioFabric
-            key={JSON.stringify([source.key, collection])}
+            key={JSON.stringify([
+              source.key,
+              collection,
+              p.get("bio_lens"),
+              p.get("bio_rack"),
+            ])}
             collection={collection}
             source={source}
             set={set}

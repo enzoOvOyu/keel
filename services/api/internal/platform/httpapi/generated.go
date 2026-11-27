@@ -11794,6 +11794,33 @@ func (e TopologyAxisItemKind) Valid() bool {
 	}
 }
 
+// Defines values for TopologyBioFabricColumnNetworkKind.
+const (
+	TopologyBioFabricColumnNetworkKindInband        TopologyBioFabricColumnNetworkKind = "inband"
+	TopologyBioFabricColumnNetworkKindOob           TopologyBioFabricColumnNetworkKind = "oob"
+	TopologyBioFabricColumnNetworkKindOther         TopologyBioFabricColumnNetworkKind = "other"
+	TopologyBioFabricColumnNetworkKindStorage       TopologyBioFabricColumnNetworkKind = "storage"
+	TopologyBioFabricColumnNetworkKindStorageShared TopologyBioFabricColumnNetworkKind = "storage_shared"
+)
+
+// Valid indicates whether the value is a known member of the TopologyBioFabricColumnNetworkKind enum.
+func (e TopologyBioFabricColumnNetworkKind) Valid() bool {
+	switch e {
+	case TopologyBioFabricColumnNetworkKindInband:
+		return true
+	case TopologyBioFabricColumnNetworkKindOob:
+		return true
+	case TopologyBioFabricColumnNetworkKindOther:
+		return true
+	case TopologyBioFabricColumnNetworkKindStorage:
+		return true
+	case TopologyBioFabricColumnNetworkKindStorageShared:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyBioFabricColumnStatus.
 const (
 	TopologyBioFabricColumnStatusComplete   TopologyBioFabricColumnStatus = "complete"
@@ -11806,6 +11833,39 @@ func (e TopologyBioFabricColumnStatus) Valid() bool {
 	case TopologyBioFabricColumnStatusComplete:
 		return true
 	case TopologyBioFabricColumnStatusIncomplete:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyBioFabricCountKey.
+const (
+	TopologyBioFabricCountKeyA             TopologyBioFabricCountKey = "a"
+	TopologyBioFabricCountKeyB             TopologyBioFabricCountKey = "b"
+	TopologyBioFabricCountKeyInband        TopologyBioFabricCountKey = "inband"
+	TopologyBioFabricCountKeyOob           TopologyBioFabricCountKey = "oob"
+	TopologyBioFabricCountKeyOther         TopologyBioFabricCountKey = "other"
+	TopologyBioFabricCountKeyStorage       TopologyBioFabricCountKey = "storage"
+	TopologyBioFabricCountKeyStorageShared TopologyBioFabricCountKey = "storage_shared"
+)
+
+// Valid indicates whether the value is a known member of the TopologyBioFabricCountKey enum.
+func (e TopologyBioFabricCountKey) Valid() bool {
+	switch e {
+	case TopologyBioFabricCountKeyA:
+		return true
+	case TopologyBioFabricCountKeyB:
+		return true
+	case TopologyBioFabricCountKeyInband:
+		return true
+	case TopologyBioFabricCountKeyOob:
+		return true
+	case TopologyBioFabricCountKeyOther:
+		return true
+	case TopologyBioFabricCountKeyStorage:
+		return true
+	case TopologyBioFabricCountKeyStorageShared:
 		return true
 	default:
 		return false
@@ -11827,6 +11887,24 @@ func (e TopologyBioFabricExceptionReason) Valid() bool {
 	case MissingCable:
 		return true
 	case MissingEndpoint:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyBioFabricRowRackAccess.
+const (
+	DeclaredTor   TopologyBioFabricRowRackAccess = "declared_tor"
+	RackLocalLeaf TopologyBioFabricRowRackAccess = "rack_local_leaf"
+)
+
+// Valid indicates whether the value is a known member of the TopologyBioFabricRowRackAccess enum.
+func (e TopologyBioFabricRowRackAccess) Valid() bool {
+	switch e {
+	case DeclaredTor:
+		return true
+	case RackLocalLeaf:
 		return true
 	default:
 		return false
@@ -14485,6 +14563,30 @@ func (e TopologyGetConnectionsParamsView) Valid() bool {
 	case TopologyConnectionsViewNvl72:
 		return true
 	case TopologyConnectionsViewPorts:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetConnectionsParamsBioLens.
+const (
+	TopologyGetConnectionsParamsBioLensAb      TopologyGetConnectionsParamsBioLens = "ab"
+	TopologyGetConnectionsParamsBioLensAll     TopologyGetConnectionsParamsBioLens = "all"
+	TopologyGetConnectionsParamsBioLensStorage TopologyGetConnectionsParamsBioLens = "storage"
+	TopologyGetConnectionsParamsBioLensTor     TopologyGetConnectionsParamsBioLens = "tor"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetConnectionsParamsBioLens enum.
+func (e TopologyGetConnectionsParamsBioLens) Valid() bool {
+	switch e {
+	case TopologyGetConnectionsParamsBioLensAb:
+		return true
+	case TopologyGetConnectionsParamsBioLensAll:
+		return true
+	case TopologyGetConnectionsParamsBioLensStorage:
+		return true
+	case TopologyGetConnectionsParamsBioLensTor:
 		return true
 	default:
 		return false
@@ -26770,18 +26872,31 @@ type TopologyAxisWindow struct {
 
 // TopologyBioFabricColumn defines model for TopologyBioFabricColumn.
 type TopologyBioFabricColumn struct {
-	CableId       openapi_types.UUID            `json:"cable_id"`
-	Column        int                           `json:"column"`
-	FirstDeviceId openapi_types.UUID            `json:"first_device_id"`
-	FirstRow      int                           `json:"first_row"`
-	LastDeviceId  *openapi_types.UUID           `json:"last_device_id,omitempty"`
-	LastRow       int                           `json:"last_row"`
-	Plane         *string                       `json:"plane,omitempty"`
-	Status        TopologyBioFabricColumnStatus `json:"status"`
+	CableId       openapi_types.UUID                  `json:"cable_id"`
+	Column        int                                 `json:"column"`
+	FirstDeviceId openapi_types.UUID                  `json:"first_device_id"`
+	FirstRow      int                                 `json:"first_row"`
+	LastDeviceId  *openapi_types.UUID                 `json:"last_device_id,omitempty"`
+	LastRow       int                                 `json:"last_row"`
+	NetworkKind   *TopologyBioFabricColumnNetworkKind `json:"network_kind,omitempty"`
+	Plane         *string                             `json:"plane,omitempty"`
+	Status        TopologyBioFabricColumnStatus       `json:"status"`
 }
+
+// TopologyBioFabricColumnNetworkKind defines model for TopologyBioFabricColumn.NetworkKind.
+type TopologyBioFabricColumnNetworkKind string
 
 // TopologyBioFabricColumnStatus defines model for TopologyBioFabricColumn.Status.
 type TopologyBioFabricColumnStatus string
+
+// TopologyBioFabricCount defines model for TopologyBioFabricCount.
+type TopologyBioFabricCount struct {
+	CableCount int                       `json:"cable_count"`
+	Key        TopologyBioFabricCountKey `json:"key"`
+}
+
+// TopologyBioFabricCountKey defines model for TopologyBioFabricCount.Key.
+type TopologyBioFabricCountKey string
 
 // TopologyBioFabricException defines model for TopologyBioFabricException.
 type TopologyBioFabricException struct {
@@ -26803,15 +26918,59 @@ type TopologyBioFabricExtent struct {
 	LastRow     int `json:"last_row"`
 }
 
+// TopologyBioFabricPlaneReview defines model for TopologyBioFabricPlaneReview.
+type TopologyBioFabricPlaneReview struct {
+	ACables           int    `json:"a_cables"`
+	AOnly             int    `json:"a_only"`
+	BCables           int    `json:"b_cables"`
+	BOnly             int    `json:"b_only"`
+	Both              int    `json:"both"`
+	Key               string `json:"key"`
+	Label             string `json:"label"`
+	PortCountMismatch int    `json:"port_count_mismatch"`
+	RailCountMismatch int    `json:"rail_count_mismatch"`
+	SharedSwitches    int    `json:"shared_switches"`
+}
+
+// TopologyBioFabricRackLink defines model for TopologyBioFabricRackLink.
+type TopologyBioFabricRackLink struct {
+	CableCount    int                `json:"cable_count"`
+	FirstDeviceId openapi_types.UUID `json:"first_device_id"`
+	FirstLabel    string             `json:"first_label"`
+	FocusCableId  openapi_types.UUID `json:"focus_cable_id"`
+	Key           string             `json:"key"`
+	LastDeviceId  openapi_types.UUID `json:"last_device_id"`
+	LastLabel     string             `json:"last_label"`
+
+	// PeerCableCount Number of cables whose recorded network purpose identifies an inter-switch peer link.
+	PeerCableCount int `json:"peer_cable_count"`
+}
+
+// TopologyBioFabricRackReview defines model for TopologyBioFabricRackReview.
+type TopologyBioFabricRackReview struct {
+	DualAccess        int                `json:"dual_access"`
+	InterswitchCables int                `json:"interswitch_cables"`
+	Label             string             `json:"label"`
+	RackId            openapi_types.UUID `json:"rack_id"`
+	SingleAccess      int                `json:"single_access"`
+	Switches          int                `json:"switches"`
+}
+
 // TopologyBioFabricRow defines model for TopologyBioFabricRow.
 type TopologyBioFabricRow struct {
-	DeviceId      openapi_types.UUID `json:"device_id"`
-	FirstColumn   int                `json:"first_column"`
-	IncidentCount int                `json:"incident_count"`
-	Label         string             `json:"label"`
-	LastColumn    int                `json:"last_column"`
-	Row           int                `json:"row"`
+	DeviceId      openapi_types.UUID              `json:"device_id"`
+	FirstColumn   int                             `json:"first_column"`
+	IncidentCount int                             `json:"incident_count"`
+	Label         string                          `json:"label"`
+	LastColumn    int                             `json:"last_column"`
+	RackAccess    *TopologyBioFabricRowRackAccess `json:"rack_access,omitempty"`
+	RackId        *openapi_types.UUID             `json:"rack_id,omitempty"`
+	RackLabel     *string                         `json:"rack_label,omitempty"`
+	Row           int                             `json:"row"`
 }
+
+// TopologyBioFabricRowRackAccess defines model for TopologyBioFabricRow.RackAccess.
+type TopologyBioFabricRowRackAccess string
 
 // TopologyBioFabricWindow defines model for TopologyBioFabricWindow.
 type TopologyBioFabricWindow struct {
@@ -26821,17 +26980,23 @@ type TopologyBioFabricWindow struct {
 	ExceptionNextCursor *string                   `json:"exception_next_cursor,omitempty"`
 
 	// Exceptions Up to 25 exception groups from the same layout and scope.
-	Exceptions  *[]TopologyBioFabricException `json:"exceptions,omitempty"`
-	FocusColumn *int                          `json:"focus_column,omitempty"`
-	FocusRow    *int                          `json:"focus_row,omitempty"`
-	LayoutId    string                        `json:"layout_id"`
-	NextCableId *openapi_types.UUID           `json:"next_cable_id,omitempty"`
+	Exceptions    *[]TopologyBioFabricException `json:"exceptions,omitempty"`
+	FocusCableId  *openapi_types.UUID           `json:"focus_cable_id,omitempty"`
+	FocusColumn   *int                          `json:"focus_column,omitempty"`
+	FocusRow      *int                          `json:"focus_row,omitempty"`
+	LayoutId      string                        `json:"layout_id"`
+	NetworkCounts *[]TopologyBioFabricCount     `json:"network_counts,omitempty"`
+	NextCableId   *openapi_types.UUID           `json:"next_cable_id,omitempty"`
 
 	// Overview Extents and counts per column range for orientation only.
-	Overview        []TopologyBioFabricExtent `json:"overview"`
-	PreviousCableId *openapi_types.UUID       `json:"previous_cable_id,omitempty"`
-	RowCount        int                       `json:"row_count"`
-	Rows            []TopologyBioFabricRow    `json:"rows"`
+	Overview         []TopologyBioFabricExtent       `json:"overview"`
+	Planes           *[]TopologyBioFabricPlaneReview `json:"planes,omitempty"`
+	PreviousCableId  *openapi_types.UUID             `json:"previous_cable_id,omitempty"`
+	RackLinks        *[]TopologyBioFabricRackLink    `json:"rack_links,omitempty"`
+	Racks            *[]TopologyBioFabricRackReview  `json:"racks,omitempty"`
+	ReviewNextCursor *string                         `json:"review_next_cursor,omitempty"`
+	RowCount         int                             `json:"row_count"`
+	Rows             []TopologyBioFabricRow          `json:"rows"`
 }
 
 // TopologyBundle Exact compatible connection set, undirected A/B normalization. Group by scope/revision/fact/network/media/technology/endpoint groups. internal=true belongs to group matrix/member surface, NOT a self-loop on overview. Count is not bandwidth or health. Every emitted endpoint group must be present in groups/boundary_groups. bundle_id stable across highlight/layout changes.
@@ -31723,6 +31888,15 @@ type TopologyGetConnectionsParams struct {
 	BioColumns  *int                              `form:"bio_columns,omitempty" json:"bio_columns,omitempty"`
 	BioDeviceId *openapi_types.UUID               `form:"bio_device_id,omitempty" json:"bio_device_id,omitempty"`
 
+	// BioLens BioFabric scope preset. Storage includes separately labelled dedicated and shared links. ToR links are scoped by captured rack access evidence.
+	BioLens *TopologyGetConnectionsParamsBioLens `form:"bio_lens,omitempty" json:"bio_lens,omitempty"`
+
+	// BioRackId Restrict the ToR lens to switches associated with the specified captured rack.
+	BioRackId *openapi_types.UUID `form:"bio_rack_id,omitempty" json:"bio_rack_id,omitempty"`
+
+	// BioReviewCursor Next ToR rack, rack inter-switch pair or A/B fabric group bound to the current layout.
+	BioReviewCursor *string `form:"bio_review_cursor,omitempty" json:"bio_review_cursor,omitempty"`
+
 	// BioExceptions Include an audit window of unbound, ambiguous or incomplete cable records.
 	BioExceptions *bool `form:"bio_exceptions,omitempty" json:"bio_exceptions,omitempty"`
 
@@ -31766,6 +31940,9 @@ type TopologyGetConnectionsParamsStage string
 
 // TopologyGetConnectionsParamsView defines parameters for TopologyGetConnections.
 type TopologyGetConnectionsParamsView string
+
+// TopologyGetConnectionsParamsBioLens defines parameters for TopologyGetConnections.
+type TopologyGetConnectionsParamsBioLens string
 
 // TopologyGetConnectionsParamsCableOrder defines parameters for TopologyGetConnections.
 type TopologyGetConnectionsParamsCableOrder string
@@ -70274,6 +70451,45 @@ func (siw *ServerInterfaceWrapper) TopologyGetConnections(w http.ResponseWriter,
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bio_device_id"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bio_device_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bio_lens" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bio_lens", r.URL.Query(), &params.BioLens, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bio_lens"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bio_lens", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bio_rack_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bio_rack_id", r.URL.Query(), &params.BioRackId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bio_rack_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bio_rack_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bio_review_cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bio_review_cursor", r.URL.Query(), &params.BioReviewCursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bio_review_cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bio_review_cursor", Err: err})
 		}
 		return
 	}

@@ -12277,6 +12277,11 @@ export interface components {
             label: string;
             row: number;
             incident_count: number;
+            /** Format: uuid */
+            rack_id?: string;
+            rack_label?: string;
+            /** @enum {string} */
+            rack_access?: "declared_tor" | "rack_local_leaf";
             first_column: number;
             last_column: number;
         };
@@ -12292,6 +12297,8 @@ export interface components {
             last_device_id?: string;
             plane?: string;
             /** @enum {string} */
+            network_kind?: "storage" | "storage_shared" | "inband" | "oob" | "other";
+            /** @enum {string} */
             status: "complete" | "incomplete";
         };
         TopologyBioFabricExtent: {
@@ -12300,6 +12307,46 @@ export interface components {
             first_row: number;
             last_row: number;
             count: number;
+        };
+        TopologyBioFabricCount: {
+            /** @enum {string} */
+            key: "a" | "b" | "storage" | "storage_shared" | "inband" | "oob" | "other";
+            cable_count: number;
+        };
+        TopologyBioFabricRackReview: {
+            /** Format: uuid */
+            rack_id: string;
+            label: string;
+            switches: number;
+            single_access: number;
+            dual_access: number;
+            interswitch_cables: number;
+        };
+        TopologyBioFabricRackLink: {
+            key: string;
+            /** Format: uuid */
+            first_device_id: string;
+            /** Format: uuid */
+            last_device_id: string;
+            first_label: string;
+            last_label: string;
+            cable_count: number;
+            /** @description Number of cables whose recorded network purpose identifies an inter-switch peer link. */
+            peer_cable_count: number;
+            /** Format: uuid */
+            focus_cable_id: string;
+        };
+        TopologyBioFabricPlaneReview: {
+            key: string;
+            label: string;
+            a_cables: number;
+            b_cables: number;
+            a_only: number;
+            b_only: number;
+            both: number;
+            shared_switches: number;
+            port_count_mismatch: number;
+            rail_count_mismatch: number;
         };
         TopologyBioFabricException: {
             /** Format: uuid */
@@ -12319,6 +12366,13 @@ export interface components {
             columns: components["schemas"]["TopologyBioFabricColumn"][];
             /** @description Extents and counts per column range for orientation only. */
             overview: components["schemas"]["TopologyBioFabricExtent"][];
+            network_counts?: components["schemas"]["TopologyBioFabricCount"][];
+            racks?: components["schemas"]["TopologyBioFabricRackReview"][];
+            rack_links?: components["schemas"]["TopologyBioFabricRackLink"][];
+            planes?: components["schemas"]["TopologyBioFabricPlaneReview"][];
+            review_next_cursor?: string;
+            /** Format: uuid */
+            focus_cable_id?: string;
             focus_row?: number;
             focus_column?: number;
             /** Format: uuid */
@@ -26051,6 +26105,12 @@ export interface operations {
                 bio_rows?: number;
                 bio_columns?: number;
                 bio_device_id?: string;
+                /** @description BioFabric scope preset. Storage includes separately labelled dedicated and shared links. ToR links are scoped by captured rack access evidence. */
+                bio_lens?: "all" | "tor" | "ab" | "storage";
+                /** @description Restrict the ToR lens to switches associated with the specified captured rack. */
+                bio_rack_id?: string;
+                /** @description Next ToR rack, rack inter-switch pair or A/B fabric group bound to the current layout. */
+                bio_review_cursor?: string;
                 /** @description Include an audit window of unbound, ambiguous or incomplete cable records. */
                 bio_exceptions?: boolean;
                 /** @description Exact exception cursor bound to the current authorized layout. */

@@ -4,6 +4,10 @@ import type { BioColumn, BioGeometry } from "./biofabric-model";
 
 export function bioColor(edge: BioColumn) {
   if (edge.status === "incomplete") return 0xc17833;
+  if (edge.network_kind === "storage") return 0x1a9877;
+  if (edge.network_kind === "storage_shared") return 0x5d841c;
+  if (edge.network_kind === "inband") return 0x198899;
+  if (edge.network_kind === "oob") return 0xa36183;
   if (edge.plane === "A") return 0x4386da;
   if (edge.plane === "B") return 0x9f68d5;
   return 0x65809e;

@@ -45,3 +45,58 @@ func TestBioFabricDeviceRowsAndCableColumns(t *testing.T) {
 		}
 	}
 }
+
+func TestBioFabricRackAndPlaneEvidence(t *testing.T) {
+	rack, remote := uuid.New(), uuid.New()
+	host, secondHost, leafA, leafB, otherLeaf := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	rackLabel := "Rack A07"
+	makeLink := func(host, sw uuid.UUID, onRack *uuid.UUID, role, plane, rail string) bioFabricGroup {
+		cable := uuid.New()
+		return bioFabricGroup{
+			Cable: &cable, A: &host, B: &sw, Plane: &plane, Technology: "ethernet",
+			Network: `planned:["ethernet","compute-east","` + plane + `","` + rail + `"]`,
+			AFacts:  bioFabricEndpoint{Kind: "server", Rack: &rack, Port: uuid.New()},
+			BFacts:  bioFabricEndpoint{Kind: "switch", Role: role, Rack: onRack, RackLabel: &rackLabel, Port: uuid.New()},
+			Count:   1, Complete: 1, Pairs: 1,
+		}
+	}
+	a := makeLink(host, leafA, &rack, "tor_a", "A", "r1")
+	b := makeLink(host, leafB, &rack, "compute_leaf", "B", "r1")
+	shared := makeLink(host, leafA, &rack, "tor_a", "B", "r2")
+	one := makeLink(secondHost, otherLeaf, &remote, "leaf", "A", "r1")
+	storage := makeLink(host, leafB, &rack, "compute_leaf", "storage", "")
+	storage.Network = "purpose:storage_inband"
+	_, _, planes := reviewBioFabricScope([]bioFabricGroup{a, b, shared, one, storage}, "ab", uuid.Nil)
+	if len(planes) != 1 || planes[0].ACables != 2 || planes[0].BCables != 2 || planes[0].Both != 1 || planes[0].AOnly != 1 || planes[0].SharedSwitches != 1 || planes[0].PortCountMismatch != 1 || planes[0].RailCountMismatch != 1 {
+		t.Fatalf("unexpected A/B scope reconciliation: %+v", planes)
+	}
+	tor, racks, _ := reviewBioFabricScope([]bioFabricGroup{a, b, shared, one, storage}, "tor", rack)
+	if len(tor) != 4 || len(racks) != 1 || racks[0].Switches != 2 || racks[0].DualAccess != 1 || racks[0].InterswitchCables != 0 {
+		t.Fatalf("unexpected ToR physical access: %d %+v", len(tor), racks)
+	}
+	if tor[0].BFacts.Access != "declared_tor" || tor[1].BFacts.Access != "rack_local_leaf" {
+		t.Fatalf("ToR evidence basis was lost")
+	}
+	storageOnly, _, _ := reviewBioFabricScope([]bioFabricGroup{a, storage}, "storage", uuid.Nil)
+	if len(storageOnly) != 1 || bioNetwork(storageOnly[0]).kind != "storage_shared" {
+		t.Fatalf("shared storage was not kept separate: %+v", storageOnly)
+	}
+	peer := makeLink(leafA, leafB, &rack, "compute_leaf", "", "")
+	peer.AFacts.Kind, peer.AFacts.Role = "switch", "tor_a"
+	peer.Purpose = "mlag_peer"
+	parallel := makeLink(leafB, leafA, &rack, "tor_a", "", "")
+	parallel.AFacts.Kind, parallel.AFacts.Role = "switch", "compute_leaf"
+	torWithPeer, rackWithPeer, _ := reviewBioFabricScope([]bioFabricGroup{a, b, peer, parallel}, "tor", rack)
+	links := bioRackLinks(torWithPeer, rack)
+	if len(links) != 1 || links[0].PeerCableCount != 1 || links[0].CableCount != 2 ||
+		links[0].FocusCableId != *peer.Cable || rackWithPeer[0].InterswitchCables != 2 {
+		t.Fatalf("physical peer evidence not reconciled: %+v", links)
+	}
+
+	other := makeLink(host, leafB, &rack, "compute_leaf", "B", "r1")
+	other.Network = `planned:["ethernet","other-fabric","B","r1"]`
+	_, separated, _ := reviewBioFabricScope([]bioFabricGroup{a, other}, "tor", rack)
+	if separated[0].SingleAccess != 1 || separated[0].DualAccess != 0 {
+		t.Fatalf("unrelated networks were counted as dual attachment: %+v", separated)
+	}
+}

@@ -53,17 +53,22 @@ func (c *bioFabricCache) put(key string, layout *bioFabricLayout) {
 }
 
 type bioFabricGroup struct {
-	Cable      *uuid.UUID `json:"cable"`
-	Connection *uuid.UUID `json:"connection"`
-	A          *uuid.UUID `json:"a"`
-	B          *uuid.UUID `json:"b"`
-	ALabel     string     `json:"a_label"`
-	BLabel     string     `json:"b_label"`
-	Plane      *string    `json:"plane"`
-	Count      int        `json:"n"`
-	Complete   int        `json:"complete"`
-	Pairs      int        `json:"pairs"`
-	KnownPorts int        `json:"known_ports"`
+	Cable      *uuid.UUID        `json:"cable"`
+	Connection *uuid.UUID        `json:"connection"`
+	A          *uuid.UUID        `json:"a"`
+	B          *uuid.UUID        `json:"b"`
+	ALabel     string            `json:"a_label"`
+	BLabel     string            `json:"b_label"`
+	Plane      *string           `json:"plane"`
+	Count      int               `json:"n"`
+	Complete   int               `json:"complete"`
+	Pairs      int               `json:"pairs"`
+	KnownPorts int               `json:"known_ports"`
+	Network    string            `json:"network"`
+	Purpose    string            `json:"purpose"`
+	Technology string            `json:"technology"`
+	AFacts     bioFabricEndpoint `json:"a_facts"`
+	BFacts     bioFabricEndpoint `json:"b_facts"`
 }
 
 type bioFabricLayout struct {
@@ -77,6 +82,10 @@ type bioFabricLayout struct {
 	exceptionByID  map[uuid.UUID]int
 	incidents      map[uuid.UUID][]int
 	records        int
+	networkCounts  []api.TopologyBioFabricCount
+	rackReview     []api.TopologyBioFabricRackReview
+	rackLinks      []api.TopologyBioFabricRackLink
+	planeReview    []api.TopologyBioFabricPlaneReview
 	included       int
 }
 
@@ -93,6 +102,7 @@ func buildBioFabric(groups []bioFabricGroup) *bioFabricLayout {
 		overview:       []api.TopologyBioFabricExtent{},
 	}
 	names := map[uuid.UUID]string{}
+	facts := map[uuid.UUID]bioFabricEndpoint{}
 	neighbors := map[uuid.UUID]map[uuid.UUID]struct{}{}
 	edges := make([]bioFabricGroup, 0, len(groups))
 	for _, group := range groups {
@@ -121,8 +131,10 @@ func buildBioFabric(groups []bioFabricGroup) *bioFabricLayout {
 			continue
 		}
 		names[*group.A] = group.ALabel
+		facts[*group.A] = group.AFacts
 		if complete {
 			names[*group.B] = group.BLabel
+			facts[*group.B] = group.BFacts
 			if *group.A != *group.B {
 				for _, ends := range [][2]uuid.UUID{{*group.A, *group.B}, {*group.B, *group.A}} {
 					if neighbors[ends[0]] == nil {
@@ -148,7 +160,13 @@ func buildBioFabric(groups []bioFabricGroup) *bioFabricLayout {
 	slices.SortFunc(devices, compareDevice)
 	discover := func(id uuid.UUID) {
 		layout.rowByDevice[id] = len(layout.rows)
-		layout.rows = append(layout.rows, api.TopologyBioFabricRow{DeviceId: id, Label: names[id], Row: len(layout.rows)})
+		device := facts[id]
+		row := api.TopologyBioFabricRow{DeviceId: id, Label: names[id], Row: len(layout.rows), RackId: device.Rack, RackLabel: device.RackLabel}
+		if device.Access != "" {
+			access := api.TopologyBioFabricRowRackAccess(device.Access)
+			row.RackAccess = &access
+		}
+		layout.rows = append(layout.rows, row)
 	}
 	for _, seed := range devices {
 		if _, visited := layout.rowByDevice[seed]; visited {
@@ -185,9 +203,10 @@ func buildBioFabric(groups []bioFabricGroup) *bioFabricLayout {
 				firstID = upperID
 			}
 		}
+		kind := api.TopologyBioFabricColumnNetworkKind(bioNetwork(edge).kind)
 		layout.columns = append(layout.columns, api.TopologyBioFabricColumn{
 			CableId: *edge.Cable, FirstRow: first, LastRow: last,
-			FirstDeviceId: firstID, LastDeviceId: lastID, Status: status, Plane: edge.Plane,
+			FirstDeviceId: firstID, LastDeviceId: lastID, Status: status, Plane: edge.Plane, NetworkKind: &kind,
 		})
 	}
 	slices.SortFunc(layout.columns, func(a, b api.TopologyBioFabricColumn) int {
@@ -217,6 +236,7 @@ func buildBioFabric(groups []bioFabricGroup) *bioFabricLayout {
 		row.IncidentCount = len(incident)
 		row.FirstColumn, row.LastColumn = incident[0], incident[len(incident)-1]
 	}
+	layout.networkCounts = bioFabricNetworkCounts(layout.columns)
 	return layout
 }
 
@@ -259,8 +279,24 @@ func (s *Service) topologyBioFabric(w http.ResponseWriter, r *http.Request, t to
 	}
 
 	q := r.URL.Query()
-	key := revisionHash([]any{topologyMemberBinding(r, t), q.Get("member_query_ref"), q.Get("status"), q.Get("cable_id"), port, asset, candidate, "biofabric-device-v1"})
+	lens := q.Get("bio_lens")
+	switch lens {
+	case "", "all":
+		lens = "all"
+	case "ab", "storage", "tor":
+	default:
+		return iam.Invalid
+	}
+	rack, err := queryUUID(r, "bio_rack_id")
+	if err != nil || (rack != uuid.Nil && lens != "tor") {
+		return iam.Invalid
+	}
+	key := revisionHash([]any{topologyMemberBinding(r, t), q.Get("member_query_ref"), q.Get("status"), q.Get("cable_id"), port, asset, candidate, lens, rack, "biofabric-device-v2"})
 	exceptionCursor, err := topologyScopedCursor(q.Get("bio_exception_cursor"), key)
+	if err != nil {
+		return err
+	}
+	reviewCursor, err := topologyScopedCursor(q.Get("bio_review_cursor"), key+":review")
 	if err != nil {
 		return err
 	}
@@ -273,23 +309,7 @@ func (s *Service) topologyBioFabric(w http.ResponseWriter, r *http.Request, t to
 		// Only identity and endpoint cardinality feed the layout. Inline the shared
 		// eligibility expression so unused evidence and purpose joins can be pruned.
 		selection = strings.Replace(selection, ", eligible AS MATERIALIZED", ", eligible AS NOT MATERIALIZED", 1)
-		query := selection + `, compact AS (
-	SELECT e.*,
-		CASE WHEN a_port_period_id IS NOT NULL THEN physical_port_a_id END AS pa,
-		CASE WHEN b_port_period_id IS NOT NULL THEN physical_port_b_id END AS pb
-	FROM eligible e WHERE $6::uuid IS NOT NULL AND $7::integer>0
-	), groups AS (
-	SELECT cable_id cable, CASE WHEN cable_id IS NULL THEN connection_id END connection,
-		min(CASE WHEN pb IS NULL OR pa<=pb THEN CASE WHEN pa IS NOT NULL THEN owner_asset_a_id END ELSE owner_asset_b_id END::text) a,
-		min(CASE WHEN pa IS NOT NULL AND pb IS NOT NULL THEN CASE WHEN pa<=pb THEN owner_asset_b_id ELSE owner_asset_a_id END END::text) b,
-		min(CASE WHEN pb IS NULL OR pa<=pb THEN CASE WHEN pa IS NOT NULL THEN a_name END ELSE b_name END) a_label,
-		min(CASE WHEN pa IS NOT NULL AND pb IS NOT NULL THEN CASE WHEN pa<=pb THEN b_name ELSE a_name END END) b_label,
-		CASE WHEN count(DISTINCT coalesce(planning_plane,''))=1 THEN min(planning_plane) END plane,
-		count(*) n,count(*) FILTER(WHERE integrity='complete') complete,
-		count(DISTINCT (least(pa,pb),greatest(pa,pb))) FILTER(WHERE pa IS NOT NULL AND pb IS NOT NULL) pairs,
-		count(DISTINCT least(pa,pb)) FILTER(WHERE (pa IS NULL)<>(pb IS NULL)) known_ports
-	FROM compact GROUP BY cable_id, CASE WHEN cable_id IS NULL THEN connection_id END
-	) SELECT coalesce(jsonb_agg(to_jsonb(groups) ORDER BY cable,connection),'[]') FROM groups`
+		query := selection + bioFabricGroupsSQL
 		var raw []byte
 		if err = s.readTopologyProjection(r.Context(), query, args, &raw); err != nil {
 			return err
@@ -298,13 +318,37 @@ func (s *Service) topologyBioFabric(w http.ResponseWriter, r *http.Request, t to
 		if err = json.Unmarshal(raw, &groups); err != nil {
 			return err
 		}
+		groups, racks, planes := reviewBioFabricScope(groups, lens, rack)
 		layout = buildBioFabric(groups)
+		layout.rackReview, layout.planeReview = racks, planes
+		if rack != uuid.Nil {
+			layout.rackLinks = bioRackLinks(groups, rack)
+		}
 		s.bioFabricLayouts.put(key, layout)
 	}
 	window := api.TopologyBioFabricWindow{
 		LayoutId: key, RowCount: len(layout.rows), ColumnCount: len(layout.columns),
 		ExceptionCount: len(layout.exceptions), Overview: layout.overview,
-		Columns: []api.TopologyBioFabricColumn{},
+		Columns: []api.TopologyBioFabricColumn{}, NetworkCounts: &layout.networkCounts,
+	}
+	if lens == "tor" {
+		var next string
+		if rack == uuid.Nil {
+			page, key := bioReviewPage(layout.rackReview, reviewCursor.Key, func(v api.TopologyBioFabricRackReview) string { return v.RackId.String() })
+			window.Racks, next = &page, key
+		} else {
+			page, key := bioReviewPage(layout.rackLinks, reviewCursor.Key, func(v api.TopologyBioFabricRackLink) string { return v.Key })
+			window.Racks, window.RackLinks, next = &layout.rackReview, &page, key
+		}
+		if next != "" {
+			window.ReviewNextCursor = nextCatalogCursor(key+":review", next, uuid.Nil)
+		}
+	} else if lens == "ab" {
+		page, next := bioReviewPage(layout.planeReview, reviewCursor.Key, func(v api.TopologyBioFabricPlaneReview) string { return v.Key })
+		window.Planes = &page
+		if next != "" {
+			window.ReviewNextCursor = nextCatalogCursor(key+":review", next, uuid.Nil)
+		}
 	}
 	rowEnd := min(row+rows, len(layout.rows))
 	window.Rows = layout.rows[min(row, rowEnd):rowEnd]
@@ -351,6 +395,10 @@ func (s *Service) topologyBioFabric(w http.ResponseWriter, r *http.Request, t to
 		window.FocusRow = &index
 		first := layout.rows[index].FirstColumn
 		window.FocusColumn = &first
+		window.FocusCableId = &layout.columns[first].CableId
+		if connections := layout.incidents[device]; len(connections) > 1 {
+			window.NextCableId = &layout.columns[connections[1]].CableId
+		}
 	}
 	iam.JSON(w, 200, api.TopologyConnections{
 		Context: t.Context, Items: []api.TopologyConnectionMember{}, Biofabric: &window,

@@ -10901,6 +10901,37 @@
             }
           },
           {
+            "name": "bio_lens",
+            "in": "query",
+            "description": "BioFabric scope preset. Storage includes separately labelled dedicated and shared links. ToR links are scoped by captured rack access evidence.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "tor",
+                "ab",
+                "storage"
+              ]
+            }
+          },
+          {
+            "name": "bio_rack_id",
+            "in": "query",
+            "description": "Restrict the ToR lens to switches associated with the specified captured rack.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bio_review_cursor",
+            "in": "query",
+            "description": "Next ToR rack, rack inter-switch pair or A/B fabric group bound to the current layout.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "bio_exceptions",
             "in": "query",
             "description": "Include an audit window of unbound, ambiguous or incomplete cable records.",
@@ -62327,6 +62358,20 @@
           "incident_count": {
             "type": "integer"
           },
+          "rack_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rack_label": {
+            "type": "string"
+          },
+          "rack_access": {
+            "type": "string",
+            "enum": [
+              "declared_tor",
+              "rack_local_leaf"
+            ]
+          },
           "first_column": {
             "type": "integer"
           },
@@ -62370,6 +62415,16 @@
           "plane": {
             "type": "string"
           },
+          "network_kind": {
+            "type": "string",
+            "enum": [
+              "storage",
+              "storage_shared",
+              "inband",
+              "oob",
+              "other"
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -62402,6 +62457,152 @@
             "type": "integer"
           },
           "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "TopologyBioFabricCount": {
+        "type": "object",
+        "required": [
+          "key",
+          "cable_count"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "a",
+              "b",
+              "storage",
+              "storage_shared",
+              "inband",
+              "oob",
+              "other"
+            ]
+          },
+          "cable_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "TopologyBioFabricRackReview": {
+        "type": "object",
+        "required": [
+          "rack_id",
+          "label",
+          "switches",
+          "single_access",
+          "dual_access",
+          "interswitch_cables"
+        ],
+        "properties": {
+          "rack_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "switches": {
+            "type": "integer"
+          },
+          "single_access": {
+            "type": "integer"
+          },
+          "dual_access": {
+            "type": "integer"
+          },
+          "interswitch_cables": {
+            "type": "integer"
+          }
+        }
+      },
+      "TopologyBioFabricRackLink": {
+        "type": "object",
+        "required": [
+          "key",
+          "first_label",
+          "last_label",
+          "cable_count",
+          "peer_cable_count",
+          "focus_cable_id",
+          "first_device_id",
+          "last_device_id"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "first_device_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_device_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_label": {
+            "type": "string"
+          },
+          "last_label": {
+            "type": "string"
+          },
+          "cable_count": {
+            "type": "integer"
+          },
+          "peer_cable_count": {
+            "type": "integer",
+            "description": "Number of cables whose recorded network purpose identifies an inter-switch peer link."
+          },
+          "focus_cable_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "TopologyBioFabricPlaneReview": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "a_cables",
+          "b_cables",
+          "a_only",
+          "b_only",
+          "both",
+          "shared_switches",
+          "port_count_mismatch",
+          "rail_count_mismatch"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "a_cables": {
+            "type": "integer"
+          },
+          "b_cables": {
+            "type": "integer"
+          },
+          "a_only": {
+            "type": "integer"
+          },
+          "b_only": {
+            "type": "integer"
+          },
+          "both": {
+            "type": "integer"
+          },
+          "shared_switches": {
+            "type": "integer"
+          },
+          "port_count_mismatch": {
+            "type": "integer"
+          },
+          "rail_count_mismatch": {
             "type": "integer"
           }
         }
@@ -62476,6 +62677,37 @@
             "items": {
               "$ref": "#/components/schemas/TopologyBioFabricExtent"
             }
+          },
+          "network_counts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopologyBioFabricCount"
+            }
+          },
+          "racks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopologyBioFabricRackReview"
+            }
+          },
+          "rack_links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopologyBioFabricRackLink"
+            }
+          },
+          "planes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopologyBioFabricPlaneReview"
+            }
+          },
+          "review_next_cursor": {
+            "type": "string"
+          },
+          "focus_cable_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "focus_row": {
             "type": "integer"

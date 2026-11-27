@@ -17,6 +17,7 @@ export function BioFabricInspector({
   set,
   graph,
   graphPending,
+  waitForCable,
   cable,
   device,
   exception,
@@ -28,6 +29,7 @@ export function BioFabricInspector({
   set: SetView;
   graph: BioWindow;
   graphPending: boolean;
+  waitForCable: boolean;
   cable?: string;
   device?: string;
   exception?: { cable?: string; connection?: string };
@@ -36,16 +38,21 @@ export function BioFabricInspector({
 }) {
   const c = useEngineeringCopy();
   const detailCable = exception ? exception.cable : cable;
-  const detail = useConnections(source, {
-    ...collection,
-    view: "connections",
-    cable_id: detailCable ?? collection.cable_id,
-    connection_id: exception?.connection ?? collection.connection_id,
-    asset_id:
-      collection.asset_id ?? (!detailCable && !exception ? device : undefined),
-    cursor: source.params.get("bio_member_cursor") || undefined,
-    limit: 25,
-  });
+  const detail = useConnections(
+    source,
+    {
+      ...collection,
+      view: "connections",
+      cable_id: detailCable ?? collection.cable_id,
+      connection_id: exception?.connection ?? collection.connection_id,
+      asset_id:
+        collection.asset_id ??
+        (!detailCable && !exception ? device : undefined),
+      cursor: source.params.get("bio_member_cursor") || undefined,
+      limit: 25,
+    },
+    !waitForCable || !!detailCable,
+  );
   const title = detailCable
     ? c("线缆端接", "Cable terminations")
     : exception
@@ -100,7 +107,16 @@ export function BioFabricInspector({
           </Button>
         </div>
       </div>
-      <QueryState query={detail} />
+      {waitForCable && !detailCable && !graphPending ? (
+        <p className="p-4 text-sm text-muted-foreground">
+          {c(
+            "当前范围没有该设备的线缆。",
+            "No cables for this device in the selected scope.",
+          )}
+        </p>
+      ) : (
+        <QueryState query={detail} />
+      )}
       {detail.data && (
         <>
           <div
