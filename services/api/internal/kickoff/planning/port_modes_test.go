@@ -130,10 +130,37 @@ func TestOpticModesAndPhysicalAssemblyCounts(t *testing.T) {
 	if !found {
 		t.Fatal("no physical cage requirement")
 	}
-	cable := cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &map[string]interface{}{"cable_topology": "splitter", "aggregate_speed_bps": float64(800000000000), "connector_a": "OSFP", "protocols": []interface{}{"Ethernet"}}}}
-	assemblies := channelAssemblies(pairs, []cm.CmdbModelRevision{cable}, catalogTypes([]cm.CmdbModelRevision{cable}, "cable"), c.KickoffInteractiveInput{})
-	if len(assemblies) != 1 || value(assemblies[0].Quantity) != 1 {
+	cable := cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &map[string]interface{}{
+		"cable_topology": "splitter", "aggregate_speed_bps": 800_000_000_000, "branch_count": 2,
+		"branch_speed_bps": 400_000_000_000, "connector_a": "OSFP", "connector_b": "2x QSFP112", "protocols": []interface{}{"Ethernet"},
+	}}}
+	wrong := cable
+	wrong.ModelRevisionId = uuid.New()
+	wrong.Specification.Extensions = &map[string]interface{}{
+		"cable_topology": "splitter", "aggregate_speed_bps": 800_000_000_000, "branch_count": 4,
+		"branch_speed_bps": 200_000_000_000, "connector_a": "OSFP", "connector_b": "4x QSFP112", "protocols": []interface{}{"Ethernet"},
+	}
+	catalog := []cm.CmdbModelRevision{cable, wrong}
+	assemblies := channelAssemblies(pairs, catalog, catalogTypes(catalog, "cable"), c.KickoffInteractiveInput{})
+	if len(assemblies) != 1 || value(assemblies[0].Quantity) != 1 ||
+		len(value(assemblies[0].CableCandidates)) != 1 || value(assemblies[0].CableCandidates)[0].ModelRevisionId != cable.ModelRevisionId {
 		t.Fatal("two channel links counted as two split cables")
+	}
+	(*cable.Specification.Extensions)["length_m"] = 5
+	index := makeCableIndex(catalog, catalogTypes(catalog, "cable"))
+	record := func(i int) c.KickoffPlanningRecord {
+		return c.KickoffPlanningRecord{RecordKey: "40-" + plannedConnectionKey(pairs[i]), Kind: "connection", Status: "assembly_required"}
+	}
+	route := func(pair, string) (float32, float32, string) { return 4, 5, "measured" }
+	partial := []c.KickoffPlanningRecord{record(0)}
+	if bom, count, _, _ := selectChannelAssemblies(pairs[:1], partial, index, c.KickoffInteractiveInput{}, route); count != 1 || len(bom) != 1 ||
+		value(bom[0].Quantity) != 1 || partial[0].Status != "assembly_sku" {
+		t.Fatalf("an unused branch must not make a compatible single assembly unselectable: %+v", partial)
+	}
+	occupied := []c.KickoffPlanningRecord{record(0), record(1)}
+	occupied[1].Status = "catalog_sku"
+	if _, count, _, _ := selectChannelAssemblies(pairs, occupied, index, c.KickoffInteractiveInput{}, route); count != 0 {
+		t.Fatal("a splitter would share its cage with a separately selected assembly")
 	}
 }
 func TestNetworkIntentAndInformationalNotes(t *testing.T) {

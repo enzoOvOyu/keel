@@ -15,13 +15,14 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 	issues := []c.KickoffPlanningIssue{}
 	p = ApplyNetworkIntent(in, p)
 	storage := storagePlans(in.SiteConstraints)
+	storageDemands := storageFrontDemands(in.DeviceGroups, models, storage)
 	recipes := matchComputeRecipes(p, in.DeviceGroups, models, in.SiteConstraints)
 	groups := map[string]int{}
 	for i, g := range in.DeviceGroups {
 		groups[g.GroupKey] = i
 		if len(value(g.PortModes)) == 0 && g.ModelRevisionId != nil {
 			model := models[*g.ModelRevisionId]
-			if modes := selectedStorageSwitchModes(g, model, storage[value(g.NetworkGroup)].Intent); len(modes) > 0 {
+			if modes := selectedStorageSwitchModes(g, model, storage[value(g.NetworkGroup)].Intent, storageDemands[value(g.NetworkGroup)]); len(modes) > 0 {
 				in.DeviceGroups[i].PortModes = &modes
 				continue
 			}
@@ -111,33 +112,118 @@ func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.C
 
 // A chosen link rate can select a unique breakout documented for the exact
 // storage switch revision. The operator's explicit port modes take priority.
-func selectedStorageSwitchModes(g c.KickoffInteractiveDeviceGroup, model cm.CmdbModelRevision, intent *c.StorageNetworkIntent) []c.KickoffPlanningPortMode {
+func selectedStorageSwitchModes(g c.KickoffInteractiveDeviceGroup, model cm.CmdbModelRevision, intent *c.StorageNetworkIntent, demand map[int]int) []c.KickoffPlanningPortMode {
 	if intent == nil || g.AssetType != "switch" {
 		return nil
 	}
 	switch switchGroupRole(g) {
 	case "storage_switch":
 		appliance, host := intent.LinkGbps*1_000_000_000, storageSideRate(intent, false)*1_000_000_000
-		modes := compatibleSwitchModes(model, map[int]bool{appliance: true, host: true})
 		if appliance == host {
-			return modes
+			return compatibleSwitchModes(model, map[int]bool{host: true})
 		}
-		// A breakout removes the parent and all of its other rates.
-		// Keep a multi-rate native port available to both kinds of endpoint.
-		native := make(map[string]bool)
-		for _, port := range value(model.PortTemplates) {
-			native[port.TemplatePath] = slices.Contains(port.SupportedSpeedBps, appliance) &&
-				slices.Contains(port.SupportedSpeedBps, host)
+		// Claim native-only rates before assigning breakouts to physical cages.
+		// Each cage belongs to one rate and retains its original mode when unused.
+		ports := planningSwitchSlots(model, "storage")
+		modes := map[int]map[string]cm.CmdbBreakoutMode{appliance: {}, host: {}}
+		for _, port := range ports {
+			for _, rate := range []int{appliance, host} {
+				var unique cm.CmdbBreakoutMode
+				for _, mode := range value(port.BreakoutModes) {
+					if mode.ChildCount > 1 && mode.ChildSpeedBps == rate {
+						if unique.ChildCount > 0 {
+							unique = cm.CmdbBreakoutMode{}
+							break
+						}
+						unique = mode
+					}
+				}
+				if unique.ChildCount > 0 {
+					modes[rate][port.TemplatePath] = unique
+				}
+			}
 		}
-		return slices.DeleteFunc(modes, func(mode c.KickoffPlanningPortMode) bool {
-			return native[mode.TemplatePath]
-		})
+		rates := []int{appliance, host}
+		if len(modes[host]) < len(modes[appliance]) {
+			rates[0], rates[1] = rates[1], rates[0]
+		}
+		claimed := map[string]bool{}
+		var selected []c.KickoffPlanningPortMode
+		for _, rate := range rates {
+			needed := demand[rate]
+			for _, port := range ports {
+				if needed <= 0 {
+					break
+				}
+				mode, ok := modes[rate][port.TemplatePath]
+				if ok && !claimed[port.TemplatePath] {
+					claimed[port.TemplatePath] = true
+					selected = append(selected, c.KickoffPlanningPortMode{TemplatePath: port.TemplatePath, ModeName: mode.ModeName})
+					needed -= mode.ChildCount
+				}
+			}
+			for _, port := range ports {
+				if needed <= 0 {
+					break
+				}
+				if !claimed[port.TemplatePath] && slices.Contains(port.SupportedSpeedBps, rate) {
+					claimed[port.TemplatePath] = true
+					needed--
+				}
+			}
+		}
+		return selected
 	case "storage_backend_switch":
 		if intent.BackendLinkGbps != nil {
 			return compatibleSwitchModes(model, map[int]bool{*intent.BackendLinkGbps * 1_000_000_000: true})
 		}
 	}
 	return nil
+}
+
+func storageFrontDemands(groups []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision, plans map[string]c.KickoffSiteStorageGroup) map[string]map[int]int {
+	totals := map[string]map[int]int{}
+	switches := map[string]int{}
+	for _, group := range groups {
+		key := value(group.NetworkGroup)
+		intent := plans[key].Intent
+		if intent == nil || intent.HostLinkGbps == nil || *intent.HostLinkGbps == intent.LinkGbps {
+			continue
+		}
+		if group.AssetType == "switch" {
+			if switchGroupRole(group) == "storage_switch" {
+				switches[key] += group.Quantity
+			}
+			continue
+		}
+		model, _ := planningModel(group, models[value(group.ModelRevisionId)])
+		device := device{kind: group.AssetType, role: hostPlanningRole(group), model: model, groupInput: group}
+		ports := demandSlots(group, model, models, "storage")
+		if !dedicatedStorageTarget(device, ports) {
+			continue
+		}
+		appliance := storageAppliance(device)
+		rate := storageSideRate(intent, appliance) * 1_000_000_000
+		count := 0
+		for _, port := range ports {
+			if slices.Contains(port.SupportedSpeedBps, rate) {
+				count++
+			}
+		}
+		count = min(count, dedicatedStorageLinkDemand(device, plans[key], ports))
+		if totals[key] == nil {
+			totals[key] = map[int]int{}
+		}
+		totals[key][rate] += count * group.Quantity
+	}
+	for key, demands := range totals {
+		if n := switches[key]; n > 0 {
+			for rate, count := range demands {
+				demands[rate] = (count + n - 1) / n
+			}
+		}
+	}
+	return totals
 }
 
 func compatibleSwitchModes(model cm.CmdbModelRevision, rates map[int]bool) []c.KickoffPlanningPortMode {

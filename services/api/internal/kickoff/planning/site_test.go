@@ -335,13 +335,21 @@ func TestDedicatedStorageKeepsHostApplianceAndBackendRatesIndependent(t *testing
 
 func TestStorageBreakoutPreservesNativeMixedRates(t *testing.T) {
 	model := cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{{
-		TemplatePath: "data/1", SupportedSpeedBps: []int{100_000_000_000, 400_000_000_000},
+		TemplatePath: "data/1", Name: "p1", PortKind: "ethernet", SupportedSpeedBps: []int{100_000_000_000, 400_000_000_000},
 		BreakoutModes: ptr([]cm.CmdbBreakoutMode{{ModeName: "2x400G", ChildCount: 2, ChildSpeedBps: 400_000_000_000}}),
 	}})}
 	group := c.KickoffInteractiveDeviceGroup{AssetType: "switch", Purpose: "storage"}
 	intent := c.StorageNetworkIntent{LinkGbps: 100, HostLinkGbps: ptr(400)}
-	if got := selectedStorageSwitchModes(group, model, &intent); len(got) != 0 {
+	if got := selectedStorageSwitchModes(group, model, &intent, map[int]int{100_000_000_000: 1, 400_000_000_000: 2}); len(got) != 0 {
 		t.Fatalf("an automatic breakout removed the declared 100G appliance rate: %+v", got)
+	}
+	ports := append([]cm.CmdbPortTemplate{}, value(model.PortTemplates)...)
+	spare := ports[0]
+	spare.TemplatePath = "data/2"
+	spare.Name = "p2"
+	model.PortTemplates = ptr(append(ports, spare))
+	if got := selectedStorageSwitchModes(group, model, &intent, map[int]int{100_000_000_000: 1, 400_000_000_000: 2}); len(got) != 1 || got[0].TemplatePath != "data/2" {
+		t.Fatalf("expected one breakout and one native cage, got %+v", got)
 	}
 	switchID, hostID := uuid.New(), uuid.New()
 	backend := c.KickoffInteractiveDeviceGroup{GroupKey: "private", AssetType: "switch", Purpose: "storage_backend", ModelRevisionId: &switchID}

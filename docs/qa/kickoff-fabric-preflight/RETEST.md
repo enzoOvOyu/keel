@@ -30,3 +30,11 @@
 - 设备现场地址、UFM 对端、目标端口固件与光模块的互操作、现场链路和实际吞吐以项目实施为准。本次没有执行交换机下发或真机验收。
 
 桌面 Chromium 1440×900 已核对混合项目切换 H200／B300 网络组、400G 标签、A/B 画布及 Dell 差额读取。Go 的 Kickoff、规划器、CMDB、Fabric 测试及生成契约一致性检查已通过。
+
+## 存储与 OEM 目录续修
+
+- 新版规划按不同存储接入速率的实际端口需求分配交换机拆分。分支总成按每分支速率及两端连接器选型，不能仅按 800G 汇总速率互换 2×400G 和 4×200G。同一个物理笼口只有一个采购总成，未接设备的分支保留为空。
+- Dell 新项目 `f29da090-bd49-4b7b-b0cd-362cf5260e59` 使用 4 台 F710 和厂商后端交换机。固定 Revision `45db0495-c7ea-4959-b1ca-2e8323ef130f` 的 676 个确认项、120 条双端读回差异为 0。管理口与 iDRAC 各 4 条，4 条 400G 主机线和 8 条 100G 后端已选到物料，前端仍有 8 条 QSFP28 到 OSFP 的 100G 组合待确认。实配 800G 存储侧接入覆盖用例 640G 同时需求，实际吞吐待实测。Fabric 已接收同版并区分存储前端、私有后端和带外范围。 [Dell F710 端口](https://www.dell.com/en-us/infohub/articles/high-performance-storage-reference-design-for-nvidia-cloud-partners-with-hgx-h200-b200-and-b300-gpus)
+- VAST 保持两组对照的设备和端接均为 108 条。原路径 `3c92099a-9bf5-4fb3-a8e6-06e4b1c67db3` 的 4 条 400G 主机线已有候选，16 条 200G 因单个总成内至少一支超过已发布 ACC 的 5 米规格保留待选。紧凑路径 `c41f6ce3-cd87-4928-8b3d-a5020a4e2add` 的测试输入预留 0.5 m 服务余量，16 条 200G 由 5 套 5 米总成承载。固定 Revision `75c4257f-e6d6-4cde-819b-8cd62925f842` 的 608 个确认项、108 条双端读回差异为 0，Fabric 已接收同版并分别返回存储前端与私有后端。项目仍需核实精确硬件与固件，以及 VAST 可选管理网卡和既定 B2B IPMI 的部署方式。 [NVIDIA LinkX 物料表](https://docs.nvidia.com/400gbps-100g-pam4-transceivers-and-fiber-parts-list.pdf) · [VAST 安装指南](https://docs.vastdata.com/docs-5-5/docs/software-installation-guide)
+- DDN 回归 112 条双端，端接物料待选为 0。AI400X3 的确切 BMC 与管理配置仍待订单或设备手册确认。
+- Supermicro GB200 和 GB300 各以精确 48U 型号复测落位和端接。两组柜体均为 600 × 1,068 × 2,236 mm，分别沿各自的精确型号修订保存规划柜高。GB200 固定 Revision `0c1a591b-461c-4ca6-ae77-4927a22808ed` 的 1,210 个确认项、200 条双端读回差异为 0，Topology 的机柜查询读回 48U、规划宽度 0.6 m、深度 1.068 m 和真实规划坐标。两组 OEM 内部托盘坐标及带外上联仍需产品交付图；GB300 在当前指定 800G 端口模式下有 144 条计算网端接等待物料或模式证据。 [GB200 整柜规范](https://www.supermicro.com/en/products/rack/srs-gb200-nvl72) · [GB300 整柜规范](https://www.supermicro.com/en/products/rack/srs-gb300-nvl72) · [目录发布记录](../../../keel-v2-master-spec/04-cmdb/catalog-seed/storage-and-oem-followup-publication.json)

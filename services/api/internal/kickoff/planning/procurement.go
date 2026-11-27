@@ -193,7 +193,8 @@ func channelAssemblies(pairs []pair, catalog []cm.CmdbModelRevision, kinds Model
 			continue
 		}
 		mode := value(channel.BreakoutModes)[0]
-		key := fmt.Sprintf("assembly|%s|%s|%s|%dx%d", e.plane, e.technology, value(channel.Connector), mode.ChildCount, mode.ChildSpeedBps)
+		endpoints := connectorKey(value(e.ap.Connector), value(e.bp.Connector))
+		key := fmt.Sprintf("assembly|%s|%s|%s|%dx%d", e.plane, e.technology, endpoints, mode.ChildCount, mode.ChildSpeedBps)
 		if groups[key] == nil {
 			opts := []c.KickoffPlanningCableCandidate{}
 			for _, m := range catalog {
@@ -204,10 +205,14 @@ func channelAssemblies(pairs []pair, catalog []cm.CmdbModelRevision, kinds Model
 				if str(x, "cable_topology") != "splitter" && !strings.Contains(strings.ToLower(str(x, "signaling_family")), "twin-port") {
 					continue
 				}
-				if int64Number(x, "aggregate_speed_bps") != int64(mode.ChildCount)*int64(mode.ChildSpeedBps) {
+				if str(x, "cable_topology") == "splitter" && !splitterRateMatches(x, mode) {
 					continue
 				}
-				if !strings.EqualFold(str(x, "connector_a"), value(channel.Connector)) && !strings.EqualFold(str(x, "connector_b"), value(channel.Connector)) {
+				a, b := splitterEnds(x)
+				if connectorKey(a, b) != endpoints {
+					continue
+				}
+				if int64Number(x, "aggregate_speed_bps") != int64(mode.ChildCount)*int64(mode.ChildSpeedBps) {
 					continue
 				}
 				opts = append(opts, c.KickoffPlanningCableCandidate{ModelRevisionId: m.ModelRevisionId, Label: cableLabel(catalog, m.ModelRevisionId), AggregateSpeedBps: ptr(int64(mode.ChildCount) * int64(mode.ChildSpeedBps))})

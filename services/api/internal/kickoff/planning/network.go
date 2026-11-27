@@ -266,6 +266,18 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				if target {
 					leaves = append(leaves, d)
 					ports[d.key] = planningSwitchSlots(d.model, plane)
+					if plane == "storage" {
+						slices.SortStableFunc(ports[d.key], func(a, b cm.CmdbPortTemplate) int {
+							switch {
+							case isPlannedChannel(a) && !isPlannedChannel(b):
+								return -1
+							case !isPlannedChannel(a) && isPlannedChannel(b):
+								return 1
+							default:
+								return 0
+							}
+						})
+					}
 					continue
 				}
 				if plane == "compute" && d.kind == "switch" && role == "super_spine" {

@@ -1,0 +1,144 @@
+{
+  "storage": {
+    "f710": {
+      "100": {
+        "model_id": "697b7b11-a72a-4688-92c7-1e3c3f6363f0",
+        "base_revision_id": "71e3c31e-a741-447c-86a4-0ca286382ec6",
+        "model_revision_id": "fd85c899-4062-4c65-822e-0914836e44ae",
+        "ports": [
+          {
+            "template_path": "management/host",
+            "name": "Management",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "connector": "RJ45"
+          },
+          {
+            "template_path": "management/bmc",
+            "name": "iDRAC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "connector": "RJ45"
+          }
+        ],
+        "source": "https://www.dell.com/en-us/infohub/articles/high-performance-storage-reference-design-for-nvidia-cloud-partners-with-hgx-h200-b200-and-b300-gpus"
+      },
+      "25": {
+        "model_id": "697b7b11-a72a-4688-92c7-1e3c3f6363f0",
+        "base_revision_id": "6776a19d-9fb9-4ac7-a32c-6da9bc91b0f7",
+        "model_revision_id": "4a0eb9a4-19c6-456e-8041-b4dc735e2684",
+        "ports": [
+          {
+            "template_path": "management/host",
+            "name": "Management",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "connector": "RJ45"
+          },
+          {
+            "template_path": "management/bmc",
+            "name": "iDRAC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "connector": "RJ45"
+          }
+        ],
+        "source": "https://www.dell.com/en-us/infohub/articles/high-performance-storage-reference-design-for-nvidia-cloud-partners-with-hgx-h200-b200-and-b300-gpus"
+      }
+    },
+    "cables": [
+      {
+        "model_id": "e8c022ea-d881-40f7-b349-ff2bcbee2ee5",
+        "model_revision_id": "24d1abd0-a2a8-4ae5-91d4-142e85a8926b",
+        "variant_id": "1bc3a4d0-1904-45d3-bcf5-11a02bb84c3b",
+        "specification": {
+          "product_kind": "cable",
+          "manufacturer_part_number": "MCA7J75-N004",
+          "protocols": [
+            "Ethernet"
+          ],
+          "connector_a": "OSFP",
+          "connector_b": "4x QSFP112",
+          "length_m": 4,
+          "cable_topology": "splitter",
+          "cable_construction": "active copper ACC",
+          "aggregate_speed_bps": 800000000000,
+          "branch_count": 4,
+          "branch_speed_bps": 200000000000,
+          "qualified_compatibility": [
+            {
+              "device_family": "NVIDIA SN5600/SN5610 and BlueField-3",
+              "software_context": "Dell Spectrum Ethernet reference",
+              "restriction": "Confirm the exact target NIC and firmware support before deployment.",
+              "source_url": "https://www.dell.com/en-us/infohub/articles/nvidia-spectrum-with-dell-sonic-cables-and-optics-for-the-ai-ethernet-fabric"
+            }
+          ]
+        },
+        "source": "https://www.dell.com/en-us/infohub/articles/nvidia-spectrum-with-dell-sonic-cables-and-optics-for-the-ai-ethernet-fabric",
+        "related_source": "https://docs.nvidia.com/mcp7y10-nxxx-800gb-s-twin-port-osfp-to-2x400g-qsfp112-dac-splitter-1-3m-product-specifications.pdf"
+      },
+      {
+        "model_id": "46c626b6-51a9-456a-9ff7-fe28bee5008e",
+        "model_revision_id": "346bd228-9acd-48d9-b260-aed744d5308e",
+        "variant_id": "4e9edb88-80c6-42b5-97ad-28f4bb07e5bf",
+        "specification": {
+          "product_kind": "cable",
+          "manufacturer_part_number": "MCA7J75-N005",
+          "protocols": [
+            "Ethernet"
+          ],
+          "connector_a": "OSFP",
+          "connector_b": "4x QSFP112",
+          "length_m": 5,
+          "cable_topology": "splitter",
+          "cable_construction": "active copper ACC",
+          "aggregate_speed_bps": 800000000000,
+          "branch_count": 4,
+          "branch_speed_bps": 200000000000,
+          "qualified_compatibility": [
+            {
+              "device_family": "NVIDIA SN5600/SN5610 and BlueField-3",
+              "software_context": "Dell Spectrum Ethernet reference",
+              "restriction": "Confirm the exact target NIC and firmware support before deployment.",
+              "source_url": "https://www.dell.com/en-us/infohub/articles/nvidia-spectrum-with-dell-sonic-cables-and-optics-for-the-ai-ethernet-fabric"
+            }
+          ]
+        },
+        "source": "https://www.dell.com/en-us/infohub/articles/nvidia-spectrum-with-dell-sonic-cables-and-optics-for-the-ai-ethernet-fabric",
+        "related_source": "https://docs.nvidia.com/mcp7y10-nxxx-800gb-s-twin-port-osfp-to-2x400g-qsfp112-dac-splitter-1-3m-product-specifications.pdf"
+      }
+    ]
+  },
+  "supermicro": {
+    "gb200": {
+      "model_id": "ce4850ce-c3dc-4b0b-9d99-c369e4b70c9a",
+      "base_revision_id": "3b7745d6-c585-4420-a89f-1a87a1279a82",
+      "model_revision_id": "be44341c-ab64-45bd-b726-ab6462a180b1",
+      "rack_height_u": 48,
+      "mounting_width_inches": 19,
+      "width_mm": 600,
+      "depth_mm": 1068,
+      "height_mm": 2236,
+      "source": "https://www.supermicro.com/en/products/rack/srs-gb200-nvl72"
+    },
+    "gb300": {
+      "model_id": "4ca427f1-6703-46ee-bac3-6b28724c037a",
+      "base_revision_id": "a856a668-5f08-46f9-9870-b09f80badf06",
+      "model_revision_id": "3986069a-d5a1-41f3-9442-688627f373ad",
+      "rack_height_u": 48,
+      "mounting_width_inches": 19,
+      "width_mm": 600,
+      "depth_mm": 1068,
+      "height_mm": 2236,
+      "source": "https://www.supermicro.com/en/products/rack/srs-gb300-nvl72"
+    }
+  }
+}

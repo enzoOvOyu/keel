@@ -2,11 +2,13 @@ package planning
 
 import (
 	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
-	"sort"
-	"strings"
 )
 
 type opticalAssembly struct {
@@ -30,6 +32,24 @@ func connectorKey(a, b string) string {
 	}
 	return a + "|" + b
 }
+
+func splitterEnds(x map[string]interface{}) (string, string) {
+	a, b := str(x, "connector_a"), str(x, "connector_b")
+	if str(x, "cable_topology") == "splitter" {
+		prefix := strconv.FormatInt(int64Number(x, "branch_count"), 10) + "x"
+		end := func(raw string) string {
+			return strings.TrimSpace(strings.TrimPrefix(strings.ReplaceAll(strings.TrimSpace(raw), "×", "x"), prefix))
+		}
+		a, b = end(a), end(b)
+	}
+	return a, b
+}
+
+func splitterRateMatches(x map[string]interface{}, mode cm.CmdbBreakoutMode) bool {
+	return int64Number(x, "branch_count") == int64(mode.ChildCount) &&
+		int64Number(x, "branch_speed_bps") == int64(mode.ChildSpeedBps)
+}
+
 func makeCableIndex(catalog []cm.CmdbModelRevision, kinds ModelKinds) *cableIndex {
 	index := &cableIndex{direct: map[string][]cm.CmdbModelRevision{}, optics: map[string][]cm.CmdbModelRevision{}, assemblies: map[string][]opticalAssembly{}, requirements: map[uuid.UUID]map[string]string{}, models: map[uuid.UUID]cm.CmdbModelRevision{}}
 	for _, m := range catalog {
@@ -37,7 +57,8 @@ func makeCableIndex(catalog []cm.CmdbModelRevision, kinds ModelKinds) *cableInde
 		x := Ext(m)
 		switch modelKind(m, kinds) {
 		case "cable":
-			key := connectorKey(str(x, "connector_a"), str(x, "connector_b"))
+			a, b := splitterEnds(x)
+			key := connectorKey(a, b)
 			index.direct[key] = append(index.direct[key], m)
 			if cableMedium(str(x, "cable_construction")) == "fiber" && str(x, "fiber_mode") != "" {
 				index.fibers = append(index.fibers, m)

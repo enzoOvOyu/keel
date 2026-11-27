@@ -27,8 +27,10 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 	if !exists && value(in.IncludeStorage) {
 		mode = "dedicated"
 	}
-	storageIntent := storagePlans(in.SiteConstraints)[group].Intent
+	storage := storagePlans(in.SiteConstraints)
+	storageIntent := storage[group].Intent
 	input, rule := previewGroupInput(in, group, models)
+	storageDemand := storageFrontDemands(input.DeviceGroups, models, storage)[group]
 	computeSwitchPorts := func(model cm.CmdbModelRevision) []cm.CmdbPortTemplate {
 		ports := planningSwitchSlots(model, "compute")
 		if rule != nil {
@@ -39,7 +41,7 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 	for _, g := range input.DeviceGroups {
 		revision := models[value(g.ModelRevisionId)]
 		if len(value(g.PortModes)) == 0 {
-			if modes := selectedStorageSwitchModes(g, revision, storageIntent); len(modes) > 0 {
+			if modes := selectedStorageSwitchModes(g, revision, storageIntent, storageDemand); len(modes) > 0 {
 				g.PortModes = &modes
 			}
 		}
