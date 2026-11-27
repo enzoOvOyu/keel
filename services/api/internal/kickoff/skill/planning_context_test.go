@@ -1,9 +1,11 @@
 package skill
 
 import (
+	"testing"
+
+	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
-	"testing"
 )
 
 func TestPlanningContextCarriesRealConnectionIntent(t *testing.T) {
@@ -26,6 +28,23 @@ func TestPlanningContextCarriesRealConnectionIntent(t *testing.T) {
 	groups := in["device_groups"].([]c.KickoffInteractiveDeviceGroup)
 	if groups[0].PortModes == nil || (*groups[0].PortModes)[0].ModeName != "2x400G" {
 		t.Fatal("selected group mode lost")
+	}
+}
+
+func TestMixedPlanningContextRetainsOnlySelectedModelRevisions(t *testing.T) {
+	groupA, groupB := "IB", "RoCE"
+	selected, other := uuid.New(), uuid.New()
+	in := c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{
+		{NetworkGroup: &groupA, ModelRevisionId: &selected},
+		{NetworkGroup: &groupB},
+	}}
+	ctx := PlanningContext(in, map[string]any{selected.String(): cm.CmdbModelRevision{}, other.String(): cm.CmdbModelRevision{}})
+	if ctx["input"].(map[string]any)["multiple_network_groups"] != true {
+		t.Fatal("multi-network scope was not passed to the model")
+	}
+	models := ctx["matched_model_revisions"].(map[string]any)
+	if len(models) != 1 || models[selected.String()] == nil {
+		t.Fatal("a project-wide switch candidate could override the separate network groups")
 	}
 }
 

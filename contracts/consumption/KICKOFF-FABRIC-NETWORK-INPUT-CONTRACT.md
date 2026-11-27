@@ -318,6 +318,8 @@ Kickoff 在型号和参考方案匹配后补齐未设置的设计值，用户输
 
 Kickoff 1.36.0 按计算组保存 `compute_technology`、`compute_pattern` 和 `compute_reference`。项目级选项作为缺省，适用的型号参考补齐未明确的设置。网络预览、AI 建议和确认方案共享这些参数。纯 CPU、管理及存储项目可提交空的 `equipment_profiles`。
 
+多网络组的 AI 建议按网络组提出参考架构。旧版项目级 `switch_models` 建议没有网络组身份，在多组场景不参与选型与数量计算。生成器以各组已选型号及明确端口计算所需设备。
+
 - 计算链路的物理技术 Ethernet 与计算接口的 RoCE 用途分别随确认数据保存。Fabric 0.31.0 以固定端接、平面和用途生成配置目标。明确选择 Ethernet 的范围及独立 OOB 不生成 RoCE 目标。仅有 InfiniBand 计算端接的交换机不纳入以太网 Loopback 补录。
 - 存储 `link_gbps` 表示设备侧前端，`host_link_gbps` 表示主机侧，后者省略时沿用前者。项目自建的私有后端使用 `backend_link_gbps`、`storage_backend_switch` 和独立计划端口。Fabric 按同一项目版本读取前端意图和后端成员。私有后端不继承前端 RoCE 配置意图。外部托管的后端按业主交接范围处理。
 - 差额接口的 `planning_findings` 来自固定 Revision 对应的已确认方案。地址由 Fabric 补录，规划缺项按原方案提示。只有带外端接的计算交换机仍缺计算连接。旧快照没有族标签时沿用原连接口径。

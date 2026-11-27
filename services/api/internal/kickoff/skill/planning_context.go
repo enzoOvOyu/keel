@@ -14,13 +14,23 @@ import (
 // cable path or future placement. Full source snapshots stay pinned server-side.
 func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map[string]any {
 	selected := map[string]bool{}
+	networkGroups := map[string]bool{}
 	for _, group := range input.DeviceGroups {
 		if group.ModelRevisionId != nil {
 			selected[group.ModelRevisionId.String()] = true
 		}
+		name := ""
+		if group.NetworkGroup != nil {
+			name = *group.NetworkGroup
+		}
+		networkGroups[name] = true
 	}
+	multipleNetworks := len(networkGroups) > 1
 	summaries := map[string]any{}
 	for id, raw := range models {
+		if multipleNetworks && !selected[id] {
+			continue
+		}
 		m, ok := raw.(cm.CmdbModelRevision)
 		if !ok {
 			continue
@@ -167,7 +177,7 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 		notes = *input.CustomerNotes
 	}
 	siteNotes := append(append([]string(nil), input.Constraints...), notes...)
-	return map[string]any{"input": map[string]any{"site_scope": siteScope, "display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": input.IncludeOob, "include_host_management": HasManagementSwitch(input.DeviceGroups), "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "site_notes": siteNotes, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms, "rack_locations": rackLocations, "preferred_references": preferred}, "matched_model_revisions": summaries}
+	return map[string]any{"input": map[string]any{"site_scope": siteScope, "display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": input.IncludeOob, "include_host_management": HasManagementSwitch(input.DeviceGroups), "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "site_notes": siteNotes, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms, "rack_locations": rackLocations, "preferred_references": preferred, "multiple_network_groups": multipleNetworks}, "matched_model_revisions": summaries}
 }
 
 func valuePlanningModes(p cm.CmdbPortTemplate) []cm.CmdbBreakoutMode {

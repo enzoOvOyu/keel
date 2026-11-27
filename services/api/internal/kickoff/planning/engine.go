@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-27.9"
+const Version = "planning-2026-11-27.10"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -992,11 +992,14 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		label := e.a + "/" + e.pa + " ↔ " + e.b + "/" + e.pb
 		record := c.KickoffPlanningRecord{RecordKey: "40-" + key, Kind: "connection", Label: label, EndpointA: ptr(e.a + "/" + e.pa), EndpointB: ptr(e.b + "/" + e.pb), Plane: ptr(e.plane), Technology: ptr(e.technology), Status: "planned"}
 		purpose := e.purpose
+		intent := string(in.NetworkTechnology)
+		if override := requirements[networkRequirementKey{e.group, "compute"}].ComputeTechnology; override != nil {
+			intent = string(*override)
+		}
+		if e.plane == "compute" && purpose == "roce" && intent == "ethernet" {
+			purpose = "ethernet"
+		}
 		if purpose == "" || purpose == "site_handoff" {
-			intent := string(in.NetworkTechnology)
-			if override := requirements[networkRequirementKey{e.group, "compute"}].ComputeTechnology; override != nil {
-				intent = string(*override)
-			}
 			// Dual-Plane is Ethernet at the physical port; its default compute intent is RoCE.
 			if intent != "ethernet" && e.plane == "compute" && (e.planningPlane == "A" || e.planningPlane == "B") {
 				intent = "roce"
@@ -1722,6 +1725,9 @@ func SizeSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, 
 			keys = append(keys, key)
 		}
 		groups[key] = append(groups[key], g)
+	}
+	if len(keys) > 1 {
+		p.SwitchModels = nil
 	}
 	sort.Strings(keys)
 	out := []c.KickoffInteractiveDeviceGroup{}

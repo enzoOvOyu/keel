@@ -380,20 +380,26 @@ func TestRecommendedRoCEKeepsPhysicalTechnologyAndPurpose(t *testing.T) {
 	leaf := device{key: "leaf", kind: "switch", role: "leaf", model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{port})}}
 	ds := []device{host, leaf}
 	pairs, _ := network(ds, c.KickoffEngineeringProposal{PatternIds: []string{"roce-rail-leaf-spine"}})
-	records, _, _, _, _, _ := planCables(ds, nil, pairs, nil, c.KickoffInteractiveInput{NetworkTechnology: "recommend"}, c.KickoffPlanningPolicy{}, "balanced", nil)
 	if len(pairs) != 1 {
 		t.Fatal(pairs)
 	}
-	for _, r := range records {
-		switch r.Kind {
-		case "connection":
-			e := value(r.Item.Attributes.Engineering)
-			if e["network.purpose"] != "roce" || e["network.technology"] != "ethernet" {
-				t.Fatal(e)
-			}
-		case "interface":
-			if value(r.Item.Attributes.NetworkPurpose) != "roce" {
-				t.Fatal(r.Item.Attributes)
+	for _, tc := range []struct {
+		technology c.KickoffInteractiveInputNetworkTechnology
+		want       string
+	}{{"recommend", "roce"}, {"ethernet", "ethernet"}} {
+		in := c.KickoffInteractiveInput{NetworkTechnology: tc.technology}
+		records, _, _, _, _, _ := planCables(ds, nil, pairs, nil, in, c.KickoffPlanningPolicy{}, "balanced", nil)
+		for _, r := range records {
+			switch r.Kind {
+			case "connection":
+				e := value(r.Item.Attributes.Engineering)
+				if e["network.purpose"] != tc.want || e["network.technology"] != "ethernet" {
+					t.Fatal(e)
+				}
+			case "interface":
+				if value(r.Item.Attributes.NetworkPurpose) != tc.want {
+					t.Fatal(r.Item.Attributes)
+				}
 			}
 		}
 	}
