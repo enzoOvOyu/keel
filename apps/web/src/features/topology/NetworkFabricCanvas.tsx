@@ -1,5 +1,11 @@
 import { ArrowUpRight, Network, Server } from "lucide-react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { S } from "./query";
 import { useEngineeringCopy } from "./CablingTraceShared";
 import { atlasName, atlasTechnology } from "./network-atlas-labels";
@@ -44,6 +50,7 @@ type Props = {
   selectedGroup?: string | null;
   selectedBundle?: string | null;
   focusedGroup?: string | null;
+  neighborhood?: ReactNode;
   onPlane: (key: string) => void;
   selectGroup: (g: Group) => void;
   selectBundle: (b: Bundle) => void;
@@ -70,6 +77,25 @@ function groupName(g: Group, c: Copy) {
 export function NetworkFabricCanvas(props: Props) {
   const c = useEngineeringCopy();
   const canvas = useRef<HTMLDivElement>(null);
+  const servicesRef = useRef<HTMLDivElement>(null);
+  const [overviewHeight, setOverviewHeight] = useState(0);
+  useLayoutEffect(() => {
+    const serviceColumn = servicesRef.current;
+    const element = canvas.current;
+    if (!serviceColumn || !element) return;
+    const measure = () =>
+      setOverviewHeight(
+        element.clientWidth > 950 ? serviceColumn.offsetHeight : 0,
+      );
+    const observer = new ResizeObserver(measure);
+    observer.observe(serviceColumn);
+    observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, [props.planeKey, props.planes.length]);
+  const [visibleFabrics, setVisibleFabrics] = useState<Record<string, string>>(
+    {},
+  );
   const hasPlanes = props.planes.length > 0;
   useLayoutEffect(() => {
     const element = canvas.current;
@@ -102,39 +128,129 @@ export function NetworkFabricCanvas(props: Props) {
   const fabrics = useMemo(() => groupFabrics(props.planes), [props.planes]);
   if (!fabrics.size)
     return (
-      <div className="atlas-empty">
-        <Network />
-        {c(
-          "当前快照没有登记的网络关系",
-          "No registered network relationships in this snapshot",
-        )}
-      </div>
+      props.neighborhood ?? (
+        <div className="atlas-empty">
+          <Network />
+          {c(
+            "当前快照没有登记的网络关系",
+            "No registered network relationships in this snapshot",
+          )}
+        </div>
+      )
     );
+  function showDomain(domain: NetworkDomain) {
+    const sections = fabrics.get(domain);
+    if (!sections) return null;
+    const all = [...sections];
+    const kinds = domain === "management" ? ["inband", "oob"] : [domain];
+    return (
+      <section key={domain} className="fabric-domain" data-domain={domain}>
+        <h2>{c(...domainNames[domain])}</h2>
+        <div className="fabric-domain-body">
+          {kinds.map((kind) => {
+            const choices =
+              kind === domain
+                ? all
+                : all.filter(([, planes]) => planes[0]?.network_kind === kind);
+            if (!choices.length) return null;
+            const selected =
+              choices.find(([key]) => key === visibleFabrics[kind]) ??
+              choices.find(
+                ([, planes]) =>
+                  planes.some((p) => p.plane === "A") &&
+                  planes.some((p) => p.plane === "B"),
+              ) ??
+              choices[0];
+            return (
+              <div key={kind} className="fabric-domain-pane">
+                {choices.length > 1 && (
+                  <div
+                    className="fabric-fabric-picker"
+                    aria-label={c("此区域的 Fabric", "Fabrics in this area")}
+                  >
+                    {choices.map(([key, planes]) => (
+                      <button
+                        type="button"
+                        key={key}
+                        title={
+                          planes.length > 1
+                            ? planes[0].label
+                            : atlasName(planes[0], c)
+                        }
+                        aria-pressed={selected[0] === key}
+                        onClick={() =>
+                          setVisibleFabrics((previous) => ({
+                            ...previous,
+                            [kind]: key,
+                          }))
+                        }
+                      >
+                        {planes.length > 1
+                          ? planes[0].label
+                          : atlasName(planes[0], c)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <FabricDiagram
+                  {...props}
+                  key={selected[0]}
+                  planes={selected[1]}
+                  compact={!props.planeKey}
+                  minimumHeight={
+                    domain === "compute" && !fabrics.has("cpu")
+                      ? Math.max(0, overviewHeight - 70)
+                      : 0
+                  }
+                />
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
+  const focus = props.planeKey;
+  const main = domainOrder.filter(
+    (domain) => domain === "compute" || domain === "cpu",
+  );
+  const auxiliary = domainOrder.filter(
+    (domain) => domain === "storage" || domain === "management",
+  );
+  const split =
+    !focus &&
+    main.some((domain) => fabrics.has(domain)) &&
+    auxiliary.some((domain) => fabrics.has(domain));
   return (
     <div
       ref={canvas}
-      className={`fabric-canvas ${props.planeKey ? "fabric-focused" : ""}`}
+      className={`fabric-canvas ${focus ? "fabric-focused" : ""} ${props.neighborhood ? "has-neighborhood" : ""}`}
       aria-label={c("网络架构画布", "Network architecture canvas")}
     >
-      {domainOrder.map((domain) => {
-        const sections = fabrics.get(domain);
-        if (!sections) return null;
-        return (
-          <section key={domain} className="fabric-domain" data-domain={domain}>
-            <h2>{c(...domainNames[domain])}</h2>
-            <div className="fabric-domain-body">
-              {[...sections].map(([key, planes]) => (
-                <FabricDiagram {...props} key={key} planes={planes} />
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      <div className="fabric-map-context">
+        <div className={`fabric-board ${split ? "fabric-board-split" : ""}`}>
+          {split ? (
+            <>
+              <div className="fabric-board-main">{main.map(showDomain)}</div>
+              <div className="fabric-board-services" ref={servicesRef}>
+                {auxiliary.map(showDomain)}
+              </div>
+            </>
+          ) : (
+            domainOrder.filter((domain) => domain !== "other").map(showDomain)
+          )}
+        </div>
+        {showDomain("other")}
+      </div>
+      {props.neighborhood}
     </div>
   );
 }
 
 function FabricDiagram({
+  compact,
+  minimumHeight,
   planes,
   groups,
   bundles,
@@ -145,7 +261,7 @@ function FabricDiagram({
   onPlane,
   selectGroup,
   selectBundle,
-}: Props) {
+}: Props & { compact: boolean; minimumHeight: number }) {
   const c = useEngineeringCopy();
   const viewport = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -159,8 +275,10 @@ function FabricDiagram({
       groups.filter((g) => keys.has(g.atlas_plane ?? "")),
       bundles,
       width,
+      compact,
+      minimumHeight,
     );
-  }, [planes, groups, bundles, width]);
+  }, [planes, groups, bundles, width, compact, minimumHeight]);
   useLayoutEffect(() => {
     const element = viewport.current;
     if (!element) return;
@@ -209,7 +327,7 @@ function FabricDiagram({
       ]),
   ]);
   return (
-    <div className="fabric-diagram" ref={viewport}>
+    <div className="fabric-diagram" data-compact={compact} ref={viewport}>
       <div
         className="fabric-diagram-world"
         style={{ minWidth: layout.width, height: layout.height }}
@@ -249,7 +367,13 @@ function FabricDiagram({
           );
         })}
         {layout.hasShared && (
-          <div className="fabric-shared" style={{ top: layout.sharedTop }}>
+          <div
+            className="fabric-shared"
+            style={{
+              top: layout.sharedTop,
+              height: layout.height - layout.sharedTop - 5,
+            }}
+          >
             <Server size={14} aria-hidden="true" />
             <strong>
               {c(

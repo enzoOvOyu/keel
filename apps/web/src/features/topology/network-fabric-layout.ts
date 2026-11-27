@@ -69,13 +69,14 @@ const tiers: Tier[] = [
 ];
 const sort = new Intl.Collator("en", { numeric: true });
 const tierOf = (item: Group) => item.atlas_tier ?? "other";
-export const deviceHeight = 33;
 
 export function layoutFabric(
   planes: FabricPlane[],
   groups: Group[],
   bundles: Bundle[],
   availableWidth: number,
+  compact: boolean,
+  minimumHeight: number,
 ) {
   const ordered = [...planes].sort(
     (a, b) =>
@@ -111,8 +112,9 @@ export function layoutFabric(
   const tiles: FabricTile[] = [];
   const labels: { tier: Tier; x: number; y: number }[] = [];
   const positions = new Map<string, FabricTile>();
-  const yStart = 56;
-  let y = yStart;
+  const pitchY = compact ? 39 : 54;
+  const nodeHeight = compact ? 24 : 33;
+  let y = compact ? 47 : 56;
 
   function place(
     items: Group[][],
@@ -124,25 +126,25 @@ export function layoutFabric(
     if (!items.length) return 0;
     const across = Math.min(
       items.length,
-      Math.max(1, Math.floor((range - 31) / 176)),
+      Math.max(1, Math.floor((range - 31) / (compact ? 140 : 176))),
     );
     const pitch = (range - 34) / across;
-    const cardWidth = Math.min(228, pitch - 16);
+    const cardWidth = Math.min(compact ? 188 : 228, pitch - 16);
     items.forEach((members, i) => {
       const tile = {
         x: Math.round(
           origin + 17 + ((i % across) + 0.5) * pitch - cardWidth / 2,
         ),
-        y: top + Math.floor(i / across) * 54,
+        y: top + Math.floor(i / across) * pitchY,
         width: cardWidth,
-        height: deviceHeight,
+        height: nodeHeight,
         groups: members,
         column,
       };
       tiles.push(tile);
       members.forEach((member) => positions.set(member.group_id, tile));
     });
-    return Math.ceil(items.length / across) * 54;
+    return Math.ceil(items.length / across) * pitchY;
   }
 
   for (const tier of tiers) {
@@ -184,17 +186,33 @@ export function layoutFabric(
           ordered.map((g) => [g]),
           column * laneWidth,
           laneWidth,
-          y + 20,
+          y + (compact ? 14 : 20),
           column,
         ),
       );
     });
-    y += height ? height + 13 : 0;
+    y += height ? height + (compact ? 7 : 13) : 0;
   }
-  const sharedTop = y;
+  let sharedTop = y;
   if (common.length) {
     common.sort((a, b) => sort.compare(a[0].label, b[0].label));
-    y += 41 + place(common, 0, width, y + 38, -1);
+    y +=
+      (compact ? 30 : 41) +
+      place(common, 0, width, y + (compact ? 30 : 38), -1);
+  }
+  if (compact && tiles.length && minimumHeight > y) {
+    const header = 47;
+    const stretch = Math.min(2.35, (minimumHeight - header) / (y - header));
+    const position = (value: number) =>
+      Math.round(header + (value - header) * stretch);
+    tiles.forEach((tile) => {
+      tile.y = position(tile.y);
+    });
+    labels.forEach((label) => {
+      label.y = position(label.y);
+    });
+    sharedTop = position(sharedTop);
+    y = position(y);
   }
   const wires = routeFabricWires(
     bundles,
@@ -205,7 +223,7 @@ export function layoutFabric(
   );
   return {
     width,
-    height: Math.max(y + 4, 122),
+    height: Math.max(y + 4, compact ? 90 : 122),
     tiles,
     labels,
     wires,

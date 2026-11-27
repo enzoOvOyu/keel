@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.19.0
+  version: 1.20.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -1065,6 +1065,10 @@ paths:
           description: When supplied, page only the exact members of this NVL72 group. Otherwise return grouped counts with empty items.
           schema:
             $ref: "#/components/schemas/TopologyNvl72Group"
+        - name: peer_asset_id
+          in: query
+          description: Exact authorized opposite CI for atlas_neighbors. Requires asset_id.
+          schema: {type: string, format: uuid}
         - name: atlas_plane
           in: query
           description: Atlas plane key for the exact asset neighborhood.
@@ -1087,7 +1091,7 @@ paths:
           description:
             connections is default. ports returns independent registered port inventory for required asset_id,
             including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are
-            returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. atlas_neighbors requires asset_id and returns paginated original one-hop members in the current atlas scope. No full-project port download.
+            returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. atlas_peers pages unique authorized peer CIs and full per-peer counts. atlas_neighbors returns original one-hop Connection members and can narrow to an exact peer_asset_id. Both require asset_id and bind the atlas scope. No full-project port download.
           schema:
             type: string
             enum:
@@ -1097,6 +1101,7 @@ paths:
               - biofabric
               - nvl72
               - atlas_neighbors
+              - atlas_peers
             default: connections
             x-enum-varnames:
               - TopologyConnectionsViewConnections
@@ -1105,6 +1110,7 @@ paths:
               - TopologyConnectionsViewBiofabric
               - TopologyConnectionsViewNvl72
               - TopologyConnectionsViewAtlasNeighbors
+              - TopologyConnectionsViewAtlasPeers
         - name: bio_row
           in: query
           schema: {type: integer, minimum: 0}
@@ -2100,6 +2106,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TopologyConnectionMember"
+        atlas_focus_name: {type: string}
+        atlas_connection_total:
+          type: integer
+          minimum: 0
+          description: Full original Connection count within the atlas peer query, independent of peer pagination.
+        atlas_peers:
+          type: array
+          items: {$ref: '#/components/schemas/TopologyAtlasPeer'}
+          description: Only returned by atlas_peers. Coverage counts unique peer CIs.
         biofabric:
           $ref: "#/components/schemas/TopologyBioFabricWindow"
         nvl72_groups:
@@ -2128,6 +2143,16 @@ components:
           items:
             $ref: ./cmdb-facts.yaml#/components/schemas/CmdbInterface
           description: Captured interface mappings for the returned Port window only; not project interface inventory.
+    TopologyAtlasPeer:
+      type: object
+      required: [asset_id, name, role, tier, connection_count, complete_count]
+      properties:
+        asset_id: {type: string, format: uuid}
+        name: {type: string}
+        role: {type: string}
+        tier: {type: string, enum: [core, spine, edge, switches, endpoints, other]}
+        connection_count: {type: integer, minimum: 0}
+        complete_count: {type: integer, minimum: 0}
     TopologyBioFabricWindow:
       type: object
       required: [layout_id, row_count, column_count, exception_count, rows, columns, overview]

@@ -73,6 +73,7 @@ export function topologySnapshotChange(
     "atlas_unit",
     "atlas_neighbor",
     "atlas_neighbor_cursor",
+    "atlas_peer_link_cursor",
     "atlas_rail",
     "atlas_focus",
     "graph_device",

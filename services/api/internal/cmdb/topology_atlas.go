@@ -347,15 +347,25 @@ func topologyAtlasMembers(r *http.Request, t topologyRead, ref topologyMemberRef
 
 // Restrict the connection scan to the selected asset before resolving a plane,
 // unless a Pod or SU needs the complete captured endpoint declarations.
+func atlasNeighborBase(r *http.Request, t topologyRead, asset uuid.UUID) (string, []any) {
+	scope := requestAtlasScope(r)
+	args := append([]any{}, t.Args...)
+	if args[3] == uuid.Nil && scope.pod == "" && scope.unit == "" {
+		args[3] = asset
+	}
+	return atlasSQL(t, scope), args
+}
+
 func topologyAtlasNeighbors(r *http.Request, t topologyRead, port, asset, candidate uuid.UUID) (string, []any, error) {
 	if asset == uuid.Nil {
 		return "", nil, iam.Invalid
 	}
-	scope := requestAtlasScope(r)
-	args := append(append([]any{}, t.Args...), t.Cursor.ID, t.Limit+1, port, asset, candidate)
-	if args[3] == uuid.Nil && scope.pod == "" && scope.unit == "" {
-		args[3] = asset
+	base, args := atlasNeighborBase(r, t, asset)
+	peer, err := queryUUID(r, "peer_asset_id")
+	if err != nil {
+		return "", nil, err
 	}
+	args = append(args, t.Cursor.ID, t.Limit+1, port, asset, candidate, peer)
 	integrity, err := topologyIntegrityFilter(r.URL.Query().Get("status"))
 	if err != nil {
 		return "", nil, err
@@ -367,10 +377,65 @@ func topologyAtlasNeighbors(r *http.Request, t topologyRead, port, asset, candid
 	if cable != uuid.Nil {
 		integrity += " AND cable_id=" + topologyLiteral(cable.String()) + "::uuid"
 	}
-	return atlasSQL(t, scope) + `, eligible AS MATERIALIZED (
+	return base + `, eligible AS MATERIALIZED (
  SELECT * FROM atlas_focus_wires WHERE $9 IN(owner_asset_a_id,owner_asset_b_id)
  AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id))
- AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + integrity + ")", args, nil
+ AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + ` AND ($11='00000000-0000-0000-0000-000000000000'::uuid OR $11=(CASE WHEN owner_asset_a_id=$9 THEN owner_asset_b_id ELSE owner_asset_a_id END))` + integrity + ")", args, nil
+}
+
+func (s *Service) topologyAtlasPeers(w http.ResponseWriter, r *http.Request, t topologyRead, asset uuid.UUID) error {
+	if asset == uuid.Nil {
+		return iam.Invalid
+	}
+	base, args := atlasNeighborBase(r, t, asset)
+	limit := min(t.Limit, 32)
+	args = append(args, asset, t.Cursor.Key, limit+1)
+	query := base + `, peer_counts AS MATERIALIZED (
+ SELECT CASE WHEN owner_asset_a_id=$6 THEN owner_asset_b_id ELSE owner_asset_a_id END ci_id,
+ count(*) cnt,count(*) FILTER (WHERE integrity='complete') complete
+ FROM atlas_focus_wires WHERE $6 IN (owner_asset_a_id,owner_asset_b_id) GROUP BY 1
+ ), peer_roles AS (
+ SELECT p.*,a.display_name,a.source_role,a.tier,
+ CASE a.tier WHEN 'core' THEN 0 WHEN 'spine' THEN 1 WHEN 'edge' THEN 2
+ WHEN 'switches' THEN 3 WHEN 'endpoints' THEN 4 ELSE 5 END tier_rank
+ FROM peer_counts p JOIN atlas_asset_facts a USING(ci_id) WHERE p.ci_id<>$6
+ ), ranked_peers AS (
+ SELECT p.*,lpad(row_number() OVER (PARTITION BY tier_rank<4 ORDER BY tier_rank,lower(display_name),ci_id)::text,10,'0')
+   ||':'||tier_rank::text||':'||lower(display_name)||':'||ci_id::text sort_key
+ FROM peer_roles p
+ ), peer_page AS (
+ SELECT * FROM ranked_peers WHERE sort_key>$7 ORDER BY sort_key LIMIT $8
+ )
+ SELECT (SELECT count(*) FROM ranked_peers),
+ (SELECT coalesce(sum(cnt),0) FROM peer_counts),
+ (SELECT display_name FROM atlas_asset_facts WHERE ci_id=$6),
+ coalesce((SELECT jsonb_agg(jsonb_build_object('asset_id',ci_id,'name',display_name,'role',source_role,'tier',tier,'connection_count',cnt,'complete_count',complete) ORDER BY sort_key) FROM peer_page),'[]'),
+ coalesce((SELECT jsonb_agg(sort_key ORDER BY sort_key) FROM peer_page),'[]')`
+	var peersJSON, keysJSON []byte
+	var totalPeers, totalLinks int
+	var label *string
+	if err := s.readTopologyProjection(r.Context(), query, args, &totalPeers, &totalLinks, &label, &peersJSON, &keysJSON); err != nil {
+		return err
+	}
+	peers := []api.TopologyAtlasPeer{}
+	var keys []string
+	if err := json.Unmarshal(peersJSON, &peers); err != nil {
+		return err
+	}
+	if err := json.Unmarshal(keysJSON, &keys); err != nil {
+		return err
+	}
+	more := len(peers) > limit
+	var next *string
+	if more {
+		peers = peers[:limit]
+		next = nextCatalogCursor(t.Binding, keys[limit-1], uuid.Nil)
+	}
+	iam.JSON(w, http.StatusOK, api.TopologyConnections{
+		Context: t.Context, Items: []api.TopologyConnectionMember{}, AtlasPeers: &peers, AtlasFocusName: label, AtlasConnectionTotal: &totalLinks,
+		Coverage: topologyCoverage(totalPeers, totalPeers, len(peers), "asset", more), HasMore: more, NextCursor: next,
+	})
+	return nil
 }
 
 func (s *Service) topologyAtlasDirectory(w http.ResponseWriter, r *http.Request, t topologyRead, base string) error {

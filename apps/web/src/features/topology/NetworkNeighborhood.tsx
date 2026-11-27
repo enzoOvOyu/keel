@@ -1,5 +1,5 @@
 import "@xyflow/react/dist/style.css";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   ReactFlow,
   Background,
@@ -18,8 +18,7 @@ import type { SetView } from "./shared";
 import { useEngineeringCopy, type QuerySource } from "./CablingTraceShared";
 
 type Member = S["TopologyConnectionMember"];
-type Asset = NonNullable<Member["asset_a"]>;
-type Neighbor = { asset: Asset; links: Member[] };
+type Neighbor = S["TopologyAtlasPeer"];
 
 function NeighborCenter({
   data,
@@ -59,31 +58,8 @@ function NeighborCenter({
 
 const neighborNodeTypes = { center: NeighborCenter };
 const topologyFit = { padding: 0.16, maxZoom: 1.08 };
-const isSwitch = ({ asset }: Neighbor) =>
-  ["switch", "switch_tray", "router"].includes(asset.asset_type);
-
-function graphMembers(assetId: string, items: Member[]) {
-  const peers = new Map<string, Neighbor>();
-  let focus: Asset | undefined;
-  for (const member of items) {
-    const left = member.asset_a?.asset_id === assetId;
-    focus ??= (left ? member.asset_a : member.asset_b) ?? undefined;
-    const asset = left ? member.asset_b : member.asset_a;
-    if (!asset || asset.asset_id === assetId) continue;
-    const peer = peers.get(asset.asset_id);
-    if (peer) peer.links.push(member);
-    else peers.set(asset.asset_id, { asset, links: [member] });
-  }
-  return {
-    focus,
-    peers: [...peers.values()].sort(
-      (a, b) =>
-        a.asset.display_name.localeCompare(b.asset.display_name, undefined, {
-          numeric: true,
-        }) || a.asset.asset_id.localeCompare(b.asset.asset_id),
-    ),
-  };
-}
+const isSwitch = (peer: Neighbor) =>
+  ["core", "spine", "edge", "switches"].includes(peer.tier);
 
 function ConnectionPlan({ member }: { member: Member }) {
   const c = useEngineeringCopy();
@@ -144,7 +120,7 @@ export function NetworkNeighborhood({
   const c = useEngineeringCopy();
   const cursor = source.params.get("atlas_neighbor_cursor") ?? undefined;
   const result = useConnections(source, {
-    view: "atlas_neighbors",
+    view: "atlas_peers",
     asset_id: assetId,
     detail: "summary",
     ...scope,
@@ -153,14 +129,25 @@ export function NetworkNeighborhood({
   });
   const [peerId, setPeer] = useState<string>();
   const [connection, setConnection] = useState<string>();
-  const { focus, peers } = useMemo(
-    () => graphMembers(assetId, result.data?.items ?? []),
-    [assetId, result.data?.items],
+  const linkCursor = source.params.get("atlas_peer_link_cursor") ?? undefined;
+  const peers = result.data?.atlas_peers ?? [];
+  const name =
+    result.data?.atlas_focus_name ?? c("设备邻接", "Device neighbors");
+  const selected = peers.find((peer) => peer.asset_id === peerId);
+  const members = useConnections(
+    source,
+    {
+      view: "atlas_neighbors",
+      asset_id: assetId,
+      peer_asset_id: selected?.asset_id,
+      detail: "summary",
+      ...scope,
+      limit: 16,
+      cursor: linkCursor,
+    },
+    !!selected,
   );
-  const name = focus?.display_name ?? c("设备邻接", "Device neighbors");
-  const selected = peers.find((peer) => peer.asset.asset_id === peerId);
-  const displayed = selected?.links ?? result.data?.items ?? [];
-  const detail = displayed.find(
+  const detail = members.data?.items.find(
     (item) => item.connection.connection_id === connection,
   );
   const viewport = useRef<HTMLDivElement>(null);
@@ -202,37 +189,39 @@ export function NetworkNeighborhood({
       className: "fabric-neighbor-center",
       width: 204,
     },
-    ...placed.map(({ asset, left, y }): Node => ({
-      id: asset.asset_id,
+    ...placed.map(({ asset_id, name, connection_count, left, y }): Node => ({
+      id: asset_id,
       position: {
         x: left ? 0 : 568,
         y,
       },
       targetPosition: left ? Position.Right : Position.Left,
-      data: { label: asset.display_name },
-      selected: asset.asset_id === peerId,
+      data: { label: `${name}  ·  ${connection_count}` },
+      selected: asset_id === peerId,
       width: 195,
     })),
   ];
-  const edges: Edge[] = placed.map(({ asset, links, left, slot }) => ({
-    id: asset.asset_id,
-    source: assetId,
-    sourceHandle: `${left ? Position.Left : Position.Right}:${slot}`,
-    target: asset.asset_id,
-    type: "default",
-    ariaLabel: `${asset.display_name} · ${links.length}`,
-    animated: false,
-    style: {
-      stroke:
-        !peerId || peerId === asset.asset_id
-          ? "var(--primary)"
-          : "var(--border)",
-      strokeWidth: peerId === asset.asset_id ? 2 : 1.35,
-    },
-  }));
+  const edges: Edge[] = placed.map(
+    ({ asset_id, name, connection_count, complete_count, left, slot }) => ({
+      id: asset_id,
+      source: assetId,
+      sourceHandle: `${left ? Position.Left : Position.Right}:${slot}`,
+      target: asset_id,
+      type: "default",
+      ariaLabel: `${name} · ${connection_count}`,
+      animated: false,
+      style: {
+        stroke:
+          !peerId || peerId === asset_id ? "var(--primary)" : "var(--border)",
+        strokeWidth: peerId === asset_id ? 2 : 1.35,
+        strokeDasharray: complete_count < connection_count ? "4 3" : undefined,
+      },
+    }),
+  );
   const select = (id: string) => {
     setPeer(id === assetId ? undefined : id);
     setConnection(undefined);
+    if (linkCursor) set({ atlas_peer_link_cursor: null });
   };
   return (
     <section
@@ -242,14 +231,15 @@ export function NetworkNeighborhood({
       <header className="fabric-neighborhood-header">
         <Button size="sm" variant="ghost" onClick={back}>
           <ArrowLeft className="size-4" />
-          {c("返回架构", "Back to architecture")}
+          {c("收起邻接", "Close neighbors")}
         </Button>
         <div className="min-w-0 truncate font-semibold" title={name}>
           {name}
         </div>
         {result.data && (
           <span className="text-xs text-muted-foreground">
-            {result.data.coverage.total} {c("条端接", "links")}
+            {result.data.coverage.total} {c("台对端设备", "peers")} ·{" "}
+            {result.data.atlas_connection_total ?? 0} {c("条端接", "links")}
           </span>
         )}
       </header>
@@ -295,15 +285,12 @@ export function NetworkNeighborhood({
           )}
           <aside className="fabric-neighbor-detail">
             <header>
-              <strong>
-                {selected?.asset.display_name ??
-                  c("当前页端接", "Links on this page")}
-              </strong>
+              <strong>{selected?.name ?? c("对端设备", "Peer devices")}</strong>
               {selected && (
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => open(selected.asset.asset_id)}
+                  onClick={() => open(selected.asset_id)}
                 >
                   {c("查看邻接", "View neighbors")}{" "}
                   <ChevronRight className="size-4" />
@@ -323,46 +310,88 @@ export function NetworkNeighborhood({
                 <EndpointPairs items={[detail]} set={set} />
                 <ConnectionPlan member={detail} />
               </>
-            ) : (
-              displayed.map((m) => {
-                const a = m.asset_a?.asset_id === assetId;
-                const other = a ? m.asset_b : m.asset_a;
-                const localPort = (a ? m.endpoint_a : m.endpoint_b)?.name;
-                const remotePort = (a ? m.endpoint_b : m.endpoint_a)?.name;
-                return (
+            ) : selected ? (
+              <>
+                <div className="atlas-inspector-controls">
                   <Button
-                    key={m.connection.connection_id}
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => select(assetId)}
+                  >
+                    <ArrowLeft className="size-4" />
+                    {c("全部对端", "All peers")}
+                  </Button>
+                  <span>
+                    {selected.connection_count} {c("条端接", "links")}
+                  </span>
+                </div>
+                <QueryState query={members} />
+                {members.data?.items.map((m) => {
+                  const a = m.asset_a?.asset_id === assetId;
+                  const other = a ? m.asset_b : m.asset_a;
+                  const localPort = (a ? m.endpoint_a : m.endpoint_b)?.name;
+                  const remotePort = (a ? m.endpoint_b : m.endpoint_a)?.name;
+                  return (
+                    <Button
+                      key={m.connection.connection_id}
+                      variant="ghost"
+                      className="atlas-device"
+                      onClick={() => setConnection(m.connection.connection_id)}
+                    >
+                      <span className="min-w-0">
+                        <strong>
+                          {other?.display_name ??
+                            c("对端未登记", "Unregistered peer")}
+                        </strong>
+                        <small>
+                          {localPort ?? "—"} ↔ {remotePort ?? "—"}
+                          {m.connection.planning_plane
+                            ? ` · ${m.connection.planning_plane}`
+                            : ""}
+                        </small>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0" />
+                    </Button>
+                  );
+                })}
+                <Pager
+                  name="atlas_peer_link_cursor"
+                  more={!!members.data?.has_more}
+                  cursor={members.data?.next_cursor ?? null}
+                  set={set}
+                />
+              </>
+            ) : (
+              <>
+                {peers.map((peer) => (
+                  <Button
                     variant="ghost"
                     className="atlas-device"
-                    onClick={() => setConnection(m.connection.connection_id)}
+                    key={peer.asset_id}
+                    onClick={() => select(peer.asset_id)}
                   >
                     <span className="min-w-0">
-                      <strong>
-                        {other?.display_name ??
-                          c("对端未登记", "Unregistered peer")}
-                      </strong>
+                      <strong>{peer.name}</strong>
                       <small>
-                        {localPort ?? "—"} ↔ {remotePort ?? "—"}
-                        {m.connection.planning_plane
-                          ? ` · ${m.connection.planning_plane}`
-                          : ""}
+                        {peer.role || peer.tier} · {peer.connection_count}{" "}
+                        {c("条端接", "links")}
                       </small>
                     </span>
                     <ChevronRight className="size-4 shrink-0" />
                   </Button>
-                );
-              })
+                ))}
+                <Pager
+                  name="atlas_neighbor_cursor"
+                  more={result.data.has_more}
+                  cursor={result.data.next_cursor}
+                  set={(updates) => {
+                    setPeer(undefined);
+                    setConnection(undefined);
+                    set({ ...updates, atlas_peer_link_cursor: null });
+                  }}
+                />
+              </>
             )}
-            <Pager
-              name="atlas_neighbor_cursor"
-              more={result.data.has_more}
-              cursor={result.data.next_cursor}
-              set={(updates) => {
-                setPeer(undefined);
-                setConnection(undefined);
-                set(updates);
-              }}
-            />
           </aside>
         </div>
       )}

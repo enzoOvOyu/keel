@@ -12305,6 +12305,16 @@ export interface components {
             location_b?: components["schemas"]["TopologyEndpointLocation"];
             network_scope?: string | null;
         };
+        TopologyAtlasPeer: {
+            /** Format: uuid */
+            asset_id: string;
+            name: string;
+            role: string;
+            /** @enum {string} */
+            tier: "core" | "spine" | "edge" | "switches" | "endpoints" | "other";
+            connection_count: number;
+            complete_count: number;
+        };
         TopologyBioFabricRow: {
             /** Format: uuid */
             device_id: string;
@@ -12481,6 +12491,11 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
             items: components["schemas"]["TopologyConnectionMember"][];
+            atlas_focus_name?: string;
+            /** @description Full original Connection count within the atlas peer query, independent of peer pagination. */
+            atlas_connection_total?: number;
+            /** @description Only returned by atlas_peers. Coverage counts unique peer CIs. */
+            atlas_peers?: components["schemas"]["TopologyAtlasPeer"][];
             biofabric?: components["schemas"]["TopologyBioFabricWindow"];
             nvl72_groups?: components["schemas"]["TopologyNvl72GroupCount"][];
             cable_columns?: components["schemas"]["TopologyCableColumn"][];
@@ -26142,6 +26157,8 @@ export interface operations {
                 nvl72_system_id?: string;
                 /** @description When supplied, page only the exact members of this NVL72 group. Otherwise return grouped counts with empty items. */
                 nvl72_group?: components["schemas"]["TopologyNvl72Group"];
+                /** @description Exact authorized opposite CI for atlas_neighbors. Requires asset_id. */
+                peer_asset_id?: string;
                 /** @description Atlas plane key for the exact asset neighborhood. */
                 atlas_plane?: string;
                 /** @description Captured Pod filter for the exact asset neighborhood. */
@@ -26150,8 +26167,8 @@ export interface operations {
                 atlas_rail?: string;
                 /** @description Captured SU filter for the exact asset neighborhood. */
                 atlas_unit?: string;
-                /** @description connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. atlas_neighbors requires asset_id and returns paginated original one-hop members in the current atlas scope. No full-project port download. */
-                view?: "connections" | "ports" | "cables" | "biofabric" | "nvl72" | "atlas_neighbors";
+                /** @description connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. atlas_peers pages unique authorized peer CIs and full per-peer counts. atlas_neighbors returns original one-hop Connection members and can narrow to an exact peer_asset_id. Both require asset_id and bind the atlas scope. No full-project port download. */
+                view?: "connections" | "ports" | "cables" | "biofabric" | "nvl72" | "atlas_neighbors" | "atlas_peers";
                 bio_row?: number;
                 bio_column?: number;
                 bio_rows?: number;

@@ -646,6 +646,9 @@ func (s *Service) topologyConnections(w http.ResponseWriter, r *http.Request) er
 	if e != nil {
 		return e
 	}
+	if r.URL.Query().Get("view") == "atlas_peers" {
+		return s.topologyAtlasPeers(w, r, t, asset)
+	}
 	if r.URL.Query().Get("view") == "nvl72" {
 		return s.topologyNvl72Connections(w, r, t, asset)
 	}

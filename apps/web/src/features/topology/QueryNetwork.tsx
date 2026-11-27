@@ -41,6 +41,7 @@ const reset = {
   atlas_focus: null,
   atlas_neighbor: null,
   atlas_neighbor_cursor: null,
+  atlas_peer_link_cursor: null,
 };
 
 export function QueryNetwork({
@@ -178,20 +179,26 @@ export function QueryNetwork({
       atlas_unit: null,
       q: null,
     });
-  const openNeighbor = (id: string) =>
+  const openNeighbor = (id: string, group?: string | null) =>
     set({
       atlas_neighbor: id,
+      atlas_focus: group ?? p.get("atlas_focus") ?? groupID ?? null,
       atlas_neighbor_cursor: null,
+      atlas_peer_link_cursor: null,
       selected: null,
       selected_kind: null,
       q: null,
     });
   const closeNeighbor = () =>
-    set({ atlas_neighbor: null, atlas_neighbor_cursor: null });
+    set({
+      atlas_neighbor: null,
+      atlas_neighbor_cursor: null,
+      atlas_peer_link_cursor: null,
+    });
   const selectGroup = (g: S["TopologyGroup"]) => {
     trigger.current = document.activeElement as HTMLElement;
     if (g.ci_id) {
-      openNeighbor(g.ci_id);
+      openNeighbor(g.ci_id, g.group_id);
       return;
     }
     set({
@@ -217,7 +224,7 @@ export function QueryNetwork({
     });
   };
   const selectAsset = (node: S["TopologyNode"]) =>
-    openNeighbor(node.asset.asset_id);
+    openNeighbor(node.asset.asset_id, node.atlas_group);
   const page = (values: Record<string, string | null>) =>
     set({ ...reset, ...values });
   const stateWord =
@@ -342,124 +349,117 @@ export function QueryNetwork({
               className={`atlas-stage ${inspectorOpen ? "has-inspector" : ""}`}
             >
               <div className="atlas-map">
-                {neighbor && (
-                  <NetworkNeighborhood
-                    key={neighbor}
-                    assetId={neighbor}
-                    source={source}
-                    scope={atlasScope}
-                    set={set}
-                    back={closeNeighbor}
-                    open={openNeighbor}
-                  />
+                {graph.isPlaceholderData ? (
+                  <div className="atlas-empty atlas-pending" role="status">
+                    {c(
+                      "正在读取所选网络范围",
+                      "Loading selected network scope",
+                    )}
+                  </div>
+                ) : (
+                  <Suspense fallback={<div className="h-56 animate-pulse" />}>
+                    <NetworkFabricCanvas
+                      planes={activePlanes}
+                      planeKey={planeKey}
+                      onPlane={selectPlane}
+                      groups={groups}
+                      bundles={bundles}
+                      selectedGroup={groupID}
+                      selectedBundle={bundleID}
+                      focusedGroup={p.get("atlas_focus")}
+                      neighborhood={
+                        neighbor ? (
+                          <NetworkNeighborhood
+                            key={neighbor}
+                            assetId={neighbor}
+                            source={source}
+                            scope={atlasScope}
+                            set={set}
+                            back={closeNeighbor}
+                            open={openNeighbor}
+                          />
+                        ) : undefined
+                      }
+                      selectGroup={selectGroup}
+                      selectBundle={selectBundle}
+                    />
+                  </Suspense>
                 )}
-                <div
-                  className={neighbor ? "fabric-parked-canvas" : "contents"}
-                  inert={!!neighbor}
-                  aria-hidden={neighbor ? true : undefined}
-                >
-                  {graph.isPlaceholderData ? (
-                    <div className="atlas-empty atlas-pending" role="status">
-                      {c(
-                        "正在读取所选网络范围",
-                        "Loading selected network scope",
-                      )}
-                    </div>
-                  ) : (
-                    <Suspense fallback={<div className="h-56 animate-pulse" />}>
-                      <NetworkFabricCanvas
-                        planes={activePlanes}
-                        planeKey={planeKey}
-                        onPlane={selectPlane}
-                        groups={groups}
-                        bundles={bundles}
-                        selectedGroup={groupID}
-                        selectedBundle={bundleID}
-                        focusedGroup={
-                          selectedAsset ? p.get("atlas_focus") : null
-                        }
-                        selectGroup={selectGroup}
-                        selectBundle={selectBundle}
-                      />
-                    </Suspense>
-                  )}
 
-                  {!graph.isPlaceholderData && (
-                    <div className="atlas-map-foot">
-                      <span>
-                        {data.coverage.total.toLocaleString()}{" "}
-                        {c("台设备", "devices")} ·{" "}
-                        {data.connection_coverage?.included.toLocaleString() ??
-                          "0"}{" "}
-                        {c("条完整端接", "complete terminations")} · {stateWord}
-                      </span>
-                      {incomplete > 0 && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="atlas-missing"
-                          onClick={() =>
-                            set({
-                              view: "cabling",
-                              mode: "inventory",
-                              status: "incomplete",
-                              member: data.atlas_incomplete_ref ?? null,
-                              member_root: source.source.root_id ?? null,
-                              q: null,
-                              owner: null,
-                              port: null,
-                              selected: null,
-                              selected_kind: null,
-                            })
-                          }
-                        >
-                          {incomplete} {c("条缺端", "incomplete terminations")}
-                          <ArrowUpRight className="size-3.5" />
-                        </Button>
-                      )}
-                      {(data.has_more ||
-                        p.get("cursor") ||
-                        data.bundle_has_more ||
-                        p.get("bundle_cursor")) && (
-                        <div className="atlas-pages">
-                          {(p.get("cursor") || p.get("bundle_cursor")) && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => page({})}
-                            >
-                              {c("回到首页", "First window")}
-                            </Button>
-                          )}
-                          {data.has_more && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => page({ cursor: data.next_cursor })}
-                            >
-                              {c("下一组设备", "More equipment")}
-                            </Button>
-                          )}
-                          {data.bundle_has_more && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() =>
-                                page({
-                                  cursor: p.get("cursor"),
-                                  bundle_cursor:
-                                    data.bundle_next_cursor ?? null,
-                                })
-                              }
-                            >
-                              {c("下一组连接", "More links")}
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                {!graph.isPlaceholderData && (
+                  <div className="atlas-map-foot">
+                    <span>
+                      {data.coverage.total.toLocaleString()}{" "}
+                      {c("台设备", "devices")} ·{" "}
+                      {data.connection_coverage?.included.toLocaleString() ??
+                        "0"}{" "}
+                      {c("条完整端接", "complete terminations")} · {stateWord}
+                    </span>
+                    {incomplete > 0 && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="atlas-missing"
+                        onClick={() =>
+                          set({
+                            view: "cabling",
+                            mode: "inventory",
+                            status: "incomplete",
+                            member: data.atlas_incomplete_ref ?? null,
+                            member_root: source.source.root_id ?? null,
+                            q: null,
+                            owner: null,
+                            port: null,
+                            selected: null,
+                            selected_kind: null,
+                          })
+                        }
+                      >
+                        {incomplete} {c("条缺端", "incomplete terminations")}
+                        <ArrowUpRight className="size-3.5" />
+                      </Button>
+                    )}
+                    {(data.has_more ||
+                      p.get("cursor") ||
+                      data.bundle_has_more ||
+                      p.get("bundle_cursor")) && (
+                      <div className="atlas-pages">
+                        {(p.get("cursor") || p.get("bundle_cursor")) && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => page({})}
+                          >
+                            {c("回到首页", "First window")}
+                          </Button>
+                        )}
+                        {data.has_more && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => page({ cursor: data.next_cursor })}
+                          >
+                            {c("下一组设备", "More equipment")}
+                          </Button>
+                        )}
+                        {data.bundle_has_more && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              page({
+                                cursor: p.get("cursor"),
+                                bundle_cursor: data.bundle_next_cursor ?? null,
+                              })
+                            }
+                          >
+                            {c("下一组连接", "More links")}
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
               {inspectorOpen && (
                 <aside

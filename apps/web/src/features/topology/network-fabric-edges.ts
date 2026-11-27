@@ -154,9 +154,29 @@ export function routeFabricWires(
       targetPosition: bottom ? Position.Bottom : Position.Top,
       curvature: 0.25,
     });
+    const below = tiles
+      .filter(
+        (tile) =>
+          tile.y > start.y &&
+          (tile.column === start.column || tile.column === -1),
+      )
+      .reduce((top, tile) => Math.min(top, tile.y), Number.POSITIVE_INFINITY);
+    const above = tiles
+      .filter(
+        (tile) =>
+          tile.y < end.y && (tile.column === end.column || tile.column === -1),
+      )
+      .reduce(
+        (edge, tile) => Math.max(edge, tile.y + tile.height),
+        Number.NEGATIVE_INFINITY,
+      );
     if (bottom) {
       // Same-level peers use a shallow arc in the available gap.
-      const depth = 12 + Math.min(9, Math.abs(from.x - to.x) / 85);
+      const depth = Math.min(
+        12 + Math.abs(from.x - to.x) / 85,
+        23,
+        Math.max(5, below - from.y - 3),
+      );
       path = `M${coordinate(from)} C${from.x} ${from.y + depth} ${to.x} ${to.y + depth} ${coordinate(to)}`;
       labelX = (from.x + to.x) / 2;
       labelY = from.y + depth * 0.75;
@@ -173,16 +193,18 @@ export function routeFabricWires(
         bounds[side] +
         (side === 0 ? 1 : -1) * (5 + (track * 3) / (1 + track * 0.1));
       const clearance = 9 + (track * 2) / (1 + track * 0.2);
+      const departure = Math.min(clearance, Math.max(4, below - from.y - 3));
+      const arrival = Math.min(clearance, Math.max(4, to.y - above - 3));
       path = smoothPath([
         from,
-        { x: from.x, y: from.y + clearance },
-        { x: gutter, y: from.y + clearance },
-        { x: gutter, y: to.y - clearance },
-        { x: to.x, y: to.y - clearance },
+        { x: from.x, y: from.y + departure },
+        { x: gutter, y: from.y + departure },
+        { x: gutter, y: to.y - arrival },
+        { x: to.x, y: to.y - arrival },
         to,
       ]);
       labelX = (to.x + gutter) / 2;
-      labelY = to.y - clearance;
+      labelY = to.y - arrival;
     }
     const label = { x: labelX, y: labelY };
     const secondary =

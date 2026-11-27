@@ -11734,6 +11734,36 @@ func (e TaskProfileWriteAllowedDataClasses) Valid() bool {
 	}
 }
 
+// Defines values for TopologyAtlasPeerTier.
+const (
+	TopologyAtlasPeerTierCore      TopologyAtlasPeerTier = "core"
+	TopologyAtlasPeerTierEdge      TopologyAtlasPeerTier = "edge"
+	TopologyAtlasPeerTierEndpoints TopologyAtlasPeerTier = "endpoints"
+	TopologyAtlasPeerTierOther     TopologyAtlasPeerTier = "other"
+	TopologyAtlasPeerTierSpine     TopologyAtlasPeerTier = "spine"
+	TopologyAtlasPeerTierSwitches  TopologyAtlasPeerTier = "switches"
+)
+
+// Valid indicates whether the value is a known member of the TopologyAtlasPeerTier enum.
+func (e TopologyAtlasPeerTier) Valid() bool {
+	switch e {
+	case TopologyAtlasPeerTierCore:
+		return true
+	case TopologyAtlasPeerTierEdge:
+		return true
+	case TopologyAtlasPeerTierEndpoints:
+		return true
+	case TopologyAtlasPeerTierOther:
+		return true
+	case TopologyAtlasPeerTierSpine:
+		return true
+	case TopologyAtlasPeerTierSwitches:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyAtlasPlaneNetworkKind.
 const (
 	TopologyAtlasPlaneNetworkKindCompute       TopologyAtlasPlaneNetworkKind = "compute"
@@ -14620,6 +14650,7 @@ func (e TopologyGetConnectionsParamsStage) Valid() bool {
 // Defines values for TopologyGetConnectionsParamsView.
 const (
 	TopologyConnectionsViewAtlasNeighbors TopologyGetConnectionsParamsView = "atlas_neighbors"
+	TopologyConnectionsViewAtlasPeers     TopologyGetConnectionsParamsView = "atlas_peers"
 	TopologyConnectionsViewBiofabric      TopologyGetConnectionsParamsView = "biofabric"
 	TopologyConnectionsViewCables         TopologyGetConnectionsParamsView = "cables"
 	TopologyConnectionsViewConnections    TopologyGetConnectionsParamsView = "connections"
@@ -14631,6 +14662,8 @@ const (
 func (e TopologyGetConnectionsParamsView) Valid() bool {
 	switch e {
 	case TopologyConnectionsViewAtlasNeighbors:
+		return true
+	case TopologyConnectionsViewAtlasPeers:
 		return true
 	case TopologyConnectionsViewBiofabric:
 		return true
@@ -26922,6 +26955,19 @@ type TopologyAtlasFacet struct {
 	Key   string `json:"key"`
 }
 
+// TopologyAtlasPeer defines model for TopologyAtlasPeer.
+type TopologyAtlasPeer struct {
+	AssetId         openapi_types.UUID    `json:"asset_id"`
+	CompleteCount   int                   `json:"complete_count"`
+	ConnectionCount int                   `json:"connection_count"`
+	Name            string                `json:"name"`
+	Role            string                `json:"role"`
+	Tier            TopologyAtlasPeerTier `json:"tier"`
+}
+
+// TopologyAtlasPeerTier defines model for TopologyAtlasPeer.Tier.
+type TopologyAtlasPeerTier string
+
 // TopologyAtlasPlane defines model for TopologyAtlasPlane.
 type TopologyAtlasPlane struct {
 	CompleteCount   int                           `json:"complete_count"`
@@ -27172,6 +27218,12 @@ type TopologyConnectionMemberIntegrity string
 
 // TopologyConnections defines model for TopologyConnections.
 type TopologyConnections struct {
+	// AtlasConnectionTotal Full original Connection count within the atlas peer query, independent of peer pagination.
+	AtlasConnectionTotal *int    `json:"atlas_connection_total,omitempty"`
+	AtlasFocusName       *string `json:"atlas_focus_name,omitempty"`
+
+	// AtlasPeers Only returned by atlas_peers. Coverage counts unique peer CIs.
+	AtlasPeers   *[]TopologyAtlasPeer     `json:"atlas_peers,omitempty"`
 	Biofabric    *TopologyBioFabricWindow `json:"biofabric,omitempty"`
 	CableColumns *[]TopologyCableColumn   `json:"cable_columns,omitempty"`
 
@@ -32008,6 +32060,9 @@ type TopologyGetConnectionsParams struct {
 	// Nvl72Group When supplied, page only the exact members of this NVL72 group. Otherwise return grouped counts with empty items.
 	Nvl72Group *TopologyNvl72Group `form:"nvl72_group,omitempty" json:"nvl72_group,omitempty"`
 
+	// PeerAssetId Exact authorized opposite CI for atlas_neighbors. Requires asset_id.
+	PeerAssetId *openapi_types.UUID `form:"peer_asset_id,omitempty" json:"peer_asset_id,omitempty"`
+
 	// AtlasPlane Atlas plane key for the exact asset neighborhood.
 	AtlasPlane *string `form:"atlas_plane,omitempty" json:"atlas_plane,omitempty"`
 
@@ -32020,7 +32075,7 @@ type TopologyGetConnectionsParams struct {
 	// AtlasUnit Captured SU filter for the exact asset neighborhood.
 	AtlasUnit *string `form:"atlas_unit,omitempty" json:"atlas_unit,omitempty"`
 
-	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. atlas_neighbors requires asset_id and returns paginated original one-hop members in the current atlas scope. No full-project port download.
+	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. atlas_peers pages unique authorized peer CIs and full per-peer counts. atlas_neighbors returns original one-hop Connection members and can narrow to an exact peer_asset_id. Both require asset_id and bind the atlas scope. No full-project port download.
 	View        *TopologyGetConnectionsParamsView `form:"view,omitempty" json:"view,omitempty"`
 	BioRow      *int                              `form:"bio_row,omitempty" json:"bio_row,omitempty"`
 	BioColumn   *int                              `form:"bio_column,omitempty" json:"bio_column,omitempty"`
@@ -70528,6 +70583,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetConnections(w http.ResponseWriter,
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "nvl72_group"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "nvl72_group", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "peer_asset_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "peer_asset_id", r.URL.Query(), &params.PeerAssetId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "peer_asset_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "peer_asset_id", Err: err})
 		}
 		return
 	}
