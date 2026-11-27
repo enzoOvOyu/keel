@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.18.0
+  version: 1.19.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -395,6 +395,10 @@ paths:
       - name: atlas_rail
         in: query
         description: Exact registered Rail in the selected plane.
+        schema: {type: string}
+      - name: atlas_unit
+        in: query
+        description: Exact captured SU key. Retains adjacent switches outside the SU on genuine links touching the selected unit.
         schema: {type: string}
       - name: atlas_group
         in: query
@@ -1061,13 +1065,29 @@ paths:
           description: When supplied, page only the exact members of this NVL72 group. Otherwise return grouped counts with empty items.
           schema:
             $ref: "#/components/schemas/TopologyNvl72Group"
+        - name: atlas_plane
+          in: query
+          description: Atlas plane key for the exact asset neighborhood.
+          schema: {type: string}
+        - name: atlas_pod
+          in: query
+          description: Captured Pod filter for the exact asset neighborhood.
+          schema: {type: string}
+        - name: atlas_rail
+          in: query
+          description: Captured Rail filter for the exact asset neighborhood.
+          schema: {type: string}
+        - name: atlas_unit
+          in: query
+          description: Captured SU filter for the exact asset neighborhood.
+          schema: {type: string}
         - name: view
           in: query
           required: false
           description:
             connections is default. ports returns independent registered port inventory for required asset_id,
             including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are
-            returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. No full-project port download.
+            returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. atlas_neighbors requires asset_id and returns paginated original one-hop members in the current atlas scope. No full-project port download.
           schema:
             type: string
             enum:
@@ -1076,6 +1096,7 @@ paths:
               - cables
               - biofabric
               - nvl72
+              - atlas_neighbors
             default: connections
             x-enum-varnames:
               - TopologyConnectionsViewConnections
@@ -1083,6 +1104,7 @@ paths:
               - TopologyConnectionsViewCables
               - TopologyConnectionsViewBiofabric
               - TopologyConnectionsViewNvl72
+              - TopologyConnectionsViewAtlasNeighbors
         - name: bio_row
           in: query
           schema: {type: integer, minimum: 0}
@@ -2886,6 +2908,9 @@ components:
         complete_count: {type: integer}
         device_count: {type: integer}
         pods:
+          type: array
+          items: {$ref: '#/components/schemas/TopologyAtlasFacet'}
+        units:
           type: array
           items: {$ref: '#/components/schemas/TopologyAtlasFacet'}
         rails:

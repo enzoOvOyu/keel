@@ -15,7 +15,7 @@
 | CMDB / IPAM / 型号库 | 1.21.0 | [cmdb.yaml](openapi/cmdb.yaml) 为原有引用入口；[cmdb-facts.yaml](openapi/cmdb-facts.yaml) 为唯一字段/操作正文，禁止两边重复定义 |
 | Kickoff | 1.35.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
 | Fabric | 0.30.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
-| Topology | 1.18.0 | [openapi/topology.yaml](openapi/topology.yaml)，含固定 Revision 的多平面网络架构、工程维度矩阵和 BioFabric |
+| Topology | 1.19.0 | [openapi/topology.yaml](openapi/topology.yaml)，含固定 Revision 的多平面网络架构、工程维度矩阵和 BioFabric |
 | Provision | 0.9.1 | [openapi/provision.yaml](openapi/provision.yaml)；明确的启动 MAC 可随装机清单继承，基线按批次提交、逐节点自动回收，实际交付固定版本 |
 | Flows / Auto Jobs | 2.12.0 | [openapi/flows.yaml](openapi/flows.yaml)；[已交付接入基线](FLOWS-API-BASELINE.md) |
 | Lifecycle Comparison / Acceptance | 0.4.0 | [openapi/validation.yaml](openapi/validation.yaml) |

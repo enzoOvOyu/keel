@@ -1,23 +1,11 @@
 import { hierarchy } from "d3-hierarchy";
 import type { S } from "./query";
+import { routeFabricWires, type FabricTile } from "./network-fabric-edges";
 
 export type FabricPlane = S["TopologyAtlasPlane"];
 type Group = S["TopologyGroup"];
 type Bundle = S["TopologyBundle"];
 type Tier = NonNullable<Group["atlas_tier"]>;
-type Point = { x: number; y: number };
-type Tile = Point & {
-  width: number;
-  height: number;
-  groups: Group[];
-  column: number;
-};
-export type Wire = {
-  bundle: Bundle;
-  points: Point[];
-  label: Point;
-  showCount: boolean;
-};
 export type NetworkDomain =
   "compute" | "cpu" | "storage" | "management" | "other";
 
@@ -120,9 +108,9 @@ export function layoutFabric(
     ),
   );
   const laneWidth = width / Math.max(1, ordered.length);
-  const tiles: Tile[] = [];
+  const tiles: FabricTile[] = [];
   const labels: { tier: Tier; x: number; y: number }[] = [];
-  const positions = new Map<string, Tile>();
+  const positions = new Map<string, FabricTile>();
   const yStart = 56;
   let y = yStart;
 
@@ -145,7 +133,7 @@ export function layoutFabric(
         x: Math.round(
           origin + 17 + ((i % across) + 0.5) * pitch - cardWidth / 2,
         ),
-        y: top + Math.floor(i / across) * 52,
+        y: top + Math.floor(i / across) * 54,
         width: cardWidth,
         height: deviceHeight,
         groups: members,
@@ -154,7 +142,7 @@ export function layoutFabric(
       tiles.push(tile);
       members.forEach((member) => positions.set(member.group_id, tile));
     });
-    return Math.ceil(items.length / across) * 52;
+    return Math.ceil(items.length / across) * 54;
   }
 
   for (const tier of tiers) {
@@ -208,75 +196,13 @@ export function layoutFabric(
     common.sort((a, b) => sort.compare(a[0].label, b[0].label));
     y += 41 + place(common, 0, width, y + 38, -1);
   }
-  const activeLinks = bundles.filter(
-    (b) =>
-      !b.internal &&
-      positions.has(b.source_group_id) &&
-      positions.has(b.target_group_id),
+  const wires = routeFabricWires(
+    bundles,
+    tiles,
+    positions,
+    ordered.map(({ key }) => key),
+    laneWidth,
   );
-  const density = group(activeLinks, (b) => b.network_scope ?? "");
-  const wires: Wire[] = [];
-  const channels = new Map<string, number>();
-  const occupiedLabels: Point[] = [];
-  for (const bundle of activeLinks) {
-    const a = positions.get(bundle.source_group_id)!;
-    const b = positions.get(bundle.target_group_id)!;
-    const [start, end] = a.y <= b.y ? [a, b] : [b, a];
-    if (start === end) continue;
-    const key = `${start.column}:${start.y}`;
-    const sequence = channels.get(key) ?? 0;
-    channels.set(key, sequence + 1);
-    const offset = (sequence % 5) * 2;
-    const sameRow = start.y === end.y;
-    const sharedEnd = end.column === -1;
-    const side = ordered[start.column]?.plane;
-    const x1 = Math.round(start.x + start.width / 2) + offset - 9;
-    const x2 =
-      Math.round(
-        end.x + end.width * (sharedEnd ? (side === "A" ? 0.26 : 0.74) : 0.5),
-      ) + (sharedEnd ? 0 : offset - 9);
-    const y1 = start.y + start.height;
-    const y2 = sameRow ? end.y + end.height : end.y;
-    const exit = y1 + 6 + offset;
-    const entry = y2 - 6 - offset;
-    const hasIntermediate = tiles.some(
-      (tile) =>
-        (tile.column === start.column || tile.column === -1) &&
-        tile.y > start.y &&
-        tile.y < end.y,
-    );
-    const deeperShared = sharedEnd && end.y > sharedTop + 38;
-    const gutter = deeperShared
-      ? side === "A"
-        ? 7 + offset / 3
-        : width - 7 - offset / 3
-      : start.column * laneWidth +
-        (sequence % 2 ? 7 + offset / 3 : laneWidth - 7 - offset / 3);
-    const bend =
-      sharedEnd && !deeperShared
-        ? sharedTop + 27 + (side === "A" ? -4 : 4)
-        : entry;
-    const points = [
-      { x: x1, y: y1 },
-      { x: x1, y: exit },
-    ];
-    if (!sameRow && hasIntermediate)
-      points.push({ x: gutter, y: exit }, { x: gutter, y: bend });
-    const trunkY = !sameRow && hasIntermediate ? bend : exit;
-    points.push({ x: x2, y: trunkY }, { x: x2, y: y2 });
-    const label =
-      Math.abs(x1 - x2) > 66 && !hasIntermediate
-        ? { x: (x1 + x2) / 2, y: exit }
-        : { x: x1, y: Math.min(exit + 15, y2 - 13) };
-    const showCount =
-      ((density.get(bundle.network_scope ?? "")?.length ?? 0) <= 7 ||
-        sequence === 0) &&
-      occupiedLabels.every(
-        (p) => Math.abs(label.x - p.x) > 39 || Math.abs(label.y - p.y) > 16,
-      );
-    if (showCount) occupiedLabels.push(label);
-    wires.push({ bundle, points, label, showCount });
-  }
   return {
     width,
     height: Math.max(y + 4, 122),
@@ -291,8 +217,4 @@ export function layoutFabric(
       width: laneWidth,
     })),
   };
-}
-
-export function wirePath({ points }: Wire) {
-  return points.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ");
 }

@@ -14619,16 +14619,19 @@ func (e TopologyGetConnectionsParamsStage) Valid() bool {
 
 // Defines values for TopologyGetConnectionsParamsView.
 const (
-	TopologyConnectionsViewBiofabric   TopologyGetConnectionsParamsView = "biofabric"
-	TopologyConnectionsViewCables      TopologyGetConnectionsParamsView = "cables"
-	TopologyConnectionsViewConnections TopologyGetConnectionsParamsView = "connections"
-	TopologyConnectionsViewNvl72       TopologyGetConnectionsParamsView = "nvl72"
-	TopologyConnectionsViewPorts       TopologyGetConnectionsParamsView = "ports"
+	TopologyConnectionsViewAtlasNeighbors TopologyGetConnectionsParamsView = "atlas_neighbors"
+	TopologyConnectionsViewBiofabric      TopologyGetConnectionsParamsView = "biofabric"
+	TopologyConnectionsViewCables         TopologyGetConnectionsParamsView = "cables"
+	TopologyConnectionsViewConnections    TopologyGetConnectionsParamsView = "connections"
+	TopologyConnectionsViewNvl72          TopologyGetConnectionsParamsView = "nvl72"
+	TopologyConnectionsViewPorts          TopologyGetConnectionsParamsView = "ports"
 )
 
 // Valid indicates whether the value is a known member of the TopologyGetConnectionsParamsView enum.
 func (e TopologyGetConnectionsParamsView) Valid() bool {
 	switch e {
+	case TopologyConnectionsViewAtlasNeighbors:
+		return true
 	case TopologyConnectionsViewBiofabric:
 		return true
 	case TopologyConnectionsViewCables:
@@ -26933,6 +26936,7 @@ type TopologyAtlasPlane struct {
 	Pods            []TopologyAtlasFacet          `json:"pods"`
 	Rails           []TopologyAtlasFacet          `json:"rails"`
 	Technology      *string                       `json:"technology,omitempty"`
+	Units           *[]TopologyAtlasFacet         `json:"units,omitempty"`
 }
 
 // TopologyAtlasPlaneNetworkKind defines model for TopologyAtlasPlane.NetworkKind.
@@ -32004,7 +32008,19 @@ type TopologyGetConnectionsParams struct {
 	// Nvl72Group When supplied, page only the exact members of this NVL72 group. Otherwise return grouped counts with empty items.
 	Nvl72Group *TopologyNvl72Group `form:"nvl72_group,omitempty" json:"nvl72_group,omitempty"`
 
-	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. No full-project port download.
+	// AtlasPlane Atlas plane key for the exact asset neighborhood.
+	AtlasPlane *string `form:"atlas_plane,omitempty" json:"atlas_plane,omitempty"`
+
+	// AtlasPod Captured Pod filter for the exact asset neighborhood.
+	AtlasPod *string `form:"atlas_pod,omitempty" json:"atlas_pod,omitempty"`
+
+	// AtlasRail Captured Rail filter for the exact asset neighborhood.
+	AtlasRail *string `form:"atlas_rail,omitempty" json:"atlas_rail,omitempty"`
+
+	// AtlasUnit Captured SU filter for the exact asset neighborhood.
+	AtlasUnit *string `form:"atlas_unit,omitempty" json:"atlas_unit,omitempty"`
+
+	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. atlas_neighbors requires asset_id and returns paginated original one-hop members in the current atlas scope. No full-project port download.
 	View        *TopologyGetConnectionsParamsView `form:"view,omitempty" json:"view,omitempty"`
 	BioRow      *int                              `form:"bio_row,omitempty" json:"bio_row,omitempty"`
 	BioColumn   *int                              `form:"bio_column,omitempty" json:"bio_column,omitempty"`
@@ -32280,6 +32296,9 @@ type TopologyGetNetworkParams struct {
 
 	// AtlasRail Exact registered Rail in the selected plane.
 	AtlasRail *string `form:"atlas_rail,omitempty" json:"atlas_rail,omitempty"`
+
+	// AtlasUnit Exact captured SU key. Retains adjacent switches outside the SU on genuine links touching the selected unit.
+	AtlasUnit *string `form:"atlas_unit,omitempty" json:"atlas_unit,omitempty"`
 
 	// AtlasGroup Exact atlas group ID for paginated assets.
 	AtlasGroup *string `form:"atlas_group,omitempty" json:"atlas_group,omitempty"`
@@ -70513,6 +70532,58 @@ func (siw *ServerInterfaceWrapper) TopologyGetConnections(w http.ResponseWriter,
 		return
 	}
 
+	// ------------- Optional query parameter "atlas_plane" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "atlas_plane", r.URL.Query(), &params.AtlasPlane, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "atlas_plane"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "atlas_plane", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "atlas_pod" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "atlas_pod", r.URL.Query(), &params.AtlasPod, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "atlas_pod"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "atlas_pod", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "atlas_rail" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "atlas_rail", r.URL.Query(), &params.AtlasRail, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "atlas_rail"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "atlas_rail", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "atlas_unit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "atlas_unit", r.URL.Query(), &params.AtlasUnit, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "atlas_unit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "atlas_unit", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "view" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "view", r.URL.Query(), &params.View, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -71811,6 +71882,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetNetwork(w http.ResponseWriter, r *
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "atlas_rail"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "atlas_rail", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "atlas_unit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "atlas_unit", r.URL.Query(), &params.AtlasUnit, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "atlas_unit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "atlas_unit", Err: err})
 		}
 		return
 	}

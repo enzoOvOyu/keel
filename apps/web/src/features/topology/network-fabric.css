@@ -95,17 +95,6 @@
   color: var(--muted-foreground);
   font-size: 0.68rem;
 }
-.atlas-layer {
-  padding: 1rem;
-}
-.atlas-layer h2 {
-  font-weight: 650;
-}
-.atlas-layer p {
-  margin-top: 0.4rem;
-  font-size: 0.8rem;
-  color: var(--muted-foreground);
-}
 @media (max-width: 1100px) {
   .atlas-stage.has-inspector,
   .atlas-stage.has-inspector:has(.is-members) {
@@ -256,7 +245,7 @@ button.fabric-plane-title:hover {
   stroke-dasharray: 5 3;
 }
 .fabric-wire[data-dim="true"] {
-  opacity: 0.22;
+  opacity: 0.14;
 }
 .fabric-wire[data-active="true"] .fabric-wire-line,
 .fabric-wire:focus-visible .fabric-wire-line {
@@ -352,4 +341,132 @@ button.fabric-plane-title:hover {
   color: var(--primary);
   font-size: 0.59rem;
   font-weight: 650;
+}
+
+.fabric-edge-anchor {
+  fill: currentColor;
+  stroke: var(--card);
+  stroke-width: 1;
+}
+.fabric-wire-line {
+  transition: stroke-width 110ms ease;
+}
+.fabric-link-disclosure {
+  margin: 0 14px 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  background: var(--card);
+}
+.fabric-link-disclosure:hover {
+  color: var(--primary);
+}
+
+.atlas-map {
+  position: relative;
+}
+.fabric-parked-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.fabric-neighborhood {
+  background: var(--card);
+}
+.fabric-neighborhood-header,
+.fabric-neighbor-detail > header {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding: 0.52rem 0.75rem;
+}
+.fabric-neighborhood-header > span {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+.fabric-neighborhood-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 32%);
+}
+.fabric-neighbor-flow {
+  height: min(56dvh, 590px);
+  min-width: 0;
+  background: var(--background);
+}
+.fabric-neighbor-flow .react-flow__node {
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.fabric-neighbor-flow .react-flow__node.selected,
+.fabric-neighbor-center {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.fabric-neighbor-detail {
+  max-height: min(56dvh, 590px);
+  overflow: auto;
+  border-inline-start: 1px solid var(--border);
+}
+.fabric-neighbor-detail > header {
+  justify-content: space-between;
+  font-size: 0.78rem;
+}
+@container (max-width: 710px) {
+  .fabric-neighborhood-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fabric-neighbor-detail {
+    max-height: 20rem;
+    border-inline-start: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+
+.fabric-connection-plan {
+  padding: 0 0.95rem 0.85rem;
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+}
+.fabric-connection-plan > div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.fabric-connection-plan dt {
+  color: var(--muted-foreground);
+}
+.fabric-connection-plan dd {
+  overflow-wrap: anywhere;
+}
+
+.fabric-neighbor-core {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 42%, var(--border));
+  background: var(--atlas-soft);
+  border-radius: 7px;
+  color: var(--primary);
+}
+.fabric-neighbor-core > strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fabric-neighbor-core .react-flow__handle {
+  border-color: var(--card);
+  background: var(--primary);
+}
+
+.fabric-neighbor-flow .react-flow__node-default .react-flow__handle.source {
+  visibility: hidden;
 }

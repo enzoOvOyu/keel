@@ -6,7 +6,6 @@ import { atlasName, atlasTechnology } from "./network-atlas-labels";
 import {
   groupFabrics,
   layoutFabric,
-  wirePath,
   type FabricPlane,
   type NetworkDomain,
 } from "./network-fabric-layout";
@@ -151,6 +150,8 @@ function FabricDiagram({
   const viewport = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<string>();
+  const [hoveredGroup, setHoveredGroup] = useState<Group[]>();
+  const [allLinks, setAllLinks] = useState(false);
   const layout = useMemo(() => {
     const keys = new Set(planes.map((p) => p.key));
     return layoutFabric(
@@ -179,11 +180,33 @@ function FabricDiagram({
   const selected = bundles.find(
     (b) => b.bundle_id === (hover ?? selectedBundle),
   );
+  const group = layout.tiles.find((tile) =>
+    tile.groups.some((g) => g.group_id === selectedGroup),
+  )?.groups;
+  const hotGroups = new Set(
+    (hoveredGroup ?? group ?? []).map((g) => g.group_id),
+  );
+  const related = (b: Bundle) =>
+    hotGroups.has(b.source_group_id) || hotGroups.has(b.target_group_id);
+  const shown = layout.wires.filter(
+    (wire) =>
+      allLinks ||
+      !wire.secondary ||
+      related(wire.bundle) ||
+      selected?.bundle_id === wire.bundle.bundle_id,
+  );
+  const hiddenLinks = layout.wires.filter((wire) => wire.secondary).length;
   const players = new Set([
-    selectedGroup,
+    ...hotGroups,
     focusedGroup,
     selected?.source_group_id,
     selected?.target_group_id,
+    ...shown
+      .filter((w) => related(w.bundle))
+      .flatMap(({ bundle }) => [
+        bundle.source_group_id,
+        bundle.target_group_id,
+      ]),
   ]);
   return (
     <div className="fabric-diagram" ref={viewport}>
@@ -250,10 +273,14 @@ function FabricDiagram({
           width={layout.width}
           height={layout.height}
         >
-          {layout.wires.map((wire) => {
+          {shown.map((wire) => {
             const { bundle } = wire;
             const label = `${bundle.connection_count} ${c("条端接", "terminations")} · ${bundle.media_type}`;
-            const active = selected?.bundle_id === bundle.bundle_id;
+            const picked = selected?.bundle_id === bundle.bundle_id;
+            const active = picked || (!selected && related(bundle));
+            const dim = selected
+              ? !picked
+              : hotGroups.size > 0 && !related(bundle);
             const side = planes.find(
               (p) => p.key === bundle.network_scope,
             )?.plane;
@@ -262,7 +289,7 @@ function FabricDiagram({
                 key={bundle.bundle_id}
                 data-side={side}
                 data-active={active}
-                data-dim={!!selected && !active}
+                data-dim={dim}
                 className="fabric-wire"
                 role="button"
                 tabIndex={0}
@@ -278,16 +305,32 @@ function FabricDiagram({
                 }}
               >
                 <title>{label}</title>
-                <path className="fabric-wire-target" d={wirePath(wire)} />
+                <path className="fabric-wire-target" d={wire.path} />
                 <path
                   className="fabric-wire-line"
-                  d={wirePath(wire)}
+                  d={wire.path}
                   strokeWidth={Math.min(
                     2.8,
                     1 + Math.log2(bundle.connection_count + 1) * 0.22,
                   )}
                 />
-                {(wire.showCount || active) && (
+                {active && (
+                  <>
+                    <circle
+                      className="fabric-edge-anchor"
+                      cx={wire.source.x}
+                      cy={wire.source.y}
+                      r="3"
+                    />
+                    <circle
+                      className="fabric-edge-anchor"
+                      cx={wire.target.x}
+                      cy={wire.target.y}
+                      r="3"
+                    />
+                  </>
+                )}
+                {((wire.showCount && !dim) || picked) && (
                   <text
                     x={wire.label.x}
                     y={wire.label.y + 3}
@@ -326,6 +369,10 @@ function FabricDiagram({
                   members.some((g) => g.group_id === focusedGroup)
                 }
                 data-active={members.some((g) => players.has(g.group_id))}
+                onPointerEnter={() => setHoveredGroup(members)}
+                onPointerLeave={() => setHoveredGroup(undefined)}
+                onFocus={() => setHoveredGroup(members)}
+                onBlur={() => setHoveredGroup(undefined)}
                 onClick={() => selectGroup(item)}
               >
                 {column === -1 && (
@@ -350,6 +397,21 @@ function FabricDiagram({
           </p>
         )}
       </div>
+      {hiddenLinks > 0 && (
+        <button
+          type="button"
+          className="fabric-link-disclosure"
+          aria-pressed={allLinks}
+          onClick={() => setAllLinks(!allLinks)}
+        >
+          {allLinks
+            ? c("收起密集连线", "Collapse dense links")
+            : c(
+                `展开 ${hiddenLinks} 束连线`,
+                `Show ${hiddenLinks} more bundles`,
+              )}
+        </button>
+      )}
     </div>
   );
 }

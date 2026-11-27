@@ -388,7 +388,7 @@ type topologyMemberRef struct {
 	Scope                                                                                      bool   `json:",omitempty"`
 	PlaneGroup, Plane                                                                          string `json:",omitempty"`
 	CrossUnit                                                                                  bool   `json:",omitempty"`
-	AtlasPod, AtlasRail                                                                        string `json:",omitempty"`
+	AtlasPod, AtlasRail, AtlasUnit                                                             string `json:",omitempty"`
 }
 
 func topologyMemberBinding(r *http.Request, t topologyRead) string {
@@ -564,6 +564,10 @@ func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candi
 			}
 		}
 	}
+	if q.Get("view") == "atlas_neighbors" {
+		return topologyAtlasNeighbors(r, t, port, asset, candidate)
+	}
+
 	integrity, err := topologyIntegrityFilter(q.Get("status"))
 	if err != nil {
 		return "", nil, err

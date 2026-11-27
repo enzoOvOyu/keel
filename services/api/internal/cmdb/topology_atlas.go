@@ -9,7 +9,12 @@ import (
 	api "keel/services/api/internal/platform/httpapi"
 )
 
-type atlasScope struct{ plane, pod, rail string }
+type atlasScope struct{ plane, pod, rail, unit string }
+
+func requestAtlasScope(r *http.Request) atlasScope {
+	q := r.URL.Query()
+	return atlasScope{plane: q.Get("atlas_plane"), pod: q.Get("atlas_pod"), rail: q.Get("atlas_rail"), unit: q.Get("atlas_unit")}
+}
 
 // Fabric identities and planning Pod/SU assignments come from the pinned members.
 // A unique explicit connection declaration may fill an endpoint's missing assignment.
@@ -126,17 +131,19 @@ func atlasSQL(t topologyRead, scope atlasScope) string {
  WHERE (` + topologyLiteral(scope.plane) + `='' OR w.atlas_plane=` + topologyLiteral(scope.plane) + `)
  AND (` + topologyLiteral(scope.rail) + `='' OR w.planning_rail=` + topologyLiteral(scope.rail) + `)
  AND (` + topologyLiteral(scope.pod) + `='' OR ` + topologyLiteral(scope.pod) + ` IN(a.pod,b.pod))
+ AND (` + topologyLiteral(scope.unit) + `='' OR ` + topologyLiteral(scope.unit) + ` IN(a.unit,b.unit))
  ), atlas_focus_devices AS (
  SELECT atlas_plane,owner_asset_a_id device_id FROM atlas_focus_wires
  UNION SELECT atlas_plane,owner_asset_b_id FROM atlas_focus_wires
  UNION SELECT atlas_plane,device_id FROM atlas_registered_interfaces
- WHERE ` + topologyLiteral(scope.pod) + `='' AND ` + topologyLiteral(scope.rail) + `='' AND (` + topologyLiteral(scope.plane) + `='' OR atlas_plane=` + topologyLiteral(scope.plane) + `)
+ WHERE ` + topologyLiteral(scope.pod) + `='' AND ` + topologyLiteral(scope.unit) + `='' AND ` + topologyLiteral(scope.rail) + `='' AND (` + topologyLiteral(scope.plane) + `='' OR atlas_plane=` + topologyLiteral(scope.plane) + `)
  ), atlas_focus_members AS MATERIALIZED (
  SELECT m.* FROM atlas_members m JOIN atlas_focus_devices d ON d.atlas_plane=m.atlas_plane AND d.device_id=m.ci_id
  )`
 }
 
-const atlasSummarySQL = `, atlas_plane_devices AS (
+func atlasSummarySQL(scope atlasScope) string {
+	return `, atlas_plane_devices AS (
  SELECT atlas_plane,count(*) device_count FROM atlas_members GROUP BY atlas_plane
  ), atlas_plane_facts AS (
  SELECT atlas_plane,
@@ -150,6 +157,9 @@ const atlasSummarySQL = `, atlas_plane_devices AS (
  count(*) connection_count,count(*) FILTER(WHERE integrity='complete') complete_count FROM atlas_wires GROUP BY atlas_plane
  ), atlas_pods AS (
  SELECT atlas_plane,pod key,count(*) n FROM atlas_members WHERE pod IS NOT NULL GROUP BY 1,2
+ ), atlas_units AS (
+ SELECT atlas_plane,unit key,count(*) n FROM atlas_members WHERE unit IS NOT NULL
+ AND (` + topologyLiteral(scope.pod) + `='' OR pod=` + topologyLiteral(scope.pod) + `) GROUP BY 1,2
  ), atlas_rails AS (
  SELECT atlas_plane,planning_rail key,count(*) n FROM atlas_wires WHERE planning_rail IS NOT NULL GROUP BY 1,2
  ), atlas_planes AS (
@@ -159,13 +169,15 @@ const atlasSummarySQL = `, atlas_plane_devices AS (
  WHEN 'compute' THEN 'compute' WHEN 'cpu_compute' THEN 'cpu' WHEN 'management' THEN 'inband' WHEN 'inband' THEN 'inband' ELSE 'other' END) network_kind,
  coalesce(f.connection_count,0) connection_count,coalesce(f.complete_count,0) complete_count,d.device_count,
  coalesce((SELECT jsonb_agg(jsonb_build_object('key',p.key,'count',p.n) ORDER BY p.key) FROM atlas_pods p WHERE p.atlas_plane=d.atlas_plane),'[]') pods,
- coalesce((SELECT jsonb_agg(jsonb_build_object('key',p.key,'count',p.n) ORDER BY p.key) FROM atlas_rails p WHERE p.atlas_plane=d.atlas_plane),'[]') rails
+ coalesce((SELECT jsonb_agg(jsonb_build_object('key',p.key,'count',p.n) ORDER BY p.key) FROM atlas_rails p WHERE p.atlas_plane=d.atlas_plane),'[]') rails,
+ coalesce((SELECT jsonb_agg(jsonb_build_object('key',u.key,'count',u.n) ORDER BY u.key) FROM atlas_units u WHERE u.atlas_plane=d.atlas_plane),'[]') units
  FROM atlas_plane_devices d LEFT JOIN atlas_plane_facts f USING(atlas_plane)
  UNION ALL
- SELECT 'hardware:nvlink','NVLink / NVSwitch',NULL,NULL,NULL,'nvlink','nvlink',0,0,0,'[]','[]'
+ SELECT 'hardware:nvlink','NVLink / NVSwitch',NULL,NULL,NULL,'nvlink','nvlink',0,0,0,'[]','[]','[]'
  WHERE EXISTS(SELECT 1 FROM members m JOIN cmdb.hardware_relation_period h ON h.tenant_id=m.tenant_id AND h.period_id=m.hardware_relations_ref
  WHERE m.section='hardware_relations' AND h.technology='nvlink' AND h.fact_state=$3)
  )`
+}
 
 const atlasGroupsSQL = `, atlas_groups AS MATERIALIZED (
  SELECT group_id,atlas_plane,min(tier) tier,min(pod) pod,
@@ -216,8 +228,7 @@ const atlasGroupsSQL = `, atlas_groups AS MATERIALIZED (
  coalesce((SELECT jsonb_agg(jsonb_build_array(group_id,sort_key) ORDER BY sort_key) FROM group_page),'[]')`
 
 func (s *Service) topologyNetworkAtlas(w http.ResponseWriter, r *http.Request, t topologyRead, directory bool) error {
-	q := r.URL.Query()
-	scope := atlasScope{q.Get("atlas_plane"), q.Get("atlas_pod"), q.Get("atlas_rail")}
+	scope := requestAtlasScope(r)
 	base := atlasSQL(t, scope)
 	if directory {
 		return s.topologyAtlasDirectory(w, r, t, base)
@@ -234,7 +245,7 @@ func (s *Service) topologyNetworkAtlas(w http.ResponseWriter, r *http.Request, t
 	args := append(append([]any{}, t.Args...), t.Cursor.Key, limit+1, edgeCursor.Key, edgeLimit+1)
 	var nodes, assetsVisible, total, complete int
 	var planeJSON, groupJSON, bundleJSON, pageJSON []byte
-	if err := s.readTopologyProjection(r.Context(), base+atlasSummarySQL+atlasGroupsSQL, args, &nodes, &assetsVisible, &total, &complete, &planeJSON, &groupJSON, &bundleJSON, &pageJSON); err != nil {
+	if err := s.readTopologyProjection(r.Context(), base+atlasSummarySQL(scope)+atlasGroupsSQL, args, &nodes, &assetsVisible, &total, &complete, &planeJSON, &groupJSON, &bundleJSON, &pageJSON); err != nil {
 		return err
 	}
 	planes := []api.TopologyAtlasPlane{}
@@ -279,7 +290,7 @@ func (s *Service) topologyNetworkAtlas(w http.ResponseWriter, r *http.Request, t
 		b.MemberQueryRef = topologyEncodeMember(topologyMemberRef{
 			Binding: topologyMemberBinding(r, t), View: "network_atlas", Network: plane,
 			Row: b.SourceGroupId, Column: b.TargetGroupId, Media: b.MediaType, Technology: derefString(b.Technology),
-			Group: scope.plane, AtlasPod: scope.pod, AtlasRail: scope.rail,
+			Group: scope.plane, AtlasPod: scope.pod, AtlasRail: scope.rail, AtlasUnit: scope.unit,
 		})
 		b.BundleId = revisionHash([]any{t.Context.CmdbRevision.SnapshotHash, b.MemberQueryRef})
 	}
@@ -296,7 +307,7 @@ func (s *Service) topologyNetworkAtlas(w http.ResponseWriter, r *http.Request, t
 	status := api.TopologySubgraphSupportState("available")
 	var incompleteRef *string
 	if total > complete {
-		ref := topologyEncodeMember(topologyMemberRef{Binding: topologyMemberBinding(r, t), View: "network_atlas", Excluded: true, Group: scope.plane, AtlasPod: scope.pod, AtlasRail: scope.rail})
+		ref := topologyEncodeMember(topologyMemberRef{Binding: topologyMemberBinding(r, t), View: "network_atlas", Excluded: true, Group: scope.plane, AtlasPod: scope.pod, AtlasRail: scope.rail, AtlasUnit: scope.unit})
 		incompleteRef = &ref
 	}
 	iam.JSON(w, 200, api.TopologySubgraph{
@@ -327,11 +338,39 @@ func topologyAtlasMembers(r *http.Request, t topologyRead, ref topologyMemberRef
 		args = append(args, ref.Row, ref.Column, ref.Media, ref.Network, ref.Technology)
 		condition = "integrity='complete' AND source_group_id=$11 AND target_group_id=$12 AND media=$13 AND atlas_plane=$14 AND technology=$15"
 	}
-	return atlasSQL(t, atlasScope{ref.Group, ref.AtlasPod, ref.AtlasRail}) + `, eligible AS MATERIALIZED (
+	return atlasSQL(t, atlasScope{plane: ref.Group, pod: ref.AtlasPod, rail: ref.AtlasRail, unit: ref.AtlasUnit}) + `, eligible AS MATERIALIZED (
  SELECT * FROM atlas_focus_wires WHERE ` + condition + `
  AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id))
  AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id))
  AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + filter + ")", args, nil
+}
+
+// Restrict the connection scan to the selected asset before resolving a plane,
+// unless a Pod or SU needs the complete captured endpoint declarations.
+func topologyAtlasNeighbors(r *http.Request, t topologyRead, port, asset, candidate uuid.UUID) (string, []any, error) {
+	if asset == uuid.Nil {
+		return "", nil, iam.Invalid
+	}
+	scope := requestAtlasScope(r)
+	args := append(append([]any{}, t.Args...), t.Cursor.ID, t.Limit+1, port, asset, candidate)
+	if args[3] == uuid.Nil && scope.pod == "" && scope.unit == "" {
+		args[3] = asset
+	}
+	integrity, err := topologyIntegrityFilter(r.URL.Query().Get("status"))
+	if err != nil {
+		return "", nil, err
+	}
+	cable, err := queryUUID(r, "cable_id")
+	if err != nil {
+		return "", nil, err
+	}
+	if cable != uuid.Nil {
+		integrity += " AND cable_id=" + topologyLiteral(cable.String()) + "::uuid"
+	}
+	return atlasSQL(t, scope) + `, eligible AS MATERIALIZED (
+ SELECT * FROM atlas_focus_wires WHERE $9 IN(owner_asset_a_id,owner_asset_b_id)
+ AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id))
+ AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + integrity + ")", args, nil
 }
 
 func (s *Service) topologyAtlasDirectory(w http.ResponseWriter, r *http.Request, t topologyRead, base string) error {
