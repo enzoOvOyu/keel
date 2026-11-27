@@ -54,7 +54,8 @@ func TestPlanningNetworkCoverageIgnoresManagementAttachments(t *testing.T) {
 	if !topology.roceApplicable(leaf.AssetID) || !topology.roceApplicable(spine.AssetID) {
 		t.Fatal("confirmed Ethernet RoCE link did not establish scope")
 	}
-	if topology.roceApplicable(dangling.AssetID) || topology.roceApplicable(management.AssetID) || topology.routingApplicable(management.AssetID) {
+	if topology.roceApplicable(dangling.AssetID) || topology.routingApplicable(dangling.AssetID) ||
+		topology.routingApplicable(unusedSpine.AssetID) || topology.roceApplicable(management.AssetID) || topology.routingApplicable(management.AssetID) {
 		t.Fatal("management attachment made an unrelated domain applicable")
 	}
 	if !topology.hasNetworkPurpose(dangling.AssetID, planningCompute) || topology.hasNetworkPurpose(dangling.AssetID, planningOOB) {

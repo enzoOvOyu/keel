@@ -99,7 +99,7 @@ LEFT JOIN connected l ON l.id=d.ci_id`, p.TenantID, revision)
 			switch {
 			case isOOB:
 				connected = oob
-			case fabricUsesLoopback(kind, role) && kind != "router", role == "super_spine", role == "compute_super_spine":
+			case fabricUsesLoopback(kind, role) && kind != "router":
 				connected = compute
 			case role == "storage_switch", role == "storage_backend_switch":
 				connected = storage
@@ -109,7 +109,7 @@ LEFT JOIN connected l ON l.id=d.ci_id`, p.TenantID, revision)
 		}
 		missing := map[string]bool{
 			"management_address": !hasFabricPrefix(engineering, "management_ip", "management_address"),
-			"loopback_address":   fabricUsesLoopback(kind, role) && !isOOB && (!ib || ethernet) && !hasFabricPrefix(engineering, "loopback_ip", "loopback_address"),
+			"loopback_address":   fabricUsesLoopback(kind, role) && !isOOB && (ethernet || kind == "router" && !ib) && !hasFabricPrefix(engineering, "loopback_ip", "loopback_address"),
 			"device_role":        role == "" || role == "unknown" || role == "unassigned" || role == "network_device",
 			"model_revision":     !model,
 			"ports":              !port,
@@ -141,7 +141,7 @@ func hasFabricPrefix(fields map[string]string, keys ...string) bool {
 }
 
 func fabricUsesLoopback(kind, role string) bool {
-	return kind == "router" || role == "leaf" || role == "spine" || role == "compute_leaf" || role == "compute_spine"
+	return kind == "router" || role == "leaf" || role == "spine" || role == "compute_leaf" || role == "compute_spine" || role == "super_spine" || role == "compute_super_spine"
 }
 
 // IsFabricOutOfBand recognizes registered roles and plane purposes, never asset names.

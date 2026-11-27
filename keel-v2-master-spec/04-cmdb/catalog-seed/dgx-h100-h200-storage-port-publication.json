@@ -1,0 +1,36 @@
+{
+  "h100": {
+    "model_id": "eb439d87-7169-4498-ae58-5515862b98db",
+    "previous_revision_id": "f4399230-3077-41ae-8dc5-b72a5d808df5",
+    "model_revision_id": "30572372-f3fe-492a-8557-2990d683e2ad",
+    "connector": "QSFP112",
+    "cooling_shell": "flat_top",
+    "paths": [
+      "storage-inband/slot1/P1",
+      "storage-inband/slot1/P2",
+      "storage-inband/slot2/P1",
+      "storage-inband/slot2/P2"
+    ],
+    "sources": [
+      "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html#compute-and-storage-networking",
+      "https://docs.nvidia.com/networking/display/400g-100g-pam4-osfp-qsfp112-based-cables-and-transceivers-user-guide.pdf"
+    ]
+  },
+  "h200": {
+    "model_id": "2aa16539-7bf5-57ab-b5bc-947fb2c1fb08",
+    "previous_revision_id": "fc4a2c09-e25c-4670-8c1b-8064cf0cbb1f",
+    "model_revision_id": "cef7a26a-48d9-499e-8baa-c38b8b4a77bc",
+    "connector": "QSFP112",
+    "cooling_shell": "flat_top",
+    "paths": [
+      "storage-inband/slot1/P1",
+      "storage-inband/slot1/P2",
+      "storage-inband/slot2/P1",
+      "storage-inband/slot2/P2"
+    ],
+    "sources": [
+      "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html#compute-and-storage-networking",
+      "https://docs.nvidia.com/networking/display/400g-100g-pam4-osfp-qsfp112-based-cables-and-transceivers-user-guide.pdf"
+    ]
+  }
+}

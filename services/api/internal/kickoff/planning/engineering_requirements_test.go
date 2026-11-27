@@ -36,6 +36,8 @@ func TestReferenceRequirementsKeepExplicitValuesAndUsePerGroupProfiles(t *testin
 	if len(networks) != 3 || networks[0].Technology != "roce" || networks[1].Technology != "infiniband" || networks[2].Technology != "roce" ||
 		!value(br.IndependentFailureDomains) || value(br.MinimumSurvivingGbps) != 3200 || value(gr.MinimumSurvivingGbps) != 1600 ||
 		gr.IndependentFailureDomains == nil || *gr.IndependentFailureDomains || ir.MinimumSurvivingGbps != nil ||
+		value(ir.ComputeTechnology) != c.KickoffGroupInfiniBand || value(ir.ComputePattern) != c.KickoffGroupIBRail ||
+		value(ir.ComputeReference) != "gb200-nvl72" || value(br.ComputeTechnology) != c.KickoffGroupRoCE ||
 		len(value(in.SiteConstraints.NetworkRequirements)) != 1 {
 		t.Fatal("unexpected default or overwritten input", networks, requirements)
 	}

@@ -769,7 +769,7 @@ func networkRoutingApplies(d *planningDeviceNetwork, m planningNetworkMembership
 	if m.technology == "infiniband" || c.infiniband && !c.ethernet {
 		return false
 	}
-	return routingRole || d.fact.AssetType == "router" || m.purpose == planningCompute && planningComputeTier(m.role) != ""
+	return routingRole || d.fact.AssetType == "router" || m.purpose == planningCompute && c.ethernet && planningComputeTier(m.role) != ""
 }
 
 func sortPlanningAssetIDs(ids []uuid.UUID) {

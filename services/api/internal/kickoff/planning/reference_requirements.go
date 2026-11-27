@@ -59,6 +59,17 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 		req.NetworkGroup, req.Plane = group, c.KickoffRequirementCompute
 		if req.ComputeTechnology != nil {
 			network.Technology = c.KickoffEffectiveComputeNetworkTechnology(*req.ComputeTechnology)
+		} else {
+			req.ComputeTechnology = ptr(c.KickoffSiteNetworkRequirementComputeTechnology(network.Technology))
+			defaults = append(defaults, "compute_technology")
+		}
+		if req.ComputePattern == nil {
+			req.ComputePattern = ptr(c.KickoffSiteNetworkRequirementComputePattern(recipe.pattern))
+			defaults = append(defaults, "compute_pattern")
+		}
+		if req.ComputeReference == nil {
+			req.ComputeReference = ptr(recipe.reference)
+			defaults = append(defaults, "compute_reference")
 		}
 		if req.MaxInterSuOversubscription == nil {
 			req.MaxInterSuOversubscription = ptr(float32(1))
