@@ -9341,6 +9341,10 @@ export interface components {
             /** @enum {string} */
             transport: "ethernet" | "roce" | "infiniband";
             link_gbps: number;
+            /** @description Planned host-side storage link rate. Omission retains the common rate in link_gbps for legacy planning inputs. */
+            host_link_gbps?: number;
+            /** @description Explicit private storage backend per-link rate. The project must declare separate backend switches. */
+            backend_link_gbps?: number;
         };
         storage_network_handoff: {
             network_group: string;
@@ -10675,7 +10679,12 @@ export interface components {
             plane: string;
             access_gbps: number;
             leaf_uplink_gbps: number;
+            /** @description End-to-end upper bound including actual destination access. */
             cross_su_upper_bound_gbps?: number;
+            /** @description Upper bound along available cross-SU network links before the destination host-rate limit. */
+            cross_su_network_upper_bound_gbps?: number;
+            /** @description Actual participating access rate of reachable destination SUs. */
+            cross_su_peer_access_gbps?: number;
             cross_su_oversubscription_lower_bound?: number;
             reachable_units?: number;
         };
@@ -10713,6 +10722,18 @@ export interface components {
             network_group: string;
             /** @enum {string} */
             plane: "compute" | "management" | "storage" | "oob";
+            /**
+             * @description Explicit technology for this compute group. Omission uses the project preference or the model reference.
+             * @enum {string}
+             */
+            compute_technology?: "ethernet" | "roce" | "infiniband";
+            /**
+             * @description Explicit wiring pattern for this compute group.
+             * @enum {string}
+             */
+            compute_pattern?: "roce-rail-leaf-spine" | "ib-rail-leaf-spine" | "ethernet-dual-plane";
+            /** @description Applicable catalog reference ID for this compute group. */
+            compute_reference?: string;
             /** @description Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown. */
             compute_cluster?: string;
             /** @description User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location. */
@@ -11037,6 +11058,8 @@ export interface components {
             model_revision_id?: string;
             /** @description Explicit member-owned port templates in the parent model. Not a port-count multiplier or a root-asset port. */
             port_template_prefix?: string;
+            /** @description Explicit per-member starting U in template instance order. Mutually exclusive with u_start and u_step. */
+            u_positions?: number[];
             u_start?: number;
             u_step?: number;
             u_height?: number;
@@ -12856,6 +12879,8 @@ export interface components {
             /** Format: date-time */
             calculated_at: string;
             items: components["schemas"]["KickoffFabricGapItem"][];
+            /** @description Unresolved engineering findings from the exact confirmed interactive solution. */
+            planning_findings?: components["schemas"]["KickoffPlanningIssue"][];
             spare_candidates?: components["schemas"]["KickoffFabricSpareCandidate"][];
             spare_candidate_count?: number;
             confirmed_spare_count?: number;
@@ -18496,6 +18521,7 @@ export interface components {
             compute_pattern?: "roce-rail-leaf-spine" | "ib-rail-leaf-spine" | "ethernet-dual-plane";
             include_oob?: boolean;
             include_storage?: boolean;
+            network_requirements?: components["schemas"]["KickoffSiteNetworkRequirement"][];
             storage_groups?: components["schemas"]["KickoffSiteStorageGroup"][];
         };
         KickoffNetworkLinkPreview: {

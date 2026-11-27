@@ -65,6 +65,8 @@ func switchGroupRole(g c.KickoffInteractiveDeviceGroup) string {
 		return ManagementSwitchRole
 	case "storage":
 		return "storage_switch"
+	case "storage_backend":
+		return "storage_backend_switch"
 	default:
 		return role
 	}
@@ -78,7 +80,7 @@ func networkPort(p cm.CmdbPortTemplate, technology string) bool {
 const ManagementSwitchRole = skill.HostManagementRole
 
 func planningSwitchSlots(model cm.CmdbModelRevision, plane string) []cm.CmdbPortTemplate {
-	if plane == "management" || plane == "storage" {
+	if plane == "management" || plane == "storage" || plane == "storage_backend" {
 		return slices.DeleteFunc(Slots(model, "all"), func(p cm.CmdbPortTemplate) bool {
 			return isManagementPath(strings.ToLower(p.TemplatePath)) ||
 				(plane == "management" && p.PortKind == "infiniband")
@@ -122,6 +124,12 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 	patterns := slices.Clone(p.PatternIds)
 	slices.Sort(patterns)
 	patterns = slices.Compact(patterns)
+	for _, storage := range dedicatedPlans {
+		if storage.Intent != nil && storage.Intent.BackendLinkGbps != nil && value(storage.Source) == "project" {
+			patterns = append(patterns, "storage-backend-fanout")
+			break
+		}
+	}
 	managementGroups := map[string]bool{}
 	oobAssemblyUplinks := map[string]bool{}
 	for _, d := range ds {
@@ -143,7 +151,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		patterns = append(patterns, skill.HostManagementPattern)
 	}
 	p.PatternIds = patterns
-	recipes := deviceComputeRecipes(p, ds)
+	recipes := deviceComputeRecipes(p, ds, site)
 	recipeGroups := make([]string, 0, len(recipes))
 	for group := range recipes {
 		recipeGroups = append(recipeGroups, group)
@@ -159,7 +167,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		issues = append(issues, i)
 	}
 	sort.SliceStable(ds, func(i, j int) bool { return ds[i].key < ds[j].key })
-	computeUnits := computeUnitAssignments(ds, p)
+	computeUnits := computeUnitAssignments(ds, p, site)
 	byGroup := make(map[string][]device)
 	for _, d := range ds {
 		group := value(d.groupInput.NetworkGroup)
@@ -179,6 +187,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			plane = "oob"
 		case "storage-fanout":
 			plane = "storage"
+		case "storage-backend-fanout":
+			plane = "storage_backend"
 		case skill.HostManagementPattern:
 			plane = "management"
 		case "nvlink-internal":
@@ -215,7 +225,14 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			storageRate := 0
 			if plane == "storage" && storagePlan.Intent != nil {
 				groupTechnology = storageTechnology(storagePlan.Intent)
-				storageRate = storagePlan.Intent.LinkGbps * 1_000_000_000
+			}
+			if plane == "storage_backend" {
+				if mode != "dedicated" || storagePlan.Intent == nil || storagePlan.Intent.BackendLinkGbps == nil ||
+					value(storagePlan.Source) != "project" {
+					continue
+				}
+				groupTechnology = storageTechnology(storagePlan.Intent)
+				storageRate = *storagePlan.Intent.BackendLinkGbps * 1_000_000_000
 			}
 			requirement := requirements[networkRequirementKey{group, plane}]
 			if plane == "storage" && (mode == "converged" || mode == "none" || mode == "" && len(storageModes) > 0) {
@@ -245,7 +262,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				if plane == "oob" && role == OOBUplinkRole {
 					oobAggregation = append(oobAggregation, d)
 				}
-				target := d.kind == "switch" && (plane == "compute" && role == "leaf" || plane == "oob" && role == "oob_switch" || plane == "storage" && role == "storage_switch" || plane == "management" && role == ManagementSwitchRole)
+				target := d.kind == "switch" && (plane == "compute" && role == "leaf" || plane == "oob" && role == "oob_switch" || plane == "storage" && role == "storage_switch" || plane == "storage_backend" && role == "storage_backend_switch" || plane == "management" && role == ManagementSwitchRole)
 				if target {
 					leaves = append(leaves, d)
 					ports[d.key] = planningSwitchSlots(d.model, plane)
@@ -275,6 +292,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					continue
 				}
 				slots := deviceEndpointSlots(d, plane)
+				if plane == "storage_backend" && (!storageAppliance(d) || len(slots) == 0) {
+					continue
+				}
 				if plane == "storage" && mode == "dedicated" && !dedicatedStorageTarget(d, slots) {
 					continue
 				}
@@ -462,13 +482,16 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				used[ak] = true
 				used[bk] = true
 				purpose := ""
-				if id == "roce-rail-leaf-spine" {
+				if id == "roce-rail-leaf-spine" && string(value(requirement.ComputeTechnology)) != "ethernet" {
 					purpose = "roce"
 				}
 				out = append(out, pair{linkRateBPS: storageRate, purpose: purpose, a: a.key, b: b.key, pa: ap.Name, pb: bp.Name, ap: ap, bp: bp, plane: plane, technology: groupTechnology, group: group})
 				return true
 			}
 			for _, d := range endpoints {
+				if plane == "storage" {
+					storageRate = storageSideRate(storagePlan.Intent, storageAppliance(d)) * 1_000_000_000
+				}
 				hostPeers, storageLinkPeers := map[string]bool{}, map[string]bool{}
 				eps := ports[d.key]
 				hostPortCount := len(eps)
@@ -484,7 +507,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				if len(eps) == 0 {
 					if plane == "oob" {
 						issues = append(issues, issue("network", "OOB_MANAGEMENT_PORT_UNKNOWN", d.key, "型号未登记可用于带外接入的管理口 / No OOB management port is registered in the model", 1))
-					} else if plane != "management" {
+					} else {
 						gap(d, plane, "", false)
 					}
 					continue
@@ -533,14 +556,17 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					if dual {
 						planeKey = planeLabel(slot.plane)
 					}
-					capacityKey := fmt.Sprintf("%d|%s|%v|%t", bucket, ap.PortKind, ap.SupportedSpeedBps, isCopperAccess(ap))
+					capacityKey := fmt.Sprintf("%d|%s|%v|%t|%d", bucket, ap.PortKind, ap.SupportedSpeedBps, isCopperAccess(ap), storageRate)
 					var fallback, repeatPeer device
 					var fallbackPort, repeatPort cm.CmdbPortTemplate
-					storageEndpoint := mode == "dedicated" && plane == "storage" ||
+					storageEndpoint := mode == "dedicated" && (plane == "storage" || plane == "storage_backend") ||
 						mode == "converged" && plane == "management" && storageAccessSlot(ap)
 					managementEndpoint := plane == "management" && !storageEndpoint
 					peers := storageLinkPeers
 					minimumPeers := storagePeers[group]
+					if plane == "storage_backend" {
+						minimumPeers = min(2, len(eps))
+					}
 					if managementEndpoint {
 						peers = hostPeers
 						minimumPeers = min(2, hostPortCount)
@@ -638,7 +664,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					if !found && fallback.key != "" {
 						found = commit(fallback, fallbackPort)
 					}
-					if !found && repeatPeer.key != "" && !(storageEndpoint && plane == "storage" && storagePlan.Intent != nil && preferNewPeer) {
+					if !found && repeatPeer.key != "" && !(storageEndpoint && (plane == "storage" || plane == "storage_backend") && storagePlan.Intent != nil && preferNewPeer) {
 						found = commit(repeatPeer, repeatPort)
 					}
 					if storageRate == 0 || found {

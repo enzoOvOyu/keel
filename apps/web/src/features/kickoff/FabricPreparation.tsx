@@ -309,6 +309,30 @@ function FabricGapCheck({
         </div>
       </div>
       <div aria-live="polite">
+        {!!report?.planning_findings?.length && !gapError && (
+          <section className="space-y-2 border-b px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-medium">
+                {w("已确认方案仍有缺项", "Open items in the confirmed plan")}
+              </h3>
+              <Button variant="outline" size="sm" asChild>
+                <Link to={review}>
+                  {w("查看集中检查", "Review planning findings")}
+                </Link>
+              </Button>
+            </div>
+            <ul className="space-y-1 text-sm text-muted-foreground">
+              {report.planning_findings.map((item) => (
+                <li key={`${item.code}:${item.subject}`}>
+                  {item.subject} ·{" "}
+                  {item.message.split(" / ")[
+                    i18n.language.startsWith("zh") ? 0 : 1
+                  ] || item.message}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {!gapError && report && (
           <FabricSpareReview
             key={report.cmdb_revision_id}
@@ -347,7 +371,7 @@ function FabricGapCheck({
               "Checking the committed engineering snapshot…",
             )}
           </p>
-        ) : items.length ? (
+        ) : items.length || report?.planning_findings?.length ? (
           <ul className="divide-y">
             {items.map(({ code, count }) => {
               const [title, effect, action, target] = rows[code];

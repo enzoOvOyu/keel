@@ -4,6 +4,7 @@ import (
 	c "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	"math"
+	"slices"
 	"strings"
 )
 
@@ -14,6 +15,23 @@ func validateAssemblyTemplates(in c.CmdbModelRevisionCreate) error {
 			return iam.Invalid
 		}
 		seen[v.TemplatePath] = true
+		if v.UPositions != nil {
+			positions := slices.Clone(*v.UPositions)
+			if len(positions) != v.Quantity || v.UStart != nil || v.UStep != nil || v.UHeight == nil {
+				return iam.Invalid
+			}
+			slices.Sort(positions)
+			for i, position := range positions {
+				if position < 1 || math.Mod(float64(position), .5) != 0 ||
+					i > 0 && position < positions[i-1]+*v.UHeight {
+					return iam.Invalid
+				}
+				if infra := in.Specification.Infrastructure; infra != nil && infra.RackHeightU != nil &&
+					position+*v.UHeight > float32(*infra.RackHeightU)+1 {
+					return iam.Invalid
+				}
+			}
+		}
 		if v.PortTemplatePrefix != nil {
 			found := false
 			for _, p := range sliceOrEmpty(in.PortTemplates) {

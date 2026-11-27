@@ -97,7 +97,7 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 		}
 	}
 
-	technology := string(in.NetworkTechnology)
+	technology := string(input.NetworkTechnology)
 	if value(input.ComputePattern) == "ib-rail-leaf-spine" {
 		technology = "infiniband"
 	}
@@ -138,6 +138,14 @@ func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uu
 	in.DeviceGroups = slices.DeleteFunc(slices.Clone(in.DeviceGroups), func(device c.KickoffInteractiveDeviceGroup) bool {
 		return value(device.NetworkGroup) != group || device.Quantity < 1
 	})
+	req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]
+	if req.ComputeTechnology != nil {
+		in.NetworkTechnology = c.KickoffInteractiveInputNetworkTechnology(*req.ComputeTechnology)
+	}
+	if req.ComputePattern != nil {
+		pattern := c.KickoffInteractiveInputComputePattern(*req.ComputePattern)
+		in.ComputePattern = &pattern
+	}
 	var reference string
 	for _, device := range in.DeviceGroups {
 		if !usesGPUFabric(device.AssetType, hostPlanningRole(device)) {
@@ -149,28 +157,31 @@ func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uu
 		}
 		reference = id
 	}
+	if req.ComputeReference != nil {
+		reference = *req.ComputeReference
+	}
 	for _, ref := range skill.EngineeringCatalog().References {
 		if ref.ReferenceId != reference {
 			continue
 		}
-		for _, pattern := range ref.PatternIds {
-			if pattern != "ib-rail-leaf-spine" && pattern != "ethernet-dual-plane" && pattern != "roce-rail-leaf-spine" {
-				continue
-			}
-			if in.ComputePattern == nil {
-				if in.NetworkTechnology == "infiniband" && pattern != "ib-rail-leaf-spine" ||
-					(in.NetworkTechnology == "roce" || in.NetworkTechnology == "ethernet") && pattern == "ib-rail-leaf-spine" {
-					return in, nil
+		mode := string(value(in.ComputePattern))
+		if mode == "" {
+			for _, pattern := range append([]string{value(ref.RecommendedComputePattern)}, ref.PatternIds...) {
+				if isComputePattern(pattern) && patternSupportsTechnology(pattern, string(in.NetworkTechnology)) {
+					mode = pattern
+					break
 				}
-				mode := c.KickoffInteractiveInputComputePattern(pattern)
-				in.ComputePattern = &mode
 			}
-			mode := string(*in.ComputePattern)
-			proposal := c.KickoffEngineeringProposal{ReferenceId: reference, PatternIds: []string{mode}}
-			result, _ := ApplyProposalModes(in, proposal, models)
-			rule, _ := referenceForGroups(proposal, result.DeviceGroups, models)
-			return result, rule
 		}
+		if !slices.Contains(ref.PatternIds, mode) || !patternSupportsTechnology(mode, string(in.NetworkTechnology)) {
+			return in, nil
+		}
+		selected := c.KickoffInteractiveInputComputePattern(mode)
+		in.ComputePattern = &selected
+		proposal := c.KickoffEngineeringProposal{ReferenceId: reference, PatternIds: []string{mode}}
+		result, _ := ApplyProposalModes(in, proposal, models)
+		rule, _ := referenceForGroups(proposal, result.DeviceGroups, models)
+		return result, rule
 	}
 	return in, nil
 }
@@ -178,7 +189,7 @@ func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uu
 func previewStorageRates(link c.KickoffNetworkLinkPreviewLink, host, switches previewPool, intent *c.StorageNetworkIntent) c.KickoffNetworkLinkPreview {
 	preview := previewRates(link, host, switches, storageTechnology(intent), false)
 	if intent != nil && preview.State == "compatible" {
-		target := int64(intent.LinkGbps) * 1_000_000_000
+		target := int64(storageSideRate(intent, link == "storage_appliance_access")) * 1_000_000_000
 		if slices.Contains(preview.SpeedsBps, target) {
 			preview.SpeedsBps = []int64{target}
 		} else {

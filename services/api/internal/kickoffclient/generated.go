@@ -2890,6 +2890,48 @@ func (e KickoffSiteFacilityGroupKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffSiteNetworkRequirementComputePattern.
+const (
+	KickoffGroupDualPlane KickoffSiteNetworkRequirementComputePattern = "ethernet-dual-plane"
+	KickoffGroupIBRail    KickoffSiteNetworkRequirementComputePattern = "ib-rail-leaf-spine"
+	KickoffGroupRoCERail  KickoffSiteNetworkRequirementComputePattern = "roce-rail-leaf-spine"
+)
+
+// Valid indicates whether the value is a known member of the KickoffSiteNetworkRequirementComputePattern enum.
+func (e KickoffSiteNetworkRequirementComputePattern) Valid() bool {
+	switch e {
+	case KickoffGroupDualPlane:
+		return true
+	case KickoffGroupIBRail:
+		return true
+	case KickoffGroupRoCERail:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffSiteNetworkRequirementComputeTechnology.
+const (
+	KickoffGroupEthernet   KickoffSiteNetworkRequirementComputeTechnology = "ethernet"
+	KickoffGroupInfiniBand KickoffSiteNetworkRequirementComputeTechnology = "infiniband"
+	KickoffGroupRoCE       KickoffSiteNetworkRequirementComputeTechnology = "roce"
+)
+
+// Valid indicates whether the value is a known member of the KickoffSiteNetworkRequirementComputeTechnology enum.
+func (e KickoffSiteNetworkRequirementComputeTechnology) Valid() bool {
+	switch e {
+	case KickoffGroupEthernet:
+		return true
+	case KickoffGroupInfiniBand:
+		return true
+	case KickoffGroupRoCE:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffSiteNetworkRequirementPlane.
 const (
 	KickoffRequirementCompute    KickoffSiteNetworkRequirementPlane = "compute"
@@ -3570,8 +3612,11 @@ type CmdbAssemblyTemplate struct {
 	Quantity           int      `json:"quantity"`
 	TemplatePath       string   `json:"template_path"`
 	UHeight            *float32 `json:"u_height,omitempty"`
-	UStart             *float32 `json:"u_start,omitempty"`
-	UStep              *float32 `json:"u_step,omitempty"`
+
+	// UPositions Explicit per-member starting U in template instance order. Mutually exclusive with u_start and u_step.
+	UPositions *[]float32 `json:"u_positions,omitempty"`
+	UStart     *float32   `json:"u_start,omitempty"`
+	UStep      *float32   `json:"u_step,omitempty"`
 }
 
 // CmdbAssemblyTemplateAssetType defines model for CmdbAssemblyTemplate.AssetType.
@@ -3958,12 +4003,20 @@ type KickoffComputeUnitPlan struct {
 
 // KickoffComputeUnitPlane defines model for KickoffComputeUnitPlane.
 type KickoffComputeUnitPlane struct {
-	AccessGbps                        float32  `json:"access_gbps"`
+	AccessGbps float32 `json:"access_gbps"`
+
+	// CrossSuNetworkUpperBoundGbps Upper bound along available cross-SU network links before the destination host-rate limit.
+	CrossSuNetworkUpperBoundGbps      *float32 `json:"cross_su_network_upper_bound_gbps,omitempty"`
 	CrossSuOversubscriptionLowerBound *float32 `json:"cross_su_oversubscription_lower_bound,omitempty"`
-	CrossSuUpperBoundGbps             *float32 `json:"cross_su_upper_bound_gbps,omitempty"`
-	LeafUplinkGbps                    float32  `json:"leaf_uplink_gbps"`
-	Plane                             string   `json:"plane"`
-	ReachableUnits                    *int     `json:"reachable_units,omitempty"`
+
+	// CrossSuPeerAccessGbps Actual participating access rate of reachable destination SUs.
+	CrossSuPeerAccessGbps *float32 `json:"cross_su_peer_access_gbps,omitempty"`
+
+	// CrossSuUpperBoundGbps End-to-end upper bound including actual destination access.
+	CrossSuUpperBoundGbps *float32 `json:"cross_su_upper_bound_gbps,omitempty"`
+	LeafUplinkGbps        float32  `json:"leaf_uplink_gbps"`
+	Plane                 string   `json:"plane"`
+	ReachableUnits        *int     `json:"reachable_units,omitempty"`
 }
 
 // KickoffCounts defines model for KickoffCounts.
@@ -4381,10 +4434,13 @@ type KickoffFabricGapItemCode string
 
 // KickoffFabricGapReport defines model for KickoffFabricGapReport.
 type KickoffFabricGapReport struct {
-	CalculatedAt        time.Time                      `json:"calculated_at"`
-	CmdbRevisionId      openapi_types.UUID             `json:"cmdb_revision_id"`
-	ConfirmedSpareCount *int                           `json:"confirmed_spare_count,omitempty"`
-	Items               []KickoffFabricGapItem         `json:"items"`
+	CalculatedAt        time.Time              `json:"calculated_at"`
+	CmdbRevisionId      openapi_types.UUID     `json:"cmdb_revision_id"`
+	ConfirmedSpareCount *int                   `json:"confirmed_spare_count,omitempty"`
+	Items               []KickoffFabricGapItem `json:"items"`
+
+	// PlanningFindings Unresolved engineering findings from the exact confirmed interactive solution.
+	PlanningFindings    *[]KickoffPlanningIssue        `json:"planning_findings,omitempty"`
 	SpareCandidateCount *int                           `json:"spare_candidate_count,omitempty"`
 	SpareCandidates     *[]KickoffFabricSpareCandidate `json:"spare_candidates,omitempty"`
 }
@@ -5072,12 +5128,13 @@ type KickoffNetworkLinkPreviewState string
 
 // KickoffNetworkPreviewInput defines model for KickoffNetworkPreviewInput.
 type KickoffNetworkPreviewInput struct {
-	ComputePattern    *KickoffNetworkPreviewInputComputePattern   `json:"compute_pattern,omitempty"`
-	DeviceGroups      []KickoffInteractiveDeviceGroup             `json:"device_groups"`
-	IncludeOob        *bool                                       `json:"include_oob,omitempty"`
-	IncludeStorage    *bool                                       `json:"include_storage,omitempty"`
-	NetworkTechnology KickoffNetworkPreviewInputNetworkTechnology `json:"network_technology"`
-	StorageGroups     *[]KickoffSiteStorageGroup                  `json:"storage_groups,omitempty"`
+	ComputePattern      *KickoffNetworkPreviewInputComputePattern   `json:"compute_pattern,omitempty"`
+	DeviceGroups        []KickoffInteractiveDeviceGroup             `json:"device_groups"`
+	IncludeOob          *bool                                       `json:"include_oob,omitempty"`
+	IncludeStorage      *bool                                       `json:"include_storage,omitempty"`
+	NetworkRequirements *[]KickoffSiteNetworkRequirement            `json:"network_requirements,omitempty"`
+	NetworkTechnology   KickoffNetworkPreviewInputNetworkTechnology `json:"network_technology"`
+	StorageGroups       *[]KickoffSiteStorageGroup                  `json:"storage_groups,omitempty"`
 }
 
 // KickoffNetworkPreviewInputComputePattern defines model for KickoffNetworkPreviewInput.ComputePattern.
@@ -6145,8 +6202,17 @@ type KickoffSiteNetworkRequirement struct {
 	// ComputeCluster Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown.
 	ComputeCluster *string `json:"compute_cluster,omitempty"`
 
+	// ComputePattern Explicit wiring pattern for this compute group.
+	ComputePattern *KickoffSiteNetworkRequirementComputePattern `json:"compute_pattern,omitempty"`
+
 	// ComputePod User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location.
 	ComputePod *string `json:"compute_pod,omitempty"`
+
+	// ComputeReference Applicable catalog reference ID for this compute group.
+	ComputeReference *string `json:"compute_reference,omitempty"`
+
+	// ComputeTechnology Explicit technology for this compute group. Omission uses the project preference or the model reference.
+	ComputeTechnology *KickoffSiteNetworkRequirementComputeTechnology `json:"compute_technology,omitempty"`
 
 	// ExistingSwitchesOnly Use only switch groups declared as existing in the given scope and do not suggest purchases.
 	ExistingSwitchesOnly *bool `json:"existing_switches_only,omitempty"`
@@ -6165,6 +6231,12 @@ type KickoffSiteNetworkRequirement struct {
 	NetworkGroup       string                             `json:"network_group"`
 	Plane              KickoffSiteNetworkRequirementPlane `json:"plane"`
 }
+
+// KickoffSiteNetworkRequirementComputePattern Explicit wiring pattern for this compute group.
+type KickoffSiteNetworkRequirementComputePattern string
+
+// KickoffSiteNetworkRequirementComputeTechnology Explicit technology for this compute group. Omission uses the project preference or the model reference.
+type KickoffSiteNetworkRequirementComputeTechnology string
 
 // KickoffSiteNetworkRequirementPlane defines model for KickoffSiteNetworkRequirement.Plane.
 type KickoffSiteNetworkRequirementPlane string
@@ -6485,9 +6557,14 @@ type StorageNetworkHandoff struct {
 
 // StorageNetworkIntent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
 type StorageNetworkIntent struct {
-	LinkGbps  int                           `json:"link_gbps"`
-	Solution  StorageNetworkIntentSolution  `json:"solution"`
-	Transport StorageNetworkIntentTransport `json:"transport"`
+	// BackendLinkGbps Explicit private storage backend per-link rate. The project must declare separate backend switches.
+	BackendLinkGbps *int `json:"backend_link_gbps,omitempty"`
+
+	// HostLinkGbps Planned host-side storage link rate. Omission retains the common rate in link_gbps for legacy planning inputs.
+	HostLinkGbps *int                          `json:"host_link_gbps,omitempty"`
+	LinkGbps     int                           `json:"link_gbps"`
+	Solution     StorageNetworkIntentSolution  `json:"solution"`
+	Transport    StorageNetworkIntentTransport `json:"transport"`
 }
 
 // StorageNetworkIntentSolution defines model for StorageNetworkIntent.Solution.

@@ -24,6 +24,7 @@ type CmdbAssemblyTemplate struct {
 	UStep                   pgtype.Numeric
 	UHeight                 pgtype.Numeric
 	MountingFace            pgtype.Text
+	UPositions              []float32
 }
 
 type CmdbAsset struct {

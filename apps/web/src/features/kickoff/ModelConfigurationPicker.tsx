@@ -128,6 +128,12 @@ export function ModelConfigurationPicker({
           modelType === "rack" &&
             !spec.infrastructure?.rack_height_u &&
             w("柜高", "rack height"),
+          modelType === "rack_scale_system" &&
+            !selectedRevision?.assembly_templates?.length &&
+            w("整柜装配清单", "rack assembly templates"),
+          modelType === "rack_scale_system" &&
+            !spec.infrastructure?.rack_height_u &&
+            w("柜高", "rack height"),
           modelType !== "rack" &&
             modelType !== "rack_scale_system" &&
             !spec.u_height &&
@@ -304,6 +310,10 @@ export function ModelConfigurationPicker({
                       .find((v) => v.variant_id === r.variant_id)?.name ||
                       w("配置", "Configuration")}{" "}
                     · {publicationLabel(r, i18n.language)}
+                    {planningCheck &&
+                      modelType === "rack_scale_system" &&
+                      !r.assembly_templates?.length &&
+                      w(" · 缺装配清单", " · No assembly templates")}
                   </SelectItem>
                 ))}
             </SelectContent>

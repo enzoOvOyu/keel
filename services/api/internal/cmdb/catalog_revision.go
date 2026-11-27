@@ -314,9 +314,9 @@ func (s *Service) copyTemplates(r *http.Request, tx pgx.Tx, id uuid.UUID, tenant
 	}
 	rows := [][]any{}
 	for _, v := range sliceOrEmpty(in.AssemblyTemplates) {
-		rows = append(rows, []any{id, v.TemplatePath, string(v.AssetType), v.Quantity, v.ModelRevisionId, v.PortTemplatePrefix, v.UStart, v.UStep, v.UHeight, v.MountingFace, assemblyPurposes(v)})
+		rows = append(rows, []any{id, v.TemplatePath, string(v.AssetType), v.Quantity, v.ModelRevisionId, v.PortTemplatePrefix, v.UPositions, v.UStart, v.UStep, v.UHeight, v.MountingFace, assemblyPurposes(v)})
 	}
-	if e := copyRows("assembly_template", []string{"model_revision_id", "template_path", "asset_type", "quantity", "member_model_revision_id", "port_template_prefix", "u_start", "u_step", "u_height", "mounting_face", "external_network_purposes"}, rows); e != nil {
+	if e := copyRows("assembly_template", []string{"model_revision_id", "template_path", "asset_type", "quantity", "member_model_revision_id", "port_template_prefix", "u_positions", "u_start", "u_step", "u_height", "mounting_face", "external_network_purposes"}, rows); e != nil {
 		return e
 	}
 	rows = [][]any{}

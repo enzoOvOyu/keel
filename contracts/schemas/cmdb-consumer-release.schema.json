@@ -22,7 +22,9 @@
       "properties": {
         "solution": {"type": "string", "enum": ["custom", "ddn_ai400x3", "vast_dase", "dell_powerscale_f710"]},
         "transport": {"type": "string", "enum": ["ethernet", "roce", "infiniband"]},
-        "link_gbps": {"type": "integer", "minimum": 1, "maximum": 1600}
+        "link_gbps": {"type": "integer", "minimum": 1, "maximum": 1600},
+        "host_link_gbps": {"type": "integer", "minimum": 1, "maximum": 1600, "description": "Planned host-side storage link rate. Omission retains the common rate in link_gbps for legacy planning inputs."},
+        "backend_link_gbps": {"type": "integer", "minimum": 1, "maximum": 1600, "description": "Explicit private storage backend per-link rate. The project must declare separate backend switches."}
       },
       "required": ["solution", "transport", "link_gbps"]
     },

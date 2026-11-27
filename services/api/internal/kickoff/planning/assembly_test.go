@@ -17,7 +17,7 @@ func TestRackScalePositionsMembersAndExternalDemand(t *testing.T) {
 	g.Platform = ptr(c.KickoffInteractiveDeviceGroupPlatform("gb300"))
 	m := models[rootID]
 	m.Specification.UHeight = nil
-	m.Specification.Infrastructure = &cm.CmdbInfrastructureProfile{Category: "rack_scale_system", MaximumPowerW: ptr(float32(100000))}
+	m.Specification.Infrastructure = &cm.CmdbInfrastructureProfile{Category: "rack_scale_system", MaximumPowerW: ptr(float32(100000)), RackHeightU: ptr(48)}
 	m.AssemblyTemplates = &[]cm.CmdbAssemblyTemplate{{ExternalNetworkPurposes: ptr([]cm.CmdbAssemblyTemplateExternalNetworkPurposes{"compute"}), TemplatePath: "compute", AssetType: "compute_tray", Quantity: 2, PortTemplatePrefix: ptr("compute-tray"), UHeight: ptr(float32(1))}, {TemplatePath: "fabric", AssetType: "switch_tray", Quantity: 1}, {TemplatePath: "power", AssetType: "power_shelf", Quantity: 1}}
 	m.PortTemplates = &[]cm.CmdbPortTemplate{{TemplatePath: "compute-tray/cluster/p1", Name: "p1", PortKind: "ethernet", SupportedSpeedBps: []int{800000000000}}}
 	models[rootID] = m
@@ -57,9 +57,14 @@ func TestRackScalePositionsMembersAndExternalDemand(t *testing.T) {
 			t.Fatalf("per-member external demand lost: %d", solution.ConnectionCount)
 		}
 		systems, members, membership, rootDemand := 0, 0, 0, 0
-		for _, r := range out.Records[solution.SolutionKey] {
+		records := out.Records[solution.SolutionKey]
+		for _, r := range records {
 			if r.Kind == "device" && r.AssetType != nil && *r.AssetType == "rack_scale_system" {
 				systems++
+				const field = "location.planned_rack_height_u"
+				if value(r.Item.Attributes.Engineering)[field] != "48" || value(r.Item.Attributes.EngineeringUnits)[field] != "U" {
+					t.Fatalf("integrated rack has no confirmed height: %+v", r.Item.Attributes)
+				}
 				if value(r.RackKey) == in.Resources[0].ResourceKey {
 					t.Fatal("rack-scale system placed beyond declared site power")
 				}
@@ -119,5 +124,24 @@ func TestRackScaleCapacityReadsPublishedMemberPorts(t *testing.T) {
 		if member.model.ModelRevisionId != memberID || len(deviceEndpointSlots(member, "compute")) != 1 {
 			t.Fatalf("member lost its published capability: %+v", member)
 		}
+	}
+}
+
+func TestRackScaleKeepsMemberIdentityAcrossNonContiguousPositions(t *testing.T) {
+	modelID := uuid.New()
+	root := device{key: "NVL", kind: "rack_scale_system", model: cm.CmdbModelRevision{
+		ModelRevisionId: modelID,
+		Specification: cm.CmdbModelSpecification{
+			Infrastructure: &cm.CmdbInfrastructureProfile{RackHeightU: ptr(48)},
+		},
+		AssemblyTemplates: ptr([]cm.CmdbAssemblyTemplate{{
+			TemplatePath: "compute-trays", AssetType: "compute_tray", Quantity: 3,
+			UHeight: ptr(float32(1)), UPositions: ptr([]float32{17, 18, 28}),
+		}}),
+	}}
+	members, issues := expandAssemblyDevices([]device{root}, nil)
+	if len(issues) != 0 || len(members) != 4 || members[2].start != 18 ||
+		members[3].start != 28 || members[3].assemblyPath != "compute-trays/3" {
+		t.Fatalf("member positions or identities changed: %+v, %+v", members, issues)
 	}
 }

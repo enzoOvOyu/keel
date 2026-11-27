@@ -5333,8 +5333,11 @@ type CmdbAssemblyTemplate struct {
 	Quantity           int      `json:"quantity"`
 	TemplatePath       string   `json:"template_path"`
 	UHeight            *float32 `json:"u_height,omitempty"`
-	UStart             *float32 `json:"u_start,omitempty"`
-	UStep              *float32 `json:"u_step,omitempty"`
+
+	// UPositions Explicit per-member starting U in template instance order. Mutually exclusive with u_start and u_step.
+	UPositions *[]float32 `json:"u_positions,omitempty"`
+	UStart     *float32   `json:"u_start,omitempty"`
+	UStep      *float32   `json:"u_step,omitempty"`
 }
 
 // CmdbAssemblyTemplateAssetType defines model for CmdbAssemblyTemplate.AssetType.
@@ -9614,9 +9617,14 @@ type FleetSummary struct {
 
 // StorageNetworkIntent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
 type StorageNetworkIntent struct {
-	LinkGbps  int                           `json:"link_gbps"`
-	Solution  StorageNetworkIntentSolution  `json:"solution"`
-	Transport StorageNetworkIntentTransport `json:"transport"`
+	// BackendLinkGbps Explicit private storage backend per-link rate. The project must declare separate backend switches.
+	BackendLinkGbps *int `json:"backend_link_gbps,omitempty"`
+
+	// HostLinkGbps Planned host-side storage link rate. Omission retains the common rate in link_gbps for legacy planning inputs.
+	HostLinkGbps *int                          `json:"host_link_gbps,omitempty"`
+	LinkGbps     int                           `json:"link_gbps"`
+	Solution     StorageNetworkIntentSolution  `json:"solution"`
+	Transport    StorageNetworkIntentTransport `json:"transport"`
 }
 
 // StorageNetworkIntentSolution defines model for StorageNetworkIntent.Solution.

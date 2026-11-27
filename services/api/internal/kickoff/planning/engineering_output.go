@@ -51,7 +51,7 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		eng[load] = ""
 		eng[load+"_basis"] = ""
 		reserved := append([]c.KickoffPlanningInterval{}, value(r.input.ReservedU)...)
-		if policy.ReserveU > 0 && r.heightU > 0 {
+		if !r.assemblyReserved && policy.ReserveU > 0 && r.heightU > 0 {
 			reserved = append(reserved, c.KickoffPlanningInterval{Start: max(1, 1+r.heightU-policy.ReserveU), Height: policy.ReserveU})
 		}
 		if encoded, err := json.Marshal(reserved); err == nil {
@@ -100,6 +100,10 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		rec := c.KickoffPlanningRecord{RecordKey: "00-rack:" + r.input.ResourceKey, Kind: "resource", Resource: ptr(r.input), RackCapacityU: ptr(r.heightU), Label: label, RackKey: ptr(r.input.ResourceKey), Status: "planned", ModelRevisionId: r.input.ModelRevisionId}
 		if r.heightU <= 0 {
 			rec.RackCapacityU = nil
+		}
+		if r.assemblyReserved && (r.heightU <= 0 || r.widthM <= 0 || r.depthM <= 0) {
+			solution.Issues = append(solution.Issues, issue("model", "ASSEMBLY_RACK_GEOMETRY_UNKNOWN", r.input.ResourceKey,
+				"整柜型号尚缺柜高或外形尺寸；按已登记数据展示 / Rack-scale geometry is incomplete for this revision", 1))
 		}
 		if r.room != nil {
 			rec.RackLayout = ptr(r.room.drawing)
@@ -222,6 +226,11 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		}
 		if d.kind == "rack_scale_system" && d.rack != "" {
 			engineering["location.rack_resource_key"] = d.rack
+			if r := racksByKey[d.rack]; r != nil && r.heightU > 0 {
+				const heightKey = "location.planned_rack_height_u"
+				engineering[heightKey] = fmt.Sprint(r.heightU)
+				attrs["engineering_units"] = map[string]string{heightKey: "U"}
+			}
 		}
 		if r := racksByKey[d.rack]; r != nil && (d.parent == "" || d.kind == "rack_scale_system") && len(value(d.groupInput.PsuFeeds)) > 0 {
 			if _, declared, applicable := r.deviceSupply(d); declared && applicable {
@@ -428,7 +437,9 @@ func rackEngineering(r *rack) map[string]string {
 	put("location.row_order", r.input.RowOrder)
 	put("location.cable_exit", r.input.CableExit)
 	put("location.path_node", r.input.PathNode)
-	put("facility.available_u", r.input.AvailableU)
+	if !r.assemblyReserved {
+		put("facility.available_u", r.input.AvailableU)
+	}
 	put("facility.occupied_u", append([]c.KickoffPlanningInterval{}, value(r.input.OccupiedU)...))
 	put("power.available_power_w", r.input.AvailablePowerW)
 	put("power.existing_load_w", r.input.ExistingLoadW)

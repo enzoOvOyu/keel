@@ -16,7 +16,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Choice, Field, PlanningChoices } from "./InteractiveFields";
-import { hasB300Compute } from "./compute-platform";
 import {
   ExternalHandoffs,
   StorageRequirements,
@@ -88,7 +87,6 @@ export function NetworkPlanningInputs({
   disabled: boolean;
 }) {
   const w = useWords();
-  const allowInfiniBand = !hasB300Compute(value);
   const groupKeys = [
     ...new Set(value.device_groups.map((g) => g.network_group ?? "")),
   ];
@@ -100,6 +98,11 @@ export function NetworkPlanningInputs({
   const activeGroup = groupKeys.includes(requestedGroup)
     ? requestedGroup
     : (groupKeys[0] ?? "");
+  const selectedRequirement = requirementFor(value, activeGroup, "compute");
+  const selectedTechnology =
+    selectedRequirement.compute_technology ?? value.network_technology;
+  const selectedPatternId =
+    selectedRequirement.compute_pattern ?? value.compute_pattern;
   const effectiveCompute = effectiveSolution?.compute_networks?.find(
     (item) => item.network_group === activeGroup,
   );
@@ -111,14 +114,22 @@ export function NetworkPlanningInputs({
     value.device_groups.filter((g) => (g.network_group ?? "") === activeGroup),
   );
   const projectDemand = networkDemand(value.device_groups);
+  const allowInfiniBand = !demand.compute.some(
+    (group) => group.platform === "b300",
+  );
   const scopeReferences = computeReferences(
     demand.compute,
     references ?? [],
     computeModels ?? [],
-    value.compute_pattern,
+    selectedPatternId,
   );
-  const reference =
-    scopeReferences.length === 1 ? scopeReferences[0].reference : undefined;
+  const reference = selectedRequirement.compute_reference
+    ? references?.find(
+        (item) => item.reference_id === selectedRequirement.compute_reference,
+      )
+    : scopeReferences.length === 1
+      ? scopeReferences[0].reference
+      : undefined;
   const referencePattern = [
     reference?.recommended_compute_pattern,
     ...(reference?.pattern_ids ?? []),
@@ -127,14 +138,14 @@ export function NetworkPlanningInputs({
       (pattern) =>
         pattern.pattern_id === id &&
         pattern.network_plane === "compute" &&
-        (value.network_technology === "recommend" ||
-          pattern.technologies.includes(value.network_technology) ||
-          (value.network_technology === "ethernet" &&
+        (selectedTechnology === "recommend" ||
+          pattern.technologies.includes(selectedTechnology) ||
+          (selectedTechnology === "ethernet" &&
             pattern.technologies.includes("roce"))),
     ),
   );
   const computePattern =
-    value.compute_pattern || effectiveCompute?.pattern_id || referencePattern;
+    selectedPatternId || effectiveCompute?.pattern_id || referencePattern;
   const dualPlane = computePattern === "ethernet-dual-plane";
   const recommendedTechnology =
     effectiveCompute?.technology ??
@@ -168,9 +179,9 @@ export function NetworkPlanningInputs({
     (pattern) =>
       pattern.network_plane === "compute" &&
       (allowInfiniBand || !pattern.technologies.includes("infiniband")) &&
-      (value.network_technology === "recommend" ||
-        pattern.technologies.includes(value.network_technology) ||
-        (value.network_technology === "ethernet" &&
+      (selectedTechnology === "recommend" ||
+        pattern.technologies.includes(selectedTechnology) ||
+        (selectedTechnology === "ethernet" &&
           pattern.technologies.includes("roce"))),
   );
   const patternLabels: Record<string, [string, string]> = {
@@ -204,7 +215,7 @@ export function NetworkPlanningInputs({
     roce: "Ethernet / RoCE",
     ethernet: "Ethernet",
     infiniband: "InfiniBand",
-  }[value.network_technology];
+  }[selectedTechnology];
   const req = (plane: NetworkRequirement["plane"]) =>
     requirementFor(value, activeGroup, plane);
   const update = (
@@ -226,18 +237,22 @@ export function NetworkPlanningInputs({
     <>
       <PlanningChoices
         label={w("网络技术", "Network technology")}
-        value={value.network_technology}
+        value={selectedTechnology}
         options={[
           ["recommend", w("自动推荐", "Recommend")],
           ["roce", "Ethernet / RoCE"],
           ...(allowInfiniBand ? ([["infiniband", "InfiniBand"]] as const) : []),
           ["ethernet", "Ethernet"],
         ]}
-        onChange={(network_technology) =>
-          change({ ...value, network_technology, compute_pattern: undefined })
+        onChange={(technology) =>
+          update("compute", {
+            compute_technology:
+              technology === "recommend" ? undefined : technology,
+            compute_pattern: undefined,
+          })
         }
       />
-      {value.network_technology === "recommend" && recommendedTechnology && (
+      {selectedTechnology === "recommend" && recommendedTechnology && (
         <p className="text-sm text-muted-foreground">
           {effectiveCompute
             ? w("上次规划采用", "Last plan used")
@@ -252,13 +267,12 @@ export function NetworkPlanningInputs({
       {architectures.length > 0 && (
         <PlanningChoices
           label={w("计算网架构", "Compute fabric architecture")}
-          value={value.compute_pattern || ""}
+          value={selectedPatternId || ""}
           options={[["", w("自动推荐", "Recommend")], ...architectures]}
           onChange={(v) =>
-            change({
-              ...value,
+            update("compute", {
               compute_pattern: (v ||
-                undefined) as InputModel["compute_pattern"],
+                undefined) as NetworkRequirement["compute_pattern"],
             })
           }
         />
@@ -268,6 +282,19 @@ export function NetworkPlanningInputs({
           <p className="text-sm font-medium">
             {networkGroupLabel(activeGroup, w)}
           </p>
+          <Field
+            label={w("计算集群名称（选填）", "Compute cluster name (optional)")}
+          >
+            <Input
+              maxLength={100}
+              value={req("compute").compute_cluster ?? ""}
+              onChange={(event) =>
+                update("compute", {
+                  compute_cluster: event.target.value || undefined,
+                })
+              }
+            />
+          </Field>
           <Field
             label={w("计算 Pod 名称（选填）", "Compute Pod name (optional)")}
           >
@@ -451,6 +478,9 @@ export function NetworkPlanningInputs({
       })),
     network_technology: value.network_technology,
     compute_pattern: value.compute_pattern,
+    network_requirements: value.site_constraints?.network_requirements?.filter(
+      (group) => group.network_group === activeGroup,
+    ),
     include_oob: value.include_oob,
     include_storage: value.include_storage,
     storage_groups: value.site_constraints?.storage_groups
@@ -567,8 +597,8 @@ export function NetworkPlanningInputs({
         ? technology
         : w("尚无 GPU 计算设备组", "No GPU compute group"),
       description: w(
-        "为设备需求中的 GPU 服务器和整柜系统设置计算网。该技术和架构适用于本期。",
-        "Set the compute fabric for GPU servers and rack-scale systems in device requirements. This preference applies to the plan.",
+        "为当前网络组的 GPU 服务器和整柜系统设置计算网。",
+        "Set the compute fabric for GPU servers and rack-scale systems in this network group.",
       ),
       content: projectDemand.compute.length ? (
         computeSettings
@@ -970,6 +1000,7 @@ export function NetworkPlanningInputs({
               group={activeGroup}
               demand={demand}
               computePattern={selectedPattern ? w(...selectedPattern) : ""}
+              computeTechnology={technology}
               dualPlane={dualPlane}
               pod={req("compute").compute_pod}
               references={scopeReferences}

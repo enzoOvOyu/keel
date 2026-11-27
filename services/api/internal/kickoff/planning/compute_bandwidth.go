@@ -85,8 +85,8 @@ type nodeCapacity struct {
 	expected, assigned map[string]int64
 }
 
-func computeNodeBandwidthFindings(p c.KickoffEngineeringProposal, ds []device, pairs []pair) []c.KickoffPlanningIssue {
-	recipes := deviceComputeRecipes(p, ds)
+func computeNodeBandwidthFindings(p c.KickoffEngineeringProposal, ds []device, pairs []pair, site ...*c.KickoffSitePlanningConstraints) []c.KickoffPlanningIssue {
+	recipes := deviceComputeRecipes(p, ds, site...)
 	type groupKey struct {
 		group, deviceGroup, plane string
 		model                     uuid.UUID

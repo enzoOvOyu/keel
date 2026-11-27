@@ -72,7 +72,7 @@ func planningNetworkPurpose(value string) string {
 		return planningCompute
 	case "cpu", "host_management", "management", "inband", "in_band", "inband_management", "in_band_management", "storage_inband":
 		return planningInband
-	case "storage", "storage_ethernet", "storage_infiniband":
+	case "storage", "storage_ethernet", "storage_infiniband", "storage_backend":
 		return planningStorage
 	case "bmc", "switch_management":
 		return planningOOB
@@ -93,7 +93,7 @@ func planningRolePurpose(role string) string {
 	case "management_switch", "host_management_switch", "management_server", "cpu_server", "cpu_compute",
 		"cpu_leaf", "cpu_spine", "inband_switch", "inband_leaf", "inband_spine", "inband_router", "inband_border":
 		return planningInband
-	case "storage", "storage_switch", "storage_server", "storage_leaf", "storage_spine", "storage_router", "storage_border":
+	case "storage", "storage_switch", "storage_backend_switch", "storage_server", "storage_leaf", "storage_spine", "storage_router", "storage_border":
 		return planningStorage
 	}
 	return ""
@@ -423,7 +423,7 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 				}
 			}
 		}
-		if purpose == planningStorage && link.Technology == "ethernet" && storageRoCE[link.PlanningNetworkGroup] {
+		if purpose == planningStorage && link.PlanningPlane != "storage_backend" && link.Technology == "ethernet" && storageRoCE[link.PlanningNetworkGroup] {
 			// The user selected RoCE for these fixed storage endpoints. This only
 			// establishes applicability for implementation, not operational state.
 			endA.roce, endB.roce = true, true
@@ -533,7 +533,12 @@ func capturedPlanningMembership(wire planningScopedWire, end planningWireEnd, pr
 		return planningNetworkMembership{}
 	}
 	name := ""
-	if plane != "" && (!preserveUngrouped || wire.purpose == planningCompute) {
+	if plane == "storage_backend" {
+		name = "Storage backend"
+		if group != "" {
+			name = group + " · " + name
+		}
+	} else if plane != "" && (!preserveUngrouped || wire.purpose == planningCompute) {
 		name = "Plane " + plane
 		if group != "" {
 			name = group + " · " + name

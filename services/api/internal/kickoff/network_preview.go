@@ -20,7 +20,7 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 	input := c.KickoffInteractiveInput{
 		DeviceGroups: req.DeviceGroups, NetworkTechnology: c.KickoffInteractiveInputNetworkTechnology(req.NetworkTechnology),
 		IncludeOob: req.IncludeOob, IncludeStorage: req.IncludeStorage,
-		SiteConstraints: &c.KickoffSitePlanningConstraints{StorageGroups: req.StorageGroups},
+		SiteConstraints: &c.KickoffSitePlanningConstraints{StorageGroups: req.StorageGroups, NetworkRequirements: req.NetworkRequirements},
 	}
 	if req.ComputePattern != nil {
 		pattern := c.KickoffInteractiveInputComputePattern(*req.ComputePattern)
@@ -47,6 +47,9 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 	actor := iam.Current(r)
 	models, err := reader.ImportModelTemplates(r.Context(), *actor, ids)
 	if err != nil {
+		return err
+	}
+	if err := applyPlanningModelProfiles(&input, models); err != nil {
 		return err
 	}
 	if err := loadAssemblyMembers(r.Context(), *actor, reader, models); err != nil {

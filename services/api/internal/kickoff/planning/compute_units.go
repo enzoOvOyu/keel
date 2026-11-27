@@ -22,11 +22,11 @@ type computeUnit struct {
 // A Compute Unit is derived from the selected reference and stable device
 // order within a user-defined network group. Rack-scale descendants reuse the
 // unit of the purchased rack, so trays never inflate the SU or power totals.
-func computeUnitAssignments(ds []device, proposal c.KickoffEngineeringProposal) map[string]computeUnit {
+func computeUnitAssignments(ds []device, proposal c.KickoffEngineeringProposal, site ...*c.KickoffSitePlanningConstraints) map[string]computeUnit {
 	if proposal.ReferenceId == "" {
 		return nil
 	}
-	recipes := deviceComputeRecipes(proposal, ds)
+	recipes := deviceComputeRecipes(proposal, ds, site...)
 	references := map[string]c.KickoffEngineeringReference{}
 	for _, ref := range skill.EngineeringCatalog().References {
 		references[ref.ReferenceId] = ref
@@ -220,6 +220,15 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 			}
 		}
 	}
+	accessByUnit := make(map[string]map[string]int64, len(byUnit))
+	for id, unit := range byUnit {
+		accessByUnit[id] = map[string]int64{}
+		for plane, leaves := range unit.lanes {
+			for _, rate := range leaves {
+				accessByUnit[id][plane] += rate
+			}
+		}
+	}
 	var out []c.KickoffComputeUnitPlan
 	var issues []c.KickoffPlanningIssue
 	for id, unit := range byUnit {
@@ -269,7 +278,7 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 		slices.Sort(planeNames)
 		ratio := max(float32(1), value(requirements[networkRequirementKey{u.NetworkGroup, "compute"}].MaxInterSuOversubscription))
 		for _, plane := range planeNames {
-			var access, leafCapacity, sourceCut, cross int64
+			var access, leafCapacity, sourceCut, cross, networkCross int64
 			reach := map[string]bool{}
 			toSpine := map[fabricSwitch]int64{}
 			for leaf, down := range unit.lanes[plane] {
@@ -292,9 +301,10 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 				// peer and an upstream spine both reach the same other SU.
 				sourceCut += min(down, peerDown+up)
 				cross += min(down, peerDown)
+				networkCross += min(down, peerDown)
 			}
 			for spine, bandwidth := range toSpine {
-				var peerDown int64
+				var peerDown, peerNetwork int64
 				for leaf, uplink := range spineLeaves[spine] {
 					// Shared source leaves already supplied local delivery.
 					if leafUnits[leaf][id] > 0 {
@@ -305,6 +315,9 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 						leafPeerDown += rate
 					}
 					peerDown += min(uplink, leafPeerDown)
+					if leafPeerDown > 0 {
+						peerNetwork += uplink
+					}
 				}
 				for other := range spineUnits[spine] {
 					reach[other] = true
@@ -320,6 +333,7 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 					}
 				}
 				cross += min(bandwidth, peerDown+coreCapacity)
+				networkCross += min(bandwidth, peerNetwork+coreCapacity)
 			}
 			delete(reach, id)
 			lane := c.KickoffComputeUnitPlane{Plane: plane, AccessGbps: float32(access) / 1e9, LeafUplinkGbps: float32(leafCapacity) / 1e9}
@@ -330,15 +344,23 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 				issues = append(issues, finding)
 			}
 			if groups[u.NetworkGroup] > 1 {
-				cross = min(sourceCut, cross)
+				var peerAccess int64
+				for other := range reach {
+					peerAccess += accessByUnit[other][plane]
+				}
+				networkCross = min(sourceCut, networkCross)
+				cross = min(sourceCut, cross, peerAccess)
+				lane.CrossSuNetworkUpperBoundGbps = ptr(float32(networkCross) / 1e9)
+				lane.CrossSuPeerAccessGbps = ptr(float32(peerAccess) / 1e9)
 				lane.CrossSuUpperBoundGbps = ptr(float32(cross) / 1e9)
 				lane.ReachableUnits = ptr(len(reach))
-				if cross > 0 {
-					lane.CrossSuOversubscriptionLowerBound = ptr(float32(access) / float32(cross))
+				offered := min(access, peerAccess)
+				if offered > 0 && cross > 0 {
+					lane.CrossSuOversubscriptionLowerBound = ptr(max(1, float32(offered)/float32(cross)))
 				}
-				if len(reach) < groups[u.NetworkGroup]-1 || cross < int64(math.Ceil(float64(access)/float64(ratio))) {
+				if len(reach) < groups[u.NetworkGroup]-1 || cross < int64(math.Ceil(float64(offered)/float64(ratio))) {
 					finding := issue("network", "SITE_REQUIREMENT_CROSS_SU_CAPACITY", u.UnitKey+"/"+plane,
-						fmt.Sprintf("%s 平面跨 SU 上联或可达范围不足（目标 ≤ %.2f:1，容量上界 %.0f Gbps） / Plane %s cross-SU capacity or reach is short (target ≤ %.2f:1, upper bound %.0f Gbps)", plane, ratio, *lane.CrossSuUpperBoundGbps, plane, ratio, *lane.CrossSuUpperBoundGbps), 1)
+						fmt.Sprintf("%s 平面跨 SU 上联或可达范围不足（目标 ≤ %.2f:1，容量上界 %.0f Gbps，实际对端接入 %.0f Gbps） / Plane %s cross-SU capacity or reach is short (target ≤ %.2f:1, upper bound %.0f Gbps, destination access %.0f Gbps)", plane, ratio, *lane.CrossSuUpperBoundGbps, *lane.CrossSuPeerAccessGbps, plane, ratio, *lane.CrossSuUpperBoundGbps, *lane.CrossSuPeerAccessGbps), 1)
 					finding.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &u.NetworkGroup, Plane: ptr("compute")}
 					issues = append(issues, finding)
 				}

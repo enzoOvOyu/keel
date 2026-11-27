@@ -44,6 +44,7 @@ WITH members AS MATERIALIZED(
  FROM endpoints GROUP BY owner_asset_id
 ), links AS MATERIALIZED(
  SELECT cp.owner_asset_a_id AS owner_a,cp.owner_asset_b_id AS owner_b,
+   c.technology,coalesce(nullif(cp.planning_fabric_type,''),nullif(cp.planning_network_purpose,''),'') AS family,
    ea.ci_id IS NULL OR eb.ci_id IS NULL AS missing_endpoint
  FROM members m
  JOIN cmdb.connection_period cp ON cp.tenant_id=m.tenant_id AND cp.period_id=m.connections_ref
@@ -53,12 +54,23 @@ WITH members AS MATERIALIZED(
  WHERE m.section='connections' AND cp.owner_asset_a_id NOT IN (SELECT object_id FROM spares)
    AND cp.owner_asset_b_id NOT IN (SELECT object_id FROM spares)
 ), connected AS (
- SELECT owner_a AS id FROM links UNION SELECT owner_b FROM links
+ SELECT x.id, bool_or(x.family IN ('compute','infiniband','roce') OR (x.family='' AND x.technology='infiniband')) AS has_compute,
+   bool_or(x.family IN ('storage','storage_inband')) AS has_storage,
+   bool_or(x.family IN ('management','inband','storage_inband')) AS has_management,
+   bool_or(x.family IN ('oob','out_of_band','out_of_band_management')) AS has_oob,
+   bool_or(x.technology='infiniband') AS has_ib,
+   bool_or(x.technology='ethernet' AND x.family IN ('','compute','roce','ethernet')) AS has_ethernet,
+   bool_or(x.family='') AS has_legacy
+ FROM links l CROSS JOIN LATERAL (VALUES (l.owner_a,l.technology,l.family),(l.owner_b,l.technology,l.family)) x(id,technology,family)
+ WHERE NOT l.missing_endpoint
+ GROUP BY x.id
 ), broken AS (
  SELECT count(*) FROM links l WHERE l.missing_endpoint AND EXISTS(SELECT 1 FROM devices d WHERE d.ci_id IN(l.owner_a,l.owner_b))
 )
 SELECT d.asset_type,d.role,d.engineering,d.has_model,coalesce(c.has_port,false),
- coalesce(c.missing_purpose,false),l.id IS NOT NULL,(SELECT count FROM broken)
+ coalesce(c.missing_purpose,false),l.id IS NOT NULL,(SELECT count FROM broken),
+ coalesce(l.has_compute,false),coalesce(l.has_storage,false),coalesce(l.has_management,false),
+ coalesce(l.has_oob,false),coalesce(l.has_ib,false),coalesce(l.has_ethernet,false),coalesce(l.has_legacy,false)
 FROM devices d
 LEFT JOIN coverage c ON c.owner_asset_id=d.ci_id
 LEFT JOIN connected l ON l.id=d.ci_id`, p.TenantID, revision)
@@ -71,9 +83,9 @@ LEFT JOIN connected l ON l.id=d.ci_id`, p.TenantID, revision)
 	for rows.Next() {
 		var kind, role string
 		var raw []byte
-		var model, port, purpose, connected bool
+		var model, port, purpose, connected, compute, storage, management, oob, ib, ethernet, legacy bool
 		var broken int
-		if err = rows.Scan(&kind, &role, &raw, &model, &port, &purpose, &connected, &broken); err != nil {
+		if err = rows.Scan(&kind, &role, &raw, &model, &port, &purpose, &connected, &broken, &compute, &storage, &management, &oob, &ib, &ethernet, &legacy); err != nil {
 			return nil, err
 		}
 		hasDevices = true
@@ -81,10 +93,23 @@ LEFT JOIN connected l ON l.id=d.ci_id`, p.TenantID, revision)
 		if err = json.Unmarshal(raw, &engineering); err != nil {
 			return nil, err
 		}
-		role = strings.ToLower(strings.TrimSpace(role))
+		role = strings.ReplaceAll(strings.ToLower(strings.TrimSpace(role)), "-", "_")
+		isOOB := IsFabricOutOfBand(role) || IsFabricOutOfBand(engineering["network_plane"]) || IsFabricOutOfBand(engineering["plane"])
+		if !legacy {
+			switch {
+			case isOOB:
+				connected = oob
+			case fabricUsesLoopback(kind, role) && kind != "router", role == "super_spine", role == "compute_super_spine":
+				connected = compute
+			case role == "storage_switch", role == "storage_backend_switch":
+				connected = storage
+			case role == "management_switch", role == "inband_switch":
+				connected = management
+			}
+		}
 		missing := map[string]bool{
 			"management_address": !hasFabricPrefix(engineering, "management_ip", "management_address"),
-			"loopback_address":   fabricUsesLoopback(kind, role) && !IsFabricOutOfBand(engineering["network_plane"]) && !IsFabricOutOfBand(engineering["plane"]) && !hasFabricPrefix(engineering, "loopback_ip", "loopback_address"),
+			"loopback_address":   fabricUsesLoopback(kind, role) && !isOOB && (!ib || ethernet) && !hasFabricPrefix(engineering, "loopback_ip", "loopback_address"),
 			"device_role":        role == "" || role == "unknown" || role == "unassigned" || role == "network_device",
 			"model_revision":     !model,
 			"ports":              !port,

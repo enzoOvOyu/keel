@@ -1,6 +1,8 @@
 package planning
 
 import (
+	"slices"
+
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/kickoff/skill"
@@ -13,7 +15,7 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 	issues := []c.KickoffPlanningIssue{}
 	p = ApplyNetworkIntent(in, p)
 	storage := storagePlans(in.SiteConstraints)
-	recipes := matchComputeRecipes(p, in.DeviceGroups, models)
+	recipes := matchComputeRecipes(p, in.DeviceGroups, models, in.SiteConstraints)
 	groups := map[string]int{}
 	for i, g := range in.DeviceGroups {
 		groups[g.GroupKey] = i
@@ -37,6 +39,10 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 		}
 		g := in.DeviceGroups[i]
 		if g.ModelRevisionId == nil || len(value(g.PortModes)) > 0 {
+			continue
+		}
+		role := switchGroupRole(g)
+		if (role == "storage_switch" || role == "storage_backend_switch") && storage[value(g.NetworkGroup)].Intent != nil {
 			continue
 		}
 		allowed := map[string]map[string]bool{}
@@ -88,7 +94,11 @@ func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.C
 		}
 	}
 	for i, g := range in.DeviceGroups {
-		if g.AssetType != "switch" || g.ModelRevisionId == nil || len(value(g.PortModes)) > 0 || g.Purpose == "oob" || g.Purpose == "management" || g.Purpose == "storage" || value(g.Role) == "oob_switch" || value(g.Role) == "storage_switch" || value(g.Role) == ManagementSwitchRole {
+		if g.AssetType != "switch" || g.ModelRevisionId == nil || len(value(g.PortModes)) > 0 {
+			continue
+		}
+		switch switchGroupRole(g) {
+		case "oob_switch", OOBUplinkRole, ManagementSwitchRole, "storage_switch", "storage_backend_switch":
 			continue
 		}
 		modes := compatibleSwitchModes(models[*g.ModelRevisionId], rates[value(g.NetworkGroup)])
@@ -102,10 +112,32 @@ func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.C
 // A chosen link rate can select a unique breakout documented for the exact
 // storage switch revision. The operator's explicit port modes take priority.
 func selectedStorageSwitchModes(g c.KickoffInteractiveDeviceGroup, model cm.CmdbModelRevision, intent *c.StorageNetworkIntent) []c.KickoffPlanningPortMode {
-	if intent == nil || g.AssetType != "switch" || switchGroupRole(g) != "storage_switch" {
+	if intent == nil || g.AssetType != "switch" {
 		return nil
 	}
-	return compatibleSwitchModes(model, map[int]bool{intent.LinkGbps * 1_000_000_000: true})
+	switch switchGroupRole(g) {
+	case "storage_switch":
+		appliance, host := intent.LinkGbps*1_000_000_000, storageSideRate(intent, false)*1_000_000_000
+		modes := compatibleSwitchModes(model, map[int]bool{appliance: true, host: true})
+		if appliance == host {
+			return modes
+		}
+		// A breakout removes the parent and all of its other rates.
+		// Keep a multi-rate native port available to both kinds of endpoint.
+		native := make(map[string]bool)
+		for _, port := range value(model.PortTemplates) {
+			native[port.TemplatePath] = slices.Contains(port.SupportedSpeedBps, appliance) &&
+				slices.Contains(port.SupportedSpeedBps, host)
+		}
+		return slices.DeleteFunc(modes, func(mode c.KickoffPlanningPortMode) bool {
+			return native[mode.TemplatePath]
+		})
+	case "storage_backend_switch":
+		if intent.BackendLinkGbps != nil {
+			return compatibleSwitchModes(model, map[int]bool{*intent.BackendLinkGbps * 1_000_000_000: true})
+		}
+	}
+	return nil
 }
 
 func compatibleSwitchModes(model cm.CmdbModelRevision, rates map[int]bool) []c.KickoffPlanningPortMode {

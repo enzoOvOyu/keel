@@ -45,6 +45,9 @@ export function setRequirement(
     network_group,
     plane,
     compute_cluster,
+    compute_technology,
+    compute_pattern,
+    compute_reference,
     compute_pod,
     max_inter_su_oversubscription,
     independent_failure_domains,
@@ -58,6 +61,9 @@ export function setRequirement(
   );
   if (
     compute_cluster ||
+    compute_technology ||
+    compute_pattern ||
+    compute_reference ||
     compute_pod ||
     max_inter_su_oversubscription ||
     independent_failure_domains !== undefined ||
@@ -246,6 +252,10 @@ export function EngineeringConstraints({
   );
   const network = visibleRequirements.flatMap((item) => {
     const details = [
+      item.compute_technology &&
+        { ethernet: "Ethernet", roce: "RoCE", infiniband: "InfiniBand" }[
+          item.compute_technology
+        ],
       item.compute_cluster && w("集群 ", "Cluster ") + item.compute_cluster,
       item.compute_pod && `Pod ${item.compute_pod}`,
       item.max_inter_su_oversubscription &&
@@ -303,6 +313,16 @@ export function EngineeringConstraints({
         w(
           `每台主机至少 ${group.minimum_host_gbps} Gbps`,
           `At least ${group.minimum_host_gbps} Gbps per host`,
+        ),
+      group.intent?.host_link_gbps &&
+        w(
+          `主机接入 ${group.intent.host_link_gbps} Gbps`,
+          `Host access ${group.intent.host_link_gbps} Gbps`,
+        ),
+      group.intent?.backend_link_gbps &&
+        w(
+          `独立后端 ${group.intent.backend_link_gbps} Gbps`,
+          `Private backend ${group.intent.backend_link_gbps} Gbps`,
         ),
       group.minimum_member_count != null &&
         w(

@@ -313,3 +313,14 @@ Kickoff 在型号和参考方案匹配后补齐未设置的设计值，用户输
 - 支持的计算组沿用 1:1 跨 SU 规划目标，实际割容量和可达性仍按生成端接核算。GB200 InfiniBand 走 Rail / Leaf–Spine 及 SLG，沿已登记物理条件核算，不套用 Ethernet 双平面的故障带宽。 [GB200 网络架构](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html)
 - 选择 DGX B300 独立存储方案后，省略的目标以 40 GB/s 即 320 Gb/s 为规划基线，采用两个独立接入对端。选定 GB300 NVL72 的项目 OOB 接入组时，默认每个接入交换机两个上联对端。BMC 接入口保持型号定义。 [DGX B300 存储与管理网络](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) · [GB300 NVL72 管理网络](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html)
 - 机柜供电预留沿用项目默认的 30%。选型沿所选型号、端口、介质和实际规划路径，现场容量、回路、冷却、服务地址及设备功耗缺项继续明确显示。
+
+### 17.6 按网络组确认实施输入
+
+Kickoff 1.36.0 按计算组保存 `compute_technology`、`compute_pattern` 和 `compute_reference`。项目级选项作为缺省，适用的型号参考补齐未明确的设置。网络预览、AI 建议和确认方案共享这些参数。纯 CPU、管理及存储项目可提交空的 `equipment_profiles`。
+
+- 计算链路的物理技术 Ethernet 与计算接口的 RoCE 用途分别随确认数据保存。Fabric 0.31.0 以固定端接、平面和用途生成配置目标。明确选择 Ethernet 的范围及独立 OOB 不生成 RoCE 目标。仅有 InfiniBand 计算端接的交换机不纳入以太网 Loopback 补录。
+- 存储 `link_gbps` 表示设备侧前端，`host_link_gbps` 表示主机侧，后者省略时沿用前者。项目自建的私有后端使用 `backend_link_gbps`、`storage_backend_switch` 和独立计划端口。Fabric 按同一项目版本读取前端意图和后端成员。私有后端不继承前端 RoCE 配置意图。外部托管的后端按业主交接范围处理。
+- 差额接口的 `planning_findings` 来自固定 Revision 对应的已确认方案。地址由 Fabric 补录，规划缺项按原方案提示。只有带外端接的计算交换机仍缺计算连接。旧快照没有族标签时沿用原连接口径。
+- 跨 SU 的网络上界、可达对端实际接入与端到端上界分别返回。超售检查以实配双侧可承载的业务量为基准，规模不对称与网络链路不足各自核对。
+
+[Kickoff OpenAPI](../openapi/kickoff.yaml) · [固定规划契约](KICKOFF-CMDB-PLANNING-CONTRACT.md)

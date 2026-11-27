@@ -53,7 +53,9 @@ func expandAssemblyDevices(ds []device, models map[uuid.UUID]cm.CmdbModelRevisio
 				if child.face == "" {
 					child.face = "both"
 				}
-				if member.UStart != nil && (n == 0 || member.UStep != nil) {
+				if positions := value(member.UPositions); n < len(positions) {
+					child.start = positions[n]
+				} else if member.UStart != nil && (n == 0 || member.UStep != nil) {
 					child.start = *member.UStart + float32(n)*value(member.UStep)
 				}
 				out = append(out, child)
@@ -101,6 +103,9 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 			r.assemblyReserved = true
 			r.assemblyModelID = ptr(d.model.ModelRevisionId)
 			r.heightU = 0
+			if infra := d.model.Specification.Infrastructure; infra != nil {
+				r.heightU = float32(value(infra.RackHeightU))
+			}
 			r.widthM = value(d.model.Specification.WidthMm) / 1000
 			r.depthM = value(d.model.Specification.DepthMm) / 1000
 			r.devices = 1

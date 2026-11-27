@@ -1,6 +1,6 @@
 # Kickoff → CMDB 固定规划数据
 
-Kickoff 1.35.0 负责工程输入、方案生成和确认。CMDB 1.21.0 负责保存已确认工程事实及固定 Planning Revision。关系按项目和部署范围解析，所有以下输出为规划事实。已有模型、槽位与物理关系沿原 CMDB 实体读取。现场 UUID、PCI BDF、接线及实施状态由实际采集另行确认。
+Kickoff 1.36.0 负责工程输入、方案生成和确认。CMDB 1.22.0 负责保存已确认工程事实及固定 Planning Revision。关系按项目和部署范围解析，所有以下输出为规划事实。已有模型、槽位与物理关系沿原 CMDB 实体读取。现场 UUID、PCI BDF、接线及实施状态由实际采集另行确认。
 
 | 工程数据 | 确认后写入 | 固定 Revision 读取与核对 |
 | --- | --- | --- |
@@ -17,6 +17,8 @@ Kickoff 1.35.0 负责工程输入、方案生成和确认。CMDB 1.21.0 负责�
 端接通过结构化设备名解析唯一属主 CI，再解析端口名。整柜资产与子托盘分别持有各自端点。一个稳定 Fabric ID 在同一 Revision 返回一条摘要，成员仍逐条保留原技术和端点。
 
 新版生成方案以机柜资源键确定新建机柜身份。已有机柜可以显式引用 CI ID。落位和整柜装配沿同一机柜资源键解析，显示名允许重复且用于展示。PDU 通过资源键和馈电键关联当前规划机柜。
+
+整柜精确型号修订可按成员实例顺序保存 `u_positions`，单位为 U，支持半 U。列表长度等于模板成员数，保留跨段空位。连续布局继续使用 `u_start` 和 `u_step`。柜内既有稳定成员键不随坐标变化。确认后成员落位、安装面及柜体高度沿同一固定 Revision 查询。整柜根设备保存带 U 单位的 `location.planned_rack_height_u`，Topology 优先读取固定型号中的柜高。独立预留的整柜位置不继承通用机柜的可用 U 段。柜体宽深沿该型号证据，未登记的维度保持未知。 [DGX 48U 目录发布记录](../../keel-v2-master-spec/04-cmdb/catalog-seed/dgx-mission-control-48u-publication.json)
 
 计算组和适用交换机保留实际采用的工程网络约束 `network.planning_requirements`。机柜保存实际采用的 `power.planning_reserve_ratio` 和 `power.planning_n_minus_one`。这些字段从确认清单随规划资产固定，供下游了解设计条件。设计目标的达成由生成核查结果和已保存的端接、供电事实判断。
 

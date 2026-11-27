@@ -1,6 +1,41 @@
 package kickoff
 
-import c "keel/services/api/internal/kickoffclient"
+import (
+	"github.com/google/uuid"
+	cm "keel/services/api/internal/cmdbclient"
+	c "keel/services/api/internal/kickoffclient"
+)
+
+func applyPlanningModelProfiles(in *c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) error {
+	for i := range in.DeviceGroups {
+		g := &in.DeviceGroups[i]
+		m, exists := models[deref(g.ModelRevisionId)]
+		if !exists || m.Specification.Infrastructure == nil {
+			continue
+		}
+		profile := m.Specification.Infrastructure
+		if profile.ComputePlatform != nil {
+			platform := c.KickoffInteractiveDeviceGroupPlatform(*profile.ComputePlatform)
+			if g.Platform != nil && *g.Platform != platform {
+				return planningError("PLATFORM_MODEL_CONFLICT", g.GroupKey+": 所选平台与型号配置不一致 / Platform differs from selected model revision")
+			}
+			g.Platform = &platform
+		}
+		if profile.Category == "server" && (g.Purpose == "compute" || g.Purpose == "training" || g.Purpose == "inference") {
+			g.AssetType = "server"
+		}
+		if profile.Category == "rack_scale_system" {
+			g.AssetType = "rack_scale_system"
+			g.Purpose = "compute"
+			g.FixedUStart = nil
+			g.FixedUPositions = nil
+			g.SameRack = nil
+			g.SeparateRacks = nil
+		}
+	}
+	normalizeComputeGroups(in)
+	return nil
+}
 
 // 计算平台来自设备组，不保留构造表单时遗留的默认B300标签。
 func normalizeComputeGroups(in *c.KickoffInteractiveInput) {

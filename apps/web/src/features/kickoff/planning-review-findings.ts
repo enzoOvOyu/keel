@@ -156,6 +156,14 @@ const rules: Record<string, Rule> = {
   },
   ASSEMBLY_TEMPLATE_REQUIRED: modelPorts,
   ASSEMBLY_OOB_UPLINK_UNKNOWN: modelPorts,
+  ASSEMBLY_RACK_GEOMETRY_UNKNOWN: {
+    tab: "devices",
+    focus: "model",
+    impact: [
+      "核对所用整柜型号的柜高、宽度和深度。目录缺项时按该柜的厂商资料补录。",
+      "Check the integrated rack height, width and depth. Use the vendor specification for missing catalog dimensions.",
+    ],
+  },
   HOST_MANAGEMENT_PORT_UNKNOWN: modelPorts,
   OOB_MANAGEMENT_PORT_UNKNOWN: modelPorts,
   ENDPOINT_SPEED_UNKNOWN: modelPorts,

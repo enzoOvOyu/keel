@@ -1,0 +1,167 @@
+{
+  "switch": {
+    "model_id": "2bc8e7e3-2474-48eb-9f58-083ad4d929fa",
+    "model_revision_id": "08f2061b-14e2-494b-9a51-85afe773a79e",
+    "variant_id": "d0c8b1b6-2028-4146-9b72-e2d04e985214",
+    "name": "Dell PowerSwitch Z9264F-ON",
+    "specification": {
+      "u_height": 2,
+      "height_mm": 85.6,
+      "width_mm": 442,
+      "depth_mm": 510,
+      "weight_kg": 15.7,
+      "power_w": 1104.37,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "switch",
+        "maximum_power_w": 1104.37,
+        "typical_power_w": 900
+      }
+    },
+    "port_templates": [
+      {
+        "role": "native data",
+        "count": 64,
+        "connector": "QSFP28",
+        "supported_speed_bps": [
+          40000000000,
+          100000000000
+        ]
+      },
+      {
+        "role": "auxiliary data",
+        "count": 2,
+        "connector": "SFP+",
+        "supported_speed_bps": [
+          1000000000,
+          10000000000
+        ]
+      },
+      {
+        "role": "ethernet management",
+        "count": 1,
+        "connector": "RJ45",
+        "supported_speed_bps": [
+          10000000,
+          100000000,
+          1000000000
+        ]
+      }
+    ],
+    "source_evidence": [
+      "https://www.dell.com/support/manuals/en-us/networking-z9264f-on/z9264f_on_install_pub/introduction?guid=guid-641d4c2c-fce8-4960-8706-cd44603c7b26&lang=en-us",
+      "https://dl.dell.com/topicspdf/networking-z9264f-on_Setup-Guide_en-us.pdf"
+    ]
+  },
+  "qualified_backend_source": "https://www.dell.com/en-us/infohub/articles/dell-powerscale-leaf-spine-network-best-practices",
+  "cables": [
+    {
+      "model_id": "36815d71-0293-4570-a2e1-33a45c0c436e",
+      "model_revision_id": "5f2df207-9892-4b10-9180-0fcda160460b",
+      "variant_id": "3ef418ce-aa91-4836-bc26-1fa5e243e6f6",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "470-AEGJ",
+        "protocols": [
+          "Ethernet"
+        ],
+        "connector_a": "QSFP28",
+        "connector_b": "QSFP28",
+        "length_m": 3,
+        "cable_topology": "point_to_point",
+        "cable_construction": "active optical cable",
+        "aggregate_speed_bps": 100000000000,
+        "qualified_compatibility": [
+          {
+            "device_family": "Dell PowerScale F710 / 100GbE backend switch",
+            "software_context": "Dell PowerScale back-end qualification",
+            "restriction": "Verify the node NIC, switch OS and approved BOM for the installation.",
+            "source_url": "https://www.dell.com/en-us/infohub/articles/dell-powerscale-leaf-spine-network-best-practices"
+          }
+        ]
+      },
+      "source_url": "https://www.dell.com/en-us/infohub/articles/dell-powerscale-leaf-spine-network-best-practices"
+    },
+    {
+      "model_id": "7956094f-4de4-4e7d-b6d7-f53f20885ad7",
+      "model_revision_id": "0310aa85-de70-4b16-bc7f-3443aa6f37a1",
+      "variant_id": "d0ef049d-8db9-435c-828f-4eece105a860",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "470-AEGP",
+        "protocols": [
+          "Ethernet"
+        ],
+        "connector_a": "QSFP28",
+        "connector_b": "QSFP28",
+        "length_m": 7,
+        "cable_topology": "point_to_point",
+        "cable_construction": "active optical cable",
+        "aggregate_speed_bps": 100000000000,
+        "qualified_compatibility": [
+          {
+            "device_family": "Dell PowerScale F710 / 100GbE backend switch",
+            "software_context": "Dell PowerScale back-end qualification",
+            "restriction": "Verify the node NIC, switch OS and approved BOM for the installation.",
+            "source_url": "https://www.dell.com/en-us/infohub/articles/dell-powerscale-leaf-spine-network-best-practices"
+          }
+        ]
+      },
+      "source_url": "https://www.dell.com/en-us/infohub/articles/dell-powerscale-leaf-spine-network-best-practices"
+    },
+    {
+      "model_id": "95d55006-e08d-4c1c-bd53-fc0e8a929bf2",
+      "model_revision_id": "96b3ced0-6627-4b3d-9c02-ffabd8e08648",
+      "variant_id": "b1300896-ecc1-428f-b3f1-fb262a7d9cad",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "470-AEFY",
+        "protocols": [
+          "Ethernet"
+        ],
+        "connector_a": "QSFP28",
+        "connector_b": "QSFP28",
+        "length_m": 10,
+        "cable_topology": "point_to_point",
+        "cable_construction": "active optical cable",
+        "aggregate_speed_bps": 100000000000,
+        "qualified_compatibility": [
+          {
+            "device_family": "Dell PowerScale F710 / 100GbE backend switch",
+            "software_context": "Dell PowerScale back-end qualification",
+            "restriction": "Verify the node NIC, switch OS and approved BOM for the installation.",
+            "source_url": "https://www.dell.com/en-us/infohub/articles/dell-powerscale-leaf-spine-network-best-practices"
+          }
+        ]
+      },
+      "source_url": "https://www.dell.com/en-us/infohub/articles/dell-powerscale-leaf-spine-network-best-practices"
+    },
+    {
+      "model_id": "6fd22213-ef63-40f2-924d-7d9139e84a71",
+      "model_revision_id": "4e91fd56-e6ad-4bea-af37-7582bb5b9128",
+      "variant_id": "7f7d6c93-09c0-4473-bdb8-7a27d098574a",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "470-AEGE",
+        "protocols": [
+          "Ethernet"
+        ],
+        "connector_a": "QSFP28",
+        "connector_b": "QSFP28",
+        "length_m": 30,
+        "cable_topology": "point_to_point",
+        "cable_construction": "active optical cable",
+        "aggregate_speed_bps": 100000000000,
+        "qualified_compatibility": [
+          {
+            "device_family": "Dell PowerScale F710 / 100GbE backend switch",
+            "software_context": "Dell PowerScale back-end qualification",
+            "restriction": "Verify the node NIC, switch OS and approved BOM for the installation.",
+            "source_url": "https://www.dell.com/en-us/infohub/articles/dell-powerscale-leaf-spine-network-best-practices"
+          }
+        ]
+      },
+      "source_url": "https://www.dell.com/en-us/infohub/articles/dell-powerscale-leaf-spine-network-best-practices"
+    }
+  ]
+}

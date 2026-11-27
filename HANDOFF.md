@@ -65,7 +65,7 @@
 
 ### 场景交接
 
-- 交互式开局向 Fabric 发布前专项复核使用 33 个新 QA 项目。固定快照对账与缺项接口分开验收。已复现双平面 RoCE 意图丢失、IB 误报 Loopback、混合技术只能自动推荐、部分 NVL72 装配和存储端接缺项。未发布 Fabric 输入，整改待确认。 [场景与根因](docs/qa/kickoff-fabric-preflight/README.md)
+- Kickoff 1.36.0、CMDB 1.22.0、Fabric 0.31.0 修复固定交接。按计算组保存技术与架构，物理 Ethernet 与 RoCE 意图分别入库，IB 不报 Ethernet Loopback，缺项来自确认方案。DGX NVL72 的 48U 装配按精确型号持久化，CPU 可独立开局，存储主机、前端和私有后端分别编制。B300 RoCE／Ethernet 及 Dell 样例已由 Fabric 接收固定输入，现场边界见复测。 [当前消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#176-按网络组确认实施输入) · [复测及固定版本](docs/qa/kickoff-fabric-preflight/RETEST.md)
 - Topology 差额按视图能力和固定范围计算。机柜型号／U 容量和落位支持批量补录，保留已确认值及逐项结果。保存后刷新同一检查成员范围，更新场景默认 Planning 快照，原入库回执保留原 Revision。NVL72 装配或缺端沿原批次核对。 [验收](docs/qa/kickoff-topology-preparation/)
 - Fabric 依网络输入契约消费明确端口、接口、端接及角色，地址缺口在实施设备录入，正式 IPAM 按发布依赖处理。Provision 从两种开局接受固定 `provision_input`。 [Fabric 输入](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#13-当前-fabric-消费冻结2026-11-18) · [Provision HTTP](contracts/openapi/provision.yaml)
 - Fabric 首次接收或更新输入从当前项目的 Kickoff「场景准备 → 网络实施准备」进入。缺项计算完成后，通过「交接到 Fabric」确认当前报告的固定版本。有备件时可在这里批量确认，生成排除备件及关联端接的新版输入。 [交接契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#15-项目备件与网络实施范围) · [备件验收](docs/qa/fabric-spare-handoff/)

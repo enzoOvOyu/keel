@@ -196,6 +196,38 @@ func ApplyNetworkIntent(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 			patterns = append(patterns, flag.id)
 		}
 	}
+	if HasComputeOverrides(in.SiteConstraints) {
+		references := slices.Clone(value(p.ReferenceIds))
+		remember := func(id string) {
+			if id != "" && id != p.ReferenceId && !slices.Contains(references, id) {
+				references = append(references, id)
+			}
+		}
+		for _, requirement := range value(in.SiteConstraints.NetworkRequirements) {
+			if requirement.Plane != c.KickoffRequirementCompute {
+				continue
+			}
+			remember(value(requirement.ComputeReference))
+			if pattern := string(value(requirement.ComputePattern)); pattern != "" && !slices.Contains(patterns, pattern) {
+				patterns = append(patterns, pattern)
+			}
+		}
+		p.ReferenceIds = &references
+		for _, ref := range skill.EngineeringCatalog().References {
+			if ref.ReferenceId != p.ReferenceId && !slices.Contains(references, ref.ReferenceId) {
+				continue
+			}
+			recommended := value(ref.RecommendedComputePattern)
+			if recommended == "" {
+				if i := slices.IndexFunc(ref.PatternIds, isComputePattern); i >= 0 {
+					recommended = ref.PatternIds[i]
+				}
+			}
+			if recommended != "" && !slices.Contains(patterns, recommended) {
+				patterns = append(patterns, recommended)
+			}
+		}
+	}
 	p.PatternIds = patterns
 	p = skill.SetProposalPlanes(p, skill.HasManagementSwitch(in.DeviceGroups))
 	if p.SwitchModels != nil {

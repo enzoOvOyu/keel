@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel CMDB & IPAM Domain API",
-    "version": "1.21.0",
+    "version": "1.22.0",
     "description": "Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network intent/configuration; Provision owns installation plans/execution. This API exposes CMDB facts and consumer-specific read projections, not the other modules’ business resources. Tenant scope is derived from authenticated context.",
     "license": {
       "name": "Proprietary",
@@ -11992,6 +11992,18 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 1600
+          },
+          "host_link_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1600,
+            "description": "Planned host-side storage link rate. Omission retains the common rate in link_gbps for legacy planning inputs."
+          },
+          "backend_link_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1600,
+            "description": "Explicit private storage backend per-link rate. The project must declare separate backend switches."
           }
         },
         "required": ["solution", "transport", "link_gbps"]
@@ -16590,6 +16602,17 @@
           "port_template_prefix": {
             "type": "string",
             "description": "Explicit member-owned port templates in the parent model. Not a port-count multiplier or a root-asset port."
+          },
+          "u_positions": {
+            "type": "array",
+            "description": "Explicit per-member starting U in template instance order. Mutually exclusive with u_start and u_step.",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "number",
+              "minimum": 1,
+              "multipleOf": 0.5
+            }
           },
           "u_start": {
             "type": "number",

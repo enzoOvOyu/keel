@@ -1,8 +1,11 @@
 package kickoff
 
 import (
-	c "keel/services/api/internal/kickoffclient"
 	"testing"
+
+	"github.com/google/uuid"
+	cm "keel/services/api/internal/cmdbclient"
+	c "keel/services/api/internal/kickoffclient"
 )
 
 func TestComputePlatformsArePerGroupAndClearServerOnlyConstraints(t *testing.T) {
@@ -27,5 +30,25 @@ func TestComputePlatformsArePerGroupAndClearServerOnlyConstraints(t *testing.T) 
 	}
 	if in.DeviceGroups[1].AssetType != "server" || in.DeviceGroups[2].Purpose != "management" || in.DeviceGroups[2].Platform != nil {
 		t.Fatal("unrelated group changed")
+	}
+}
+
+func TestPlanningModelProfileDeterminesLegacyGroupPlatform(t *testing.T) {
+	id := uuid.New()
+	platform := cm.CmdbInfrastructureProfileComputePlatform("h200")
+	in := c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{
+		{GroupKey: "compute", Purpose: "compute", AssetType: "server", ModelRevisionId: &id},
+		{GroupKey: "management", Purpose: "management", AssetType: "server"},
+	}}
+	models := map[uuid.UUID]cm.CmdbModelRevision{
+		id: {Specification: cm.CmdbModelSpecification{
+			Infrastructure: &cm.CmdbInfrastructureProfile{Category: "server", ComputePlatform: &platform},
+		}},
+	}
+	if err := applyPlanningModelProfiles(&in, models); err != nil {
+		t.Fatal(err)
+	}
+	if len(in.EquipmentProfiles) != 1 || in.EquipmentProfiles[0] != "h200" || deref(in.DeviceGroups[0].Platform) != "h200" || in.DeviceGroups[1].Platform != nil {
+		t.Fatalf("expected model-backed group technology inputs, got %+v", in)
 	}
 }

@@ -50544,6 +50544,18 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 1600
+          },
+          "host_link_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1600,
+            "description": "Planned host-side storage link rate. Omission retains the common rate in link_gbps for legacy planning inputs."
+          },
+          "backend_link_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1600,
+            "description": "Explicit private storage backend per-link rate. The project must declare separate backend switches."
           }
         },
         "required": [
@@ -55772,7 +55784,18 @@
           },
           "cross_su_upper_bound_gbps": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "description": "End-to-end upper bound including actual destination access."
+          },
+          "cross_su_network_upper_bound_gbps": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Upper bound along available cross-SU network links before the destination host-rate limit."
+          },
+          "cross_su_peer_access_gbps": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Actual participating access rate of reachable destination SUs."
           },
           "cross_su_oversubscription_lower_bound": {
             "type": "number",
@@ -55931,6 +55954,39 @@
               "KickoffRequirementStorage",
               "KickoffRequirementOOB"
             ]
+          },
+          "compute_technology": {
+            "type": "string",
+            "enum": [
+              "ethernet",
+              "roce",
+              "infiniband"
+            ],
+            "x-enum-varnames": [
+              "KickoffGroupEthernet",
+              "KickoffGroupRoCE",
+              "KickoffGroupInfiniBand"
+            ],
+            "description": "Explicit technology for this compute group. Omission uses the project preference or the model reference."
+          },
+          "compute_pattern": {
+            "type": "string",
+            "enum": [
+              "roce-rail-leaf-spine",
+              "ib-rail-leaf-spine",
+              "ethernet-dual-plane"
+            ],
+            "x-enum-varnames": [
+              "KickoffGroupRoCERail",
+              "KickoffGroupIBRail",
+              "KickoffGroupDualPlane"
+            ],
+            "description": "Explicit wiring pattern for this compute group."
+          },
+          "compute_reference": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Applicable catalog reference ID for this compute group."
           },
           "compute_cluster": {
             "type": "string",
@@ -57206,6 +57262,17 @@
             "type": "string",
             "description": "Explicit member-owned port templates in the parent model. Not a port-count multiplier or a root-asset port."
           },
+          "u_positions": {
+            "type": "array",
+            "description": "Explicit per-member starting U in template instance order. Mutually exclusive with u_start and u_step.",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "number",
+              "minimum": 1,
+              "multipleOf": 0.5
+            }
+          },
           "u_start": {
             "type": "number",
             "minimum": 1,
@@ -58478,7 +58545,7 @@
           },
           "equipment_profiles": {
             "type": "array",
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 6,
             "uniqueItems": true,
             "items": {
@@ -64973,6 +65040,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/KickoffFabricGapItem"
+            }
+          },
+          "planning_findings": {
+            "type": "array",
+            "description": "Unresolved engineering findings from the exact confirmed interactive solution.",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningIssue"
             }
           },
           "spare_candidates": {
@@ -90430,6 +90504,12 @@
           },
           "include_storage": {
             "type": "boolean"
+          },
+          "network_requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteNetworkRequirement"
+            }
           },
           "storage_groups": {
             "type": "array",

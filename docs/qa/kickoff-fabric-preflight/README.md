@@ -1,5 +1,7 @@
 # 交互式工程开局 → Fabric 交接前验收
 
+整改后的项目、固定版本和实际剩余输入见 [复测记录](RETEST.md)。
+
 2026-11-27。本地 8999，生成器 `planning-2026-11-27.6`。每个场景新建项目，使用已发布型号修订、明确设备数量、合成机房与电力条件。通过正式 API 保存工程输入、运行网络预览、生成、分页读取均衡方案。基础样例实际确认入库，再按固定 Planning Revision 对账。桌面浏览器核对了混合项目的计算网设置、旧整柜版本的集中检查和 B300 的网络实施准备。本轮止于 Fabric 差额计算，未发布 `network_input`，未接收实施工作区，也未下发任何命令。
 
 权威口径：[Kickoff → CMDB 固定规划契约](../../../contracts/consumption/KICKOFF-CMDB-PLANNING-CONTRACT.md) · [Fabric 交接契约 §17](../../../contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#17-计算单元平面与独立存储规划) · [NVIDIA DGX B300 官方网络](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) · [DGX B300 端口](https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html#dgx-b300-port-description) · [NVIDIA DGX GB200 官方网络](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html) · [NVIDIA GB300 NVL72 网络](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html) · [DGX H100](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html) · [DGX H200](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/network-fabrics.html) · [DGX B200](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/network-fabrics.html)

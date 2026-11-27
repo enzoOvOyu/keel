@@ -45,6 +45,16 @@ func storageTechnology(intent *c.StorageNetworkIntent) string {
 	return ""
 }
 
+func storageSideRate(intent *c.StorageNetworkIntent, appliance bool) int {
+	if intent == nil {
+		return 0
+	}
+	if !appliance && intent.HostLinkGbps != nil {
+		return *intent.HostLinkGbps
+	}
+	return intent.LinkGbps
+}
+
 func storageAppliance(d device) bool {
 	return d.kind == "storage" || d.kind == "storage_appliance" || d.role == "storage_server"
 }
@@ -66,9 +76,9 @@ func dedicatedStorageLinkDemand(d device, plan c.KickoffSiteStorageGroup, ports 
 		return len(ports)
 	}
 	count := max(1, value(plan.MinimumMemberCount))
-	if plan.Intent != nil && plan.Intent.LinkGbps > 0 {
+	if rate := storageSideRate(plan.Intent, false); rate > 0 {
 		required := value(plan.MinimumHostGbps)
-		for count < len(ports) && float32(count)*float32(plan.Intent.LinkGbps) < required {
+		for count < len(ports) && float32(count)*float32(rate) < required {
 			count++
 		}
 	} else if value(plan.MinimumHostGbps) > 0 {
@@ -324,7 +334,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 			case plan.Intent.Solution == "dell_powerscale_f710" && appliances < 3:
 				issues = append(issues, issue("network", "SITE_STORAGE_CLUSTER_SIZE", plan.NetworkGroup, "新建 PowerScale F710 集群至少需要 3 台同型号节点 / A new PowerScale F710 cluster needs at least 3 nodes of the same platform", 3-appliances))
 			}
-			if backend > 0 {
+			if backend > 0 && plan.Intent.BackendLinkGbps == nil {
 				notice := issue("network", "SITE_STORAGE_BACKEND_SCOPE", plan.NetworkGroup, "本方案包含存储后端接口，后端互联按厂商方案和实际交付范围独立确定 / Confirm internal storage links with the vendor and delivery scope", backend)
 				notice.Severity = "info"
 				issues = append(issues, notice)

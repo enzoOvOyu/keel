@@ -367,7 +367,17 @@ function InteractiveProject() {
             expected_proposal_revision: selected?.proposal_revision || 0,
             mode: manual ? "manual" : selected?.proposal ? "existing" : "ai",
             ...(manual
-              ? { reference_id: currentReference, pattern_ids: currentPatterns }
+              ? {
+                  reference_id: currentReference,
+                  reference_ids: [
+                    ...new Set(
+                      exactReferences.map(
+                        ({ reference }) => reference.reference_id,
+                      ),
+                    ),
+                  ].filter((id) => id !== currentReference),
+                  pattern_ids: currentPatterns,
+                }
               : {}),
           },
         }),
@@ -686,7 +696,6 @@ function InteractiveProject() {
                       new Set(group.fixed_u_positions).size !== group.quantity),
                 ) ||
                 !input.device_groups.length ||
-                !input.equipment_profiles.length ||
                 !input.display_name
               }
               onClick={() => {
@@ -856,7 +865,9 @@ function InteractiveProject() {
                   busy(run.data) ||
                   generate.isPending ||
                   !!draft ||
-                  (manual && (!currentReference || !currentPatterns.length))
+                  (manual &&
+                    input.equipment_profiles.length > 0 &&
+                    (!currentReference || !currentPatterns.length))
                 }
                 onClick={() => generate.mutate()}
               >

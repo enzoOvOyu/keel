@@ -24,19 +24,27 @@ func isComputePattern(id string) bool {
 
 // Bind AI's finite reference and pattern IDs to exact model revisions in each
 // project network group. Independent groups can use different fabrics.
-func matchComputeRecipes(p c.KickoffEngineeringProposal, groups []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision) map[string]computeRecipe {
+func matchComputeRecipes(p c.KickoffEngineeringProposal, groups []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision, site ...*c.KickoffSitePlanningConstraints) map[string]computeRecipe {
 	selected := append([]string{p.ReferenceId}, value(p.ReferenceIds)...)
 	references := skill.EngineeringCatalog().References
 	out := map[string]computeRecipe{}
+	var requirements map[networkRequirementKey]c.KickoffSiteNetworkRequirement
+	if len(site) != 0 {
+		requirements = networkRequirements(site[0])
+	}
 	for _, g := range groups {
 		if !usesGPUFabric(g.AssetType, hostPlanningRole(g)) || g.AssetType == "compute_tray" {
 			continue
 		}
 		key := value(g.NetworkGroup)
 		model := models[value(g.ModelRevisionId)].ModelId
+		req := requirements[networkRequirementKey{key, "compute"}]
 		var exact, generic *c.KickoffEngineeringReference
 		for i := range references {
 			ref := &references[i]
+			if value(req.ComputeReference) != "" && value(req.ComputeReference) != ref.ReferenceId {
+				continue
+			}
 			if !slices.Contains(selected, ref.ReferenceId) || ref.FormFactor != g.AssetType || !slices.Contains(ref.Platforms, string(value(g.Platform))) {
 				continue
 			}
@@ -55,7 +63,9 @@ func matchComputeRecipes(p c.KickoffEngineeringProposal, groups []c.KickoffInter
 			recipe.reference = ref.ReferenceId
 		}
 		for _, pattern := range p.PatternIds {
-			if !isComputePattern(pattern) || (ref != nil && !slices.Contains(ref.PatternIds, pattern)) {
+			if !isComputePattern(pattern) || (ref != nil && !slices.Contains(ref.PatternIds, pattern)) ||
+				req.ComputePattern != nil && string(*req.ComputePattern) != pattern ||
+				req.ComputeTechnology != nil && !patternSupportsTechnology(pattern, string(*req.ComputeTechnology)) {
 				continue
 			}
 			if recipe.pattern != "" && recipe.pattern != pattern {
@@ -63,7 +73,8 @@ func matchComputeRecipes(p c.KickoffEngineeringProposal, groups []c.KickoffInter
 			}
 			recipe.pattern = pattern
 		}
-		if recipe.pattern == "" && slices.ContainsFunc(p.PatternIds, isComputePattern) {
+		if req.ComputeReference != nil && ref == nil || recipe.pattern == "" &&
+			(req.ComputePattern != nil || req.ComputeTechnology != nil || slices.ContainsFunc(p.PatternIds, isComputePattern)) {
 			recipe.conflict = true
 		}
 		if prior, ok := out[key]; ok && (prior.reference != recipe.reference || prior.pattern != recipe.pattern || prior.conflict) {
@@ -74,7 +85,7 @@ func matchComputeRecipes(p c.KickoffEngineeringProposal, groups []c.KickoffInter
 	return out
 }
 
-func deviceComputeRecipes(p c.KickoffEngineeringProposal, ds []device) map[string]computeRecipe {
+func deviceComputeRecipes(p c.KickoffEngineeringProposal, ds []device, site ...*c.KickoffSitePlanningConstraints) map[string]computeRecipe {
 	var groups []c.KickoffInteractiveDeviceGroup
 	models := map[uuid.UUID]cm.CmdbModelRevision{}
 	seen := map[[2]string]bool{}
@@ -100,7 +111,7 @@ func deviceComputeRecipes(p c.KickoffEngineeringProposal, ds []device) map[strin
 		}
 		groups = append(groups, g)
 	}
-	return matchComputeRecipes(p, groups, models)
+	return matchComputeRecipes(p, groups, models, site...)
 }
 
 func scopeComputeProposal(p c.KickoffEngineeringProposal, recipe computeRecipe) c.KickoffEngineeringProposal {
@@ -115,4 +126,20 @@ func scopeComputeProposal(p c.KickoffEngineeringProposal, recipe computeRecipe) 
 		}
 	}
 	return p
+}
+
+// ComputeOverrides affect only the named group. Earlier inputs retain their project preference.
+func HasComputeOverrides(site *c.KickoffSitePlanningConstraints) bool {
+	if site == nil {
+		return false
+	}
+	return slices.ContainsFunc(value(site.NetworkRequirements), func(r c.KickoffSiteNetworkRequirement) bool {
+		return r.Plane == c.KickoffRequirementCompute &&
+			(r.ComputeTechnology != nil || r.ComputePattern != nil || r.ComputeReference != nil)
+	})
+}
+
+func patternSupportsTechnology(pattern, technology string) bool {
+	return technology == "" || technology == "recommend" ||
+		(pattern == "ib-rail-leaf-spine") == (technology == "infiniband")
 }

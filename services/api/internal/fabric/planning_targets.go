@@ -72,9 +72,11 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 			for _, group := range groups {
 				out.storageNetworks = append(out.storageNetworks, f.StorageNetworkHandoff{
 					NetworkGroup: group.NetworkGroup, Intent: f.StorageNetworkIntent{
-						Solution:  f.StorageNetworkIntentSolution(group.Intent.Solution),
-						Transport: f.StorageNetworkIntentTransport(group.Intent.Transport),
-						LinkGbps:  group.Intent.LinkGbps,
+						Solution:        f.StorageNetworkIntentSolution(group.Intent.Solution),
+						Transport:       f.StorageNetworkIntentTransport(group.Intent.Transport),
+						LinkGbps:        group.Intent.LinkGbps,
+						HostLinkGbps:    group.Intent.HostLinkGbps,
+						BackendLinkGbps: group.Intent.BackendLinkGbps,
 					},
 				})
 			}

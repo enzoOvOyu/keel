@@ -1,0 +1,158 @@
+{
+  "gb200": {
+    "model_id": "e1225982-5eda-52e5-853b-8b6e37320a63",
+    "base_revision_id": "0beee751-b03a-48ec-b1d1-d03da491c519",
+    "model_revision_id": "59fb2b52-efef-4240-8d3f-87187df1af9e",
+    "rack_height_u": 48,
+    "source": "https://docs.nvidia.com/mission-control/docs/rack-bring-up-install/latest/config-for-provisioning/manual-addition-gb200-rack-entries.html#rack-position-reference-for-a-gb200-gb300-rack",
+    "positions": {
+      "compute-trays": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37
+      ],
+      "switch-trays": [
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "power-shelves": [
+        6,
+        7,
+        8,
+        9,
+        39,
+        40,
+        41,
+        42
+      ],
+      "management-tor": [
+        44,
+        45
+      ]
+    }
+  },
+  "gb300": {
+    "model_id": "d37b6f83-8317-4e1b-b8ff-abeff468f980",
+    "base_revision_id": "4a6b0e6b-c56a-423c-b15a-cd343a5eaae8",
+    "model_revision_id": "b77d55b5-48f5-4aed-b4cc-fef6d93eeebf",
+    "rack_height_u": 48,
+    "source": "https://docs.nvidia.com/mission-control/docs/rack-bring-up-install/latest/config-for-provisioning/manual-addition-gb200-rack-entries.html#rack-position-reference-for-a-gb200-gb300-rack",
+    "positions": {
+      "compute-trays": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37
+      ],
+      "switch-trays": [
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "power-shelves": [
+        6,
+        7,
+        8,
+        9,
+        39,
+        40,
+        41,
+        42
+      ],
+      "management-tor": [
+        44,
+        45
+      ]
+    }
+  },
+  "optic": {
+    "model_id": "5852a93d-7163-4014-b31d-189b9ec27064",
+    "model_revision_id": "8aca7fe1-938d-4593-8168-1a357f257595",
+    "name": "MMS4X00-NS400",
+    "specification": {
+      "electrical_connector": "OSFP",
+      "optical_connector": "MPO-12/APC",
+      "aggregate_speed_bps": 400000000000,
+      "optical_port_count": 1,
+      "per_optical_port_speed_bps": 400000000000,
+      "protocols": [
+        "InfiniBand",
+        "Ethernet"
+      ],
+      "fiber_mode": "single_mode",
+      "wavelength_nm": 1310,
+      "reach_m": 100,
+      "cooling_shell": "flat_top",
+      "standard": "400GBASE-DR4",
+      "active_fiber_count": 8,
+      "polarity": "Type-B crossover"
+    },
+    "source": "https://docs.nvidia.com/nvidia-mms4x00-ns400-400gb-s-single-port-osfp-single-mode-dr4-transceivers-product-specifications.pdf"
+  },
+  "finned_optic": {
+    "model_id": "92b48496-f81b-4ba2-8ffb-fb7505cf0135",
+    "model_revision_id": "c9b95912-27c5-4d80-a013-376ee5931fa9",
+    "name": "MMS4X00-NS",
+    "specification": {
+      "electrical_connector": "OSFP",
+      "optical_connector": "2x MPO-12/APC",
+      "aggregate_speed_bps": 800000000000,
+      "optical_port_count": 2,
+      "per_optical_port_speed_bps": 400000000000,
+      "protocols": [
+        "InfiniBand",
+        "Ethernet"
+      ],
+      "fiber_mode": "single_mode",
+      "wavelength_nm": 1310,
+      "reach_m": 100,
+      "cooling_shell": "finned_top",
+      "standard": "400GBASE-DR4",
+      "active_fiber_count": 8,
+      "polarity": "Type-B crossover"
+    },
+    "source": "https://docs.nvidia.com/mms4x00-ns-800gbps-twin-port-osfp-2x400gb-s-single-mode-dr8-100m-12-07-2023.pdf"
+  }
+}

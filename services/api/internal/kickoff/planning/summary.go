@@ -12,7 +12,7 @@ func summarizeCoverage(s *c.KickoffPlanningSolution, records []c.KickoffPlanning
 	missingPorts, missingCables, estimated, unrouted := 0, 0, 0, 0
 	for _, i := range s.Issues {
 		switch i.Code {
-		case "ENDPOINT_CAPACITY_GAP", "REFERENCE_RAIL_PORT_UNMAPPED", "ENDPOINT_SPEED_UNKNOWN", "OOB_MANAGEMENT_PORT_UNKNOWN", "OOB_UPLINK_CAPACITY_GAP":
+		case "ENDPOINT_CAPACITY_GAP", "REFERENCE_RAIL_PORT_UNMAPPED", "ENDPOINT_SPEED_UNKNOWN", "OOB_MANAGEMENT_PORT_UNKNOWN", "OOB_UPLINK_CAPACITY_GAP", "ASSEMBLY_OOB_UPLINK_UNKNOWN", "HOST_MANAGEMENT_PORT_UNKNOWN":
 			missingPorts += i.Count
 		}
 	}

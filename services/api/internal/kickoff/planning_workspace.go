@@ -184,6 +184,9 @@ func validateSitePlanningInput(in c.KickoffInteractiveInput) error {
 	}
 	for _, r := range deref(site.NetworkRequirements) {
 		if !r.Plane.Valid() || !claim("network", string(r.Plane)+"/"+r.NetworkGroup) ||
+			r.ComputeTechnology != nil && (r.Plane != c.KickoffRequirementCompute || !r.ComputeTechnology.Valid()) ||
+			r.ComputePattern != nil && (r.Plane != c.KickoffRequirementCompute || !r.ComputePattern.Valid()) ||
+			r.ComputeReference != nil && (r.Plane != c.KickoffRequirementCompute || strings.TrimSpace(*r.ComputeReference) == "") ||
 			r.MinimumSurvivingGbps != nil && (r.Plane != c.KickoffRequirementCompute || *r.MinimumSurvivingGbps <= 0) ||
 			deref(r.IndependentFailureDomains) && r.Plane != c.KickoffRequirementCompute ||
 			r.ComputeCluster != nil && (r.Plane != c.KickoffRequirementCompute || strings.TrimSpace(*r.ComputeCluster) == "" || len([]rune(*r.ComputeCluster)) > 100) ||
@@ -211,7 +214,7 @@ func validateSitePlanningInput(in c.KickoffInteractiveInput) error {
 	for _, x := range deref(site.StorageGroups) {
 		if !x.Mode.Valid() || x.Source != nil && !x.Source.Valid() || !claim("storage", x.NetworkGroup) || x.MinimumHostGbps != nil && *x.MinimumHostGbps <= 0 ||
 			x.MinimumMemberCount != nil && *x.MinimumMemberCount < 1 ||
-			x.Intent != nil && (x.Mode != "dedicated" || !x.Intent.Solution.Valid() || !x.Intent.Transport.Valid() || x.Intent.LinkGbps < 1 || x.Intent.LinkGbps > 1600) {
+			x.Intent != nil && (x.Mode != "dedicated" || !x.Intent.Solution.Valid() || !x.Intent.Transport.Valid() || x.Intent.LinkGbps < 1 || x.Intent.LinkGbps > 1600 || x.Intent.HostLinkGbps != nil && (*x.Intent.HostLinkGbps < 1 || *x.Intent.HostLinkGbps > 1600) || x.Intent.BackendLinkGbps != nil && (*x.Intent.BackendLinkGbps < 1 || *x.Intent.BackendLinkGbps > 1600)) {
 			return planningError("INVALID_SITE_STORAGE_GROUP", x.NetworkGroup+": 核对存储接入方式与容量 / Check storage mode and capacity")
 		}
 	}
@@ -453,33 +456,9 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if e != nil {
 		return e
 	}
-	for i := range input.DeviceGroups {
-		g := &input.DeviceGroups[i]
-		m, exists := models[deref(g.ModelRevisionId)]
-		if !exists || m.Specification.Infrastructure == nil {
-			continue
-		}
-		profile := m.Specification.Infrastructure
-		if profile.ComputePlatform != nil {
-			platform := c.KickoffInteractiveDeviceGroupPlatform(*profile.ComputePlatform)
-			if g.Platform != nil && *g.Platform != platform {
-				return planningError("PLATFORM_MODEL_CONFLICT", g.GroupKey+": 所选平台与型号配置不一致 / Platform differs from selected model revision")
-			}
-			g.Platform = &platform
-		}
-		if profile.Category == "server" && (g.Purpose == "compute" || g.Purpose == "training" || g.Purpose == "inference") {
-			g.AssetType = "server"
-		}
-		if profile.Category == "rack_scale_system" {
-			g.AssetType = "rack_scale_system"
-			g.Purpose = "compute"
-			g.FixedUStart = nil
-			g.FixedUPositions = nil
-			g.SameRack = nil
-			g.SeparateRacks = nil
-		}
+	if err := applyPlanningModelProfiles(&input, models); err != nil {
+		return err
 	}
-	normalizeComputeGroups(&input)
 	if err := loadAssemblyMembers(ctx, *principal, reader, models); err != nil {
 		return err
 	}

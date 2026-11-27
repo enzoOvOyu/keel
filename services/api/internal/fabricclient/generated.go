@@ -4510,9 +4510,14 @@ type StorageNetworkHandoff struct {
 
 // StorageNetworkIntent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
 type StorageNetworkIntent struct {
-	LinkGbps  int                           `json:"link_gbps"`
-	Solution  StorageNetworkIntentSolution  `json:"solution"`
-	Transport StorageNetworkIntentTransport `json:"transport"`
+	// BackendLinkGbps Explicit private storage backend per-link rate. The project must declare separate backend switches.
+	BackendLinkGbps *int `json:"backend_link_gbps,omitempty"`
+
+	// HostLinkGbps Planned host-side storage link rate. Omission retains the common rate in link_gbps for legacy planning inputs.
+	HostLinkGbps *int                          `json:"host_link_gbps,omitempty"`
+	LinkGbps     int                           `json:"link_gbps"`
+	Solution     StorageNetworkIntentSolution  `json:"solution"`
+	Transport    StorageNetworkIntentTransport `json:"transport"`
 }
 
 // StorageNetworkIntentSolution defines model for StorageNetworkIntent.Solution.

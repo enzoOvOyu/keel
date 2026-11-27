@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-27.6"
+const Version = "planning-2026-11-27.9"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -464,9 +464,9 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		issues = append(issues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
 		issues = append(issues, densityRequirementIssues(in, ds)...)
 		issues = append(issues, siteFacilityIssues(in, ds)...)
-		assignments := computeUnitAssignments(ds, proposal)
+		assignments := computeUnitAssignments(ds, proposal, in.SiteConstraints)
 		issues = append(issues, architectureScaleFindings(assignments, ds)...)
-		issues = append(issues, computeNodeBandwidthFindings(proposal, ds, pairs)...)
+		issues = append(issues, computeNodeBandwidthFindings(proposal, ds, pairs, in.SiteConstraints)...)
 		units, unitIssues := computeUnitAssessment(in, ds, pairs, assignments, proposal.PatternIds...)
 		solution := c.KickoffPlanningSolution{SolutionKey: strategy, Title: strategy, Issues: append(issues, unitIssues...), Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
 		if len(units) > 0 {
@@ -993,7 +993,15 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		record := c.KickoffPlanningRecord{RecordKey: "40-" + key, Kind: "connection", Label: label, EndpointA: ptr(e.a + "/" + e.pa), EndpointB: ptr(e.b + "/" + e.pb), Plane: ptr(e.plane), Technology: ptr(e.technology), Status: "planned"}
 		purpose := e.purpose
 		if purpose == "" || purpose == "site_handoff" {
-			purpose = interfacePurpose(e.plane, e.technology, string(in.NetworkTechnology))
+			intent := string(in.NetworkTechnology)
+			if override := requirements[networkRequirementKey{e.group, "compute"}].ComputeTechnology; override != nil {
+				intent = string(*override)
+			}
+			// Dual-Plane is Ethernet at the physical port; its default compute intent is RoCE.
+			if intent != "ethernet" && e.plane == "compute" && (e.planningPlane == "A" || e.planningPlane == "B") {
+				intent = "roce"
+			}
+			purpose = interfacePurpose(e.plane, e.technology, intent)
 		}
 		// Generic planning ports preserve expected capability; no installed FRU/PCI binding.
 		sharedStorage := e.plane == "management" && storageModes[e.group] == "converged" &&
@@ -1016,6 +1024,10 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			out = append(out, c.KickoffPlanningRecord{RecordKey: "31-interface:" + portKey, Kind: "interface", Label: ep.d.key + "/" + value(logical.Attributes.InterfaceName), Status: "planned", Plane: ptr(e.plane), Item: logical})
 		}
 		engineering := map[string]string{"network.technology": e.technology, "network.purpose": purpose, "network.planning_usage": interfaceUse, "network.group": e.group, "network.planning_family": e.plane, "network.planning_source": "interactive"}
+		if e.plane == "storage_backend" {
+			engineering["network.planning_family"] = "storage"
+			engineering["network.planning_plane"] = "storage_backend"
+		}
 		for _, end := range []struct {
 			device device
 			port   cm.CmdbPortTemplate
@@ -1701,7 +1713,7 @@ func AssignSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal
 
 func SizeSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffPlanningIssue) {
 	p = ApplyNetworkIntent(in, p)
-	recipes := matchComputeRecipes(p, in.DeviceGroups, models)
+	recipes := matchComputeRecipes(p, in.DeviceGroups, models, in.SiteConstraints)
 	groups := map[string][]c.KickoffInteractiveDeviceGroup{}
 	keys := []string{}
 	for _, g := range in.DeviceGroups {
@@ -2239,9 +2251,9 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 			kept = appendSiteReservations(kept, reservations)
 			wiringIssues = append(wiringIssues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
 			solution.ConnectionCount = len(pairs)
-			assignments := computeUnitAssignments(ds, proposal)
+			assignments := computeUnitAssignments(ds, proposal, in.SiteConstraints)
 			wiringIssues = append(wiringIssues, architectureScaleFindings(assignments, ds)...)
-			wiringIssues = append(wiringIssues, computeNodeBandwidthFindings(proposal, ds, pairs)...)
+			wiringIssues = append(wiringIssues, computeNodeBandwidthFindings(proposal, ds, pairs, in.SiteConstraints)...)
 			units, issues := computeUnitAssessment(in, ds, pairs, assignments, proposal.PatternIds...)
 			if len(units) > 0 {
 				solution.ComputeUnits = &units

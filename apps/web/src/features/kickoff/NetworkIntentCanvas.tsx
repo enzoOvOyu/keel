@@ -148,6 +148,7 @@ export function NetworkIntentCanvas({
   group,
   demand,
   computePattern,
+  computeTechnology,
   dualPlane,
   pod,
   references,
@@ -161,6 +162,7 @@ export function NetworkIntentCanvas({
   group: string;
   demand: NetworkDemand;
   computePattern: string;
+  computeTechnology: string;
   dualPlane: boolean;
   pod?: string;
   references: {
@@ -299,12 +301,6 @@ export function NetworkIntentCanvas({
       mode === "dedicated" ? storagePlan?.intent : undefined;
     const oobClients = hosts + deviceCount(demand.oobClients);
     const oobSwitches = deviceCount(demand.oob);
-    const technology = {
-      recommend: w("待推荐组网", "Architecture to be recommended"),
-      roce: "Ethernet / RoCE",
-      ethernet: "Ethernet",
-      infiniband: "InfiniBand",
-    }[input.network_technology];
     const rackSystems = deviceCount(
       demand.compute.filter((g) => g.asset_type === "rack_scale_system"),
     );
@@ -392,8 +388,8 @@ export function NetworkIntentCanvas({
         leaves > 0
           ? [
               w(
-                `${leaves} 台 · ${technology}`,
-                `${leaves} switches · ${technology}`,
+                `${leaves} 台 · ${computeTechnology}`,
+                `${leaves} switches · ${computeTechnology}`,
               ),
               computePattern,
             ]
@@ -406,7 +402,7 @@ export function NetworkIntentCanvas({
               )
             : gpu
               ? missing
-              : technology,
+              : computeTechnology,
         leaves === 0,
       );
       if (gpu && leaves > 0) {
@@ -596,6 +592,7 @@ export function NetworkIntentCanvas({
     return { nodes, edges };
   }, [
     computePattern,
+    computeTechnology,
     demand,
     dualPlane,
     group,

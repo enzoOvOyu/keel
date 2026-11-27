@@ -158,7 +158,7 @@ func (s *Service) createInteractivePlan(w http.ResponseWriter, r *http.Request) 
 	if err := validatePlanningInput(in); err != nil {
 		return err
 	}
-	if strings.TrimSpace(in.DisplayName) == "" || len(in.DeviceGroups) == 0 || len(in.DeviceGroups) > 200 || len(in.EquipmentProfiles) == 0 || len(in.EquipmentProfiles) > 6 || !in.NetworkTechnology.Valid() {
+	if strings.TrimSpace(in.DisplayName) == "" || len(in.DeviceGroups) == 0 || len(in.DeviceGroups) > 200 || len(in.EquipmentProfiles) > 6 || !in.NetworkTechnology.Valid() {
 		return iam.Invalid
 	}
 	seen := map[string]bool{}
@@ -278,7 +278,9 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 	}
 	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": skill.PlanningPromptVersion, "mode": in.Mode}
 	proposal := c.KickoffEngineeringProposal{Assumptions: []string{}, Warnings: []string{}, KnowledgeEvidenceRefs: []uuid.UUID{}, NetworkPlanes: []string{}}
-	if in.Mode == "manual" {
+	if len(families) == 0 && (in.Mode == "manual" || in.Mode == "ai") {
+		proposal.Rationale = "按项目设备、用途和端口目录生成非 GPU 基础设施规划。"
+	} else if in.Mode == "manual" {
 		if in.ReferenceId == nil || in.PatternIds == nil {
 			return iam.Invalid
 		}
@@ -323,7 +325,14 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 				modelContext[id.String()] = model
 			}
 		}
-		result, p, e := s.Skill.Propose(r.Context(), skill.Input{TenantID: *iam.Current(r).TenantID, ActorID: iam.Current(r).UserID, ProjectID: project, ImportID: id, SourceID: source, PackRevision: pack, Authorized: true, AIAllowed: s.SkillEnabled, Context: skill.PlanningContext(input, modelContext), Evidence: []skill.Evidence{{ID: uuid.NewSHA1(source, []byte("input")), ImportID: id, ProjectID: project, SourceID: source, Kind: "project_input", Text: "Pinned project input snapshot " + inputHash + "; project engineering summary is supplied in context.", Locator: map[string]any{"kind": "json_pointer", "pointer": ""}}}}, families)
+		aiContext := skill.PlanningContext(input, modelContext)
+		if planning.HasComputeOverrides(input.SiteConstraints) {
+			summary := aiContext["input"].(map[string]any)
+			summary["project_default_network_technology"] = summary["network_technology"]
+			summary["project_default_compute_pattern"] = summary["compute_pattern"]
+			summary["network_technology"], summary["compute_pattern"] = "recommend", nil
+		}
+		result, p, e := s.Skill.Propose(r.Context(), skill.Input{TenantID: *iam.Current(r).TenantID, ActorID: iam.Current(r).UserID, ProjectID: project, ImportID: id, SourceID: source, PackRevision: pack, Authorized: true, AIAllowed: s.SkillEnabled, Context: aiContext, Evidence: []skill.Evidence{{ID: uuid.NewSHA1(source, []byte("input")), ImportID: id, ProjectID: project, SourceID: source, Kind: "project_input", Text: "Pinned project input snapshot " + inputHash + "; project engineering summary is supplied in context.", Locator: map[string]any{"kind": "json_pointer", "pointer": ""}}}}, families)
 		metadata["provider_id"] = result.ProviderID
 		metadata["model_id"] = result.ModelID
 		metadata["attempts"] = result.Attempts
@@ -348,10 +357,10 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 	}
 	// A preferred network technology is input intent, not a hint the model may discard.
 	proposal = planning.ApplyNetworkIntent(input, proposal)
-	if err = skill.ValidateProposal(proposal, families); err != nil {
+	if err = skill.ValidateProposal(proposal, families); err != nil && len(families) > 0 {
 		return &iam.Failure{Status: 422, Code: "ENGINEERING_REFERENCE_NOT_APPLICABLE", Message: err.Error()}
 	}
-	if input.NetworkTechnology != "recommend" {
+	if input.NetworkTechnology != "recommend" && !planning.HasComputeOverrides(input.SiteConstraints) {
 		for _, rule := range skill.EngineeringCatalog().Patterns {
 			if rule.NetworkPlane != "compute" {
 				continue

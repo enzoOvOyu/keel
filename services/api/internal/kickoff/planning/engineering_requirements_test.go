@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -227,5 +228,40 @@ func TestSharedLeafCannotPromiseMoreThanItsPeerAccess(t *testing.T) {
 	}
 	if absent != 2 {
 		t.Fatalf("unwired B plane must be visible on both SUs: %+v", findings)
+	}
+}
+
+func TestComputeTechnologyOverridesKeepIndependentNetworkGroups(t *testing.T) {
+	b300, h200 := uuid.New(), uuid.New()
+	models := map[uuid.UUID]cm.CmdbModelRevision{
+		b300: {ModelId: uuid.MustParse("22d2d008-7f9a-53a9-be9d-9c204bb69193")},
+		h200: {ModelId: uuid.MustParse("9926982d-ddc0-558b-b28b-823f40b4aa41")},
+	}
+	for _, reference := range skill.EngineeringCatalog().References {
+		if reference.ReferenceId == "dgx-h200-superpod-ib" && len(value(reference.PreferredModelIds)) != 0 {
+			model := models[h200]
+			model.ModelId = (*reference.PreferredModelIds)[0]
+			models[h200] = model
+		}
+	}
+	group := func(key string, id uuid.UUID) c.KickoffInteractiveDeviceGroup {
+		return c.KickoffInteractiveDeviceGroup{
+			GroupKey: key, NetworkGroup: &key, AssetType: "server", Purpose: "compute",
+			ModelRevisionId: &id, Platform: ptr(c.KickoffInteractiveDeviceGroupPlatform(key)),
+		}
+	}
+	in := c.KickoffInteractiveInput{
+		NetworkTechnology: "ethernet",
+		DeviceGroups:      []c.KickoffInteractiveDeviceGroup{group("b300", b300), group("h200", h200)},
+		SiteConstraints: &c.KickoffSitePlanningConstraints{NetworkRequirements: ptr([]c.KickoffSiteNetworkRequirement{
+			{NetworkGroup: "b300", Plane: "compute", ComputeTechnology: ptr(c.KickoffGroupRoCE)},
+			{NetworkGroup: "h200", Plane: "compute", ComputeTechnology: ptr(c.KickoffGroupInfiniBand), ComputeReference: ptr("dgx-h200-superpod-ib")},
+		})},
+	}
+	_, networks := ApplyReferenceRequirements(in, c.KickoffEngineeringProposal{
+		ReferenceId: "dgx-b300-spectrum", PatternIds: []string{"ethernet-dual-plane"},
+	}, models)
+	if len(networks) != 2 || networks[0].Technology != "roce" || networks[1].Technology != "infiniband" {
+		t.Fatalf("group settings changed or disappeared: %+v", networks)
 	}
 }

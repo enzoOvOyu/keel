@@ -34,7 +34,7 @@ func infrastructureIssues(in contract.CmdbModelRevision) []contract.CmdbModelPre
 			if strings.HasPrefix(k, "switch_") && category != "switch" {
 				issue("specification.infrastructure."+k, "Switch-only field")
 			}
-			if strings.Contains("|rack_height_u|mounting_width_inches|usable_depth_mm|rail_depth_min_mm|rail_depth_max_mm|static_load_kg|dynamic_load_kg|", "|"+k+"|") && category != "rack" {
+			if strings.Contains("|rack_height_u|mounting_width_inches|usable_depth_mm|rail_depth_min_mm|rail_depth_max_mm|static_load_kg|dynamic_load_kg|", "|"+k+"|") && category != "rack" && category != "rack_scale_system" {
 				issue("specification.infrastructure."+k, "Rack-only geometry field")
 			}
 			if strings.Contains("|phase_count|rated_power_va|output_power_w|outlet_count|outlet_type|", "|"+k+"|") && category != "pdu" && category != "ups" {

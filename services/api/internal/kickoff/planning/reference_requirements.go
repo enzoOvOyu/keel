@@ -14,7 +14,7 @@ import (
 // Site capacities and explicit project values keep their original authority.
 func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffEffectiveComputeNetwork) {
 	proposal = ApplyNetworkIntent(in, proposal)
-	recipes := matchComputeRecipes(proposal, in.DeviceGroups, models)
+	recipes := matchComputeRecipes(proposal, in.DeviceGroups, models, in.SiteConstraints)
 	if len(recipes) == 0 {
 		return in, nil
 	}
@@ -57,6 +57,9 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 		reqKey := networkRequirementKey{group, "compute"}
 		req := requirements[reqKey]
 		req.NetworkGroup, req.Plane = group, c.KickoffRequirementCompute
+		if req.ComputeTechnology != nil {
+			network.Technology = c.KickoffEffectiveComputeNetworkTechnology(*req.ComputeTechnology)
+		}
 		if req.MaxInterSuOversubscription == nil {
 			req.MaxInterSuOversubscription = ptr(float32(1))
 			defaults = append(defaults, "max_inter_su_oversubscription")

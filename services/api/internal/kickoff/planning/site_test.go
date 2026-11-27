@@ -299,3 +299,69 @@ func TestComputeSwitchPlanesKeepWholeFailureDomains(t *testing.T) {
 		t.Fatalf("feasible A/B isolation split a fault domain: %+v", issues)
 	}
 }
+
+func TestDedicatedStorageKeepsHostApplianceAndBackendRatesIndependent(t *testing.T) {
+	const hostRate, applianceRate, backendRate = 400_000_000_000, 200_000_000_000, 100_000_000_000
+	port := func(path string, rates ...int) cm.CmdbPortTemplate {
+		return cm.CmdbPortTemplate{TemplatePath: path, Name: path, PortKind: "ethernet", SupportedSpeedBps: rates}
+	}
+	ds := []device{
+		{key: "host", kind: "server", model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{port("storage/host", hostRate)})}},
+		{key: "array", kind: "storage", model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{
+			port("storage/data", applianceRate), port("storage-backend/backend", backendRate),
+		})}},
+		{key: "front", kind: "switch", role: "storage_switch", model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{
+			port("data/1", hostRate), port("data/2", applianceRate),
+		})}},
+		{key: "back", kind: "switch", role: "storage_backend_switch", model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{
+			port("data/1", backendRate),
+		})}},
+	}
+	site := &c.KickoffSitePlanningConstraints{StorageGroups: ptr([]c.KickoffSiteStorageGroup{{
+		Mode: "dedicated", Source: ptr(c.KickoffSiteStorageGroupSource("project")),
+		Intent: &c.StorageNetworkIntent{Solution: "custom", Transport: "ethernet", LinkGbps: 200, HostLinkGbps: ptr(400), BackendLinkGbps: ptr(100)},
+	}})}
+	links, issues := networkWithSite(ds, c.KickoffEngineeringProposal{PatternIds: []string{"storage-fanout"}}, site)
+	want := map[string]int{"host/front": hostRate, "array/front": applianceRate, "array/back": backendRate}
+	if len(links) != len(want) {
+		t.Fatalf("expected three independent links, got %v and %v", links, issues)
+	}
+	for _, link := range links {
+		if pairRate(link) != want[link.a+"/"+link.b] || (link.b == "back") != (link.plane == "storage_backend") {
+			t.Fatalf("incorrect storage link: %+v", link)
+		}
+	}
+}
+
+func TestStorageBreakoutPreservesNativeMixedRates(t *testing.T) {
+	model := cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{{
+		TemplatePath: "data/1", SupportedSpeedBps: []int{100_000_000_000, 400_000_000_000},
+		BreakoutModes: ptr([]cm.CmdbBreakoutMode{{ModeName: "2x400G", ChildCount: 2, ChildSpeedBps: 400_000_000_000}}),
+	}})}
+	group := c.KickoffInteractiveDeviceGroup{AssetType: "switch", Purpose: "storage"}
+	intent := c.StorageNetworkIntent{LinkGbps: 100, HostLinkGbps: ptr(400)}
+	if got := selectedStorageSwitchModes(group, model, &intent); len(got) != 0 {
+		t.Fatalf("an automatic breakout removed the declared 100G appliance rate: %+v", got)
+	}
+	switchID, hostID := uuid.New(), uuid.New()
+	backend := c.KickoffInteractiveDeviceGroup{GroupKey: "private", AssetType: "switch", Purpose: "storage_backend", ModelRevisionId: &switchID}
+	intent.BackendLinkGbps = ptr(100)
+	input := c.KickoffInteractiveInput{
+		DeviceGroups: []c.KickoffInteractiveDeviceGroup{
+			{GroupKey: "gpu", AssetType: "server", Purpose: "compute", ModelRevisionId: &hostID},
+			backend,
+		},
+		SiteConstraints: &c.KickoffSitePlanningConstraints{StorageGroups: ptr([]c.KickoffSiteStorageGroup{{Mode: "dedicated", Intent: &intent}})},
+	}
+	models := map[uuid.UUID]cm.CmdbModelRevision{
+		switchID: model,
+		hostID: {PortTemplates: ptr([]cm.CmdbPortTemplate{{
+			TemplatePath: "compute/1", Name: "eth1", PortKind: "ethernet", SupportedSpeedBps: []int{400_000_000_000},
+		}})},
+	}
+	proposal := c.KickoffEngineeringProposal{}
+	got, _ := ApplyProposalModes(input, proposal, models)
+	if len(value(got.DeviceGroups[1].PortModes)) != 0 {
+		t.Fatalf("GPU port completion overrode the private 100G storage network: %+v", got.DeviceGroups[1])
+	}
+}

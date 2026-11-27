@@ -214,12 +214,15 @@ export function PlanningInputs({
     ["compute", w("GPU计算", "GPU compute")],
     ["cpu_compute", w("CPU计算", "CPU compute")],
     ["storage", w("存储服务", "Storage service")],
+    ["storage_backend", w("存储后端", "Storage backend")],
     ["management", w("管理服务", "Management service")],
     ["oob", w("带外管理", "Out-of-band management")],
   ];
   const allowedPurpose = (type: string, key: string) =>
     type === "switch"
-      ? ["compute", "storage", "management", "oob"].includes(key)
+      ? ["compute", "storage", "storage_backend", "management", "oob"].includes(
+          key,
+        )
       : type === "server"
         ? ["compute", "cpu_compute", "storage", "management"].includes(key)
         : type === "rack_scale_system"
@@ -237,6 +240,7 @@ export function PlanningInputs({
               {
                 compute: w("计算网络", "Compute network"),
                 storage: w("存储网络", "Storage network"),
+                storage_backend: w("存储后端交换机", "Storage backend switch"),
                 management: w("主机管理网络", "Host management network"),
                 oob: w("带外管理", "Out-of-band management"),
               } as Record<string, string>
@@ -261,21 +265,23 @@ export function PlanningInputs({
     role:
       purpose === "cpu_compute"
         ? "cpu_compute"
-        : purpose === "storage"
-          ? g.asset_type === "switch"
-            ? "storage_switch"
-            : g.asset_type === "server"
-              ? "storage_server"
-              : undefined
-          : purpose === "oob" && g.asset_type === "switch"
-            ? "oob_switch"
-            : purpose === "management"
-              ? g.asset_type === "switch"
-                ? "management_switch"
-                : g.asset_type === "server"
-                  ? "management_server"
-                  : undefined
-              : undefined,
+        : purpose === "storage_backend"
+          ? "storage_backend_switch"
+          : purpose === "storage"
+            ? g.asset_type === "switch"
+              ? "storage_switch"
+              : g.asset_type === "server"
+                ? "storage_server"
+                : undefined
+            : purpose === "oob" && g.asset_type === "switch"
+              ? "oob_switch"
+              : purpose === "management"
+                ? g.asset_type === "switch"
+                  ? "management_switch"
+                  : g.asset_type === "server"
+                    ? "management_server"
+                    : undefined
+                : undefined,
   });
   const tr = (key: string) => t("interactive." + key);
   const [history, setHistory] = useState<PlanningInput[]>([]);

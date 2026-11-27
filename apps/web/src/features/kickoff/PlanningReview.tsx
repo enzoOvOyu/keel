@@ -1130,6 +1130,17 @@ export function PlanningReview({
                                   lane.cross_su_upper_bound_gbps ?? "—",
                                 ].join(" / ")}{" "}
                                 Gbps
+                                {lane.cross_su_peer_access_gbps != null && (
+                                  <span className="ml-1 text-xs text-muted-foreground">
+                                    {w(
+                                      "跨 SU 网络／对端接入",
+                                      "Cross-SU network / peer access",
+                                    )}{" "}
+                                    {lane.cross_su_network_upper_bound_gbps ??
+                                      "—"}{" "}
+                                    / {lane.cross_su_peer_access_gbps} Gbps
+                                  </span>
+                                )}
                                 {lane.cross_su_oversubscription_lower_bound && (
                                   <span className="ml-1 text-xs text-muted-foreground">
                                     ≥{" "}

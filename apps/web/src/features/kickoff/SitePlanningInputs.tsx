@@ -333,7 +333,10 @@ export function StorageRequirements({
             }
           />
           <label className="grid w-fit gap-1 text-sm">
-            {w("存储单链路线速（Gbps）", "Storage link rate (Gbps)")}
+            {w(
+              "存储设备前端线速（Gbps）",
+              "Storage appliance front-end link rate (Gbps)",
+            )}
             <Input
               className="w-28"
               type="number"
@@ -362,6 +365,53 @@ export function StorageRequirements({
               }}
             />
           </label>
+          <label className="grid w-fit gap-1 text-sm">
+            {w("主机接入线速（Gbps）", "Host storage link rate (Gbps)")}
+            <Input
+              className="w-28"
+              type="number"
+              min={1}
+              max={1600}
+              step={1}
+              value={existing?.intent?.host_link_gbps ?? ""}
+              placeholder={String(
+                existing?.intent?.link_gbps ?? defaultStorageIntent().link_gbps,
+              )}
+              onChange={(event) =>
+                update({
+                  intent: {
+                    ...(existing?.intent ?? defaultStorageIntent()),
+                    host_link_gbps: Number(event.target.value) || undefined,
+                  },
+                })
+              }
+            />
+          </label>
+          {existing?.source === "project" && (
+            <label className="grid w-fit gap-1 text-sm">
+              {w(
+                "独立存储后端线速（Gbps）",
+                "Private storage backend link rate (Gbps)",
+              )}
+              <Input
+                className="w-28"
+                type="number"
+                min={1}
+                max={1600}
+                step={1}
+                value={existing?.intent?.backend_link_gbps ?? ""}
+                onChange={(event) =>
+                  update({
+                    intent: {
+                      ...(existing?.intent ?? defaultStorageIntent()),
+                      backend_link_gbps:
+                        Number(event.target.value) || undefined,
+                    },
+                  })
+                }
+              />
+            </label>
+          )}
         </div>
       )}
       {mode !== "none" && (

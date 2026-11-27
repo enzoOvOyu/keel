@@ -664,9 +664,9 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
  JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id AND ip.compute_platform IN ('gb200','gb300')
  JOIN cmdb.asset_version av ON av.tenant_id=$1 AND av.ci_id=a.ci_id AND av.revision=a.asset_revision
  CROSS JOIN LATERAL (
-  SELECT CASE WHEN av.attributes#>>'{reviewed_import,units,location.planned_rack_height_u}'='U'
+  SELECT coalesce(ip.rack_height_u,CASE WHEN av.attributes#>>'{reviewed_import,units,location.planned_rack_height_u}'='U'
                AND av.attributes#>>'{reviewed_import,engineering,location.planned_rack_height_u}' ~ '^[1-9][0-9]{0,2}$'
-    THEN (av.attributes#>>'{reviewed_import,engineering,location.planned_rack_height_u}')::integer END height_u
+    THEN (av.attributes#>>'{reviewed_import,engineering,location.planned_rack_height_u}')::integer END) height_u
  ) v
  WHERE $3='planned' AND a.fact_state='planned' AND a.asset_type='rack_scale_system'
  GROUP BY ri.rack_id
