@@ -370,6 +370,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 					plan.Summary = "Port kind and supported speeds must come from source evidence or a published model"
 					break
 				}
+				plan.PortPlanning = q.PortPlanning
 				plan.Port = &c.CmdbPortRecord{Name: q.EndpointName, PortKind: q.PortKind, SupportedSpeedBps: q.SupportedSpeeds, FactState: "planned", EvidenceRef: "pending-review"}
 			} else {
 				if q.InterfaceKind == "" || q.NetworkPurpose == "" {
@@ -668,7 +669,8 @@ func (s *Service) ApplyImportRelation(ctx context.Context, tx pgx.Tx, p iam.Prin
 					return out, iam.Invalid
 				}
 			}
-			body, e = s.applyEndpoint(r, tx, *p.TenantID, owner, now, uuid.Nil, "port", in.Name, in.ComponentId, "planned", now, in.EvidenceRef, in.IbPortGuid, nil, in)
+			portRequest := r.WithContext(context.WithValue(r.Context(), planningPortTopologyKey{}, plan.PortPlanning))
+			body, e = s.applyEndpoint(portRequest, tx, *p.TenantID, owner, now, uuid.Nil, "port", in.Name, in.ComponentId, "planned", now, in.EvidenceRef, in.IbPortGuid, nil, in)
 		} else {
 			in := *plan.Interface
 			in.FactState = "planned"

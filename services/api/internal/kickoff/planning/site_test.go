@@ -262,6 +262,7 @@ func TestDedicatedStorageUsesSelectedRateAndKeepsPeersForEveryHost(t *testing.T)
 		{key: "storage1", kind: "storage", groupInput: group, model: model("storage", 2, rate)},
 		{key: "switch-a", kind: "switch", role: "storage_switch", groupInput: group, model: model("ports", 3, rate, faster)},
 		{key: "switch-b", kind: "switch", role: "storage_switch", groupInput: group, model: model("ports", 3, rate, faster)},
+		{key: "other-gpu", kind: "server", groupInput: c.KickoffInteractiveDeviceGroup{NetworkGroup: ptr("independent")}, model: host},
 	}
 	site := &c.KickoffSitePlanningConstraints{StorageGroups: ptr([]c.KickoffSiteStorageGroup{{
 		NetworkGroup: "gpu", Mode: "dedicated", Source: ptr(c.KickoffSiteStorageGroupSource("project")),
@@ -285,5 +286,16 @@ func TestDedicatedStorageUsesSelectedRateAndKeepsPeersForEveryHost(t *testing.T)
 	}
 	if len(peers["gpu1"]) != 2 || len(peers["gpu2"]) != 2 || len(peers["cpu1"]) != 0 {
 		t.Fatalf("unexpected storage peers: %+v", peers)
+	}
+}
+
+func TestComputeSwitchPlanesKeepWholeFailureDomains(t *testing.T) {
+	leaves := []device{{rack: "b"}, {rack: "c"}, {rack: "d"}, {rack: "d"}}
+	spines := []device{{rack: "a"}, {rack: "c"}, {rack: "c"}, {rack: "d"}}
+	domain := func(d device) string { return d.rack }
+	orderSwitchesByDomain(leaves, spines, nil, domain)
+	routing := []placementRouting{{domain: domain}}
+	if issues := planeDomainIssues("qa", leaves, spines, routing); len(issues) != 0 {
+		t.Fatalf("feasible A/B isolation split a fault domain: %+v", issues)
 	}
 }

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.33.0",
+    "version": "1.34.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -12273,6 +12273,12 @@
               "KickoffRequirementStorage",
               "KickoffRequirementOOB"
             ]
+          },
+          "compute_cluster": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown."
           },
           "compute_pod": {
             "type": "string",

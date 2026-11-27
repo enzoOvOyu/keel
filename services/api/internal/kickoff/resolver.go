@@ -175,6 +175,11 @@ func (s *Service) resolveCandidatesWithInventory(ctx context.Context, db databas
 				q.EndpointA = owner + "/" + port
 			}
 		}
+		if entity == "port" && v.Generation != nil {
+			if fields, ok := a["engineering"].(map[string]any); ok {
+				q.PortPlanning = plannedPortTopology(fields)
+			}
+		}
 		q.PortKind = textField(a, "port_kind")
 		q.InterfaceKind = textField(a, "interface_kind")
 		q.NetworkPurpose = textField(a, "network_purpose")
@@ -660,4 +665,24 @@ func hasModelChoice(v reviewCandidate, id uuid.UUID) bool {
 		}
 	}
 	return false
+}
+
+func plannedPortTopology(fields map[string]any) *cm.CmdbPlannedPortTopology {
+	path := textField(fields, "network.template_path")
+	if path == "" {
+		return nil
+	}
+	out := &cm.CmdbPlannedPortTopology{TemplatePath: path}
+	if mode := textField(fields, "network.planned_port_mode"); mode != "" {
+		channel, parent := textField(fields, "network.planning_channel_path"), textField(fields, "network.parent_port_name")
+		state := cm.CmdbPlannedPortTopologyChannelState(textField(fields, "network.port_state"))
+		out.ChannelPath, out.ParentPortName, out.PortMode = &channel, &parent, &mode
+		if state.Valid() {
+			out.ChannelState = &state
+		}
+	}
+	if connector := textField(fields, "network.connector"); connector != "" {
+		out.Connector = &connector
+	}
+	return out
 }

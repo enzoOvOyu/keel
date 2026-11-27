@@ -412,15 +412,16 @@ func TestImportDomainTransaction(t *testing.T) {
 			}
 			withDetails(result, "device", "gpu_compute", map[string]string{
 				"network.group": "training", "network.compute_unit": "dgx-b300-spectrum/SU-1",
-				"network.compute_reference": "dgx-b300-spectrum", "network.compute_reference_nodes": "64",
+				"network.compute_reference": "dgx-b300-spectrum", "network.compute_reference_nodes": "64", "network.compute_cluster": "QA-Cluster",
 				"network.compute_gpu_count": "8", "power.planned_device_w": "15000",
 			})
 			withDetails(rack, "device", "", map[string]string{
 				"location.rack_resource_key": "r-a", "location.failure_domain": "power-A",
 				"facility.power.A": "A", "facility.liquid_cooling.CDU1": "CDU1",
+				"power.declared_feeds": `[{"feed_key":"A","capacity_w":50000,"existing_load_w":0,"failure_domain":"power-A"}]`,
 			})
 			pdu := create("pdu-a", "pdu", nil)
-			withDetails(pdu, "device", "", map[string]string{"location.rack_resource_key": "r-a"})
+			withDetails(pdu, "device", "", map[string]string{"location.rack_resource_key": "r-a", "power.feed_reference": "A", "power.available_outlets": "12"})
 			leaf := create("leaf-twin", "switch", nil)
 			spine := create("spine-a", "switch", nil)
 			withDetails(leaf, "device", "leaf", nil)
@@ -433,13 +434,16 @@ func TestImportDomainTransaction(t *testing.T) {
 				{result, leaf, "server-a", "leaf-twin", "twin-b", "B"},
 				{leaf, spine, "leaf-twin", "spine-a", "spine-a", "A"},
 			} {
-				applyRelation(ports.ImportRelationQuery{ItemID: "a", Kind: "port", AssetID: &item.a.CIID, AssetName: item.an, EndpointName: item.port, PortKind: "ethernet", SupportedSpeeds: []int{400_000_000_000}})
+				applyRelation(ports.ImportRelationQuery{ItemID: "a", Kind: "port", AssetID: &item.a.CIID, AssetName: item.an, EndpointName: item.port, PortKind: "ethernet", SupportedSpeeds: []int{400_000_000_000},
+					PortPlanning: &c.CmdbPlannedPortTopology{TemplatePath: "cluster/OSFP1"}})
 				applyRelation(ports.ImportRelationQuery{ItemID: "b", Kind: "port", AssetID: &item.b.CIID, AssetName: item.bn, EndpointName: item.port, PortKind: "ethernet", SupportedSpeeds: []int{400_000_000_000}})
 				edge := applyRelation(ports.ImportRelationQuery{ItemID: "edge", Kind: "physical_connection", EndpointA: item.an + "/" + item.port, EndpointB: item.bn + "/" + item.port})
 				withDetails(edge, "physical_connection", "", map[string]string{
 					"network.group": "training", "network.planning_plane": item.plane,
 					"network.planning_rail": "1", "network.planning_line_rate_bps": "400000000000",
-					"network.planning_source": "interactive", "expected.cable_assembly.key": "reviewed-fanout",
+					"network.planning_source": "interactive", "network.planning_family": "compute",
+					"network.planning_usage": "roce", "network.technology": "ethernet",
+					"network.planning_endpoint_a_affinity": `{"model_revision_id":"` + modelRevision.String() + `","gpu_slot":0,"nic_label":"test-nic","source_url":"https://example.invalid/fixture"}`,
 				})
 			}
 			manifest, err := svc.CaptureEngineeringRevision(ctx, p, uuid.NewString(), c.CmdbRevisionCreate{ProjectId: pr, ValidAt: time.Now(), SourceRevisionIds: []string{"compute-trace-fixture"}})
@@ -462,7 +466,7 @@ func TestImportDomainTransaction(t *testing.T) {
 			}
 			var units c.CmdbRevisionComputeUnitsPage
 			read("compute_units", &units)
-			if len(units.Items) != 1 || units.Items[0].NodeCount != 1 || units.Items[0].GpuCount == nil || *units.Items[0].GpuCount != 8 {
+			if len(units.Items) != 1 || units.Items[0].NodeCount != 1 || units.Items[0].GpuCount == nil || *units.Items[0].GpuCount != 8 || units.Items[0].ClusterId == nil {
 				t.Fatalf("incorrect SU rollup: %+v", units)
 			}
 			var members c.CmdbRevisionComputeMembersPage
@@ -470,6 +474,33 @@ func TestImportDomainTransaction(t *testing.T) {
 			if len(members.Items) != 1 || members.Items[0].Facility.RackId == nil || *members.Items[0].Facility.RackId != rack.CIID ||
 				len(members.Items[0].Facility.PduAssetIds) != 1 || len(members.Items[0].Facility.CoolingZones) != 1 {
 				t.Fatalf("incorrect member facility: %+v", members)
+			}
+			var resources c.CmdbRevisionPlanningRackResourcesPage
+			read("planning_rack_resources&asset_id="+rack.CIID.String(), &resources)
+			if len(resources.Items) != 1 || len(resources.Items[0].Feeds) != 1 || len(resources.Items[0].Zones) != 2 ||
+				len(resources.Items[0].Pdus) != 1 || resources.Items[0].Pdus[0].FeedId == nil ||
+				*resources.Items[0].Pdus[0].FeedId != resources.Items[0].Feeds[0].FeedId {
+				t.Fatalf("rack resource relationships were lost: %+v", resources)
+			}
+			var fabrics c.CmdbRevisionPlanningFabricsPage
+			read("planning_fabrics", &fabrics)
+			if len(fabrics.Items) != 1 || fabrics.Items[0].ConnectionCount != 3 || len(fabrics.Items[0].PlaneIds) != 2 {
+				t.Fatalf("planned fabric membership was lost: %+v", fabrics)
+			}
+			var fabricLinks c.CmdbRevisionConnectionsPage
+			read("connections&planning_fabric_id="+fabrics.Items[0].FabricId.String(), &fabricLinks)
+			if len(fabricLinks.Items) != 3 || fabricLinks.Items[0].PlanningNetworkPurpose == nil ||
+				*fabricLinks.Items[0].PlanningNetworkPurpose != "roce" {
+				t.Fatalf("fixed Fabric member query dropped confirmed connection facts: %+v", fabricLinks)
+			}
+			var plannedPorts c.CmdbRevisionPortsPage
+			read("ports", &plannedPorts)
+			foundTopology := false
+			for _, p := range plannedPorts.Items {
+				foundTopology = foundTopology || p.PlanningTopology != nil && p.PlanningTopology.TemplatePath == "cluster/OSFP1"
+			}
+			if !foundTopology {
+				t.Fatal("fixed port facts omitted the confirmed template path")
 			}
 			var planes c.CmdbRevisionComputePlanesPage
 			read("compute_planes", &planes)

@@ -240,6 +240,9 @@ func isPlannedChannel(p cm.CmdbPortTemplate) bool {
 func portPlanningMetadata(p cm.CmdbPortTemplate) map[string]string {
 	parent, mode := modeParent(p)
 	fields := map[string]string{"network.template_path": strings.SplitN(p.TemplatePath, planningModePath, 2)[0]}
+	if connector := value(p.Connector); connector != "" {
+		fields["network.connector"] = connector
+	}
 	if mode != "" {
 		fields["network.planning_channel_path"] = p.TemplatePath
 		fields["network.planned_port_mode"] = mode

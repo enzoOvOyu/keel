@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const connectionJSON = `jsonb_build_object('connection_id',c.ci_id,'endpoint_a_id',c.endpoint_a_id,'endpoint_b_id',c.endpoint_b_id,'physical_port_a_id',c.physical_port_a_id,'physical_port_b_id',c.physical_port_b_id,'owner_asset_a_id',p.owner_asset_a_id,'owner_asset_b_id',p.owner_asset_b_id,'endpoint_a_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=c.tenant_id AND ci_id=c.endpoint_a_id),'endpoint_b_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=c.tenant_id AND ci_id=c.endpoint_b_id),'asset_a_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=c.tenant_id AND ci_id=p.owner_asset_a_id),'asset_b_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=c.tenant_id AND ci_id=p.owner_asset_b_id),'cable_id',c.cable_id,'connection_kind',c.connection_kind,'fact_state',p.fact_state,'verification_state',` + connectionVerificationSQL + `,'revision',p.revision,'valid_from',p.valid_from,'valid_to',p.valid_to,'recorded_from',p.recorded_from,'recorded_to',p.recorded_to,'provenance',p.provenance)||` + connectionPlanningJSON
+const connectionJSON = `jsonb_build_object('connection_id',c.ci_id,'endpoint_a_id',c.endpoint_a_id,'endpoint_b_id',c.endpoint_b_id,'physical_port_a_id',c.physical_port_a_id,'physical_port_b_id',c.physical_port_b_id,'owner_asset_a_id',p.owner_asset_a_id,'owner_asset_b_id',p.owner_asset_b_id,'endpoint_a_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=c.tenant_id AND ci_id=c.endpoint_a_id),'endpoint_b_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=c.tenant_id AND ci_id=c.endpoint_b_id),'asset_a_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=c.tenant_id AND ci_id=p.owner_asset_a_id),'asset_b_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=c.tenant_id AND ci_id=p.owner_asset_b_id),'cable_id',c.cable_id,'connection_kind',c.connection_kind,'technology',c.technology,'fact_state',p.fact_state,'verification_state',` + connectionVerificationSQL + `,'revision',p.revision,'valid_from',p.valid_from,'valid_to',p.valid_to,'recorded_from',p.recorded_from,'recorded_to',p.recorded_to,'provenance',p.provenance)||` + connectionPlanningJSON
 
 func (s *Service) listConnections(w http.ResponseWriter, r *http.Request) error {
 	out, err := s.connectionPage(r, s.IAM.Pool)
@@ -349,7 +349,11 @@ func (s *Service) applyConnectionClose(r *http.Request, tx pgx.Tx, id uuid.UUID,
 	}
 	next := uuid.New()
 	prov := domainProvenance(r, known, in.EvidenceRef)
-	if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.connection_period SELECT $3,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision+1,valid_from,$4,$5,NULL,provenance||$6::jsonb,planning_network_group,planning_plane,planning_rail,planning_bond_id,planning_bond_owner_id,planning_bond_member_count,planning_unit,planning_compute_pod,planning_line_rate_bps,planning_endpoint_a_affinity FROM cmdb.connection_period WHERE tenant_id=$1 AND period_id=$2`, tenant, period, next, to, known, prov); e != nil {
+	if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.connection_period
+ (period_id,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision,valid_from,valid_to,recorded_from,recorded_to,provenance,
+ planning_network_group,planning_plane,planning_rail,planning_bond_id,planning_bond_owner_id,planning_bond_member_count,planning_unit,planning_compute_pod,
+ planning_line_rate_bps,planning_endpoint_a_affinity,planning_network_purpose,planning_fabric_id,planning_fabric_type,planning_optical_assembly)
+ SELECT $3,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision+1,valid_from,$4,$5,NULL,provenance||$6::jsonb,planning_network_group,planning_plane,planning_rail,planning_bond_id,planning_bond_owner_id,planning_bond_member_count,planning_unit,planning_compute_pod,planning_line_rate_bps,planning_endpoint_a_affinity,planning_network_purpose,planning_fabric_id,planning_fabric_type,planning_optical_assembly FROM cmdb.connection_period WHERE tenant_id=$1 AND period_id=$2`, tenant, period, next, to, known, prov); e != nil {
 		return commandResult{}, connectionError(e)
 	}
 	if _, e := tx.Exec(r.Context(), `UPDATE cmdb.ci SET revision=revision+1,updated_at=$3 WHERE tenant_id=$1 AND ci_id=$2`, tenant, id, known); e != nil {

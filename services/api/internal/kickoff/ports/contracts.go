@@ -117,6 +117,8 @@ type ImportRelationQuery struct {
 	AssetID, RackID                                       *uuid.UUID
 	UStart, UHeight                                       float64
 	MountingFace                                          string
+
+	PortPlanning *cmdbclient.CmdbPlannedPortTopology
 }
 type ImportRelationPlan struct {
 	ParentAssetID         *uuid.UUID                       `json:"parent_asset_id,omitempty"`
@@ -137,6 +139,8 @@ type ImportRelationPlan struct {
 	Revisions             map[string]int64                 `json:"revisions"`
 	Issue                 string                           `json:"issue,omitempty"`
 	Summary               string                           `json:"summary"`
+
+	PortPlanning *cmdbclient.CmdbPlannedPortTopology `json:"port_planning,omitempty"`
 }
 type CMDBImportRelations interface {
 	PlanImportRelations(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []ImportRelationQuery) (map[string]ImportRelationPlan, error)

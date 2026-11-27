@@ -15,7 +15,7 @@ import (
 )
 
 const endpointCommonJSON = `'ci_id',p.ci_id,'owner_asset_id',p.owner_asset_id,'component_id',p.component_id,'component_display_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=p.tenant_id AND ci_id=p.component_id),'name',p.name,'fact_state',p.fact_state,'provenance',p.provenance,'revision',p.revision,'valid_from',p.valid_from,'valid_to',p.valid_to,'recorded_from',p.recorded_from,'recorded_to',p.recorded_to`
-const portJSON = `jsonb_build_object(` + endpointCommonJSON + `,'port_id',p.ci_id,'port_kind',p.port_kind,'supported_speed_bps',p.supported_speed_bps,'configured_speed_bps',p.configured_speed_bps,'oper_speed_bps',p.oper_speed_bps,'ib_port_guid',p.ib_port_guid)`
+const portJSON = `jsonb_build_object(` + endpointCommonJSON + `,'port_id',p.ci_id,'port_kind',p.port_kind,'supported_speed_bps',p.supported_speed_bps,'configured_speed_bps',p.configured_speed_bps,'oper_speed_bps',p.oper_speed_bps,'ib_port_guid',p.ib_port_guid)||jsonb_strip_nulls(jsonb_build_object('planning_topology',p.planning_topology))`
 const interfaceJSON = `jsonb_build_object(` + endpointCommonJSON + `,'interface_id',p.ci_id,'interface_kind',p.interface_kind,'network_purpose',p.network_purpose,'mac_address',p.mac_address::text,'port_id',p.port_id,'port_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=p.tenant_id AND ci_id=p.port_id))`
 
 func (s *Service) listEndpoints(w http.ResponseWriter, r *http.Request) error {
@@ -189,6 +189,8 @@ func endpointError(e error) error {
 
 const hcaPortJSON = `jsonb_build_object('relationship_id',ep.parent_relation_id,'from_ci_id',p.component_id,'to_ci_id',p.ci_id,'from_display_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=p.tenant_id AND ci_id=p.component_id),'to_display_name',p.name,'relationship_type','hca_port','direction','directed','attributes',jsonb_build_object('technology',p.port_kind),'fact_state',p.fact_state,'valid_from',p.valid_from,'valid_to',p.valid_to,'recorded_from',p.recorded_from,'recorded_to',p.recorded_to,'provenance',p.provenance)`
 
+type planningPortTopologyKey struct{}
+
 func (s *Service) applyEndpoint(r *http.Request, tx pgx.Tx, tenant, asset uuid.UUID, known time.Time, endpoint uuid.UUID, kind, name string, component *uuid.UUID, state string, valid time.Time, evidence string, guid, mac *string, input any) (any, error) {
 	var e error
 	table, projection := "network_port_period", portJSON
@@ -267,7 +269,7 @@ func (s *Service) applyEndpoint(r *http.Request, tx pgx.Tx, tenant, asset uuid.U
 				return nil, e
 			}
 			if kind == "port" {
-				_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.network_port_period SELECT $3,tenant_id,ci_id,owner_asset_id,component_id,name,port_kind,ib_port_guid,supported_speed_bps,configured_speed_bps,oper_speed_bps,fact_state,revision,valid_from,$4,$5,NULL,provenance FROM cmdb.network_port_period WHERE tenant_id=$1 AND period_id=$2`, tenant, oldPeriod, uuid.New(), valid, known)
+				_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.network_port_period SELECT $3,tenant_id,ci_id,owner_asset_id,component_id,name,port_kind,ib_port_guid,supported_speed_bps,configured_speed_bps,oper_speed_bps,fact_state,revision,valid_from,$4,$5,NULL,provenance,planning_topology FROM cmdb.network_port_period WHERE tenant_id=$1 AND period_id=$2`, tenant, oldPeriod, uuid.New(), valid, known)
 			} else {
 				_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.network_interface_period SELECT $3,tenant_id,ci_id,owner_asset_id,component_id,name,interface_kind,network_purpose,mac_address,port_id,fact_state,revision,valid_from,$4,$5,NULL,provenance FROM cmdb.network_interface_period WHERE tenant_id=$1 AND period_id=$2`, tenant, oldPeriod, uuid.New(), valid, known)
 			}
@@ -290,7 +292,11 @@ func (s *Service) applyEndpoint(r *http.Request, tx pgx.Tx, tenant, asset uuid.U
 	var raw []byte
 	if kind == "port" {
 		v := input.(contract.CmdbPortRecord)
-		e = tx.QueryRow(r.Context(), `INSERT INTO cmdb.network_port_period AS p(period_id,tenant_id,ci_id,owner_asset_id,component_id,name,port_kind,ib_port_guid,supported_speed_bps,fact_state,revision,valid_from,recorded_from,provenance,configured_speed_bps,oper_speed_bps) VALUES($1,$2,$3,$4,$5,$6,$7,$14,$8,$9,$10,$11,$12,$13,(SELECT configured_speed_bps FROM cmdb.network_port_period WHERE period_id=$15),(SELECT oper_speed_bps FROM cmdb.network_port_period WHERE period_id=$15)) RETURNING `+projection, uuid.New(), tenant, id, asset, component, name, v.PortKind, v.SupportedSpeedBps, state, revision, valid, known, prov, guid, oldPeriod).Scan(&raw)
+		var planning json.RawMessage
+		if spec, _ := r.Context().Value(planningPortTopologyKey{}).(*contract.CmdbPlannedPortTopology); spec != nil {
+			planning, _ = json.Marshal(spec)
+		}
+		e = tx.QueryRow(r.Context(), `INSERT INTO cmdb.network_port_period AS p(period_id,tenant_id,ci_id,owner_asset_id,component_id,name,port_kind,ib_port_guid,supported_speed_bps,fact_state,revision,valid_from,recorded_from,provenance,configured_speed_bps,oper_speed_bps,planning_topology) VALUES($1,$2,$3,$4,$5,$6,$7,$14,$8,$9,$10,$11,$12,$13,(SELECT configured_speed_bps FROM cmdb.network_port_period WHERE period_id=$15),(SELECT oper_speed_bps FROM cmdb.network_port_period WHERE period_id=$15),coalesce($16::jsonb,(SELECT planning_topology FROM cmdb.network_port_period WHERE period_id=$15 AND fact_state=$9))) RETURNING `+projection, uuid.New(), tenant, id, asset, component, name, v.PortKind, v.SupportedSpeedBps, state, revision, valid, known, prov, guid, oldPeriod, planning).Scan(&raw)
 	} else {
 		v := input.(contract.CmdbInterfaceRecord)
 		if v.PortId != nil {

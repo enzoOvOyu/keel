@@ -218,7 +218,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				storageRate = storagePlan.Intent.LinkGbps * 1_000_000_000
 			}
 			requirement := requirements[networkRequirementKey{group, plane}]
-			if plane == "storage" && (mode == "converged" || mode == "none") {
+			if plane == "storage" && (mode == "converged" || mode == "none" || mode == "" && len(storageModes) > 0) {
 				continue
 			}
 			if plane == "management" && !managementGroups[group] {
@@ -327,11 +327,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				})
 			}
 			if dual && len(routes) > 0 && routes[0].domain != nil {
-				orderSwitchesByDomain(leaves, spines, routes[0].domain)
-				if len(cores) > 0 {
-					leavesCopy := slices.Clone(leaves)
-					orderSwitchesByDomain(leavesCopy, cores, routes[0].domain)
-				}
+				orderSwitchesByDomain(leaves, spines, cores, routes[0].domain)
 			}
 			if referenceConflict || reference != nil && unmatchedPlatform {
 				issues = append(issues, issue("network", "COMPUTE_REFERENCE_SCOPE_CONFLICT", group, "计算设备组包含不同参考规则的设备，请按架构划分网络组 / Separate incompatible compute reference rules into network groups", 1))

@@ -171,7 +171,7 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 	// source evidence retains the shared procurement assembly and its SKU.
 	// Do not allocate a manufactured point-to-point Cable CI to each branch.
 	if fields["network.planning_source"] == "interactive" && fields["expected.cable_assembly.key"] != "" {
-		return s.applyImportedConnectionPlanning(r, tx, project, out, fields, evidence.EvidenceIDs[0])
+		return s.applyImportedConnectionPlanning(r, tx, project, dep, out, fields, evidence.EvidenceIDs[0])
 	}
 	if cable == nil {
 		key := "kickoff:cable:" + project.String() + ":" + out.CIID.String()
@@ -293,7 +293,7 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 	}
 	out.Revisions[cable.String()] = rev
 	if fields["network.planning_source"] == "interactive" {
-		return s.applyImportedConnectionPlanning(r, tx, project, out, fields, evidence.EvidenceIDs[0])
+		return s.applyImportedConnectionPlanning(r, tx, project, dep, out, fields, evidence.EvidenceIDs[0])
 	}
 	return out, nil
 }

@@ -6099,6 +6099,9 @@ type KickoffSiteFacilityGroupKind string
 
 // KickoffSiteNetworkRequirement defines model for KickoffSiteNetworkRequirement.
 type KickoffSiteNetworkRequirement struct {
+	// ComputeCluster Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown.
+	ComputeCluster *string `json:"compute_cluster,omitempty"`
+
 	// ComputePod User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location.
 	ComputePod *string `json:"compute_pod,omitempty"`
 

@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-26.13"
+const Version = "planning-2026-11-27.1"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -998,7 +998,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			logical := plannedInterface("interface:"+portKey, ep.d.key, e.technology, interfaceUse, ep.p)
 			out = append(out, c.KickoffPlanningRecord{RecordKey: "31-interface:" + portKey, Kind: "interface", Label: ep.d.key + "/" + value(logical.Attributes.InterfaceName), Status: "planned", Plane: ptr(e.plane), Item: logical})
 		}
-		engineering := map[string]string{"network.technology": e.technology, "network.purpose": purpose, "network.group": e.group, "network.planning_source": "interactive"}
+		engineering := map[string]string{"network.technology": e.technology, "network.purpose": purpose, "network.planning_usage": interfaceUse, "network.group": e.group, "network.planning_family": e.plane, "network.planning_source": "interactive"}
 		for _, end := range []struct {
 			device device
 			port   cm.CmdbPortTemplate

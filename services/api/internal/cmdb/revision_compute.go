@@ -23,6 +23,7 @@ const computeFixedAssets = `fixed_assets AS NOT MATERIALIZED (
   SELECT fixed_assets.*,
          coalesce(eng->>'network.group','') AS network_group,
          eng->>'network.compute_unit' AS unit_key,
+         nullif(eng->>'network.compute_cluster','') AS cluster_key,
          eng->>'network.compute_reference' AS reference_id,
          nullif(eng->>'network.compute_pod','') AS compute_pod,
          md5(jsonb_build_array($5::text,'su',coalesce(eng->>'network.group',''),eng->>'network.compute_unit')::text)::uuid AS unit_id,
@@ -35,7 +36,8 @@ const computeFixedAssets = `fixed_assets AS NOT MATERIALIZED (
 
 const computeUnitsSQL = `WITH ` + computeFixedAssets + `
 SELECT unit_id,jsonb_strip_nulls(jsonb_build_object(
-  'unit_id',unit_id,'unit_key',unit_key,'network_group',network_group,'reference_id',reference_id,
+  'unit_id',unit_id,'unit_key',unit_key,
+  'cluster_key',CASE WHEN min(cluster_key)=max(cluster_key) THEN min(cluster_key) END,'cluster_id',CASE WHEN min(cluster_key)=max(cluster_key) THEN md5(jsonb_build_array($5::text,'cluster',min(cluster_key))::text)::uuid END,'network_group',network_group,'reference_id',reference_id,
   'compute_pod',min(compute_pod),'reference_nodes',max(reference_nodes),
   'node_count',count(*) FILTER (WHERE asset_type IN ('server','rack_scale_system')),
   'tray_count',count(*) FILTER (WHERE asset_type='compute_tray'),
@@ -129,9 +131,9 @@ planes AS (
     count(DISTINCT domain) FILTER (WHERE shared_domain) shared_domain_count
   FROM shared_resources GROUP BY network_group,plane
 ), nic_members AS (
-  SELECT l.network_group,l.a,coalesce(l.nic,CASE WHEN d.eng->>'network.compute_reference' IN ('dgx-b300-spectrum','gb300-nvl72') THEN l.rail END) nic
+  SELECT l.network_group,l.a,l.nic
   FROM links l JOIN fixed_members d ON d.ci_id=l.a
-  WHERE l.plane IN ('A','B') AND coalesce(l.nic,CASE WHEN d.eng->>'network.compute_reference' IN ('dgx-b300-spectrum','gb300-nvl72') THEN l.rail END) IS NOT NULL
+  WHERE l.plane IN ('A','B') AND l.nic IS NOT NULL
   GROUP BY 1,2,3 HAVING count(DISTINCT l.plane)=2
 ), shared_nics AS (
   SELECT network_group,count(*) n FROM nic_members GROUP BY network_group
@@ -207,14 +209,19 @@ func (s *Service) revisionCompute(w http.ResponseWriter, r *http.Request, manife
 	args := []any{iam.Current(r).TenantID, id, cursor.ID, limit + 1, scope}
 	var query string
 	switch section {
-	case "compute_units", "compute_planes":
+	case "compute_units", "compute_planes", "planning_fabrics":
 		if asset != uuid.Nil {
 			return iam.Invalid
 		}
 		query = computeUnitsSQL
 		if section == "compute_planes" {
 			query = computePlanesSQL
+		} else if section == "planning_fabrics" {
+			query = planningFabricsSQL
 		}
+	case "planning_rack_resources":
+		query = planningRackResourcesSQL
+		args = append(args, optionalComputeID(asset))
 	case "compute_members":
 		query = computeMembersSQL
 		args = append(args, optionalComputeID(asset), optionalComputeID(unit))

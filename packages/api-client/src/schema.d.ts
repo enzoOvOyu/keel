@@ -11191,6 +11191,8 @@ export interface components {
             network_group: string;
             /** @enum {string} */
             plane: "compute" | "management" | "storage" | "oob";
+            /** @description Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown. */
+            compute_cluster?: string;
             /** @description User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location. */
             compute_pod?: string;
             /** @description Compute A/B switches must use disjoint declared site failure domains. */
@@ -12031,6 +12033,14 @@ export interface components {
         } & (unknown & unknown);
         /** @enum {string} */
         TopologyNvl72Group: "compute_pa" | "compute_pb" | "compute" | "north_south" | "oob" | "power_management" | "unclassified";
+        CmdbPlanningOpticalAssembly: {
+            /** @description Stable source key shared by branches of this planned assembly. */
+            assembly_key: string;
+            /** Format: uuid */
+            model_revision_id: string;
+            /** @description Catalog standard length in millimeters. */
+            standard_length_mm: number;
+        };
         /** @description Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs. */
         CmdbPlanningGPUAffinity: {
             gpu_slot: number;
@@ -12055,6 +12065,8 @@ export interface components {
             /** Format: uuid */
             endpoint_b_id: string;
             cable_id: string | null;
+            /** @description Technology of the registered connection, independent of its planned service use. */
+            technology?: string;
             connection_kind: string;
             fact_state: components["schemas"]["CmdbFactState"];
             /**
@@ -12082,6 +12094,19 @@ export interface components {
             physical_port_a_id?: string;
             /** Format: uuid */
             physical_port_b_id?: string;
+            /** @description Confirmed connection use, including dedicated storage, converged storage and in-band or out-of-band management. */
+            planning_network_purpose?: string;
+            /**
+             * Format: uuid
+             * @description Stable project and deployment scoped planned fabric identity.
+             */
+            planning_fabric_id?: string;
+            /**
+             * @description Physical fabric role. Converged storage traffic can use the in-band management fabric.
+             * @enum {string}
+             */
+            planning_fabric_type?: "compute" | "storage" | "management" | "oob";
+            planning_optical_assembly?: components["schemas"]["CmdbPlanningOpticalAssembly"];
             /** @description Explicit project planning group from the captured connection period. */
             planning_network_group?: string;
             /** @description Explicit reference wiring plane within the planning network group. */
@@ -12144,6 +12169,15 @@ export interface components {
             fact_state: components["schemas"]["CmdbFactState"];
             provenance: components["schemas"]["CmdbProvenanceRef"][];
         };
+        CmdbPlannedPortTopology: {
+            template_path: string;
+            channel_path?: string;
+            parent_port_name?: string;
+            port_mode?: string;
+            /** @enum {string} */
+            channel_state?: "expected_planning_channel";
+            connector?: string;
+        };
         CmdbPort: {
             /** Format: uuid */
             ci_id: string;
@@ -12153,6 +12187,7 @@ export interface components {
             owner_asset_id: string;
             component_id: string | null;
             name: string;
+            planning_topology?: components["schemas"]["CmdbPlannedPortTopology"];
             port_kind: string;
             supported_speed_bps: number[];
             configured_speed_bps: number | null;
@@ -13612,6 +13647,10 @@ export interface components {
             /** Format: uuid */
             unit_id: string;
             unit_key: string;
+            /** Format: uuid */
+            cluster_id?: string;
+            /** @description Explicit project-level compute cluster key. */
+            cluster_key?: string;
             network_group: string;
             reference_id: string;
             reference_nodes?: number;
@@ -13718,6 +13757,86 @@ export interface components {
              */
             section: "compute_trace";
             items: components["schemas"]["CmdbPlanningComputeTraceLink"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbPlanningFabric: {
+            /** Format: uuid */
+            fabric_id: string;
+            network_group: string;
+            /** @enum {string} */
+            fabric_type: "compute" | "storage" | "management" | "oob";
+            technology: string;
+            connection_count: number;
+            plane_ids: string[];
+            /** @description Clusters explicitly declared for this network group. */
+            cluster_ids: string[];
+            storage_plan?: {
+                network_group: string;
+                /** @enum {string} */
+                mode: "dedicated" | "converged" | "none";
+                /** @enum {string} */
+                source?: "project" | "existing";
+                intent?: components["schemas"]["storage_network_intent"];
+                minimum_host_gbps?: number;
+                minimum_member_count?: number;
+            };
+            /** @enum {string} */
+            fact_state: "planned";
+        };
+        CmdbRevisionPlanningFabricsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "planning_fabrics";
+            items: components["schemas"]["CmdbPlanningFabric"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbPlanningRackResource: {
+            /** Format: uuid */
+            rack_id: string;
+            rack_name: string;
+            /** @enum {string} */
+            fact_state: "planned";
+            zones: {
+                /** Format: uuid */
+                zone_id: string;
+                label: string;
+                /** @enum {string} */
+                kind: "power" | "liquid_cooling";
+                capacity_w?: number;
+                failover_capacity_w?: number;
+            }[];
+            feeds: {
+                /** Format: uuid */
+                feed_id: string;
+                feed_key: string;
+                capacity_w: number;
+                existing_load_w?: number;
+                reserved_w?: number;
+                failure_domain?: string;
+            }[];
+            pdus: {
+                /** Format: uuid */
+                asset_id: string;
+                /** Format: uuid */
+                feed_id?: string;
+                feed_key?: string;
+                available_outlets?: number;
+                existing_load_w?: number;
+            }[];
+        };
+        CmdbRevisionPlanningRackResourcesPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "planning_rack_resources";
+            items: components["schemas"]["CmdbPlanningRackResource"][];
             has_more: boolean;
             next_cursor: string | null;
         };
@@ -14179,7 +14298,7 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
         };
-        CmdbRevisionEngineeringPage: components["schemas"]["CmdbRevisionComponentsPage"] | components["schemas"]["CmdbRevisionRealizationsPage"] | components["schemas"]["CmdbRevisionInterfacesPage"] | components["schemas"]["CmdbRevisionPortsPage"] | components["schemas"]["CmdbRevisionPlacementsPage"] | components["schemas"]["CmdbRevisionCablesPage"] | components["schemas"]["CmdbRevisionConnectionsPage"] | components["schemas"]["CmdbRevisionRelationshipsPage"] | components["schemas"]["CmdbRevisionExpectedComponentsPage"] | components["schemas"]["CmdbRevisionSlotsPage"] | components["schemas"]["CmdbRevisionNetworkFactsPage"] | components["schemas"]["CmdbInstalledExternalRefsPage"] | components["schemas"]["CmdbInstalledSoftwarePage"] | components["schemas"]["CmdbInstalledHardwareFactsPage"] | components["schemas"]["CmdbInstalledMigResourcesPage"] | components["schemas"]["CmdbInstalledComponentInstallationsPage"] | components["schemas"]["CmdbRevisionComputeUnitsPage"] | components["schemas"]["CmdbRevisionComputeMembersPage"] | components["schemas"]["CmdbRevisionComputePlanesPage"] | components["schemas"]["CmdbRevisionComputeTracePage"];
+        CmdbRevisionEngineeringPage: components["schemas"]["CmdbRevisionComponentsPage"] | components["schemas"]["CmdbRevisionRealizationsPage"] | components["schemas"]["CmdbRevisionInterfacesPage"] | components["schemas"]["CmdbRevisionPortsPage"] | components["schemas"]["CmdbRevisionPlacementsPage"] | components["schemas"]["CmdbRevisionCablesPage"] | components["schemas"]["CmdbRevisionConnectionsPage"] | components["schemas"]["CmdbRevisionRelationshipsPage"] | components["schemas"]["CmdbRevisionExpectedComponentsPage"] | components["schemas"]["CmdbRevisionSlotsPage"] | components["schemas"]["CmdbRevisionNetworkFactsPage"] | components["schemas"]["CmdbInstalledExternalRefsPage"] | components["schemas"]["CmdbInstalledSoftwarePage"] | components["schemas"]["CmdbInstalledHardwareFactsPage"] | components["schemas"]["CmdbInstalledMigResourcesPage"] | components["schemas"]["CmdbInstalledComponentInstallationsPage"] | components["schemas"]["CmdbRevisionComputeUnitsPage"] | components["schemas"]["CmdbRevisionComputeMembersPage"] | components["schemas"]["CmdbRevisionComputePlanesPage"] | components["schemas"]["CmdbRevisionComputeTracePage"] | components["schemas"]["CmdbRevisionPlanningFabricsPage"] | components["schemas"]["CmdbRevisionPlanningRackResourcesPage"];
         /** @description Create a Tenant-owned CI/Asset. Tenant is derived from authenticated context. Project membership is created only through the temporal project-assignment endpoint. */
         CmdbAssetCreate: {
             /**
@@ -28038,11 +28157,13 @@ export interface operations {
     cmdbGetRevisionEngineering: {
         parameters: {
             query: {
-                section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots" | "external_refs" | "observed_software_facts" | "observed_facts" | "mig_resources" | "installations" | "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce" | "network_addressing" | "compute_units" | "compute_members" | "compute_planes" | "compute_trace";
+                section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots" | "external_refs" | "observed_software_facts" | "observed_facts" | "mig_resources" | "installations" | "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce" | "network_addressing" | "compute_units" | "compute_members" | "compute_planes" | "compute_trace" | "planning_fabrics" | "planning_rack_resources";
                 /** @description Select the exact captured asset. Required for compute_trace and Provision delivery reads; optional for compute_members and connections. */
                 asset_id?: string;
                 /** @description Optional stable SU selector for compute_members. */
                 compute_unit_id?: string;
+                /** @description Select exact planned Fabric members in the connections section. */
+                planning_fabric_id?: string;
                 /** @description Network sections only. Restrict observed facts to the qualified targets of this Fabric Delivery at its exact actual Revision. */
                 fabric_delivery_id?: string;
                 /** @description Restrict installation engineering facts to one delivered asset and the exact actual Revision. Supplied instead of fabric_delivery_id. */

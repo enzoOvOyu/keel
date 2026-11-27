@@ -12,7 +12,11 @@ import (
 // 落位完成后统一输出机柜、设备与需求，保留待确认信息和稳定记录键。
 func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*rack, policy c.KickoffPlanningPolicy, site ...*c.KickoffSitePlanningConstraints) []c.KickoffPlanningRecord {
 	bootGroups := map[string]c.KickoffSiteBootGroup{}
+	storageGroups := map[string]c.KickoffSiteStorageGroup{}
 	if len(site) > 0 && site[0] != nil {
+		for _, group := range value(site[0].StorageGroups) {
+			storageGroups[group.NetworkGroup] = group
+		}
 		for _, group := range value(site[0].BootGroups) {
 			bootGroups[group.GroupKey] = group
 		}
@@ -108,6 +112,13 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 			}
 			sitePDUs[name] = true
 			pdAttrs := map[string]interface{}{"display_name": name, "asset_type": "pdu", "rack_name": label, "engineering": map[string]string{"power.feed_reference": pdu.FeedKey, "location.rack_resource_key": r.input.ResourceKey}}
+			pduFacts := pdAttrs["engineering"].(map[string]string)
+			if pdu.AvailableOutlets != nil {
+				pduFacts["power.available_outlets"] = fmt.Sprint(*pdu.AvailableOutlets)
+			}
+			if pdu.ExistingLoadW != nil {
+				pduFacts["power.existing_load_w"] = fmt.Sprint(*pdu.ExistingLoadW)
+			}
 			if r.input.RackCiId != nil {
 				pdAttrs["rack_id"] = r.input.RackCiId
 			}
@@ -193,6 +204,12 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		engineering := map[string]string{}
 		if group := value(d.groupInput.NetworkGroup); group != "" {
 			engineering["network.group"] = group
+		}
+		if storage, ok := storageGroups[value(d.groupInput.NetworkGroup)]; ok && d.kind == "switch" &&
+			(networkRole(d.role) == "storage_switch" || storage.Mode == "converged" && networkRole(d.role) == ManagementSwitchRole) {
+			// Keep the declared intent on the planned switch assets that serve it.
+			raw, _ := json.Marshal(storage)
+			engineering["network.storage_plan"] = string(raw)
 		}
 		if d.power != nil {
 			engineering["power.planned_device_w"] = fmt.Sprint(*d.power)
@@ -293,7 +310,11 @@ func recordComputeMembership(records []c.KickoffPlanningRecord, units map[string
 		engineering["network.compute_unit"] = unit.key
 		engineering["network.compute_reference"] = unit.reference.ReferenceId
 		engineering["network.compute_reference_nodes"] = fmt.Sprint(unit.reference.ScalableUnitSize)
-		if pod := value(requirements[networkRequirementKey{unit.group, "compute"}].ComputePod); pod != "" {
+		requirement := requirements[networkRequirementKey{unit.group, "compute"}]
+		if cluster := strings.TrimSpace(value(requirement.ComputeCluster)); cluster != "" {
+			engineering["network.compute_cluster"] = cluster
+		}
+		if pod := value(requirement.ComputePod); pod != "" {
 			engineering["network.compute_pod"] = pod
 		}
 		record.Item.Attributes.Engineering = &engineering
@@ -357,6 +378,8 @@ func rackEngineering(r *rack) map[string]string {
 	put("location.room", r.input.Room)
 	put("location.row", r.input.Row)
 	put("location.row_order", r.input.RowOrder)
+	put("location.cable_exit", r.input.CableExit)
+	put("location.path_node", r.input.PathNode)
 	put("facility.available_u", r.input.AvailableU)
 	put("facility.occupied_u", append([]c.KickoffPlanningInterval{}, value(r.input.OccupiedU)...))
 	put("power.available_power_w", r.input.AvailablePowerW)

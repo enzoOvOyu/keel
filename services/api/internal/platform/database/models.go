@@ -202,6 +202,10 @@ type CmdbConnectionPeriod struct {
 	PlanningComputePod        pgtype.Text
 	PlanningLineRateBps       pgtype.Int8
 	PlanningEndpointAAffinity []byte
+	PlanningNetworkPurpose    pgtype.Text
+	PlanningFabricID          pgtype.UUID
+	PlanningFabricType        pgtype.Text
+	PlanningOpticalAssembly   []byte
 }
 
 type CmdbConnectionPortOccupancy struct {
@@ -760,6 +764,7 @@ type CmdbNetworkPortPeriod struct {
 	RecordedFrom       pgtype.Timestamptz
 	RecordedTo         pgtype.Timestamptz
 	Provenance         []byte
+	PlanningTopology   []byte
 }
 
 type CmdbNetworkRoceBufferPool struct {

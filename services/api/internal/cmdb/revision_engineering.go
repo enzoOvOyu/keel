@@ -20,7 +20,7 @@ var revisionEngineeringQueries = map[string]revisionProjection{
 	"ports":               {"ports", `JOIN cmdb.network_port_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.ports_ref`, `to_jsonb(p)||jsonb_build_object('port_id',p.ci_id,'recorded_to',NULL)`},
 	"placements":          {"placements", `JOIN cmdb.rack_placement_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.placements_ref`, `to_jsonb(p)||jsonb_build_object('recorded_to',NULL,'dimension_evaluation','not_evaluable','u_validation',CASE WHEN p.rack_height_u IS NULL THEN 'not_evaluable' ELSE 'passed' END)`},
 	"cables":              {"cables", `JOIN cmdb.cable_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.cables_ref`, `to_jsonb(p)||jsonb_build_object('ci_id',p.cable_id,'recorded_to',NULL)`},
-	"connections":         {"connections", `JOIN cmdb.connection_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.connections_ref JOIN cmdb.physical_connection c ON c.tenant_id=p.tenant_id AND c.ci_id=p.connection_id`, `to_jsonb(c)||(to_jsonb(p)-ARRAY['planning_network_group','planning_plane','planning_rail','planning_bond_id','planning_bond_owner_id','planning_bond_member_count','planning_unit','planning_compute_pod','planning_line_rate_bps','planning_endpoint_a_affinity'])||` + connectionPlanningJSON + `||jsonb_build_object('recorded_to',NULL,'verification_state',` + connectionVerificationSQL + `)`},
+	"connections":         {"connections", `JOIN cmdb.connection_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.connections_ref JOIN cmdb.physical_connection c ON c.tenant_id=p.tenant_id AND c.ci_id=p.connection_id`, `to_jsonb(c)||(to_jsonb(p)-ARRAY['planning_network_group','planning_plane','planning_rail','planning_bond_id','planning_bond_owner_id','planning_bond_member_count','planning_unit','planning_compute_pod','planning_line_rate_bps','planning_endpoint_a_affinity','planning_network_purpose','planning_fabric_id','planning_fabric_type','planning_optical_assembly'])||` + connectionPlanningJSON + `||jsonb_build_object('recorded_to',NULL,'verification_state',` + connectionVerificationSQL + `)`},
 	"relationships":       {"hardware_relations", `JOIN cmdb.hardware_relation_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.hardware_relations_ref`, `to_jsonb(p)||jsonb_build_object('relationship_type',p.relation_type,'attributes',jsonb_build_object('technology',p.technology,'bandwidth_bps',p.bandwidth_bps),'recorded_to',NULL)`},
 	"slots":               {"slots", `JOIN cmdb.hardware_slot p ON p.tenant_id=rm.tenant_id AND p.ci_id=rm.slots_ref`, `to_jsonb(p)||jsonb_build_object('parent_asset_id',p.root_asset_id,'capacity',1)`},
 	"expected_components": {"expected_components", `JOIN cmdb.expected_component p ON p.tenant_id=rm.tenant_id AND p.expectation_id=rm.expected_components_ref JOIN cmdb.component_template t ON t.model_revision_id=p.model_revision_id AND t.template_path=p.template_path CROSS JOIN LATERAL(SELECT count(*) n FROM cmdb.revision_member rr JOIN cmdb.component_realization_period cr ON cr.tenant_id=rr.tenant_id AND cr.period_id=rr.realizations_ref WHERE rr.revision_id=rm.revision_id AND rr.section='realizations' AND cr.expectation_id=p.expectation_id) realized`, `to_jsonb(p)||jsonb_build_object('source_model_revision_id',p.model_revision_id,'component_type',t.component_type,'component_model_revision_id',t.component_model_revision_id,'realized_count',realized.n,'unlinked_count',p.quantity-realized.n)`},
@@ -40,7 +40,11 @@ func (s *Service) revisionEngineering(w http.ResponseWriter, r *http.Request) er
 	if e != nil {
 		return iam.Invalid
 	}
-	if strings.HasPrefix(section, "compute_") {
+	fabric, e := queryUUID(r, "planning_fabric_id")
+	if e != nil || fabric != uuid.Nil && section != "connections" {
+		return iam.Invalid
+	}
+	if strings.HasPrefix(section, "compute_") || section == "planning_fabrics" || section == "planning_rack_resources" {
 		return s.revisionCompute(w, r, manifest, section, asset)
 	}
 	if r.URL.Query().Get("provision_delivery_id") != "" {
@@ -57,8 +61,8 @@ func (s *Service) revisionEngineering(w http.ResponseWriter, r *http.Request) er
 		return iam.Invalid
 	}
 	context := "engineering:" + id.String() + ":" + manifest.CmdbRevision.SnapshotHash + ":" + section + ":" + r.URL.Query().Get("limit")
-	if asset != uuid.Nil {
-		context += ":" + asset.String()
+	if asset != uuid.Nil || fabric != uuid.Nil {
+		context += ":" + asset.String() + ":" + fabric.String()
 	}
 	cursor, binding, limit, e := catalogCursor(r, context)
 	if e != nil {
@@ -78,13 +82,14 @@ func (s *Service) revisionEngineering(w http.ResponseWriter, r *http.Request) er
 		query = pinnedRelationshipsSQL
 	}
 	args := []any{iam.Current(r).TenantID, id, q.section, cursor.ID, limit + 1}
-	if asset != uuid.Nil {
+	if asset != uuid.Nil || fabric != uuid.Nil {
 		query = `WITH page AS MATERIALIZED (
 		  SELECT rm.* FROM cmdb.revision_member rm JOIN cmdb.connection_period conn ON conn.tenant_id=rm.tenant_id AND conn.period_id=rm.connections_ref
 		  WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section=$3 AND rm.version_ref>$4
-		    AND $6 IN (conn.owner_asset_a_id,conn.owner_asset_b_id) ORDER BY rm.version_ref LIMIT $5)
+		    AND ($6::uuid IS NULL OR $6 IN (conn.owner_asset_a_id,conn.owner_asset_b_id))
+		    AND ($7::uuid IS NULL OR conn.planning_fabric_id=$7) ORDER BY rm.version_ref LIMIT $5)
 		  SELECT rm.version_ref,` + namedConnectionsBody() + ` FROM page rm ` + q.join + ` ORDER BY rm.version_ref`
-		args = append(args, asset)
+		args = append(args, optionalComputeID(asset), optionalComputeID(fabric))
 	}
 	rows, e := s.IAM.Pool.Query(r.Context(), query, args...)
 	if e != nil {

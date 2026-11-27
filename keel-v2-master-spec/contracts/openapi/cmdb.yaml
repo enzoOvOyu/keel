@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.19.0
+  version: 1.20.0
   description: >-
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering
     facts and IPAM. Kickoff owns import/review/scenario readiness/releases;
@@ -406,6 +406,18 @@ components:
     CmdbPlanningComputeTraceLink:
       $ref: >-
         ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbPlanningComputeTraceLink
+    CmdbPlanningFabric:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbPlanningFabric
+    CmdbPlanningRackResource:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbPlanningRackResource
+    CmdbRevisionPlanningFabricsPage:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbRevisionPlanningFabricsPage
+    CmdbRevisionPlanningRackResourcesPage:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbRevisionPlanningRackResourcesPage
     CmdbRevisionComputeUnitsPage:
       $ref: >-
         ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbRevisionComputeUnitsPage
@@ -590,6 +602,9 @@ components:
     CmdbConnectionCreate:
       $ref: >-
         ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbConnectionCreate
+    CmdbPlanningOpticalAssembly:
+      $ref: >-
+        ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbPlanningOpticalAssembly
     CmdbPlanningGPUAffinity:
       $ref: >-
         ../../../contracts/openapi/cmdb-facts.yaml#/components/schemas/CmdbPlanningGPUAffinity

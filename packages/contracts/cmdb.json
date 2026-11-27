@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel CMDB & IPAM Domain API",
-    "version": "1.19.0",
+    "version": "1.20.0",
     "description": "Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network intent/configuration; Provision owns installation plans/execution. This API exposes CMDB facts and consumer-specific read projections, not the other modules’ business resources. Tenant scope is derived from authenticated context.",
     "license": {
       "name": "Proprietary",
@@ -462,7 +462,9 @@
                 "compute_units",
                 "compute_members",
                 "compute_planes",
-                "compute_trace"
+                "compute_trace",
+                "planning_fabrics",
+                "planning_rack_resources"
               ]
             }
           },
@@ -479,6 +481,15 @@
             "name": "compute_unit_id",
             "in": "query",
             "description": "Optional stable SU selector for compute_members.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "planning_fabric_id",
+            "in": "query",
+            "description": "Select exact planned Fabric members in the connections section.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -11282,6 +11293,14 @@
           "unit_key": {
             "type": "string"
           },
+          "cluster_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cluster_key": {
+            "type": "string",
+            "description": "Explicit project-level compute cluster key."
+          },
           "network_group": {
             "type": "string"
           },
@@ -11635,6 +11654,26 @@
           "authority_policy_revision"
         ]
       },
+      "CmdbPlanningOpticalAssembly": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["assembly_key", "model_revision_id", "standard_length_mm"],
+        "properties": {
+          "assembly_key": {
+            "type": "string",
+            "description": "Stable source key shared by branches of this planned assembly."
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "standard_length_mm": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Catalog standard length in millimeters."
+          }
+        }
+      },
       "CmdbPlanningGPUAffinity": {
         "type": "object",
         "additionalProperties": false,
@@ -11699,6 +11738,10 @@
                 "type": "null"
               }
             ]
+          },
+          "technology": {
+            "type": "string",
+            "description": "Technology of the registered connection, independent of its planned service use."
           },
           "connection_kind": {
             "type": "string"
@@ -11779,6 +11822,23 @@
           "physical_port_b_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "planning_network_purpose": {
+            "type": "string",
+            "description": "Confirmed connection use, including dedicated storage, converged storage and in-band or out-of-band management."
+          },
+          "planning_fabric_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable project and deployment scoped planned fabric identity."
+          },
+          "planning_fabric_type": {
+            "type": "string",
+            "enum": ["compute", "storage", "management", "oob"],
+            "description": "Physical fabric role. Converged storage traffic can use the in-band management fabric."
+          },
+          "planning_optical_assembly": {
+            "$ref": "#/components/schemas/CmdbPlanningOpticalAssembly"
           },
           "planning_network_group": {
             "type": "string",
@@ -11900,6 +11960,291 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CmdbPlanningComputeTraceLink"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "storage_network_intent": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.",
+        "properties": {
+          "solution": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "ddn_ai400x3",
+              "vast_dase",
+              "dell_powerscale_f710"
+            ]
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["ethernet", "roce", "infiniband"]
+          },
+          "link_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1600
+          }
+        },
+        "required": ["solution", "transport", "link_gbps"]
+      },
+      "CmdbPlanningFabric": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fabric_id",
+          "network_group",
+          "fabric_type",
+          "technology",
+          "connection_count",
+          "fact_state",
+          "plane_ids",
+          "cluster_ids"
+        ],
+        "properties": {
+          "fabric_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "fabric_type": {
+            "type": "string",
+            "enum": ["compute", "storage", "management", "oob"]
+          },
+          "technology": {
+            "type": "string"
+          },
+          "connection_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "plane_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "cluster_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Clusters explicitly declared for this network group."
+          },
+          "storage_plan": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["network_group", "mode"],
+            "properties": {
+              "network_group": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string",
+                "enum": ["dedicated", "converged", "none"]
+              },
+              "source": {
+                "type": "string",
+                "enum": ["project", "existing"]
+              },
+              "intent": {
+                "$ref": "#/components/schemas/storage_network_intent"
+              },
+              "minimum_host_gbps": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minimum_member_count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "fact_state": {
+            "type": "string",
+            "enum": ["planned"]
+          }
+        }
+      },
+      "CmdbRevisionPlanningFabricsPage": {
+        "type": "object",
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": ["planning_fabrics"]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbPlanningFabric"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "CmdbPlanningRackResource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rack_id",
+          "rack_name",
+          "fact_state",
+          "zones",
+          "feeds",
+          "pdus"
+        ],
+        "properties": {
+          "rack_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rack_name": {
+            "type": "string"
+          },
+          "fact_state": {
+            "type": "string",
+            "enum": ["planned"]
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["zone_id", "label", "kind"],
+              "properties": {
+                "zone_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": ["power", "liquid_cooling"]
+                },
+                "capacity_w": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "failover_capacity_w": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "feeds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["feed_id", "feed_key", "capacity_w"],
+              "properties": {
+                "feed_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "feed_key": {
+                  "type": "string"
+                },
+                "capacity_w": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "existing_load_w": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "reserved_w": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "failure_domain": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "pdus": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["asset_id"],
+              "properties": {
+                "asset_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "feed_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "feed_key": {
+                  "type": "string"
+                },
+                "available_outlets": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "existing_load_w": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "CmdbRevisionPlanningRackResourcesPage": {
+        "type": "object",
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": ["planning_rack_resources"]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbPlanningRackResource"
             }
           },
           "has_more": {
@@ -12312,6 +12657,32 @@
           }
         }
       },
+      "CmdbPlannedPortTopology": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["template_path"],
+        "properties": {
+          "template_path": {
+            "type": "string"
+          },
+          "channel_path": {
+            "type": "string"
+          },
+          "parent_port_name": {
+            "type": "string"
+          },
+          "port_mode": {
+            "type": "string"
+          },
+          "channel_state": {
+            "type": "string",
+            "enum": ["expected_planning_channel"]
+          },
+          "connector": {
+            "type": "string"
+          }
+        }
+      },
       "CmdbPort": {
         "type": "object",
         "additionalProperties": false,
@@ -12341,6 +12712,9 @@
           },
           "name": {
             "type": "string"
+          },
+          "planning_topology": {
+            "$ref": "#/components/schemas/CmdbPlannedPortTopology"
           },
           "port_kind": {
             "type": "string"
@@ -14577,6 +14951,12 @@
           },
           {
             "$ref": "#/components/schemas/CmdbRevisionComputeTracePage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionPlanningFabricsPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionPlanningRackResourcesPage"
           }
         ],
         "discriminator": {
@@ -14586,6 +14966,8 @@
             "compute_members": "#/components/schemas/CmdbRevisionComputeMembersPage",
             "compute_planes": "#/components/schemas/CmdbRevisionComputePlanesPage",
             "compute_trace": "#/components/schemas/CmdbRevisionComputeTracePage",
+            "planning_fabrics": "#/components/schemas/CmdbRevisionPlanningFabricsPage",
+            "planning_rack_resources": "#/components/schemas/CmdbRevisionPlanningRackResourcesPage",
             "components": "#/components/schemas/CmdbRevisionComponentsPage",
             "realizations": "#/components/schemas/CmdbRevisionRealizationsPage",
             "interfaces": "#/components/schemas/CmdbRevisionInterfacesPage",

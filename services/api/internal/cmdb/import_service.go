@@ -37,9 +37,28 @@ func (s *Service) LookupImports(ctx context.Context, p iam.Principal, project uu
 	raw, _ := json.Marshal(importModelLookupInputs(inputs))
 	// One identity query for the entire chunk. Visibility is identical to CMDB reads;
 	// name suggestions are restricted to this engineering context.
-	rows, e := s.IAM.Pool.Query(ctx, `SELECT i.item_id,`+assetJSON+`, EXISTS(SELECT 1 FROM cmdb.project_ci_assignment pa WHERE pa.tenant_id=c.tenant_id AND pa.ci_id=c.ci_id AND pa.project_id=$7 AND pa.deployment_id IS NOT DISTINCT FROM $8::uuid AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()) FROM jsonb_to_recordset($6::jsonb) AS i(item_id text,asset_id uuid,name text,asset_type text,serial text,manufacturer text,planning_key text)
- JOIN cmdb.ci c ON c.tenant_id=$1 JOIN cmdb.asset a USING(tenant_id,ci_id) LEFT JOIN cmdb.model_binding_period mb ON mb.tenant_id=c.tenant_id AND mb.asset_id=c.ci_id AND mb.recorded_to IS NULL AND tstzrange(mb.valid_from,mb.valid_to,'[)') @> now() LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=mb.model_revision_id LEFT JOIN cmdb.product_model pm ON pm.model_id=mr.model_id
- WHERE `+directVisibleCI+` AND (c.ci_id=i.asset_id OR EXISTS(SELECT 1 FROM cmdb.external_ref x JOIN cmdb.manufacturer m ON m.manufacturer_id=x.manufacturer_id WHERE x.tenant_id=c.tenant_id AND x.ci_id=c.ci_id AND x.identifier_type='serial_number' AND x.normalized_value=i.serial AND x.entity_family=i.asset_type AND lower(m.name)=lower(i.manufacturer) AND x.recorded_to IS NULL AND tstzrange(x.valid_from,x.valid_to,'[)') @> now()) OR ((c.display_name=i.name AND a.asset_type=i.asset_type OR a.planned_asset_key=i.planning_key) AND (EXISTS(SELECT 1 FROM cmdb.project_ci_assignment pa WHERE pa.tenant_id=c.tenant_id AND pa.ci_id=c.ci_id AND pa.project_id=$7 AND ($8::uuid IS NULL OR pa.deployment_id=$8) AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()) OR EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa WHERE pa.ci_id=c.ci_id AND pa.authorization_project_id=$7 AND pa.consumed_at IS NULL)))) ORDER BY i.item_id,c.ci_id`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, raw, project, dep)
+	rows, e := s.IAM.Pool.Query(ctx, `WITH input AS MATERIALIZED (
+ SELECT * FROM jsonb_to_recordset($6::jsonb) AS i(item_id text,asset_id uuid,name text,asset_type text,serial text,manufacturer text,planning_key text)
+ ), project_assets AS MATERIALIZED (
+ SELECT pa.ci_id FROM cmdb.project_ci_assignment pa WHERE pa.tenant_id=$1 AND pa.project_id=$7 AND ($8::uuid IS NULL OR pa.deployment_id=$8)
+   AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()
+ UNION SELECT pa.ci_id FROM cmdb.pending_asset_access pa WHERE pa.tenant_id=$1 AND pa.authorization_project_id=$7 AND pa.consumed_at IS NULL
+ ), matches AS (
+ SELECT i.item_id,i.asset_id ci_id FROM input i WHERE i.asset_id IS NOT NULL
+ UNION SELECT i.item_id,x.ci_id FROM input i
+ JOIN cmdb.external_ref x ON x.tenant_id=$1 AND x.identifier_type='serial_number' AND x.normalized_value=i.serial AND x.entity_family=i.asset_type
+ JOIN cmdb.manufacturer m ON m.manufacturer_id=x.manufacturer_id AND lower(m.name)=lower(i.manufacturer)
+ WHERE x.recorded_to IS NULL AND tstzrange(x.valid_from,x.valid_to,'[)') @> now()
+ UNION SELECT i.item_id,c.ci_id FROM input i JOIN cmdb.ci c ON c.tenant_id=$1 AND c.display_name=i.name
+ JOIN project_assets p ON p.ci_id=c.ci_id JOIN cmdb.asset a ON a.tenant_id=c.tenant_id AND a.ci_id=c.ci_id AND a.asset_type=i.asset_type
+ UNION SELECT i.item_id,a.ci_id FROM project_assets p JOIN cmdb.asset a ON a.tenant_id=$1 AND a.ci_id=p.ci_id
+ JOIN input i ON i.planning_key=a.planned_asset_key
+ )
+ SELECT i.item_id,`+assetJSON+`, EXISTS(SELECT 1 FROM cmdb.project_ci_assignment pa WHERE pa.tenant_id=c.tenant_id AND pa.ci_id=c.ci_id AND pa.project_id=$7 AND pa.deployment_id IS NOT DISTINCT FROM $8::uuid AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now())
+ FROM matches i JOIN cmdb.ci c ON c.tenant_id=$1 AND c.ci_id=i.ci_id JOIN cmdb.asset a ON a.tenant_id=c.tenant_id AND a.ci_id=c.ci_id
+ LEFT JOIN cmdb.model_binding_period mb ON mb.tenant_id=c.tenant_id AND mb.asset_id=c.ci_id AND mb.recorded_to IS NULL AND tstzrange(mb.valid_from,mb.valid_to,'[)') @> now()
+ LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=mb.model_revision_id LEFT JOIN cmdb.product_model pm ON pm.model_id=mr.model_id
+ WHERE `+directVisibleCI+` ORDER BY i.item_id,c.ci_id`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, raw, project, dep)
 	if e != nil {
 		return nil, e
 	}

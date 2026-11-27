@@ -186,6 +186,7 @@ func validateSitePlanningInput(in c.KickoffInteractiveInput) error {
 		if !r.Plane.Valid() || !claim("network", string(r.Plane)+"/"+r.NetworkGroup) ||
 			r.MinimumSurvivingGbps != nil && (r.Plane != c.KickoffRequirementCompute || *r.MinimumSurvivingGbps <= 0) ||
 			deref(r.IndependentFailureDomains) && r.Plane != c.KickoffRequirementCompute ||
+			r.ComputeCluster != nil && (r.Plane != c.KickoffRequirementCompute || strings.TrimSpace(*r.ComputeCluster) == "" || len([]rune(*r.ComputeCluster)) > 100) ||
 			r.ComputePod != nil && (r.Plane != c.KickoffRequirementCompute || strings.TrimSpace(*r.ComputePod) == "" || len([]rune(*r.ComputePod)) > 100) ||
 			r.MaxInterSuOversubscription != nil && (r.Plane != c.KickoffRequirementCompute || *r.MaxInterSuOversubscription < 1 || *r.MaxInterSuOversubscription > 64) ||
 			r.MinimumUplinkPeers != nil && (r.Plane != c.KickoffRequirementOOB || *r.MinimumUplinkPeers <= 0) {
@@ -680,7 +681,9 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	result.Metrics["matching_ms"] = ms(matchingTime)
 	result.Metrics["proposal_ms"] = ms(proposalTime)
 	persistStarted := time.Now()
-	snapshot := map[string]any{"generation_id": payload.GenerationID, "input_version": req.ExpectedInputVersion, "proposal_revision": proposalRev, "input": input, "proposal": proposal, "algorithm_version": planning.Version, "engineering_catalog": skill.EngineeringCatalog(), "models": models, "cable_model_revisions": cables, "model_types": modelTypes, "solutions": result.Solutions, "records": result.Records, "metrics": result.Metrics}
+	// The indexed planning_record rows are persisted atomically with this manifest.
+	// Duplicating all solutions in one JSON object can exceed the upload limit.
+	snapshot := map[string]any{"generation_id": payload.GenerationID, "input_version": req.ExpectedInputVersion, "proposal_revision": proposalRev, "input": input, "proposal": proposal, "algorithm_version": planning.Version, "engineering_catalog": skill.EngineeringCatalog(), "models": models, "cable_model_revisions": cables, "model_types": modelTypes, "solutions": result.Solutions, "metrics": result.Metrics}
 	source, e := s.planningSnapshot(r, tx, j.ProjectID, payload.ImportID, snapshot)
 	if e != nil {
 		return e

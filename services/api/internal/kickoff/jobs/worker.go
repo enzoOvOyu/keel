@@ -69,11 +69,12 @@ func (w *Worker) claim(ctx context.Context) (Job, error) {
 		kinds = append(kinds, k)
 	}
 	var j Job
+	// 准备、提交任务按已可运行的时间排队。分块主动让出后，已等待的项目可取得执行机会。
 	// SKIP LOCKED 与令牌共同隔离并发 worker；过期执行者无法再提交 checkpoint 或完成状态。
 	err := w.Pool.QueryRow(ctx, `WITH candidate AS (
  SELECT job_id, CASE WHEN status='running' THEN lease_until ELSE available_at END AS eligible_at
  FROM kickoff.job WHERE kind=ANY($1) AND NOT cancel_requested AND attempts<max_attempts AND
- ((status='queued' AND available_at<=now()) OR (status='running' AND lease_until<now())) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)
+ ((status='queued' AND available_at<=now()) OR (status='running' AND lease_until<now())) ORDER BY eligible_at,created_at FOR UPDATE SKIP LOCKED LIMIT 1)
  UPDATE kickoff.job j SET status='running',attempts=attempts+1,lease_token=$2,lease_until=now()+$3*interval '1 millisecond',updated_at=now()
  FROM candidate c WHERE j.job_id=c.job_id RETURNING j.job_id,tenant_id,project_id,kind,payload,checkpoint,attempts,max_attempts,lease_token,
  (extract(epoch FROM now()-c.eligible_at)*1000)::bigint`, kinds, uuid.New(), w.Lease.Milliseconds()).Scan(&j.ID, &j.TenantID, &j.ProjectID, &j.Kind, &j.Payload, &j.Checkpoint, &j.Attempts, &j.MaxAttempts, &j.Token, &j.QueueWaitMS)

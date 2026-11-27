@@ -1,0 +1,17 @@
+# Kickoff → CMDB 固定规划数据
+
+Kickoff 1.34.0 负责工程输入、方案生成和确认。CMDB 1.20.0 负责保存已确认工程事实及固定 Planning Revision。关系按项目和部署范围解析，所有以下输出为规划事实。已有模型、槽位与物理关系沿原 CMDB 实体读取。现场 UUID、PCI BDF、接线及实施状态由实际采集另行确认。
+
+| 工程数据 | 确认后写入 | 固定 Revision 读取与核对 |
+| --- | --- | --- |
+| Cluster、SU、设备、托盘 | 明确声明的 `compute_cluster`、网络组、SU、参考规格、逻辑 Pod，以及设备的型号、GPU 数、装配归属随计划资产保存。 | `compute_units` 返回稳定 `cluster_id` 和 `unit_id`；`compute_members` 用 SU ID 返回稳定 Asset、父 Asset、Rack、型号修订和放置。未声明 Cluster 时保持缺失。 |
+| Fabric、Plane、Rail、双端 | 每条已确认物理连接保存用途、网络组、物理 Fabric 类型、稳定 Fabric ID、明确的计算平面、Rail、规划单向线速和 Bond。 | `planning_fabrics` 返回范围、角色、技术、Cluster／Plane 引用；`connections&planning_fabric_id=…` 返回固定双端成员。A/B 共享同一块网卡时只在有规划映射依据的口径中报告；共享主机部件与交换侧故障域分别解释。 |
+| 计算、管理、存储和带外 | 保留端口用途，不同 Fabric 角色独立。明确共网的存储与管理使用同一物理 Connection，保留 `storage_inband` 用途。已选存储产品、传输技术、每链路线速及声明的带宽和对端要求随对应存储／共网交换机资产入库。 | `planning_fabrics` 按角色返回同一规划版本的存储意图。端口成员、Bond、所处设备及对端从固定连接、接口、端口查询。 |
+| 物料与长度 | 普通线缆保留目录型号及 SKU 标准长度。采购分支总成把总成键、型号修订及标准长度写在各条双端 Connection 上；分支仍共享一个采购键。 | `connections.planning_optical_assembly` 与 `cables` 使用毫米。总成型号随 Revision 捕获。项目估算走线长度用于选型，未选到目录时允许保存已知双端与未知 SKU。 |
+| 机柜、设施、A/B 馈电 | 保留 Rack、U 位、安装面以及有依据的空间和路径引用。机柜记录供电和液冷分区、可用和失效后容量、已声明的回路。PDU 保留稳定 CI、所属柜、回路键、可用插座数和既有功耗。 | `planning_rack_resources` 返回 Rack→分区、Rack→回路、PDU→回路；功率为 W。共享分区按同一 Zone ID 汇总一次，回路作用域为机柜。只有登记的 PDU 回路才返回关联；设备实际 PSU 到插座需要独立的现场记录。 |
+| 端口模式与拆分 | 已确认的模板路径、拆分通道、父口名、模式及目录 Connector 按规划端口期间保存。 | 固定 `ports.planning_topology` 逐 Port ID 读回，拆分标记描述规划条目。 |
+| GPU、NIC、端口和交换层级 | 精确型号的 GPU 槽位／参考索引与 NIC 亲和，随有依据的计算端接保存。Leaf／Spine／Core 是原设备和端口。 | `compute_trace` 读实际保存的规划端接和型号证据。缺少厂内托盘端接资料时保留装配关系和已知外联。 |
+
+分页游标绑定固定 Revision、快照哈希、查询分区、限定范围及页大小。审批后需要补充时，通过原流程创建新 Planning Revision；旧版本保留原来已登记的事实。规划详情只从确认清单与 CMDB 固定事实读取，历史缺少新字段的快照仍可读取原有范围。
+
+正式字段见 [CMDB OpenAPI](../openapi/cmdb-facts.yaml) 与 [Kickoff OpenAPI](../openapi/kickoff.yaml)。Fabric、Topology、Provision 的读取适配保持原版本。

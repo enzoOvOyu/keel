@@ -517,6 +517,30 @@ func (e CmdbComponentTemplateComponentType) Valid() bool {
 	}
 }
 
+// Defines values for CmdbConnectionPlanningFabricType.
+const (
+	CmdbConnectionPlanningFabricTypeCompute    CmdbConnectionPlanningFabricType = "compute"
+	CmdbConnectionPlanningFabricTypeManagement CmdbConnectionPlanningFabricType = "management"
+	CmdbConnectionPlanningFabricTypeOob        CmdbConnectionPlanningFabricType = "oob"
+	CmdbConnectionPlanningFabricTypeStorage    CmdbConnectionPlanningFabricType = "storage"
+)
+
+// Valid indicates whether the value is a known member of the CmdbConnectionPlanningFabricType enum.
+func (e CmdbConnectionPlanningFabricType) Valid() bool {
+	switch e {
+	case CmdbConnectionPlanningFabricTypeCompute:
+		return true
+	case CmdbConnectionPlanningFabricTypeManagement:
+		return true
+	case CmdbConnectionPlanningFabricTypeOob:
+		return true
+	case CmdbConnectionPlanningFabricTypeStorage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbConnectionVerificationState.
 const (
 	CmdbConnectionVerificationStateRejected   CmdbConnectionVerificationState = "rejected"
@@ -2671,6 +2695,21 @@ func (e CmdbPlacementPatchMountingFace) Valid() bool {
 	}
 }
 
+// Defines values for CmdbPlannedPortTopologyChannelState.
+const (
+	ExpectedPlanningChannel CmdbPlannedPortTopologyChannelState = "expected_planning_channel"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlannedPortTopologyChannelState enum.
+func (e CmdbPlannedPortTopologyChannelState) Valid() bool {
+	switch e {
+	case ExpectedPlanningChannel:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbPlanningComputePlaneIsolation.
 const (
 	CmdbPlanningComputePlaneIsolationIncomplete                      CmdbPlanningComputePlaneIsolation = "incomplete"
@@ -2716,6 +2755,84 @@ func (e CmdbPlanningComputeTraceLinkHop) Valid() bool {
 	}
 }
 
+// Defines values for CmdbPlanningFabricFabricType.
+const (
+	CmdbPlanningFabricFabricTypeCompute    CmdbPlanningFabricFabricType = "compute"
+	CmdbPlanningFabricFabricTypeManagement CmdbPlanningFabricFabricType = "management"
+	CmdbPlanningFabricFabricTypeOob        CmdbPlanningFabricFabricType = "oob"
+	CmdbPlanningFabricFabricTypeStorage    CmdbPlanningFabricFabricType = "storage"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningFabricFabricType enum.
+func (e CmdbPlanningFabricFabricType) Valid() bool {
+	switch e {
+	case CmdbPlanningFabricFabricTypeCompute:
+		return true
+	case CmdbPlanningFabricFabricTypeManagement:
+		return true
+	case CmdbPlanningFabricFabricTypeOob:
+		return true
+	case CmdbPlanningFabricFabricTypeStorage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlanningFabricFactState.
+const (
+	CmdbPlanningFabricFactStatePlanned CmdbPlanningFabricFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningFabricFactState enum.
+func (e CmdbPlanningFabricFactState) Valid() bool {
+	switch e {
+	case CmdbPlanningFabricFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlanningFabricStoragePlanMode.
+const (
+	CmdbPlanningFabricStoragePlanModeConverged CmdbPlanningFabricStoragePlanMode = "converged"
+	CmdbPlanningFabricStoragePlanModeDedicated CmdbPlanningFabricStoragePlanMode = "dedicated"
+	CmdbPlanningFabricStoragePlanModeNone      CmdbPlanningFabricStoragePlanMode = "none"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningFabricStoragePlanMode enum.
+func (e CmdbPlanningFabricStoragePlanMode) Valid() bool {
+	switch e {
+	case CmdbPlanningFabricStoragePlanModeConverged:
+		return true
+	case CmdbPlanningFabricStoragePlanModeDedicated:
+		return true
+	case CmdbPlanningFabricStoragePlanModeNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlanningFabricStoragePlanSource.
+const (
+	CmdbPlanningFabricStoragePlanSourceExisting CmdbPlanningFabricStoragePlanSource = "existing"
+	CmdbPlanningFabricStoragePlanSourceProject  CmdbPlanningFabricStoragePlanSource = "project"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningFabricStoragePlanSource enum.
+func (e CmdbPlanningFabricStoragePlanSource) Valid() bool {
+	switch e {
+	case CmdbPlanningFabricStoragePlanSourceExisting:
+		return true
+	case CmdbPlanningFabricStoragePlanSourceProject:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbPlanningGPUAffinityGpuLabelBasis.
 const (
 	ReferenceIndex CmdbPlanningGPUAffinityGpuLabelBasis = "reference_index"
@@ -2725,6 +2842,39 @@ const (
 func (e CmdbPlanningGPUAffinityGpuLabelBasis) Valid() bool {
 	switch e {
 	case ReferenceIndex:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlanningRackResourceFactState.
+const (
+	CmdbPlanningRackResourceFactStatePlanned CmdbPlanningRackResourceFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningRackResourceFactState enum.
+func (e CmdbPlanningRackResourceFactState) Valid() bool {
+	switch e {
+	case CmdbPlanningRackResourceFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlanningRackResourceZonesKind.
+const (
+	CmdbPlanningRackResourceZonesKindLiquidCooling CmdbPlanningRackResourceZonesKind = "liquid_cooling"
+	CmdbPlanningRackResourceZonesKindPower         CmdbPlanningRackResourceZonesKind = "power"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningRackResourceZonesKind enum.
+func (e CmdbPlanningRackResourceZonesKind) Valid() bool {
+	switch e {
+	case CmdbPlanningRackResourceZonesKindLiquidCooling:
+		return true
+	case CmdbPlanningRackResourceZonesKindPower:
 		return true
 	default:
 		return false
@@ -3565,6 +3715,36 @@ const (
 func (e CmdbRevisionPlacementsPageSection) Valid() bool {
 	switch e {
 	case CmdbRevisionPlacementsPageSectionPlacements:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionPlanningFabricsPageSection.
+const (
+	CmdbRevisionPlanningFabricsPageSectionPlanningFabrics CmdbRevisionPlanningFabricsPageSection = "planning_fabrics"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionPlanningFabricsPageSection enum.
+func (e CmdbRevisionPlanningFabricsPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionPlanningFabricsPageSectionPlanningFabrics:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionPlanningRackResourcesPageSection.
+const (
+	CmdbRevisionPlanningRackResourcesPageSectionPlanningRackResources CmdbRevisionPlanningRackResourcesPageSection = "planning_rack_resources"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionPlanningRackResourcesPageSection enum.
+func (e CmdbRevisionPlanningRackResourcesPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionPlanningRackResourcesPageSectionPlanningRackResources:
 		return true
 	default:
 		return false
@@ -9240,19 +9420,19 @@ func (e KickoffSitePlanningConstraintsPreferredCabling) Valid() bool {
 
 // Defines values for KickoffSiteStorageGroupMode.
 const (
-	Converged KickoffSiteStorageGroupMode = "converged"
-	Dedicated KickoffSiteStorageGroupMode = "dedicated"
-	None      KickoffSiteStorageGroupMode = "none"
+	KickoffSiteStorageGroupModeConverged KickoffSiteStorageGroupMode = "converged"
+	KickoffSiteStorageGroupModeDedicated KickoffSiteStorageGroupMode = "dedicated"
+	KickoffSiteStorageGroupModeNone      KickoffSiteStorageGroupMode = "none"
 )
 
 // Valid indicates whether the value is a known member of the KickoffSiteStorageGroupMode enum.
 func (e KickoffSiteStorageGroupMode) Valid() bool {
 	switch e {
-	case Converged:
+	case KickoffSiteStorageGroupModeConverged:
 		return true
-	case Dedicated:
+	case KickoffSiteStorageGroupModeDedicated:
 		return true
-	case None:
+	case KickoffSiteStorageGroupModeNone:
 		return true
 	default:
 		return false
@@ -13382,6 +13562,8 @@ const (
 	CmdbGetRevisionEngineeringParamsSectionObservedFacts             CmdbGetRevisionEngineeringParamsSection = "observed_facts"
 	CmdbGetRevisionEngineeringParamsSectionObservedSoftwareFacts     CmdbGetRevisionEngineeringParamsSection = "observed_software_facts"
 	CmdbGetRevisionEngineeringParamsSectionPlacements                CmdbGetRevisionEngineeringParamsSection = "placements"
+	CmdbGetRevisionEngineeringParamsSectionPlanningFabrics           CmdbGetRevisionEngineeringParamsSection = "planning_fabrics"
+	CmdbGetRevisionEngineeringParamsSectionPlanningRackResources     CmdbGetRevisionEngineeringParamsSection = "planning_rack_resources"
 	CmdbGetRevisionEngineeringParamsSectionPorts                     CmdbGetRevisionEngineeringParamsSection = "ports"
 	CmdbGetRevisionEngineeringParamsSectionRealizations              CmdbGetRevisionEngineeringParamsSection = "realizations"
 	CmdbGetRevisionEngineeringParamsSectionRelationships             CmdbGetRevisionEngineeringParamsSection = "relationships"
@@ -13436,6 +13618,10 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 	case CmdbGetRevisionEngineeringParamsSectionObservedSoftwareFacts:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionPlacements:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionPlanningFabrics:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionPlanningRackResources:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionPorts:
 		return true
@@ -15673,11 +15859,21 @@ type CmdbConnection struct {
 	// PlanningEndpointAAffinity Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs.
 	PlanningEndpointAAffinity *CmdbPlanningGPUAffinity `json:"planning_endpoint_a_affinity,omitempty"`
 
+	// PlanningFabricId Stable project and deployment scoped planned fabric identity.
+	PlanningFabricId *openapi_types.UUID `json:"planning_fabric_id,omitempty"`
+
+	// PlanningFabricType Physical fabric role. Converged storage traffic can use the in-band management fabric.
+	PlanningFabricType *CmdbConnectionPlanningFabricType `json:"planning_fabric_type,omitempty"`
+
 	// PlanningLineRateBps Planned nominal line rate selected for these endpoints.
 	PlanningLineRateBps *int64 `json:"planning_line_rate_bps,omitempty"`
 
 	// PlanningNetworkGroup Explicit project planning group from the captured connection period.
 	PlanningNetworkGroup *string `json:"planning_network_group,omitempty"`
+
+	// PlanningNetworkPurpose Confirmed connection use, including dedicated storage, converged storage and in-band or out-of-band management.
+	PlanningNetworkPurpose  *string                      `json:"planning_network_purpose,omitempty"`
+	PlanningOpticalAssembly *CmdbPlanningOpticalAssembly `json:"planning_optical_assembly,omitempty"`
 
 	// PlanningPlane Explicit reference wiring plane within the planning network group.
 	PlanningPlane *string `json:"planning_plane,omitempty"`
@@ -15691,12 +15887,18 @@ type CmdbConnection struct {
 	RecordedFrom time.Time           `json:"recorded_from"`
 	RecordedTo   *time.Time          `json:"recorded_to"`
 	Revision     int                 `json:"revision"`
-	ValidFrom    time.Time           `json:"valid_from"`
-	ValidTo      *time.Time          `json:"valid_to"`
+
+	// Technology Technology of the registered connection, independent of its planned service use.
+	Technology *string    `json:"technology,omitempty"`
+	ValidFrom  time.Time  `json:"valid_from"`
+	ValidTo    *time.Time `json:"valid_to"`
 
 	// VerificationState 本记录的核验结论，非规划消费门禁 / Verification outcome for this record, not a planning gate. unverified means no verification conclusion, not invalid connectivity or a required manual approval. A canonical verified fact projects verified; complete endpoints, discovered ports and successful jobs do not imply it.
 	VerificationState CmdbConnectionVerificationState `json:"verification_state"`
 }
+
+// CmdbConnectionPlanningFabricType Physical fabric role. Converged storage traffic can use the in-band management fabric.
+type CmdbConnectionPlanningFabricType string
 
 // CmdbConnectionVerificationState 本记录的核验结论，非规划消费门禁 / Verification outcome for this record, not a planning gate. unverified means no verification conclusion, not invalid connectivity or a required manual approval. A canonical verified fact projects verified; complete endpoints, discovered ports and successful jobs do not imply it.
 type CmdbConnectionVerificationState string
@@ -17575,6 +17777,19 @@ type CmdbPlacementResponse struct {
 	Data CmdbPlacement `json:"data"`
 }
 
+// CmdbPlannedPortTopology defines model for CmdbPlannedPortTopology.
+type CmdbPlannedPortTopology struct {
+	ChannelPath    *string                              `json:"channel_path,omitempty"`
+	ChannelState   *CmdbPlannedPortTopologyChannelState `json:"channel_state,omitempty"`
+	Connector      *string                              `json:"connector,omitempty"`
+	ParentPortName *string                              `json:"parent_port_name,omitempty"`
+	PortMode       *string                              `json:"port_mode,omitempty"`
+	TemplatePath   string                               `json:"template_path"`
+}
+
+// CmdbPlannedPortTopologyChannelState defines model for CmdbPlannedPortTopology.ChannelState.
+type CmdbPlannedPortTopologyChannelState string
+
 // CmdbPlanningBatch Explicit authorized engineering scope; tenant comes from session. Each asset requires a stable planned_asset_key. Creates creator-pending assets; assignment remains an explicit temporal command. Manual approved evidence only until trusted Kickoff source enrollment exists.
 type CmdbPlanningBatch struct {
 	DeploymentId *openapi_types.UUID `json:"deployment_id,omitempty"`
@@ -17659,6 +17874,10 @@ type CmdbPlanningComputeTraceLinkHop string
 
 // CmdbPlanningComputeUnit defines model for CmdbPlanningComputeUnit.
 type CmdbPlanningComputeUnit struct {
+	ClusterId *openapi_types.UUID `json:"cluster_id,omitempty"`
+
+	// ClusterKey Explicit project-level compute cluster key.
+	ClusterKey     *string            `json:"cluster_key,omitempty"`
 	ComputePod     *string            `json:"compute_pod,omitempty"`
 	GpuCount       *int               `json:"gpu_count,omitempty"`
 	NetworkGroup   string             `json:"network_group"`
@@ -17669,6 +17888,40 @@ type CmdbPlanningComputeUnit struct {
 	UnitId         openapi_types.UUID `json:"unit_id"`
 	UnitKey        string             `json:"unit_key"`
 }
+
+// CmdbPlanningFabric defines model for CmdbPlanningFabric.
+type CmdbPlanningFabric struct {
+	// ClusterIds Clusters explicitly declared for this network group.
+	ClusterIds      []openapi_types.UUID         `json:"cluster_ids"`
+	ConnectionCount int                          `json:"connection_count"`
+	FabricId        openapi_types.UUID           `json:"fabric_id"`
+	FabricType      CmdbPlanningFabricFabricType `json:"fabric_type"`
+	FactState       CmdbPlanningFabricFactState  `json:"fact_state"`
+	NetworkGroup    string                       `json:"network_group"`
+	PlaneIds        []openapi_types.UUID         `json:"plane_ids"`
+	StoragePlan     *struct {
+		// Intent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
+		Intent             *StorageNetworkIntent                `json:"intent,omitempty"`
+		MinimumHostGbps    *float32                             `json:"minimum_host_gbps,omitempty"`
+		MinimumMemberCount *int                                 `json:"minimum_member_count,omitempty"`
+		Mode               CmdbPlanningFabricStoragePlanMode    `json:"mode"`
+		NetworkGroup       string                               `json:"network_group"`
+		Source             *CmdbPlanningFabricStoragePlanSource `json:"source,omitempty"`
+	} `json:"storage_plan,omitempty"`
+	Technology string `json:"technology"`
+}
+
+// CmdbPlanningFabricFabricType defines model for CmdbPlanningFabric.FabricType.
+type CmdbPlanningFabricFabricType string
+
+// CmdbPlanningFabricFactState defines model for CmdbPlanningFabric.FactState.
+type CmdbPlanningFabricFactState string
+
+// CmdbPlanningFabricStoragePlanMode defines model for CmdbPlanningFabric.StoragePlan.Mode.
+type CmdbPlanningFabricStoragePlanMode string
+
+// CmdbPlanningFabricStoragePlanSource defines model for CmdbPlanningFabric.StoragePlan.Source.
+type CmdbPlanningFabricStoragePlanSource string
 
 // CmdbPlanningGPUAffinity Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs.
 type CmdbPlanningGPUAffinity struct {
@@ -17683,6 +17936,51 @@ type CmdbPlanningGPUAffinity struct {
 
 // CmdbPlanningGPUAffinityGpuLabelBasis When present, GPU number refers to the vendor reference host index.
 type CmdbPlanningGPUAffinityGpuLabelBasis string
+
+// CmdbPlanningOpticalAssembly defines model for CmdbPlanningOpticalAssembly.
+type CmdbPlanningOpticalAssembly struct {
+	// AssemblyKey Stable source key shared by branches of this planned assembly.
+	AssemblyKey     string             `json:"assembly_key"`
+	ModelRevisionId openapi_types.UUID `json:"model_revision_id"`
+
+	// StandardLengthMm Catalog standard length in millimeters.
+	StandardLengthMm int `json:"standard_length_mm"`
+}
+
+// CmdbPlanningRackResource defines model for CmdbPlanningRackResource.
+type CmdbPlanningRackResource struct {
+	FactState CmdbPlanningRackResourceFactState `json:"fact_state"`
+	Feeds     []struct {
+		CapacityW     float32            `json:"capacity_w"`
+		ExistingLoadW *float32           `json:"existing_load_w,omitempty"`
+		FailureDomain *string            `json:"failure_domain,omitempty"`
+		FeedId        openapi_types.UUID `json:"feed_id"`
+		FeedKey       string             `json:"feed_key"`
+		ReservedW     *float32           `json:"reserved_w,omitempty"`
+	} `json:"feeds"`
+	Pdus []struct {
+		AssetId          openapi_types.UUID  `json:"asset_id"`
+		AvailableOutlets *int                `json:"available_outlets,omitempty"`
+		ExistingLoadW    *float32            `json:"existing_load_w,omitempty"`
+		FeedId           *openapi_types.UUID `json:"feed_id,omitempty"`
+		FeedKey          *string             `json:"feed_key,omitempty"`
+	} `json:"pdus"`
+	RackId   openapi_types.UUID `json:"rack_id"`
+	RackName string             `json:"rack_name"`
+	Zones    []struct {
+		CapacityW         *float32                          `json:"capacity_w,omitempty"`
+		FailoverCapacityW *float32                          `json:"failover_capacity_w,omitempty"`
+		Kind              CmdbPlanningRackResourceZonesKind `json:"kind"`
+		Label             string                            `json:"label"`
+		ZoneId            openapi_types.UUID                `json:"zone_id"`
+	} `json:"zones"`
+}
+
+// CmdbPlanningRackResourceFactState defines model for CmdbPlanningRackResource.FactState.
+type CmdbPlanningRackResourceFactState string
+
+// CmdbPlanningRackResourceZonesKind defines model for CmdbPlanningRackResource.Zones.Kind.
+type CmdbPlanningRackResourceZonesKind string
 
 // CmdbPlanningRuleResult defines model for CmdbPlanningRuleResult.
 type CmdbPlanningRuleResult struct {
@@ -17725,20 +18023,21 @@ type CmdbPort struct {
 	ConfiguredSpeedBps   *int                `json:"configured_speed_bps"`
 
 	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
-	FactState         CmdbFactState       `json:"fact_state"`
-	IbPortGuid        *string             `json:"ib_port_guid,omitempty"`
-	Name              string              `json:"name"`
-	OperSpeedBps      *int                `json:"oper_speed_bps"`
-	OwnerAssetId      openapi_types.UUID  `json:"owner_asset_id"`
-	PortId            openapi_types.UUID  `json:"port_id"`
-	PortKind          string              `json:"port_kind"`
-	Provenance        []CmdbProvenanceRef `json:"provenance"`
-	RecordedFrom      *time.Time          `json:"recorded_from,omitempty"`
-	RecordedTo        *time.Time          `json:"recorded_to,omitempty"`
-	Revision          *int                `json:"revision,omitempty"`
-	SupportedSpeedBps []int               `json:"supported_speed_bps"`
-	ValidFrom         *time.Time          `json:"valid_from,omitempty"`
-	ValidTo           *time.Time          `json:"valid_to,omitempty"`
+	FactState         CmdbFactState            `json:"fact_state"`
+	IbPortGuid        *string                  `json:"ib_port_guid,omitempty"`
+	Name              string                   `json:"name"`
+	OperSpeedBps      *int                     `json:"oper_speed_bps"`
+	OwnerAssetId      openapi_types.UUID       `json:"owner_asset_id"`
+	PlanningTopology  *CmdbPlannedPortTopology `json:"planning_topology,omitempty"`
+	PortId            openapi_types.UUID       `json:"port_id"`
+	PortKind          string                   `json:"port_kind"`
+	Provenance        []CmdbProvenanceRef      `json:"provenance"`
+	RecordedFrom      *time.Time               `json:"recorded_from,omitempty"`
+	RecordedTo        *time.Time               `json:"recorded_to,omitempty"`
+	Revision          *int                     `json:"revision,omitempty"`
+	SupportedSpeedBps []int                    `json:"supported_speed_bps"`
+	ValidFrom         *time.Time               `json:"valid_from,omitempty"`
+	ValidTo           *time.Time               `json:"valid_to,omitempty"`
 }
 
 // CmdbPortListResponse defines model for CmdbPortListResponse.
@@ -18507,6 +18806,30 @@ type CmdbRevisionPlacementsPage struct {
 
 // CmdbRevisionPlacementsPageSection defines model for CmdbRevisionPlacementsPage.Section.
 type CmdbRevisionPlacementsPageSection string
+
+// CmdbRevisionPlanningFabricsPage defines model for CmdbRevisionPlanningFabricsPage.
+type CmdbRevisionPlanningFabricsPage struct {
+	CmdbRevision CmdbRevisionRef                        `json:"cmdb_revision"`
+	HasMore      bool                                   `json:"has_more"`
+	Items        []CmdbPlanningFabric                   `json:"items"`
+	NextCursor   *string                                `json:"next_cursor"`
+	Section      CmdbRevisionPlanningFabricsPageSection `json:"section"`
+}
+
+// CmdbRevisionPlanningFabricsPageSection defines model for CmdbRevisionPlanningFabricsPage.Section.
+type CmdbRevisionPlanningFabricsPageSection string
+
+// CmdbRevisionPlanningRackResourcesPage defines model for CmdbRevisionPlanningRackResourcesPage.
+type CmdbRevisionPlanningRackResourcesPage struct {
+	CmdbRevision CmdbRevisionRef                              `json:"cmdb_revision"`
+	HasMore      bool                                         `json:"has_more"`
+	Items        []CmdbPlanningRackResource                   `json:"items"`
+	NextCursor   *string                                      `json:"next_cursor"`
+	Section      CmdbRevisionPlanningRackResourcesPageSection `json:"section"`
+}
+
+// CmdbRevisionPlanningRackResourcesPageSection defines model for CmdbRevisionPlanningRackResourcesPage.Section.
+type CmdbRevisionPlanningRackResourcesPageSection string
 
 // CmdbRevisionPortsPage defines model for CmdbRevisionPortsPage.
 type CmdbRevisionPortsPage struct {
@@ -23656,6 +23979,9 @@ type KickoffSiteFacilityGroupKind string
 
 // KickoffSiteNetworkRequirement defines model for KickoffSiteNetworkRequirement.
 type KickoffSiteNetworkRequirement struct {
+	// ComputeCluster Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown.
+	ComputeCluster *string `json:"compute_cluster,omitempty"`
+
 	// ComputePod User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location.
 	ComputePod *string `json:"compute_pod,omitempty"`
 
@@ -29057,6 +29383,9 @@ type CmdbGetRevisionEngineeringParams struct {
 	// ComputeUnitId Optional stable SU selector for compute_members.
 	ComputeUnitId *openapi_types.UUID `form:"compute_unit_id,omitempty" json:"compute_unit_id,omitempty"`
 
+	// PlanningFabricId Select exact planned Fabric members in the connections section.
+	PlanningFabricId *openapi_types.UUID `form:"planning_fabric_id,omitempty" json:"planning_fabric_id,omitempty"`
+
 	// FabricDeliveryId Network sections only. Restrict observed facts to the qualified targets of this Fabric Delivery at its exact actual Revision.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 
@@ -33855,6 +34184,58 @@ func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionComputeTracePage(v CmdbRe
 	return err
 }
 
+// AsCmdbRevisionPlanningFabricsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionPlanningFabricsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionPlanningFabricsPage() (CmdbRevisionPlanningFabricsPage, error) {
+	var body CmdbRevisionPlanningFabricsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionPlanningFabricsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionPlanningFabricsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionPlanningFabricsPage(v CmdbRevisionPlanningFabricsPage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionPlanningFabricsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionPlanningFabricsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionPlanningFabricsPage(v CmdbRevisionPlanningFabricsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionPlanningRackResourcesPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionPlanningRackResourcesPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionPlanningRackResourcesPage() (CmdbRevisionPlanningRackResourcesPage, error) {
+	var body CmdbRevisionPlanningRackResourcesPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionPlanningRackResourcesPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionPlanningRackResourcesPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionPlanningRackResourcesPage(v CmdbRevisionPlanningRackResourcesPage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionPlanningRackResourcesPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionPlanningRackResourcesPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionPlanningRackResourcesPage(v CmdbRevisionPlanningRackResourcesPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t CmdbRevisionEngineeringPage) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"section"`
@@ -33915,6 +34296,10 @@ func (t CmdbRevisionEngineeringPage) ValueByDiscriminator() (interface{}, error)
 		return t.AsCmdbInstalledSoftwarePage()
 	case "placements":
 		return t.AsCmdbRevisionPlacementsPage()
+	case "planning_fabrics":
+		return t.AsCmdbRevisionPlanningFabricsPage()
+	case "planning_rack_resources":
+		return t.AsCmdbRevisionPlanningRackResourcesPage()
 	case "ports":
 		return t.AsCmdbRevisionPortsPage()
 	case "realizations":
@@ -49839,6 +50224,19 @@ func (siw *ServerInterfaceWrapper) CmdbGetRevisionEngineering(w http.ResponseWri
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "compute_unit_id"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "compute_unit_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "planning_fabric_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "planning_fabric_id", r.URL.Query(), &params.PlanningFabricId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "planning_fabric_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "planning_fabric_id", Err: err})
 		}
 		return
 	}
