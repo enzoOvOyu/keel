@@ -9698,7 +9698,7 @@
         "tags": [
           "Topology"
         ],
-        "summary": "Role-first network architecture",
+        "summary": "Fabric, plane and Pod network architecture",
         "description": "Physical network reads batch narrow facts grouped by exact captured role/type, optionally host rack. Logical/operational projections explicitly report unsupported. No model/port/evidence expansion until drill-down.",
         "parameters": [
           {
@@ -9926,13 +9926,49 @@
               "type": "string",
               "enum": [
                 "fabric",
-                "assets"
+                "assets",
+                "atlas",
+                "atlas_assets"
               ],
               "default": "fabric",
               "x-enum-varnames": [
                 "TopologyNetworkViewFabric",
-                "TopologyNetworkViewAssets"
+                "TopologyNetworkViewAssets",
+                "TopologyNetworkViewAtlas",
+                "TopologyNetworkViewAtlasAssets"
               ]
+            }
+          },
+          {
+            "name": "atlas_plane",
+            "in": "query",
+            "description": "Exact opaque plane selector returned by the atlas. Omit for all planes.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "atlas_pod",
+            "in": "query",
+            "description": "Exact captured compute Pod key in the selected plane.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "atlas_rail",
+            "in": "query",
+            "description": "Exact registered Rail in the selected plane.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "atlas_group",
+            "in": "query",
+            "description": "Exact atlas group ID for paginated assets.",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -60227,6 +60263,91 @@
         },
         "description": "Authorized fixed-Revision context. Data queries carry this lightweight metadata; network_scopes are supplied by /topology/context and may be omitted elsewhere. No latest fallback."
       },
+      "TopologyAtlasFacet": {
+        "type": "object",
+        "required": [
+          "key",
+          "count"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "TopologyAtlasPlane": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "network_kind",
+          "connection_count",
+          "complete_count",
+          "device_count",
+          "pods",
+          "rails"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "fabric_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fabric_type": {
+            "type": "string"
+          },
+          "plane": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string"
+          },
+          "network_kind": {
+            "type": "string",
+            "enum": [
+              "compute",
+              "storage",
+              "storage_shared",
+              "inband",
+              "oob",
+              "ethernet",
+              "infiniband",
+              "nvlink",
+              "other",
+              "unclassified"
+            ]
+          },
+          "connection_count": {
+            "type": "integer"
+          },
+          "complete_count": {
+            "type": "integer"
+          },
+          "device_count": {
+            "type": "integer"
+          },
+          "pods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopologyAtlasFacet"
+            }
+          },
+          "rails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopologyAtlasFacet"
+            }
+          }
+        }
+      },
       "TopologyCoverage": {
         "type": "object",
         "additionalProperties": false,
@@ -60597,6 +60718,10 @@
           "expected_gpu_count"
         ],
         "properties": {
+          "atlas_group": {
+            "type": "string",
+            "description": "Exact group in the selected network atlas directory scope."
+          },
           "details_deferred": {
             "type": "boolean",
             "default": false,
@@ -60661,6 +60786,26 @@
           "expandable"
         ],
         "properties": {
+          "atlas_plane": {
+            "type": "string"
+          },
+          "compute_pod": {
+            "type": "string"
+          },
+          "compute_unit": {
+            "type": "string"
+          },
+          "atlas_tier": {
+            "type": "string",
+            "enum": [
+              "core",
+              "spine",
+              "edge",
+              "endpoints",
+              "switches",
+              "other"
+            ]
+          },
           "asset_type": {
             "type": [
               "string",
@@ -61114,6 +61259,17 @@
           "nodes"
         ],
         "properties": {
+          "atlas_incomplete_ref": {
+            "type": "string",
+            "description": "Exact incomplete physical members under the current plane, Pod and Rail."
+          },
+          "network_planes": {
+            "type": "array",
+            "description": "All recorded planes in the base snapshot scope. Counts may overlap by device.",
+            "items": {
+              "$ref": "#/components/schemas/TopologyAtlasPlane"
+            }
+          },
           "resolved_network_scope": {
             "type": "string",
             "description": "Actual requested scope, or the deterministic largest recorded scope at this fixed revision. Never a fabricated Fabric CI."

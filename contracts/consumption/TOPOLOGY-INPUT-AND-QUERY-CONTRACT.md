@@ -378,3 +378,19 @@ Racks 的 NVL72 单柜使用既有 `GET /topology/connections?view=nvl72` 读取
 - **A/B** 按登记的网络组和网络技术归组。完整 Cable 分面计数，按同一设备 CI 对比实际接入端口数量、两面均已登记的 Rail 和共用交换机。结果只反映当前所选范围。未登记网络组时仅显示线缆数，单面切片时提示恢复双面范围。故障域的端到端核查沿原矩阵查询。
 - **存储** 应用已登记的规划网络用途或网络范围，独立存储与显式带内共网分别着色、计数。没有存储用途的连接保留自身网络类别。同一 CMDB 请求继续支持上层已经登记的精确网络组过滤。
 - 设备和出入端点使用原始 CI、Port 与 Cable ID。图例数量来自当前布局全部可绘制 Cable，视口滚动不影响数量。带筛选的设备查看定位到当前范围的一根实际线缆，再调用原有 Q3。ToR 机柜与 A/B 网络组摘要每次最多返回 12 项，`bio_review_cursor` 绑定当前布局。
+
+## 29. Network Architecture 多平面与 Pod（Topology HTTP 1.17.0）
+
+`GET /topology/network?view=atlas` 返回固定 Revision 内全部网络平面摘要、有序的 Fabric 角色组及一页真实端接束。 `view=atlas_assets` 按组或搜索读取精确资产目录。已发布的 Fabric ID 与明确 Plane / 技术共同形成选择键。同一 Fabric 的 A/B 保持独立，记录了不同 Fabric ID 的同用途网络各自展示。没有 Fabric ID 的历史记录使用原登记网络、技术或用途分类，未知进入未分类。
+
+| 展开维度 | 数据来源和口径 |
+| --- | --- |
+| Fabric 与 Plane | 已捕获 Connection Period 的 Fabric ID、类型、网络用途、Plane 和技术。专用存储、存储与带内共网、带内管理、OOB 分开标识。独立 NVLink 关系沿原硬件关系投影查询。 |
+| Pod 与 SU | 使用设备的捕获工程字段，或同一平面、同一端点唯一的明确连接声明。Spine 和 Core 缺少设备级 Pod 时留在未分组。没有 Pod 的平面可按已登记 Rack 进一步展开。 |
+| Rail | 当计划明确记录 Rail 时在所属平面内筛选。选择 Pod 时保留接入该 Pod 的真实跨组上联，远端沿原归属展示。 |
+| 设备与连接束 | 设备用稳定 CI。关系按平面、事实层、相同技术与介质、同一组对聚合。线宽仅对应端接数量。束线和缺端均通过独立的成员引用读取原始记录；选择束线可查 Bipartite 或记录表。 |
+| 完整范围与窗口 | 网络摘要覆盖固定基础范围。组和关系窗口各自分页，返回其边界端点，总量与窗口分开统计。设备总量跨平面按 CI 去重。 |
+
+React 管理范围及选择，D3 计算层级布局，SVG 负责分区、文本、键盘焦点及交互，PixiJS 绘制当前视口的关系。运行回采沿既有网络实施工程事实读取。逻辑关系和遥测展示需要对应事实投影。
+
+[NVIDIA UFM Network Map](https://docs.nvidia.com/networking/display/nvidia-ufm-enterprise-user-manual-v6-22-1.1.pdf)

@@ -92,8 +92,13 @@ func (s *Service) topologyNetworkOverview(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		return err
 	}
-	if r.URL.Query().Get("view") == "assets" {
+	switch r.URL.Query().Get("view") {
+	case "assets":
 		return s.topologyOverviewDirectory(w, r, t, true)
+	case "atlas", "atlas_assets":
+		if r.URL.Query().Get("layer") == "" || r.URL.Query().Get("layer") == "physical" {
+			return s.topologyNetworkAtlas(w, r, t, r.URL.Query().Get("view") == "atlas_assets")
+		}
 	}
 	if r.URL.Query().Get("layer") != "" && r.URL.Query().Get("layer") != "physical" {
 		return s.topologyUnavailableLayer(w, r, t)

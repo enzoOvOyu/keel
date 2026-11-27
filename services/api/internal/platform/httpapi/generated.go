@@ -7491,22 +7491,22 @@ func (e KickoffEngineeringProposalSwitchModelsNetworkPlane) Valid() bool {
 
 // Defines values for KickoffEngineeringProposalSwitchModelsRole.
 const (
-	Leaf          KickoffEngineeringProposalSwitchModelsRole = "leaf"
-	OobSwitch     KickoffEngineeringProposalSwitchModelsRole = "oob_switch"
-	Spine         KickoffEngineeringProposalSwitchModelsRole = "spine"
-	StorageSwitch KickoffEngineeringProposalSwitchModelsRole = "storage_switch"
+	KickoffEngineeringProposalSwitchModelsRoleLeaf          KickoffEngineeringProposalSwitchModelsRole = "leaf"
+	KickoffEngineeringProposalSwitchModelsRoleOobSwitch     KickoffEngineeringProposalSwitchModelsRole = "oob_switch"
+	KickoffEngineeringProposalSwitchModelsRoleSpine         KickoffEngineeringProposalSwitchModelsRole = "spine"
+	KickoffEngineeringProposalSwitchModelsRoleStorageSwitch KickoffEngineeringProposalSwitchModelsRole = "storage_switch"
 )
 
 // Valid indicates whether the value is a known member of the KickoffEngineeringProposalSwitchModelsRole enum.
 func (e KickoffEngineeringProposalSwitchModelsRole) Valid() bool {
 	switch e {
-	case Leaf:
+	case KickoffEngineeringProposalSwitchModelsRoleLeaf:
 		return true
-	case OobSwitch:
+	case KickoffEngineeringProposalSwitchModelsRoleOobSwitch:
 		return true
-	case Spine:
+	case KickoffEngineeringProposalSwitchModelsRoleSpine:
 		return true
-	case StorageSwitch:
+	case KickoffEngineeringProposalSwitchModelsRoleStorageSwitch:
 		return true
 	default:
 		return false
@@ -11734,6 +11734,48 @@ func (e TaskProfileWriteAllowedDataClasses) Valid() bool {
 	}
 }
 
+// Defines values for TopologyAtlasPlaneNetworkKind.
+const (
+	TopologyAtlasPlaneNetworkKindCompute       TopologyAtlasPlaneNetworkKind = "compute"
+	TopologyAtlasPlaneNetworkKindEthernet      TopologyAtlasPlaneNetworkKind = "ethernet"
+	TopologyAtlasPlaneNetworkKindInband        TopologyAtlasPlaneNetworkKind = "inband"
+	TopologyAtlasPlaneNetworkKindInfiniband    TopologyAtlasPlaneNetworkKind = "infiniband"
+	TopologyAtlasPlaneNetworkKindNvlink        TopologyAtlasPlaneNetworkKind = "nvlink"
+	TopologyAtlasPlaneNetworkKindOob           TopologyAtlasPlaneNetworkKind = "oob"
+	TopologyAtlasPlaneNetworkKindOther         TopologyAtlasPlaneNetworkKind = "other"
+	TopologyAtlasPlaneNetworkKindStorage       TopologyAtlasPlaneNetworkKind = "storage"
+	TopologyAtlasPlaneNetworkKindStorageShared TopologyAtlasPlaneNetworkKind = "storage_shared"
+	TopologyAtlasPlaneNetworkKindUnclassified  TopologyAtlasPlaneNetworkKind = "unclassified"
+)
+
+// Valid indicates whether the value is a known member of the TopologyAtlasPlaneNetworkKind enum.
+func (e TopologyAtlasPlaneNetworkKind) Valid() bool {
+	switch e {
+	case TopologyAtlasPlaneNetworkKindCompute:
+		return true
+	case TopologyAtlasPlaneNetworkKindEthernet:
+		return true
+	case TopologyAtlasPlaneNetworkKindInband:
+		return true
+	case TopologyAtlasPlaneNetworkKindInfiniband:
+		return true
+	case TopologyAtlasPlaneNetworkKindNvlink:
+		return true
+	case TopologyAtlasPlaneNetworkKindOob:
+		return true
+	case TopologyAtlasPlaneNetworkKindOther:
+		return true
+	case TopologyAtlasPlaneNetworkKindStorage:
+		return true
+	case TopologyAtlasPlaneNetworkKindStorageShared:
+		return true
+	case TopologyAtlasPlaneNetworkKindUnclassified:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyAxisItemAvailability.
 const (
 	TopologyAxisItemAvailabilityIncompleteEndpoint TopologyAxisItemAvailability = "incomplete_endpoint"
@@ -12067,6 +12109,36 @@ func (e TopologyCoverageUnit) Valid() bool {
 	case TopologyCoverageUnitSegment:
 		return true
 	case TopologyCoverageUnitSlot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGroupAtlasTier.
+const (
+	TopologyGroupAtlasTierCore      TopologyGroupAtlasTier = "core"
+	TopologyGroupAtlasTierEdge      TopologyGroupAtlasTier = "edge"
+	TopologyGroupAtlasTierEndpoints TopologyGroupAtlasTier = "endpoints"
+	TopologyGroupAtlasTierOther     TopologyGroupAtlasTier = "other"
+	TopologyGroupAtlasTierSpine     TopologyGroupAtlasTier = "spine"
+	TopologyGroupAtlasTierSwitches  TopologyGroupAtlasTier = "switches"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGroupAtlasTier enum.
+func (e TopologyGroupAtlasTier) Valid() bool {
+	switch e {
+	case TopologyGroupAtlasTierCore:
+		return true
+	case TopologyGroupAtlasTierEdge:
+		return true
+	case TopologyGroupAtlasTierEndpoints:
+		return true
+	case TopologyGroupAtlasTierOther:
+		return true
+	case TopologyGroupAtlasTierSpine:
+		return true
+	case TopologyGroupAtlasTierSwitches:
 		return true
 	default:
 		return false
@@ -15030,14 +15102,20 @@ func (e TopologyGetNetworkParamsLayer) Valid() bool {
 
 // Defines values for TopologyGetNetworkParamsView.
 const (
-	TopologyNetworkViewAssets TopologyGetNetworkParamsView = "assets"
-	TopologyNetworkViewFabric TopologyGetNetworkParamsView = "fabric"
+	TopologyNetworkViewAssets      TopologyGetNetworkParamsView = "assets"
+	TopologyNetworkViewAtlas       TopologyGetNetworkParamsView = "atlas"
+	TopologyNetworkViewAtlasAssets TopologyGetNetworkParamsView = "atlas_assets"
+	TopologyNetworkViewFabric      TopologyGetNetworkParamsView = "fabric"
 )
 
 // Valid indicates whether the value is a known member of the TopologyGetNetworkParamsView enum.
 func (e TopologyGetNetworkParamsView) Valid() bool {
 	switch e {
 	case TopologyNetworkViewAssets:
+		return true
+	case TopologyNetworkViewAtlas:
+		return true
+	case TopologyNetworkViewAtlasAssets:
 		return true
 	case TopologyNetworkViewFabric:
 		return true
@@ -26832,6 +26910,31 @@ type TenantWrite struct {
 	Name        string             `json:"name"`
 }
 
+// TopologyAtlasFacet defines model for TopologyAtlasFacet.
+type TopologyAtlasFacet struct {
+	Count int    `json:"count"`
+	Key   string `json:"key"`
+}
+
+// TopologyAtlasPlane defines model for TopologyAtlasPlane.
+type TopologyAtlasPlane struct {
+	CompleteCount   int                           `json:"complete_count"`
+	ConnectionCount int                           `json:"connection_count"`
+	DeviceCount     int                           `json:"device_count"`
+	FabricId        *openapi_types.UUID           `json:"fabric_id,omitempty"`
+	FabricType      *string                       `json:"fabric_type,omitempty"`
+	Key             string                        `json:"key"`
+	Label           string                        `json:"label"`
+	NetworkKind     TopologyAtlasPlaneNetworkKind `json:"network_kind"`
+	Plane           *string                       `json:"plane,omitempty"`
+	Pods            []TopologyAtlasFacet          `json:"pods"`
+	Rails           []TopologyAtlasFacet          `json:"rails"`
+	Technology      *string                       `json:"technology,omitempty"`
+}
+
+// TopologyAtlasPlaneNetworkKind defines model for TopologyAtlasPlane.NetworkKind.
+type TopologyAtlasPlaneNetworkKind string
+
 // TopologyAxisItem defines model for TopologyAxisItem.
 type TopologyAxisItem struct {
 	// Availability Scoped engineering coverage, independent of runtime link health.
@@ -27157,10 +27260,14 @@ type TopologyGroup struct {
 	AssetCount int `json:"asset_count"`
 
 	// AssetType Exact canonical asset type for homogeneous groups; null for mixed groups.
-	AssetType        *string             `json:"asset_type,omitempty"`
-	CiId             *openapi_types.UUID `json:"ci_id"`
-	ComputeTrayCount *int                `json:"compute_tray_count,omitempty"`
-	Expandable       bool                `json:"expandable"`
+	AssetType        *string                 `json:"asset_type,omitempty"`
+	AtlasPlane       *string                 `json:"atlas_plane,omitempty"`
+	AtlasTier        *TopologyGroupAtlasTier `json:"atlas_tier,omitempty"`
+	CiId             *openapi_types.UUID     `json:"ci_id"`
+	ComputePod       *string                 `json:"compute_pod,omitempty"`
+	ComputeTrayCount *int                    `json:"compute_tray_count,omitempty"`
+	ComputeUnit      *string                 `json:"compute_unit,omitempty"`
+	Expandable       bool                    `json:"expandable"`
 
 	// ExpectedGpuCount Sum of captured model template quantities; null when server model templates are incomplete. Never physical GPU inventory.
 	ExpectedGpuCount *int              `json:"expected_gpu_count,omitempty"`
@@ -27191,6 +27298,9 @@ type TopologyGroup struct {
 	StorageCount         *int    `json:"storage_count,omitempty"`
 	SwitchCount          *int    `json:"switch_count,omitempty"`
 }
+
+// TopologyGroupAtlasTier defines model for TopologyGroup.AtlasTier.
+type TopologyGroupAtlasTier string
 
 // TopologyGroupKind defines model for TopologyGroup.Kind.
 type TopologyGroupKind string
@@ -27319,6 +27429,9 @@ type TopologyNetworkScopeSupport string
 // TopologyNode defines model for TopologyNode.
 type TopologyNode struct {
 	Asset CmdbAsset `json:"asset"`
+
+	// AtlasGroup Exact group in the selected network atlas directory scope.
+	AtlasGroup *string `json:"atlas_group,omitempty"`
 
 	// ComponentCounts Unique registered physical component CIs under this asset, at the same captured Revision. Expected/MIG records are excluded; empty means no registered physical components, not a complete actual inventory.
 	ComponentCounts *[]TopologyHardwareCount `json:"component_counts,omitempty"`
@@ -27515,10 +27628,12 @@ type TopologyStageSourceProducer string
 
 // TopologySubgraph Conditional response: assets mode uses nodes. hierarchy/fabric require groups, boundary_groups, bundles, connection_coverage and bundle cursors even when empty. racks requires rack_summaries. Top-level cursor pages primary groups/racks; each returned bundle resolves both endpoint groups. Full-scope aggregation never depends on paged asset nodes.
 type TopologySubgraph struct {
-	BoundaryGroups   *[]TopologyGroup  `json:"boundary_groups,omitempty"`
-	BundleHasMore    *bool             `json:"bundle_has_more,omitempty"`
-	BundleNextCursor *string           `json:"bundle_next_cursor,omitempty"`
-	Bundles          *[]TopologyBundle `json:"bundles,omitempty"`
+	// AtlasIncompleteRef Exact incomplete physical members under the current plane, Pod and Rail.
+	AtlasIncompleteRef *string           `json:"atlas_incomplete_ref,omitempty"`
+	BoundaryGroups     *[]TopologyGroup  `json:"boundary_groups,omitempty"`
+	BundleHasMore      *bool             `json:"bundle_has_more,omitempty"`
+	BundleNextCursor   *string           `json:"bundle_next_cursor,omitempty"`
+	Bundles            *[]TopologyBundle `json:"bundles,omitempty"`
 
 	// ConnectionCoverage Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts.
 	ConnectionCoverage *TopologyCoverage `json:"connection_coverage,omitempty"`
@@ -27533,6 +27648,9 @@ type TopologySubgraph struct {
 	HasMore       bool                   `json:"has_more"`
 	Layer         *TopologySubgraphLayer `json:"layer,omitempty"`
 	MissingFields *[]string              `json:"missing_fields,omitempty"`
+
+	// NetworkPlanes All recorded planes in the base snapshot scope. Counts may overlap by device.
+	NetworkPlanes *[]TopologyAtlasPlane  `json:"network_planes,omitempty"`
 	NextCursor    *string                `json:"next_cursor"`
 	Nodes         []TopologyNode         `json:"nodes"`
 	RackSummaries *[]TopologyRackSummary `json:"rack_summaries,omitempty"`
@@ -32147,6 +32265,18 @@ type TopologyGetNetworkParams struct {
 	// Layer Network evidence layer. Logical and operational projections explicitly return unsupported until qualified read projections exist; never reinterpret cables as logical facts.
 	Layer *TopologyGetNetworkParamsLayer `form:"layer,omitempty" json:"layer,omitempty"`
 	View  *TopologyGetNetworkParamsView  `form:"view,omitempty" json:"view,omitempty"`
+
+	// AtlasPlane Exact opaque plane selector returned by the atlas. Omit for all planes.
+	AtlasPlane *string `form:"atlas_plane,omitempty" json:"atlas_plane,omitempty"`
+
+	// AtlasPod Exact captured compute Pod key in the selected plane.
+	AtlasPod *string `form:"atlas_pod,omitempty" json:"atlas_pod,omitempty"`
+
+	// AtlasRail Exact registered Rail in the selected plane.
+	AtlasRail *string `form:"atlas_rail,omitempty" json:"atlas_rail,omitempty"`
+
+	// AtlasGroup Exact atlas group ID for paginated assets.
+	AtlasGroup *string `form:"atlas_group,omitempty" json:"atlas_group,omitempty"`
 
 	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
@@ -37472,7 +37602,7 @@ type ServerInterface interface {
 	// TopologyGetMatrix topologyGetMatrix
 	// (GET /topology/matrix)
 	TopologyGetMatrix(w http.ResponseWriter, r *http.Request, params TopologyGetMatrixParams)
-	// TopologyGetNetwork Role-first network architecture
+	// TopologyGetNetwork Fabric, plane and Pod network architecture
 	// (GET /topology/network)
 	TopologyGetNetwork(w http.ResponseWriter, r *http.Request, params TopologyGetNetworkParams)
 	// TopologyGetRackDetail topologyGetRackDetail
@@ -71636,6 +71766,58 @@ func (siw *ServerInterfaceWrapper) TopologyGetNetwork(w http.ResponseWriter, r *
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "view"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "view", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "atlas_plane" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "atlas_plane", r.URL.Query(), &params.AtlasPlane, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "atlas_plane"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "atlas_plane", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "atlas_pod" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "atlas_pod", r.URL.Query(), &params.AtlasPod, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "atlas_pod"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "atlas_pod", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "atlas_rail" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "atlas_rail", r.URL.Query(), &params.AtlasRail, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "atlas_rail"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "atlas_rail", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "atlas_group" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "atlas_group", r.URL.Query(), &params.AtlasGroup, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "atlas_group"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "atlas_group", Err: err})
 		}
 		return
 	}

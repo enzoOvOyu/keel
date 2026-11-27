@@ -1524,7 +1524,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Role-first network architecture
+         * Fabric, plane and Pod network architecture
          * @description Physical network reads batch narrow facts grouped by exact captured role/type, optionally host rack. Logical/operational projections explicitly report unsupported. No model/port/evidence expansion until drill-down.
          */
         get: operations["topologyGetNetwork"];
@@ -11740,6 +11740,26 @@ export interface components {
             provision_delivery?: components["schemas"]["ProvisionDelivery"];
             fabric_delivery?: components["schemas"]["FabricDelivery"];
         };
+        TopologyAtlasFacet: {
+            key: string;
+            count: number;
+        };
+        TopologyAtlasPlane: {
+            key: string;
+            label: string;
+            /** Format: uuid */
+            fabric_id?: string;
+            fabric_type?: string;
+            plane?: string;
+            technology?: string;
+            /** @enum {string} */
+            network_kind: "compute" | "storage" | "storage_shared" | "inband" | "oob" | "ethernet" | "infiniband" | "nvlink" | "other" | "unclassified";
+            connection_count: number;
+            complete_count: number;
+            device_count: number;
+            pods: components["schemas"]["TopologyAtlasFacet"][];
+            rails: components["schemas"]["TopologyAtlasFacet"][];
+        };
         /** @description Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts. */
         TopologyCoverage: {
             total: number;
@@ -11826,6 +11846,8 @@ export interface components {
             count: number;
         };
         TopologyNode: {
+            /** @description Exact group in the selected network atlas directory scope. */
+            atlas_group?: string;
             /**
              * @description True for summary projection. Read full detail at the same Revision before presenting the complete provenance or template collection.
              * @default false
@@ -11841,6 +11863,11 @@ export interface components {
         };
         /** @description Stable deterministic presentation group per scope/revision. A project container or role group is not a location/asset fact. Unknown Pod is separate from unknown rack placement. role is a presentation class derived from explicit role/type, original labels remain in source assets. */
         TopologyGroup: {
+            atlas_plane?: string;
+            compute_pod?: string;
+            compute_unit?: string;
+            /** @enum {string} */
+            atlas_tier?: "core" | "spine" | "edge" | "endpoints" | "switches" | "other";
             /** @description Exact canonical asset type for homogeneous groups; null for mixed groups. */
             asset_type?: string | null;
             server_count?: number;
@@ -11960,6 +11987,10 @@ export interface components {
         };
         /** @description Conditional response: assets mode uses nodes. hierarchy/fabric require groups, boundary_groups, bundles, connection_coverage and bundle cursors even when empty. racks requires rack_summaries. Top-level cursor pages primary groups/racks; each returned bundle resolves both endpoint groups. Full-scope aggregation never depends on paged asset nodes. */
         TopologySubgraph: {
+            /** @description Exact incomplete physical members under the current plane, Pod and Rail. */
+            atlas_incomplete_ref?: string;
+            /** @description All recorded planes in the base snapshot scope. Counts may overlap by device. */
+            network_planes?: components["schemas"]["TopologyAtlasPlane"][];
             /** @description Actual requested scope, or the deterministic largest recorded scope at this fixed revision. Never a fabricated Fabric CI. */
             resolved_network_scope?: string;
             group_total?: number;
@@ -25879,7 +25910,15 @@ export interface operations {
                 bundle_limit?: number;
                 /** @description Network evidence layer. Logical and operational projections explicitly return unsupported until qualified read projections exist; never reinterpret cables as logical facts. */
                 layer?: "physical" | "logical" | "operational";
-                view?: "fabric" | "assets";
+                view?: "fabric" | "assets" | "atlas" | "atlas_assets";
+                /** @description Exact opaque plane selector returned by the atlas. Omit for all planes. */
+                atlas_plane?: string;
+                /** @description Exact captured compute Pod key in the selected plane. */
+                atlas_pod?: string;
+                /** @description Exact registered Rail in the selected plane. */
+                atlas_rail?: string;
+                /** @description Exact atlas group ID for paginated assets. */
+                atlas_group?: string;
                 /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
                 fabric_delivery_id?: string;
                 /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */

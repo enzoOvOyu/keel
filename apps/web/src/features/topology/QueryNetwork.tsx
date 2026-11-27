@@ -1,18 +1,10 @@
 import "./network-i18n";
-import { NetworkActualFacts } from "./NetworkActualFacts";
-import { useEffect, useMemo, useRef } from "react";
-import {
-  Network,
-  Server,
-  Layers,
-  ArrowUpRight,
-  List,
-  X,
-  GitBranch,
-} from "lucide-react";
+import "./network-atlas.css";
+import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
+import { ArrowUpRight, Cable, Layers3, Network, X } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
 import { Heading, Choice, type SetView } from "./shared";
-import { Counts, Pager, QueryState, MemberTable } from "./QueryShared";
+import { Pager, QueryState, MemberTable } from "./QueryShared";
 import {
   EngineeringSearch,
   useEngineeringCopy,
@@ -20,21 +12,34 @@ import {
 } from "./CablingTraceShared";
 import { useNetworkOverview } from "./overview-query";
 import { useConnections, type S } from "./query";
-import { networkRoleLayout } from "./overview-layout";
 import { EndpointPairs } from "./NetworkMembers";
-import { NetworkHardware } from "./NetworkHardware";
-import "./overview.css";
+import { NetworkActualFacts } from "./NetworkActualFacts";
+import { atlasName } from "./network-atlas-labels";
+
+const NetworkAtlasMap = lazy(() =>
+  import("./NetworkAtlasMap").then((module) => ({
+    default: module.NetworkAtlasMap,
+  })),
+);
+const NetworkHardware = lazy(() =>
+  import("./NetworkHardware").then((module) => ({
+    default: module.NetworkHardware,
+  })),
+);
 const reset = {
   cursor: null,
   bundle_cursor: null,
   bundle: null,
   member: null,
+  member_root: null,
   member_cursor: null,
   network_group: null,
   network_directory_cursor: null,
   selected: null,
   selected_kind: null,
+  atlas_focus: null,
 };
+
 export function QueryNetwork({
   source,
   set,
@@ -42,169 +47,181 @@ export function QueryNetwork({
   source: QuerySource;
   set: SetView;
 }) {
-  const c = useEngineeringCopy(),
-    p = source.params,
-    installed = source.source.stage === "installed",
-    actual = installed || source.source.stage === "network_implementation",
-    layer =
-      (["physical", "logical", "operational"] as const).find(
-        (v) => v === p.get("network_layer"),
-      ) ?? "physical",
-    detail = p.get("network_detail") === "racks";
-  const physical = useNetworkOverview(source, {
-    group_by: detail ? "architecture" : "role_summary",
-    layer: "physical",
-    limit: 80,
-    bundle_limit: 32,
-    cursor: p.get("cursor") ?? undefined,
-    bundle_cursor: p.get("bundle_cursor") ?? undefined,
-  });
-  const layerQuery = useNetworkOverview(
-    source,
-    { layer },
-    layer !== "physical",
-  );
-  const graph = layer === "physical" ? physical : layerQuery;
-  const data = graph.data,
-    scopeKey = physical.data?.resolved_network_scope ?? p.get("network") ?? "",
-    scopes = physical.data?.context.network_scopes ?? [],
-    plane = scopes.find((s) => s.key === scopeKey),
-    planeKey = plane?.parent_scope_key ?? scopeKey,
-    rails = scopes.filter((s) => s.parent_scope_key === planeKey),
-    hardware = plane?.plane_type === "nvlink";
-  const groups = useMemo(
-    () => [
-      ...new Map(
-        [...(data?.groups ?? []), ...(data?.boundary_groups ?? [])].map((g) => [
-          g.group_id,
-          g,
-        ]),
-      ).values(),
-    ],
-    [data?.groups, data?.boundary_groups],
-  );
-  const chosen = groups.find((g) => g.group_id === p.get("network_group")),
-    directoryOpen = p.get("network_directory") === "1";
-  const requestedGroup = p.get("network_group");
-  useEffect(() => {
-    if (graph.isSuccess && requestedGroup && !chosen)
-      set({
-        network_group: null,
-        network_directory: null,
-        network_directory_cursor: null,
-      });
-  }, [graph.isSuccess, requestedGroup, chosen, set]);
-
-  const search = useNetworkOverview(
+  const c = useEngineeringCopy();
+  const p = source.params;
+  const layer =
+    (["physical", "logical", "operational"] as const).find(
+      (v) => v === p.get("network_layer"),
+    ) ?? "physical";
+  const planeKey = p.get("atlas_plane") || undefined;
+  const pod = p.get("atlas_pod") || undefined;
+  const rail = p.get("atlas_rail") || undefined;
+  const groupID = p.get("network_group") || undefined;
+  const member = p.get("member") || undefined;
+  const selectedAsset = p.get("selected");
+  const physical = layer === "physical";
+  const atlasScope = {
+    atlas_plane: planeKey,
+    atlas_pod: pod,
+    atlas_rail: rail,
+  };
+  const graph = useNetworkOverview(
     source,
     {
-      view: "assets",
-      network_scope: scopeKey || undefined,
-      q: p.get("q") || undefined,
-      limit: 8,
+      view: "atlas",
+      ...atlasScope,
+      limit: 44,
+      bundle_limit: 38,
+      cursor: p.get("cursor") || undefined,
+      bundle_cursor: p.get("bundle_cursor") || undefined,
     },
-    !!p.get("q") && !!scopeKey,
+    physical,
+  );
+  const data = graph.data;
+  const planes = data?.network_planes;
+  const plane = planes?.find((v) => v.key === planeKey);
+  const hardware = planeKey === "hardware:nvlink";
+  const activePlanes = useMemo(() => {
+    if (!planeKey) return planes ?? [];
+    if (!plane) return [];
+    if (!pod && !rail) return [plane];
+    return [
+      {
+        ...plane,
+        device_count: data?.coverage.total ?? 0,
+        connection_count: data?.connection_coverage?.total ?? 0,
+      },
+    ];
+  }, [
+    planes,
+    plane,
+    planeKey,
+    pod,
+    rail,
+    data?.coverage.total,
+    data?.connection_coverage?.total,
+  ]);
+  const groups = useMemo(
+    () => [...(data?.groups ?? []), ...(data?.boundary_groups ?? [])],
+    [data?.groups, data?.boundary_groups],
+  );
+  const selectedGroup = groups.find((g) => g.group_id === groupID);
+  const bundleID = p.get("bundle");
+  const bundles = data?.bundles ?? [];
+  const bundle = bundles.find((b) => b.bundle_id === bundleID);
+  const groupsByID = new Map(groups.map((g) => [g.group_id, g]));
+  const incident = bundles.filter(
+    (b) => b.source_group_id === groupID || b.target_group_id === groupID,
   );
   const directory = useNetworkOverview(
     source,
     {
-      view: "assets",
-      network_scope: scopeKey || undefined,
-      root_id: chosen?.parent_ci_id ?? source.source.root_id,
-      device_role: chosen ? (chosen.role ?? "") : undefined,
-      asset_type: chosen?.asset_type ?? undefined,
-      unplaced:
-        (chosen?.kind === "host_group" && !chosen.parent_ci_id) || undefined,
+      view: "atlas_assets",
+      ...atlasScope,
+      atlas_group: groupID,
       limit: 16,
-      cursor: p.get("network_directory_cursor") ?? undefined,
+      cursor: p.get("network_directory_cursor") || undefined,
     },
-    directoryOpen && !!scopeKey && (!p.get("network_group") || !!chosen),
+    !!groupID && physical && !selectedAsset,
   );
-  const memberMode = p.get("network_member_mode") ?? "pairs";
-  const memberPanel = useRef<HTMLElement | null>(null);
-  const selectedMember = p.get("member");
-  useEffect(() => {
-    if (selectedMember)
-      memberPanel.current?.scrollIntoView({
-        block: "nearest",
-        behavior: "smooth",
-      });
-  }, [selectedMember]);
-
+  const searchText = p.get("q") || undefined;
+  const search = useNetworkOverview(
+    source,
+    { view: "atlas_assets", ...atlasScope, q: searchText, limit: 8 },
+    physical && !!searchText,
+  );
   const members = useConnections(
     source,
     {
-      member_query_ref: p.get("member") ?? undefined,
-      network_scope: p.get("network") || undefined,
+      member_query_ref: member,
       root_id: p.get("member_root") ?? source.source.root_id,
-      limit: memberMode === "pairs" ? 12 : 25,
-      cursor: p.get("member_cursor") ?? undefined,
+      cursor: p.get("member_cursor") || undefined,
+      limit: 8,
     },
-    !!p.get("member") && layer === "physical",
+    !!member && physical && !selectedAsset,
   );
-  const bundle = data?.bundles?.find((b) => b.bundle_id === p.get("bundle"));
-  const selectBundle = (b: S["TopologyBundle"]) =>
+  const memberMode = p.get("network_member_mode") ?? "pairs";
+  const close = () =>
     set({
-      network: scopeKey,
+      network_group: null,
+      bundle: null,
+      member: null,
+      member_root: null,
+      member_cursor: null,
+      network_directory_cursor: null,
+    });
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  const inspectorOpen =
+    physical &&
+    !graph.isPlaceholderData &&
+    !selectedAsset &&
+    !!(groupID || member);
+  const trigger = useRef<HTMLElement | SVGElement | null>(null);
+  useEffect(() => {
+    if (!inspectorOpen) return;
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") closeRef.current();
+    };
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("keydown", escape);
+      if (trigger.current?.isConnected)
+        trigger.current.focus({ preventScroll: true });
+    };
+  }, [inspectorOpen]);
+  const selectPlane = (key?: string) =>
+    set({
+      ...reset,
+      network: null,
+      atlas_plane: key ?? null,
+      atlas_pod: null,
+      atlas_rail: null,
+      q: null,
+    });
+  const selectGroup = (g: S["TopologyGroup"]) => {
+    trigger.current = document.activeElement as HTMLElement;
+    set({
+      network_group: g.group_id,
+      network_directory_cursor: null,
+      selected: null,
+      member: null,
+      bundle: null,
+      member_cursor: null,
+    });
+  };
+  const selectBundle = (b: S["TopologyBundle"]) => {
+    if (!inspectorOpen) trigger.current = document.activeElement as HTMLElement;
+    set({
       bundle: b.bundle_id,
       member: b.member_query_ref,
       member_root: source.source.root_id ?? null,
       member_cursor: null,
       network_member_mode: "pairs",
+      network_group: null,
       selected: null,
-      selected_kind: null,
-    });
-  const selectGroup = (g: S["TopologyGroup"]) =>
-    set({
-      network: scopeKey,
-      network_group: g.group_id,
-      network_directory: "1",
-      network_directory_cursor: null,
-      selected: null,
-    });
-  const selectScope = (network: string) =>
-    set({
-      ...reset,
-      network,
-      network_detail: null,
       q: null,
-      network_directory: null,
     });
+  };
+  const selectAsset = (node: S["TopologyNode"]) =>
+    set({
+      selected: node.asset.asset_id,
+      selected_kind: "asset",
+      network_asset: node.asset.asset_id,
+      atlas_focus: node.atlas_group ?? null,
+      q: null,
+    });
+  const page = (values: Record<string, string | null>) =>
+    set({ ...reset, ...values });
+  const stateWord =
+    source.source.stage === "planning"
+      ? c("规划物理连接", "Planned physical links")
+      : c("实际物理连接", "Actual physical links");
+  const incomplete = data?.connection_coverage?.excluded ?? 0;
+
   return (
-    <div className="space-y-3 network-overview">
-      <NetworkActualFacts source={source} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Choice
-          label={c("网络平面", "Network plane")}
-          value={planeKey || "__loading"}
-          options={
-            scopes.length
-              ? scopes
-                  .filter((s) => !s.parent_scope_key)
-                  .map((s) => ({
-                    id: s.key,
-                    label: `${planeLabel(s, c)}${s.connection_count != null ? ` · ${s.connection_count}` : ""}`,
-                  }))
-              : [{ id: "__loading", label: c("网络范围", "Network scope") }]
-          }
-          onChange={(network) => {
-            if (network !== "__loading") selectScope(network);
-          }}
-        />
-        {rails.length > 0 && (
-          <Choice
-            label={c("平面内 Rail", "Rail within plane")}
-            value={scopeKey}
-            options={[
-              { id: planeKey, label: c("完整平面", "Entire plane") },
-              ...rails.map((rail) => ({
-                id: rail.key,
-                label: `${rail.label} · ${rail.connection_count}`,
-              })),
-            ]}
-            onChange={selectScope}
-          />
-        )}
+    <div className="atlas-workspace space-y-3">
+      <div className="atlas-toolbar">
         <Choice
           label={c("事实层", "Evidence layer")}
           value={layer}
@@ -214,622 +231,442 @@ export function QueryNetwork({
             { id: "operational", label: c("运行证据", "Operational") },
           ]}
           onChange={(network_layer) =>
-            set({ ...reset, network_layer, network_directory: null })
+            set({ ...reset, network_layer, q: null })
           }
         />
-        <div className="relative min-w-56 flex-1">
-          <EngineeringSearch
-            value={p.get("q") ?? ""}
-            label={c("查找并高亮设备", "Find & highlight a device")}
-            onChange={(q) => set({ q: q || null })}
-          />
-          {p.get("q") && (
-            <div className="overview-search-results">
-              <QueryState query={search} />
-              {search.data?.nodes.map((n) => (
-                <Button
-                  key={n.asset.asset_id}
-                  variant="ghost"
-                  className="h-auto w-full flex-col items-start py-3 text-left"
-                  onClick={() =>
-                    set({
-                      selected: n.asset.asset_id,
-                      selected_kind: "asset",
-                      network_asset: n.asset.asset_id,
-                      q: null,
-                    })
-                  }
-                >
-                  <span>{n.asset.display_name}</span>
-                  <small className="text-muted-foreground">
-                    {n.asset.device_role ?? n.asset.asset_type} ·{" "}
-                    {n.placement?.rack_name ??
-                      n.asset.source_details?.rack_name ??
-                      "—"}
-                  </small>
-                </Button>
-              ))}
-            </div>
-          )}
-        </div>
-        <Button
-          variant={detail ? "secondary" : "outline"}
-          size="sm"
-          onClick={() =>
-            set({ ...reset, network_detail: detail ? null : "racks" })
-          }
-        >
-          <Layers className="size-4" />
-          {detail
-            ? c("角色概览", "Role overview")
-            : c("按机柜展开", "Expand racks")}
-        </Button>
-        <Button
-          variant={directoryOpen ? "secondary" : "outline"}
-          size="sm"
-          onClick={() =>
-            set({
-              network_directory: directoryOpen ? null : "1",
-              network_group: null,
-              network_directory_cursor: null,
-            })
-          }
-        >
-          <List className="size-4" />
-          {c("设备目录", "Devices")}
-        </Button>
-      </div>
-      <QueryState query={graph} />
-      {data && layer !== "physical" ? (
-        <section className="topo-surface p-10 text-center">
-          <Network className="mx-auto mb-4 size-8 text-muted-foreground" />
-          <h2 className="text-sm font-semibold">
-            {layer === "logical"
-              ? c(
-                  "尚无可消费的逻辑网络投影",
-                  "Logical network projection unavailable",
-                )
-              : c(
-                  "运行证据关系图未提供",
-                  "Operational relationship graph unavailable",
+        {physical && (
+          <>
+            <div className="atlas-search">
+              <EngineeringSearch
+                value={searchText ?? ""}
+                label={c(
+                  "搜索设备名、序列号、型号或 CI",
+                  "Find device, serial, model or CI",
                 )}
-          </h2>
-          <p className="mt-3 text-xs text-muted-foreground">
-            {layer === "logical"
-              ? c(
-                  "VLAN、VRF、Subnet 等规划或配置须有明确登记；物理线缆不代表逻辑连通。",
-                  "VLAN, VRF and subnet plans/configuration must be explicitly recorded; cables do not establish logical reachability.",
-                )
-              : installed
-                ? c(
-                    "在已交付设备详情查看本次装机的网络回采。",
-                    "Open a delivered device to inspect its host network observations.",
-                  )
-                : actual
-                  ? c(
-                      "在上方按设备查看本次交付的回采记录。",
-                      "Open the records above to inspect this delivery's device observations.",
-                    )
-                  : c(
-                      "运行证据由网络实施阶段回采。",
-                      "Network implementation collects operational evidence.",
-                    )}
-          </p>
-        </section>
-      ) : data && hardware ? (
-        <NetworkHardware source={source} set={set} />
-      ) : data ? (
-        <>
-          <section className="topo-surface overflow-hidden">
-            <div className="overview-scene-heading">
-              <div>
-                <strong>
-                  {plane
-                    ? planeLabel(plane, c)
-                    : c("网络结构", "Network architecture")}
-                </strong>
-                <span>
-                  {actual
-                    ? c("快照设备目录", "Snapshot device directory")
-                    : c("登记角色", "Recorded roles")}{" "}
-                  · {data.coverage.included} {c("设备", "devices")} ·{" "}
-                  {data.connection_coverage?.total ?? 0}{" "}
-                  {c("端接", "terminations")}
-                </span>
-              </div>
-              <span className="topo-label">
-                {actual
-                  ? c("实际物理连接", "Actual physical connections")
-                  : c("规划物理连接", "Planned physical connections")}
-              </span>
-            </div>
-            <RoleFlow
-              data={data}
-              selected={p.get("bundle")}
-              selectedAsset={p.get("selected")}
-              selectBundle={selectBundle}
-              selectGroup={selectGroup}
-              set={set}
-            />
-            <div className="overview-scene-footer">
-              <span>
-                {c(
-                  "连接按角色与介质汇聚；数字是端接记录数",
-                  "Connections grouped by roles and media; numbers count recorded terminations",
-                )}
-              </span>
-              {data.connection_coverage && (
-                <Counts coverage={data.connection_coverage} />
-              )}
-            </div>
-          </section>
-          <div className="flex flex-wrap justify-end gap-3">
-            <Pager
-              name="cursor"
-              set={set}
-              more={data.has_more}
-              cursor={data.next_cursor}
-              extra={{
-                bundle: null,
-                member: null,
-                member_cursor: null,
-                network_group: null,
-                network_directory: null,
-                network_directory_cursor: null,
-              }}
-            />
-            <Pager
-              name="bundle_cursor"
-              set={set}
-              more={data.bundle_has_more ?? false}
-              cursor={data.bundle_next_cursor ?? null}
-              extra={{
-                bundle: null,
-                member: null,
-                member_cursor: null,
-                network_group: null,
-                network_directory: null,
-                network_directory_cursor: null,
-              }}
-            />
-          </div>
-          {!!data.connection_coverage?.excluded && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                set({
-                  view: "cabling",
-                  mode: "inventory",
-                  status: "incomplete",
-                  owner: null,
-                  port: null,
-                  network: scopeKey,
-                  root: source.source.root_id ?? null,
-                })
-              }
-            >
-              {c("待核查端接", "Incomplete terminations")} ·{" "}
-              {data.connection_coverage.excluded}
-              <ArrowUpRight className="size-3" />
-            </Button>
-          )}
-        </>
-      ) : null}
-      {directoryOpen && (
-        <>
-          <QueryState query={directory} />
-          {directory.data && (
-            <section className="topo-surface">
-              <Heading
-                title={
-                  chosen
-                    ? `${chosen.label} · ${c("设备", "devices")}`
-                    : c("平面设备目录", "Plane device directory")
-                }
-                action={
-                  <>
-                    <Counts coverage={directory.data.coverage} />
+                onChange={(q) => set({ q: q || null })}
+              />
+              {searchText && (
+                <div className="overview-search-results">
+                  <QueryState query={search} />
+                  {search.data?.nodes.map((n) => (
                     <Button
+                      key={n.asset.asset_id}
                       variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        set({ network_directory: null, network_group: null })
-                      }
+                      className="h-auto w-full min-w-0 justify-between py-2 text-left"
+                      onClick={() => selectAsset(n)}
                     >
-                      <X className="size-4" />
+                      <span className="truncate">{n.asset.display_name}</span>
+                      <ArrowUpRight className="size-3.5" />
                     </Button>
-                  </>
+                  ))}
+                  {search.data && !search.data.nodes.length && (
+                    <p className="p-3 text-xs text-muted-foreground">
+                      {c(
+                        "当前范围没有匹配设备。",
+                        "No matching devices in this scope.",
+                      )}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+            {!!plane?.pods.length && (
+              <Choice
+                label="Pod"
+                value={pod ?? "all"}
+                options={[
+                  { id: "all", label: c("全部 Pod", "All Pods") },
+                  ...plane.pods.map(({ key, count }) => ({
+                    id: key,
+                    label: `${key} · ${count}`,
+                  })),
+                ]}
+                onChange={(key) =>
+                  set({ ...reset, atlas_pod: key === "all" ? null : key })
                 }
               />
-              <div className="overview-directory">
-                {directory.data.nodes.map((n) => (
-                  <Button
-                    key={n.asset.asset_id}
-                    className="overview-directory-row"
-                    variant="ghost"
-                    onClick={() =>
-                      set({
-                        selected: n.asset.asset_id,
-                        selected_kind: "asset",
-                        network_asset: n.asset.asset_id,
-                      })
-                    }
-                  >
-                    <span className="font-medium">{n.asset.display_name}</span>
-                    <span>{n.asset.device_role ?? n.asset.asset_type}</span>
-                    <span>
-                      {n.placement?.rack_name ??
-                        n.asset.source_details?.rack_name ??
-                        c("机柜未登记", "Rack unavailable")}
-                    </span>
-                    <ArrowUpRight className="size-3" />
-                  </Button>
-                ))}
-              </div>
-              <Pager
-                name="network_directory_cursor"
-                set={set}
-                more={directory.data.has_more}
-                cursor={directory.data.next_cursor}
+            )}
+            {!!plane?.rails.length && (
+              <Choice
+                label="Rail"
+                value={rail ?? "all"}
+                options={[
+                  { id: "all", label: c("全部 Rail", "All Rails") },
+                  ...plane.rails.map(({ key, count }) => ({
+                    id: key,
+                    label: `${key} · ${count}`,
+                  })),
+                ]}
+                onChange={(key) =>
+                  set({ ...reset, atlas_rail: key === "all" ? null : key })
+                }
               />
-            </section>
-          )}
-        </>
-      )}
-      {p.get("member") && layer === "physical" && (
-        <section ref={memberPanel} className="topo-surface overflow-hidden">
-          <Heading
-            title={
-              bundle
-                ? `${groups.find((g) => g.group_id === bundle.source_group_id)?.label ?? "A"} ↔ ${groups.find((g) => g.group_id === bundle.target_group_id)?.label ?? "B"}`
-                : c("连接成员", "Connection members")
-            }
-            action={
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant={memberMode === "pairs" ? "secondary" : "ghost"}
-                  onClick={() =>
-                    set({ network_member_mode: "pairs", member_cursor: null })
-                  }
-                >
-                  Bipartite
-                </Button>
-                <Button
-                  size="sm"
-                  variant={memberMode === "table" ? "secondary" : "ghost"}
-                  onClick={() =>
-                    set({ network_member_mode: "table", member_cursor: null })
-                  }
-                >
-                  {c("连接记录", "Records")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() =>
-                    set({ bundle: null, member: null, member_cursor: null })
-                  }
-                >
-                  <X className="size-4" />
-                </Button>
-              </div>
-            }
-          />
-          <QueryState query={members} />
-          {members.data && (
+            )}
+          </>
+        )}
+      </div>
+      {!physical ? (
+        <section className="topo-surface atlas-layer">
+          {layer === "operational" &&
+          source.source.stage === "network_implementation" ? (
+            <NetworkActualFacts source={source} />
+          ) : (
             <>
-              {memberMode === "pairs" ? (
-                <EndpointPairs items={members.data.items} set={set} />
-              ) : (
-                <MemberTable items={members.data.items} set={set} />
-              )}
-              <div className="flex items-center justify-between border-t pl-4">
-                <Counts coverage={members.data.coverage} />
-                <Pager
-                  set={set}
-                  name="member_cursor"
-                  more={members.data.has_more}
-                  cursor={members.data.next_cursor}
-                />
-              </div>
+              <h2>
+                {layer === "logical"
+                  ? c("逻辑网络", "Logical fabric")
+                  : c("运行证据", "Operational evidence")}
+              </h2>
+              <p>
+                {layer === "logical"
+                  ? c(
+                      "当前快照没有可绘制的逻辑网络关系。",
+                      "This snapshot has no drawable logical-fabric projection.",
+                    )
+                  : source.source.stage === "installed"
+                    ? c(
+                        "选择已交付设备查看接口与硬件回采。",
+                        "Select a delivered device to view its interface and hardware observations.",
+                      )
+                    : c(
+                        "当前规划快照尚无网络实施回采。",
+                        "Operational observations are unavailable in this planning snapshot.",
+                      )}
+              </p>
             </>
           )}
         </section>
-      )}
-    </div>
-  );
-}
-function planeLabel(
-  scope: S["TopologyNetworkScope"],
-  c: (zh: string, en: string) => string,
-) {
-  if (
-    scope.classification_basis === "planned_wiring" ||
-    scope.key.startsWith("reviewed:nvl72:")
-  )
-    return scope.label;
-  const labels: Record<string, string> = {
-    ethernet: scope.protocol === "roce" ? "Ethernet / RoCE" : "Ethernet",
-    infiniband: "InfiniBand",
-    nvlink: "NVLink / NVSwitch",
-    out_of_band_management: c("带外管理 OOB", "Out-of-band management"),
-    in_band_management: c("带内管理", "In-band management"),
-    storage: c("存储网络", "Storage network"),
-    unknown: c("未分类", "Unclassified"),
-  };
-  return labels[scope.plane_type] ?? scope.label;
-}
-function RoleFlow({
-  data,
-  selected,
-  selectedAsset,
-  selectBundle,
-  selectGroup,
-  set,
-}: {
-  data: S["TopologySubgraph"];
-  selected: string | null;
-  selectedAsset: string | null;
-  selectBundle: (b: S["TopologyBundle"]) => void;
-  selectGroup: (g: S["TopologyGroup"]) => void;
-  set: SetView;
-}) {
-  const c = useEngineeringCopy();
-  const groups = useMemo(
-    () => [
-      ...new Map(
-        [...(data.groups ?? []), ...(data.boundary_groups ?? [])].map((g) => [
-          g.group_id,
-          g,
-        ]),
-      ).values(),
-    ],
-    [data.groups, data.boundary_groups],
-  );
-  const model = useMemo(
-    () => networkRoleLayout(groups, data.bundles ?? []),
-    [groups, data.bundles],
-  );
-  const active = data.bundles?.find((b) => b.bundle_id === selected),
-    activeGroups = new Set(
-      active ? [active.source_group_id, active.target_group_id] : [],
-    );
-  return (
-    <div className="network-scene" data-network-flow>
-      <div
-        className="network-scene-inner"
-        style={{ width: model.width, height: model.height }}
-      >
-        <svg
-          width={model.width}
-          height={model.height}
-          className="network-connections"
-          role="img"
-          aria-label="Fabric Flow"
-        >
-          <g className="network-group-brackets" aria-hidden="true">
-            {model.roles
-              .filter((r) => r.items.length === 1)
-              .map((r) => (
-                <path
-                  key={r.key}
-                  d={`M ${r.x - 5} 105 H ${r.x - 12} V ${model.height - 145} H ${r.x - 5} M ${r.x + 255} 105 H ${r.x + 262} V ${model.height - 145} H ${r.x + 255}`}
-                  fill="none"
-                  stroke="var(--border-strong)"
-                  strokeWidth={1}
-                />
-              ))}
-          </g>
-          <g>
-            {model.edges.map((e) => (
-              <g
-                key={e.bundle.bundle_id}
-                data-network-bundle={e.bundle.bundle_id}
-                className={`network-semantic-bundle ${selected === e.bundle.bundle_id ? "active" : ""}`}
-                style={{
-                  opacity:
-                    selected && selected !== e.bundle.bundle_id?.toString()
-                      ? 0.28
-                      : 1,
-                }}
-                role="button"
-                tabIndex={0}
-                aria-label={`${e.bundle.connection_count} ${c("条端接", "terminations")}`}
-                onClick={() => selectBundle(e.bundle)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    selectBundle(e.bundle);
-                  }
-                }}
+      ) : (
+        <>
+          <QueryState query={graph} />
+          {data && (
+            <div className="topo-surface atlas-shell">
+              <div
+                className="atlas-scope-bar"
+                role="group"
+                aria-label={c("所有网络平面", "All network planes")}
               >
-                <title>
-                  {e.bundle.media_type} · {e.bundle.technology} ·{" "}
-                  {e.bundle.connection_count} {c("条端接", "terminations")}
-                </title>
-                <path
-                  d={e.path}
-                  fill="none"
-                  stroke="transparent"
-                  strokeWidth={18}
-                />
-                <path
-                  d={e.path}
-                  fill="none"
-                  stroke="var(--primary)"
-                  strokeWidth={selected === e.bundle.bundle_id ? 3 : 2}
-                />
-                <rect
-                  x={e.x - 27}
-                  y={e.y - 11}
-                  width={54}
-                  height={22}
-                  rx={6}
-                  fill="var(--surface)"
-                  stroke="var(--border)"
-                />
-                <text
-                  x={e.x}
-                  y={e.y + 4}
-                  textAnchor="middle"
-                  fontSize={12}
-                  fontWeight={600}
-                  fill="var(--primary)"
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-pressed={!planeKey}
+                  onClick={() => selectPlane()}
                 >
-                  {e.bundle.connection_count}
-                </text>
-              </g>
-            ))}
-          </g>
-        </svg>
-        {model.roles.map((role) => {
-          const first = role.items[0],
-            internal = (data.bundles ?? []).filter(
-              (b) =>
-                b.internal &&
-                role.items.some((g) => g.group_id === b.source_group_id),
-            );
-          return (
-            <section
-              key={role.key}
-              className={`network-role-pane ${active && role.items.some((g) => activeGroups.has(g.group_id)) ? "active" : ""}`}
-              style={{
-                left: role.x,
-                top: 48,
-                width: role.width,
-                height: model.height - 180,
-              }}
-              data-network-role={role.role ?? role.assetType ?? "unknown"}
-            >
-              <header>
-                <div>
-                  {role.assetType === "server" ||
-                  role.assetType === "compute_tray" ? (
-                    <Server className="size-4" />
-                  ) : (
-                    <Network className="size-4" />
-                  )}
-                  <h3>
-                    {(role.assetType === "compute_tray"
-                      ? c("计算托盘", "Compute trays")
-                      : role.role) ??
-                      role.assetType ??
-                      c("未登记角色", "Unassigned role")}
-                  </h3>
-                </div>
-                <span>
-                  {role.count} {c("设备", "devices")}
-                </span>
-              </header>
-              {role.items.length > 1 ? (
-                <div className="network-placement-rows">
-                  {role.items.map((g) => (
-                    <Button
-                      variant="ghost"
-                      key={g.group_id}
-                      className="network-placement-row"
-                      style={{
-                        height: model.groupHeights.get(g.group_id) ?? 29,
-                      }}
-                      data-network-group={g.group_id}
-                      onClick={() => selectGroup(g)}
-                    >
-                      <Layers className="size-3.5" />
-                      <span>{g.label}</span>
-                      <strong>{g.asset_count}</strong>
-                    </Button>
-                  ))}
-                </div>
-              ) : role.previews.length ? (
-                <div className="network-device-roster">
-                  {role.previews.map((asset) => (
-                    <Button
-                      variant="ghost"
-                      key={asset.asset_id}
-                      data-network-device={asset.asset_id}
-                      className={
-                        selectedAsset === asset.asset_id ? "active" : ""
-                      }
-                      onClick={() =>
-                        set({
-                          selected: asset.asset_id,
-                          selected_kind: "asset",
-                          network_asset: asset.asset_id,
-                        })
-                      }
-                      title={asset.display_name}
-                    >
-                      <Network className="size-3.5" />
-                      <span>{asset.display_name}</span>
-                    </Button>
-                  ))}
-                </div>
+                  <Layers3 className="size-4" />
+                  {c("全部平面", "All planes")}
+                </Button>
+                {planes?.map((item) => (
+                  <Button
+                    key={item.key}
+                    size="sm"
+                    variant="ghost"
+                    aria-pressed={planeKey === item.key}
+                    title={[item.fabric_type, item.technology, item.fabric_id]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    onClick={() => selectPlane(item.key)}
+                  >
+                    <i className={`atlas-dot is-${item.network_kind}`} />
+                    {atlasName(item, c)}
+                    {item.technology &&
+                      !["nvlink", "ethernet", "infiniband"].includes(
+                        item.network_kind,
+                      ) && (
+                        <small>
+                          {item.technology === "infiniband"
+                            ? "IB"
+                            : item.technology}
+                        </small>
+                      )}
+                    {item.key !== "hardware:nvlink" && (
+                      <b>{item.connection_count.toLocaleString()}</b>
+                    )}
+                  </Button>
+                ))}
+              </div>
+              {hardware ? (
+                <Suspense fallback={<div className="h-40 animate-pulse" />}>
+                  <NetworkHardware source={source} set={set} />
+                </Suspense>
               ) : (
-                <div className="network-role-total">
-                  <Server className="size-10 text-primary/60" />
-                  <strong>{role.count}</strong>
-                  <span>
-                    {role.assetType === "server" ||
-                    role.assetType === "compute_tray"
-                      ? role.assetType === "compute_tray"
-                        ? c("个计算托盘", "compute trays")
-                        : c("台服务器", "servers")
-                      : c("登记设备", "registered devices")}
-                  </span>
-                  <small>
-                    {first.rack_count} {c("个机柜", "racks")}
-                  </small>
-                  {(role.assetType === "server" ||
-                    role.assetType === "compute_tray") && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => set({ ...reset, network_detail: "racks" })}
+                <div
+                  className={`atlas-stage ${inspectorOpen ? "has-inspector" : ""}`}
+                >
+                  <div className="atlas-map">
+                    <div className="atlas-map-head">
+                      <strong>
+                        <Network className="size-4" />
+                        {plane
+                          ? atlasName(plane, c)
+                          : c("Fabric 结构", "Fabric map")}
+                      </strong>
+                      <span>
+                        {stateWord}
+                        {pod ? ` · ${pod}` : ""}
+                        {rail ? ` · Rail ${rail}` : ""}
+                      </span>
+                    </div>
+                    {graph.isPlaceholderData ? (
+                      <div className="atlas-empty atlas-pending" role="status">
+                        {c(
+                          "正在读取所选网络范围",
+                          "Loading selected network scope",
+                        )}
+                      </div>
+                    ) : (
+                      <Suspense
+                        fallback={<div className="h-56 animate-pulse" />}
+                      >
+                        <NetworkAtlasMap
+                          planes={activePlanes}
+                          groups={groups}
+                          bundles={bundles}
+                          selectedGroup={groupID}
+                          selectedBundle={bundleID}
+                          focusedGroup={
+                            selectedAsset ? p.get("atlas_focus") : null
+                          }
+                          selectGroup={selectGroup}
+                          selectBundle={selectBundle}
+                          selectPlane={selectPlane}
+                        />
+                      </Suspense>
+                    )}
+
+                    {!graph.isPlaceholderData && (
+                      <div className="atlas-map-foot">
+                        <span>
+                          {data.coverage.total.toLocaleString()}{" "}
+                          {c("台设备", "devices")} ·{" "}
+                          {data.connection_coverage?.included.toLocaleString() ??
+                            "0"}{" "}
+                          {c("条完整端接", "complete terminations")}
+                        </span>
+                        {incomplete > 0 && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="atlas-missing"
+                            onClick={() =>
+                              set({
+                                view: "cabling",
+                                mode: "inventory",
+                                status: "incomplete",
+                                member: data.atlas_incomplete_ref ?? null,
+                                member_root: source.source.root_id ?? null,
+                                q: null,
+                                owner: null,
+                                port: null,
+                                selected: null,
+                                selected_kind: null,
+                              })
+                            }
+                          >
+                            {incomplete}{" "}
+                            {c("条缺端", "incomplete terminations")}
+                            <ArrowUpRight className="size-3.5" />
+                          </Button>
+                        )}
+                        {(data.has_more ||
+                          p.get("cursor") ||
+                          data.bundle_has_more ||
+                          p.get("bundle_cursor")) && (
+                          <div className="atlas-pages">
+                            {(p.get("cursor") || p.get("bundle_cursor")) && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => page({})}
+                              >
+                                {c("回到首页", "First window")}
+                              </Button>
+                            )}
+                            {data.has_more && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                  page({ cursor: data.next_cursor })
+                                }
+                              >
+                                {c("下一组设备", "More equipment")}
+                              </Button>
+                            )}
+                            {data.bundle_has_more && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                  page({
+                                    cursor: p.get("cursor"),
+                                    bundle_cursor:
+                                      data.bundle_next_cursor ?? null,
+                                  })
+                                }
+                              >
+                                {c("下一组连接", "More links")}
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {inspectorOpen && (
+                    <aside
+                      className={`atlas-inspector ${member ? "is-members" : ""}`}
                     >
-                      <Layers className="size-3" />
-                      {c("按机柜展开", "Expand racks")}
-                    </Button>
+                      <Heading
+                        title={
+                          bundle
+                            ? `${groupsByID.get(bundle.source_group_id)?.label ?? "A"} ↔ ${groupsByID.get(bundle.target_group_id)?.label ?? "B"}`
+                            : member
+                              ? c("连接成员", "Connection members")
+                              : (selectedGroup?.label ??
+                                c("组内设备", "Group devices"))
+                        }
+                        action={
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={c(
+                              "关闭属性面板",
+                              "Close properties panel",
+                            )}
+                            onClick={close}
+                          >
+                            <X className="size-4" />
+                          </Button>
+                        }
+                      />
+                      {member ? (
+                        <>
+                          <div className="atlas-inspector-controls">
+                            <Button
+                              size="sm"
+                              variant={
+                                memberMode === "pairs" ? "secondary" : "ghost"
+                              }
+                              onClick={() =>
+                                set({ network_member_mode: "pairs" })
+                              }
+                            >
+                              Bipartite
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant={
+                                memberMode === "table" ? "secondary" : "ghost"
+                              }
+                              onClick={() =>
+                                set({ network_member_mode: "table" })
+                              }
+                            >
+                              {c("记录", "Records")}
+                            </Button>
+                            {members.data && (
+                              <span>
+                                {members.data.coverage.total}{" "}
+                                {c("条端接", "terminations")}
+                              </span>
+                            )}
+                          </div>
+                          <QueryState query={members} />
+                          {members.data && (
+                            <div className="atlas-inspector-body">
+                              {memberMode === "pairs" ? (
+                                <EndpointPairs
+                                  items={members.data.items}
+                                  set={set}
+                                />
+                              ) : (
+                                <MemberTable
+                                  items={members.data.items}
+                                  set={set}
+                                />
+                              )}
+                              <Pager
+                                name="member_cursor"
+                                more={members.data.has_more}
+                                cursor={members.data.next_cursor}
+                                set={set}
+                              />
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          {selectedGroup && (
+                            <div className="atlas-inspector-controls">
+                              {[
+                                selectedGroup.compute_pod,
+                                selectedGroup.compute_unit,
+                                `${selectedGroup.asset_count} ${c("台设备", "devices")}`,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </div>
+                          )}
+                          <QueryState query={directory} />
+                          {directory.data && (
+                            <div className="atlas-inspector-body">
+                              {incident.map((b) => (
+                                <Button
+                                  key={b.bundle_id}
+                                  variant="outline"
+                                  size="sm"
+                                  className="m-2"
+                                  onClick={() => selectBundle(b)}
+                                >
+                                  <Cable className="size-4" />
+                                  {b.internal
+                                    ? c("组内连接", "Internal links")
+                                    : groupsByID.get(
+                                        b.source_group_id === groupID
+                                          ? b.target_group_id
+                                          : b.source_group_id,
+                                      )?.label}{" "}
+                                  · {b.connection_count}
+                                </Button>
+                              ))}
+                              {directory.data.nodes.map((n) => (
+                                <Button
+                                  key={n.asset.asset_id}
+                                  variant="ghost"
+                                  className="atlas-device"
+                                  onClick={() => selectAsset(n)}
+                                >
+                                  <span className="min-w-0">
+                                    <strong>{n.asset.display_name}</strong>
+                                    <small>
+                                      {n.asset.device_role ??
+                                        n.asset.asset_type}
+                                      {n.placement?.rack_name
+                                        ? ` · ${n.placement.rack_name}`
+                                        : ""}
+                                    </small>
+                                  </span>
+                                  <ArrowUpRight className="size-3.5" />
+                                </Button>
+                              ))}
+                              <Pager
+                                name="network_directory_cursor"
+                                more={directory.data.has_more}
+                                cursor={directory.data.next_cursor}
+                                set={set}
+                              />
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </aside>
                   )}
                 </div>
               )}
-              <footer>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-full justify-between"
-                  onClick={() => selectGroup(first)}
-                >
-                  {c("查看设备", "View devices")} · {role.count}
-                  <ArrowUpRight className="size-3" />
-                </Button>
-                {internal.map((b) => (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    key={b.bundle_id}
-                    className="w-full justify-between"
-                    onClick={() => selectBundle(b)}
-                  >
-                    <GitBranch className="size-3" />
-                    {c("角色内连接", "Within-role connections")}{" "}
-                    {b.connection_count}
-                  </Button>
-                ))}
-              </footer>
-            </section>
-          );
-        })}
-        {!groups.length && (
-          <p className="p-12 text-sm text-muted-foreground">
-            {c(
-              "当前范围尚无可展示的已登记网络对象。",
-              "No registered network objects in this scope.",
-            )}
-          </p>
-        )}
-      </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

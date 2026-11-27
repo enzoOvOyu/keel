@@ -36,6 +36,16 @@ export function useNetworkOverview(
 ) {
   return useQuery({
     queryKey: [...source.key, "network.v1.5", query],
+    placeholderData:
+      query.view === "atlas"
+        ? (previous, lastQuery) => {
+            if (!lastQuery) return undefined;
+            const base = lastQuery.queryKey.slice(0, source.key.length);
+            return JSON.stringify(base) === JSON.stringify(source.key)
+              ? previous
+              : undefined;
+          }
+        : undefined,
     enabled: source.enabled && enabled,
     staleTime: 60_000,
     retry: false,

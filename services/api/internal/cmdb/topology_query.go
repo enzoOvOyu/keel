@@ -42,7 +42,7 @@ const topologySourcesCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  JOIN cmdb.network_interface_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.interfaces_ref
  WHERE r.section='interfaces' AND p.fact_state=$3
 )` + topologyPurposeIndex + `, base_links AS (
- SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,p.planning_plane,p.planning_network_group,p.planning_network_purpose,
+ SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,p.planning_plane,p.planning_network_group,p.planning_network_purpose,p.planning_fabric_id,p.planning_fabric_type,p.planning_compute_pod,p.planning_unit,p.planning_rail,
  CASE WHEN ` + topologyPlannedNetworkScopeSQL + ` WHEN ns.purpose_count>1 THEN 'multi-purpose:'||c.ci_id::text WHEN ns.network_scope IS NOT NULL THEN ns.network_scope
  WHEN lower(aa.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') OR lower(bb.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') THEN 'role:oob'
  WHEN c.technology<>'unknown' THEN 'technology:'||c.technology END network_scope,
@@ -388,6 +388,7 @@ type topologyMemberRef struct {
 	Scope                                                                                      bool   `json:",omitempty"`
 	PlaneGroup, Plane                                                                          string `json:",omitempty"`
 	CrossUnit                                                                                  bool   `json:",omitempty"`
+	AtlasPod, AtlasRail                                                                        string `json:",omitempty"`
 }
 
 func topologyMemberBinding(r *http.Request, t topologyRead) string {
@@ -507,9 +508,13 @@ func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candi
 		if e != nil || json.Unmarshal(raw, &ref) != nil || ref.Binding != topologyMemberBinding(r, t) {
 			return "", nil, failure(409, "MEMBER_SCOPE_MISMATCH", "Member query belongs to a different scope or revision")
 		}
+		if ref.View == "network_atlas" {
+			return topologyAtlasMembers(r, t, ref, port, asset, candidate)
+		}
 		if ref.Excluded && (ref.View != "" || ref.Row != "" || ref.Column != "" || ref.Media != "" || ref.Network != "" || ref.Technology != "" || ref.Group != "" || ref.GroupBy != "" || ref.Relationship != "") {
 			return "", nil, iam.Invalid
 		}
+
 		if ref.View == "global" || ref.View == "network" {
 			return overviewBundleSelection(r, t, ref, port, asset, candidate)
 		}

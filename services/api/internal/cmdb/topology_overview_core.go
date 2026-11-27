@@ -38,7 +38,7 @@ const topologyPurposeIndex = `, purpose_index AS MATERIALIZED (
 const overviewLinksCTE = topologyPortIdentityCTE + `, interfaces AS MATERIALIZED(
  SELECT i.ci_id,i.port_id,i.owner_asset_id,i.network_purpose,i.interface_kind FROM members m JOIN cmdb.network_interface_period i ON i.tenant_id=m.tenant_id AND i.period_id=m.interfaces_ref WHERE m.section='interfaces' AND i.fact_state=$3
 )` + topologyPurposeIndex + `, base_links AS MATERIALIZED(
- SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,p.planning_plane,p.planning_network_group,p.planning_network_purpose,
+ SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,p.planning_plane,p.planning_network_group,p.planning_network_purpose,p.planning_fabric_id,p.planning_fabric_type,p.planning_compute_pod,p.planning_unit,p.planning_rail,
  CASE WHEN  ` + topologyPlannedNetworkScopeSQL + ` WHEN ns.n>1 THEN 'multi-purpose:'||p.connection_id::text WHEN ns.purpose IS NOT NULL THEN 'purpose:'||ns.purpose WHEN lower(a.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') OR lower(b.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') THEN 'role:oob' WHEN c.technology<>'unknown' THEN 'technology:'||c.technology END network_scope,
  a.display_name a_name,b.display_name b_name,a.asset_type a_type,b.asset_type b_type,a.source_role a_source_role,b.source_role b_source_role,a.source_role a_role,b.source_role b_role,a.reviewed_role a_reviewed_role,b.reviewed_role b_reviewed_role,a.asset_revision a_revision,b.asset_revision b_revision,a.model_revision_id a_model_revision_id,b.model_revision_id b_model_revision_id,
  pa.period_id a_port_period_id,pb.period_id b_port_period_id,pa.name a_port_name,pb.name b_port_name,cp.period_id cable_period_id,coalesce(cp.media_type,'unknown') media,
@@ -80,7 +80,7 @@ const topologyReviewedNetworkLinks = `, nvl_systems AS MATERIALIZED (
  WHEN declared_roles ~ '\mpa\M' AND declared_roles !~ '\mpb\M' AND (declared_roles ~ '\mew\M' OR source_group ~ '^pa-') THEN 'reviewed:nvl72:compute_pa'
  WHEN declared_roles ~ '\mpb\M' AND declared_roles !~ '\mpa\M' AND (declared_roles ~ '\mew\M' OR source_group ~ '^pb-') THEN 'reviewed:nvl72:compute_pb'
  WHEN source_group ~ '^(ns-|hdd|ssd|ctrl-cpu|cpu)' OR declared_roles ~ '\mns\M' OR l.network_scope IN ('purpose:storage','purpose:inband','purpose:in_band','purpose:management') THEN 'reviewed:nvl72:north_south'
- ELSE l.network_scope END ELSE l.network_scope END network_scope,l.network_scope registered_network_scope,l.planning_network_purpose,
+ ELSE l.network_scope END ELSE l.network_scope END network_scope,l.network_scope registered_network_scope,l.planning_network_purpose,l.planning_fabric_id,l.planning_fabric_type,l.planning_compute_pod,l.planning_unit,l.planning_rail,l.planning_network_group,
  l.a_name,l.b_name,l.a_type,l.b_type,l.a_source_role,l.b_source_role,l.a_role,l.b_role,l.a_revision,l.b_revision,l.a_model_revision_id,l.b_model_revision_id,
  l.a_port_period_id,l.b_port_period_id,l.a_port_name,l.b_port_name,l.cable_period_id,l.media,l.a_rack,l.b_rack,l.a_u_start,l.b_u_start,l.a_u_height,l.b_u_height,l.a_face,l.b_face,l.integrity
  FROM overview_nvl_labels l
