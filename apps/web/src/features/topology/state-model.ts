@@ -72,6 +72,7 @@ export function topologySnapshotChange(
     "network_asset",
     "network_tier",
     "bio_column",
+    "bio_node",
     "focus",
     "return_to",
     "fabric_delivery_id",

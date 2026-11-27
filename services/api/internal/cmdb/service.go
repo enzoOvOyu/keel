@@ -19,6 +19,7 @@ import (
 )
 
 type Service struct {
+	bioFabricLayouts          bioFabricCache
 	FabricDelivery            FabricDeliveryReader
 	FabricTopologyDelivery    FabricTopologyDeliveryReader
 	ProvisionTopologyDelivery ProvisionTopologyDeliveryReader

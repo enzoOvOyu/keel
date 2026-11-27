@@ -106,7 +106,7 @@ Default view: Connection Matrix.
 
 Representations:
 1. **Connection Matrix (default):** rows and columns are explicit endpoint classes, e.g. Server × Switch, Leaf × Spine, Rack × Leaf, or Port Pair. Cell encodes number of exact physical connection records; exception marker for incomplete/conflicting evidence. Click cell to inspect members.
-2. **BioFabric:** each unique PhysicalPort occupies a row; each Cable occupies a column; endpoint dots indicate actual recorded endpoints. A line crossing a row is not a connection.
+2. **BioFabric:** each recorded endpoint device CI occupies one horizontal row. Each drawable physical Cable CI occupies one vertical column. Squares mark known terminations, and crossings do not add endpoints. Ports are examined in the exact cable inspector. Device ranks use deterministic degree-ordered BFS. Cable ranks use their endpoint rows. The complete scoped layout precedes viewport slicing. [Current consumption contract](../../contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#27-biofabric-设备行与线缆列topology-http-1150)
 3. **Port Panel:** compact numbered view of known ports and their recorded connections. If exact physical port geometry is unknown, label as “numbered schematic”; never invent port count/layout from model name.
 4. **Cable Inventory:** paginated exact records, including incomplete, conflict, stale and records excluded from matrix.
 
@@ -200,7 +200,7 @@ Never start with all assets × all ports × all connections.
 - Local expanded graph: target <= 300 nodes and <= 1,000 edges.
 - Member list/page: <= 200 records.
 - Matrix: bounded row/column counts and server-side cell/member queries; no unbounded N×N port grid.
-- BioFabric: default <= 24 cable columns per page/group; paginate/scroll.
+- BioFabric: read a bounded 2D viewport of the complete scoped layout. The API defaults to 40 device rows and 64 cable columns per request, with a hard cap of 160 on either axis. Exact terminations and exception groups use separate bound cursors.
 - Bundle expansion: default <= 24 individual cable edges, then paginate.
 These are view budgets, not data limits. All hidden members remain queryable.
 
@@ -423,4 +423,4 @@ A view must clearly label stage, source release/revision, observed time and fact
 
 
 ## 13. Canonical API pagination and route semantics
-All Topology collection/member endpoints use the shared cursor contract (`cursor`, `limit`, `next_cursor`, `has_more`). No `page`, `page_size` or deep `offset` parameters. Topology frontend routes are project-scoped; API handlers must derive/validate tenant and project authorization server-side. A project-wide view across deployments must be an explicit scope selection, never an implicit missing deployment filter.
+All Topology collection/member endpoints use the shared cursor contract (`cursor`, `limit`, `next_cursor`, `has_more`). No `page`, `page_size` or deep `offset` parameters. BioFabric row and column parameters are viewport coordinates in one fixed layout. Topology frontend routes are project-scoped; API handlers must derive/validate tenant and project authorization server-side. A project-wide view across deployments must be an explicit scope selection, never an implicit missing deployment filter.

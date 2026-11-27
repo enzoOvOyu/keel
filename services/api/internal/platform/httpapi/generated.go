@@ -11794,6 +11794,45 @@ func (e TopologyAxisItemKind) Valid() bool {
 	}
 }
 
+// Defines values for TopologyBioFabricColumnStatus.
+const (
+	TopologyBioFabricColumnStatusComplete   TopologyBioFabricColumnStatus = "complete"
+	TopologyBioFabricColumnStatusIncomplete TopologyBioFabricColumnStatus = "incomplete"
+)
+
+// Valid indicates whether the value is a known member of the TopologyBioFabricColumnStatus enum.
+func (e TopologyBioFabricColumnStatus) Valid() bool {
+	switch e {
+	case TopologyBioFabricColumnStatusComplete:
+		return true
+	case TopologyBioFabricColumnStatusIncomplete:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyBioFabricExceptionReason.
+const (
+	AmbiguousEndpoints TopologyBioFabricExceptionReason = "ambiguous_endpoints"
+	MissingCable       TopologyBioFabricExceptionReason = "missing_cable"
+	MissingEndpoint    TopologyBioFabricExceptionReason = "missing_endpoint"
+)
+
+// Valid indicates whether the value is a known member of the TopologyBioFabricExceptionReason enum.
+func (e TopologyBioFabricExceptionReason) Valid() bool {
+	switch e {
+	case AmbiguousEndpoints:
+		return true
+	case MissingCable:
+		return true
+	case MissingEndpoint:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyConnectionMemberIntegrity.
 const (
 	TopologyConnectionMemberIntegrityComplete   TopologyConnectionMemberIntegrity = "complete"
@@ -14427,6 +14466,7 @@ func (e TopologyGetConnectionsParamsStage) Valid() bool {
 
 // Defines values for TopologyGetConnectionsParamsView.
 const (
+	TopologyConnectionsViewBiofabric   TopologyGetConnectionsParamsView = "biofabric"
 	TopologyConnectionsViewCables      TopologyGetConnectionsParamsView = "cables"
 	TopologyConnectionsViewConnections TopologyGetConnectionsParamsView = "connections"
 	TopologyConnectionsViewNvl72       TopologyGetConnectionsParamsView = "nvl72"
@@ -14436,6 +14476,8 @@ const (
 // Valid indicates whether the value is a known member of the TopologyGetConnectionsParamsView enum.
 func (e TopologyGetConnectionsParamsView) Valid() bool {
 	switch e {
+	case TopologyConnectionsViewBiofabric:
+		return true
 	case TopologyConnectionsViewCables:
 		return true
 	case TopologyConnectionsViewConnections:
@@ -26726,6 +26768,72 @@ type TopologyAxisWindow struct {
 	Total int `json:"total"`
 }
 
+// TopologyBioFabricColumn defines model for TopologyBioFabricColumn.
+type TopologyBioFabricColumn struct {
+	CableId       openapi_types.UUID            `json:"cable_id"`
+	Column        int                           `json:"column"`
+	FirstDeviceId openapi_types.UUID            `json:"first_device_id"`
+	FirstRow      int                           `json:"first_row"`
+	LastDeviceId  *openapi_types.UUID           `json:"last_device_id,omitempty"`
+	LastRow       int                           `json:"last_row"`
+	Plane         *string                       `json:"plane,omitempty"`
+	Status        TopologyBioFabricColumnStatus `json:"status"`
+}
+
+// TopologyBioFabricColumnStatus defines model for TopologyBioFabricColumn.Status.
+type TopologyBioFabricColumnStatus string
+
+// TopologyBioFabricException defines model for TopologyBioFabricException.
+type TopologyBioFabricException struct {
+	CableId         *openapi_types.UUID              `json:"cable_id,omitempty"`
+	ConnectionCount int                              `json:"connection_count"`
+	ConnectionId    *openapi_types.UUID              `json:"connection_id,omitempty"`
+	Reason          TopologyBioFabricExceptionReason `json:"reason"`
+}
+
+// TopologyBioFabricExceptionReason defines model for TopologyBioFabricException.Reason.
+type TopologyBioFabricExceptionReason string
+
+// TopologyBioFabricExtent defines model for TopologyBioFabricExtent.
+type TopologyBioFabricExtent struct {
+	Count       int `json:"count"`
+	FirstColumn int `json:"first_column"`
+	FirstRow    int `json:"first_row"`
+	LastColumn  int `json:"last_column"`
+	LastRow     int `json:"last_row"`
+}
+
+// TopologyBioFabricRow defines model for TopologyBioFabricRow.
+type TopologyBioFabricRow struct {
+	DeviceId      openapi_types.UUID `json:"device_id"`
+	FirstColumn   int                `json:"first_column"`
+	IncidentCount int                `json:"incident_count"`
+	Label         string             `json:"label"`
+	LastColumn    int                `json:"last_column"`
+	Row           int                `json:"row"`
+}
+
+// TopologyBioFabricWindow defines model for TopologyBioFabricWindow.
+type TopologyBioFabricWindow struct {
+	ColumnCount         int                       `json:"column_count"`
+	Columns             []TopologyBioFabricColumn `json:"columns"`
+	ExceptionCount      int                       `json:"exception_count"`
+	ExceptionNextCursor *string                   `json:"exception_next_cursor,omitempty"`
+
+	// Exceptions Up to 25 exception groups from the same layout and scope.
+	Exceptions  *[]TopologyBioFabricException `json:"exceptions,omitempty"`
+	FocusColumn *int                          `json:"focus_column,omitempty"`
+	FocusRow    *int                          `json:"focus_row,omitempty"`
+	LayoutId    string                        `json:"layout_id"`
+	NextCableId *openapi_types.UUID           `json:"next_cable_id,omitempty"`
+
+	// Overview Extents and counts per column range for orientation only.
+	Overview        []TopologyBioFabricExtent `json:"overview"`
+	PreviousCableId *openapi_types.UUID       `json:"previous_cable_id,omitempty"`
+	RowCount        int                       `json:"row_count"`
+	Rows            []TopologyBioFabricRow    `json:"rows"`
+}
+
 // TopologyBundle Exact compatible connection set, undirected A/B normalization. Group by scope/revision/fact/network/media/technology/endpoint groups. internal=true belongs to group matrix/member surface, NOT a self-loop on overview. Count is not bandwidth or health. Every emitted endpoint group must be present in groups/boundary_groups. bundle_id stable across highlight/layout changes.
 type TopologyBundle struct {
 	BundleId string `json:"bundle_id"`
@@ -26789,7 +26897,8 @@ type TopologyConnectionMemberIntegrity string
 
 // TopologyConnections defines model for TopologyConnections.
 type TopologyConnections struct {
-	CableColumns *[]TopologyCableColumn `json:"cable_columns,omitempty"`
+	Biofabric    *TopologyBioFabricWindow `json:"biofabric,omitempty"`
+	CableColumns *[]TopologyCableColumn   `json:"cable_columns,omitempty"`
 
 	// ColumnTotal Unique Cable columns plus individually unbound Connection records in the full matching scope, before the column cursor. coverage counts Connection records, not columns.
 	ColumnTotal *int `json:"column_total,omitempty"`
@@ -31606,8 +31715,20 @@ type TopologyGetConnectionsParams struct {
 	// Nvl72Group When supplied, page only the exact members of this NVL72 group. Otherwise return grouped counts with empty items.
 	Nvl72Group *TopologyNvl72Group `form:"nvl72_group,omitempty" json:"nvl72_group,omitempty"`
 
-	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. No full-project port download.
-	View *TopologyGetConnectionsParamsView `form:"view,omitempty" json:"view,omitempty"`
+	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. No full-project port download.
+	View        *TopologyGetConnectionsParamsView `form:"view,omitempty" json:"view,omitempty"`
+	BioRow      *int                              `form:"bio_row,omitempty" json:"bio_row,omitempty"`
+	BioColumn   *int                              `form:"bio_column,omitempty" json:"bio_column,omitempty"`
+	BioRows     *int                              `form:"bio_rows,omitempty" json:"bio_rows,omitempty"`
+	BioColumns  *int                              `form:"bio_columns,omitempty" json:"bio_columns,omitempty"`
+	BioDeviceId *openapi_types.UUID               `form:"bio_device_id,omitempty" json:"bio_device_id,omitempty"`
+
+	// BioExceptions Include an audit window of unbound, ambiguous or incomplete cable records.
+	BioExceptions *bool `form:"bio_exceptions,omitempty" json:"bio_exceptions,omitempty"`
+
+	// BioExceptionCursor Exact exception cursor bound to the current authorized layout.
+	BioExceptionCursor *string             `form:"bio_exception_cursor,omitempty" json:"bio_exception_cursor,omitempty"`
+	BioFocusId         *openapi_types.UUID `form:"bio_focus_id,omitempty" json:"bio_focus_id,omitempty"`
 
 	// CableOrder Column order for view=cables. Endpoint order groups registered network and endpoint pairs before applying the column cursor.
 	CableOrder *TopologyGetConnectionsParamsCableOrder `form:"cable_order,omitempty" json:"cable_order,omitempty"`
@@ -70088,6 +70209,110 @@ func (siw *ServerInterfaceWrapper) TopologyGetConnections(w http.ResponseWriter,
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "view"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "view", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bio_row" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bio_row", r.URL.Query(), &params.BioRow, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bio_row"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bio_row", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bio_column" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bio_column", r.URL.Query(), &params.BioColumn, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bio_column"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bio_column", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bio_rows" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bio_rows", r.URL.Query(), &params.BioRows, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bio_rows"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bio_rows", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bio_columns" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bio_columns", r.URL.Query(), &params.BioColumns, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bio_columns"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bio_columns", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bio_device_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bio_device_id", r.URL.Query(), &params.BioDeviceId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bio_device_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bio_device_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bio_exceptions" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bio_exceptions", r.URL.Query(), &params.BioExceptions, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bio_exceptions"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bio_exceptions", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bio_exception_cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bio_exception_cursor", r.URL.Query(), &params.BioExceptionCursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bio_exception_cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bio_exception_cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bio_focus_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bio_focus_id", r.URL.Query(), &params.BioFocusId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bio_focus_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bio_focus_id", Err: err})
 		}
 		return
 	}

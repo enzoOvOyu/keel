@@ -1,5 +1,9 @@
 import { useEffect, useRef, useMemo } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components, paths } from "@keel/api-client/schema";
 import { useEngineering } from "../project/context";
@@ -278,6 +282,7 @@ export function useConnections(
   enabled = true,
 ) {
   const result = useQuery({
+    placeholderData: query.view === "biofabric" ? keepPreviousData : undefined,
     queryKey: [...source.key, "connections", query],
     enabled: source.enabled && enabled,
     queryFn: async ({ signal }) =>

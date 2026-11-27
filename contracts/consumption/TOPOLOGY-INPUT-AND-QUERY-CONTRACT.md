@@ -221,7 +221,7 @@ This compatible read-projection extension implements §12 and the approved `10-t
 | Operation | Exact inputs / ordering | Output and consumer |
 | --- | --- | --- |
 | Q2 Matrix | B + explicit axes + root/network/q. Independent row/column limits/cursors. New `order_by=position\|name\|connections` sorts the complete registered axes before keyset pagination, with stable ID ties. Default API axis stays rack_leaf; Cabling explicitly chooses server_switch. Position uses captured Rack and U, never hostnames. | Axis optional typed location/owner/sort_key/connection_count metadata supplies human-readable row labels. No client-side page sorting. Coverage remains complete scope; media/technology/network categories keep separate exact member refs. No record ≠ disconnected. |
-| Q3 Connections | B + root/network/q; optional exact asset_id/port_id/connection_id and new cable_id. `member_query_ref` restores the complete captured selected category. Any intentional new filtering clears incompatible cursor/member state. | Matrix → BioFabric → Inventory preserve exact selectors. A Cable with multiple Connection records is exactly one Cable column (§16); distinct endpoint combinations are inspected as exact members, never split into additional Cable columns or joined into an invented route. No-Cable records retain Connection identity. Port Panel explicitly changes device/Port focus; its registered-port inventory and exact connection counts are distinct from paginated connection rows. |
+| Q3 Connections | B + root/network/q; optional exact asset_id/port_id/connection_id and new cable_id. `member_query_ref` restores the complete captured selected category. Any intentional new filtering clears incompatible cursor/member state. | Matrix → BioFabric → Inventory preserve exact selectors. A Cable with one known endpoint pair occupies one Cable column (§27). Ambiguous pairings and unbound Connection identities remain available in the exception list and exact member query. Port Panel explicitly changes device/Port focus; its registered-port inventory and exact connection counts are distinct from paginated connection rows. |
 | Q3 registered Ports | B + view=ports + asset_id; optional exact port_id; independent cursor. | Includes registered zero-connection Ports and scoped connection counts computed before member pagination. Port capabilities are canonical fields; the panel is a numbered schematic, not actual port geometry. Selecting a Port explicitly opens its records rather than interpreting page absence as disconnected. |
 | Q4 physical Trace | B + from_port_id; optional candidate_connection_id. Existing root boundary is now explicit in OpenAPI. Candidate and branch cursors are independent. | New `origin` reuses canonical Port/Asset and typed location even when no Connection exists. An absent/inaccessible captured Port returns404; a present Port without connections returns no_record. Multiple candidates require choice. Ordered Metro stations show only the selected real physical segment; switch boundary is terminal. Branches are independent start-device terminations, not next hops. |
 
@@ -236,13 +236,9 @@ Navigation uses canonical `/projects/:projectId/topology/{cabling|trace|racks}` 
 Remaining source gaps are unchanged: no qualified logical forwarding source or validated patch-through model; no canonical generic Freshness/conflict projection; no actual face/panel geometry or fabricated observations. These are recorded limitations, not new gates on Planning records. Fabric/Provision delivery remains a later producer responsibility. The current1120-Connection project is a correctness/performance sample, not a10k production SLO.
 
 
-## 16. BioFabric correction — v1.4.1 (2026-11-13)
+## 16. BioFabric 旧版 `view=cables` 兼容入口
 
-Authority: `10-topology/topology.md` §4.3 and five-workspace §3.3, not the earlier implementation's independent-Connection-column interpretation. One unique PhysicalPort per row and one unique Cable per column are mandatory. Device/matrix scope precedes production port indexing; without that scope the UI offers device selection rather than a random project-wide Connection page.
-
-Existing Q3 `GET /topology/connections` now accepts `view=cables`. It uses exactly the same authorized captured Revision, root/network/search/member selector and asset/Port/Connection/Cable/status predicates as ordinary Connection reads. Server pagination selects up to24 **unique Cable columns**, not24 Connection rows. Unbound Connection CIs are labelled separately rather than fabricated Cable CIs. `cable_columns` carries actual identity, complete matching connection_count and bounded member preview state; `column_total` counts all matching columns while coverage still counts Connection records. At most4 typed Connection previews per column are materialized after selecting the column window; `members_partial` explicitly marks additional records. Standard Q3 with the same selector plus exact cable_id/connection_id retrieves all column members by cursor. No full-graph traversal or CMDB schema change.
-
-Port names remain readable in a fixed left label column during horizontal scrolling; header numbers stay fixed during vertical scrolling and link to the exact Cable member table. Each square opens that stable Port without changing the dataset's owner/Port filters. A line crossing any other Port row is not a connection. One missing endpoint gets one square plus a local question-mark stub, not a fake endpoint at the header. Distinct endpoint combinations or incomplete member previews remain marked; they are not connected into an invented continuous Cable. Stable `bio_column` and independent `bio_member_cursor` restore selection and paged drill-down without reusing a column cursor as a Connection cursor.
+既有调用可继续按 Cable ID 或登记端点顺序读取列分组。分页窗口最多 24 组，每组最多 4 条 Connection 预览，通过 `members_partial` 提示更多原始记录。无绑定线缆的记录保留 Connection ID。精确成员继续用 Q3 按原范围和 Cable／Connection ID 分页。正式画布的设备行和视口语义以 §27 为准。
 
 ## 17. Global / Network dedicated Planning projections — OpenAPI 1.5
 
@@ -362,8 +358,14 @@ Racks 的 NVL72 单柜使用既有 `GET /topology/connections?view=nvl72` 读取
 
 所有计数采用当前固定事实层。GPU 槽位身份与现场 GPU UUID 分开。现场快照未提供 GPU 到网络端口映射时，GPU 维度显示覆盖缺口。单格按原 Connection ID 去重，同一物理记录可在多个依赖单元格中出现。全范围与可见计数同样按 Connection ID 去重。成员引用和窗口游标绑定授权、Revision、事实层、搜索、网络组及三项工程筛选。矩阵、BioFabric、清单和导出读取同一服务端集合；端口面板按选中设备读取登记端口。
 
-## 27. BioFabric 端接编排（Topology HTTP 1.14.0）
+## 27. BioFabric 设备行与线缆列（Topology HTTP 1.15.0）
 
-`GET /topology/connections?view=cables&cable_order=endpoint` 在原精确成员集合内先按登记网络和平面、两端设备及端口排序，再按排序键和稳定列 ID 分页。已有调用可沿默认 ID 顺序。不同排序、过滤或 Revision 分别使用自己的游标。BioFabric 的列窗口仍为 24，精确成员用独立游标展开。
+`GET /topology/connections?view=biofabric` 对授权范围和固定 Revision 一次编排。同一布局的各个视口共享 `layout_id`。键绑定用户、授权范围、项目／部署、Revision、Release、事实层、搜索、网络、SU、Plane、Rail、原始成员引用及显式设备／端口／线缆过滤。成员引用继续按 Q3 原规则验证。
 
-画布在当前列窗口按已登记机柜、设备、自然端口顺序编排行。端口横线覆盖本页已知端接位置。每个物理 Cable 保留独立纵列，正式未关联线缆的 Connection 沿自身身份。并行配线定位带仅标记本页中可证实的同设备对、同网络平面连续列，并保留所有列及端点。缺端用实际端口方点和问号，多组端点或成员未取全时保留已知方点，精确配对由原始成员表提供。
+- 横轴每个槽位对应一个真实 Cable CI，纵轴每个槽位对应一个已知端接设备 CI。设备行按不同邻居数及登记名称、CI ID 定序并做 BFS，列按两端设备行号及 Cable ID 排序。并行线缆分别占列，具备实际端接设备身份的独立部件各占一行。
+- 方点表示已登记端接，交叉点仅为图形相交。端点同属一台设备时绘制自环。只有一个确定端点的线缆显示局部缺端标记，同时列入异常。多组端点及无绑定线缆的记录只列入异常，保留其真实 Cable／Connection ID。异常计数按实际分组。
+- `bio_row/bio_rows` 和 `bio_column/bio_columns` 使用零基索引。服务端只返回窗口设备行和与窗口相交的线缆列。即使两端都处于窗口外，穿过窗口的线仍可见。`overview` 是定位用的列区间及行跨度摘要。`coverage` 用 Connection 计数，画布设备数和列数单列。
+- `bio_device_id/bio_focus_id` 返回当前布局对应的行列定位和同设备相邻线缆 ID。`bio_exceptions` 请求异常记录，`bio_exception_cursor` 绑定当前布局，每页最多 25 组。线缆规格、真实端口名称、原始记录分页及追踪沿既有 Q3 查询。
+- React 管理范围、URL 选择与明细，PixiJS 绘制可见区间，SVG 承担固定设备标签、焦点与概览。选中的 `bio_column` 保存 Cable ID，`bio_node` 保存设备 ID，端接成员有独立游标。
+
+[BioFabric 原论文](https://doi.org/10.1186/1471-2105-13-275) · [Graph Drawing 2026 Weaving Benchmark](https://doi.org/10.4230/LIPIcs.GD.2026.23)

@@ -24,6 +24,38 @@ func revisionHash(v any) string {
 	return hex.EncodeToString(h[:])
 }
 
+// Resolve grants and pending claims once for the captured asset set. The same
+// current-visibility rules apply to each asset, regardless of the snapshot age.
+const revisionDeniedAssetsSQL = `WITH captured AS MATERIALIZED (
+ SELECT c.ci_id FROM cmdb.revision_member rm
+ JOIN cmdb.ci c ON c.tenant_id=rm.tenant_id AND c.ci_id=rm.object_id
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$6 AND rm.section='assets'
+), pending AS MATERIALIZED (
+ SELECT pa.ci_id,pa.creator_id,pa.authorization_project_id,pa.authorization_deployment_id
+ FROM cmdb.pending_asset_access pa WHERE pa.tenant_id=$1 AND pa.consumed_at IS NULL
+), pending_visible AS (
+ SELECT DISTINCT p.ci_id FROM pending p
+ JOIN jsonb_to_recordset($5::jsonb) AS g(project_id uuid,deployment_id uuid)
+ ON p.authorization_project_id=g.project_id AND (g.deployment_id IS NULL OR g.deployment_id=p.authorization_deployment_id)
+ WHERE p.creator_id=$2
+), assigned_visible AS (
+ SELECT a.ci_id FROM cmdb.project_ci_assignment a
+ JOIN jsonb_to_recordset($4::jsonb) AS g(project_id uuid,deployment_id uuid)
+ ON a.project_id=g.project_id AND (g.deployment_id IS NULL OR a.deployment_id=g.deployment_id)
+ WHERE NOT $3::boolean AND a.tenant_id=$1 AND a.recorded_to IS NULL
+ AND tstzrange(a.valid_from,a.valid_to,'[)') @> now()
+)
+SELECT EXISTS(
+ SELECT ci_id FROM captured
+ EXCEPT
+ (
+  SELECT ci_id FROM pending_visible
+  UNION ALL
+  ((SELECT ci_id FROM assigned_visible UNION ALL SELECT ci_id FROM captured WHERE $3::boolean)
+   EXCEPT SELECT ci_id FROM pending)
+ )
+)`
+
 func (s *Service) revisionAccess(r *http.Request, db database.DBTX, id uuid.UUID, write bool) (contract.CmdbRevisionManifest, error) {
 	var m contract.CmdbRevisionManifest
 	var raw []byte
@@ -48,7 +80,7 @@ func (s *Service) revisionAccess(r *http.Request, db database.DBTX, id uuid.UUID
 		return m, e
 	}
 	var denied bool
-	e = db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.revision_member rm JOIN cmdb.ci c ON c.tenant_id=rm.tenant_id AND c.ci_id=rm.object_id WHERE rm.tenant_id=$1 AND rm.revision_id=$6 AND rm.section='assets' AND NOT `+directVisibleCI+`)`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id).Scan(&denied)
+	e = db.QueryRow(r.Context(), revisionDeniedAssetsSQL, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id).Scan(&denied)
 	if denied {
 		return m, iam.Denied
 	}

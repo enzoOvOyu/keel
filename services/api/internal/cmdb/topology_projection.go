@@ -43,17 +43,22 @@ func topologyWindow(r *http.Request, t topologyRead, key string, limit int) (lis
 		q.Del(v)
 	}
 	binding := revisionHash([]any{topologyMemberBinding(r, t), r.URL.Path, q.Encode(), key, limit})
+	cur, err := topologyScopedCursor(r.URL.Query().Get(key), binding)
+	return cur, binding, err
+}
+
+func topologyScopedCursor(token, binding string) (listCursor, error) {
 	cur := listCursor{}
-	if token := r.URL.Query().Get(key); token != "" {
+	if token != "" {
 		b, e := base64.RawURLEncoding.DecodeString(token)
 		if e != nil || json.Unmarshal(b, &cur) != nil {
-			return cur, binding, iam.Invalid
+			return cur, iam.Invalid
 		}
 		if cur.Scope != binding {
-			return cur, binding, failure(409, "CURSOR_SCOPE_MISMATCH", "Window belongs to different filters or revision")
+			return cur, failure(409, "CURSOR_SCOPE_MISMATCH", "Window belongs to different filters or revision")
 		}
 	}
-	return cur, binding, nil
+	return cur, nil
 }
 func (s *Service) topologyContext(r *http.Request, t *topologyRead) error {
 	stage := api.TopologyContextStage("planning")

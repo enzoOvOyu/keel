@@ -163,6 +163,30 @@ export function MemberEndpoint({
     </div>
   );
 }
+export function openMemberTrace(
+  member: S["TopologyConnectionMember"],
+  set: SetView,
+) {
+  const endpoint = member.endpoint_a ?? member.endpoint_b;
+  if (!endpoint) return;
+  set({
+    view: "trace",
+    root: null,
+    network: null,
+    member_root: null,
+    mode: "physical",
+    port: endpoint.port_id,
+    owner: endpoint.owner_asset_id,
+    q: null,
+    candidate: member.connection.connection_id,
+    selected: null,
+    member: null,
+    cursor: null,
+    member_cursor: null,
+    branch_cursor: null,
+  });
+}
+
 export function MemberTable({
   items,
   set,
@@ -239,24 +263,7 @@ export function MemberTable({
                     variant="ghost"
                     size="sm"
                     disabled={!m.endpoint_a && !m.endpoint_b}
-                    onClick={() =>
-                      set({
-                        view: "trace",
-                        root: null,
-                        network: null,
-                        member_root: null,
-                        mode: "physical",
-                        port: (m.endpoint_a ?? m.endpoint_b)!.port_id,
-                        owner: (m.endpoint_a ?? m.endpoint_b)!.owner_asset_id,
-                        q: null,
-                        candidate: m.connection.connection_id,
-                        selected: null,
-                        member: null,
-                        cursor: null,
-                        member_cursor: null,
-                        branch_cursor: null,
-                      })
-                    }
+                    onClick={() => openMemberTrace(m, set)}
                   >
                     {t("topo.trace")}
                     <ArrowRight className="size-3" />

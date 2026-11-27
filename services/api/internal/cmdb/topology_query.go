@@ -647,6 +647,9 @@ func (s *Service) topologyConnections(w http.ResponseWriter, r *http.Request) er
 	if e != nil {
 		return e
 	}
+	if r.URL.Query().Get("view") == "biofabric" {
+		return s.topologyBioFabric(w, r, t, port, asset, connection)
+	}
 	if r.URL.Query().Get("view") == "cables" {
 		return s.topologyCableWindow(w, r, t, port, asset, connection)
 	}

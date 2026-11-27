@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
 import {
@@ -29,12 +29,12 @@ import {
 } from "./CablingTraceShared";
 import "./cabling-trace.css";
 import { NVL72CablingReview } from "./NVL72CablingReview";
-import { BioFabric } from "./BioFabric";
 import {
   matrixAxes,
   MatrixDimensions,
   MatrixPlaneSummary,
 } from "./CablingMatrixDimensions";
+const BioFabric = lazy(() => import("./BioFabric"));
 const modes = ["matrix", "bio", "panel", "inventory"] as const;
 const clearCollection = {
   member: null,
@@ -47,7 +47,7 @@ const clearCollection = {
   selected: null,
   connection: null,
   cable: null,
-  bio_cursor: null,
+  bio_node: null,
   bio_column: null,
   bio_member_cursor: null,
 };
@@ -128,29 +128,15 @@ export function QueryCabling({
     cable_id: member ? undefined : p.get("cable") || undefined,
     status: status === "complete" || status === "incomplete" ? status : "all",
   };
-  const bioScoped = !!(
-    member ||
-    unit ||
-    plane ||
-    dimensionScope.rail ||
-    p.get("owner") ||
-    p.get("port") ||
-    p.get("connection") ||
-    p.get("cable") ||
-    source.source.root_id
-  );
   const records = useConnections(
     source,
     {
       ...collection,
-      view: mode === "bio" ? "cables" : "connections",
-      cable_order: mode === "bio" ? "endpoint" : undefined,
-      cursor:
-        p.get(mode === "bio" ? "bio_cursor" : "member_cursor") || undefined,
-      limit: mode === "bio" ? 24 : 25,
+      view: "connections",
+      cursor: p.get("member_cursor") || undefined,
+      limit: 25,
     },
-    (mode === "bio" && bioScoped) ||
-      mode === "inventory" ||
+    mode === "inventory" ||
       (mode === "matrix" && !!member) ||
       (mode === "panel" && (!!member || (!!p.get("owner") && !!p.get("port")))),
   );
@@ -550,7 +536,6 @@ export function QueryCabling({
               onClick={() =>
                 set({
                   mode: m,
-                  bio_cursor: null,
                   member_cursor: null,
                   selected: null,
                   ...(mode === "matrix" &&
@@ -1047,52 +1032,40 @@ export function QueryCabling({
           )}
         </section>
       )}
-      {mode === "bio" && !bioScoped && (
-        <div className="topo-surface p-3">
-          {bioDeviceControl}
-          {!bioScoped && (
-            <p className="py-6 text-sm text-muted-foreground">
-              {c(
-                "选择设备，或从矩阵单元格进入，查看它的端口与线缆索引。",
-                "Select a device or enter from a matrix cell to inspect its port and cable index.",
-              )}
-            </p>
-          )}
-        </div>
+      {mode === "bio" && (
+        <Suspense
+          fallback={<div className="topo-surface h-48 animate-pulse" />}
+        >
+          <BioFabric
+            key={JSON.stringify([source.key, collection])}
+            collection={collection}
+            source={source}
+            set={set}
+            scopeControl={bioDeviceControl}
+          />
+        </Suspense>
       )}
-      {((mode === "bio" && bioScoped) ||
-        mode === "inventory" ||
+      {(mode === "inventory" ||
         (mode === "matrix" && member) ||
         (mode === "panel" && p.get("port"))) && (
         <>
           <QueryState query={records} />
-          {records.data &&
-            (mode === "bio" ? (
-              <>
-                <BioFabric
-                  data={records.data}
-                  collection={collection}
-                  source={source}
-                  set={set}
-                  scopeControl={bioDeviceControl}
-                />
-              </>
-            ) : (
-              <Members
-                data={records.data}
-                set={set}
-                title={
-                  mode === "matrix"
-                    ? c(
-                        "单元格 / 精确端接成员",
-                        "Cell / exact termination members",
-                      )
-                    : mode === "panel"
-                      ? c("选中端口 / 端接", "Selected port / terminations")
-                      : "Cable Inventory"
-                }
-              />
-            ))}
+          {records.data && (
+            <Members
+              data={records.data}
+              set={set}
+              title={
+                mode === "matrix"
+                  ? c(
+                      "单元格 / 精确端接成员",
+                      "Cell / exact termination members",
+                    )
+                  : mode === "panel"
+                    ? c("选中端口 / 端接", "Selected port / terminations")
+                    : "Cable Inventory"
+              }
+            />
+          )}
         </>
       )}
     </div>

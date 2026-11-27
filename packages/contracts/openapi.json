@@ -10838,13 +10838,14 @@
             "name": "view",
             "in": "query",
             "required": false,
-            "description": "connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. No full-project port download.",
+            "description": "connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. No full-project port download.",
             "schema": {
               "type": "string",
               "enum": [
                 "connections",
                 "ports",
                 "cables",
+                "biofabric",
                 "nvl72"
               ],
               "default": "connections",
@@ -10852,8 +10853,75 @@
                 "TopologyConnectionsViewConnections",
                 "TopologyConnectionsViewPorts",
                 "TopologyConnectionsViewCables",
+                "TopologyConnectionsViewBiofabric",
                 "TopologyConnectionsViewNvl72"
               ]
+            }
+          },
+          {
+            "name": "bio_row",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "bio_column",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "bio_rows",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 160
+            }
+          },
+          {
+            "name": "bio_columns",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 160
+            }
+          },
+          {
+            "name": "bio_device_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bio_exceptions",
+            "in": "query",
+            "description": "Include an audit window of unbound, ambiguous or incomplete cable records.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "bio_exception_cursor",
+            "in": "query",
+            "description": "Exact exception cursor bound to the current authorized layout.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bio_focus_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -62235,6 +62303,206 @@
           }
         }
       },
+      "TopologyBioFabricRow": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "label",
+          "row",
+          "incident_count",
+          "first_column",
+          "last_column"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "row": {
+            "type": "integer"
+          },
+          "incident_count": {
+            "type": "integer"
+          },
+          "first_column": {
+            "type": "integer"
+          },
+          "last_column": {
+            "type": "integer"
+          }
+        }
+      },
+      "TopologyBioFabricColumn": {
+        "type": "object",
+        "required": [
+          "cable_id",
+          "column",
+          "first_row",
+          "last_row",
+          "first_device_id",
+          "status"
+        ],
+        "properties": {
+          "cable_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "column": {
+            "type": "integer"
+          },
+          "first_row": {
+            "type": "integer"
+          },
+          "last_row": {
+            "type": "integer"
+          },
+          "first_device_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_device_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plane": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "incomplete"
+            ]
+          }
+        }
+      },
+      "TopologyBioFabricExtent": {
+        "type": "object",
+        "required": [
+          "first_column",
+          "last_column",
+          "first_row",
+          "last_row",
+          "count"
+        ],
+        "properties": {
+          "first_column": {
+            "type": "integer"
+          },
+          "last_column": {
+            "type": "integer"
+          },
+          "first_row": {
+            "type": "integer"
+          },
+          "last_row": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "TopologyBioFabricException": {
+        "type": "object",
+        "required": [
+          "reason",
+          "connection_count"
+        ],
+        "properties": {
+          "cable_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connection_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "missing_cable",
+              "missing_endpoint",
+              "ambiguous_endpoints"
+            ]
+          },
+          "connection_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "TopologyBioFabricWindow": {
+        "type": "object",
+        "required": [
+          "layout_id",
+          "row_count",
+          "column_count",
+          "exception_count",
+          "rows",
+          "columns",
+          "overview"
+        ],
+        "properties": {
+          "layout_id": {
+            "type": "string"
+          },
+          "row_count": {
+            "type": "integer"
+          },
+          "column_count": {
+            "type": "integer"
+          },
+          "exception_count": {
+            "type": "integer"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopologyBioFabricRow"
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopologyBioFabricColumn"
+            }
+          },
+          "overview": {
+            "type": "array",
+            "description": "Extents and counts per column range for orientation only.",
+            "items": {
+              "$ref": "#/components/schemas/TopologyBioFabricExtent"
+            }
+          },
+          "focus_row": {
+            "type": "integer"
+          },
+          "focus_column": {
+            "type": "integer"
+          },
+          "previous_cable_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "next_cable_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exception_next_cursor": {
+            "type": "string"
+          },
+          "exceptions": {
+            "type": "array",
+            "description": "Up to 25 exception groups from the same layout and scope.",
+            "items": {
+              "$ref": "#/components/schemas/TopologyBioFabricException"
+            }
+          }
+        }
+      },
       "TopologyNvl72GroupCount": {
         "type": "object",
         "additionalProperties": false,
@@ -62507,6 +62775,9 @@
             "items": {
               "$ref": "#/components/schemas/TopologyConnectionMember"
             }
+          },
+          "biofabric": {
+            "$ref": "#/components/schemas/TopologyBioFabricWindow"
           },
           "nvl72_groups": {
             "type": "array",

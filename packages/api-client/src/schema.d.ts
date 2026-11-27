@@ -12271,6 +12271,64 @@ export interface components {
             location_b?: components["schemas"]["TopologyEndpointLocation"];
             network_scope?: string | null;
         };
+        TopologyBioFabricRow: {
+            /** Format: uuid */
+            device_id: string;
+            label: string;
+            row: number;
+            incident_count: number;
+            first_column: number;
+            last_column: number;
+        };
+        TopologyBioFabricColumn: {
+            /** Format: uuid */
+            cable_id: string;
+            column: number;
+            first_row: number;
+            last_row: number;
+            /** Format: uuid */
+            first_device_id: string;
+            /** Format: uuid */
+            last_device_id?: string;
+            plane?: string;
+            /** @enum {string} */
+            status: "complete" | "incomplete";
+        };
+        TopologyBioFabricExtent: {
+            first_column: number;
+            last_column: number;
+            first_row: number;
+            last_row: number;
+            count: number;
+        };
+        TopologyBioFabricException: {
+            /** Format: uuid */
+            cable_id?: string;
+            /** Format: uuid */
+            connection_id?: string;
+            /** @enum {string} */
+            reason: "missing_cable" | "missing_endpoint" | "ambiguous_endpoints";
+            connection_count: number;
+        };
+        TopologyBioFabricWindow: {
+            layout_id: string;
+            row_count: number;
+            column_count: number;
+            exception_count: number;
+            rows: components["schemas"]["TopologyBioFabricRow"][];
+            columns: components["schemas"]["TopologyBioFabricColumn"][];
+            /** @description Extents and counts per column range for orientation only. */
+            overview: components["schemas"]["TopologyBioFabricExtent"][];
+            focus_row?: number;
+            focus_column?: number;
+            /** Format: uuid */
+            previous_cable_id?: string;
+            /** Format: uuid */
+            next_cable_id?: string;
+            exception_next_cursor?: string;
+            /** @description Up to 25 exception groups from the same layout and scope. */
+            exceptions?: components["schemas"]["TopologyBioFabricException"][];
+        };
         /** @description Disjoint Connection counts. Internal and external require a captured remote Rack; complete connections without one are unknown, and incomplete connections are counted separately. */
         TopologyNvl72GroupCount: {
             group: components["schemas"]["TopologyNvl72Group"];
@@ -12335,6 +12393,7 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
             items: components["schemas"]["TopologyConnectionMember"][];
+            biofabric?: components["schemas"]["TopologyBioFabricWindow"];
             nvl72_groups?: components["schemas"]["TopologyNvl72GroupCount"][];
             cable_columns?: components["schemas"]["TopologyCableColumn"][];
             /** @description Unique Cable columns plus individually unbound Connection records in the full matching scope, before the column cursor. coverage counts Connection records, not columns. */
@@ -25985,8 +26044,18 @@ export interface operations {
                 nvl72_system_id?: string;
                 /** @description When supplied, page only the exact members of this NVL72 group. Otherwise return grouped counts with empty items. */
                 nvl72_group?: components["schemas"]["TopologyNvl72Group"];
-                /** @description connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. No full-project port download. */
-                view?: "connections" | "ports" | "cables" | "nvl72";
+                /** @description connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. biofabric returns a device-level layout window with stable ranks. No full-project port download. */
+                view?: "connections" | "ports" | "cables" | "biofabric" | "nvl72";
+                bio_row?: number;
+                bio_column?: number;
+                bio_rows?: number;
+                bio_columns?: number;
+                bio_device_id?: string;
+                /** @description Include an audit window of unbound, ambiguous or incomplete cable records. */
+                bio_exceptions?: boolean;
+                /** @description Exact exception cursor bound to the current authorized layout. */
+                bio_exception_cursor?: string;
+                bio_focus_id?: string;
                 /** @description Column order for view=cables. Endpoint order groups registered network and endpoint pairs before applying the column cursor. */
                 cable_order?: "id" | "endpoint";
                 /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
