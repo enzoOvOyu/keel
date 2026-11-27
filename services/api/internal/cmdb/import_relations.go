@@ -454,9 +454,11 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 			lookupPhysical := func(reference, explicitOwner string, scope ports.EndpointScope) []endpoint {
 				// 整柜和托盘的路径可能拼成同一个字符串，端口只按所属 CI 解析。
 				if ownerName, portName, qualified := ports.SplitEndpoint(reference, explicitOwner); qualified {
-					if owner, ok := lookup(ownerName, nil); ok {
-						reference = owner.id.String() + "/" + portName
+					owner, ok := lookup(ownerName, nil)
+					if !ok {
+						return nil
 					}
+					reference = owner.id.String() + "/" + portName
 				}
 				if scope == (ports.EndpointScope{}) {
 					return endpoints[reference]

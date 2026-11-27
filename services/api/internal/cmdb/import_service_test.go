@@ -273,6 +273,7 @@ func TestImportDomainTransaction(t *testing.T) {
 				name, port string
 			}{
 				{root, "qualified-rack", "tray-01/p1"},
+				{root, "qualified-rack", "tray-02/p1"},
 				{tray, "qualified-rack/tray-01", "p1"},
 				{peer, "qualified-peer", "p1"},
 			} {
@@ -285,6 +286,14 @@ func TestImportDomainTransaction(t *testing.T) {
 			var a, b uuid.UUID
 			if err := pool.QueryRow(ctx, `SELECT owner_asset_a_id,owner_asset_b_id FROM cmdb.connection_period WHERE connection_id=$1`, link.CIID).Scan(&a, &b); err != nil || a != tray.CIID || b != peer.CIID {
 				t.Fatal("connection owner", a, b, err)
+			}
+			plans, err := svc.PlanImportRelations(ctx, p, pr, nil, []ports.ImportRelationQuery{
+				{ItemID: "root", Kind: "port", AssetID: &root.CIID, AssetName: "qualified-rack", EndpointName: "tray-02/p1"},
+				{ItemID: "missing", Kind: "physical_connection", EndpointA: "qualified-rack/tray-02/p1", EndpointB: "qualified-peer/p1",
+					SourceEndpointOwners: [2]string{"qualified-rack/tray-02", "qualified-peer"}},
+			})
+			if err != nil || plans["missing"].Issue != "CONNECTION_ENDPOINTS_REQUIRED" {
+				t.Fatal("unexpected fallback for missing owner", plans["missing"], err)
 			}
 		})
 
