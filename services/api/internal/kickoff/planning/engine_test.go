@@ -160,11 +160,15 @@ func TestConfirmedRackFactsPreservePowerAndExplicitPSUPlan(t *testing.T) {
 					eng["power.planning_coverage"] != metric.PowerCoverage {
 					t.Fatal("confirmed rack fields differ from the displayed calculation", eng, metric)
 				}
+			case "placement":
+				if eng["location.rack_resource_key"] != metric.RackKey {
+					t.Fatal("placement lost the explicit rack resource key", eng)
+				}
 			}
 			found[rec.Kind] = true
 		}
-		if !found["device"] || !found["resource"] {
-			t.Fatal("expected both device and rack facts", found)
+		if !found["device"] || !found["resource"] || !found["placement"] {
+			t.Fatal("expected device, placement and rack facts", found)
 		}
 	}
 }

@@ -232,8 +232,9 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		}
 
 		parentName := d.parent
-		if parent := racksByKey[d.parent]; parent != nil {
-			parentName = rackLabel(parent.input)
+		parentRack := racksByKey[d.parent]
+		if parentRack != nil {
+			parentName = rackLabel(parentRack.input)
 		}
 		if d.parent != "" {
 			attrs["parent_asset_name"] = parentName
@@ -251,7 +252,14 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		if d.parent != "" {
 			last.ParentLabel = ptr(parentName)
 			last.AssemblyTemplatePath = ptr(d.assemblyPath)
-			records = append(records, c.KickoffPlanningRecord{RecordKey: "25-assembly:" + d.key, Kind: "assembly", Label: d.key, ParentLabel: ptr(parentName), AssemblyTemplatePath: ptr(d.assemblyPath), RackKey: ptr(d.rack), Status: "planned", Item: item("assembly:"+d.key, "asset_assembly", map[string]interface{}{"display_name": d.key, "parent_asset_name": parentName, "assembly_template_path": d.assemblyPath}, nil)})
+			assembly := map[string]interface{}{"display_name": d.key, "parent_asset_name": parentName, "assembly_template_path": d.assemblyPath}
+			if parentRack != nil {
+				assembly["engineering"] = map[string]string{"location.rack_resource_key": parentRack.input.ResourceKey}
+				if parentRack.input.RackCiId != nil {
+					assembly["rack_id"] = parentRack.input.RackCiId
+				}
+			}
+			records = append(records, c.KickoffPlanningRecord{RecordKey: "25-assembly:" + d.key, Kind: "assembly", Label: d.key, ParentLabel: ptr(parentName), AssemblyTemplatePath: ptr(d.assemblyPath), RackKey: ptr(d.rack), Status: "planned", Item: item("assembly:"+d.key, "asset_assembly", assembly, nil)})
 		}
 		solution.DeviceCount++
 		if d.rack == "" {
@@ -280,6 +288,7 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		attrs = map[string]interface{}{"display_name": d.key, "rack_name": d.rack, "u_start": d.start, "u_height": d.height, "mounting_face": d.face}
 		if r := racksByKey[d.rack]; r != nil {
 			attrs["rack_name"] = rackLabel(r.input)
+			attrs["engineering"] = map[string]string{"location.rack_resource_key": r.input.ResourceKey}
 			if r.input.RackCiId != nil {
 				attrs["rack_id"] = r.input.RackCiId
 			}

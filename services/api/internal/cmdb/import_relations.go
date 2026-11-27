@@ -61,6 +61,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 	}
 	names := []string{}
 	ids := []uuid.UUID{}
+	rackKeys, rackResources := []string{}, []string{}
 	for _, q := range inputs {
 		names = append(names, q.AssetName, q.RackName, q.ParentName)
 		if q.AssetID != nil {
@@ -68,6 +69,10 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 		}
 		if q.RackID != nil {
 			ids = append(ids, *q.RackID)
+		}
+		if q.RackPlanningKey != "" {
+			rackKeys = append(rackKeys, q.RackPlanningKey)
+			rackResources = append(rackResources, q.RackResourceKey)
 		}
 		for i, ep := range []string{q.EndpointA, q.EndpointB} {
 			if id, e := uuid.Parse(ep); e == nil {
@@ -87,18 +92,39 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 	}
 	byName := map[string][]ref{}
 	byID := map[uuid.UUID]ref{}
-	rows, e := s.IAM.Pool.Query(ctx, `SELECT DISTINCT c.ci_id,c.display_name,c.ci_type,c.revision FROM cmdb.ci c JOIN cmdb.project_ci_assignment a USING(tenant_id,ci_id) WHERE c.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND (c.display_name=ANY($4::text[]) OR c.ci_id=ANY($5::uuid[]))`, p.TenantID, project, dep, names, ids)
+	byRackKey, byRackResource := map[string]ref{}, map[string][]ref{}
+	columns, rackJoin, rackFilter := `''::text,''::text`, "", ""
+	args := []any{p.TenantID, project, dep, names, ids}
+	if len(rackKeys) > 0 {
+		columns = `coalesce(x.planned_asset_key,''),coalesce(x.attributes#>>'{reviewed_import,engineering,location.rack_resource_key}','')`
+		rackJoin = `LEFT JOIN cmdb.asset x ON x.tenant_id=c.tenant_id AND x.ci_id=c.ci_id AND x.asset_type='rack'`
+		rackFilter = ` OR x.planned_asset_key=ANY($6::text[])
+ OR x.attributes#>>'{reviewed_import,engineering,location.rack_resource_key}'=ANY($7::text[])`
+		args = append(args, rackKeys, rackResources)
+	}
+	rows, e := s.IAM.Pool.Query(ctx, `SELECT DISTINCT c.ci_id,c.display_name,c.ci_type,c.revision,`+columns+`
+ FROM cmdb.ci c JOIN cmdb.project_ci_assignment a USING(tenant_id,ci_id) `+rackJoin+`
+ WHERE c.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3)
+ AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now()
+ AND (c.display_name=ANY($4::text[]) OR c.ci_id=ANY($5::uuid[])`+rackFilter+`)`, args...)
 	if e != nil {
 		return nil, e
 	}
 	for rows.Next() {
 		var v ref
-		if e = rows.Scan(&v.id, &v.name, &v.kind, &v.revision); e != nil {
+		var planningKey, resource string
+		if e = rows.Scan(&v.id, &v.name, &v.kind, &v.revision, &planningKey, &resource); e != nil {
 			rows.Close()
 			return nil, e
 		}
 		byName[v.name] = append(byName[v.name], v)
 		byID[v.id] = v
+		if planningKey != "" {
+			byRackKey[planningKey] = v
+		}
+		if resource != "" {
+			byRackResource[resource] = append(byRackResource[resource], v)
+		}
 	}
 	e = rows.Err()
 	rows.Close()
@@ -117,6 +143,18 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 		}
 		if len(byName[name]) == 1 {
 			return byName[name][0], true
+		}
+		return ref{}, false
+	}
+	lookupRack := func(q ports.ImportRelationQuery, name string) (ref, bool) {
+		if q.RackID != nil || q.RackPlanningKey == "" {
+			return lookup(name, q.RackID)
+		}
+		if r, ok := byRackKey[q.RackPlanningKey]; ok {
+			return r, true
+		}
+		if matched := byRackResource[q.RackResourceKey]; len(matched) == 1 {
+			return matched[0], true
 		}
 		return ref{}, false
 	}
@@ -283,6 +321,9 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 		case "asset_assembly":
 			child, cok := lookup(q.AssetName, q.AssetID)
 			parent, pok := lookup(q.ParentName, nil)
+			if q.RackPlanningKey != "" {
+				parent, pok = lookupRack(q, q.ParentName)
+			}
 			if !cok || !pok {
 				plan.Issue = "ASSEMBLY_IDENTITIES_REQUIRED"
 				plan.Summary = "Await committed assembly assets"
@@ -383,7 +424,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 
 		case "rack_placement":
 			asset, ok := lookup(q.AssetName, q.AssetID)
-			rack, rok := lookup(q.RackName, q.RackID)
+			rack, rok := lookupRack(q, q.RackName)
 			if !ok || !rok || rack.kind != "rack" {
 				plan.Issue = "PLACEMENT_IDENTITIES_REQUIRED"
 				plan.Summary = "Resolve one project asset and one rack before placement"

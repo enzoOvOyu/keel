@@ -79,7 +79,7 @@ func (s *Service) resolveSourceEndpointAliases(ctx context.Context, p iam.Princi
 				inputs[i].AssetID = &v
 			}
 		}
-		if inputs[i].RackID == nil {
+		if inputs[i].RackID == nil && inputs[i].RackResourceKey == "" {
 			key := strings.ToLower(strings.TrimSpace(inputs[i].RackName))
 			if v, ok := aliases[key]; ok && !ambiguous[key] {
 				inputs[i].RackID = &v

@@ -454,6 +454,35 @@ func TestImportDomainTransaction(t *testing.T) {
 			}
 		})
 
+		t.Run("planned location resolves same rack labels by resource key", func(t *testing.T) {
+			first := create("R01", "rack", &modelRevision)
+			tx, err := pool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer tx.Rollback(ctx)
+			key := "p4:room-B-R01"
+			second, err := svc.ApplyImport(ctx, tx, p, evidence, ports.ImportChange{ProjectID: pr, Assign: true, ModelRevisionID: &modelRevision, Asset: &c.CmdbAssetCreate{
+				DisplayName: "R01", AssetType: "rack", FactState: "planned", PlannedAssetKey: &key,
+			}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := tx.Commit(ctx); err != nil {
+				t.Fatal(err)
+			}
+			plans, err := svc.PlanImportRelations(ctx, p, pr, nil, []ports.ImportRelationQuery{
+				{ItemID: "room-A", Kind: "rack_placement", AssetID: &otherAsset.CIID, RackName: "R01",
+					RackPlanningKey: "p4:R01", RackResourceKey: "room-A-R01", UStart: 12, UHeight: 2, MountingFace: "front"},
+				{ItemID: "room-B", Kind: "rack_placement", AssetID: &otherAsset.CIID, RackName: "R01",
+					RackPlanningKey: key, RackResourceKey: "room-B-R01", UStart: 12, UHeight: 2, MountingFace: "front"},
+			})
+			if err != nil || plans["room-A"].Placement == nil || plans["room-B"].Placement == nil ||
+				plans["room-A"].Placement.RackCiId != first.CIID || plans["room-B"].Placement.RackCiId != second.CIID {
+				t.Fatal("planned rack identity mismatch", plans, err)
+			}
+		})
+
 		t.Run("compute trace uses captured SU, plane and rack facts", func(t *testing.T) {
 			withDetails := func(out ports.ImportResult, kind, role string, fields map[string]string) {
 				t.Helper()

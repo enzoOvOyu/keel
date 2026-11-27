@@ -88,6 +88,10 @@ func planningKey(project uuid.UUID, a map[string]any) string {
 	return "kickoff:" + hex.EncodeToString(sum[:])
 }
 
+func rackPlanningKey(project uuid.UUID, resource string) string {
+	return planningKey(project, map[string]any{"asset_type": "rack", "display_name": resource})
+}
+
 const importResolutionBatchSize = 200
 
 func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, vs []reviewCandidate) error {
@@ -106,11 +110,20 @@ func (s *Service) resolveCandidatesWithInventory(ctx context.Context, db databas
 		}
 		a := attributes(*v)
 		v.PlanningKey = planningKey(project, a)
+		name, rackResource := textField(a, "display_name"), ""
+		if v.Generation != nil && textField(a, "asset_type") == "rack" {
+			fields, _ := a["engineering"].(map[string]any)
+			rackResource = textField(fields, "location.rack_resource_key")
+			if rackResource != "" {
+				v.PlanningKey = rackPlanningKey(project, rackResource)
+				name = ""
+			}
+		}
 		target := idField(v.Resolution, "target_ci_id")
 		if target == nil {
 			target = idField(a, "asset_id")
 		}
-		inputs = append(inputs, ports.ImportLookup{ItemID: v.ID.String(), Name: textField(a, "display_name"), AssetType: textField(a, "asset_type"), AssetSubtype: textField(a, "device_subtype"), Serial: textField(a, "serial_number"), Manufacturer: textField(a, "manufacturer"), ModelName: textField(a, "model_name"), ModelRevisionID: idField(v.Resolution, "model_revision_id"), AssetID: target, PlanningKey: v.PlanningKey})
+		inputs = append(inputs, ports.ImportLookup{ItemID: v.ID.String(), Name: name, RackResourceKey: rackResource, AssetType: textField(a, "asset_type"), AssetSubtype: textField(a, "device_subtype"), Serial: textField(a, "serial_number"), Manufacturer: textField(a, "manufacturer"), ModelName: textField(a, "model_name"), ModelRevisionID: idField(v.Resolution, "model_revision_id"), AssetID: target, PlanningKey: v.PlanningKey})
 	}
 	var e error
 	byID := make(map[string]ports.ImportMatch, len(inputs))
@@ -165,6 +178,13 @@ func (s *Service) resolveCandidatesWithInventory(ctx context.Context, db databas
 		}
 		q.Action = textField(a, "relationship_action")
 		q.ParentName = textField(a, "parent_asset_name")
+		if v.Generation != nil && (entity == "rack_placement" || entity == "asset_assembly") {
+			fields, _ := a["engineering"].(map[string]any)
+			if resource := textField(fields, "location.rack_resource_key"); resource != "" {
+				q.RackResourceKey = resource
+				q.RackPlanningKey = rackPlanningKey(project, resource)
+			}
+		}
 		q.AssemblyTemplatePath = textField(a, "assembly_template_path")
 		q.EndpointName = textField(a, "port_name")
 		if entity == "interface" {

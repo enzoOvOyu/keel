@@ -72,6 +72,7 @@ type ImportLookup struct {
 	ModelName       string     `json:"model_name"`
 	ModelRevisionID *uuid.UUID `json:"model_revision_id"`
 	PlanningKey     string     `json:"planning_key"`
+	RackResourceKey string     `json:"rack_resource_key,omitempty"`
 }
 type ImportMatch struct {
 	Assigned       map[uuid.UUID]bool     `json:"assigned"`
@@ -105,6 +106,7 @@ type CMDBImports interface {
 
 type ImportRelationQuery struct {
 	ParentName, AssemblyTemplatePath                      string
+	RackPlanningKey, RackResourceKey                      string
 	Action                                                string
 	EndpointName, PortKind, InterfaceKind, NetworkPurpose string
 	SupportedSpeeds                                       []int

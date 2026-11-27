@@ -16,4 +16,6 @@ Kickoff 1.34.0 负责工程输入、方案生成和确认。CMDB 1.21.0 负责�
 
 端接通过结构化设备名解析唯一属主 CI，再解析端口名。整柜资产与子托盘分别持有各自端点。一个稳定 Fabric ID 在同一 Revision 返回一条摘要，成员仍逐条保留原技术和端点。
 
+新版生成方案以机柜资源键确定新建机柜身份。已有机柜可以显式引用 CI ID。落位和整柜装配沿同一机柜资源键解析，显示名允许重复且用于展示。PDU 通过资源键和馈电键关联当前规划机柜。
+
 正式字段见 [CMDB OpenAPI](../openapi/cmdb-facts.yaml) 与 [Kickoff OpenAPI](../openapi/kickoff.yaml)。Fabric、Topology、Provision 的读取适配保持原版本。

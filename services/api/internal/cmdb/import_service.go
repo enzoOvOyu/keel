@@ -38,7 +38,7 @@ func (s *Service) LookupImports(ctx context.Context, p iam.Principal, project uu
 	// One identity query for the entire chunk. Visibility is identical to CMDB reads;
 	// name suggestions are restricted to this engineering context.
 	rows, e := s.IAM.Pool.Query(ctx, `WITH input AS MATERIALIZED (
- SELECT * FROM jsonb_to_recordset($6::jsonb) AS i(item_id text,asset_id uuid,name text,asset_type text,serial text,manufacturer text,planning_key text)
+ SELECT * FROM jsonb_to_recordset($6::jsonb) AS i(item_id text,asset_id uuid,name text,asset_type text,serial text,manufacturer text,planning_key text,rack_resource_key text)
  ), project_assets AS MATERIALIZED (
  SELECT pa.ci_id FROM cmdb.project_ci_assignment pa WHERE pa.tenant_id=$1 AND pa.project_id=$7 AND ($8::uuid IS NULL OR pa.deployment_id=$8)
    AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()
@@ -53,6 +53,8 @@ func (s *Service) LookupImports(ctx context.Context, p iam.Principal, project uu
  JOIN project_assets p ON p.ci_id=c.ci_id JOIN cmdb.asset a ON a.tenant_id=c.tenant_id AND a.ci_id=c.ci_id AND a.asset_type=i.asset_type
  UNION SELECT i.item_id,a.ci_id FROM project_assets p JOIN cmdb.asset a ON a.tenant_id=$1 AND a.ci_id=p.ci_id
  JOIN input i ON i.planning_key=a.planned_asset_key
+ UNION SELECT i.item_id,a.ci_id FROM project_assets p JOIN cmdb.asset a ON a.tenant_id=$1 AND a.ci_id=p.ci_id AND a.asset_type='rack'
+ JOIN input i ON i.rack_resource_key=a.attributes#>>'{reviewed_import,engineering,location.rack_resource_key}'
  )
  SELECT i.item_id,`+assetJSON+`, EXISTS(SELECT 1 FROM cmdb.project_ci_assignment pa WHERE pa.tenant_id=c.tenant_id AND pa.ci_id=c.ci_id AND pa.project_id=$7 AND pa.deployment_id IS NOT DISTINCT FROM $8::uuid AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now())
  FROM matches i JOIN cmdb.ci c ON c.tenant_id=$1 AND c.ci_id=i.ci_id JOIN cmdb.asset a ON a.tenant_id=c.tenant_id AND a.ci_id=c.ci_id
