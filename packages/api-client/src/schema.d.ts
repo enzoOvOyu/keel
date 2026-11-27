@@ -11753,7 +11753,7 @@ export interface components {
             plane?: string;
             technology?: string;
             /** @enum {string} */
-            network_kind: "compute" | "storage" | "storage_shared" | "inband" | "oob" | "ethernet" | "infiniband" | "nvlink" | "other" | "unclassified";
+            network_kind: "compute" | "cpu" | "storage" | "storage_shared" | "inband" | "oob" | "ethernet" | "infiniband" | "nvlink" | "other" | "unclassified";
             connection_count: number;
             complete_count: number;
             device_count: number;
@@ -11864,6 +11864,8 @@ export interface components {
         /** @description Stable deterministic presentation group per scope/revision. A project container or role group is not a location/asset fact. Unknown Pod is separate from unknown rack placement. role is a presentation class derived from explicit role/type, original labels remain in source assets. */
         TopologyGroup: {
             atlas_plane?: string;
+            /** @description Presentation identity for the exact same CI set with distinct captured A and B access ports in a single compute fabric. Original group IDs remain authoritative for queries. */
+            atlas_shared_endpoint_key?: string;
             compute_pod?: string;
             compute_unit?: string;
             /** @enum {string} */

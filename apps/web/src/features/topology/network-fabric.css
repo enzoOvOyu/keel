@@ -1,0 +1,355 @@
+.atlas-workspace {
+  --atlas-soft: color-mix(in srgb, var(--primary) 6%, var(--background));
+}
+.atlas-toolbar,
+.atlas-map-foot,
+.atlas-inspector-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.atlas-toolbar {
+  flex-wrap: wrap;
+}
+.atlas-search {
+  position: relative;
+  flex: 1;
+  min-width: min(100%, 19rem);
+  z-index: 3;
+}
+.atlas-shell {
+  min-width: 0;
+  overflow: clip;
+}
+/* The overview groups full-snapshot totals. The detail canvas renders the selected plane. */
+.atlas-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.atlas-stage.has-inspector {
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 28%);
+}
+.atlas-stage.has-inspector:has(.is-members) {
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 34%);
+}
+.atlas-map {
+  min-width: 0;
+  container-type: inline-size;
+}
+.atlas-map-foot {
+  min-height: 2.6rem;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.atlas-empty {
+  display: flex;
+  margin: 4rem auto;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--muted-foreground);
+}
+.atlas-map-foot {
+  border-top: 1px solid var(--border);
+}
+.atlas-missing {
+  color: var(--foreground);
+}
+.atlas-pages {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.atlas-inspector {
+  border-left: 1px solid var(--border);
+  min-width: 0;
+}
+.atlas-inspector-controls {
+  border-bottom: 1px solid var(--border);
+  padding: 0.4rem 0.65rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.atlas-inspector-body {
+  max-height: min(61vh, 710px);
+  overflow: auto;
+}
+.atlas-device {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  height: auto;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 0.65rem 0.8rem;
+}
+.atlas-device span :is(strong, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.atlas-device small {
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+}
+.atlas-layer {
+  padding: 1rem;
+}
+.atlas-layer h2 {
+  font-weight: 650;
+}
+.atlas-layer p {
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+@media (max-width: 1100px) {
+  .atlas-stage.has-inspector,
+  .atlas-stage.has-inspector:has(.is-members) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .atlas-inspector {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+.atlas-pending {
+  min-height: 270px;
+  margin: 0;
+}
+
+.fabric-canvas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+  padding: 14px;
+  background: var(--muted);
+  max-height: var(--fabric-viewport-height, 55dvh);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.fabric-domain {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  --fabric-a: color-mix(in srgb, var(--primary) 78%, var(--foreground));
+  --fabric-b: var(--chart-3, var(--foreground));
+}
+.fabric-focused .fabric-domain,
+.fabric-domain[data-domain="compute"],
+.fabric-domain[data-domain="cpu"],
+.fabric-domain[data-domain="other"] {
+  grid-column: 1 / -1;
+}
+.fabric-domain > h2 {
+  padding: 10px 15px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.fabric-domain-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 238px), 1fr));
+}
+.fabric-domain[data-domain="compute"] .fabric-domain-body {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 470px), 1fr));
+}
+.fabric-diagram {
+  min-width: 0;
+  overflow-x: auto;
+  background: radial-gradient(var(--border) 0.7px, transparent 0.7px) 0 0 / 16px
+    16px;
+}
+.fabric-diagram + .fabric-diagram {
+  border-inline-start: 1px solid var(--border);
+}
+.fabric-diagram-world {
+  position: relative;
+}
+.fabric-lane {
+  position: absolute;
+  top: 0;
+  padding: 7px 14px;
+}
+.fabric-lane[data-plane="A"] .fabric-plane-title {
+  border-inline-start: 3px solid var(--fabric-a);
+}
+.fabric-lane[data-plane="B"] .fabric-plane-title {
+  border-inline-start: 3px dashed var(--fabric-b);
+}
+.fabric-plane-title {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 3px 9px;
+  column-gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.fabric-plane-title strong,
+.fabric-plane-title span {
+  grid-column: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fabric-plane-title strong {
+  font-size: 0.79rem;
+  font-weight: 640;
+}
+.fabric-plane-title span {
+  color: var(--muted-foreground);
+  font-size: 0.66rem;
+}
+.fabric-plane-title svg {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+  color: var(--muted-foreground);
+}
+button.fabric-plane-title:hover {
+  background: var(--atlas-soft);
+}
+.fabric-tier {
+  position: absolute;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.fabric-shared {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  position: absolute;
+  inset-inline: 12px;
+  height: 95px;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--atlas-soft);
+  color: var(--foreground);
+  font-size: 11px;
+}
+.fabric-wires {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+.fabric-wire {
+  color: color-mix(in srgb, var(--muted-foreground) 72%, transparent);
+}
+.fabric-wire[data-side="A"] {
+  color: var(--fabric-a);
+}
+.fabric-wire[data-side="B"] {
+  color: var(--fabric-b);
+}
+.fabric-wire[data-side="B"] .fabric-wire-line {
+  stroke-dasharray: 5 3;
+}
+.fabric-wire[data-dim="true"] {
+  opacity: 0.22;
+}
+.fabric-wire[data-active="true"] .fabric-wire-line,
+.fabric-wire:focus-visible .fabric-wire-line {
+  stroke-width: 3;
+}
+.fabric-wire-target {
+  stroke: transparent;
+  fill: none;
+  stroke-width: 12;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.fabric-wire-line {
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fabric-wire text {
+  font-size: 10px;
+  font-weight: 640;
+  fill: var(--foreground);
+  stroke: var(--card);
+  stroke-width: 4;
+  paint-order: stroke;
+}
+.fabric-device {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+  position: absolute;
+  min-width: 0;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 11px;
+  text-align: left;
+}
+.fabric-device span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fabric-device b {
+  color: var(--muted-foreground);
+  font-weight: 630;
+  font-variant-numeric: tabular-nums;
+}
+.fabric-device:hover,
+.fabric-device[data-active="true"],
+.fabric-device[data-common="true"] {
+  border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
+}
+.fabric-device:focus-visible,
+.fabric-plane-title:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.fabric-socket {
+  position: absolute;
+  top: -4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.socket-a {
+  left: 26%;
+  background: var(--fabric-a);
+}
+.socket-b {
+  left: 74%;
+  background: var(--fabric-b);
+}
+.fabric-diagram-empty {
+  position: absolute;
+  top: 62px;
+  left: 16px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+@container (max-width: 710px) {
+  .fabric-canvas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fabric-device-role {
+  flex: none;
+  color: var(--primary);
+  font-size: 0.59rem;
+  font-weight: 650;
+}

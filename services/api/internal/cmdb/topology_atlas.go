@@ -31,34 +31,70 @@ func atlasSQL(t topologyRead, scope atlasScope) string {
  FROM assets a JOIN cmdb.asset_version v ON v.tenant_id=a.tenant_id AND v.ci_id=a.ci_id AND v.revision=a.asset_revision
  LEFT JOIN asset_locations p ON p.asset_id=a.ci_id LEFT JOIN assets ra ON ra.ci_id=p.rack_id
  WHERE $5::text IS NOT NULL AND a.asset_type<>'rack'
- ), atlas_wire_keys AS MATERIALIZED (
+ ), atlas_wire_facts AS MATERIALIZED (
  SELECT l.*,
- CASE WHEN l.planning_fabric_id IS NOT NULL THEN jsonb_build_array('fabric',l.planning_fabric_id,l.technology,coalesce(l.planning_plane,''))::text
-      WHEN l.planning_plane IS NOT NULL THEN jsonb_build_array('plane',l.technology,coalesce(l.planning_network_group,''),l.planning_plane)::text
-      WHEN l.network_scope LIKE 'multi-purpose:%' THEN 'multi_purpose'
-      ELSE coalesce(l.network_scope,'unclassified') END atlas_plane,
- CASE WHEN l.planning_plane IS NOT NULL THEN concat_ws(' · ',nullif(l.planning_network_group,''),l.planning_plane)
-      ELSE coalesce(l.network_scope,'unclassified') END plane_label,
- regexp_replace(lower(coalesce(nullif(l.planning_network_purpose,''),l.planning_plane,
+ CASE WHEN upper(l.planning_plane) IN ('A','B') THEN upper(l.planning_plane)
+      WHEN l.network_scope='reviewed:nvl72:compute_pa' THEN 'A'
+      WHEN l.network_scope='reviewed:nvl72:compute_pb' THEN 'B'
+      ELSE l.planning_plane END plane_side,
+ regexp_replace(lower(coalesce(nullif(l.planning_network_purpose,''),
  CASE WHEN l.network_scope LIKE 'purpose:%' THEN substring(l.network_scope FROM 9)
       WHEN l.network_scope='role:oob' THEN 'oob'
-      WHEN l.network_scope LIKE 'reviewed:nvl72:%' THEN split_part(l.network_scope,':',3) END,'')),'[^a-z0-9]+','_','g') purpose
- FROM raw_links l WHERE ` + legacyScope + `
+      WHEN l.network_scope LIKE 'reviewed:nvl72:%' THEN split_part(l.network_scope,':',3) END,
+ l.planning_plane,roles.purpose,'')),'[^a-z0-9]+','_','g') purpose,
+ regexp_replace(lower(coalesce(l.planning_fabric_type,'')),'[^a-z0-9]+','_','g') fabric_kind
+ FROM raw_links l LEFT JOIN LATERAL (
+ SELECT min(kind) AS purpose FROM (
+   SELECT CASE regexp_replace(lower(role),'[^a-z0-9]+','_','g')
+     WHEN 'compute_leaf' THEN 'compute' WHEN 'compute_spine' THEN 'compute'
+     WHEN 'gpu_leaf' THEN 'compute' WHEN 'gpu_spine' THEN 'compute'
+     WHEN 'cpu_switch' THEN 'cpu' WHEN 'cpu_leaf' THEN 'cpu' WHEN 'cpu_spine' THEN 'cpu'
+     WHEN 'storage_switch' THEN 'storage' WHEN 'storage_leaf' THEN 'storage' WHEN 'storage_spine' THEN 'storage'
+     WHEN 'management_switch' THEN 'inband' WHEN 'management_leaf' THEN 'inband' WHEN 'management_spine' THEN 'inband'
+     WHEN 'oob_switch' THEN 'oob' WHEN 'oob_leaf' THEN 'oob' WHEN 'oob_spine' THEN 'oob' END AS kind
+   FROM (VALUES (l.a_source_role),(l.b_source_role)) r(role)
+ ) kinds HAVING count(DISTINCT kind)=1
+ ) roles ON l.planning_fabric_type IS NULL AND l.planning_network_purpose IS NULL AND l.planning_plane IS NULL
+ WHERE ` + legacyScope + `
+ ), atlas_classified_wires AS (
+ SELECT f.*,
+ CASE WHEN purpose IN ('storage_inband','inband_storage','storage_management') THEN 'storage_shared'
+      WHEN fabric_kind IN ('compute','gpu_compute') THEN 'compute'
+      WHEN fabric_kind IN ('cpu','cpu_compute','cpu_fabric') OR purpose IN ('cpu','cpu_compute','cpu_fabric') THEN 'cpu'
+      WHEN fabric_kind IN ('storage','dedicated_storage') OR purpose IN ('storage','dedicated_storage','storage_fabric') THEN 'storage'
+      WHEN fabric_kind IN ('oob','out_of_band') OR purpose IN ('oob','bmc','out_of_band','out_of_band_management','power_management') THEN 'oob'
+      WHEN fabric_kind IN ('management','inband','in_band','host_management') OR purpose IN ('management','inband','in_band','in_band_management','inband_management','host_management') THEN 'inband'
+      WHEN plane_side IN ('A','B','compute') OR purpose IN ('compute','gpu_compute','compute_pa','compute_pb') THEN 'compute'
+      WHEN technology IN ('infiniband','nvlink') THEN technology
+      ELSE 'unclassified' END net_kind
+ FROM atlas_wire_facts f
  ), atlas_wires AS MATERIALIZED (
  SELECT w.*,
- CASE WHEN purpose IN('storage_inband','inband_storage','storage_management') OR lower(planning_plane) IN('storage_inband','inband_storage') THEN 'storage_shared'
-      WHEN purpose IN('storage','dedicated_storage','storage_fabric') OR lower(planning_plane)='storage' THEN 'storage'
-      WHEN purpose IN('management','inband','in_band','in_band_management','inband_management','host_management') THEN 'inband'
-      WHEN purpose IN('oob','bmc','out_of_band','out_of_band_management','power_management') THEN 'oob'
-      WHEN planning_plane IN('A','B','compute') OR purpose IN('compute','compute_pa','compute_pb') THEN 'compute'
-      WHEN technology IN('ethernet','infiniband','nvlink') THEN technology
-      WHEN atlas_plane IN('unclassified','multi_purpose') THEN 'unclassified' ELSE 'other' END net_kind
- FROM atlas_wire_keys w
+ CASE WHEN planning_fabric_id IS NOT NULL THEN jsonb_build_array('fabric',planning_fabric_id,technology,coalesce(plane_side,''))::text
+      WHEN planning_plane IS NOT NULL THEN jsonb_build_array('plane',technology,coalesce(planning_network_group,''),plane_side)::text
+      WHEN network_scope LIKE 'multi-purpose:%' THEN 'multi_purpose'
+      WHEN net_kind NOT IN ('unclassified','infiniband','nvlink') AND coalesce(network_scope,'') NOT LIKE 'reviewed:%' THEN 'purpose:'||net_kind
+      ELSE coalesce(network_scope,'unclassified') END atlas_plane,
+ CASE WHEN planning_fabric_id IS NOT NULL THEN jsonb_build_array('fabric',planning_fabric_id,technology)::text
+      WHEN nullif(planning_network_group,'') IS NOT NULL THEN jsonb_build_array('plane',technology,planning_network_group)::text END fabric_key,
+ CASE WHEN plane_side IS NOT NULL THEN concat_ws(' · ',nullif(planning_network_group,''),plane_side)
+      ELSE coalesce(network_scope,'unclassified') END plane_label
+ FROM atlas_classified_wires w
+ ), atlas_compute_ports AS (
+ SELECT w.fabric_key, w.plane_side, e.ci_id, e.port_id
+ FROM atlas_wires w CROSS JOIN LATERAL (
+   VALUES (w.owner_asset_a_id,w.physical_port_a_id),(w.owner_asset_b_id,w.physical_port_b_id)
+ ) e(ci_id,port_id)
+ JOIN atlas_asset_facts a ON a.ci_id=e.ci_id AND a.tier='endpoints'
+ WHERE w.net_kind='compute' AND w.plane_side IN ('A','B') AND w.fabric_key IS NOT NULL AND w.integrity='complete'
+ ), atlas_dual_access AS (
+ SELECT fabric_key,ci_id FROM atlas_compute_ports GROUP BY fabric_key,ci_id
+ HAVING count(DISTINCT plane_side)=2 AND count(DISTINCT (plane_side,port_id))=count(DISTINCT port_id)
  ), atlas_endpoints AS (
- SELECT l.atlas_plane,l.planning_network_group network_group,l.owner_asset_a_id device_id,l.planning_compute_pod pod,l.planning_unit unit FROM atlas_wires l
- UNION ALL SELECT l.atlas_plane,l.planning_network_group,l.owner_asset_b_id,l.planning_compute_pod,l.planning_unit FROM atlas_wires l
+ SELECT l.atlas_plane,l.fabric_key,l.plane_side,l.planning_network_group network_group,l.owner_asset_a_id device_id,l.planning_compute_pod pod,l.planning_unit unit FROM atlas_wires l
+ UNION ALL SELECT l.atlas_plane,l.fabric_key,l.plane_side,l.planning_network_group,l.owner_asset_b_id,l.planning_compute_pod,l.planning_unit FROM atlas_wires l
  ), atlas_endpoint_declarations AS MATERIALIZED (
- SELECT atlas_plane,device_id,min(network_group) network_group,
+ SELECT atlas_plane,device_id,min(network_group) network_group,min(fabric_key) fabric_key,min(plane_side) plane_side,
  CASE WHEN count(DISTINCT pod)=1 THEN min(pod) END pod,
  CASE WHEN count(DISTINCT unit)=1 THEN min(unit) END unit
  FROM atlas_endpoints GROUP BY atlas_plane,device_id
@@ -72,13 +108,16 @@ func atlasSQL(t topologyRead, scope atlasScope) string {
   coalesce(CASE WHEN a.declared_group IS NOT DISTINCT FROM nullif(e.network_group,'') THEN a.declared_pod END,
     CASE WHEN a.tier NOT IN('core','spine') THEN e.pod END) pod,
   coalesce(CASE WHEN a.declared_group IS NOT DISTINCT FROM nullif(e.network_group,'') THEN a.declared_unit END,
-    CASE WHEN a.tier NOT IN('core','spine') THEN e.unit END) unit
+    CASE WHEN a.tier NOT IN('core','spine') THEN e.unit END) unit,
+  CASE WHEN d.ci_id IS NOT NULL AND e.plane_side IN ('A','B') THEN e.fabric_key END shared_fabric
  FROM atlas_endpoint_declarations e JOIN atlas_asset_facts a ON a.ci_id=e.device_id
+ LEFT JOIN atlas_dual_access d ON d.fabric_key=e.fabric_key AND d.ci_id=e.device_id
  UNION ALL
- SELECT e.atlas_plane,a.*,NULL,NULL FROM atlas_registered_interfaces e JOIN atlas_asset_facts a ON a.ci_id=e.device_id
+ SELECT e.atlas_plane,a.*,NULL,NULL,NULL FROM atlas_registered_interfaces e JOIN atlas_asset_facts a ON a.ci_id=e.device_id
  ), atlas_members AS MATERIALIZED (
- SELECT b.*,jsonb_build_array(atlas_plane,tier,coalesce(pod,''),CASE WHEN pod IS NOT NULL OR ` + topologyLiteral(scope.plane) + `<>'' THEN coalesce(unit,'') ELSE '' END,
-  asset_type,source_role,CASE WHEN ` + topologyLiteral(scope.plane) + `<>'' AND (pod IS NULL OR ` + topologyLiteral(scope.pod) + `<>'') AND tier='endpoints' THEN rack_id END)::text group_id
+ SELECT b.*,(jsonb_build_array(atlas_plane,tier,coalesce(pod,''),CASE WHEN pod IS NOT NULL OR ` + topologyLiteral(scope.plane) + `<>'' THEN coalesce(unit,'') ELSE '' END,
+  asset_type,source_role,CASE WHEN ` + topologyLiteral(scope.plane) + `<>'' AND (pod IS NULL OR ` + topologyLiteral(scope.pod) + `<>'') AND tier='endpoints' AND unit IS NULL THEN rack_id END)
+  ||CASE WHEN shared_fabric IS NOT NULL THEN jsonb_build_array('dual_access') ELSE '[]'::jsonb END)::text group_id
  FROM atlas_member_base b
  ), atlas_focus_wires AS MATERIALIZED (
  SELECT w.*,least(a.group_id,b.group_id) source_group_id,greatest(a.group_id,b.group_id) target_group_id
@@ -105,8 +144,9 @@ const atlasSummarySQL = `, atlas_plane_devices AS (
       THEN min(planning_network_group)
       WHEN count(planning_fabric_id)>0 THEN '' ELSE min(plane_label) END label,
  min(planning_fabric_id::text)::uuid fabric_id,min(planning_fabric_type) fabric_type,
- min(planning_plane) plane,min(technology) technology,
- CASE WHEN count(DISTINCT net_kind)=1 THEN min(net_kind) ELSE 'other' END net_kind,
+ min(plane_side) plane,min(technology) technology,
+ CASE WHEN bool_or(net_kind='storage_shared') AND bool_and(net_kind IN ('storage_shared','inband')) THEN 'storage_shared'
+      WHEN count(DISTINCT net_kind)=1 THEN min(net_kind) ELSE 'unclassified' END net_kind,
  count(*) connection_count,count(*) FILTER(WHERE integrity='complete') complete_count FROM atlas_wires GROUP BY atlas_plane
  ), atlas_pods AS (
  SELECT atlas_plane,pod key,count(*) n FROM atlas_members WHERE pod IS NOT NULL GROUP BY 1,2
@@ -116,7 +156,7 @@ const atlasSummarySQL = `, atlas_plane_devices AS (
  SELECT d.atlas_plane key,coalesce(f.label,d.atlas_plane) label,f.fabric_id,f.fabric_type,f.plane,f.technology,
  coalesce(f.net_kind,CASE split_part(d.atlas_plane,':',2)
  WHEN 'storage' THEN 'storage' WHEN 'storage_inband' THEN 'storage_shared' WHEN 'oob' THEN 'oob' WHEN 'bmc' THEN 'oob'
- WHEN 'management' THEN 'inband' WHEN 'inband' THEN 'inband' ELSE 'other' END) network_kind,
+ WHEN 'compute' THEN 'compute' WHEN 'cpu_compute' THEN 'cpu' WHEN 'management' THEN 'inband' WHEN 'inband' THEN 'inband' ELSE 'other' END) network_kind,
  coalesce(f.connection_count,0) connection_count,coalesce(f.complete_count,0) complete_count,d.device_count,
  coalesce((SELECT jsonb_agg(jsonb_build_object('key',p.key,'count',p.n) ORDER BY p.key) FROM atlas_pods p WHERE p.atlas_plane=d.atlas_plane),'[]') pods,
  coalesce((SELECT jsonb_agg(jsonb_build_object('key',p.key,'count',p.n) ORDER BY p.key) FROM atlas_rails p WHERE p.atlas_plane=d.atlas_plane),'[]') rails
@@ -134,7 +174,8 @@ const atlasGroupsSQL = `, atlas_groups AS MATERIALIZED (
  CASE WHEN count(DISTINCT rack_id)=1 AND count(rack_id)=count(*) THEN min(rack_label) END rack_label,
  CASE WHEN count(*)=1 THEN min(ci_id::text)::uuid END singleton_id,
  CASE WHEN count(*)=1 THEN min(display_name) END singleton_name,
- count(*) asset_count,count(DISTINCT rack_id) rack_count
+ count(*) asset_count,count(DISTINCT rack_id) rack_count,
+ CASE WHEN min(shared_fabric) IS NOT NULL THEN md5(min(shared_fabric)||':'||string_agg(ci_id::text,',' ORDER BY ci_id)) END shared_endpoint_key
  FROM atlas_focus_members GROUP BY group_id,atlas_plane
  ), atlas_group_index AS (
  SELECT *,lpad(row_number() OVER(PARTITION BY atlas_plane ORDER BY tier='other',tier='switches',tier='endpoints',pod,unit,group_id)::text,12,'0')||atlas_plane||group_id sort_key FROM atlas_groups
@@ -165,7 +206,7 @@ const atlasGroupsSQL = `, atlas_groups AS MATERIALIZED (
  (SELECT count(*) FROM atlas_focus_wires WHERE integrity='complete'),
  coalesce((SELECT jsonb_agg(jsonb_strip_nulls(to_jsonb(p)) ORDER BY CASE network_kind WHEN 'compute' THEN 0 WHEN 'infiniband' THEN 1 WHEN 'storage' THEN 2 WHEN 'storage_shared' THEN 3 WHEN 'inband' THEN 4 WHEN 'oob' THEN 5 WHEN 'nvlink' THEN 6 ELSE 7 END,label,key) FROM atlas_planes p),'[]'),
  coalesce((SELECT jsonb_agg(jsonb_build_object('group_id',group_id,'atlas_plane',atlas_plane,'atlas_tier',tier,
- 'compute_pod',pod,'compute_unit',unit,'label',coalesce(singleton_name,CASE WHEN tier='endpoints' THEN rack_label END,nullif(role,''),asset_type),'role',role,'asset_type',asset_type,'asset_count',asset_count,'rack_count',rack_count,
+ 'compute_pod',pod,'compute_unit',unit,'atlas_shared_endpoint_key',shared_endpoint_key,'label',coalesce(singleton_name,CASE WHEN tier='endpoints' THEN rack_label END,nullif(role,''),asset_type),'role',role,'asset_type',asset_type,'asset_count',asset_count,'rack_count',rack_count,
  'kind',CASE WHEN tier='endpoints' THEN 'host_group' ELSE 'role_group' END,'ci_id',singleton_id,
  'parent_ci_id',rack_id,'parent_group_id',NULL,'location_state',CASE WHEN rack_id IS NOT NULL THEN 'rack_only' ELSE 'unknown' END,
  'expandable',true) ORDER BY sort_key) FROM shown),'[]'),

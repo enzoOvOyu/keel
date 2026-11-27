@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.17.0
+  version: 1.18.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -2881,7 +2881,7 @@ components:
         fabric_type: {type: string}
         plane: {type: string}
         technology: {type: string}
-        network_kind: {type: string, enum: [compute, storage, storage_shared, inband, oob, ethernet, infiniband, nvlink, other, unclassified]}
+        network_kind: {type: string, enum: [compute, cpu, storage, storage_shared, inband, oob, ethernet, infiniband, nvlink, other, unclassified]}
         connection_count: {type: integer}
         complete_count: {type: integer}
         device_count: {type: integer}
@@ -2913,6 +2913,9 @@ components:
         - expandable
       properties:
         atlas_plane: {type: string}
+        atlas_shared_endpoint_key:
+          type: string
+          description: Presentation identity for the exact same CI set with distinct captured A and B access ports in a single compute fabric. Original group IDs remain authoritative for queries.
         compute_pod: {type: string}
         compute_unit: {type: string}
         atlas_tier:

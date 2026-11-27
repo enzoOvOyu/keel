@@ -2,6 +2,7 @@ import type { S } from "./query";
 type Plane = S["TopologyAtlasPlane"];
 const names: Record<Plane["network_kind"], [string, string]> = {
   compute: ["GPU 计算", "Compute"],
+  cpu: ["CPU 网络", "CPU network"],
   storage: ["存储", "Storage"],
   storage_shared: ["存储与带内共网", "Shared storage / in-band"],
   inband: ["带内管理", "In-band management"],
@@ -27,6 +28,8 @@ export function atlasName(plane: Plane, c: (zh: string, en: string) => string) {
     return group ? `${group} · ${label}` : label;
   }
   return [
+    "cpu",
+    "compute",
     "ethernet",
     "infiniband",
     "nvlink",

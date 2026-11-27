@@ -11737,6 +11737,7 @@ func (e TaskProfileWriteAllowedDataClasses) Valid() bool {
 // Defines values for TopologyAtlasPlaneNetworkKind.
 const (
 	TopologyAtlasPlaneNetworkKindCompute       TopologyAtlasPlaneNetworkKind = "compute"
+	TopologyAtlasPlaneNetworkKindCpu           TopologyAtlasPlaneNetworkKind = "cpu"
 	TopologyAtlasPlaneNetworkKindEthernet      TopologyAtlasPlaneNetworkKind = "ethernet"
 	TopologyAtlasPlaneNetworkKindInband        TopologyAtlasPlaneNetworkKind = "inband"
 	TopologyAtlasPlaneNetworkKindInfiniband    TopologyAtlasPlaneNetworkKind = "infiniband"
@@ -11752,6 +11753,8 @@ const (
 func (e TopologyAtlasPlaneNetworkKind) Valid() bool {
 	switch e {
 	case TopologyAtlasPlaneNetworkKindCompute:
+		return true
+	case TopologyAtlasPlaneNetworkKindCpu:
 		return true
 	case TopologyAtlasPlaneNetworkKindEthernet:
 		return true
@@ -27260,14 +27263,17 @@ type TopologyGroup struct {
 	AssetCount int `json:"asset_count"`
 
 	// AssetType Exact canonical asset type for homogeneous groups; null for mixed groups.
-	AssetType        *string                 `json:"asset_type,omitempty"`
-	AtlasPlane       *string                 `json:"atlas_plane,omitempty"`
-	AtlasTier        *TopologyGroupAtlasTier `json:"atlas_tier,omitempty"`
-	CiId             *openapi_types.UUID     `json:"ci_id"`
-	ComputePod       *string                 `json:"compute_pod,omitempty"`
-	ComputeTrayCount *int                    `json:"compute_tray_count,omitempty"`
-	ComputeUnit      *string                 `json:"compute_unit,omitempty"`
-	Expandable       bool                    `json:"expandable"`
+	AssetType  *string `json:"asset_type,omitempty"`
+	AtlasPlane *string `json:"atlas_plane,omitempty"`
+
+	// AtlasSharedEndpointKey Presentation identity for the exact same CI set with distinct captured A and B access ports in a single compute fabric. Original group IDs remain authoritative for queries.
+	AtlasSharedEndpointKey *string                 `json:"atlas_shared_endpoint_key,omitempty"`
+	AtlasTier              *TopologyGroupAtlasTier `json:"atlas_tier,omitempty"`
+	CiId                   *openapi_types.UUID     `json:"ci_id"`
+	ComputePod             *string                 `json:"compute_pod,omitempty"`
+	ComputeTrayCount       *int                    `json:"compute_tray_count,omitempty"`
+	ComputeUnit            *string                 `json:"compute_unit,omitempty"`
+	Expandable             bool                    `json:"expandable"`
 
 	// ExpectedGpuCount Sum of captured model template quantities; null when server model templates are incomplete. Never physical GPU inventory.
 	ExpectedGpuCount *int              `json:"expected_gpu_count,omitempty"`

@@ -60314,6 +60314,7 @@
             "type": "string",
             "enum": [
               "compute",
+              "cpu",
               "storage",
               "storage_shared",
               "inband",
@@ -60788,6 +60789,10 @@
         "properties": {
           "atlas_plane": {
             "type": "string"
+          },
+          "atlas_shared_endpoint_key": {
+            "type": "string",
+            "description": "Presentation identity for the exact same CI set with distinct captured A and B access ports in a single compute fabric. Original group IDs remain authoritative for queries."
           },
           "compute_pod": {
             "type": "string"

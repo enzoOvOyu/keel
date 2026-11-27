@@ -1,7 +1,7 @@
 import "./network-i18n";
-import "./network-atlas.css";
+import "./network-fabric.css";
 import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
-import { ArrowLeft, ArrowUpRight, Cable, X } from "lucide-react";
+import { ArrowUpRight, Cable, X } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
 import { Heading, Choice, type SetView } from "./shared";
 import { Pager, QueryState, MemberTable } from "./QueryShared";
@@ -16,9 +16,9 @@ import { EndpointPairs } from "./NetworkMembers";
 import { NetworkActualFacts } from "./NetworkActualFacts";
 import { atlasName } from "./network-atlas-labels";
 
-const NetworkAtlasMap = lazy(() =>
-  import("./NetworkAtlasMap").then((module) => ({
-    default: module.NetworkAtlasMap,
+const NetworkFabricCanvas = lazy(() =>
+  import("./NetworkFabricCanvas").then((module) => ({
+    default: module.NetworkFabricCanvas,
   })),
 );
 const NetworkHardware = lazy(() =>
@@ -270,6 +270,20 @@ export function QueryNetwork({
                 </div>
               )}
             </div>
+            {(!!planes?.length || planeKey) && (
+              <Choice
+                label={c("网络范围", "Network scope")}
+                value={planeKey ?? "all"}
+                options={[
+                  { id: "all", label: c("全部平面", "All planes") },
+                  ...(planes ?? []).map((item) => ({
+                    id: item.key,
+                    label: atlasName(item, c),
+                  })),
+                ]}
+                onChange={(key) => selectPlane(key === "all" ? undefined : key)}
+              />
+            )}
             {!!plane?.pods.length && (
               <Choice
                 label="Pod"
@@ -341,45 +355,6 @@ export function QueryNetwork({
           <QueryState query={graph} />
           {data && (
             <div className="topo-surface atlas-shell">
-              {(!!planes?.length || planeKey) && (
-                <nav
-                  className="atlas-detail-nav"
-                  aria-label={c("网络范围", "Network scope")}
-                >
-                  {planeKey && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => selectPlane()}
-                      >
-                        <ArrowLeft className="size-4" />
-                        {c("全部平面", "All planes")}
-                      </Button>
-                      <span className="atlas-nav-divider" />
-                    </>
-                  )}
-                  <Choice
-                    label={c("网络范围", "Network scope")}
-                    value={planeKey ?? "all"}
-                    options={[
-                      { id: "all", label: c("全部平面", "All planes") },
-                      ...(planes ?? []).map((item) => ({
-                        id: item.key,
-                        label: atlasName(item, c),
-                      })),
-                    ]}
-                    onChange={(key) =>
-                      selectPlane(key === "all" ? undefined : key)
-                    }
-                  />
-                  <small>
-                    {stateWord}
-                    {pod ? ` · ${pod}` : ""}
-                    {rail ? ` · Rail ${rail}` : ""}
-                  </small>
-                </nav>
-              )}
               {hardware ? (
                 <Suspense fallback={<div className="h-40 animate-pulse" />}>
                   <NetworkHardware source={source} set={set} />
@@ -400,7 +375,7 @@ export function QueryNetwork({
                       <Suspense
                         fallback={<div className="h-56 animate-pulse" />}
                       >
-                        <NetworkAtlasMap
+                        <NetworkFabricCanvas
                           planes={activePlanes}
                           planeKey={planeKey}
                           onPlane={selectPlane}
@@ -424,7 +399,8 @@ export function QueryNetwork({
                           {c("台设备", "devices")} ·{" "}
                           {data.connection_coverage?.included.toLocaleString() ??
                             "0"}{" "}
-                          {c("条完整端接", "complete terminations")}
+                          {c("条完整端接", "complete terminations")} ·{" "}
+                          {stateWord}
                         </span>
                         {incomplete > 0 && (
                           <Button
