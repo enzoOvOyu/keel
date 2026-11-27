@@ -13,7 +13,9 @@ import (
 func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*rack, policy c.KickoffPlanningPolicy, site ...*c.KickoffSitePlanningConstraints) []c.KickoffPlanningRecord {
 	bootGroups := map[string]c.KickoffSiteBootGroup{}
 	storageGroups := map[string]c.KickoffSiteStorageGroup{}
+	var requirements map[networkRequirementKey]c.KickoffSiteNetworkRequirement
 	if len(site) > 0 && site[0] != nil {
+		requirements = networkRequirements(site[0])
 		for _, group := range value(site[0].StorageGroups) {
 			storageGroups[group.NetworkGroup] = group
 		}
@@ -41,6 +43,10 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		}
 		eng := rackEngineering(r)
 		eng["location.rack_resource_key"] = r.input.ResourceKey
+		if policy.PowerReserveRatio != nil {
+			eng["power.planning_reserve_ratio"] = fmt.Sprint(*policy.PowerReserveRatio)
+		}
+		eng["power.planning_n_minus_one"] = fmt.Sprint(policy.RequireNMinusOne)
 		const load = "location.rack_power.planned_load"
 		eng[load] = ""
 		eng[load+"_basis"] = ""
@@ -192,6 +198,12 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		if group := value(d.groupInput.NetworkGroup); group != "" {
 			engineering["network.group"] = group
 		}
+		if d.kind == "switch" {
+			if requirement, ok := requirements[networkRequirementKey{value(d.groupInput.NetworkGroup), rolePlane(d.role)}]; ok {
+				raw, _ := json.Marshal(requirement)
+				engineering["network.planning_requirements"] = string(raw)
+			}
+		}
 		if storage, ok := storageGroups[value(d.groupInput.NetworkGroup)]; ok && d.kind == "switch" &&
 			(networkRole(d.role) == "storage_switch" || storage.Mode == "converged" && networkRole(d.role) == ManagementSwitchRole) {
 			// Keep the declared intent on the planned switch assets that serve it.
@@ -313,7 +325,11 @@ func recordComputeMembership(records []c.KickoffPlanningRecord, units map[string
 		engineering["network.compute_unit"] = unit.key
 		engineering["network.compute_reference"] = unit.reference.ReferenceId
 		engineering["network.compute_reference_nodes"] = fmt.Sprint(unit.reference.ScalableUnitSize)
-		requirement := requirements[networkRequirementKey{unit.group, "compute"}]
+		requirement, constrained := requirements[networkRequirementKey{unit.group, "compute"}]
+		if constrained {
+			raw, _ := json.Marshal(requirement)
+			engineering["network.planning_requirements"] = string(raw)
+		}
 		if cluster := strings.TrimSpace(value(requirement.ComputeCluster)); cluster != "" {
 			engineering["network.compute_cluster"] = cluster
 		}

@@ -46,10 +46,10 @@ func routingForPlacement(rs []*rack, in c.KickoffInteractiveInput, p c.KickoffPl
 	caches := map[string]map[string]map[string]float32{}
 	return placementRouting{score: score, domain: func(d device) string {
 		r := by[d.rack]
-		if r == nil || value(r.input.FailureDomain) == "" {
+		if r == nil {
 			return ""
 		}
-		return strings.Trim(value(r.input.Site)+"/"+*r.input.FailureDomain, "/")
+		return rackFailureDomain(r.input)
 	}, canPair: func(a, b device, ap, bp cm.CmdbPortTemplate, plane, technology string) bool {
 		e := pair{ap: ap, bp: bp, plane: plane, technology: technology}
 		pairFits := func(model cm.CmdbModelRevision) bool {
@@ -83,6 +83,52 @@ func routingForPlacement(rs []*rack, in c.KickoffInteractiveInput, p c.KickoffPl
 		}
 		return false
 	}}
+}
+
+func rackFailureDomain(r c.KickoffInteractiveRackResource) string {
+	if value(r.FailureDomain) == "" {
+		return ""
+	}
+	return strings.Trim(value(r.Site)+"/"+*r.FailureDomain, "/")
+}
+
+type computePlaneMask uint8
+
+// The draft wiring gives placement the same per-switch plane intent used to
+// assess the generated topology. Only switches consume a site failure domain.
+func constrainedSwitchPlanes(ds []device, pairs []pair, site *c.KickoffSitePlanningConstraints) map[string]computePlaneMask {
+	reqs := networkRequirements(site)
+	switches := map[string]bool{}
+	for _, d := range ds {
+		if d.kind == "switch" && value(reqs[networkRequirementKey{value(d.groupInput.NetworkGroup), "compute"}].IndependentFailureDomains) {
+			switches[d.key] = true
+		}
+	}
+	planes := map[string]computePlaneMask{}
+	if len(switches) == 0 {
+		return planes
+	}
+	for _, pair := range pairs {
+		if pair.plane != "compute" {
+			continue
+		}
+		var plane computePlaneMask
+		switch pair.planningPlane {
+		case "A":
+			plane = 1
+		case "B":
+			plane = 2
+		default:
+			continue
+		}
+		if switches[pair.a] {
+			planes[pair.a] |= plane
+		}
+		if switches[pair.b] {
+			planes[pair.b] |= plane
+		}
+	}
+	return planes
 }
 
 func preferredMedium(in c.KickoffInteractiveInput) string {
@@ -197,6 +243,27 @@ func orderSwitchesByDomain(leaves, spines, cores []device, domain func(device) s
 			preferred[key] = plane
 			for _, n := range counts[key] {
 				load[plane] += n
+			}
+		}
+	}
+	// Either orientation of a balanced partition is valid. Keep the draft's
+	// A/B labels where possible so independent groups use the same site split.
+	if len(leaves)%2 == 0 && len(spines)%2 == 0 && len(cores)%2 == 0 {
+		aligned, reversed := 0, 0
+		for _, devices := range tiers {
+			for i, d := range devices {
+				if plane, ok := preferred[domain(d)]; ok {
+					if plane == i%2 {
+						aligned++
+					} else {
+						reversed++
+					}
+				}
+			}
+		}
+		if reversed > aligned {
+			for key, plane := range preferred {
+				preferred[key] = 1 - plane
 			}
 		}
 	}

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.34.0",
+    "version": "1.35.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -12834,6 +12834,15 @@
             },
             "description": "Exact catalog products for which this is the preferred reference. Missing means a platform-level reference."
           },
+          "recommended_compute_pattern": {
+            "type": "string",
+            "description": "Preferred compute wiring pattern for this reference."
+          },
+          "minimum_surviving_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Reference single-plane line rate per server or compute tray, applicable only to the recommended A/B pattern."
+          },
           "minimum_reference_size": {
             "type": "integer",
             "minimum": 1,
@@ -13797,6 +13806,41 @@
           }
         }
       },
+      "KickoffEffectiveComputeNetwork": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "network_group",
+          "technology",
+          "pattern_id",
+          "reference_id"
+        ],
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string",
+            "enum": ["roce", "infiniband", "ethernet"]
+          },
+          "pattern_id": {
+            "type": "string"
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "defaulted_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "KickoffPlanningSolution": {
         "type": "object",
         "additionalProperties": false,
@@ -13872,6 +13916,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/KickoffComputeUnitPlan"
+            }
+          },
+          "compute_networks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffEffectiveComputeNetwork"
+            }
+          },
+          "effective_network_requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteNetworkRequirement"
+            }
+          },
+          "effective_storage_requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteStorageGroup"
             }
           },
           "racks": {

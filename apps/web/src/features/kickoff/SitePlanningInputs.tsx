@@ -245,7 +245,12 @@ export function StorageRequirements({
   w,
   networkGroup: key,
   hasHosts,
-}: EditorProps & { networkGroup: string; hasHosts: boolean }) {
+  effective,
+}: EditorProps & {
+  networkGroup: string;
+  hasHosts: boolean;
+  effective?: S["KickoffSiteStorageGroup"];
+}) {
   const site = value.site_constraints ?? {};
   const existing = site.storage_groups?.find(
     (item) => item.network_group === key,
@@ -397,7 +402,11 @@ export function StorageRequirements({
               className="w-28"
               type="number"
               min={0}
-              value={existing?.minimum_host_gbps ?? ""}
+              value={
+                existing?.minimum_host_gbps ??
+                effective?.minimum_host_gbps ??
+                ""
+              }
               onChange={(event) =>
                 update({
                   minimum_host_gbps: Number(event.target.value) || undefined,
@@ -411,7 +420,11 @@ export function StorageRequirements({
               className="w-24"
               type="number"
               min={1}
-              value={existing?.minimum_member_count ?? ""}
+              value={
+                existing?.minimum_member_count ??
+                effective?.minimum_member_count ??
+                ""
+              }
               onChange={(event) =>
                 update({
                   minimum_member_count: Number(event.target.value) || undefined,

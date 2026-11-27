@@ -55641,6 +55641,148 @@
           }
         }
       },
+      "KickoffEffectiveComputeNetwork": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "network_group",
+          "technology",
+          "pattern_id",
+          "reference_id"
+        ],
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string",
+            "enum": [
+              "roce",
+              "infiniband",
+              "ethernet"
+            ]
+          },
+          "pattern_id": {
+            "type": "string"
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "defaulted_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "KickoffSiteNetworkRequirement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "network_group",
+          "plane"
+        ],
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "plane": {
+            "type": "string",
+            "enum": [
+              "compute",
+              "management",
+              "storage",
+              "oob"
+            ],
+            "x-enum-varnames": [
+              "KickoffRequirementCompute",
+              "KickoffRequirementManagement",
+              "KickoffRequirementStorage",
+              "KickoffRequirementOOB"
+            ]
+          },
+          "compute_cluster": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown."
+          },
+          "compute_pod": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location."
+          },
+          "independent_failure_domains": {
+            "type": "boolean",
+            "description": "Compute A/B switches must use disjoint declared site failure domains."
+          },
+          "max_inter_su_oversubscription": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 64,
+            "description": "Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target."
+          },
+          "minimum_surviving_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s."
+          },
+          "minimum_uplink_peers": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count."
+          },
+          "existing_switches_only": {
+            "type": "boolean",
+            "description": "Use only switch groups declared as existing in the given scope and do not suggest purchases."
+          }
+        }
+      },
+      "KickoffSiteStorageGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "network_group",
+          "mode"
+        ],
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "dedicated",
+              "converged",
+              "none"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "project",
+              "existing"
+            ]
+          },
+          "intent": {
+            "$ref": "#/components/schemas/storage_network_intent"
+          },
+          "minimum_host_gbps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minimum_member_count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
       "KickoffPlanningMetric": {
         "type": "object",
         "additionalProperties": false,
@@ -55774,6 +55916,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/KickoffComputeUnitPlan"
+            }
+          },
+          "compute_networks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffEffectiveComputeNetwork"
+            }
+          },
+          "effective_network_requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteNetworkRequirement"
+            }
+          },
+          "effective_storage_requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteStorageGroup"
             }
           },
           "racks": {
@@ -57675,6 +57835,15 @@
             },
             "description": "Exact catalog products for which this is the preferred reference. Missing means a platform-level reference."
           },
+          "recommended_compute_pattern": {
+            "type": "string",
+            "description": "Preferred compute wiring pattern for this reference."
+          },
+          "minimum_surviving_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Reference single-plane line rate per server or compute tray, applicable only to the recommended A/B pattern."
+          },
           "minimum_reference_size": {
             "type": "integer",
             "minimum": 1,
@@ -57797,70 +57966,6 @@
           "deployment_id"
         ]
       },
-      "KickoffSiteNetworkRequirement": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "network_group",
-          "plane"
-        ],
-        "properties": {
-          "network_group": {
-            "type": "string"
-          },
-          "plane": {
-            "type": "string",
-            "enum": [
-              "compute",
-              "management",
-              "storage",
-              "oob"
-            ],
-            "x-enum-varnames": [
-              "KickoffRequirementCompute",
-              "KickoffRequirementManagement",
-              "KickoffRequirementStorage",
-              "KickoffRequirementOOB"
-            ]
-          },
-          "compute_cluster": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100,
-            "description": "Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown."
-          },
-          "compute_pod": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100,
-            "description": "User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location."
-          },
-          "independent_failure_domains": {
-            "type": "boolean",
-            "description": "Compute A/B switches must use disjoint declared site failure domains."
-          },
-          "max_inter_su_oversubscription": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 64,
-            "description": "Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target."
-          },
-          "minimum_surviving_gbps": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s."
-          },
-          "minimum_uplink_peers": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count."
-          },
-          "existing_switches_only": {
-            "type": "boolean",
-            "description": "Use only switch groups declared as existing in the given scope and do not suggest purchases."
-          }
-        }
-      },
       "KickoffSiteEndpoint": {
         "type": "object",
         "additionalProperties": false,
@@ -57909,45 +58014,6 @@
           "minimum_gbps": {
             "type": "number",
             "exclusiveMinimum": 0
-          }
-        }
-      },
-      "KickoffSiteStorageGroup": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "network_group",
-          "mode"
-        ],
-        "properties": {
-          "network_group": {
-            "type": "string"
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "dedicated",
-              "converged",
-              "none"
-            ]
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "project",
-              "existing"
-            ]
-          },
-          "intent": {
-            "$ref": "#/components/schemas/storage_network_intent"
-          },
-          "minimum_host_gbps": {
-            "type": "number",
-            "exclusiveMinimum": 0
-          },
-          "minimum_member_count": {
-            "type": "integer",
-            "minimum": 1
           }
         }
       },

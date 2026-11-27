@@ -573,6 +573,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		}
 	}
 	input, constraintIssues := planning.ApplyPlacementConstraints(input, proposal)
+	input, computeNetworks := planning.ApplyReferenceRequirements(input, proposal, models)
 	input, modeIssues := planning.ApplyProposalModes(input, proposal, models)
 	input, sizingIssues := planning.SizeSwitches(input, proposal, models)
 	modeIssues = append(append(modeIssues, sizingIssues...), constraintIssues...)
@@ -662,6 +663,13 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 
 	for i := range result.Solutions {
+		if len(computeNetworks) > 0 {
+			result.Solutions[i].ComputeNetworks = &computeNetworks
+		}
+		if input.SiteConstraints != nil {
+			result.Solutions[i].EffectiveNetworkRequirements = input.SiteConstraints.NetworkRequirements
+			result.Solutions[i].EffectiveStorageRequirements = input.SiteConstraints.StorageGroups
+		}
 		result.Solutions[i].Issues = append(result.Solutions[i].Issues, modeIssues...)
 		key := result.Solutions[i].SolutionKey
 		for n, issue := range modeIssues {

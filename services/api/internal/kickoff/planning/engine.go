@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-27.3"
+const Version = "planning-2026-11-27.5"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -728,9 +728,12 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 	assigned := map[string]*rack{}
 	assignedDevices := map[string]device{}
 	graph := map[string][]pathEdge{}
+	var switchPlanes map[string]computePlaneMask
 	if len(inputs) > 0 {
 		graph = mediumGraph(inputs[0], preferredMedium(inputs[0]))
+		switchPlanes = constrainedSwitchPlanes(ds, pairs, inputs[0].SiteConstraints)
 	}
+	domainPlanes := map[string]computePlaneMask{}
 	// 同一项目的显式路径和布局用于初始落位，后续局部优化复用相同口径。
 	pathCache := map[string]map[string]float32{}
 	groups := map[string]*rack{}
@@ -822,6 +825,14 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 			if strategy == "power_balanced" {
 				candidate = []float32{networkCost, balance, r.used, float32(waste)}
 			}
+			if plane := switchPlanes[d.key]; plane != 0 {
+				domain := rackFailureDomain(r.input)
+				conflict := float32(0)
+				if domain == "" || domainPlanes[domain]|plane == 3 {
+					conflict = 1
+				}
+				candidate = append([]float32{conflict}, candidate...)
+			}
 			if chosen == nil || lexLess(candidate, score) {
 				chosen = r
 				start = pos
@@ -831,6 +842,12 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 		if chosen != nil {
 			d.rack = chosen.input.ResourceKey
 			d.start = start
+			if plane := switchPlanes[d.key]; plane != 0 {
+				domain := rackFailureDomain(chosen.input)
+				if domain != "" {
+					domainPlanes[domain] |= plane
+				}
+			}
 			occupy(chosen, *d)
 			assigned[d.key] = chosen
 			assignedDevices[d.key] = *d
@@ -1519,14 +1536,24 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 		geometryByRack[r.input.ResourceKey] = r
 	}
 
+	switchPlanes := constrainedSwitchPlanes(ds, pairs, in.SiteConstraints)
 	score := func(devices []device) []float32 {
 		by := map[string]device{}
 		loads := map[string]float32{}
+		domainPlanes := map[string]computePlaneMask{}
+		domainGaps := float32(0)
 		unplaced := float32(0)
 		for _, d := range devices {
 			by[d.key] = d
 			if d.rack == "" {
 				unplaced++
+			}
+			if plane := switchPlanes[d.key]; plane != 0 {
+				if domain := rackFailureDomain(byRack[d.rack]); domain != "" {
+					domainPlanes[domain] |= plane
+				} else {
+					domainGaps++
+				}
 			}
 			if d.power != nil {
 				loads[d.rack] += *d.power
@@ -1557,11 +1584,16 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 				peak = max(peak, load / *cap)
 			}
 		}
+		for _, planes := range domainPlanes {
+			if planes == 3 {
+				domainGaps++
+			}
+		}
 		// No distance data => no invented cable cost. Ties remain deterministic.
 		if strategy == "power_balanced" {
-			return []float32{unplaced, unknownPath, cross, peak, dist, float32(len(loads))}
+			return []float32{unplaced, domainGaps, unknownPath, cross, peak, dist, float32(len(loads))}
 		}
-		return []float32{unplaced, unknownPath, cross, dist, float32(len(loads)), peak}
+		return []float32{unplaced, domainGaps, unknownPath, cross, dist, float32(len(loads)), peak}
 	}
 	best := score(ds)
 	attempts := 0

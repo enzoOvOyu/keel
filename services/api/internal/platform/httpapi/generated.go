@@ -7363,6 +7363,27 @@ func (e KickoffDrawingSpatialFeatureKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffEffectiveComputeNetworkTechnology.
+const (
+	KickoffEffectiveComputeNetworkTechnologyEthernet   KickoffEffectiveComputeNetworkTechnology = "ethernet"
+	KickoffEffectiveComputeNetworkTechnologyInfiniband KickoffEffectiveComputeNetworkTechnology = "infiniband"
+	KickoffEffectiveComputeNetworkTechnologyRoce       KickoffEffectiveComputeNetworkTechnology = "roce"
+)
+
+// Valid indicates whether the value is a known member of the KickoffEffectiveComputeNetworkTechnology enum.
+func (e KickoffEffectiveComputeNetworkTechnology) Valid() bool {
+	switch e {
+	case KickoffEffectiveComputeNetworkTechnologyEthernet:
+		return true
+	case KickoffEffectiveComputeNetworkTechnologyInfiniband:
+		return true
+	case KickoffEffectiveComputeNetworkTechnologyRoce:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffEngineeringPatternRule.
 const (
 	DualPlane      KickoffEngineeringPatternRule = "dual_plane"
@@ -22083,6 +22104,19 @@ type KickoffDrawingSpatialFeature struct {
 // KickoffDrawingSpatialFeatureKind defines model for KickoffDrawingSpatialFeature.Kind.
 type KickoffDrawingSpatialFeatureKind string
 
+// KickoffEffectiveComputeNetwork defines model for KickoffEffectiveComputeNetwork.
+type KickoffEffectiveComputeNetwork struct {
+	DefaultedFields *[]string                                `json:"defaulted_fields,omitempty"`
+	NetworkGroup    string                                   `json:"network_group"`
+	PatternId       string                                   `json:"pattern_id"`
+	ReferenceId     string                                   `json:"reference_id"`
+	SourceUrl       *string                                  `json:"source_url,omitempty"`
+	Technology      KickoffEffectiveComputeNetworkTechnology `json:"technology"`
+}
+
+// KickoffEffectiveComputeNetworkTechnology defines model for KickoffEffectiveComputeNetwork.Technology.
+type KickoffEffectiveComputeNetworkTechnology string
+
 // KickoffEndpointOwnerDecision Bind the unresolved endpoint label within the current decision group to an eligible device in the same import, preserving the original labels and rechecking affected connections.
 type KickoffEndpointOwnerDecision struct {
 	DeviceCandidateId openapi_types.UUID `json:"device_candidate_id"`
@@ -22200,17 +22234,23 @@ type KickoffEngineeringReference struct {
 	FormFactor string `json:"form_factor"`
 
 	// MinimumReferenceSize Smallest documented reference configuration in scalable_unit_kind. Smaller custom projects can still be planned.
-	MinimumReferenceSize *int     `json:"minimum_reference_size,omitempty"`
+	MinimumReferenceSize *int `json:"minimum_reference_size,omitempty"`
+
+	// MinimumSurvivingGbps Reference single-plane line rate per server or compute tray, applicable only to the recommended A/B pattern.
+	MinimumSurvivingGbps *int     `json:"minimum_surviving_gbps,omitempty"`
 	PatternIds           []string `json:"pattern_ids"`
 	Platforms            []string `json:"platforms"`
 
 	// PreferredModelIds Exact catalog products for which this is the preferred reference. Missing means a platform-level reference.
 	PreferredModelIds *[]openapi_types.UUID `json:"preferred_model_ids,omitempty"`
-	ReferenceId       string                `json:"reference_id"`
-	ScalableUnitKind  string                `json:"scalable_unit_kind"`
-	ScalableUnitSize  int                   `json:"scalable_unit_size"`
-	SourceUrls        []string              `json:"source_urls"`
-	Version           string                `json:"version"`
+
+	// RecommendedComputePattern Preferred compute wiring pattern for this reference.
+	RecommendedComputePattern *string  `json:"recommended_compute_pattern,omitempty"`
+	ReferenceId               string   `json:"reference_id"`
+	ScalableUnitKind          string   `json:"scalable_unit_kind"`
+	ScalableUnitSize          int      `json:"scalable_unit_size"`
+	SourceUrls                []string `json:"source_urls"`
+	Version                   string   `json:"version"`
 }
 
 // KickoffEquipmentProfiles Optional GPU family hints for scoped knowledge retrieval. Not a hardware fact or a replacement for explicit source/model evidence; mixed projects may select several.
@@ -23278,27 +23318,30 @@ type KickoffPlanningSheet struct {
 
 // KickoffPlanningSolution defines model for KickoffPlanningSolution.
 type KickoffPlanningSolution struct {
-	AlgorithmVersion     string                    `json:"algorithm_version"`
-	CableCount           int                       `json:"cable_count"`
-	ComputeUnits         *[]KickoffComputeUnitPlan `json:"compute_units,omitempty"`
-	ConnectionCount      int                       `json:"connection_count"`
-	CrossRowCount        int                       `json:"cross_row_count"`
-	DeviceCount          int                       `json:"device_count"`
-	EstimatedRoutes      *int                      `json:"estimated_routes,omitempty"`
-	Issues               []KickoffPlanningIssue    `json:"issues"`
-	Objective            []float32                 `json:"objective"`
-	PeakRackPowerRatio   *float32                  `json:"peak_rack_power_ratio,omitempty"`
-	ProcurementLengthM   *float32                  `json:"procurement_length_m"`
-	RackCount            int                       `json:"rack_count"`
-	Racks                []KickoffPlanningMetric   `json:"racks"`
-	SkuCount             int                       `json:"sku_count"`
-	SlackM               *float32                  `json:"slack_m"`
-	SolutionKey          string                    `json:"solution_key"`
-	Title                string                    `json:"title"`
-	UnconnectedEndpoints *int                      `json:"unconnected_endpoints,omitempty"`
-	UnplacedCount        int                       `json:"unplaced_count"`
-	UnroutedConnections  *int                      `json:"unrouted_connections,omitempty"`
-	UnselectedCables     *int                      `json:"unselected_cables,omitempty"`
+	AlgorithmVersion             string                            `json:"algorithm_version"`
+	CableCount                   int                               `json:"cable_count"`
+	ComputeNetworks              *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
+	ComputeUnits                 *[]KickoffComputeUnitPlan         `json:"compute_units,omitempty"`
+	ConnectionCount              int                               `json:"connection_count"`
+	CrossRowCount                int                               `json:"cross_row_count"`
+	DeviceCount                  int                               `json:"device_count"`
+	EffectiveNetworkRequirements *[]KickoffSiteNetworkRequirement  `json:"effective_network_requirements,omitempty"`
+	EffectiveStorageRequirements *[]KickoffSiteStorageGroup        `json:"effective_storage_requirements,omitempty"`
+	EstimatedRoutes              *int                              `json:"estimated_routes,omitempty"`
+	Issues                       []KickoffPlanningIssue            `json:"issues"`
+	Objective                    []float32                         `json:"objective"`
+	PeakRackPowerRatio           *float32                          `json:"peak_rack_power_ratio,omitempty"`
+	ProcurementLengthM           *float32                          `json:"procurement_length_m"`
+	RackCount                    int                               `json:"rack_count"`
+	Racks                        []KickoffPlanningMetric           `json:"racks"`
+	SkuCount                     int                               `json:"sku_count"`
+	SlackM                       *float32                          `json:"slack_m"`
+	SolutionKey                  string                            `json:"solution_key"`
+	Title                        string                            `json:"title"`
+	UnconnectedEndpoints         *int                              `json:"unconnected_endpoints,omitempty"`
+	UnplacedCount                int                               `json:"unplaced_count"`
+	UnroutedConnections          *int                              `json:"unrouted_connections,omitempty"`
+	UnselectedCables             *int                              `json:"unselected_cables,omitempty"`
 }
 
 // KickoffPlanningUpload defines model for KickoffPlanningUpload.

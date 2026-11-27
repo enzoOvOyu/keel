@@ -4,9 +4,70 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
 )
+
+func TestReferenceRequirementsKeepExplicitValuesAndUsePerGroupProfiles(t *testing.T) {
+	b300, gb300, gb200 := uuid.New(), uuid.New(), uuid.New()
+	models := map[uuid.UUID]cm.CmdbModelRevision{
+		b300:  {ModelId: uuid.MustParse("22d2d008-7f9a-53a9-be9d-9c204bb69193")},
+		gb300: {ModelId: uuid.MustParse("d37b6f83-8317-4e1b-b8ff-abeff468f980")},
+		gb200: {ModelId: uuid.MustParse("e1225982-5eda-52e5-853b-8b6e37320a63")},
+	}
+	group := func(key, platform string, model uuid.UUID, kind string) c.KickoffInteractiveDeviceGroup {
+		return c.KickoffInteractiveDeviceGroup{GroupKey: key, NetworkGroup: ptr(key), AssetType: kind, Purpose: "compute",
+			Platform: ptr(c.KickoffInteractiveDeviceGroupPlatform(platform)), ModelRevisionId: &model}
+	}
+	in := c.KickoffInteractiveInput{NetworkTechnology: "recommend", DeviceGroups: []c.KickoffInteractiveDeviceGroup{
+		group("b300", "b300", b300, "server"), group("gb300", "gb300", gb300, "rack_scale_system"),
+		group("gb200", "gb200", gb200, "rack_scale_system"),
+	}, SiteConstraints: &c.KickoffSitePlanningConstraints{NetworkRequirements: ptr([]c.KickoffSiteNetworkRequirement{
+		{NetworkGroup: "gb300", Plane: c.KickoffRequirementCompute, IndependentFailureDomains: ptr(false)},
+	})}}
+	proposal := c.KickoffEngineeringProposal{ReferenceId: "dgx-b300-spectrum", ReferenceIds: ptr([]string{"gb300-nvl72", "gb200-nvl72"})}
+	actual, networks := ApplyReferenceRequirements(in, proposal, models)
+	requirements := networkRequirements(actual.SiteConstraints)
+	br := requirements[networkRequirementKey{"b300", "compute"}]
+	gr := requirements[networkRequirementKey{"gb300", "compute"}]
+	ir := requirements[networkRequirementKey{"gb200", "compute"}]
+	if len(networks) != 3 || networks[0].Technology != "roce" || networks[1].Technology != "infiniband" || networks[2].Technology != "roce" ||
+		!value(br.IndependentFailureDomains) || value(br.MinimumSurvivingGbps) != 3200 || value(gr.MinimumSurvivingGbps) != 1600 ||
+		gr.IndependentFailureDomains == nil || *gr.IndependentFailureDomains || ir.MinimumSurvivingGbps != nil ||
+		len(value(in.SiteConstraints.NetworkRequirements)) != 1 {
+		t.Fatal("unexpected default or overwritten input", networks, requirements)
+	}
+}
+
+func TestPlacementPrefersDisjointDeclaredComputeDomains(t *testing.T) {
+	input, models := fixture(1, 2)
+	input.Resources[0].FailureDomain = ptr("feed-1")
+	input.Resources[1].FailureDomain = ptr("feed-2")
+	input.SiteConstraints = &c.KickoffSitePlanningConstraints{NetworkRequirements: ptr([]c.KickoffSiteNetworkRequirement{
+		{NetworkGroup: "compute", Plane: c.KickoffRequirementCompute, IndependentFailureDomains: ptr(true)},
+	})}
+	policy := Policy(input)
+	for _, strategy := range []string{"balanced", "cable_optimized", "power_balanced"} {
+		racks, _ := makeRacks(input, models, policy)
+		switchInput := c.KickoffInteractiveDeviceGroup{NetworkGroup: ptr("compute")}
+		ds := []device{
+			{key: "leaf-a", group: "leaf", role: "leaf", kind: "switch", height: 1, groupInput: switchInput},
+			{key: "leaf-b", group: "leaf", role: "leaf", kind: "switch", height: 1, groupInput: switchInput},
+			{key: "spine-a", group: "spine", role: "spine", kind: "switch", height: 1, groupInput: switchInput},
+			{key: "spine-b", group: "spine", role: "spine", kind: "switch", height: 1, groupInput: switchInput},
+		}
+		pairs := []pair{
+			{a: "leaf-a", b: "spine-a", plane: "compute", planningPlane: "A"},
+			{a: "leaf-b", b: "spine-b", plane: "compute", planningPlane: "B"},
+		}
+		allocate(ds, racks, pairs, policy, strategy, input)
+		if ds[0].rack == "" || ds[1].rack == "" || ds[0].rack == ds[1].rack ||
+			ds[0].rack != ds[2].rack || ds[1].rack != ds[3].rack {
+			t.Fatalf("%s placed A and B together or separated switches on one plane: %+v", strategy, ds)
+		}
+	}
+}
 
 func TestEngineeringDensityConstrainsAllSolutions(t *testing.T) {
 	input, models := fixture(3, 2)

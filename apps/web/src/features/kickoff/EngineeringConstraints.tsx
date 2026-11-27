@@ -44,6 +44,7 @@ export function setRequirement(
   const {
     network_group,
     plane,
+    compute_cluster,
     compute_pod,
     max_inter_su_oversubscription,
     independent_failure_domains,
@@ -56,12 +57,13 @@ export function setRequirement(
     (item) => item.network_group !== network_group || item.plane !== plane,
   );
   if (
+    compute_cluster ||
     compute_pod ||
     max_inter_su_oversubscription ||
-    independent_failure_domains ||
+    independent_failure_domains !== undefined ||
     minimum_surviving_gbps ||
     minimum_uplink_peers ||
-    existing_switches_only
+    existing_switches_only !== undefined
   )
     next.push(requirement);
   return {
@@ -172,13 +174,18 @@ export function PowerPlanningSettings({
 
 export function EngineeringConstraints({
   value,
+  effectiveSolution,
   w,
 }: {
   value: InputModel;
+  effectiveSolution?: components["schemas"]["KickoffPlanningSolution"];
   w: NetworkWords;
 }) {
   const site = value.site_constraints;
-  const requirements = site?.network_requirements ?? [];
+  const requirements =
+    effectiveSolution?.effective_network_requirements ??
+    site?.network_requirements ??
+    [];
   const auto = w("由规划安排", "Automatic planning");
   const reserve = Number(
     ((value.policy?.power_reserve_ratio ?? 0.3) * 100).toFixed(2),
@@ -239,6 +246,7 @@ export function EngineeringConstraints({
   );
   const network = visibleRequirements.flatMap((item) => {
     const details = [
+      item.compute_cluster && w("集群 ", "Cluster ") + item.compute_cluster,
       item.compute_pod && `Pod ${item.compute_pod}`,
       item.max_inter_su_oversubscription &&
         w(
@@ -247,6 +255,10 @@ export function EngineeringConstraints({
         ),
       item.independent_failure_domains &&
         w("A/B 故障域独立", "Disjoint A/B failure domains"),
+      item.independent_failure_domains === false &&
+        w("允许共用故障域", "Shared failure domains allowed"),
+      item.existing_switches_only &&
+        w("仅用已有交换机", "Existing switches only"),
       item.minimum_surviving_gbps != null &&
         w(
           `单台交换机失效后每节点 ≥ ${item.minimum_surviving_gbps} Gbps`,
@@ -270,7 +282,9 @@ export function EngineeringConstraints({
         ]
       : [];
   });
-  for (const group of site?.storage_groups ?? []) {
+  for (const group of effectiveSolution?.effective_storage_requirements ??
+    site?.storage_groups ??
+    []) {
     if (group.mode === "none") continue;
     const intent = group.mode === "dedicated" ? group.intent : undefined;
     const details = [

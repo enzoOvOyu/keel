@@ -717,6 +717,89 @@ export function PlanningReview({
           </div>
         )}
       </section>
+      {!!solution.compute_networks?.length && (
+        <section className="rounded-xl border bg-card px-5">
+          <h3 className="border-b py-3 text-sm font-semibold">
+            {w("本方案采用的计算网络", "Compute networks in this plan")}
+          </h3>
+          <ul className="divide-y">
+            {solution.compute_networks.map((network) => {
+              const req = solution.effective_network_requirements?.find(
+                (item) =>
+                  item.plane === "compute" &&
+                  item.network_group === network.network_group,
+              );
+              const oob = solution.effective_network_requirements?.find(
+                (item) =>
+                  item.plane === "oob" &&
+                  item.network_group === network.network_group,
+              );
+              const storage = solution.effective_storage_requirements?.find(
+                (item) =>
+                  item.network_group === network.network_group &&
+                  item.mode !== "none",
+              );
+              const accessUnit =
+                network.reference_id === "gb300-nvl72"
+                  ? w("计算托盘", "compute tray")
+                  : w("节点", "node");
+              const details = [
+                network.pattern_id === "ethernet-dual-plane" &&
+                  w("A/B 双平面", "A/B dual plane"),
+                network.pattern_id !== "ethernet-dual-plane" &&
+                  w("Rail 优化 · Leaf–Spine", "Rail-optimized Leaf–Spine"),
+                req?.independent_failure_domains &&
+                  w("要求独立故障域", "Separate failure domains required"),
+                req?.independent_failure_domains === false &&
+                  w("未要求独立故障域", "Separate failure domains optional"),
+                req?.minimum_surviving_gbps != null &&
+                  w(
+                    `单交换机失效后 ≥ ${req.minimum_surviving_gbps.toLocaleString()} Gbps / ${accessUnit}`,
+                    `≥ ${req.minimum_surviving_gbps.toLocaleString()} Gbps / ${accessUnit} after one switch fails`,
+                  ),
+                req?.max_inter_su_oversubscription != null &&
+                  w(
+                    `跨 SU 目标 ≤ ${req.max_inter_su_oversubscription}:1`,
+                    `Cross-SU target ≤ ${req.max_inter_su_oversubscription}:1`,
+                  ),
+                oob?.minimum_uplink_peers != null &&
+                  w(
+                    `OOB 上联对端 ≥ ${oob.minimum_uplink_peers}`,
+                    `OOB uplink peers ≥ ${oob.minimum_uplink_peers}`,
+                  ),
+                storage?.minimum_host_gbps != null &&
+                  w(
+                    `存储接入 ≥ ${storage.minimum_host_gbps} Gbps / 主机`,
+                    `Storage access ≥ ${storage.minimum_host_gbps} Gbps / host`,
+                  ),
+                storage?.minimum_member_count != null &&
+                  w(
+                    `存储独立对端 ≥ ${storage.minimum_member_count}`,
+                    `Distinct storage peers ≥ ${storage.minimum_member_count}`,
+                  ),
+              ].filter(Boolean);
+              return (
+                <li
+                  className="space-y-1 py-3 text-sm"
+                  key={network.network_group}
+                >
+                  <p className="font-medium">
+                    {network.network_group ||
+                      w("默认计算组", "Default compute group")}
+                    {" · "}
+                    {network.technology === "infiniband"
+                      ? "InfiniBand"
+                      : network.technology === "roce"
+                        ? "Ethernet / RoCE"
+                        : "Ethernet"}
+                  </p>
+                  <p className="text-muted-foreground">{details.join(" · ")}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       {engineeringChecks.length > 0 && (
         <section className="overflow-hidden rounded-xl border bg-card">
           <h3 className="border-b px-5 py-3 text-sm font-semibold">
@@ -1026,12 +1109,14 @@ export function PlanningReview({
                             )}
                             {!!unit.power_zones?.length && (
                               <div className="text-xs text-muted-foreground">
-                                {w("供电", "Power")} · {unit.power_zones.join(" · ")}
+                                {w("供电", "Power")} ·{" "}
+                                {unit.power_zones.join(" · ")}
                               </div>
                             )}
                             {!!unit.cooling_zones?.length && (
                               <div className="text-xs text-muted-foreground">
-                                {w("液冷", "Liquid cooling")} · {unit.cooling_zones.join(" · ")}
+                                {w("液冷", "Liquid cooling")} ·{" "}
+                                {unit.cooling_zones.join(" · ")}
                               </div>
                             )}
                           </td>

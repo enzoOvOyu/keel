@@ -1,0 +1,136 @@
+package planning
+
+import (
+	"maps"
+	"slices"
+
+	"github.com/google/uuid"
+	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
+	c "keel/services/api/internal/kickoffclient"
+)
+
+// Fill omitted design targets from the selected reference after model matching.
+// Site capacities and explicit project values keep their original authority.
+func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffEffectiveComputeNetwork) {
+	proposal = ApplyNetworkIntent(in, proposal)
+	recipes := matchComputeRecipes(proposal, in.DeviceGroups, models)
+	if len(recipes) == 0 {
+		return in, nil
+	}
+	requirements := networkRequirements(in.SiteConstraints)
+	site := value(in.SiteConstraints)
+	storage := slices.Clone(value(site.StorageGroups))
+	profiles := map[string]*skill.WiringProfile{}
+	oob := map[string]bool{}
+	for _, g := range in.DeviceGroups {
+		group := value(g.NetworkGroup)
+		if g.AssetType == "switch" && rolePlane(value(g.Role)) == "oob" {
+			oob[group] = true
+		}
+		if !usesGPUFabric(g.AssetType, hostPlanningRole(g)) || g.ModelRevisionId == nil {
+			continue
+		}
+		r := recipes[group]
+		profiles[group] = skill.ReferenceWiringForModel(scopeComputeProposal(proposal, r), string(value(g.Platform)), models[*g.ModelRevisionId].ModelId)
+	}
+	var out []c.KickoffEffectiveComputeNetwork
+	for _, group := range slices.Sorted(maps.Keys(recipes)) {
+		recipe := recipes[group]
+		if recipe.conflict || recipe.reference == "" {
+			continue
+		}
+		var network c.KickoffEffectiveComputeNetwork
+		switch recipe.pattern {
+		case "ib-rail-leaf-spine":
+			network.Technology = "infiniband"
+		case "roce-rail-leaf-spine", "ethernet-dual-plane":
+			network.Technology = "roce"
+			if in.NetworkTechnology == "ethernet" {
+				network.Technology = "ethernet"
+			}
+		default:
+			continue
+		}
+		network.NetworkGroup, network.ReferenceId, network.PatternId = group, recipe.reference, recipe.pattern
+		var defaults []string
+		reqKey := networkRequirementKey{group, "compute"}
+		req := requirements[reqKey]
+		req.NetworkGroup, req.Plane = group, c.KickoffRequirementCompute
+		if req.MaxInterSuOversubscription == nil {
+			req.MaxInterSuOversubscription = ptr(float32(1))
+			defaults = append(defaults, "max_inter_su_oversubscription")
+		}
+		rule := profiles[group]
+		if rule != nil && rule.Source != "" {
+			network.SourceUrl = ptr(rule.Source)
+		}
+		if recipe.pattern == "ethernet-dual-plane" && rule != nil {
+			if req.IndependentFailureDomains == nil {
+				req.IndependentFailureDomains = ptr(true)
+				defaults = append(defaults, "independent_failure_domains")
+			}
+			// The two named references provide one 400 Gb/s path per GPU per plane.
+			// The rack-scale target applies per compute tray, not per cabinet.
+			if req.MinimumSurvivingGbps == nil {
+				if rate := rule.MinimumSurvivingGbps(); rate != nil {
+					req.MinimumSurvivingGbps = rate
+					defaults = append(defaults, "minimum_surviving_gbps")
+				}
+			}
+		}
+		requirements[reqKey] = req
+		if recipe.reference == "gb300-nvl72" && oob[group] && (in.IncludeOob == nil || *in.IncludeOob) && rule != nil && rule.OOBUplinks > 0 {
+			key := networkRequirementKey{group, "oob"}
+			management := requirements[key]
+			management.NetworkGroup, management.Plane = group, c.KickoffRequirementOOB
+			if management.MinimumUplinkPeers == nil {
+				management.MinimumUplinkPeers = ptr(rule.OOBUplinks)
+				defaults = append(defaults, "minimum_uplink_peers")
+			}
+			requirements[key] = management
+		}
+		for i := range storage {
+			entry := &storage[i]
+			if recipe.reference != "dgx-b300-spectrum" || entry.NetworkGroup != group || entry.Mode != "dedicated" || entry.Intent == nil {
+				continue
+			}
+			if entry.MinimumHostGbps == nil {
+				entry.MinimumHostGbps = ptr(float32(320)) // 40 GB/s baseline, converted to Gb/s.
+				defaults = append(defaults, "storage_minimum_host_gbps")
+			}
+			if entry.MinimumMemberCount == nil {
+				entry.MinimumMemberCount = ptr(2)
+				defaults = append(defaults, "storage_minimum_member_count")
+			}
+		}
+		if len(defaults) > 0 {
+			network.DefaultedFields = &defaults
+		}
+		out = append(out, network)
+	}
+	if len(out) == 0 {
+		return in, nil
+	}
+	ordered := make([]c.KickoffSiteNetworkRequirement, 0, len(requirements))
+	for _, r := range requirements {
+		ordered = append(ordered, r)
+	}
+	slices.SortFunc(ordered, func(a, b c.KickoffSiteNetworkRequirement) int {
+		if a.NetworkGroup < b.NetworkGroup || a.NetworkGroup == b.NetworkGroup && a.Plane < b.Plane {
+			return -1
+		}
+		if a.NetworkGroup == b.NetworkGroup && a.Plane == b.Plane {
+			return 0
+		}
+		return 1
+	})
+	site.NetworkRequirements = &ordered
+	if len(storage) > 0 {
+		site.StorageGroups = &storage
+	}
+	in.SiteConstraints = &site
+	policy := Policy(in)
+	in.Policy = &policy
+	return in, out
+}

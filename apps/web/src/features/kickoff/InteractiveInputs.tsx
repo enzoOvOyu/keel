@@ -156,6 +156,7 @@ export function PlanningInputs({
   patterns,
   references,
   computeModels,
+  effectiveSolution,
   onChange,
   roomLayoutPending,
   setRoomLayoutPending,
@@ -166,6 +167,7 @@ export function PlanningInputs({
   patterns?: S["KickoffEngineeringPattern"][];
   references?: S["KickoffEngineeringReference"][];
   computeModels?: S["CmdbModelRevision"][];
+  effectiveSolution?: S["KickoffPlanningSolution"];
   onChange: (v: PlanningInput) => void;
   roomLayoutPending: boolean;
   setRoomLayoutPending: (pending: boolean) => void;
@@ -1662,6 +1664,7 @@ export function PlanningInputs({
           patterns={patterns}
           references={references}
           computeModels={computeModels}
+          effectiveSolution={effectiveSolution}
           focus={focus}
           disabled={disabled}
           change={change}

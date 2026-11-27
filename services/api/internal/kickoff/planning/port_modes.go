@@ -154,6 +154,30 @@ func ApplyNetworkIntent(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 	}
 	if requested != "" {
 		patterns = append([]string{requested}, patterns...)
+	} else if !slices.ContainsFunc(patterns, isComputePattern) {
+		selected := append([]string{p.ReferenceId}, value(p.ReferenceIds)...)
+		for _, ref := range skill.EngineeringCatalog().References {
+			if !slices.Contains(selected, ref.ReferenceId) {
+				continue
+			}
+			patternsByPreference := ref.PatternIds
+			if ref.RecommendedComputePattern != nil {
+				patternsByPreference = append([]string{*ref.RecommendedComputePattern}, ref.PatternIds...)
+			}
+			for _, id := range patternsByPreference {
+				if !isComputePattern(id) {
+					continue
+				}
+				if in.NetworkTechnology == "infiniband" && id != "ib-rail-leaf-spine" ||
+					(in.NetworkTechnology == "roce" || in.NetworkTechnology == "ethernet") && id == "ib-rail-leaf-spine" {
+					continue
+				}
+				if !slices.Contains(patterns, id) {
+					patterns = append(patterns, id)
+				}
+				break
+			}
+		}
 	}
 	for _, flag := range []struct {
 		id      string

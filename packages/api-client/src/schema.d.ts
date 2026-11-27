@@ -10699,6 +10699,45 @@ export interface components {
             cooling_zones?: string[];
             planes: components["schemas"]["KickoffComputeUnitPlane"][];
         };
+        KickoffEffectiveComputeNetwork: {
+            network_group: string;
+            /** @enum {string} */
+            technology: "roce" | "infiniband" | "ethernet";
+            pattern_id: string;
+            reference_id: string;
+            /** Format: uri */
+            source_url?: string;
+            defaulted_fields?: string[];
+        };
+        KickoffSiteNetworkRequirement: {
+            network_group: string;
+            /** @enum {string} */
+            plane: "compute" | "management" | "storage" | "oob";
+            /** @description Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown. */
+            compute_cluster?: string;
+            /** @description User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location. */
+            compute_pod?: string;
+            /** @description Compute A/B switches must use disjoint declared site failure domains. */
+            independent_failure_domains?: boolean;
+            /** @description Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target. */
+            max_inter_su_oversubscription?: number;
+            /** @description Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s. */
+            minimum_surviving_gbps?: number;
+            /** @description Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count. */
+            minimum_uplink_peers?: number;
+            /** @description Use only switch groups declared as existing in the given scope and do not suggest purchases. */
+            existing_switches_only?: boolean;
+        };
+        KickoffSiteStorageGroup: {
+            network_group: string;
+            /** @enum {string} */
+            mode: "dedicated" | "converged" | "none";
+            /** @enum {string} */
+            source?: "project" | "existing";
+            intent?: components["schemas"]["storage_network_intent"];
+            minimum_host_gbps?: number;
+            minimum_member_count?: number;
+        };
         KickoffPlanningMetric: {
             rack_key: string;
             device_count: number;
@@ -10733,6 +10772,9 @@ export interface components {
             cross_row_count: number;
             objective: number[];
             compute_units?: components["schemas"]["KickoffComputeUnitPlan"][];
+            compute_networks?: components["schemas"]["KickoffEffectiveComputeNetwork"][];
+            effective_network_requirements?: components["schemas"]["KickoffSiteNetworkRequirement"][];
+            effective_storage_requirements?: components["schemas"]["KickoffSiteStorageGroup"][];
             racks: components["schemas"]["KickoffPlanningMetric"][];
             issues: components["schemas"]["KickoffPlanningIssue"][];
             algorithm_version: string;
@@ -11160,6 +11202,10 @@ export interface components {
             pattern_ids: string[];
             /** @description Exact catalog products for which this is the preferred reference. Missing means a platform-level reference. */
             preferred_model_ids?: string[];
+            /** @description Preferred compute wiring pattern for this reference. */
+            recommended_compute_pattern?: string;
+            /** @description Reference single-plane line rate per server or compute tray, applicable only to the recommended A/B pattern. */
+            minimum_surviving_gbps?: number;
             /** @description Smallest documented reference configuration in scalable_unit_kind. Smaller custom projects can still be planned. */
             minimum_reference_size?: number;
             scalable_unit_kind: string;
@@ -11187,25 +11233,6 @@ export interface components {
             /** Format: uuid */
             deployment_id: string | null;
         };
-        KickoffSiteNetworkRequirement: {
-            network_group: string;
-            /** @enum {string} */
-            plane: "compute" | "management" | "storage" | "oob";
-            /** @description Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown. */
-            compute_cluster?: string;
-            /** @description User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location. */
-            compute_pod?: string;
-            /** @description Compute A/B switches must use disjoint declared site failure domains. */
-            independent_failure_domains?: boolean;
-            /** @description Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target. */
-            max_inter_su_oversubscription?: number;
-            /** @description Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s. */
-            minimum_surviving_gbps?: number;
-            /** @description Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count. */
-            minimum_uplink_peers?: number;
-            /** @description Use only switch groups declared as existing in the given scope and do not suggest purchases. */
-            existing_switches_only?: boolean;
-        };
         KickoffSiteEndpoint: {
             device: string;
             port: string;
@@ -11217,16 +11244,6 @@ export interface components {
             local: components["schemas"]["KickoffSiteEndpoint"];
             remote?: components["schemas"]["KickoffSiteEndpoint"];
             minimum_gbps?: number;
-        };
-        KickoffSiteStorageGroup: {
-            network_group: string;
-            /** @enum {string} */
-            mode: "dedicated" | "converged" | "none";
-            /** @enum {string} */
-            source?: "project" | "existing";
-            intent?: components["schemas"]["storage_network_intent"];
-            minimum_host_gbps?: number;
-            minimum_member_count?: number;
         };
         KickoffSiteExpansionGroup: {
             group_key: string;

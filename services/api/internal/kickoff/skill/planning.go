@@ -32,17 +32,24 @@ func EngineeringCatalog() c.KickoffEngineeringCatalog {
 			out.References[i].SourceUrls = append(out.References[i].SourceUrls, scale.Source)
 		}
 		for _, wiring := range wiringProfiles {
-			if out.References[i].ReferenceId == wiring.ReferenceID && len(wiring.ModelIDs) > 0 {
+			if out.References[i].ReferenceId != wiring.ReferenceID {
+				continue
+			}
+			if len(wiring.ModelIDs) > 0 {
 				ids := slices.Clone(wiring.ModelIDs)
 				out.References[i].PreferredModelIds = &ids
 			}
+			if wiring.PatternID != "" {
+				pattern := wiring.PatternID
+				out.References[i].RecommendedComputePattern = &pattern
+			}
+			out.References[i].MinimumSurvivingGbps = wiring.MinimumSurvivingGbps()
 		}
 	}
 	return out
 }
 
-// WiringProfile is the executable subset of a reviewed reference, kept internal
-// so the proposal and public catalog wire formats stay stable.
+// WiringProfile is the executable subset of a reviewed reference.
 type WiringProfile struct {
 	ReferenceID     string      `json:"reference_id"`
 	ReferenceIDs    []string    `json:"reference_ids"`
@@ -65,6 +72,18 @@ type WiringProfile struct {
 	OOBRateBps      int         `json:"oob_rate_bps"`
 
 	ShareLeafBelowReferenceSize bool `json:"share_leaf_below_reference_size"`
+}
+
+// MinimumSurvivingGbps uses the line rate of a full surviving plane, per
+// server or compute tray, for the exact references that document both planes.
+func (w WiringProfile) MinimumSurvivingGbps() *int {
+	switch w.ReferenceID {
+	case "dgx-b300-spectrum", "gb300-nvl72":
+		rate := len(w.RailGroups) * (w.LaneRateBps / 1_000_000_000)
+		return &rate
+	default:
+		return nil
+	}
 }
 
 var wiringProfiles = func() []WiringProfile {

@@ -73,6 +73,7 @@ export function NetworkPlanningInputs({
   patterns,
   references,
   computeModels,
+  effectiveSolution,
   change,
   focus,
   disabled,
@@ -81,6 +82,7 @@ export function NetworkPlanningInputs({
   patterns?: components["schemas"]["KickoffEngineeringPattern"][];
   references?: components["schemas"]["KickoffEngineeringReference"][];
   computeModels?: components["schemas"]["CmdbModelRevision"][];
+  effectiveSolution?: components["schemas"]["KickoffPlanningSolution"];
   change: (value: InputModel) => void;
   focus?: PlanningInputTarget;
   disabled: boolean;
@@ -98,6 +100,13 @@ export function NetworkPlanningInputs({
   const activeGroup = groupKeys.includes(requestedGroup)
     ? requestedGroup
     : (groupKeys[0] ?? "");
+  const effectiveCompute = effectiveSolution?.compute_networks?.find(
+    (item) => item.network_group === activeGroup,
+  );
+  const effectiveRequirement = (plane: NetworkRequirement["plane"]) =>
+    effectiveSolution?.effective_network_requirements?.find(
+      (item) => item.network_group === activeGroup && item.plane === plane,
+    );
   const demand = networkDemand(
     value.device_groups.filter((g) => (g.network_group ?? "") === activeGroup),
   );
@@ -108,14 +117,33 @@ export function NetworkPlanningInputs({
     computeModels ?? [],
     value.compute_pattern,
   );
-  const dualPlane =
-    value.compute_pattern === "ethernet-dual-plane" ||
-    (!value.compute_pattern &&
-      scopeReferences.some(
-        ({ reference }) =>
-          reference.reference_id === "dgx-b300-spectrum" ||
-          reference.reference_id === "gb300-nvl72",
-      ));
+  const reference =
+    scopeReferences.length === 1 ? scopeReferences[0].reference : undefined;
+  const referencePattern = [
+    reference?.recommended_compute_pattern,
+    ...(reference?.pattern_ids ?? []),
+  ].find((id) =>
+    patterns?.some(
+      (pattern) =>
+        pattern.pattern_id === id &&
+        pattern.network_plane === "compute" &&
+        (value.network_technology === "recommend" ||
+          pattern.technologies.includes(value.network_technology) ||
+          (value.network_technology === "ethernet" &&
+            pattern.technologies.includes("roce"))),
+    ),
+  );
+  const computePattern =
+    value.compute_pattern || effectiveCompute?.pattern_id || referencePattern;
+  const dualPlane = computePattern === "ethernet-dual-plane";
+  const recommendedTechnology =
+    effectiveCompute?.technology ??
+    (computePattern &&
+      (computePattern === "ib-rail-leaf-spine" ? "infiniband" : "roce"));
+  const defaultSurvivingRate =
+    dualPlane && computePattern === reference?.recommended_compute_pattern
+      ? reference?.minimum_surviving_gbps
+      : undefined;
   const [editing, setEditing] = useState<NetworkArea | undefined>(() => {
     if (focus?.focus === "cabling") return "cabling";
     if (requirementFocus) {
@@ -141,7 +169,9 @@ export function NetworkPlanningInputs({
       pattern.network_plane === "compute" &&
       (allowInfiniBand || !pattern.technologies.includes("infiniband")) &&
       (value.network_technology === "recommend" ||
-        pattern.technologies.includes(value.network_technology)),
+        pattern.technologies.includes(value.network_technology) ||
+        (value.network_technology === "ethernet" &&
+          pattern.technologies.includes("roce"))),
   );
   const patternLabels: Record<string, [string, string]> = {
     "roce-rail-leaf-spine": ["RoCE 分 Rail", "RoCE rail leaf–spine"],
@@ -163,9 +193,14 @@ export function NetworkPlanningInputs({
     const label = patternLabels[pattern.pattern_id];
     return label ? [[pattern.pattern_id, w(...label)] as const] : [];
   });
-  const selectedPattern = patternLabels[value.compute_pattern ?? ""];
+  const selectedPattern = patternLabels[computePattern ?? ""];
   const technology = {
-    recommend: w("自动推荐", "Automatic recommendation"),
+    recommend:
+      recommendedTechnology === "infiniband"
+        ? "InfiniBand"
+        : recommendedTechnology === "roce"
+          ? "Ethernet / RoCE"
+          : w("自动推荐", "Automatic recommendation"),
     roce: "Ethernet / RoCE",
     ethernet: "Ethernet",
     infiniband: "InfiniBand",
@@ -202,6 +237,18 @@ export function NetworkPlanningInputs({
           change({ ...value, network_technology, compute_pattern: undefined })
         }
       />
+      {value.network_technology === "recommend" && recommendedTechnology && (
+        <p className="text-sm text-muted-foreground">
+          {effectiveCompute
+            ? w("上次规划采用", "Last plan used")
+            : w("当前推荐", "Recommended for this group")}{" "}
+          {recommendedTechnology === "infiniband"
+            ? "InfiniBand"
+            : recommendedTechnology === "roce"
+              ? "Ethernet / RoCE"
+              : "Ethernet"}
+        </p>
+      )}
       {architectures.length > 0 && (
         <PlanningChoices
           label={w("计算网架构", "Compute fabric architecture")}
@@ -236,7 +283,11 @@ export function NetworkPlanningInputs({
           </Field>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox
-              checked={req("compute").independent_failure_domains ?? false}
+              checked={
+                req("compute").independent_failure_domains ??
+                effectiveRequirement("compute")?.independent_failure_domains ??
+                dualPlane
+              }
               onCheckedChange={(checked) =>
                 update("compute", {
                   independent_failure_domains: checked === true,
@@ -249,16 +300,29 @@ export function NetworkPlanningInputs({
             )}
           </label>
           <Field
-            label={w(
-              "单台计算交换机失效后，每节点最低接入线速（Gbps）",
-              "Minimum per-node access rate after one compute switch fails (Gbps)",
-            )}
+            label={
+              reference?.form_factor === "rack_scale_system"
+                ? w(
+                    "单台计算交换机失效后，每计算托盘最低接入线速（Gbps）",
+                    "Minimum per-tray access rate after one compute switch fails (Gbps)",
+                  )
+                : w(
+                    "单台计算交换机失效后，每节点最低接入线速（Gbps）",
+                    "Minimum per-node access rate after one compute switch fails (Gbps)",
+                  )
+            }
           >
             <Input
               type="number"
               min={1}
               step={1}
-              value={req("compute").minimum_surviving_gbps ?? ""}
+              placeholder={w("由参考架构填写", "From reference architecture")}
+              value={
+                req("compute").minimum_surviving_gbps ??
+                effectiveRequirement("compute")?.minimum_surviving_gbps ??
+                defaultSurvivingRate ??
+                ""
+              }
               onChange={(event) => {
                 const n = event.target.valueAsNumber;
                 update("compute", {
@@ -280,7 +344,12 @@ export function NetworkPlanningInputs({
               max={64}
               step={0.1}
               placeholder="1"
-              value={req("compute").max_inter_su_oversubscription ?? ""}
+              value={
+                req("compute").max_inter_su_oversubscription ??
+                effectiveRequirement("compute")
+                  ?.max_inter_su_oversubscription ??
+                ""
+              }
               onChange={(event) => {
                 const rate = event.target.valueAsNumber;
                 update("compute", {
@@ -561,6 +630,9 @@ export function NetworkPlanningInputs({
                   change={change}
                   w={w}
                   networkGroup={activeGroup}
+                  effective={effectiveSolution?.effective_storage_requirements?.find(
+                    (item) => item.network_group === activeGroup,
+                  )}
                   hasHosts={
                     demand.hosts.length > 0 || demand.storage.length > 0
                   }
@@ -651,7 +723,11 @@ export function NetworkPlanningInputs({
                     type="number"
                     min={1}
                     step={1}
-                    value={req("oob").minimum_uplink_peers ?? ""}
+                    value={
+                      req("oob").minimum_uplink_peers ??
+                      effectiveRequirement("oob")?.minimum_uplink_peers ??
+                      ""
+                    }
                     onChange={(event) => {
                       const n = event.target.valueAsNumber;
                       update("oob", {
@@ -910,7 +986,11 @@ export function NetworkPlanningInputs({
           </div>
         </div>
       </section>
-      <EngineeringConstraints value={value} w={w} />
+      <EngineeringConstraints
+        value={value}
+        effectiveSolution={effectiveSolution}
+        w={w}
+      />
       <CustomerPlanningNotes
         value={value}
         change={change}

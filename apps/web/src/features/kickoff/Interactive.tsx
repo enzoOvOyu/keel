@@ -638,6 +638,11 @@ function InteractiveProject() {
             patterns={catalog.data?.patterns}
             references={catalog.data?.references}
             computeModels={catalog.data?.model_capabilities}
+            effectiveSolution={
+              !draft && run.data?.input_version === selected?.input_version
+                ? run.data?.solutions[0]
+                : undefined
+            }
             onChange={setDraft}
             roomLayoutPending={roomLayoutPending}
             setRoomLayoutPending={setRoomLayoutPending}

@@ -286,18 +286,6 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 		proposal.ReferenceIds = in.ReferenceIds
 		proposal.PatternIds = *in.PatternIds
 		proposal.Rationale = "工程师选择已有参考与规则；具体能力由型号修订和确定性计算提供。"
-		planeSeen := map[string]bool{}
-		for _, rule := range skill.EngineeringCatalog().Patterns {
-			for _, selected := range proposal.PatternIds {
-				if selected == rule.PatternId && !planeSeen[rule.NetworkPlane] {
-					planeSeen[rule.NetworkPlane] = true
-					proposal.NetworkPlanes = append(proposal.NetworkPlanes, rule.NetworkPlane)
-				}
-			}
-		}
-		if err = skill.ValidateProposal(proposal, families); err != nil {
-			return &iam.Failure{Status: 422, Code: "ENGINEERING_REFERENCE_NOT_APPLICABLE", Message: err.Error()}
-		}
 	} else if in.Mode == "ai" {
 		if s.Skill == nil {
 			return iam.Unavailable
