@@ -101,3 +101,10 @@
 - 修复基于型号端口布线却丢失有效网络参数的问题。Supermicro GB200 返回 InfiniBand 与 `ib-rail-leaf-spine`，Supermicro GB300 返回 RoCE 与 `ethernet-dual-plane`。没有精确厂商参考时仍保留真实采用的设置，参考专属约束维持缺项。混合 B300/H200 复测分别保留 RoCE A/B 和 IB Rail。
 - 新隔离项目 `a6569e3b-bb24-4530-927b-e587701deb0a` 用同一 OEM GB200 工程输入确认入库。固定 Planning Revision `09419732-2637-4486-b900-6e4dd168510b` 逐项读回 1,210 个确认项，包括 144 条 IB 计算端接和 56 条 OOB 端接，差异为 0。Fabric 发布 `16ccbaa7-1899-4b11-988d-15e935b2992e` 读取同版并审查全部 4 个返回范围。该项目输入手动指定了 32 台 Leaf、24 台 Spine 和 3 台 OOB，准备报告保留 51 台无端接设备为待确认备件，另有管理地址和整柜带外端口缺项。测试未替用户确认备件用途。
 - OEM GB300 的 72 条托盘上联仍缺确切托盘端模块与对端交换机的组合。厂商可验证 800G 托盘能力，ConnectX-8 固件表列出若干 RHS 模块，其连接器和对端组合仍须按具体料号验证。[Supermicro 系统规格](https://www.supermicro.com/en/products/rack/srs-gb300-nvl72) · [NVIDIA ConnectX-8 物料兼容表](https://networking-docs.nvidia.com/connectx8fwrn/40481000/validated-and-supported-cables-and-switches)
+
+### 生成器 .16 的 UFM 管理端接
+
+- 设备需求新增「InfiniBand 管理（UFM）」用途。工程输入复用设备组和型号修订字段，规划从该型号的真实 IB 端口分配到同组不同 Leaf 的剩余端口，带外路径独立。设备需求既可选已发布的 MUA960B，也可选已登记兼容端口的其他型号。MUA960B 的规划规格包含 1U、最大 689 W、两个 NDR OSFP 以及独立的主机管理和 BMC 端口。[NVIDIA 硬件手册](https://docs.nvidia.com/nvidia-ufm-enterprise-appliance-gen-3-0-ndr-hardware-user-manual.pdf) · [目录发布](../../../keel-v2-master-spec/04-cmdb/catalog-seed/ufm-enterprise-publication.json)
+- H100 新项目 `f8281cbf-dd71-42bf-80bd-81b5cae3b266` 的固定 Revision `0296ad56-8d35-453c-96c2-5b436920268e` 对账 1,526 个确认项和 294 条双端，逐项差异为 0。新增 4 条 NDR 和 4 条带外均有目录线缆，Fabric 同版接收，准备回执不再报告 UFM 缺项。该项目初次采用仅登记端口的型号版本。
+- B200 项目 `24446627-e359-4c11-90e2-7ead4cf708d0` 使用含 689 W 最大功率的正式修订。固定 Revision `444bdddf-b9d5-420e-9779-be66fcca39da` 对账 1,526 个确认项和 294 条双端，差异为 0；待选和待配均为 0。Fabric 读回同版并完成两个范围审查。Chromium 1440×900 已核对 UFM 用途正确回显。
+- H200 新项目 `8166c370-360b-49d4-ba7d-2bd8238e8ea7` 使用带最大功耗的型号修订 `7d320868-8c85-47f2-ac7d-b57863d69a09`。固定 Revision `b2c1d403-329b-4340-a62d-550553c5605a` 对账 1,526 个确认项和 294 条双端，差异为 0。Fabric 工作区读回同版并完成计算和带外范围审查。UFM 端接、物料及功耗无缺项。
