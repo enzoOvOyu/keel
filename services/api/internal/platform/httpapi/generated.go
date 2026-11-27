@@ -14449,6 +14449,24 @@ func (e TopologyGetConnectionsParamsView) Valid() bool {
 	}
 }
 
+// Defines values for TopologyGetConnectionsParamsCableOrder.
+const (
+	Endpoint TopologyGetConnectionsParamsCableOrder = "endpoint"
+	Id       TopologyGetConnectionsParamsCableOrder = "id"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetConnectionsParamsCableOrder enum.
+func (e TopologyGetConnectionsParamsCableOrder) Valid() bool {
+	switch e {
+	case Endpoint:
+		return true
+	case Id:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyGetConnectionsParamsPlane.
 const (
 	TopologyGetConnectionsParamsPlaneA       TopologyGetConnectionsParamsPlane = "A"
@@ -31591,6 +31609,9 @@ type TopologyGetConnectionsParams struct {
 	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. No full-project port download.
 	View *TopologyGetConnectionsParamsView `form:"view,omitempty" json:"view,omitempty"`
 
+	// CableOrder Column order for view=cables. Endpoint order groups registered network and endpoint pairs before applying the column cursor.
+	CableOrder *TopologyGetConnectionsParamsCableOrder `form:"cable_order,omitempty" json:"cable_order,omitempty"`
+
 	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 
@@ -31624,6 +31645,9 @@ type TopologyGetConnectionsParamsStage string
 
 // TopologyGetConnectionsParamsView defines parameters for TopologyGetConnections.
 type TopologyGetConnectionsParamsView string
+
+// TopologyGetConnectionsParamsCableOrder defines parameters for TopologyGetConnections.
+type TopologyGetConnectionsParamsCableOrder string
 
 // TopologyGetConnectionsParamsPlane defines parameters for TopologyGetConnections.
 type TopologyGetConnectionsParamsPlane string
@@ -70064,6 +70088,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetConnections(w http.ResponseWriter,
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "view"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "view", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cable_order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cable_order", r.URL.Query(), &params.CableOrder, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cable_order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cable_order", Err: err})
 		}
 		return
 	}

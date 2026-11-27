@@ -261,56 +261,134 @@
   max-width: 220px;
 }
 
+[data-biofabric] {
+  --bio-label-width: clamp(10rem, 23vw, 17rem);
+}
+.bio-status,
+.bio-legend,
+.bio-patterns {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 1rem;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.bio-status,
+.bio-legend {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.bio-status > div:last-child:not(:first-child) {
+  border: 0;
+  padding: 0;
+}
+.bio-status-alert {
+  color: var(--warning);
+}
+.bio-patterns {
+  overflow-x: auto;
+  white-space: nowrap;
+  border-top: 1px solid var(--border);
+}
+.bio-pattern-chip {
+  max-width: 19rem;
+  height: 1.75rem;
+  justify-content: flex-start;
+  flex-shrink: 0;
+  font-size: 11px;
+}
+.bio-pattern-chip > span:first-child {
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.bio-empty {
+  border-top: 1px solid var(--border);
+  padding: 3rem 1rem;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
 .bio-index-scroll {
-  max-height: 620px;
+  max-height: min(58vh, 650px);
   overflow: auto;
+  border-block: 1px solid var(--border);
+  scrollbar-gutter: stable;
 }
 .bio-index {
   display: grid;
   width: max-content;
   min-width: 100%;
-  grid-template-rows: 56px auto;
-  position: relative;
+  grid-template-rows: 54px auto;
+  background: var(--surface);
 }
-.bio-corner {
-  position: sticky;
-  top: 0;
-  left: 0;
-  z-index: 40;
-  padding: 18px 14px;
-  background: var(--surface-subtle);
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  font-size: 12px;
-}
+.bio-corner,
 .bio-column-heads {
   position: sticky;
   top: 0;
   z-index: 20;
-  height: 56px;
   background: var(--surface-subtle);
   border-bottom: 1px solid var(--border);
 }
-.bio-column-head {
-  position: absolute;
-  top: 0;
-  width: 48px;
-  height: 56px;
+.bio-corner {
+  left: 0;
+  z-index: 30;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: 3px;
+  padding-inline: 0.85rem;
+  border-right: 1px solid var(--border);
   font-size: 12px;
+  font-weight: 600;
+}
+.bio-corner small {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.bio-column-band {
+  position: absolute;
+  top: 0;
+  height: 24px;
+  padding: 3px 0.35rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+.bio-column-band[data-plane="A"],
+.bio-column-band[data-plane="B"] {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface-subtle));
+}
+.bio-column-head {
+  position: absolute;
+  top: 24px;
+  height: 29px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  border-right: 1px solid var(--border);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 .bio-column-head small {
+  font-size: 9px;
   color: var(--muted-foreground);
-  font-size: 10px;
 }
-.bio-column-head.active {
+.bio-column-head[data-active="true"],
+.bio-port-label[data-active="true"] {
   color: var(--primary);
   background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+}
+.bio-column-head[data-selected="true"] {
+  box-shadow: inset 0 -2px var(--primary);
 }
 .bio-port-labels {
   position: sticky;
@@ -319,53 +397,114 @@
   background: var(--surface);
   border-right: 1px solid var(--border);
 }
-.bio-port-label {
-  height: 28px;
+.bio-port-label,
+.bio-device-label {
+  position: absolute;
   width: 100%;
-  padding: 3px 14px;
+  padding-inline: 0.85rem;
   display: flex;
-  gap: 7px;
-  justify-content: flex-start;
+  gap: 0.5rem;
   align-items: center;
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
+  justify-content: space-between;
+  white-space: nowrap;
 }
-.bio-port-label span:first-child {
+.bio-device-label {
+  font-size: 11px;
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+}
+.bio-device-label strong,
+.bio-device-label small,
+.bio-port-label strong,
+.bio-port-label small {
   min-width: 0;
-  max-width: 205px;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11px;
-  color: var(--muted-foreground);
 }
-.bio-port-label span {
+.bio-device-label small,
+.bio-port-label small {
+  max-width: 44%;
   color: var(--muted-foreground);
   font-size: 10px;
 }
-.bio-port-label strong {
-  flex-shrink: 0;
-  max-width: 110px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.bio-port-label {
+  color: var(--muted-foreground);
   font-size: 12px;
+  cursor: pointer;
+}
+.bio-port-label strong {
   font-weight: 500;
 }
-.bio-port-label.active {
-  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
-}
 .bio-plot {
+  display: block;
   background: var(--surface);
 }
+.bio-device-band {
+  fill: var(--surface-subtle);
+}
+.bio-parallel-band {
+  fill: var(--primary);
+  fill-opacity: 0.045;
+}
+.bio-active-column {
+  fill: var(--primary);
+  fill-opacity: 0.105;
+}
+.bio-thread {
+  stroke: var(--muted-foreground);
+  stroke-opacity: 0.48;
+}
+.bio-thread[data-active="true"] {
+  stroke: var(--primary);
+  stroke-opacity: 0.88;
+  stroke-width: 1.6;
+}
+.bio-wire {
+  stroke: var(--muted-foreground);
+  stroke-opacity: 0.75;
+  stroke-width: 1.4;
+  pointer-events: none;
+}
+.bio-termination {
+  fill: var(--foreground);
+  stroke: var(--surface);
+  stroke-width: 1;
+}
+[data-focused="true"] .bio-wire {
+  stroke: var(--primary);
+  stroke-width: 2.2;
+  stroke-opacity: 1;
+}
+[data-focused="true"] .bio-termination {
+  fill: var(--primary);
+}
+.bio-missing,
+.bio-unknown {
+  fill: var(--warning);
+  font-size: 11px;
+  pointer-events: none;
+}
+.bio-missing line {
+  stroke: var(--warning);
+  stroke-dasharray: 3 2;
+}
+.bio-cable-target,
 .bio-endpoint {
   cursor: pointer;
 }
-.bio-endpoint:focus-visible {
-  outline: 2px solid var(--ring);
-}
 .bio-column-head:focus-visible,
-.bio-port-label:focus-visible {
+.bio-port-label:focus-visible,
+.bio-index-scroll:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
+}
+.bio-legend > span {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.bio-legend i {
+  width: 0.42rem;
+  height: 0.42rem;
+  background: var(--foreground);
 }

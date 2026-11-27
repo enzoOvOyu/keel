@@ -47,6 +47,7 @@ const clearCollection = {
   selected: null,
   connection: null,
   cable: null,
+  bio_cursor: null,
   bio_column: null,
   bio_member_cursor: null,
 };
@@ -143,7 +144,9 @@ export function QueryCabling({
     {
       ...collection,
       view: mode === "bio" ? "cables" : "connections",
-      cursor: p.get("member_cursor") || undefined,
+      cable_order: mode === "bio" ? "endpoint" : undefined,
+      cursor:
+        p.get(mode === "bio" ? "bio_cursor" : "member_cursor") || undefined,
       limit: mode === "bio" ? 24 : 25,
     },
     (mode === "bio" && bioScoped) ||
@@ -175,6 +178,7 @@ export function QueryCabling({
   const [notice, setNotice] = useState("");
   const savedFields = [
     "mode",
+    "bio_density",
     "axes",
     "sort",
     "matrix_su",
@@ -546,6 +550,7 @@ export function QueryCabling({
               onClick={() =>
                 set({
                   mode: m,
+                  bio_cursor: null,
                   member_cursor: null,
                   selected: null,
                   ...(mode === "matrix" &&
@@ -1070,13 +1075,6 @@ export function QueryCabling({
                   source={source}
                   set={set}
                   scopeControl={bioDeviceControl}
-                />
-                <Pager
-                  more={records.data.has_more}
-                  cursor={records.data.next_cursor}
-                  set={set}
-                  name="member_cursor"
-                  extra={{ bio_column: null, bio_member_cursor: null }}
                 />
               </>
             ) : (

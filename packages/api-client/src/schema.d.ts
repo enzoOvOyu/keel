@@ -25987,6 +25987,8 @@ export interface operations {
                 nvl72_group?: components["schemas"]["TopologyNvl72Group"];
                 /** @description connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. No full-project port download. */
                 view?: "connections" | "ports" | "cables" | "nvl72";
+                /** @description Column order for view=cables. Endpoint order groups registered network and endpoint pairs before applying the column cursor. */
+                cable_order?: "id" | "endpoint";
                 /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
                 fabric_delivery_id?: string;
                 /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */

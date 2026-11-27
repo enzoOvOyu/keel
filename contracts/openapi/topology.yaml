@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.13.0
+  version: 1.14.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -1061,6 +1061,10 @@ paths:
               - TopologyConnectionsViewPorts
               - TopologyConnectionsViewCables
               - TopologyConnectionsViewNvl72
+        - name: cable_order
+          in: query
+          description: Column order for view=cables. Endpoint order groups registered network and endpoint pairs before applying the column cursor.
+          schema: {type: string, enum: [id, endpoint], default: id}
         - name: fabric_delivery_id
           in: query
           required: false

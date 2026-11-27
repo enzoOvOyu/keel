@@ -82,6 +82,7 @@
 - 网络架构与物理布线按固定规划快照展示端点用途、网络组、Plane、Rail、Bond 和线缆型号版本。网络实施页按交付、实际 Revision 和设备读取八类回采事实，保留原规划参照。CMDB `1.16.0` 选择性记录经核验的端口 VLAN 与网桥。 [字段对账与验收](docs/qa/kickoff-fabric-topology-audit/README.md)
 - Topology `1.12.0` 的规划网络架构按完整平面打开，Rail 在平面内筛选。按上述走查快照对账，A/B 各 32 条，OOB 6 条，A 平面两个连接束各 16 条，按 12+4 分页取齐稳定成员。通过物理布线在同一 Revision 追踪到主机端口、15 m 线缆和 Leaf 对端。 [网络范围契约](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#11-topology-v12-network-scopes-and-aggregate-member-summaries)
 - Topology `1.13.0` 的物理布线可组合固定 Revision、SU、计算 Plane 和 Rail。新增 SU 成员、跨柜、Rail 与 Leaf、Spine 与 Core、GPU 路径和共同故障点矩阵。现有端接、BioFabric、清单和导出沿同一范围。规划 GPU 亲和与现场 GPU 标识保持各自语义。B300 样例通过 A/B、Rail、成员与游标核对，2,000 卡样例按同一固定范围读取 7,228 条端接的矩阵窗口。 [验收](docs/qa/topology-cabling-trace/MATRIX-DIMENSIONS.md)
+- Topology `1.14.0` 的 BioFabric 按真实设备对与网络平面稳定分页。每个窗口提供设备分段、端口横线、独立 Cable 列、并行配线定位与精确成员。矩阵、BioFabric 与追踪沿同一固定 Revision。验收与研究出处见 [BioFabric 画布](docs/qa/topology-cabling-trace/BIOFABRIC-2026.md)。
 - Installed 可按实际交付直接分页查看设备，无现场机柜落位时仍可下钻。CMDB `1.17.0` 的单设备固定查询读取物理部件、GPU/PCI 身份、接口状态、交付冻结的软件和已有关系。计划与网络回执按交付的原规划版本独立切换。 [字段对账](docs/qa/kickoff-fabric-provision-topology-audit/README.md)
 
 ## Fabric

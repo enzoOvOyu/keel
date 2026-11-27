@@ -1,11 +1,12 @@
-import type { ReactNode } from "react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Columns3, Crosshair, X } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
 import { Heading, type SetView } from "./shared";
-import { QueryState, MemberTable, Pager, Counts } from "./QueryShared";
+import { QueryState, MemberTable, Pager } from "./QueryShared";
 import { useConnections, type MemberQuery, type S } from "./query";
 import { useEngineeringCopy, type QuerySource } from "./CablingTraceShared";
 import { bioFabricModel } from "./biofabric-model";
+
 export function BioFabric({
   data,
   collection,
@@ -20,12 +21,34 @@ export function BioFabric({
   scopeControl?: ReactNode;
 }) {
   const c = useEngineeringCopy();
-  const { rows, rowIndex, columns } = useMemo(
-    () => bioFabricModel(data),
-    [data],
-  );
+  const dense = source.params.get("bio_density") === "compact";
+  const fabric = useMemo(() => bioFabricModel(data, dense), [data, dense]);
+  const {
+    rows,
+    devices,
+    columns,
+    bands,
+    parallel,
+    width,
+    height,
+    rowHeight,
+    deviceHeight,
+    step,
+  } = fabric;
+  const [hovered, hover] = useState<string>();
+  const scroll = useRef<HTMLDivElement>(null);
+  const table = useRef<HTMLElement>(null);
   const selected = columns.find(
     (column) => column.column_id === source.params.get("bio_column"),
+  );
+  const active =
+    columns.find((column) => column.column_id === hovered) ?? selected;
+  const selectedPort =
+    source.params.get("selected_kind") === "port"
+      ? source.params.get("selected")
+      : null;
+  const activePorts = new Set(
+    active?.endpoints.map((port) => port.port.port_id),
   );
   const members = useConnections(
     source,
@@ -39,8 +62,7 @@ export function BioFabric({
     },
     !!selected,
   );
-  const height = Math.max(112, rows.length * 28),
-    width = Math.max(520, columns.length * 52 + 28);
+
   const choose = (id: string) =>
     set({
       bio_column: id,
@@ -49,330 +71,513 @@ export function BioFabric({
       selected_kind: null,
     });
   const openPort = (id: string) => set({ selected: id, selected_kind: "port" });
-  const focusPort =
-    source.params.get("selected_kind") === "port"
-      ? source.params.get("selected")
-      : null;
+  const focusColumn = (
+    column: (typeof columns)[number],
+    endpoint?: "a" | "b",
+  ) => {
+    const element = scroll.current;
+    if (!element) return;
+    const labelWidth = element.querySelector(".bio-corner")?.clientWidth ?? 0;
+    const availableWidth = element.clientWidth - labelWidth;
+    const visibleHeight =
+      element.clientHeight -
+      (element.querySelector(".bio-column-heads")?.clientHeight ?? 0);
+    const y = endpoint
+      ? (column[endpoint]?.y ?? Infinity)
+      : Math.min(...column.endpoints.map((port) => port.y));
+    element.scrollTo({
+      left:
+        column.x < element.scrollLeft ||
+        column.x > element.scrollLeft + availableWidth
+          ? column.x - availableWidth / 2
+          : element.scrollLeft,
+      top:
+        Number.isFinite(y) &&
+        (y < element.scrollTop || y > element.scrollTop + visibleHeight)
+          ? Math.max(y - 36, 0)
+          : element.scrollTop,
+    });
+  };
+  useEffect(() => {
+    if (selected) focusColumn(selected);
+  }, [selected]);
+  const planeText = (plane?: string) =>
+    plane === "A" || plane === "B"
+      ? c(`${plane} 平面`, `Plane ${plane}`)
+      : plane === "compute"
+        ? c("计算网", "Compute")
+        : plane;
+  const anomalyText = (kind?: string) =>
+    kind === "review"
+      ? c("多组端点或另有成员", "Multiple pairs or additional members")
+      : kind === "incomplete"
+        ? c("缺端", "Incomplete")
+        : "";
+  const bandText = (band: (typeof bands)[number]) =>
+    anomalyText(band.key) ||
+    [planeText(band.plane), band.label].filter(Boolean).join(" · ") ||
+    c("配线", "Cabling");
+  const selectedCable = selected?.members.find((member) => member.cable)?.cable;
+  const cableFacts = selectedCable
+    ? [
+        selectedCable.media_type !== "unknown" && selectedCable.media_type,
+        selectedCable.length_mm != null &&
+          `${(selectedCable.length_mm / 1000).toLocaleString()} m`,
+        selectedCable.rated_speed_bps != null &&
+          c(
+            `额定 ${(selectedCable.rated_speed_bps / 1e9).toLocaleString()} Gbps`,
+            `Rated ${(selectedCable.rated_speed_bps / 1e9).toLocaleString()} Gbps`,
+          ),
+      ].filter(Boolean)
+    : [];
+  const visibleMembers = columns.reduce(
+    (n, column) => n + column.connection_count,
+    0,
+  );
+  const incomplete = columns.filter((v) => v.anomaly === "incomplete").length;
+  const ambiguous = columns.filter((v) => v.anomaly === "review").length;
+
   return (
     <div className="space-y-3" data-biofabric>
       <section className="topo-surface overflow-hidden">
         <Heading
           title="BioFabric"
           action={
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               {scopeControl}
-              <span className="text-xs text-muted-foreground">
-                {columns.length} / {data.column_total ?? columns.length}{" "}
-                {c("列", "columns")} · {data.coverage.total}{" "}
-                {c("条端接", "terminations")}
-              </span>
+              <Button
+                size="sm"
+                variant={dense ? "secondary" : "outline"}
+                aria-pressed={dense}
+                onClick={() => set({ bio_density: dense ? null : "compact" })}
+              >
+                <Columns3 className="size-4" />
+                {c("紧凑", "Compact")}
+              </Button>
             </div>
           }
         />
-        <div
-          className="bio-index-scroll"
-          tabIndex={0}
-          aria-label={c(
-            "端口线缆索引，支持横向和纵向滚动",
-            "Port and cable index, scroll horizontally and vertically",
-          )}
-        >
-          <div
-            className="bio-index"
-            style={{ gridTemplateColumns: `300px ${width}px` }}
-          >
-            <div className="bio-corner">
-              {c("设备 / Physical Port", "Device / Physical Port")}
-            </div>
-            <div className="bio-column-heads" style={{ width }}>
-              {columns.map((column, i) => (
-                <button
-                  key={column.column_id}
-                  className={`bio-column-head ${selected?.column_id === column.column_id ? "active" : ""}`}
-                  style={{ left: 2 + i * 52 }}
-                  data-bio-column={column.column_id}
-                  aria-label={`${c("列", "Column")} ${i + 1} · ${column.cable_id ? "Cable" : "Connection"} ${column.column_id}`}
-                  title={`${column.cable_id ? "Cable" : c("未关联Cable的端接", "Unbound connection")} ${column.column_id} · ${column.connection_count} ${c("条端接", "terminations")}`}
-                  onClick={() => choose(column.column_id)}
-                >
-                  <strong>
-                    {String(i + 1).padStart(2, "0")}
-                    {!column.coherent ? " !" : ""}
-                  </strong>
-                  <small>{column.cable_id ? "Cable" : "Conn."}</small>
-                </button>
-              ))}
-            </div>
-            <div className="bio-port-labels" style={{ minHeight: height }}>
-              {rows.map((row) => (
-                <button
-                  key={row.port.port_id}
-                  data-bio-port={row.port.port_id}
-                  className={`bio-port-label ${focusPort === row.port.port_id ? "active" : ""}`}
-                  onClick={() => openPort(row.port.port_id)}
-                  title={`${row.owner} / ${row.port.name} · ${row.port.port_id}`}
-                >
-                  <span>{row.owner}</span>
-                  <span aria-hidden="true">/</span>
-                  <strong>{row.port.name}</strong>
-                </button>
-              ))}
-              {!rows.length && (
-                <p className="p-4 text-xs text-muted-foreground">
-                  {columns.length
-                    ? c(
-                        "尚无可定位端口，点击列查看原始端接",
-                        "No recorded ports; select a column to inspect its records",
-                      )
-                    : c(
-                        "当前范围尚无线缆端接",
-                        "No cable terminations in this scope",
-                      )}
-                </p>
+        <div className="bio-status">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-medium text-foreground tabular-nums">
+              {columns.length} / {data.column_total ?? columns.length}{" "}
+              {c("列", "columns")}
+            </span>
+            <span>
+              {c(
+                `本页 ${rows.length} 个端口 · ${visibleMembers} 条端接`,
+                `Page · ${rows.length} ports · ${visibleMembers} terminations`,
               )}
-            </div>
-            <svg
-              width={width}
-              height={height}
-              role="img"
-              aria-label="BioFabric"
-              className="bio-plot"
+            </span>
+            {incomplete > 0 && (
+              <span className="bio-status-alert">
+                ? {incomplete} {c("缺端列", "incomplete")}
+              </span>
+            )}
+            {ambiguous > 0 && (
+              <span className="bio-status-alert">
+                ! {ambiguous} {c("需核线", "to inspect")}
+              </span>
+            )}
+          </div>
+          <Pager
+            more={data.has_more}
+            cursor={data.next_cursor}
+            set={set}
+            name="bio_cursor"
+            extra={{ bio_column: null, bio_member_cursor: null }}
+          />
+        </div>
+        {parallel.length > 0 && (
+          <div
+            className="bio-patterns"
+            aria-label={c("本页并行配线", "Parallel cabling on this page")}
+          >
+            <span>{c("并行配线", "Parallel cabling")}</span>
+            {parallel.map((block) => (
+              <Button
+                key={block.start}
+                size="sm"
+                variant="outline"
+                className="bio-pattern-chip"
+                title={block.label}
+                onClick={() => {
+                  const column = columns[block.start];
+                  choose(column.column_id);
+                  focusColumn(column);
+                  table.current
+                    ?.querySelector<HTMLButtonElement>(
+                      `[data-bio-column="${column.column_id}"]`,
+                    )
+                    ?.focus({ preventScroll: true });
+                }}
+              >
+                <span>
+                  #{block.start + 1}–{block.end}
+                </span>
+                <span className="truncate">{block.label}</span>
+              </Button>
+            ))}
+          </div>
+        )}
+        {!columns.length ? (
+          <div className="bio-empty">
+            {c(
+              "当前范围没有可显示的配线。",
+              "No cabling records in this scope.",
+            )}
+          </div>
+        ) : (
+          <div
+            ref={scroll}
+            className="bio-index-scroll"
+            tabIndex={0}
+            aria-label={c(
+              "BioFabric 配线画布，支持横向和纵向滚动",
+              "BioFabric cabling canvas, scroll horizontally and vertically",
+            )}
+          >
+            <div
+              className="bio-index"
+              style={{
+                gridTemplateColumns: `var(--bio-label-width) ${width}px`,
+              }}
             >
-              {rows.map((row, i) => (
-                <line
-                  key={row.port.port_id}
-                  x1={0}
-                  x2={width}
-                  y1={14 + i * 28}
-                  y2={14 + i * 28}
-                  stroke={
-                    focusPort === row.port.port_id
-                      ? "var(--primary)"
-                      : "var(--border)"
-                  }
-                />
-              ))}
-              {columns.map((column, i) => {
-                const x = 26 + i * 52,
-                  first = column.members[0];
-                const a = rowIndex.get(first?.endpoint_a?.port_id ?? ""),
-                  b = rowIndex.get(first?.endpoint_b?.port_id ?? "");
-                const known = a ?? b,
-                  missing =
-                    column.coherent && (a === undefined || b === undefined);
-                return (
-                  <g key={column.column_id} data-bio-cable={column.column_id}>
-                    <rect
-                      x={x - 18}
-                      width={36}
-                      height={height}
-                      fill={
-                        selected?.column_id === column.column_id
-                          ? "color-mix(in srgb,var(--primary) 8%,transparent)"
-                          : "transparent"
-                      }
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${c("查看列", "Inspect column")} ${i + 1}`}
-                      onClick={() => choose(column.column_id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          choose(column.column_id);
-                        }
-                      }}
-                    />
-                    {column.coherent && a !== undefined && b !== undefined && (
-                      <line
-                        data-bio-pair
-                        x1={x}
-                        x2={x}
-                        y1={14 + a * 28}
-                        y2={14 + b * 28}
-                        stroke="var(--primary)"
-                        strokeWidth={2}
-                        pointerEvents="none"
-                      />
+              <div className="bio-corner">
+                <span>{c("设备 / 物理端口", "Device / physical port")}</span>
+                <small>
+                  {devices.length} {c("台设备", "devices")}
+                </small>
+              </div>
+              <div
+                className="bio-column-heads"
+                ref={(node) => {
+                  table.current = node;
+                }}
+                style={{ width }}
+              >
+                {bands.map((band) => (
+                  <div
+                    key={band.start}
+                    className="bio-column-band"
+                    data-plane={band.plane}
+                    style={{
+                      left: band.start * step,
+                      width: (band.end - band.start) * step,
+                    }}
+                    title={bandText(band)}
+                  >
+                    {bandText(band)}
+                  </div>
+                ))}
+                {columns.map((column, i) => (
+                  <button
+                    key={column.column_id}
+                    type="button"
+                    className="bio-column-head"
+                    data-bio-column={column.column_id}
+                    data-active={active?.column_id === column.column_id}
+                    data-selected={selected?.column_id === column.column_id}
+                    aria-pressed={selected?.column_id === column.column_id}
+                    style={{ left: i * step, width: step }}
+                    title={[
+                      column.label,
+                      planeText(column.plane),
+                      column.rail,
+                      column.column_id,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    aria-label={`${c("查看列", "Inspect column")} ${i + 1} · ${column.label}`}
+                    onPointerEnter={() => hover(column.column_id)}
+                    onPointerLeave={() => hover(undefined)}
+                    onFocus={() => hover(column.column_id)}
+                    onBlur={() => hover(undefined)}
+                    onKeyDown={(event) => {
+                      const step =
+                        event.key === "ArrowLeft"
+                          ? -1
+                          : event.key === "ArrowRight"
+                            ? 1
+                            : 0;
+                      const adjacent = columns[i + step];
+                      if (!step || !adjacent) return;
+                      event.preventDefault();
+                      table.current
+                        ?.querySelector<HTMLButtonElement>(
+                          `[data-bio-column="${adjacent.column_id}"]`,
+                        )
+                        ?.focus();
+                    }}
+                    onClick={() => choose(column.column_id)}
+                  >
+                    <span>{String(i + 1).padStart(2, "0")}</span>
+                    {column.anomaly ? (
+                      <span className="bio-status-alert">
+                        {column.anomaly === "review" ? "!" : "?"}
+                      </span>
+                    ) : (
+                      !column.cable_id && <small>CI</small>
                     )}
-                    {missing && known !== undefined && (
-                      <g pointerEvents="none">
+                  </button>
+                ))}
+              </div>
+              <div className="bio-port-labels" style={{ minHeight: height }}>
+                {devices.map((device) => (
+                  <div
+                    key={device.id}
+                    className="bio-device-label"
+                    style={{ top: device.y, height: deviceHeight }}
+                    title={device.label}
+                  >
+                    <strong>{device.label}</strong>
+                    <small>
+                      {[device.rack, device.u == null ? null : `U${device.u}`]
+                        .filter(Boolean)
+                        .join(" · ") || `${device.count} ${c("口", "ports")}`}
+                    </small>
+                  </div>
+                ))}
+                {rows.map((row) => (
+                  <button
+                    key={row.port.port_id}
+                    type="button"
+                    data-bio-port={row.port.port_id}
+                    className="bio-port-label"
+                    data-active={
+                      activePorts.has(row.port.port_id) ||
+                      selectedPort === row.port.port_id
+                    }
+                    style={{ top: row.y - rowHeight / 2, height: rowHeight }}
+                    title={`${row.owner} / ${row.port.name}`}
+                    onClick={() => openPort(row.port.port_id)}
+                  >
+                    <strong>{row.port.name}</strong>
+                    <small>
+                      {row.port.supported_speed_bps.length
+                        ? [...new Set(row.port.supported_speed_bps)]
+                            .map((rate) => `${rate / 1e9}G`)
+                            .join("/")
+                        : ""}
+                    </small>
+                  </button>
+                ))}
+              </div>
+              <svg
+                width={width}
+                height={height}
+                role="img"
+                aria-label={c(
+                  "真实端口及线缆端接",
+                  "Recorded ports and cable terminations",
+                )}
+                className="bio-plot"
+              >
+                {devices.map((device) => (
+                  <rect
+                    key={device.id}
+                    x={0}
+                    y={device.y}
+                    width={width}
+                    height={deviceHeight}
+                    className="bio-device-band"
+                  />
+                ))}
+                {parallel.map((run) => (
+                  <rect
+                    key={run.start}
+                    x={run.start * step}
+                    y={0}
+                    width={(run.end - run.start) * step}
+                    height={height}
+                    className="bio-parallel-band"
+                  />
+                ))}
+                {active && (
+                  <rect
+                    x={active.x - step / 2}
+                    y={0}
+                    width={step}
+                    height={height}
+                    className="bio-active-column"
+                  />
+                )}
+                {rows.map((row) => (
+                  <line
+                    key={row.port.port_id}
+                    x1={Math.max(1, row.first - step * 0.32)}
+                    x2={Math.min(width, row.last + step * 0.32)}
+                    y1={row.y}
+                    y2={row.y}
+                    className="bio-thread"
+                    data-active={
+                      activePorts.has(row.port.port_id) ||
+                      selectedPort === row.port.port_id
+                    }
+                  />
+                ))}
+                {columns.map((column, i) => {
+                  const { x, a, b } = column;
+                  const known = a ?? b;
+                  const missing = column.coherent && !!known && (!a || !b);
+                  return (
+                    <g
+                      key={column.column_id}
+                      data-bio-cable={column.column_id}
+                      data-plane={column.plane}
+                      data-focused={active?.column_id === column.column_id}
+                      onPointerEnter={() => hover(column.column_id)}
+                      onPointerLeave={() => hover(undefined)}
+                    >
+                      <rect
+                        x={i * step + 2}
+                        width={step - 4}
+                        height={height}
+                        fill="transparent"
+                        className="bio-cable-target"
+                        onClick={() => choose(column.column_id)}
+                      />
+                      {column.coherent && a && b && (
                         <line
+                          data-bio-pair
                           x1={x}
                           x2={x}
-                          y1={14 + known * 28}
-                          y2={known * 28 + 3}
-                          stroke="var(--warning)"
-                          strokeDasharray="3 2"
+                          y1={a.y}
+                          y2={b.y}
+                          className="bio-wire"
                         />
+                      )}
+                      {missing && (
+                        <g className="bio-missing">
+                          <line x1={x} x2={x} y1={known.y - 11} y2={known.y} />
+                          <text x={x + 6} y={known.y - 8}>
+                            ?
+                          </text>
+                        </g>
+                      )}
+                      {!column.endpoints.length && (
                         <text
-                          x={x + 7}
-                          y={known * 28 + 10}
-                          fill="var(--warning)"
-                          fontSize={12}
+                          className="bio-unknown"
+                          x={x}
+                          y={deviceHeight + 12}
+                          textAnchor="middle"
                         >
                           ?
                         </text>
-                      </g>
-                    )}
-                    {!column.coherent && (
-                      <text
-                        x={x + 10}
-                        y={14}
-                        fill="var(--warning)"
-                        fontSize={12}
-                        pointerEvents="none"
-                      >
-                        !
-                      </text>
-                    )}
-                    {!column.endpoints.length && (
-                      <text
-                        x={x}
-                        y={32}
-                        fill="var(--warning)"
-                        textAnchor="middle"
-                        pointerEvents="none"
-                      >
-                        ?
-                      </text>
-                    )}
-                    {column.endpoints.map((id) => {
-                      const row = rowIndex.get(id)!,
-                        port = rows[row];
-                      return (
+                      )}
+                      {column.endpoints.map((row) => (
                         <g
-                          key={id}
-                          data-bio-endpoint={id}
-                          role="button"
-                          tabIndex={0}
-                          aria-label={`${port.owner} / ${port.port.name}`}
-                          onClick={() => openPort(id)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              openPort(id);
-                            }
-                          }}
                           className="bio-endpoint"
+                          key={row.port.port_id}
+                          data-bio-endpoint={row.port.port_id}
+                          onClick={() => openPort(row.port.port_id)}
                         >
                           <title>
-                            {port.owner} / {port.port.name} · {id}
+                            {row.owner} / {row.port.name}
                           </title>
                           <rect
-                            x={x - 9}
-                            y={5 + row * 28}
-                            width={18}
-                            height={18}
+                            x={x - 8}
+                            y={row.y - 8}
+                            width={16}
+                            height={16}
                             fill="transparent"
                           />
                           <rect
-                            x={x - 4}
-                            y={10 + row * 28}
-                            width={8}
-                            height={8}
-                            fill={
-                              focusPort === id
-                                ? "var(--foreground)"
-                                : "var(--primary)"
-                            }
+                            className="bio-termination"
+                            x={x - 3.5}
+                            y={row.y - 3.5}
+                            width={7}
+                            height={7}
                           />
                         </g>
-                      );
-                    })}
-                  </g>
-                );
-              })}
-            </svg>
+                      ))}
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
           </div>
-        </div>
-        <div className="cabling-matrix-footer">
-          <span>
-            {c(
-              "一行一个端口 · 一列一根线缆 · 方点才是端接；交叉不表示连接",
-              "One port per row · one cable per column · only squares are endpoints; crossings are not connections",
+        )}
+        {columns.length > 0 && (
+          <div className="bio-legend">
+            <span>
+              <i aria-hidden="true" />
+              {c(
+                "方点表示端接，穿过横线的交叉点没有端接",
+                "Squares mark terminations; crossings carry no junction",
+              )}
+            </span>
+            {selected && (
+              <div className="flex flex-wrap items-center gap-1">
+                {selected.coherent &&
+                  (["a", "b"] as const).map((side) => {
+                    const port = selected[side];
+                    if (!port) return null;
+                    return (
+                      <Button
+                        key={side}
+                        variant="ghost"
+                        size="sm"
+                        title={`${port.owner} / ${port.port.name}`}
+                        onClick={() => focusColumn(selected, side)}
+                      >
+                        {c(
+                          `定位 ${side.toUpperCase()} 端`,
+                          `Locate endpoint ${side.toUpperCase()}`,
+                        )}
+                      </Button>
+                    );
+                  })}
+                {!selected.coherent && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => focusColumn(selected)}
+                  >
+                    <Crosshair className="size-4" />
+                    {c("定位所选线缆", "Locate selected cable")}
+                  </Button>
+                )}
+              </div>
             )}
-          </span>
-          <span>
-            {c(
-              "! 多组端点或成员未展开，查看明细",
-              "! Multiple endpoint pairs or additional members; inspect details",
-            )}
-          </span>
-        </div>
+          </div>
+        )}
       </section>
-      {!selected && (
-        <section className="topo-surface">
+      {selected && (
+        <section className="topo-surface overflow-hidden">
           <Heading
-            title={c(
-              "当前线缆列 / 可追溯原记录",
-              "Current cable columns / recorded members",
-            )}
+            title={selected.label}
             action={
-              <span className="text-xs text-muted-foreground">
-                {data.items.length} /{" "}
-                {columns.reduce((n, column) => n + column.connection_count, 0)}{" "}
-                {c("条端接", "terminations")}
-              </span>
+              <div className="flex items-center gap-2">
+                {selected.anomaly && (
+                  <span className="text-xs bio-status-alert">
+                    {anomalyText(selected.anomaly)}
+                  </span>
+                )}
+                <span className="text-xs text-muted-foreground">
+                  {selected.connection_count} {c("条端接", "terminations")}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={c("关闭成员", "Close members")}
+                  onClick={() =>
+                    set({ bio_column: null, bio_member_cursor: null })
+                  }
+                >
+                  <X className="size-4" />
+                </Button>
+              </div>
             }
           />
-          <MemberTable
-            items={data.items}
-            set={(values) => {
-              const record =
-                values.selected_kind === "connection"
-                  ? data.items.find(
-                      (m) => m.connection.connection_id === values.selected,
-                    )
-                  : undefined;
-              set({
-                ...values,
-                ...(record
-                  ? {
-                      bio_column:
-                        record.connection.cable_id ??
-                        record.connection.connection_id,
-                      bio_member_cursor: null,
-                    }
-                  : {}),
-              });
-            }}
-          />
-          {columns.some((column) => column.members_partial) && (
-            <p className="border-t px-4 py-2 text-xs text-muted-foreground">
-              {c(
-                "部分线缆有更多记录，点击对应列查看全部成员。",
-                "Some cables have more records; select their column for all members.",
-              )}
+          {cableFacts.length > 0 && (
+            <p className="border-b px-4 py-2 text-xs text-muted-foreground">
+              {cableFacts.join(" · ")}
             </p>
           )}
-        </section>
-      )}
-      {selected && (
-        <>
-          <div className="flex items-center justify-between text-xs">
-            <span className="min-w-0 break-all">
-              {selected.cable_id ? "Cable" : "Connection"} ·{" "}
-              {selected.column_id} · {selected.connection_count}{" "}
-              {c("条端接", "terminations")}
-            </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => set({ bio_column: null, bio_member_cursor: null })}
-            >
-              {c("关闭成员", "Close members")}
-            </Button>
-          </div>
           <QueryState query={members} />
           {members.data && (
-            <section className="topo-surface">
-              <Heading
-                title={c(
-                  "线缆 / 精确端接成员",
-                  "Cable / exact termination members",
-                )}
-                action={<Counts coverage={members.data.coverage} />}
-              />
+            <>
               <MemberTable items={members.data.items} set={set} />
               <Pager
                 more={members.data.has_more}
@@ -380,9 +585,9 @@ export function BioFabric({
                 set={set}
                 name="bio_member_cursor"
               />
-            </section>
+            </>
           )}
-        </>
+        </section>
       )}
     </div>
   );
