@@ -447,11 +447,14 @@ func TestImportDomainTransaction(t *testing.T) {
 				"network.group": "training", "network.compute_unit": "dgx-b300-spectrum/SU-1",
 				"network.compute_reference": "dgx-b300-spectrum", "network.compute_reference_nodes": "64", "network.compute_cluster": "QA-Cluster",
 				"network.compute_gpu_count": "8", "power.planned_device_w": "15000",
+				"location.rack_resource_key": "r-a", "power.planned_psu_feeds": `["B","A"]`,
 			})
 			withDetails(rack, "device", "", map[string]string{
 				"location.rack_resource_key": "r-a", "location.failure_domain": "power-A",
 				"facility.power.A": "A", "facility.liquid_cooling.CDU1": "CDU1",
-				"power.declared_feeds": `[{"feed_key":"A","capacity_w":50000,"existing_load_w":0,"failure_domain":"power-A"}]`,
+				"power.declared_feeds":    `[{"feed_key":"A","capacity_w":50000,"existing_load_w":0,"failure_domain":"power-A"},{"feed_key":"B","capacity_w":50000,"existing_load_w":0,"failure_domain":"power-B"}]`,
+				"power.planning_coverage": "n_minus_one_capacity_only", "power.planned_feed_loads_w": `{"A":7500,"B":7500}`,
+				"power.planned_feed_failover_loads_w": `{"A":15000,"B":15000}`,
 			})
 			pdu := create("pdu-a", "pdu", nil)
 			withDetails(pdu, "device", "", map[string]string{"location.rack_resource_key": "r-a", "power.feed_reference": "A", "power.available_outlets": "12"})
@@ -510,10 +513,27 @@ func TestImportDomainTransaction(t *testing.T) {
 			}
 			var resources c.CmdbRevisionPlanningRackResourcesPage
 			read("planning_rack_resources&asset_id="+rack.CIID.String(), &resources)
-			if len(resources.Items) != 1 || len(resources.Items[0].Feeds) != 1 || len(resources.Items[0].Zones) != 2 ||
-				len(resources.Items[0].Pdus) != 1 || resources.Items[0].Pdus[0].FeedId == nil ||
-				*resources.Items[0].Pdus[0].FeedId != resources.Items[0].Feeds[0].FeedId {
+			if len(resources.Items) != 1 || len(resources.Items[0].Feeds) != 2 || len(resources.Items[0].Zones) != 2 ||
+				len(resources.Items[0].Pdus) != 1 || resources.Items[0].Pdus[0].FeedId == nil {
 				t.Fatalf("rack resource relationships were lost: %+v", resources)
+			}
+			res := resources.Items[0]
+			feeds := map[string]uuid.UUID{}
+			for _, f := range res.Feeds {
+				feeds[f.FeedKey] = f.FeedId
+				if f.ProjectedLoadW == nil || *f.ProjectedLoadW != 7500 || f.ProjectedFailoverLoadW == nil || *f.ProjectedFailoverLoadW != 15000 {
+					t.Fatalf("planned feed loads were lost: %+v", f)
+				}
+			}
+			if *res.Pdus[0].FeedId != feeds["A"] || res.PlannedPsuAssignments == nil ||
+				len(*res.PlannedPsuAssignments) != 2 || res.PowerCoverage == nil || *res.PowerCoverage != "n_minus_one_capacity_only" {
+				t.Fatalf("planned PSU relationships were lost: %+v", res)
+			}
+			for i, assignment := range *res.PlannedPsuAssignments {
+				key := []string{"B", "A"}[i]
+				if assignment.AssetId != result.CIID || assignment.FeedId != feeds[key] || assignment.FeedKey != key || assignment.PsuOrdinal != i+1 {
+					t.Fatalf("planned PSU references the wrong device or feed: %+v", assignment)
+				}
 			}
 			var fabrics c.CmdbRevisionPlanningFabricsPage
 			read("planning_fabrics", &fabrics)

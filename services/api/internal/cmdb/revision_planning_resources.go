@@ -51,20 +51,34 @@ const planningRackResourcesSQL = `WITH ` + computeFixedAssets + `,
    SELECT r.ci_id rack_id,p.ci_id,p.eng
    FROM page r JOIN fixed_assets p ON p.asset_type='pdu' AND (
       p.parent_asset_id=r.ci_id OR p.eng->>'location.rack_resource_key'=r.eng->>'location.rack_resource_key')
+ ), device_supplies AS MATERIALIZED (
+   SELECT r.ci_id rack_id,d.ci_id asset_id,f.feed_key,f.ordinal,ff.feed_id
+   FROM page r
+   JOIN fixed_assets d ON d.eng->>'location.rack_resource_key'=r.eng->>'location.rack_resource_key'
+      AND d.eng ? 'power.planned_psu_feeds'
+   CROSS JOIN LATERAL jsonb_array_elements_text((d.eng->>'power.planned_psu_feeds')::jsonb)
+      WITH ORDINALITY f(feed_key,ordinal)
+   JOIN feed_facts ff ON ff.rack_id=r.ci_id AND ff.f->>'feed_key'=f.feed_key
  )
- SELECT r.ci_id,jsonb_build_object('rack_id',r.ci_id,'rack_name',r.display_name,'fact_state','planned',
+ SELECT r.ci_id,jsonb_strip_nulls(jsonb_build_object('rack_id',r.ci_id,'rack_name',r.display_name,'fact_state','planned',
+ 'power_coverage',r.eng->>'power.planning_coverage',
+ 'planned_psu_assignments',coalesce((SELECT jsonb_agg(jsonb_build_object(
+   'asset_id',s.asset_id,'feed_id',s.feed_id,'feed_key',s.feed_key,'psu_ordinal',s.ordinal)
+   ORDER BY s.asset_id,s.ordinal) FROM device_supplies s WHERE s.rack_id=r.ci_id),'[]'),
  'zones',coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
    'zone_id',md5(jsonb_build_array($5::text,'facility',split_part(z.key,'.',2),z.value)::text)::uuid,
    'kind',split_part(z.key,'.',2),'label',z.value,
    'capacity_w',nullif(r.eng->>(z.key||'.zone_capacity_w'),'')::numeric,
    'failover_capacity_w',nullif(r.eng->>(z.key||'.zone_failover_capacity_w'),'')::numeric)) ORDER BY z.key)
   FROM jsonb_each_text(r.eng) z WHERE z.key IN ('facility.power.'||z.value,'facility.liquid_cooling.'||z.value)),'[]'),
- 'feeds',coalesce((SELECT jsonb_agg(jsonb_strip_nulls(ff.f||jsonb_build_object('feed_id',ff.feed_id)) ORDER BY ff.feed_id)
+ 'feeds',coalesce((SELECT jsonb_agg(jsonb_strip_nulls(ff.f||jsonb_build_object('feed_id',ff.feed_id,
+    'projected_load_w',(r.eng->>'power.planned_feed_loads_w')::jsonb->(ff.f->>'feed_key'),
+    'projected_failover_load_w',(r.eng->>'power.planned_feed_failover_loads_w')::jsonb->(ff.f->>'feed_key'))) ORDER BY ff.feed_id)
   FROM feed_facts ff WHERE ff.rack_id=r.ci_id),'[]'),
  'pdus',coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('asset_id',p.ci_id,
   'feed_id',ff.feed_id,'feed_key',p.eng->>'power.feed_reference',
   'available_outlets',nullif(p.eng->>'power.available_outlets','')::integer,
   'existing_load_w',nullif(p.eng->>'power.existing_load_w','')::numeric)) ORDER BY p.ci_id)
   FROM rack_pdus p LEFT JOIN feed_facts ff ON ff.rack_id=p.rack_id AND ff.f->>'feed_key'=p.eng->>'power.feed_reference'
-  WHERE p.rack_id=r.ci_id),'[]'))
+  WHERE p.rack_id=r.ci_id),'[]')))
  FROM page r ORDER BY r.ci_id`

@@ -13801,6 +13801,17 @@ export interface components {
             rack_name: string;
             /** @enum {string} */
             fact_state: "planned";
+            /** @description Coverage of the captured engineering power calculation, including partial or estimated allocations. */
+            power_coverage?: string;
+            /** @description Explicit planned PSU positions and their registered rack feeds. Ordinals do not identify installed PSUs or sockets. */
+            planned_psu_assignments?: {
+                /** Format: uuid */
+                asset_id: string;
+                /** Format: uuid */
+                feed_id: string;
+                feed_key: string;
+                psu_ordinal: number;
+            }[];
             zones: {
                 /** Format: uuid */
                 zone_id: string;
@@ -13818,6 +13829,10 @@ export interface components {
                 existing_load_w?: number;
                 reserved_w?: number;
                 failure_domain?: string;
+                /** @description Captured normal-operation load in watts if calculated. */
+                projected_load_w?: number;
+                /** @description Captured load on this surviving feed in watts if calculated. */
+                projected_failover_load_w?: number;
             }[];
             pdus: {
                 /** Format: uuid */

@@ -127,6 +127,47 @@ func TestHalfUAndFaceIsolation(t *testing.T) {
 		t.Fatal("rear occupancy incorrectly blocks independent front placement")
 	}
 }
+
+func TestConfirmedRackFactsPreservePowerAndExplicitPSUPlan(t *testing.T) {
+	in, models := fixture(1, 1)
+	in.Policy.RequireNMinusOne = true
+	in.DeviceGroups[0].PsuFeeds = ptr([]string{"B", "A"})
+	in.Resources[0].Feeds = ptr([]c.KickoffPlanningFeed{
+		{FeedKey: "A", CapacityW: 60000, ExistingLoadW: ptr(float32(0)), ReservedW: ptr(float32(0)), FailureDomain: ptr("feed-a")},
+		{FeedKey: "B", CapacityW: 60000, ExistingLoadW: ptr(float32(0)), ReservedW: ptr(float32(0)), FailureDomain: ptr("feed-b")},
+	})
+	result := Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil)
+	for _, solution := range result.Solutions {
+		if len(solution.Racks) != 1 {
+			t.Fatal("expected one occupied rack", solution.Racks)
+		}
+		metric := solution.Racks[0]
+		found := map[c.KickoffPlanningRecordKind]bool{}
+		for _, rec := range result.Records[solution.SolutionKey] {
+			if rec.Item == nil {
+				continue
+			}
+			eng := value(rec.Item.Attributes.Engineering)
+			switch rec.Kind {
+			case "device":
+				if eng["power.planned_psu_feeds"] != `["B","A"]` || eng["location.rack_resource_key"] != metric.RackKey {
+					t.Fatal("written PSU intent differs from the planning input", eng)
+				}
+			case "resource":
+				loads, _ := json.Marshal(metric.FeedLoads)
+				failover, _ := json.Marshal(metric.FeedFailoverLoads)
+				if eng["power.planned_feed_loads_w"] != string(loads) || eng["power.planned_feed_failover_loads_w"] != string(failover) ||
+					eng["power.planning_coverage"] != metric.PowerCoverage {
+					t.Fatal("confirmed rack fields differ from the displayed calculation", eng, metric)
+				}
+			}
+			found[rec.Kind] = true
+		}
+		if !found["device"] || !found["resource"] {
+			t.Fatal("expected both device and rack facts", found)
+		}
+	}
+}
 func TestShortestPath(t *testing.T) {
 	g := map[string][]pathEdge{"a": {{"b", 5, nil}, {"c", 1, nil}}, "c": {{"b", 2, nil}}}
 	if distances(g, "a", "")["b"] != 3 {

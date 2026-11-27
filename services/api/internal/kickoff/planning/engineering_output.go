@@ -60,6 +60,18 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 			eng[load+"_basis"] = basis
 			attrs["engineering_units"] = map[string]string{load: "W"}
 		}
+		metric := rackPowerMetric(r, policy)
+		if r.devices > 0 {
+			eng["power.planning_coverage"] = metric.PowerCoverage
+			if len(metric.FeedLoads) > 0 {
+				raw, _ := json.Marshal(metric.FeedLoads)
+				eng["power.planned_feed_loads_w"] = string(raw)
+			}
+			if metric.FeedFailoverLoads != nil {
+				raw, _ := json.Marshal(*metric.FeedFailoverLoads)
+				eng["power.planned_feed_failover_loads_w"] = string(raw)
+			}
+		}
 		if domain := value(r.input.FailureDomain); domain != "" {
 			eng["location.failure_domain"] = domain
 		}
@@ -99,6 +111,12 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 			if r.room.drawing.YM != nil {
 				eng["location.planning_y_m"] = fmt.Sprint(*r.room.drawing.YM)
 			}
+			if r.room.drawing.WidthM != nil {
+				eng["location.planning_width_m"] = fmt.Sprint(*r.room.drawing.WidthM)
+			}
+			if r.room.drawing.DepthM != nil {
+				eng["location.planning_depth_m"] = fmt.Sprint(*r.room.drawing.DepthM)
+			}
 			attrs["engineering"] = eng
 		}
 		rec.Item = item("rack:"+r.input.ResourceKey, "device", attrs, r.input.ModelRevisionId)
@@ -130,44 +148,13 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 			continue
 		}
 		solution.RackCount++
-		p := ptr(r.power)
-		coverage := "rack_total_only"
-		powerBasis := string(policy.PowerBasis)
-		if r.referencePower {
-			powerBasis = referencePowerBasis
-		}
-		if r.unknown > 0 {
-			p = nil
-			coverage = "partial"
-		} else if r.referencePower {
-			coverage = referencePowerBasis
-		} else if len(r.feedLimits) > 0 {
-			coverage = "feed_loads"
-			if r.feedEstimate {
-				coverage = "feed_estimate"
-			} else if len(r.failoverLimits) == 2 && r.singleFeedDevices == 0 {
-				coverage = "n_minus_one_capacity_only"
-			}
-		}
-		feeds := map[string]float32{}
-		var failover *map[string]float32
-		if r.unknown == 0 {
-			feeds = r.feedLoads
-			if len(r.failoverLoads) > 0 && r.singleFeedDevices == 0 {
-				failover = &r.failoverLoads
-			}
-		}
-		solution.Racks = append(solution.Racks, c.KickoffPlanningMetric{RackKey: r.input.ResourceKey, DeviceCount: r.devices, UsedU: r.used, PlanningPowerW: p, FeedLoads: feeds, FeedFailoverLoads: failover, PowerBasis: powerBasis, PowerCoverage: coverage})
+		solution.Racks = append(solution.Racks, metric)
 		if r.singleFeedDevices > 0 {
 			i := issue("power", "SINGLE_CONNECTED_PSU", label, "部分设备只接入单路，单路失效后无备用供电 / Some devices have no alternative feed", r.singleFeedDevices)
 			i.Detail = &c.KickoffPlanningIssueDetail{RackKeys: ptr([]string{r.input.ResourceKey})}
 			solution.Issues = append(solution.Issues, i)
 		}
 		if r.feedBaselineUnknown {
-			coverage = "baseline_unknown"
-			if r.unknown == 0 {
-				solution.Racks[len(solution.Racks)-1].PowerCoverage = coverage
-			}
 			solution.Issues = append(solution.Issues, issue("power", "FEED_BASELINE_UNKNOWN", r.input.ResourceKey, "Feed已有负载或预留未知，未声称完成供电/N-1核算 / Existing feed load/reservation unknown", 1))
 		}
 		if policy.RequireNMinusOne && len(r.failoverLimits) != 2 {
@@ -223,6 +210,13 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		}
 		if d.kind == "rack_scale_system" && d.rack != "" {
 			engineering["location.rack_resource_key"] = d.rack
+		}
+		if r := racksByKey[d.rack]; r != nil && (d.parent == "" || d.kind == "rack_scale_system") && len(value(d.groupInput.PsuFeeds)) > 0 {
+			if _, declared, applicable := r.deviceSupply(d); declared && applicable {
+				raw, _ := json.Marshal(value(d.groupInput.PsuFeeds))
+				engineering["power.planned_psu_feeds"] = string(raw)
+				engineering["location.rack_resource_key"] = d.rack
+			}
 		}
 		if boot, ok := bootGroups[d.group]; ok && (d.kind == "server" || d.kind == "storage" || d.kind == "compute_tray" || d.kind == "management_server") {
 			engineering["provision.boot_group"] = d.group
@@ -320,6 +314,35 @@ func recordComputeMembership(records []c.KickoffPlanningRecord, units map[string
 		record.Item.Attributes.Engineering = &engineering
 	}
 	return records
+}
+
+func rackPowerMetric(r *rack, policy c.KickoffPlanningPolicy) c.KickoffPlanningMetric {
+	m := c.KickoffPlanningMetric{RackKey: r.input.ResourceKey, DeviceCount: r.devices, UsedU: r.used,
+		PlanningPowerW: ptr(r.power), PowerBasis: string(policy.PowerBasis), PowerCoverage: "rack_total_only", FeedLoads: map[string]float32{}}
+	if r.referencePower {
+		m.PowerBasis = referencePowerBasis
+	}
+	if r.unknown > 0 {
+		m.PlanningPowerW, m.PowerCoverage = nil, "partial"
+		return m
+	}
+	m.FeedLoads = r.feedLoads
+	if len(r.failoverLoads) > 0 && r.singleFeedDevices == 0 {
+		m.FeedFailoverLoads = &r.failoverLoads
+	}
+	switch {
+	case r.feedBaselineUnknown:
+		m.PowerCoverage = "baseline_unknown"
+	case r.referencePower:
+		m.PowerCoverage = referencePowerBasis
+	case len(r.feedLimits) > 0 && r.feedEstimate:
+		m.PowerCoverage = "feed_estimate"
+	case len(r.feedLimits) > 0 && len(r.failoverLimits) == 2 && r.singleFeedDevices == 0:
+		m.PowerCoverage = "n_minus_one_capacity_only"
+	case len(r.feedLimits) > 0:
+		m.PowerCoverage = "feed_loads"
+	}
+	return m
 }
 
 func appendDemandRecords(records []c.KickoffPlanningRecord, solution *c.KickoffPlanningSolution, ds []device, pduCount int) []c.KickoffPlanningRecord {

@@ -68901,6 +68901,41 @@
               "planned"
             ]
           },
+          "power_coverage": {
+            "type": "string",
+            "description": "Coverage of the captured engineering power calculation, including partial or estimated allocations."
+          },
+          "planned_psu_assignments": {
+            "type": "array",
+            "description": "Explicit planned PSU positions and their registered rack feeds. Ordinals do not identify installed PSUs or sockets.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "asset_id",
+                "feed_id",
+                "feed_key",
+                "psu_ordinal"
+              ],
+              "properties": {
+                "asset_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "feed_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "feed_key": {
+                  "type": "string"
+                },
+                "psu_ordinal": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
           "zones": {
             "type": "array",
             "items": {
@@ -68969,6 +69004,16 @@
                 },
                 "failure_domain": {
                   "type": "string"
+                },
+                "projected_load_w": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Captured normal-operation load in watts if calculated."
+                },
+                "projected_failover_load_w": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Captured load on this surviving feed in watts if calculated."
                 }
               }
             }

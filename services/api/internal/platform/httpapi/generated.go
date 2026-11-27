@@ -17956,7 +17956,13 @@ type CmdbPlanningRackResource struct {
 		FailureDomain *string            `json:"failure_domain,omitempty"`
 		FeedId        openapi_types.UUID `json:"feed_id"`
 		FeedKey       string             `json:"feed_key"`
-		ReservedW     *float32           `json:"reserved_w,omitempty"`
+
+		// ProjectedFailoverLoadW Captured load on this surviving feed in watts if calculated.
+		ProjectedFailoverLoadW *float32 `json:"projected_failover_load_w,omitempty"`
+
+		// ProjectedLoadW Captured normal-operation load in watts if calculated.
+		ProjectedLoadW *float32 `json:"projected_load_w,omitempty"`
+		ReservedW      *float32 `json:"reserved_w,omitempty"`
 	} `json:"feeds"`
 	Pdus []struct {
 		AssetId          openapi_types.UUID  `json:"asset_id"`
@@ -17965,9 +17971,20 @@ type CmdbPlanningRackResource struct {
 		FeedId           *openapi_types.UUID `json:"feed_id,omitempty"`
 		FeedKey          *string             `json:"feed_key,omitempty"`
 	} `json:"pdus"`
-	RackId   openapi_types.UUID `json:"rack_id"`
-	RackName string             `json:"rack_name"`
-	Zones    []struct {
+
+	// PlannedPsuAssignments Explicit planned PSU positions and their registered rack feeds. Ordinals do not identify installed PSUs or sockets.
+	PlannedPsuAssignments *[]struct {
+		AssetId    openapi_types.UUID `json:"asset_id"`
+		FeedId     openapi_types.UUID `json:"feed_id"`
+		FeedKey    string             `json:"feed_key"`
+		PsuOrdinal int                `json:"psu_ordinal"`
+	} `json:"planned_psu_assignments,omitempty"`
+
+	// PowerCoverage Coverage of the captured engineering power calculation, including partial or estimated allocations.
+	PowerCoverage *string            `json:"power_coverage,omitempty"`
+	RackId        openapi_types.UUID `json:"rack_id"`
+	RackName      string             `json:"rack_name"`
+	Zones         []struct {
 		CapacityW         *float32                          `json:"capacity_w,omitempty"`
 		FailoverCapacityW *float32                          `json:"failover_capacity_w,omitempty"`
 		Kind              CmdbPlanningRackResourceZonesKind `json:"kind"`
