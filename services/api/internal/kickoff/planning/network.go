@@ -333,6 +333,14 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				issues = append(issues, issue("network", "COMPUTE_REFERENCE_SCOPE_CONFLICT", group, "计算设备组包含不同参考规则的设备，请按架构划分网络组 / Separate incompatible compute reference rules into network groups", 1))
 				continue
 			}
+			if dual && value(requirement.IndependentFailureDomains) && len(routes) > 0 && routes[0].recordSwitchPlane != nil {
+				// A reserved switch still takes part in the plane assignment.
+				for _, tier := range [][]device{leaves, spines, cores} {
+					for i, d := range tier {
+						routes[0].recordSwitchPlane(d.key, 1<<uint(i%2))
+					}
+				}
+			}
 			structured := reference != nil
 			referenceNodes, leafCohorts := 0, 0
 			unitByDevice := map[string]int{}
@@ -481,7 +489,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					}
 					continue
 				}
-				if len(routes) > 0 {
+				if len(routes) > 0 && routes[0].score != nil {
 					clear(leafStart)
 					scores := make([][]float32, len(leaves))
 					for i, leaf := range leaves {
@@ -721,7 +729,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						for off := range order {
 							order[off] = eligible[(li+n+off)%len(eligible)]
 						}
-						if structured || len(routes) > 0 {
+						hasRouteScore := len(routes) > 0 && routes[0].score != nil
+						if structured || hasRouteScore {
 							sort.SliceStable(order, func(i, j int) bool {
 								if structured {
 									a, b := peerLinks[spines[order[i]].key], peerLinks[spines[order[j]].key]
@@ -729,7 +738,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 										return a < b
 									}
 								}
-								if len(routes) == 0 {
+								if !hasRouteScore {
 									return false
 								}
 								return lexLess(routes[0].score(leaf, spines[order[i]]), routes[0].score(leaf, spines[order[j]]))

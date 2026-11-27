@@ -25,7 +25,7 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 	oob := map[string]bool{}
 	for _, g := range in.DeviceGroups {
 		group := value(g.NetworkGroup)
-		if g.AssetType == "switch" && rolePlane(value(g.Role)) == "oob" {
+		if g.AssetType == "switch" && switchGroupRole(g) == "oob_switch" {
 			oob[group] = true
 		}
 		if !usesGPUFabric(g.AssetType, hostPlanningRole(g)) || g.ModelRevisionId == nil {

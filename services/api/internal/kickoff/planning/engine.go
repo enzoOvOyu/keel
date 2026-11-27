@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-27.5"
+const Version = "planning-2026-11-27.6"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -430,7 +430,10 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	devices, deviceIssues := planningDevices(in, models, policy)
 	baseIssues = append(baseIssues, deviceIssues...)
 	// 初始配对只提供组级邻近性权重；每个落位候选随后按实际位置重排规划端接。
-	demandPairs, _ := networkWithSite(append([]device{}, devices...), proposal, in.SiteConstraints)
+	draftPlanes := map[string]computePlaneMask{}
+	demandPairs, _ := networkWithSite(append([]device{}, devices...), proposal, in.SiteConstraints, placementRouting{recordSwitchPlane: func(key string, plane computePlaneMask) {
+		draftPlanes[key] = plane
+	}})
 	cableIndex := makeCableIndex(cables, kinds)
 	signatures := map[string]bool{}
 	for _, strategy := range []string{"balanced", "cable_optimized", "power_balanced"} {
@@ -443,13 +446,15 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			return out, err
 		}
 		placeStart := time.Now()
-		allocate(ds, rs, demandPairs, policy, strategy, in)
+		allocate(ds, rs, demandPairs, policy, strategy, in, draftPlanes)
 		repairPlacement(ds, in, models, policy)
 		rs, _ = rebuildRacks(ds, in, models, policy)
 		routing := routingForPlacement(rs, in, policy, cableIndex)
+		placedPlanes := map[string]computePlaneMask{}
+		routing.recordSwitchPlane = func(key string, plane computePlaneMask) { placedPlanes[key] = plane }
 		reservations := map[string][]sitePortReservation{}
 		pairs, networkIssues := networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
-		if improve(ds, in, models, pairs, policy, strategy) {
+		if improve(ds, in, models, pairs, policy, strategy, placedPlanes) {
 			rs, _ = rebuildRacks(ds, in, models, policy)
 			routing = routingForPlacement(rs, in, policy, cableIndex)
 			clear(reservations)
@@ -686,7 +691,7 @@ func occupy(r *rack, d device) {
 	}
 	r.addDevicePower(d)
 }
-func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, strategy string, inputs ...c.KickoffInteractiveInput) {
+func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, strategy string, in c.KickoffInteractiveInput, switchPlanes map[string]computePlaneMask) {
 	rank := func(d device) int {
 		if value(d.groupInput.FixedRack) != "" || d.groupInput.FixedUStart != nil {
 			return 0
@@ -727,12 +732,7 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 	projected := projectEndpoints(ds, rs, order, p)
 	assigned := map[string]*rack{}
 	assignedDevices := map[string]device{}
-	graph := map[string][]pathEdge{}
-	var switchPlanes map[string]computePlaneMask
-	if len(inputs) > 0 {
-		graph = mediumGraph(inputs[0], preferredMedium(inputs[0]))
-		switchPlanes = constrainedSwitchPlanes(ds, pairs, inputs[0].SiteConstraints)
-	}
+	graph := mediumGraph(in, preferredMedium(in))
 	domainPlanes := map[string]computePlaneMask{}
 	// 同一项目的显式路径和布局用于初始落位，后续局部优化复用相同口径。
 	pathCache := map[string]map[string]float32{}
@@ -828,7 +828,7 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 			if plane := switchPlanes[d.key]; plane != 0 {
 				domain := rackFailureDomain(r.input)
 				conflict := float32(0)
-				if domain == "" || domainPlanes[domain]|plane == 3 {
+				if domain == "" || domainPlanes[domain]|plane == sharedComputePlanes {
 					conflict = 1
 				}
 				candidate = append([]float32{conflict}, candidate...)
@@ -1492,7 +1492,7 @@ func rebuildRacks(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUI
 	}
 	return rs, true
 }
-func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, pairs []pair, p c.KickoffPlanningPolicy, strategy string) bool {
+func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, pairs []pair, p c.KickoffPlanningPolicy, strategy string, switchPlanes map[string]computePlaneMask) bool {
 	if len(ds) > 20000 {
 		return false
 	} // Resource-bounded batch repair; no device permutation search.
@@ -1536,7 +1536,6 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 		geometryByRack[r.input.ResourceKey] = r
 	}
 
-	switchPlanes := constrainedSwitchPlanes(ds, pairs, in.SiteConstraints)
 	score := func(devices []device) []float32 {
 		by := map[string]device{}
 		loads := map[string]float32{}
@@ -1585,7 +1584,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 			}
 		}
 		for _, planes := range domainPlanes {
-			if planes == 3 {
+			if planes == sharedComputePlanes {
 				domainGaps++
 			}
 		}

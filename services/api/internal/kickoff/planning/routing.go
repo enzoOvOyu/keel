@@ -9,9 +9,10 @@ import (
 )
 
 type placementRouting struct {
-	score   func(device, device) []float32
-	domain  func(device) string
-	canPair func(a, b device, ap, bp cm.CmdbPortTemplate, plane, technology string) bool
+	score             func(device, device) []float32
+	domain            func(device) string
+	canPair           func(a, b device, ap, bp cm.CmdbPortTemplate, plane, technology string) bool
+	recordSwitchPlane func(string, computePlaneMask)
 }
 
 // 每个候选方案只建一次路径/位置索引；按已知范围、路径长度排序，不猜缺失距离。
@@ -94,42 +95,7 @@ func rackFailureDomain(r c.KickoffInteractiveRackResource) string {
 
 type computePlaneMask uint8
 
-// The draft wiring gives placement the same per-switch plane intent used to
-// assess the generated topology. Only switches consume a site failure domain.
-func constrainedSwitchPlanes(ds []device, pairs []pair, site *c.KickoffSitePlanningConstraints) map[string]computePlaneMask {
-	reqs := networkRequirements(site)
-	switches := map[string]bool{}
-	for _, d := range ds {
-		if d.kind == "switch" && value(reqs[networkRequirementKey{value(d.groupInput.NetworkGroup), "compute"}].IndependentFailureDomains) {
-			switches[d.key] = true
-		}
-	}
-	planes := map[string]computePlaneMask{}
-	if len(switches) == 0 {
-		return planes
-	}
-	for _, pair := range pairs {
-		if pair.plane != "compute" {
-			continue
-		}
-		var plane computePlaneMask
-		switch pair.planningPlane {
-		case "A":
-			plane = 1
-		case "B":
-			plane = 2
-		default:
-			continue
-		}
-		if switches[pair.a] {
-			planes[pair.a] |= plane
-		}
-		if switches[pair.b] {
-			planes[pair.b] |= plane
-		}
-	}
-	return planes
-}
+const sharedComputePlanes computePlaneMask = 3
 
 func preferredMedium(in c.KickoffInteractiveInput) string {
 	switch value(in.CablingMethod) {

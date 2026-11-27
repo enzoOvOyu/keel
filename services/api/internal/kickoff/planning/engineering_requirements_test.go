@@ -61,7 +61,9 @@ func TestPlacementPrefersDisjointDeclaredComputeDomains(t *testing.T) {
 			{a: "leaf-a", b: "spine-a", plane: "compute", planningPlane: "A"},
 			{a: "leaf-b", b: "spine-b", plane: "compute", planningPlane: "B"},
 		}
-		allocate(ds, racks, pairs, policy, strategy, input)
+		allocate(ds, racks, pairs, policy, strategy, input, map[string]computePlaneMask{
+			"leaf-a": 1, "leaf-b": 2, "spine-a": 1, "spine-b": 2,
+		})
 		if ds[0].rack == "" || ds[1].rack == "" || ds[0].rack == ds[1].rack ||
 			ds[0].rack != ds[2].rack || ds[1].rack != ds[3].rack {
 			t.Fatalf("%s placed A and B together or separated switches on one plane: %+v", strategy, ds)
