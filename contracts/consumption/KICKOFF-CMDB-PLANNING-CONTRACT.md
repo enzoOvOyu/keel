@@ -7,7 +7,7 @@ Kickoff 1.36.0 负责工程输入、方案生成和确认。CMDB 1.22.0 负责�
 | Cluster、SU、设备、托盘 | 明确声明的 `compute_cluster`、网络组、SU、参考规格、逻辑 Pod，以及设备的型号、GPU 数、装配归属随计划资产保存。 | `compute_units` 返回稳定 `cluster_id` 和 `unit_id`；`compute_members` 用 SU ID 返回稳定 Asset、父 Asset、Rack、型号修订和放置。未声明 Cluster 时保持缺失。 |
 | Fabric、Plane、Rail、双端 | 每条已确认物理连接保存用途、网络组、物理 Fabric 类型、稳定 Fabric ID、明确的计算平面、Rail、规划单向线速和 Bond。 | `planning_fabrics` 返回范围、角色、技术、Cluster／Plane 引用；`connections&planning_fabric_id=…` 返回固定双端成员。A/B 共享同一块网卡时只在有规划映射依据的口径中报告；共享主机部件与交换侧故障域分别解释。 |
 | 计算、管理、存储和带外 | 保留端口用途，不同 Fabric 角色独立。明确共网的存储与管理使用同一物理 Connection，保留 `storage_inband` 用途。已选存储产品、传输技术、每链路线速及声明的带宽和对端要求随对应存储／共网交换机资产入库。 | `planning_fabrics` 按角色返回同一规划版本的存储意图。端口成员、Bond、所处设备及对端从固定连接、接口、端口查询。 |
-| 物料与长度 | 普通线缆保留目录型号及 SKU 标准长度。采购分支总成把总成键、型号修订及标准长度写在各条双端 Connection 上；分支仍共享一个采购键。 | `connections.planning_optical_assembly` 与 `cables` 使用毫米。总成型号随 Revision 捕获。项目估算走线长度用于选型，未选到目录时允许保存已知双端与未知 SKU。 |
+| 物料与长度 | 普通线缆保留目录型号及 SKU 标准长度。采购分支总成把总成键、型号修订及标准长度写在各条双端 Connection 上；分支仍共享一个采购键。 | `connections.planning_optical_assembly` 与 `cables` 使用毫米。总成型号随 Revision 捕获。被动分路以物理笼口和 MPO 出口为总成键；两端光模块修订按设备 `expected.optic.<父端口>.model_revision_id` 随同一版本捕获。项目估算走线长度用于选型，未选到目录时允许保存已知双端与未知 SKU。 |
 | 机柜、设施、A/B 馈电 | 保留 Rack、U 位、安装面以及有依据的空间和路径引用。柜体规划宽深以米保存。有明确分配的设备保留 PSU 顺序及机柜回路键。机柜保留供电、液冷分区、已登记回路、规划负载和计算覆盖。 | `planning_rack_resources` 返回 Rack→分区、Rack→回路、PDU→回路、设备规划 PSU→回路。负载和失效负载为 W，并沿用同一版生成结果的计算覆盖状态。共享分区按同一 Zone ID 汇总一次，回路作用域为机柜。PSU 序号属于规划分配，现场插座、实际接线和 PSU 标识另行采集。 |
 | 端口模式与拆分 | 已确认的模板路径、拆分通道、父口名、模式及目录 Connector 按规划端口期间保存。 | 固定 `ports.planning_topology` 逐 Port ID 读回，拆分标记描述规划条目。 |
 | GPU、NIC、端口和交换层级 | 精确型号的 GPU 槽位／参考索引与 NIC 亲和，随有依据的计算端接保存。Leaf／Spine／Core 是原设备和端口。 | `compute_trace` 读实际保存的规划端接和型号证据。缺少厂内托盘端接资料时保留装配关系和已知外联。 |

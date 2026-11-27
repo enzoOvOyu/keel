@@ -120,15 +120,7 @@ func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, in
 		meters += chosenLength
 		slack += chosenLength - longest
 		for _, member := range links {
-			lo, hi, basis := route(member.pair, cableMedium(str(Ext(chosen), "cable_construction")))
-			member.record.LengthMinM, member.record.LengthMaxM, member.record.LengthBasis = &lo, &hi, &basis
-			member.record.Status = "assembly_sku"
-			if member.record.Item != nil && member.record.Item.Attributes.Engineering != nil {
-				planning := *member.record.Item.Attributes.Engineering
-				planning["expected.cable_assembly.key"] = anchor
-				planning["expected.cable_assembly.model_revision_id"] = id.String()
-				planning["expected.cable_assembly.length_mm"] = strconv.Itoa(int(math.Round(float64(chosenLength) * 1000)))
-			}
+			setAssemblyMember(member, anchor, chosen, chosenLength, route)
 			message := fmt.Sprintf("%s · 共用组件 / Shared cable assembly", cableRevisionLabel(chosen))
 			if len(links) < mode.ChildCount {
 				message += fmt.Sprintf(" · 已规划 %d/%d 分支 / %d of %d branches planned", len(links), mode.ChildCount, len(links), mode.ChildCount)
@@ -137,7 +129,6 @@ func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, in
 				message += " · " + qualification
 			}
 			member.record.Message = &message
-			member.record.CableCandidates = ptr([]c.KickoffPlanningCableCandidate{{ModelRevisionId: id, Label: cableRevisionLabel(chosen), NominalLengthM: &chosenLength}})
 			selected++
 		}
 	}
@@ -147,6 +138,20 @@ func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, in
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].RecordKey < out[j].RecordKey })
 	return out, selected, meters, slack
+}
+
+func setAssemblyMember(member assemblyLink, key string, model cm.CmdbModelRevision, length float32, route func(pair, string) (float32, float32, string)) {
+	lo, hi, basis := route(member.pair, cableMedium(str(Ext(model), "cable_construction")))
+	member.record.LengthMinM, member.record.LengthMaxM, member.record.LengthBasis = &lo, &hi, &basis
+	member.record.Status = "assembly_sku"
+	member.record.Message = ptr(cableRevisionLabel(model) + " · " + qualificationConditions(model))
+	if member.record.Item != nil && member.record.Item.Attributes.Engineering != nil {
+		planning := *member.record.Item.Attributes.Engineering
+		planning["expected.cable_assembly.key"] = key
+		planning["expected.cable_assembly.model_revision_id"] = model.ModelRevisionId.String()
+		planning["expected.cable_assembly.length_mm"] = strconv.Itoa(int(math.Round(float64(length) * 1000)))
+	}
+	member.record.CableCandidates = ptr([]c.KickoffPlanningCableCandidate{{ModelRevisionId: model.ModelRevisionId, Label: cableRevisionLabel(model), NominalLengthM: &length}})
 }
 
 func assemblyAnchor(e pair) string {

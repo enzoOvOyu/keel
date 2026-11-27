@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-27.12"
+const Version = "planning-2026-11-27.13"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -1401,7 +1401,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	for _, key := range slices.Sorted(maps.Keys(cableGaps)) {
 		issues = append(issues, cableGaps[key])
 	}
-	channelBOM, selectedChannels, assemblyMeters, assemblySlack := selectChannelAssemblies(pairs, out, index, in, func(e pair, medium string) (float32, float32, string) {
+	routeAssembly := func(e pair, medium string) (float32, float32, string) {
 		if mediumGraphs[medium] == nil {
 			mediumGraphs[medium] = mediumGraph(in, medium)
 			mediumCaches[medium] = map[string]map[string]float32{}
@@ -1409,12 +1409,15 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		a, b := byDevice[e.a], byDevice[e.b]
 		lo, hi, basis := cableRouteRange(a, b, byRack[a.rack], byRack[b.rack], mediumGraphs[medium], mediumCaches[medium], p)
 		return lo + p.ServiceSlackM, hi + p.ServiceSlackM, basis
-	})
-	if selectedChannels > 0 {
+	}
+	channelBOM, selectedChannels, assemblyMeters, assemblySlack := selectChannelAssemblies(pairs, out, index, in, routeAssembly)
+	opticalBOM, selectedOptical, opticalMeters, opticalSlack := selectOpticalSplitters(pairs, out, index, in, byDevice, opticRows, opticSeen, catalog, routeAssembly)
+	if selectedChannels+selectedOptical > 0 {
 		bom = append(bom, channelBOM...)
-		sum += assemblyMeters
-		waste += assemblySlack
-		missing -= selectedChannels
+		bom = append(bom, opticalBOM...)
+		sum += assemblyMeters + opticalMeters
+		waste += assemblySlack + opticalSlack
+		missing -= selectedChannels + selectedOptical
 	}
 	if report := materialRequirementIssue(in, out, index); report != nil {
 		issues = append(issues, *report)

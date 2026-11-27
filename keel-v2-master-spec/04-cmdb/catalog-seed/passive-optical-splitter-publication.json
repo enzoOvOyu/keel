@@ -1,0 +1,305 @@
+{
+  "schema": {
+    "name": "Keel reviewed passive optical splitter facts",
+    "version": "1.0.0",
+    "catalog_scope": "global",
+    "definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product_kind",
+        "manufacturer_part_number",
+        "connector_a",
+        "connector_b",
+        "cable_topology",
+        "cable_construction",
+        "fiber_mode",
+        "fiber_grade",
+        "polarity",
+        "branch_count",
+        "branch_speed_bps",
+        "fiber_count",
+        "active_fiber_count",
+        "length_m",
+        "optical_splitter_profile",
+        "qualified_compatibility"
+      ],
+      "properties": {
+        "product_kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "manufacturer_part_number": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connector_a": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connector_b": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cable_topology": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cable_construction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fiber_mode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fiber_grade": {
+          "type": "string",
+          "minLength": 1
+        },
+        "polarity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "branch_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "branch_speed_bps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fiber_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "active_fiber_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "length_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "optical_splitter_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source_optic_revision_id",
+            "branch_optic_revision_id",
+            "max_reach_m"
+          ],
+          "properties": {
+            "source_optic_revision_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "branch_optic_revision_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "max_reach_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "qualified_compatibility": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "device_family",
+              "software_context",
+              "restriction",
+              "source_url"
+            ],
+            "properties": {
+              "device_family": {
+                "type": "string",
+                "minLength": 1
+              },
+              "software_context": {
+                "type": "string",
+                "minLength": 1
+              },
+              "restriction": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_url": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "source_ref": "https://networking-docs.nvidia.com/mfp7e40nxxxpub/application"
+  },
+  "schema_id": "1175f696-8746-4e86-ac6b-a8a1671d49d7",
+  "cables": [
+    {
+      "model_id": "f73aeef5-dd7e-4cfc-aeb8-cf328b1efc5f",
+      "model_revision_id": "210cda8a-9339-46ba-b0ab-b03c1ee5b539",
+      "variant_id": "b097988a-1d88-4f21-9cce-327d93c35641",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "980-9I58K-00N003",
+        "length_m": 3,
+        "connector_a": "MPO-12/APC",
+        "connector_b": "2x MPO-12/APC",
+        "cable_topology": "splitter",
+        "cable_construction": "passive_fiber",
+        "fiber_mode": "single_mode",
+        "fiber_grade": "OS2",
+        "polarity": "Type-B crossover",
+        "fiber_count": 12,
+        "active_fiber_count": 8,
+        "branch_count": 2,
+        "branch_speed_bps": 200000000000,
+        "optical_splitter_profile": {
+          "source_optic_revision_id": "c9b95912-27c5-4d80-a013-376ee5931fa9",
+          "branch_optic_revision_id": "cd94b17a-8094-4127-a0d9-4ad65159cdb1",
+          "max_reach_m": 50
+        },
+        "qualified_compatibility": [
+          {
+            "device_family": "Spectrum-4 / ConnectX-7 or BlueField-3 with the listed optics",
+            "software_context": "Validated optics and port split modes",
+            "restriction": "Use the exact listed modules, validate target firmware and put splitters on both populated switch MPO exits.",
+            "source_url": "https://networking-docs.nvidia.com/mms4x00ns400/overview"
+          }
+        ]
+      },
+      "sources": [
+        "https://networking-docs.nvidia.com/mfp7e40nxxxpub/application",
+        "https://networking-docs.nvidia.com/mms4x00ns400/overview",
+        "https://networking-docs.nvidia.com/connectx7fwrn/28.49.1014/validated-and-supported-cables-and-switches",
+        "https://networking-docs.nvidia.com/mms1x00ns400"
+      ]
+    },
+    {
+      "model_id": "7a6a4645-2a2c-495a-9fb5-5cf60e5519e5",
+      "model_revision_id": "b758556b-5836-4dd1-b718-a6d4269caf87",
+      "variant_id": "700c4d80-2bbf-4b84-ae39-16fac27d0a9f",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "980-9I58L-00N005",
+        "length_m": 5,
+        "connector_a": "MPO-12/APC",
+        "connector_b": "2x MPO-12/APC",
+        "cable_topology": "splitter",
+        "cable_construction": "passive_fiber",
+        "fiber_mode": "single_mode",
+        "fiber_grade": "OS2",
+        "polarity": "Type-B crossover",
+        "fiber_count": 12,
+        "active_fiber_count": 8,
+        "branch_count": 2,
+        "branch_speed_bps": 200000000000,
+        "optical_splitter_profile": {
+          "source_optic_revision_id": "c9b95912-27c5-4d80-a013-376ee5931fa9",
+          "branch_optic_revision_id": "cd94b17a-8094-4127-a0d9-4ad65159cdb1",
+          "max_reach_m": 50
+        },
+        "qualified_compatibility": [
+          {
+            "device_family": "Spectrum-4 / ConnectX-7 or BlueField-3 with the listed optics",
+            "software_context": "Validated optics and port split modes",
+            "restriction": "Use the exact listed modules, validate target firmware and put splitters on both populated switch MPO exits.",
+            "source_url": "https://networking-docs.nvidia.com/mms4x00ns400/overview"
+          }
+        ]
+      },
+      "sources": [
+        "https://networking-docs.nvidia.com/mfp7e40nxxxpub/application",
+        "https://networking-docs.nvidia.com/mms4x00ns400/overview",
+        "https://networking-docs.nvidia.com/connectx7fwrn/28.49.1014/validated-and-supported-cables-and-switches",
+        "https://networking-docs.nvidia.com/mms1x00ns400"
+      ]
+    },
+    {
+      "model_id": "3f659303-3a09-40d6-bce4-67d429824ac8",
+      "model_revision_id": "5c184b84-40f2-40b2-a10c-f12c07326523",
+      "variant_id": "5ba84fbd-bd54-4268-84c6-d6acdca5f782",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "980-9I58M-00N007",
+        "length_m": 7,
+        "connector_a": "MPO-12/APC",
+        "connector_b": "2x MPO-12/APC",
+        "cable_topology": "splitter",
+        "cable_construction": "passive_fiber",
+        "fiber_mode": "single_mode",
+        "fiber_grade": "OS2",
+        "polarity": "Type-B crossover",
+        "fiber_count": 12,
+        "active_fiber_count": 8,
+        "branch_count": 2,
+        "branch_speed_bps": 200000000000,
+        "optical_splitter_profile": {
+          "source_optic_revision_id": "c9b95912-27c5-4d80-a013-376ee5931fa9",
+          "branch_optic_revision_id": "cd94b17a-8094-4127-a0d9-4ad65159cdb1",
+          "max_reach_m": 50
+        },
+        "qualified_compatibility": [
+          {
+            "device_family": "Spectrum-4 / ConnectX-7 or BlueField-3 with the listed optics",
+            "software_context": "Validated optics and port split modes",
+            "restriction": "Use the exact listed modules, validate target firmware and put splitters on both populated switch MPO exits.",
+            "source_url": "https://networking-docs.nvidia.com/mms4x00ns400/overview"
+          }
+        ]
+      },
+      "sources": [
+        "https://networking-docs.nvidia.com/mfp7e40nxxxpub/application",
+        "https://networking-docs.nvidia.com/mms4x00ns400/overview",
+        "https://networking-docs.nvidia.com/connectx7fwrn/28.49.1014/validated-and-supported-cables-and-switches",
+        "https://networking-docs.nvidia.com/mms1x00ns400"
+      ]
+    },
+    {
+      "model_id": "8e2d5c2f-40ab-4b79-9571-abdb27cdd9e1",
+      "model_revision_id": "9cc59c44-8827-4754-8bac-48e14d5d254f",
+      "variant_id": "98c36868-28c6-4b14-8124-e9855bcd1076",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "980-9I58N-00N010",
+        "length_m": 10,
+        "connector_a": "MPO-12/APC",
+        "connector_b": "2x MPO-12/APC",
+        "cable_topology": "splitter",
+        "cable_construction": "passive_fiber",
+        "fiber_mode": "single_mode",
+        "fiber_grade": "OS2",
+        "polarity": "Type-B crossover",
+        "fiber_count": 12,
+        "active_fiber_count": 8,
+        "branch_count": 2,
+        "branch_speed_bps": 200000000000,
+        "optical_splitter_profile": {
+          "source_optic_revision_id": "c9b95912-27c5-4d80-a013-376ee5931fa9",
+          "branch_optic_revision_id": "cd94b17a-8094-4127-a0d9-4ad65159cdb1",
+          "max_reach_m": 50
+        },
+        "qualified_compatibility": [
+          {
+            "device_family": "Spectrum-4 / ConnectX-7 or BlueField-3 with the listed optics",
+            "software_context": "Validated optics and port split modes",
+            "restriction": "Use the exact listed modules, validate target firmware and put splitters on both populated switch MPO exits.",
+            "source_url": "https://networking-docs.nvidia.com/mms4x00ns400/overview"
+          }
+        ]
+      },
+      "sources": [
+        "https://networking-docs.nvidia.com/mfp7e40nxxxpub/application",
+        "https://networking-docs.nvidia.com/mms4x00ns400/overview",
+        "https://networking-docs.nvidia.com/connectx7fwrn/28.49.1014/validated-and-supported-cables-and-switches",
+        "https://networking-docs.nvidia.com/mms1x00ns400"
+      ]
+    }
+  ]
+}
