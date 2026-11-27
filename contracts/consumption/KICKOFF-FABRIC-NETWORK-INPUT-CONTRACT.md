@@ -320,6 +320,8 @@ Kickoff 1.36.0 按计算组保存 `compute_technology`、`compute_pattern` 和 `
 
 已确定技术和模式的计算组始终返回有效设置。按型号端口容量生成、未匹配精确参考的组，其 `compute_networks.reference_id` 为空，`effective_network_requirements.compute_reference` 省略。参考专属的故障带宽和跨 SU 目标继续以匹配参考或项目输入为准。
 
+InfiniBand 网络组的 UFM 设备由设备需求选用精确服务器型号，按既有 `purpose=fabric_management`、`role=fabric_manager` 字段登记。规划使用其型号登记的 IB 端口连接同组不同 Leaf 的可用端口，保留计算接入和上联的端口预算。IB 管理链路沿计算 Fabric 的端接成员入库，无 GPU Rail 分配。型号上的带外端口继续沿带外规划。
+
 多网络组的 AI 建议按网络组提出参考架构。旧版项目级 `switch_models` 建议没有网络组身份，在多组场景不参与选型与数量计算。生成器以各组已选型号及明确端口计算所需设备。
 
 - 计算链路的物理技术 Ethernet 与计算接口的 RoCE 用途分别随确认数据保存。Fabric 0.31.0 以固定端接、平面和用途生成配置目标。明确选择 Ethernet 的范围及独立 OOB 不生成 RoCE 目标。仅有 InfiniBand 计算端接的交换机不纳入以太网 Loopback 补录。

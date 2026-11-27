@@ -102,9 +102,12 @@ export function networkDemand(groups: Group[]) {
           "cpu_compute",
           "cpu_server",
           "management_server",
+          "fabric_manager",
           "storage_server",
         ].includes(g.role)
-      : ["cpu_compute", "management", "storage"].includes(g.purpose));
+      : ["cpu_compute", "management", "storage", "fabric_management"].includes(
+          g.purpose,
+        ));
   const hasRole = (g: Group, roles: string[], purpose: string) =>
     g.role && g.role !== "unassigned"
       ? roles.includes(g.role)

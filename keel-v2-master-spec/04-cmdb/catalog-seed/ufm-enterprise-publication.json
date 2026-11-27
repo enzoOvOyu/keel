@@ -1,0 +1,66 @@
+{
+  "model_id": "1a1ddd77-ccdc-41e5-acc1-85222faa2218",
+  "model_revision_id": "7d320868-8c85-47f2-ac7d-b57863d69a09",
+  "variant_id": "c351981f-5263-4a17-bdeb-cf18bca82672",
+  "sku": "920-9B020-00RA-0D0",
+  "source": "https://docs.nvidia.com/nvidia-ufm-enterprise-appliance-gen-3-0-ndr-hardware-user-manual.pdf",
+  "specification": {
+    "u_height": 1,
+    "height_mm": 42.8,
+    "width_mm": 482,
+    "depth_mm": 809,
+    "weight_kg": 17,
+    "power_w": 689,
+    "infrastructure": {
+      "category": "server",
+      "schema_version": "cmdb.infrastructure.v1",
+      "maximum_power_w": 689
+    }
+  },
+  "planning_port_templates": [
+    {
+      "template_path": "compute/OSFP1",
+      "name": "OSFP1",
+      "port_kind": "infiniband",
+      "connector": "OSFP",
+      "supported_speed_bps": [
+        200000000000,
+        400000000000
+      ],
+      "component_template_ref": null
+    },
+    {
+      "template_path": "compute/OSFP2",
+      "name": "OSFP2",
+      "port_kind": "infiniband",
+      "connector": "OSFP",
+      "supported_speed_bps": [
+        200000000000,
+        400000000000
+      ],
+      "component_template_ref": null
+    },
+    {
+      "template_path": "oob/eno8303",
+      "name": "eno8303",
+      "port_kind": "ethernet",
+      "connector": "RJ45",
+      "supported_speed_bps": [
+        100000000,
+        1000000000
+      ],
+      "component_template_ref": null
+    },
+    {
+      "template_path": "oob/BMC",
+      "name": "BMC",
+      "port_kind": "ethernet",
+      "connector": "RJ45",
+      "supported_speed_bps": [
+        100000000,
+        1000000000
+      ],
+      "component_template_ref": null
+    }
+  ]
+}

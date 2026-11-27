@@ -2,6 +2,7 @@ package planning
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -253,5 +254,41 @@ func TestMixedComputeRecipesWireEachTechnologyIndependently(t *testing.T) {
 			pair.a == "gb200/tray" && (pair.technology != "infiniband" || pair.b != "ib-leaf") {
 			t.Fatalf("wired outside of exact architecture: %+v", pair)
 		}
+	}
+}
+
+func TestFabricManagerUsesTwoDistinctLeafPortsWithinItsIBGroup(t *testing.T) {
+	group := c.KickoffInteractiveDeviceGroup{GroupKey: "IB", NetworkGroup: ptr("IB")}
+	port := func(name, kind string) cm.CmdbPortTemplate {
+		return cm.CmdbPortTemplate{Name: name, TemplatePath: "compute/" + name,
+			PortKind: kind, SupportedSpeedBps: []int{400_000_000_000}}
+	}
+	setup := func(name, role, kind string, group c.KickoffInteractiveDeviceGroup, ports ...cm.CmdbPortTemplate) device {
+		return device{key: name, role: role, kind: kind, groupInput: group,
+			model: cm.CmdbModelRevision{PortTemplates: &ports}}
+	}
+	otherGroup := group
+	otherGroup.NetworkGroup = ptr("Other")
+	ib := "infiniband"
+	devices := []device{
+		setup("gpu", "gpu_compute", "server", group, port("OSFP1", ib)),
+		setup("ufm", fabricManagerRole, "server", group, port("OSFP1", ib), port("OSFP2", ib)),
+		setup("leaf1", "leaf", "switch", group, port("p1", ib), port("p2", ib)),
+		setup("leaf2", "leaf", "switch", group, port("p1", ib)),
+		setup("isolated", "leaf", "switch", otherGroup, port("p1", ib)),
+	}
+	links, issues := network(devices, c.KickoffEngineeringProposal{PatternIds: []string{"ib-rail-leaf-spine"}})
+	peers := map[string]bool{}
+	for _, link := range links {
+		if link.a == "ufm" {
+			peers[link.b] = true
+		}
+		if link.a == "ufm" && (link.technology != ib || link.group != "IB" || link.rail != "") {
+			t.Fatalf("unexpected UFM link: %+v", link)
+		}
+	}
+	if len(peers) != 2 || !peers["leaf1"] || !peers["leaf2"] ||
+		slices.ContainsFunc(issues, func(i c.KickoffPlanningIssue) bool { return i.Code == "REFERENCE_IB_UFM_UNPLANNED" }) {
+		t.Fatalf("expected two separate IB peers for UFM, got %+v / %+v", links, issues)
 	}
 }

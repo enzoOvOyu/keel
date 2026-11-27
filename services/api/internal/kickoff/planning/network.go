@@ -13,6 +13,8 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
+const fabricManagerRole = "fabric_manager"
+
 func networkRole(role string) string {
 	switch role {
 	case "compute_leaf":
@@ -28,7 +30,7 @@ func usesGPUFabric(kind, role string) bool {
 		return false
 	}
 	switch role {
-	case "cpu_compute", "cpu_server", "management_server", "storage_server":
+	case "cpu_compute", "cpu_server", "management_server", "storage_server", fabricManagerRole:
 		return false
 	}
 	return true
@@ -46,6 +48,8 @@ func hostPlanningRole(g c.KickoffInteractiveDeviceGroup) string {
 		return "cpu_compute"
 	case "management":
 		return "management_server"
+	case "fabric_management":
+		return fabricManagerRole
 	case "storage":
 		return "storage_server"
 	default:
@@ -242,7 +246,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				continue
 			}
 			leaves, spines, endpoints := []device{}, []device{}, []device{}
-			var cores []device
+			var cores, fabricManagers []device
 			var oobAggregation []device
 			var reference *skill.WiringProfile
 			var referenceConflict bool
@@ -299,6 +303,14 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				}
 				if plane == "storage" && !storagePlanningTarget(d.kind) {
 					continue
+				}
+				if role == fabricManagerRole {
+					if plane == "compute" && technology == "infiniband" {
+						fabricManagers = append(fabricManagers, d)
+					}
+					if plane != "oob" {
+						continue
+					}
 				}
 				if plane == "compute" && !usesGPUFabric(d.kind, d.role) {
 					continue
@@ -430,9 +442,6 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					issues = append(issues, issue("network", "REFERENCE_TWIN_PLANAR_SHARED_ENDPOINT", group, "每个 GPU 的两条 400G 通道分属 A/B；同一端的 ConnectX-8 与 OSFP 笼仍为共用部件 / Each GPU has one 400G channel per plane; its local ConnectX-8 and OSFP cage are shared", referenceNodes))
 				} else if dual && len(reference.PortRails) > 0 {
 					issues = append(issues, issue("network", "REFERENCE_DUAL_PLANE_ADAPTED", group, "每台服务器的 8 条独立计算链路按 4+4 分到两个平面 / Eight independent server links assigned 4+4 to separate planes", referenceNodes))
-				}
-				if reference.SUSize > 0 && groupTechnology == "infiniband" {
-					issues = append(issues, issue("network", "REFERENCE_IB_UFM_UNPLANNED", group, "已规划计算端接和 SU 上联；UFM 连接需按实际管理节点另行确认 / Compute and SU uplinks planned; UFM needs its actual management endpoints", 1))
 				}
 			} else if plane == "compute" && p.ReferenceId != "" {
 				issues = append(issues, issue("network", "REFERENCE_PORT_RULE_UNAVAILABLE", group, "当前参考未提供适用的逐端口规则；以下是按目录容量生成的项目规划 / No applicable reference wiring rules; project plan uses catalog capacity", 1))
@@ -821,6 +830,10 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				if len(spines) == 0 && (rail || len(leaves) > 2) {
 					issues = append(issues, issue("network", "SPINE_GROUP_REQUIRED", plane, "缺少Spine设备组，未伪造上联 / No spine group; no invented uplinks", 1))
 				}
+			}
+			if plane == "compute" && groupTechnology == "infiniband" &&
+				(len(fabricManagers) > 0 || structured && reference.SUSize > 0) {
+				issues = append(issues, connectInfiniBandManagers(group, fabricManagers, leaves, ports, add)...)
 			}
 			if dual {
 				issues = append(issues, planeDomainIssues(group, leaves, spines, routes, cores)...)

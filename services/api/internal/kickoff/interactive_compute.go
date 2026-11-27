@@ -45,7 +45,7 @@ func normalizeComputeGroups(in *c.KickoffInteractiveInput) {
 	for i := range in.DeviceGroups {
 		g := &in.DeviceGroups[i]
 		switch deref(g.Role) {
-		case "cpu_compute", "cpu_server", "management_server", "storage_server":
+		case "cpu_compute", "cpu_server", "management_server", "storage_server", "fabric_manager":
 			g.Platform = nil
 			continue
 		}
