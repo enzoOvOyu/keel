@@ -51,3 +51,25 @@
 - VAST 同排布置项目 `74ecb65c-c554-489a-9e54-cceb4d94a389` 保留 1 米服务余量，原 14 条待选端接使用 7 条分路光纤，其中 7 米 2 条、10 米 5 条。固定 Revision `184663bc-a7e4-4aaa-81bd-68a5043235d9` 读回 608 个确认项和 108 条端接，差异为 0。总成与两个型号光模块均已进入版本成员，Fabric 同版读回存储前端和私有后端。
 - VAST 原布局项目 `e8745357-c830-430f-877f-46720f81295f` 保留原布局及 1 米余量，原 16 条待选端接使用 8 条分路光纤，其中 5 米 2 条、7 米 6 条。固定 Revision `a3fb7c5a-e07b-4efd-a577-1c69523cd2f7` 对账 608 个确认项、108 条端接，差异为 0，Fabric 同版分开读取存储前端和私有后端。两个项目的 108 条端接均已匹配规划物料，现场光学资格与可选管理网卡仍需核实。
 - Dell 100GbE 仍缺覆盖 5.13–5.36 米路径且具有明确源端 100G 逻辑通道到物理光口映射的分路物料。Dell 文档给出的 5 米前端组件保留原适用范围。GB300 M1 的 72 条原生 800G 托盘上联仍待准确的端点模式和配对证据。 [Dell 前端参考](https://www.dell.com/en-us/infohub/articles/dell-powerscale-storage-reference-architecture-for-nvidia-dgx-superpod) · [NVIDIA GB300 双平面](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html)
+
+## 多场景逐设备交接复核
+
+复用本轮隔离项目，保持历史固定版本，用 Fabric 正式 API 逐网络范围生成并审查基线、端口、路由与 RoCE 候选。本轮复测覆盖 15 个项目、71 个网络范围。逐范围核对固定 Revision、目标 CI、端口归属和配置域，未发现不一致。该结果覆盖规划交接和配置目标审查。生成实际命令还需要相应的设备适配器、参数和操作权限。
+
+| 场景 | 项目 ID | 固定 Planning Revision | 确认项 / 双端 / 读回差异 |
+| --- | --- | --- | ---: |
+| H200 InfiniBand | `cc4553d2-1f53-4cf5-8c71-5945301e5f88` | `35a626b2-b09b-47e9-938c-599fce4536bc` | 1,482 / 286 / 0 |
+| B200 InfiniBand | `9abfbe7b-c077-4320-9a4e-9f443efb8ff3` | `7e71f0a1-442b-4f91-a9e8-9648683efdee` | 1,482 / 286 / 0 |
+| B300 与 H200 混合 AI 提案重放 | `229c8f8f-5a40-4fe0-af95-8af9390bbc53` | `d1da25b5-3e55-4cd3-8aca-16159dd14f4c` | 2,786 / 494 / 0 |
+| B300 与 H200 混合，使用新版 H200 型号 | `83b231e3-8eab-4783-bf96-486e7b59d934` | `09299648-ffa4-4b5a-b005-bd7f0f2ea3eb` | 2,786 / 494 / 0 |
+| DDN 与 B300 | `920659e3-3f09-4bc4-a05a-ac4707b071ed` | `bdeae884-8f2a-4d9d-bbec-b2ee8bf366b7` | 636 / 112 / 0 |
+| DGX GB200 48U | `4e13c64d-894c-4e81-b6d4-38a0fbfd4882` | `0610a734-e2ec-474b-b6fa-c0e86c09daf0` | 3,803 / 710 / 0 |
+
+- B300 RoCE 与普通 Ethernet 均可按 A/B 和带外生成审查；普通 Ethernet 和 OOB 没有 RoCE。只有带外连接的余量 Leaf 原来由于计算角色被当成路由目标，修复后普通计算交换机必须在对应范围有固定 Ethernet 计算端接才采用默认路由。Kickoff 的 Loopback 差额采用同一原则。复测固定快照中 2 台仅有带外端接的 Leaf 路由目标从 2 台降为 0，Loopback 缺项由 8 台降为 6，仍保留 2 台缺计算连接。
+- 纯 CPU 固定版本现已完成 Fabric 工作区接收。带内与 OOB 分别返回基线及端口候选，路由与 RoCE 为 0。首次 B300 配置工件尝试已保存计划，项目默认 DL 对 `fabric.configure` 返回 403。此验证未执行设备命令。
+- H100、H200、B200 的 IB 范围可读回真实端口及独立带外配置，QM9700 对应 12 台交换机仍缺已发布基线和端口方案。Dell 私有后端 Z9264F-ON 同样缺配套设备适配方案。实现目标需由各自 NOS/UFM 能力支撑。
+- 混合 AI 项目重新调用模型遇到 `AI_UNAVAILABLE`，随后用项目内已保存提案重放并交接。两条 H200 存储端接存在但原型号缺连接器，已按 NVIDIA 规格向 H100、H200 的同一配置发布四个 QSFP112 存储／带内端口及平顶散热要求。混合项目 `83b231e3-8eab-4783-bf96-486e7b59d934` 重生成 494 条双端，物料待选从 2 降为 0，模型未登记的管理或带外端口仍独立提示。 [NVIDIA 网络规格](https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html#compute-and-storage-networking) · [目录发布](../../../keel-v2-master-spec/04-cmdb/catalog-seed/dgx-h100-h200-storage-port-publication.json)
+
+- DGX GB200／GB300 型号的 48U 与内部装配位置已有厂商资料，所选版本的整柜外形宽深仍未登记。固定版本保留已知高度和托盘位置，外形尺寸继续要求准确的柜体图纸。Supermicro M1 已登记厂商外形尺寸。 [NVIDIA 48U 装配表](https://docs.nvidia.com/mission-control/docs/rack-bring-up-install/latest/config-for-provisioning/manual-addition-gb200-rack-entries.html#rack-position-reference-for-a-gb200-gb300-rack)
+
+- `planning-2026-11-27.14` 在 DDN／B300 草稿中已走真实 API 核对缺省值。有效输入含代入的 RoCE、双平面、精确参考、每主机故障后 3,200 Gb/s、独立 A/B 故障域、1:1 跨 SU 目标，以及存储 320 Gb/s 和两个成员。显式用户值优先。
