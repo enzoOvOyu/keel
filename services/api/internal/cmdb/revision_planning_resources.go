@@ -15,7 +15,9 @@ const planningFabricsSQL = `WITH ` + computeFixedAssets + `,
  )
  SELECT p.planning_fabric_id,jsonb_strip_nulls(jsonb_build_object(
  'fabric_id',p.planning_fabric_id,'network_group',coalesce(p.planning_network_group,''),
- 'fabric_type',p.planning_fabric_type,'technology',c.technology,
+ 'fabric_type',p.planning_fabric_type,'technology',CASE
+   WHEN count(DISTINCT c.technology) FILTER (WHERE c.technology<>'unknown')=1
+   THEN min(c.technology) FILTER (WHERE c.technology<>'unknown') ELSE 'unknown' END,
  'connection_count',count(*),'fact_state','planned',
  'cluster_ids',coalesce(cl.ids,'[]'),'storage_plan',sp.plan,
  'plane_ids',coalesce(jsonb_agg(DISTINCT md5(jsonb_build_array($5::text,'plane',
@@ -30,7 +32,7 @@ const planningFabricsSQL = `WITH ` + computeFixedAssets + `,
      OR p.planning_fabric_type='management' AND sp.role='management_switch')
  WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='connections'
    AND p.fact_state='planned' AND p.planning_fabric_id>$3
- GROUP BY p.planning_fabric_id,p.planning_network_group,p.planning_fabric_type,c.technology,cl.ids,sp.plan
+ GROUP BY p.planning_fabric_id,p.planning_network_group,p.planning_fabric_type,cl.ids,sp.plan
  ORDER BY p.planning_fabric_id LIMIT $4`
 
 // Rack resources are declarations pinned with the asset. Feed keys are scoped

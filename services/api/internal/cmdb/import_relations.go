@@ -312,7 +312,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 			var boundPort *uuid.UUID
 			if q.Kind == "interface" && q.EndpointA != "" {
 				matches := slices.DeleteFunc(slices.Clone(endpoints[q.EndpointA]), func(ep endpoint) bool {
-					return ep.kind != "port"
+					return ep.kind != "port" || ep.owner != owner.id
 				})
 				if len(matches) == 0 {
 					plan.Issue = "INTERFACE_PORT_DEPENDENCY"
@@ -328,7 +328,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 				boundPort = &port.id
 				plan.Revisions[port.id.String()] = port.revision
 			}
-			existing := endpoints[owner.name+"/"+q.EndpointName]
+			existing := endpoints[owner.id.String()+"/"+q.EndpointName]
 			if boundPort != nil && q.EndpointA != "" {
 				// NOS interfaces can intentionally share the bound physical port's name.
 				existing = slices.DeleteFunc(slices.Clone(existing), func(ep endpoint) bool { return ep.id == *boundPort })
@@ -451,7 +451,13 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 				plan.Summary = "Review the old endpoint pair for removal, then add the new pair"
 				break
 			}
-			lookupPhysical := func(reference string, scope ports.EndpointScope) []endpoint {
+			lookupPhysical := func(reference, explicitOwner string, scope ports.EndpointScope) []endpoint {
+				// 整柜和托盘的路径可能拼成同一个字符串，端口只按所属 CI 解析。
+				if ownerName, portName, qualified := ports.SplitEndpoint(reference, explicitOwner); qualified {
+					if owner, ok := lookup(ownerName, nil); ok {
+						reference = owner.id.String() + "/" + portName
+					}
+				}
 				if scope == (ports.EndpointScope{}) {
 					return endpoints[reference]
 				}
@@ -465,7 +471,8 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 				}
 				return matches
 			}
-			a, b := lookupPhysical(q.EndpointA, q.EndpointAScope), lookupPhysical(q.EndpointB, q.EndpointBScope)
+			a := lookupPhysical(q.EndpointA, q.SourceEndpointOwners[0], q.EndpointAScope)
+			b := lookupPhysical(q.EndpointB, q.SourceEndpointOwners[1], q.EndpointBScope)
 			samePhysical := func(matches []endpoint) []endpoint {
 				if len(matches) == 2 {
 					for i, ep := range matches {

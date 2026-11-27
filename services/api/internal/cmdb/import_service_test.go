@@ -264,6 +264,30 @@ func TestImportDomainTransaction(t *testing.T) {
 			t.Fatal("connection origin", source, e)
 		}
 
+		t.Run("planning cable preserves explicit tray owner", func(t *testing.T) {
+			root := create("qualified-rack", "server", nil)
+			tray := create("qualified-rack/tray-01", "server", nil)
+			peer := create("qualified-peer", "switch", nil)
+			for _, item := range []struct {
+				owner      ports.ImportResult
+				name, port string
+			}{
+				{root, "qualified-rack", "tray-01/p1"},
+				{tray, "qualified-rack/tray-01", "p1"},
+				{peer, "qualified-peer", "p1"},
+			} {
+				applyRelation(ports.ImportRelationQuery{ItemID: "port", Kind: "port", AssetID: &item.owner.CIID,
+					AssetName: item.name, EndpointName: item.port, PortKind: "ethernet", SupportedSpeeds: []int{400_000_000_000}})
+			}
+			link := applyRelation(ports.ImportRelationQuery{ItemID: "link", Kind: "physical_connection",
+				EndpointA: "qualified-rack/tray-01/p1", EndpointB: "qualified-peer/p1",
+				SourceEndpointOwners: [2]string{"qualified-rack/tray-01", "qualified-peer"}})
+			var a, b uuid.UUID
+			if err := pool.QueryRow(ctx, `SELECT owner_asset_a_id,owner_asset_b_id FROM cmdb.connection_period WHERE connection_id=$1`, link.CIID).Scan(&a, &b); err != nil || a != tray.CIID || b != peer.CIID {
+				t.Fatal("connection owner", a, b, err)
+			}
+		})
+
 		t.Run("source slot and breakout keep homonymous ports distinct", func(t *testing.T) {
 			q := ports.ImportRelationQuery{ItemID: "scoped-link", Kind: "physical_connection", EndpointA: "server-a/eth1", EndpointB: "server-b/eth1",
 				EndpointAScope: ports.EndpointScope{Slot: "slot-1"}, EndpointBScope: ports.EndpointScope{Channel: "1"}}
