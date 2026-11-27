@@ -348,6 +348,7 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 	}
 	for _, v := range vs {
 		evidence := evidenceByCandidate[v.ID]
+		details := reviewedImportDetails(v)
 		change := ports.ImportChange{Identity: v.Identity, ProjectID: j.ProjectID, DeploymentID: dep, TargetID: v.Target, Assign: true, ModelRevisionID: modelBindingChange(v)}
 		if v.TargetRevision != nil && v.Target != nil {
 			change.ExpectedRevision, e = advance(v.Target.String(), *v.TargetRevision)
@@ -374,6 +375,16 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 			if createPlan, replacing := replacementCreates[v.ID]; replacing {
 				createPlan.Revisions = plan.Revisions
 				plan = createPlan
+			}
+			if details.GeneratedPlanning && plan.Connection != nil && plan.NoChangeCIID == nil &&
+				details.Engineering["network.planning_source"] == "interactive" {
+				plan.NewConnectionPlanning = details.Engineering
+				if details.Engineering["expected.cable_assembly.key"] == "" {
+					plan.NewPlanningCableName = details.Engineering["cable.model"]
+					if plan.NewPlanningCableName == "" {
+						plan.NewPlanningCableName = "Cable"
+					}
+				}
 			}
 			applied, e = adapter.ApplyImportRelation(ctx, tx, p, evidence, j.ProjectID, dep, plan)
 		} else {
@@ -406,7 +417,7 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 			return e
 		}
 		if writer, ok := s.CMDB.(ports.CMDBImportDetails); ok && (v.Plan == nil || v.Plan.Action != "remove") {
-			applied, e = writer.ApplyImportDetails(ctx, tx, p, evidence, j.ProjectID, dep, applied, reviewedImportDetails(v))
+			applied, e = writer.ApplyImportDetails(ctx, tx, p, evidence, j.ProjectID, dep, applied, details)
 			if e != nil {
 				return e
 			}

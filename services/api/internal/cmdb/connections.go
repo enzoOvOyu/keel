@@ -228,7 +228,16 @@ func connectionError(e error) error {
 const connectionRelationJSON = `jsonb_build_object('relationship_id',link.ci_id,'from_ci_id',link.endpoint_a_id,'to_ci_id',link.endpoint_b_id,'from_display_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=link.tenant_id AND ci_id=link.endpoint_a_id),'to_display_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=link.tenant_id AND ci_id=link.endpoint_b_id),'relationship_type','connected_to','direction','bidirectional','attributes',jsonb_build_object('technology',link.technology,'cable_id',link.cable_id,'verification_state',` + connectionVerificationSQL + `),'fact_state',p.fact_state,'valid_from',p.valid_from,'valid_to',p.valid_to,'recorded_from',p.recorded_from,'recorded_to',p.recorded_to,'provenance',p.provenance)`
 
 func (s *Service) applyConnection(r *http.Request, tx pgx.Tx, in contract.CmdbConnectionCreate) (commandResult, error) {
+	return s.recordConnection(r, tx, uuid.New(), in, nil)
+}
 
+type planningConnectionInput struct {
+	project    uuid.UUID
+	deployment *uuid.UUID
+	fields     map[string]string
+}
+
+func (s *Service) recordConnection(r *http.Request, tx pgx.Tx, id uuid.UUID, in contract.CmdbConnectionCreate, planning *planningConnectionInput) (commandResult, error) {
 	tenant := *iam.Current(r).TenantID
 	var known time.Time
 	if e := tx.QueryRow(r.Context(), `SELECT clock_timestamp()`).Scan(&known); e != nil {
@@ -285,7 +294,7 @@ func (s *Service) applyConnection(r *http.Request, tx pgx.Tx, in contract.CmdbCo
 	if in.FactState == "planned" && (a.Technology == "unknown" || b.Technology == "unknown") {
 		technology = "unknown"
 	}
-	id, period := uuid.New(), uuid.New()
+	period := uuid.New()
 	if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name,lifecycle_state) VALUES($1,$2,'connection','Physical connection','inventoried')`, id, tenant); e != nil {
 		return commandResult{}, e
 	}
@@ -297,10 +306,33 @@ func (s *Service) applyConnection(r *http.Request, tx pgx.Tx, in contract.CmdbCo
 	_ = json.Unmarshal(prov, &evidence)
 	evidence[0].ObservedAt = valid
 	prov, _ = json.Marshal(evidence)
-	if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.connection_period(period_id,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision,valid_from,recorded_from,provenance) VALUES($1,$2,$3,$4,$5,$6,$7,1,$8,$9,$10)`, period, tenant, id, in.CableCiId, a.Asset, b.Asset, in.FactState, valid, known, prov); e != nil {
+	fields := planningConnection{}
+	changed := []string{"connection"}
+	if planning != nil {
+		var nameA, nameB string
+		if planning.fields["network.planning_bond_owner"] != "" {
+			if err := tx.QueryRow(r.Context(), `SELECT a.display_name,b.display_name
+ FROM cmdb.ci a JOIN cmdb.ci b ON b.tenant_id=a.tenant_id AND b.ci_id=$3
+ WHERE a.tenant_id=$1 AND a.ci_id=$2`, tenant, a.Asset, b.Asset).Scan(&nameA, &nameB); err != nil {
+				return commandResult{}, err
+			}
+		}
+		fields, e = parsePlanningConnection(planning.project, planning.deployment, planning.fields, a.Asset, b.Asset, nameA, nameB)
+		if e != nil {
+			return commandResult{}, e
+		}
+		changed = append(changed, "connection_planning")
+	}
+	if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.connection_period
+ (period_id,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision,valid_from,recorded_from,provenance,
+  planning_network_group,planning_plane,planning_rail,planning_bond_id,planning_bond_owner_id,planning_bond_member_count,
+  planning_unit,planning_compute_pod,planning_line_rate_bps,planning_endpoint_a_affinity,planning_network_purpose,planning_optical_assembly,planning_fabric_id,planning_fabric_type)
+ VALUES($1,$2,$3,$4,$5,$6,$7,1,$8,$9,$10,nullif($11::text,''),nullif($12::text,''),nullif($13::text,''),$14,$15,$16,
+  nullif($17::text,''),nullif($18::text,''),$19,$20,nullif($21::text,''),$22,$23,nullif($24::text,''))`,
+		fields.args(period, tenant, id, in.CableCiId, a.Asset, b.Asset, in.FactState, valid, known, prov)...); e != nil {
 		return commandResult{}, connectionError(e)
 	}
-	if e = s.componentChange(r, tx, id, 1, "PhysicalConnectionRecorded", []string{"connection"}); e != nil {
+	if e = s.componentChange(r, tx, id, 1, "PhysicalConnectionRecorded", changed); e != nil {
 		return commandResult{}, e
 	}
 	var raw []byte

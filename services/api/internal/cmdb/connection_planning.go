@@ -20,9 +20,15 @@ const connectionPlanningJSON = `jsonb_strip_nulls(jsonb_build_object(
  'planning_line_rate_bps',p.planning_line_rate_bps,'planning_endpoint_a_affinity',p.planning_endpoint_a_affinity,
  'planning_bond_id',p.planning_bond_id,'planning_bond_owner_id',p.planning_bond_owner_id,'planning_bond_member_count',p.planning_bond_member_count))`
 
-// Planning annotations belong to a physical connection period. Replanning
-// corrects its knowledge interval while old snapshots keep their original facts.
-func (s *Service) applyImportedConnectionPlanning(r *http.Request, tx pgx.Tx, project uuid.UUID, deployment *uuid.UUID, out ports.ImportResult, fields map[string]string, source uuid.UUID) (ports.ImportResult, error) {
+type planningConnection struct {
+	group, plane, rail, unit, pod, purpose, fabricType string
+	bond, owner, fabricID                              *uuid.UUID
+	count                                              *int
+	lineRate                                           *int64
+	affinity, assembly                                 json.RawMessage
+}
+
+func parsePlanningConnection(project uuid.UUID, deployment *uuid.UUID, fields map[string]string, a, b uuid.UUID, nameA, nameB string) (planningConnection, error) {
 	group, plane, rail := fields["network.group"], fields["network.planning_plane"], fields["network.planning_rail"]
 	purpose := fields["network.planning_usage"]
 	if purpose == "" {
@@ -40,7 +46,7 @@ func (s *Service) applyImportedConnectionPlanning(r *http.Request, tx pgx.Tx, pr
 		model, modelErr := uuid.Parse(fields["expected.cable_assembly.model_revision_id"])
 		length, lengthErr := strconv.Atoi(fields["expected.cable_assembly.length_mm"])
 		if modelErr != nil || lengthErr != nil || length <= 0 {
-			return out, iam.Invalid
+			return planningConnection{}, iam.Invalid
 		}
 		assembly, _ = json.Marshal(c.CmdbPlanningOpticalAssembly{
 			AssemblyKey: key, ModelRevisionId: model, StandardLengthMm: length,
@@ -52,7 +58,7 @@ func (s *Service) applyImportedConnectionPlanning(r *http.Request, tx pgx.Tx, pr
 	if raw := fields["network.planning_line_rate_bps"]; raw != "" {
 		rate, err := strconv.ParseInt(raw, 10, 64)
 		if err != nil || rate <= 0 {
-			return out, iam.Invalid
+			return planningConnection{}, iam.Invalid
 		}
 		lineRate = &rate
 	}
@@ -61,10 +67,40 @@ func (s *Service) applyImportedConnectionPlanning(r *http.Request, tx pgx.Tx, pr
 		var mapping c.CmdbPlanningGPUAffinity
 		if err := json.Unmarshal([]byte(raw), &mapping); err != nil || mapping.ModelRevisionId == uuid.Nil ||
 			mapping.GpuSlot < 0 || mapping.NicLabel == "" || mapping.SourceUrl == "" {
-			return out, iam.Invalid
+			return planningConnection{}, iam.Invalid
 		}
 		affinity, _ = json.Marshal(mapping)
 	}
+	var bond, owner *uuid.UUID
+	var count *int
+	if bondHost != "" {
+		var id uuid.UUID
+		switch {
+		case bondHost == nameA && bondHost != nameB:
+			id = a
+		case bondHost == nameB && bondHost != nameA:
+			id = b
+		default:
+			return planningConnection{}, failure(422, "PLANNED_BOND_OWNER_UNRESOLVED", "Planned bond owner does not resolve to one connection endpoint")
+		}
+		n, err := strconv.Atoi(fields["network.planning_bond_count"])
+		if err != nil || n < 2 {
+			return planningConnection{}, iam.Invalid
+		}
+		key := uuid.NewSHA1(project, []byte("storage-bond:"+id.String()+":"+group))
+		owner, bond, count = &id, &key, &n
+	}
+	return planningConnection{group: group, plane: plane, rail: rail, unit: unit, pod: pod, purpose: purpose, fabricType: fabricType,
+		bond: bond, owner: owner, fabricID: fabricID, count: count, lineRate: lineRate, affinity: affinity, assembly: assembly}, nil
+}
+
+func (f planningConnection) args(prefix ...any) []any {
+	return append(prefix, f.group, f.plane, f.rail, f.bond, f.owner, f.count, f.unit, f.pod, f.lineRate, f.affinity, f.purpose, f.assembly, f.fabricID, f.fabricType)
+}
+
+// Planning annotations belong to a physical connection period. Replanning
+// corrects its knowledge interval while old snapshots keep their original facts.
+func (s *Service) applyImportedConnectionPlanning(r *http.Request, tx pgx.Tx, project uuid.UUID, deployment *uuid.UUID, out ports.ImportResult, fields map[string]string, source uuid.UUID) (ports.ImportResult, error) {
 	var a, b, period uuid.UUID
 	var nameA, nameB string
 	tenant := *iam.Current(r).TenantID
@@ -77,24 +113,9 @@ func (s *Service) applyImportedConnectionPlanning(r *http.Request, tx pgx.Tx, pr
 		Scan(&period, &a, &b, &nameA, &nameB); err != nil {
 		return out, err
 	}
-	var bond, owner *uuid.UUID
-	var count *int
-	if bondHost != "" {
-		var id uuid.UUID
-		switch {
-		case bondHost == nameA && bondHost != nameB:
-			id = a
-		case bondHost == nameB && bondHost != nameA:
-			id = b
-		default:
-			return out, failure(422, "PLANNED_BOND_OWNER_UNRESOLVED", "Planned bond owner does not resolve to one connection endpoint")
-		}
-		n, err := strconv.Atoi(fields["network.planning_bond_count"])
-		if err != nil || n < 2 {
-			return out, iam.Invalid
-		}
-		key := uuid.NewSHA1(project, []byte("storage-bond:"+id.String()+":"+group))
-		owner, bond, count = &id, &key, &n
+	planning, err := parsePlanningConnection(project, deployment, fields, a, b, nameA, nameB)
+	if err != nil {
+		return out, err
 	}
 	var same bool
 	var known time.Time
@@ -106,7 +127,7 @@ func (s *Service) applyImportedConnectionPlanning(r *http.Request, tx pgx.Tx, pr
       AND planning_line_rate_bps IS NOT DISTINCT FROM $10::bigint AND planning_endpoint_a_affinity IS NOT DISTINCT FROM $11::jsonb
       AND planning_network_purpose IS NOT DISTINCT FROM nullif($12::text,'') AND planning_optical_assembly IS NOT DISTINCT FROM $13::jsonb
       AND planning_fabric_id IS NOT DISTINCT FROM $14::uuid AND planning_fabric_type IS NOT DISTINCT FROM nullif($15::text,'')
-	  FROM cmdb.connection_period WHERE period_id=$1`, period, group, plane, rail, bond, owner, count, unit, pod, lineRate, affinity, purpose, assembly, fabricID, fabricType).Scan(&known, &same); err != nil || same {
+	  FROM cmdb.connection_period WHERE period_id=$1`, planning.args(period)...).Scan(&known, &same); err != nil || same {
 		return out, err
 	}
 	if _, err := tx.Exec(r.Context(), `UPDATE cmdb.connection_period SET recorded_to=$2 WHERE period_id=$1`, period, known); err != nil {
@@ -120,7 +141,7 @@ func (s *Service) applyImportedConnectionPlanning(r *http.Request, tx pgx.Tx, pr
        planning_unit,planning_compute_pod,planning_line_rate_bps,planning_endpoint_a_affinity,planning_network_purpose,planning_fabric_id,planning_fabric_type,planning_optical_assembly)
 	  SELECT $2,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision+1,valid_from,valid_to,$3,provenance||$4::jsonb,
 	    nullif($5::text,''),nullif($6::text,''),nullif($7::text,''),$8,$9,$10,nullif($11::text,''),nullif($12::text,''),$13,$14,nullif($15::text,''),$17,nullif($18::text,''),$16
-	  FROM cmdb.connection_period WHERE period_id=$1 RETURNING revision`, period, uuid.New(), known, provenance, group, plane, rail, bond, owner, count, unit, pod, lineRate, affinity, purpose, assembly, fabricID, fabricType).Scan(&revision); err != nil {
+	  FROM cmdb.connection_period WHERE period_id=$1 RETURNING revision`, planning.args(period, uuid.New(), known, provenance)...).Scan(&revision); err != nil {
 		return out, connectionError(err)
 	}
 	if _, err := tx.Exec(r.Context(), `UPDATE cmdb.ci SET revision=$2,updated_at=$3 WHERE ci_id=$1`, out.CIID, revision, known); err != nil {

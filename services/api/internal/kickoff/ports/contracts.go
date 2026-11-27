@@ -94,10 +94,11 @@ type ImportChange struct {
 	Assign           bool
 }
 type ImportResult struct {
-	SkippedModelRevisionID *uuid.UUID
-	Revisions              map[string]int64
-	CIID                   uuid.UUID
-	Revision               int64
+	ConnectionPlanningApplied bool `json:"-"`
+	SkippedModelRevisionID    *uuid.UUID
+	Revisions                 map[string]int64
+	CIID                      uuid.UUID
+	Revision                  int64
 }
 type CMDBImports interface {
 	LookupImports(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []ImportLookup) ([]ImportMatch, error)
@@ -123,6 +124,9 @@ type ImportRelationQuery struct {
 	PortPlanning *cmdbclient.CmdbPlannedPortTopology
 }
 type ImportRelationPlan struct {
+	// Set only when executing a confirmed planning candidate.
+	NewPlanningCableName  string                           `json:"-"`
+	NewConnectionPlanning map[string]string                `json:"-"`
 	ParentAssetID         *uuid.UUID                       `json:"parent_asset_id,omitempty"`
 	AssemblyTemplatePath  string                           `json:"assembly_template_path,omitempty"`
 	SourceEndpoints       []SourceEndpoint                 `json:"source_endpoints,omitempty"`

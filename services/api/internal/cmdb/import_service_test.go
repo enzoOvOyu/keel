@@ -528,7 +528,50 @@ func TestImportDomainTransaction(t *testing.T) {
 				applyRelation(ports.ImportRelationQuery{ItemID: "a", Kind: "port", AssetID: &item.a.CIID, AssetName: item.an, EndpointName: item.port, PortKind: "ethernet", SupportedSpeeds: []int{400_000_000_000},
 					PortPlanning: &c.CmdbPlannedPortTopology{TemplatePath: "cluster/OSFP1"}})
 				applyRelation(ports.ImportRelationQuery{ItemID: "b", Kind: "port", AssetID: &item.b.CIID, AssetName: item.bn, EndpointName: item.port, PortKind: "ethernet", SupportedSpeeds: []int{400_000_000_000}})
-				edge := applyRelation(ports.ImportRelationQuery{ItemID: "edge", Kind: "physical_connection", EndpointA: item.an + "/" + item.port, EndpointB: item.bn + "/" + item.port})
+				q := ports.ImportRelationQuery{ItemID: "edge", Kind: "physical_connection", EndpointA: item.an + "/" + item.port, EndpointB: item.bn + "/" + item.port}
+				edge := applyRelation(q)
+				if item.port == "twin-a" {
+					// Prove both the existing draft path and the direct confirmed path use distinct, stable endpoint pairs.
+					applyRelation(ports.ImportRelationQuery{ItemID: "direct-a", Kind: "port", AssetID: &item.a.CIID, AssetName: item.an, EndpointName: "direct-a", PortKind: "ethernet", SupportedSpeeds: []int{400_000_000_000}})
+					applyRelation(ports.ImportRelationQuery{ItemID: "direct-b", Kind: "port", AssetID: &item.b.CIID, AssetName: item.bn, EndpointName: "direct-b", PortKind: "ethernet", SupportedSpeeds: []int{400_000_000_000}})
+					direct := ports.ImportRelationQuery{ItemID: "direct", Kind: "physical_connection", EndpointA: item.an + "/direct-a", EndpointB: item.bn + "/direct-b"}
+					plans, err := svc.PlanImportRelations(ctx, p, pr, nil, []ports.ImportRelationQuery{direct})
+					if err != nil || plans["direct"].Connection == nil {
+						t.Fatal(err, plans)
+					}
+					plan := plans["direct"]
+					plan.NewPlanningCableName = "Planned direct cable"
+					fields := map[string]string{"network.planning_source": "interactive", "network.planning_usage": "oob", "cable.length": "7m"}
+					plan.NewConnectionPlanning = fields
+					tx, err := pool.Begin(ctx)
+					if err != nil {
+						t.Fatal(err)
+					}
+					committed, err := svc.ApplyImportRelation(ctx, tx, p, evidence, pr, nil, plan)
+					if err == nil {
+						committed, err = svc.ApplyImportDetails(ctx, tx, p, evidence, pr, nil, committed, ports.ReviewedImportDetails{
+							EntityType: "physical_connection", GeneratedPlanning: true, Engineering: fields,
+						})
+					}
+					if err != nil {
+						tx.Rollback(ctx)
+						t.Fatal(err)
+					}
+					if err := tx.Commit(ctx); err != nil {
+						t.Fatal(err)
+					}
+					var copies, periods, length int
+					var purpose string
+					err = pool.QueryRow(ctx, `SELECT
+ (SELECT count(*) FROM cmdb.physical_connection p WHERE p.tenant_id=l.tenant_id AND p.endpoint_a_id=l.endpoint_a_id AND p.endpoint_b_id=l.endpoint_b_id),
+ (SELECT count(*) FROM cmdb.connection_period WHERE connection_id=l.ci_id), cp.length_mm,
+ (SELECT planning_network_purpose FROM cmdb.connection_period WHERE connection_id=l.ci_id AND recorded_to IS NULL)
+ FROM cmdb.physical_connection l JOIN cmdb.cable_period cp ON cp.tenant_id=l.tenant_id AND cp.cable_id=l.cable_id
+ WHERE l.ci_id=$1 AND cp.recorded_to IS NULL`, committed.CIID).Scan(&copies, &periods, &length, &purpose)
+					if err != nil || copies != 1 || periods != 1 || length != 7000 || purpose != "oob" {
+						t.Fatal("direct connection did not retain its stable CI and planning fields", copies, periods, length, purpose, err)
+					}
+				}
 				withDetails(edge, "physical_connection", "", map[string]string{
 					"network.group": "training", "network.planning_plane": item.plane,
 					"network.planning_rail": "1", "network.planning_line_rate_bps": "400000000000",

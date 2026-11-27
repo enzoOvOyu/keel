@@ -660,6 +660,7 @@ func (s *Service) ApplyImportRelation(ctx context.Context, tx pgx.Tx, p iam.Prin
 		return out, nil
 	}
 	effective := time.Now().UTC()
+	var cableRevisions map[string]int64
 	if plan.EndPlacementID != nil {
 		if _, e = s.applyPlacement(r, tx, *plan.EndPlacementID, plan.EndPlacementRevision, c.CmdbPlacementCreate{}, c.CmdbPlacementPatch{}, c.CmdbPlacementClose{ValidTo: effective, EvidenceRef: evidence.EvidenceIDs[0].String()}, true); e != nil {
 			return out, e
@@ -763,8 +764,24 @@ func (s *Service) ApplyImportRelation(ctx context.Context, tx pgx.Tx, p iam.Prin
 				return out, e
 			}
 		}
-		result, e = s.applyConnection(r, tx, in)
+		connectionID := uuid.New()
+		if plan.NewPlanningCableName != "" && in.CableCiId == nil {
+			cable, err := s.createImportedCable(r, tx, evidence, project, dep, connectionID, plan.NewPlanningCableName)
+			if err != nil {
+				return out, err
+			}
+			cableRevisions = cable.Revisions
+			in.CableCiId = &cable.CIID
+			// The cable assignment becomes effective in this same transaction.
+			in.ValidFrom = time.Now().UTC()
+		}
+		var planning *planningConnectionInput
+		if plan.NewConnectionPlanning != nil {
+			planning = &planningConnectionInput{project: project, deployment: dep, fields: plan.NewConnectionPlanning}
+		}
+		result, e = s.recordConnection(r, tx, connectionID, in, planning)
 		out.CIID = result.ID
+		out.ConnectionPlanningApplied = planning != nil
 	} else if plan.Action == "remove" && plan.OwnerID != nil {
 		out.CIID = *plan.OwnerID
 	} else {
@@ -778,6 +795,9 @@ func (s *Service) ApplyImportRelation(ctx context.Context, tx pgx.Tx, p iam.Prin
 	}
 
 	out.Revisions = map[string]int64{out.CIID.String(): out.Revision}
+	for key, revision := range cableRevisions {
+		out.Revisions[key] = revision
+	}
 	rows, e = tx.Query(ctx, `SELECT ci_id,revision FROM cmdb.ci WHERE tenant_id=$1 AND ci_id=ANY($2::uuid[])`, p.TenantID, ids)
 	if e != nil {
 		return out, e

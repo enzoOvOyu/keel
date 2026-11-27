@@ -173,17 +173,17 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 	// source evidence retains the shared procurement assembly and its SKU.
 	// Do not allocate a manufactured point-to-point Cable CI to each branch.
 	if fields["network.planning_source"] == "interactive" && fields["expected.cable_assembly.key"] != "" {
+		if out.ConnectionPlanningApplied {
+			return out, nil
+		}
 		return s.applyImportedConnectionPlanning(r, tx, project, dep, out, fields, evidence.EvidenceIDs[0])
 	}
 	if cable == nil {
-		key := "kickoff:cable:" + project.String() + ":" + out.CIID.String()
 		name := fields["cable.model"]
 		if name == "" {
 			name = "Cable"
 		}
-		cableEvidence := evidence
-		cableEvidence.IdempotencyKey += ":cable"
-		created, e := s.ApplyImport(r.Context(), tx, *iam.Current(r), cableEvidence, ports.ImportChange{ProjectID: project, DeploymentID: dep, Assign: true, Asset: &c.CmdbAssetCreate{DisplayName: name, AssetType: "cable", FactState: "planned", PlannedAssetKey: &key}})
+		created, e := s.createImportedCable(r, tx, evidence, project, dep, out.CIID, name)
 		if e != nil {
 			return out, e
 		}
@@ -294,10 +294,19 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 		return out, err
 	}
 	out.Revisions[cable.String()] = rev
-	if fields["network.planning_source"] == "interactive" {
+	if fields["network.planning_source"] == "interactive" && !out.ConnectionPlanningApplied {
 		return s.applyImportedConnectionPlanning(r, tx, project, dep, out, fields, evidence.EvidenceIDs[0])
 	}
 	return out, nil
+}
+
+func (s *Service) createImportedCable(r *http.Request, tx pgx.Tx, evidence ports.ImportEvidence, project uuid.UUID, dep *uuid.UUID, connection uuid.UUID, name string) (ports.ImportResult, error) {
+	key := "kickoff:cable:" + project.String() + ":" + connection.String()
+	evidence.IdempotencyKey += ":cable"
+	return s.ApplyImport(r.Context(), tx, *iam.Current(r), evidence, ports.ImportChange{
+		ProjectID: project, DeploymentID: dep, Assign: true,
+		Asset: &c.CmdbAssetCreate{DisplayName: name, AssetType: "cable", FactState: "planned", PlannedAssetKey: &key},
+	})
 }
 
 // 资料导入补齐原 Cable 的缺项，保留已有型号和长度。
