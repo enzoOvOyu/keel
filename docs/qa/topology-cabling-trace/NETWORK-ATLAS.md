@@ -1,6 +1,6 @@
-# Network Architecture 多平面验收
+# Network Architecture 分层 Fabric 泳道验收
 
-Topology 1.17.0 在同一项目和固定工程快照内返回平面摘要、Pod／SU 分区与角色层级。编排参考 NVIDIA UFM 的分层网络图、展开与属性面板。Keel 使用独立画布，关系来自 CMDB 固定版本。 [消费契约](../../../contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#29-network-architecture-多平面与-podtopology-http-1170) · [NVIDIA UFM Network Map](https://docs.nvidia.com/networking/display/nvidia-ufm-enterprise-user-manual-v6-22-1.1.pdf)
+Topology 1.17.0 在同一项目和固定工程快照内返回平面摘要、Pod／SU 分区与角色层级。编排参考 NVIDIA UFM 的分层网络图、展开与属性面板。Keel 以分层泳道作为主画布，同一 Fabric 内对齐登记角色层级，关系来自 CMDB 固定版本。 [消费契约](../../../contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#29-network-architecture-多平面与-podtopology-http-1170) · [NVIDIA UFM Network Map](https://docs.nvidia.com/networking/display/nvidia-ufm-enterprise-user-manual-v6-22-1.1.pdf) · [Cisco NDFC Fabric 边界与下钻](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/editing-fabric-settings-fabric-groups.html)
 
 | 固定 Planning Revision | 正式 API 对账 |
 | --- | --- |
@@ -11,4 +11,4 @@ Topology 1.17.0 在同一项目和固定工程快照内返回平面摘要、Pod�
 
 本轮数据验收覆盖 Planning。Network Implementation 保留已有回采入口，未登记逻辑关系时界面明确展示空态。
 
-1440×900 Chromium 验证同一 Fabric 的 A/B 并排，独立存储、带内和带外在总览分区展示。进入大样本的 B300 A 面后，`POD-B300` 下的 SU-1、SU-2 各有独立区域，可从定位条跳转。画布验证 PixiJS 初始化和束线数字，A 面 Bipartite 保留 8 条精确成员，刷新可恢复选择，组内目录和 Rail 切换沿原查询。 [多平面总览](network-atlas-1440.png) · [Pod 与 SU](network-atlas-pod-1440.png)
+1440×900 Chromium 用 B300 快照核对五条泳道和实际束线，A/B 并列，存储、带内和带外分别按自己的角色层级布局。A 面 Bipartite 查回 8 条真实端接，刷新后仍可恢复选择。2,000 卡快照显示 16 个网络范围，进入 B300 A 面并选择 `POD-B300` 后展示 SU-1、SU-2 的独立分区，保留 Rail 筛选。主图显示服务端返回的分组与束线窗口，平面和项目计数按契约查询。 [五平面画布](network-atlas-1440.png) · [Pod 与 SU](network-atlas-pod-1440.png)

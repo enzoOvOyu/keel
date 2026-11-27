@@ -5,16 +5,16 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { Network } from "lucide-react";
+import { ArrowUpRight, Network } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
 import type { S } from "./query";
 import { useEngineeringCopy } from "./CablingTraceShared";
 import {
   atlasNodeHeight,
-  atlasNodeWidth,
   networkAtlasLayout,
   type AtlasTier,
 } from "./network-atlas-layout";
+import { atlasName, atlasTechnology } from "./network-atlas-labels";
 import { atlasPath, NetworkAtlasPixi } from "./NetworkAtlasPixi";
 
 type Plane = S["TopologyAtlasPlane"];
@@ -30,12 +30,6 @@ const tierNames: Record<AtlasTier, [string, string]> = {
   other: ["其他设备", "Other devices"],
 };
 
-function fitLabel(value: string, length = 17) {
-  return value.length > length
-    ? value.slice(0, length - 12) + "…" + value.slice(-11)
-    : value;
-}
-
 function keyAction(action: () => void) {
   return (event: KeyboardEvent<SVGElement>) => {
     if (event.key !== "Enter" && event.key !== " ") return;
@@ -46,6 +40,8 @@ function keyAction(action: () => void) {
 
 export function NetworkAtlasMap({
   planes,
+  planeKey,
+  onPlane,
   groups,
   bundles,
   selectedGroup,
@@ -55,6 +51,8 @@ export function NetworkAtlasMap({
   selectBundle,
 }: {
   planes: Plane[];
+  planeKey?: string;
+  onPlane: (key: string) => void;
   groups: Group[];
   bundles: Bundle[];
   selectedGroup?: string | null;
@@ -74,15 +72,16 @@ export function NetworkAtlasMap({
   });
   const [sceneWidth, setSceneWidth] = useState(0);
   const layout = useMemo(
-    () => networkAtlasLayout(planes, groups, bundles, sceneWidth),
-    [planes, groups, bundles, sceneWidth],
+    () => networkAtlasLayout(planes, groups, bundles, sceneWidth, !!planeKey),
+    [planes, groups, bundles, sceneWidth, planeKey],
   );
   const [pixi, setPixi] = useState(false);
   useEffect(() => {
     const viewport = scroll.current;
     if (!viewport) return;
+    const stage = viewport.closest(".atlas-stage");
     const measure = () => {
-      setSceneWidth((width) => Math.max(width, viewport.clientWidth));
+      setSceneWidth(stage?.clientWidth ?? viewport.clientWidth);
       setCamera({
         left: viewport.scrollLeft,
         top: viewport.scrollTop,
@@ -92,6 +91,7 @@ export function NetworkAtlasMap({
     };
     const observer = new ResizeObserver(measure);
     observer.observe(viewport);
+    if (stage) observer.observe(stage);
     measure();
     return () => {
       observer.disconnect();
@@ -124,9 +124,9 @@ export function NetworkAtlasMap({
   );
   const dim = !!(selectedBundle || selectedGroup);
   const [hover, setHover] = useState<string>();
-  const unitIndex = layout.sections.flatMap(({ partitions }) =>
-    partitions.flatMap(({ pod, units }) =>
-      units.flatMap((unit) => (unit.key ? [{ pod, ...unit }] : [])),
+  const unitIndex = layout.sections.flatMap(({ pods }) =>
+    pods.flatMap(({ key, units }) =>
+      units.filter((unit) => unit.key).map((unit) => ({ pod: key, ...unit })),
     ),
   );
   return (
@@ -145,7 +145,8 @@ export function NetworkAtlasMap({
               title={[unit.pod, unit.key].filter(Boolean).join(" · ")}
               onClick={() =>
                 scroll.current?.scrollTo({
-                  top: unit.y - 9,
+                  top: Math.max(0, unit.y - 62),
+                  left: Math.max(0, unit.x - 14),
                   behavior: window.matchMedia(
                     "(prefers-reduced-motion: reduce)",
                   ).matches
@@ -162,7 +163,7 @@ export function NetworkAtlasMap({
       <div
         ref={scroll}
         className="atlas-viewport"
-        style={{ height: `min(60vh, max(220px, ${layout.height + 4}px))` }}
+        style={{ height: `min(70vh, max(220px, ${layout.height + 4}px))` }}
         tabIndex={0}
         aria-label={c("网络架构画布", "Network architecture canvas")}
         onScroll={(e) => {
@@ -189,42 +190,58 @@ export function NetworkAtlasMap({
               height={layout.height}
               aria-hidden="true"
             >
-              {layout.sections.map((s) => (
-                <g key={s.plane.key}>
-                  <rect
-                    className="atlas-plane-bg"
-                    x="4"
-                    y={s.top + 2}
-                    width={layout.width - 8}
-                    height={s.height - 2}
-                    rx="9"
-                  />
-                  {s.partitions.map((part) => (
-                    <g key={part.pod}>
-                      <rect
-                        className={part.pod ? "atlas-pod-bg" : "atlas-zone-bg"}
-                        x="13"
-                        y={part.y}
-                        width={layout.width - 26}
-                        height={part.height}
-                        rx="7"
-                      />
-                      {part.hasUnits &&
-                        part.units.map((unit) => (
+              {layout.sections.map(
+                ({ plane, x, y, width, height, pods, tiers }) => (
+                  <g
+                    key={plane.key}
+                    data-network={plane.network_kind}
+                    data-plane={plane.plane}
+                  >
+                    <rect
+                      className="atlas-plane-bg"
+                      x={x}
+                      y={y}
+                      width={width}
+                      height={height}
+                      rx="8"
+                    />
+                    <path
+                      className="atlas-plane-accent"
+                      d={`M${x + 10} ${y + 3}h${width - 20}`}
+                    />
+                    {pods.map((pod) => (
+                      <g key={pod.key}>
+                        <rect
+                          className="atlas-pod-bg"
+                          x={pod.x}
+                          y={pod.y}
+                          width={pod.width}
+                          height={pod.height}
+                          rx="6"
+                        />
+                        {pod.units.map((unit) => (
                           <rect
                             key={unit.key}
                             className="atlas-unit-bg"
-                            x="23"
+                            x={unit.x}
                             y={unit.y}
-                            width={layout.width - 46}
+                            width={unit.width}
                             height={unit.height}
-                            rx="5"
+                            rx="4"
                           />
                         ))}
-                    </g>
-                  ))}
-                </g>
-              ))}
+                      </g>
+                    ))}
+                    {tiers.map(({ tier, y: tierY }) => (
+                      <path
+                        key={tier}
+                        className="atlas-tier-line"
+                        d={`M${x + 11} ${tierY + 11}h${width - 26}`}
+                      />
+                    ))}
+                  </g>
+                ),
+              )}
             </svg>
             <NetworkAtlasPixi
               edges={layout.edges}
@@ -238,47 +255,6 @@ export function NetworkAtlasMap({
               width={layout.width}
               height={layout.height}
             >
-              {layout.sections.map(({ plane, top, columns, partitions }) => (
-                <g key={plane.key}>
-                  {columns.map(({ tier, x }) => (
-                    <text key={tier} className="atlas-tier" x={x} y={top + 26}>
-                      {c(...tierNames[tier])}
-                    </text>
-                  ))}
-                  {partitions.map(({ pod, y, units, hasUnits }) => (
-                    <g key={pod} className="atlas-part-label">
-                      {pod && (
-                        <text className="atlas-pod-label" x="25" y={y + 24}>
-                          {pod}
-                        </text>
-                      )}
-                      {units.map((unit) => {
-                        if (!hasUnits && pod) return null;
-                        const name = unit.key
-                          ? (unit.key.split("/").at(-1) ?? unit.key)
-                          : pod
-                            ? c("SU 未登记", "SU unrecorded")
-                            : partitions.length > 1
-                              ? c("Pod 未登记", "Pod unrecorded")
-                              : c("设备范围", "Equipment");
-                        return (
-                          <g
-                            key={unit.key}
-                            className={
-                              unit.key ? "atlas-unit-label" : "atlas-zone-label"
-                            }
-                          >
-                            <title>{unit.key || name}</title>
-                            <text x="33" y={unit.y + 38}>
-                              {fitLabel(name, 16)}
-                            </text>
-                          </g>
-                        );
-                      })}
-                    </g>
-                  ))}
-                </g>
-              ))}
               {layout.edges.map((edge) => {
                 const { bundle } = edge;
                 const active = bundle.bundle_id === (selectedBundle ?? hover);
@@ -317,7 +293,7 @@ export function NetworkAtlasMap({
                   </g>
                 );
               })}
-              {layout.nodes.map(({ group, x, y }) => {
+              {layout.nodes.map(({ group, x, y, width }) => {
                 const inner = internal.has(group.group_id);
                 return (
                   <g
@@ -341,29 +317,31 @@ export function NetworkAtlasMap({
                         .filter(Boolean)
                         .join(" · ")}
                     </title>
-                    <rect
-                      width={atlasNodeWidth}
-                      height={atlasNodeHeight}
-                      rx="5"
-                    />
+                    <rect width={width} height={atlasNodeHeight} rx="5" />
                     <circle cx="10" cy={atlasNodeHeight / 2} r="2.5" />
-                    <svg x="19" y="8" width="119" height="23" overflow="hidden">
-                      <text y="15">
-                        {fitLabel(group.label.replaceAll("_", " "), 18)}
-                      </text>
-                    </svg>
+                    <foreignObject
+                      x="18"
+                      y="0"
+                      width={width - 48}
+                      height={atlasNodeHeight}
+                      pointerEvents="none"
+                    >
+                      <div className="atlas-node-title">
+                        {group.label.replaceAll("_", " ")}
+                      </div>
+                    </foreignObject>
                     <text
                       className="atlas-node-number"
                       textAnchor="end"
-                      x={atlasNodeWidth - 9}
-                      y="23"
+                      x={width - 9}
+                      y="20"
                     >
                       {group.asset_count}
                     </text>
                     {inner && (
                       <circle
                         className="atlas-node-internal"
-                        cx={atlasNodeWidth - 5}
+                        cx={width - 5}
                         cy="5"
                         r="2.3"
                       />
@@ -371,6 +349,89 @@ export function NetworkAtlasMap({
                   </g>
                 );
               })}
+              {layout.sections.map(
+                ({ plane, x, y, width, tiers, pods, hasGroups }) => {
+                  const name = atlasName(plane, c);
+                  const metadata = [
+                    plane.technology ? atlasTechnology(plane.technology) : "",
+                    `${plane.device_count.toLocaleString()} ${c("台", "devices")}`,
+                    `${plane.connection_count.toLocaleString()} ${c("条端接", "links")}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <g key={plane.key}>
+                      <foreignObject
+                        x={x + 8}
+                        y={y + 10}
+                        width={width - 16}
+                        height={50}
+                      >
+                        {planeKey ? (
+                          <div className="atlas-lane-heading">
+                            <strong title={name}>{name}</strong>
+                            <small>{metadata}</small>
+                          </div>
+                        ) : (
+                          <button
+                            className="atlas-lane-heading"
+                            type="button"
+                            aria-label={name}
+                            title={name}
+                            onClick={() => onPlane(plane.key)}
+                          >
+                            <strong>{name}</strong>
+                            <small>{metadata}</small>
+                            <ArrowUpRight size={15} aria-hidden="true" />
+                          </button>
+                        )}
+                      </foreignObject>
+                      {tiers.map(({ tier, y: tierY }) => (
+                        <text
+                          key={tier}
+                          className="atlas-tier"
+                          x={x + 12}
+                          y={tierY + 10}
+                        >
+                          {c(...tierNames[tier])}
+                        </text>
+                      ))}
+                      {pods.map((pod) => (
+                        <g key={pod.key} className="atlas-part-label">
+                          <text
+                            className="atlas-pod-label"
+                            x={pod.x + 9}
+                            y={pod.y + 13}
+                          >
+                            {pod.key || c("Pod 未登记", "Pod unrecorded")}
+                          </text>
+                          {pod.units.map((unit) => (
+                            <g className="atlas-unit-label" key={unit.key}>
+                              <title>{unit.key}</title>
+                              <text x={unit.x + 7} y={unit.y + 13}>
+                                {unit.key.split("/").at(-1) ||
+                                  c("SU 未登记", "SU unrecorded")}
+                              </text>
+                            </g>
+                          ))}
+                        </g>
+                      ))}
+                      {!hasGroups && (
+                        <text className="subtle" x={x + 16} y={y + 89}>
+                          {plane.key === "hardware:nvlink"
+                            ? c("打开查看柜内互联", "Open rack interconnect")
+                            : plane.device_count
+                              ? c(
+                                  "打开查看平面成员",
+                                  "Open to see plane members",
+                                )
+                              : c("暂无设备记录", "No device records")}
+                        </text>
+                      )}
+                    </g>
+                  );
+                },
+              )}
             </svg>
           </div>
         ) : (
