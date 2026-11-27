@@ -95,3 +95,9 @@
 - H100/H200/B200 的 UFM 缺项由生成器报告，当前样例没有指定实际管理节点和端口。应在工程输入与端接生成之间补实这一条链，沿同一 Planning Revision 交接真实的规划节点和端口。
 - DDN、VAST 应根据选定配置补齐管理和带外端口。Dell F710 应采用覆盖实际路径且有配对证据的组合，或经用户确认调整路径后重算。采购物料待定的链路不能计作已能实施。
 - 2,000 卡既有混合项目 `da2ffb9d-f928-439e-a0fe-c97eac4bac3a` 的固定 Revision `abc289d3-6839-4ca0-a34f-d08ffd201939` 有 37,990 个确认项、7,228 条双端，既有固定读回差异为 0。本轮 .14 逐场景重算未覆盖该规模的重新入库或 Fabric 交接。
+
+### 生成器 .15 交接
+
+- 修复基于型号端口布线却丢失有效网络参数的问题。Supermicro GB200 返回 InfiniBand 与 `ib-rail-leaf-spine`，Supermicro GB300 返回 RoCE 与 `ethernet-dual-plane`。没有精确厂商参考时仍保留真实采用的设置，参考专属约束维持缺项。混合 B300/H200 复测分别保留 RoCE A/B 和 IB Rail。
+- 新隔离项目 `a6569e3b-bb24-4530-927b-e587701deb0a` 用同一 OEM GB200 工程输入确认入库。固定 Planning Revision `09419732-2637-4486-b900-6e4dd168510b` 逐项读回 1,210 个确认项，包括 144 条 IB 计算端接和 56 条 OOB 端接，差异为 0。Fabric 发布 `16ccbaa7-1899-4b11-988d-15e935b2992e` 读取同版并审查全部 4 个返回范围。该项目输入手动指定了 32 台 Leaf、24 台 Spine 和 3 台 OOB，准备报告保留 51 台无端接设备为待确认备件，另有管理地址和整柜带外端口缺项。测试未替用户确认备件用途。
+- OEM GB300 的 72 条托盘上联仍缺确切托盘端模块与对端交换机的组合。厂商可验证 800G 托盘能力，ConnectX-8 固件表列出若干 RHS 模块，其连接器和对端组合仍须按具体料号验证。[Supermicro 系统规格](https://www.supermicro.com/en/products/rack/srs-gb300-nvl72) · [NVIDIA ConnectX-8 物料兼容表](https://networking-docs.nvidia.com/connectx8fwrn/40481000/validated-and-supported-cables-and-switches)
