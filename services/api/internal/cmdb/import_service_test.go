@@ -428,6 +428,32 @@ func TestImportDomainTransaction(t *testing.T) {
 			t.Fatal("rack overlap accepted")
 		}
 		tx.Rollback(ctx)
+		t.Run("generated PDU does not materialize a shadow rack", func(t *testing.T) {
+			pdu := create("generated-pdu-before-rack", "pdu", nil)
+			tx, err := pool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer tx.Rollback(ctx)
+			const rackName = "generated-rack-after-pdu"
+			_, err = svc.ApplyImportDetails(ctx, tx, p, evidence, pr, nil, pdu, ports.ReviewedImportDetails{
+				EntityType: "device", RackName: rackName, GeneratedPlanning: true,
+				Engineering: map[string]string{"location.rack_resource_key": "R-PDU", "power.feed_reference": "A"},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := tx.Commit(ctx); err != nil {
+				t.Fatal(err)
+			}
+			rack := create(rackName, "rack", nil)
+			var count int
+			if err := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.project_ci_assignment a JOIN cmdb.ci c USING(tenant_id,ci_id)
+				WHERE a.tenant_id=$1 AND a.project_id=$2 AND c.display_name=$3`, tenant, pr, rackName).Scan(&count); err != nil || count != 1 {
+				t.Fatal("duplicate generated rack", rack.CIID, count, err)
+			}
+		})
+
 		t.Run("compute trace uses captured SU, plane and rack facts", func(t *testing.T) {
 			withDetails := func(out ports.ImportResult, kind, role string, fields map[string]string) {
 				t.Helper()

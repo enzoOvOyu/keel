@@ -36,7 +36,9 @@ func (s *Service) ApplyImportDetails(ctx context.Context, tx pgx.Tx, p iam.Princ
 		if _, err := s.authorize(r, tx, out.CIID, "cmdb.assets.update"); err != nil {
 			return out, err
 		}
-		if in.RackName != "" {
+		// 生成方案已包含机柜、设备和独立落位。PDU 的机柜资源键由
+		// 固定规划还原，不能沿资料导入分支先补建一个同名机柜。
+		if in.RackName != "" && !in.GeneratedPlanning {
 			rack, err := s.resolveImportedRack(r, tx, evidence, project, dep, in)
 			if err != nil {
 				return out, err
