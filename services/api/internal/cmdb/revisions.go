@@ -302,6 +302,13 @@ WHERE `+directVisibleCI, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Gra
  UNION SELECT (cp.planning_optical_assembly->>'model_revision_id')::uuid
  FROM cmdb.connection_period cp JOIN cmdb.revision_member rm ON rm.tenant_id=cp.tenant_id AND rm.connections_ref=cp.period_id
  WHERE rm.revision_id=$1 AND cp.planning_optical_assembly IS NOT NULL
+ UNION SELECT o.value::uuid
+ FROM cmdb.revision_member rm JOIN cmdb.asset_version v
+   ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
+ CROSS JOIN LATERAL jsonb_each_text(v.attributes#>'{reviewed_import,engineering}') o
+ WHERE rm.revision_id=$1 AND rm.section='assets'
+   AND (o.key LIKE 'expected.optic.%.model_revision_id' OR o.key IN ('optics.a.model_revision_id','optics.b.model_revision_id'))
+   AND o.value ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
  UNION SELECT edge.child FROM models m JOIN (
  SELECT model_revision_id parent,component_model_revision_id child FROM cmdb.component_template WHERE component_model_revision_id IS NOT NULL
  UNION ALL SELECT model_revision_id,member_model_revision_id FROM cmdb.assembly_template WHERE member_model_revision_id IS NOT NULL
