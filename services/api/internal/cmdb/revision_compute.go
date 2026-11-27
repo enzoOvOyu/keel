@@ -50,21 +50,27 @@ GROUP BY unit_id,unit_key,network_group,reference_id ORDER BY unit_id LIMIT $4`
 // Retain placements even for earlier snapshots that predate explicit rack
 // resource keys. For assemblies and site PDUs, a declared rack resource key
 // links to a single fixed rack with no made-up U positions.
-const computeLocation = `LEFT JOIN LATERAL (
-    SELECT p.placement_id,p.rack_id,p.u_start,p.u_height,p.mounting_face
+const computeFixedFacility = `fixed_racks AS MATERIALIZED (
+    SELECT ci_id,display_name,eng FROM fixed_assets WHERE asset_type='rack'
+  ), fixed_placements AS MATERIALIZED (
+    SELECT DISTINCT ON (p.asset_id) p.asset_id,p.placement_id,p.rack_id,p.u_start,p.u_height,p.mounting_face
     FROM cmdb.rack_placement_period p JOIN cmdb.revision_member pm
       ON pm.tenant_id=p.tenant_id AND pm.revision_id=$2 AND pm.section='placements' AND pm.placements_ref=p.period_id
-    WHERE p.tenant_id=$1 AND p.asset_id=d.ci_id AND p.fact_state='planned'
-    ORDER BY p.period_id LIMIT 1
-  ) placement ON true
+    WHERE p.tenant_id=$1 AND p.fact_state='planned'
+    ORDER BY p.asset_id,p.period_id
+  )`
+
+const computeLocation = `LEFT JOIN fixed_placements placement ON placement.asset_id=d.ci_id
   LEFT JOIN LATERAL (
-    SELECT f.ci_id,f.display_name,f.eng FROM fixed_assets f WHERE f.asset_type='rack'
-      AND (f.ci_id=placement.rack_id OR placement.rack_id IS NULL
+    SELECT f.ci_id,f.display_name,f.eng FROM fixed_racks f
+    WHERE (f.ci_id=placement.rack_id OR placement.rack_id IS NULL
        AND (f.ci_id=d.parent_asset_id OR f.eng->>'location.rack_resource_key'=d.eng->>'location.rack_resource_key'))
     ORDER BY f.ci_id LIMIT 1
   ) rack ON true`
 
-const computeMembersSQL = `WITH ` + computeFixedAssets + `, page AS MATERIALIZED (
+const computeMembersSQL = `WITH ` + computeFixedAssets + `, ` + computeFixedFacility + `,
+fixed_pdus AS MATERIALIZED (SELECT ci_id,parent_asset_id,eng FROM fixed_assets WHERE asset_type='pdu'),
+page AS MATERIALIZED (
   SELECT * FROM fixed_members WHERE ci_id>$3
     AND ($6::uuid IS NULL OR ci_id=$6) AND ($7::uuid IS NULL OR unit_id=$7)
   ORDER BY ci_id LIMIT $4
@@ -82,8 +88,8 @@ SELECT d.ci_id,jsonb_strip_nulls(jsonb_build_object(
     'power_zones',coalesce((SELECT jsonb_agg(value ORDER BY value) FROM jsonb_each_text(rack.eng) WHERE key='facility.power.'||value),'[]'),
     'cooling_zones',coalesce((SELECT jsonb_agg(value ORDER BY value) FROM jsonb_each_text(rack.eng) WHERE key='facility.liquid_cooling.'||value),'[]'),
     'pdu_asset_ids',coalesce((SELECT jsonb_agg(pdu.ci_id ORDER BY pdu.ci_id)
-        FROM fixed_assets pdu WHERE pdu.asset_type='pdu' AND
-          (pdu.parent_asset_id=rack.ci_id OR pdu.eng->>'location.rack_resource_key'=rack.eng->>'location.rack_resource_key')),'[]'))))
+        FROM fixed_pdus pdu WHERE pdu.parent_asset_id=rack.ci_id
+          OR pdu.eng->>'location.rack_resource_key'=rack.eng->>'location.rack_resource_key'),'[]'))))
 FROM page d
 ` + computeLocation + `
 LEFT JOIN cmdb.revision_member bm ON bm.tenant_id=d.tenant_id AND bm.revision_id=$2 AND bm.section='bindings' AND bm.object_id=d.ci_id
@@ -100,7 +106,7 @@ const computeFixedLinks = `fixed_links AS NOT MATERIALIZED (
     AND (p.planning_plane IN ('A','B','compute') OR p.planning_rail IS NOT NULL OR p.planning_unit IS NOT NULL)
 )`
 
-const computePlanesSQL = `WITH ` + computeFixedAssets + `, ` + computeFixedLinks + `,
+const computePlanesSQL = `WITH ` + computeFixedAssets + `, ` + computeFixedLinks + `, ` + computeFixedFacility + `,
 links AS MATERIALIZED (SELECT * FROM fixed_links),
 planes AS (
   SELECT network_group,plane,count(*) connection_count,
