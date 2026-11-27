@@ -77,7 +77,7 @@ func routingForPlacement(rs []*rack, in c.KickoffInteractiveInput, p c.KickoffPl
 		if !isManagementPlane(plane) && (value(in.CablingMethod) == "aoc" || value(in.CablingMethod) == "dac") {
 			return false
 		}
-		for _, option := range index.optical(e, a.model, b.model) {
+		for _, option := range index.optical(e, a, b) {
 			if opticalMethodFits(e, option.fiber, in) && pairFits(option.fiber) {
 				return true
 			}

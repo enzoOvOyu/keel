@@ -13,7 +13,7 @@ type portModuleRequirement struct {
 	CoolingShell  string   `json:"cooling_shell"`
 }
 
-func (index *cableIndex) moduleRequirement(model cm.CmdbModelRevision, p cm.CmdbPortTemplate) string {
+func (index *cableIndex) moduleRequirement(model cm.CmdbModelRevision, path string) string {
 	requirements, ok := index.requirements[model.ModelRevisionId]
 	if !ok {
 		requirements = map[string]string{}
@@ -27,8 +27,7 @@ func (index *cableIndex) moduleRequirement(model cm.CmdbModelRevision, p cm.Cmdb
 		}
 		index.requirements[model.ModelRevisionId] = requirements
 	}
-	parent := strings.SplitN(p.TemplatePath, planningModePath, 2)[0]
-	return requirements[parent]
+	return requirements[path]
 }
 
 func opticalConnector(connector string) string {
@@ -87,11 +86,15 @@ func opticalModuleRefs(eng map[string]string, option opticalAssembly) {
 	}
 }
 
-// 固定Revision是缓存身份；同一OSFP规格不能让服务器端和平顶/鳍片顶交换机端共享结果。
-func moduleCacheKey(a, b cm.CmdbModelRevision, ap, bp cm.CmdbPortTemplate) string {
-	pa := strings.SplitN(ap.TemplatePath, planningModePath, 2)[0]
-	pb := strings.SplitN(bp.TemplatePath, planningModePath, 2)[0]
-	return a.ModelRevisionId.String() + "/" + pa + "|" + b.ModelRevisionId.String() + "/" + pb
+// 展开后的托盘端口使用相对路径，整柜型号的要求仍以原父模板路径为准。
+func (index *cableIndex) endpointShell(d device, port cm.CmdbPortTemplate) string {
+	path, _, _ := strings.Cut(port.TemplatePath, planningModePath)
+	if d.moduleParent != nil {
+		if shell := index.moduleRequirement(*d.moduleParent, d.modulePortPrefix+path); shell != "" {
+			return shell
+		}
+	}
+	return index.moduleRequirement(d.model, path)
 }
 
 func opticReach(optic, fiber cm.CmdbModelRevision) float32 {

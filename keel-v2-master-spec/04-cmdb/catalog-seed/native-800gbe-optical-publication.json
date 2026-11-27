@@ -1,0 +1,126 @@
+{
+  "switch_interconnect": [
+    {
+      "model_id": "ac08d4f3-7929-4491-8ce0-2c55616ef280",
+      "model_revision_id": "efcb031d-6a2c-438a-a33a-a48dd8c7a3e3",
+      "variant_id": "9c73db59-22bc-4780-9f5e-c337bc731a37",
+      "specification": {
+        "product_kind": "optic",
+        "manufacturer_part_number": "8V071",
+        "electrical_connector": "OSFP",
+        "optical_connector": "MPO-16/APC",
+        "aggregate_speed_bps": 800000000000,
+        "optical_port_count": 1,
+        "per_optical_port_speed_bps": 800000000000,
+        "standard": "800GBASE-EDR8",
+        "cooling_shell": "finned_top",
+        "reach_m": 500,
+        "wavelength_nm": 1310,
+        "fiber_mode": "single_mode",
+        "active_fiber_count": 16,
+        "polarity": "Type-B crossover",
+        "protocols": [
+          "Ethernet"
+        ],
+        "qualified_compatibility": [
+          {
+            "device_family": "NVIDIA SN5600/SN5610",
+            "software_context": "Enterprise SONiC Distribution by Dell Technologies",
+            "restriction": "Validated switch-to-switch in native 1×800GbE. Confirm support for the installed NOS and endpoint configuration.",
+            "source_url": "https://www.dell.com/en-us/infohub/articles/nvidia-spectrum-with-dell-sonic-cables-and-optics-for-the-ai-ethernet-fabric"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.dell.com/en-us/infohub/articles/nvidia-spectrum-with-dell-sonic-cables-and-optics-for-the-ai-ethernet-fabric",
+        "https://www.corning.com/catalog/coc/documents/selection-guides/LAN-2495-AEN.pdf"
+      ]
+    },
+    {
+      "model_id": "4185380f-c0c0-469a-a31b-9bfa5f8d5c83",
+      "model_revision_id": "1c93cf27-ed71-49c2-95e1-db9fc6ec3ffe",
+      "variant_id": "85e69c5b-59ab-4b55-82d9-82ee7467463a",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "69T45",
+        "connector_a": "MPO-16/APC",
+        "connector_b": "MPO-16/APC",
+        "length_m": 5,
+        "cable_topology": "point_to_point",
+        "cable_construction": "passive optical fiber",
+        "fiber_mode": "single_mode",
+        "fiber_count": 16,
+        "active_fiber_count": 16,
+        "polarity": "Type-B crossover"
+      },
+      "sources": [
+        "https://www.dell.com/en-us/infohub/articles/nvidia-spectrum-with-dell-sonic-cables-and-optics-for-the-ai-ethernet-fabric",
+        "https://www.corning.com/catalog/coc/documents/selection-guides/LAN-2495-AEN.pdf"
+      ]
+    },
+    {
+      "model_id": "134a1455-29db-4a59-951e-e230bb9db6f4",
+      "model_revision_id": "d3f6651b-5ad2-4863-8488-e09f39fe7954",
+      "variant_id": "1f2fadce-078a-4627-9142-03fb4ba743cc",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "JC6C616GPH-NB010M",
+        "connector_a": "MPO-16/APC",
+        "connector_b": "MPO-16/APC",
+        "length_m": 10,
+        "cable_topology": "point_to_point",
+        "cable_construction": "passive optical fiber",
+        "fiber_mode": "single_mode",
+        "fiber_count": 16,
+        "active_fiber_count": 16,
+        "polarity": "Type-B crossover"
+      },
+      "sources": [
+        "https://www.dell.com/en-us/infohub/articles/nvidia-spectrum-with-dell-sonic-cables-and-optics-for-the-ai-ethernet-fabric",
+        "https://www.corning.com/catalog/coc/documents/selection-guides/LAN-2495-AEN.pdf"
+      ]
+    },
+    {
+      "model_id": "b7d7b5f3-d753-457f-8a29-c4e6ba323e5c",
+      "model_revision_id": "7d577577-e305-4b98-9173-bb88798b60ce",
+      "variant_id": "9087fabe-e2ea-4fc6-858a-d0eba07a12d1",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "JC6C616GPH-NB015M",
+        "connector_a": "MPO-16/APC",
+        "connector_b": "MPO-16/APC",
+        "length_m": 15,
+        "cable_topology": "point_to_point",
+        "cable_construction": "passive optical fiber",
+        "fiber_mode": "single_mode",
+        "fiber_count": 16,
+        "active_fiber_count": 16,
+        "polarity": "Type-B crossover"
+      },
+      "sources": [
+        "https://www.dell.com/en-us/infohub/articles/nvidia-spectrum-with-dell-sonic-cables-and-optics-for-the-ai-ethernet-fabric",
+        "https://www.corning.com/catalog/coc/documents/selection-guides/LAN-2495-AEN.pdf"
+      ]
+    }
+  ],
+  "rack_scope": {
+    "model_id": "4ca427f1-6703-46ee-bac3-6b28724c037a",
+    "model_revision_id": "dff9f513-4169-4caf-9192-546432396174",
+    "based_on_revision_id": "3986069a-d5a1-41f3-9442-688627f373ad",
+    "port_module_requirements": [
+      {
+        "template_paths": [
+          "compute-tray/cluster/OSFP1",
+          "compute-tray/cluster/OSFP2",
+          "compute-tray/cluster/OSFP3",
+          "compute-tray/cluster/OSFP4"
+        ],
+        "cooling_shell": "flat_top"
+      }
+    ],
+    "sources": [
+      "https://www.nvidia.com/en-us/networking/interconnect/",
+      "https://www.supermicro.com/manuals/brochure/brochure_NVIDIA-Blackwell-Solutions.pdf"
+    ]
+  }
+}

@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-27.11"
+const Version = "planning-2026-11-27.12"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -70,6 +70,8 @@ type device struct {
 	key, group, role, kind, face string
 	parent, assemblyPath         string
 	referenceModelID             uuid.UUID
+	moduleParent                 *cm.CmdbModelRevision
+	modulePortPrefix             string
 	model                        cm.CmdbModelRevision
 	height                       float32
 	power                        *float32
@@ -1087,7 +1089,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		pool := append([]cm.CmdbModelRevision{}, index.direct[connectorKey(value(e.ap.Connector), value(e.bp.Connector))]...)
 		management := isManagementPlane(e.plane)
 		if management || (method != "dac" && method != "aoc") {
-			for _, option := range index.optical(e, a.model, b.model) {
+			for _, option := range index.optical(e, a, b) {
 				if !opticalMethodFits(e, option.fiber, in) {
 					continue
 				}

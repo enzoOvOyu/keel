@@ -89,16 +89,20 @@ func opticalMethodFits(e pair, fiber cm.CmdbModelRevision, in c.KickoffInteracti
 	return isManagementPlane(e.plane) || (permittedCable(fiber, in) && (value(in.CablingMethod) != "apc" ||
 		(apcConnector(str(x, "connector_a")) && apcConnector(str(x, "connector_b")))))
 }
-func (index *cableIndex) endpointOptics(model cm.CmdbModelRevision, p cm.CmdbPortTemplate, rate int64, technology string) []cm.CmdbModelRevision {
-	count := 1
+func opticChannelCount(p cm.CmdbPortTemplate) int {
 	if isPlannedChannel(p) && len(value(p.BreakoutModes)) > 0 {
-		count = value(p.BreakoutModes)[0].ChildCount
+		return value(p.BreakoutModes)[0].ChildCount
 	}
+	return 1
+}
+
+func (index *cableIndex) endpointOptics(p cm.CmdbPortTemplate, rate int64, technology, shell string) []cm.CmdbModelRevision {
+	count := opticChannelCount(p)
 	out := []cm.CmdbModelRevision{}
 	for _, m := range index.optics[strings.ToUpper(value(p.Connector))] {
 		x := Ext(m)
 		opticalCount := int(int64Number(x, "optical_port_count"))
-		if shell := index.moduleRequirement(model, p); shell != "" && str(x, "cooling_shell") != shell {
+		if shell != "" && str(x, "cooling_shell") != shell {
 			continue
 		}
 		if !supportsProtocol(m, technology) || int64Number(x, "aggregate_speed_bps") != int64(count)*rate {
@@ -125,17 +129,17 @@ func opticConnector(m cm.CmdbModelRevision) string {
 }
 
 // 纤缆不具有电气协议/笼口速率；由两端真实光模块确定通道，不能按OSFP直接筛掉MPO纤缆。
-func (index *cableIndex) optical(e pair, modelA, modelB cm.CmdbModelRevision) []opticalAssembly {
-	_, am := modeParent(e.ap)
-	_, bm := modeParent(e.bp)
-	key := fmt.Sprintf("%s|%s|%s|%s|%s|%d", value(e.ap.Connector), value(e.bp.Connector), am, bm, e.technology, commonSpeed(e.ap, e.bp)) + "|" + moduleCacheKey(modelA, modelB, e.ap, e.bp)
+func (index *cableIndex) optical(e pair, endpointA, endpointB device) []opticalAssembly {
+	shellA, shellB := index.endpointShell(endpointA, e.ap), index.endpointShell(endpointB, e.bp)
+	rate := int64(commonSpeed(e.ap, e.bp))
+	key := fmt.Sprintf("%s|%s|%d|%d|%s|%s|%s|%d", value(e.ap.Connector), value(e.bp.Connector), opticChannelCount(e.ap), opticChannelCount(e.bp), shellA, shellB, e.technology, rate)
 	if options, ok := index.assemblies[key]; ok {
 		return options
 	}
 	options := []opticalAssembly{}
-	for _, a := range index.endpointOptics(modelA, e.ap, int64(commonSpeed(e.ap, e.bp)), e.technology) {
+	for _, a := range index.endpointOptics(e.ap, rate, e.technology, shellA) {
 		ax := Ext(a)
-		for _, b := range index.endpointOptics(modelB, e.bp, int64(commonSpeed(e.ap, e.bp)), e.technology) {
+		for _, b := range index.endpointOptics(e.bp, rate, e.technology, shellB) {
 			bx := Ext(b)
 			if str(ax, "fiber_mode") == "" || str(ax, "fiber_mode") != str(bx, "fiber_mode") || number(ax, "wavelength_nm") <= 0 || number(ax, "wavelength_nm") != number(bx, "wavelength_nm") {
 				continue
@@ -156,8 +160,8 @@ func (index *cableIndex) optical(e pair, modelA, modelB cm.CmdbModelRevision) []
 				if !fits {
 					continue
 				}
-				knownA := index.moduleRequirement(modelA, e.ap) != "" && number(ax, "reach_m") > 0 && qualificationConditions(a) == ""
-				knownB := index.moduleRequirement(modelB, e.bp) != "" && number(bx, "reach_m") > 0 && qualificationConditions(b) == ""
+				knownA := shellA != "" && number(ax, "reach_m") > 0 && qualificationConditions(a) == ""
+				knownB := shellB != "" && number(bx, "reach_m") > 0 && qualificationConditions(b) == ""
 				options = append(options, opticalAssembly{fiber: fiber, a: a, b: b, reach: reach, knownA: knownA, knownB: knownB, fiberKnown: fiberKnown})
 			}
 		}

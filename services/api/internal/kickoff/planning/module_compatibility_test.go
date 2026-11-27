@@ -32,11 +32,11 @@ func TestOpticalModulesFollowEachEndpointRevisionAndParentPath(t *testing.T) {
 	fiber := cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &fx}}
 	index := makeCableIndex([]cm.CmdbModelRevision{flat, finned, fiber}, ModelKinds{flat.ModelRevisionId: "optic", finned.ModelRevisionId: "optic", fiber.ModelRevisionId: "cable"})
 	e := pair{ap: p, bp: p, technology: "ethernet"}
-	mixed := index.optical(e, host, leaf)
+	mixed := index.optical(e, device{model: host}, device{model: leaf})
 	if len(mixed) != 1 || mixed[0].a.ModelRevisionId != flat.ModelRevisionId || mixed[0].b.ModelRevisionId != finned.ModelRevisionId || !mixed[0].knownA || !mixed[0].knownB || !mixed[0].fiberKnown {
 		t.Fatalf("endpoint specification lost: %+v", mixed)
 	}
-	both := index.optical(e, leaf, leaf)
+	both := index.optical(e, device{model: leaf}, device{model: leaf})
 	if len(both) != 1 || both[0].a.ModelRevisionId != finned.ModelRevisionId || both[0].b.ModelRevisionId != finned.ModelRevisionId {
 		t.Fatal("cache reused host selection for switch pair")
 	}
@@ -44,10 +44,19 @@ func TestOpticalModulesFollowEachEndpointRevisionAndParentPath(t *testing.T) {
 	unknown := leaf
 	unknown.ModelRevisionId = uuid.New()
 	unknown.Specification.Extensions = nil
-	suggestions := index.optical(e, unknown, leaf)
+	suggestions := index.optical(e, device{model: unknown}, device{model: leaf})
 	if len(suggestions) == 0 || suggestions[0].knownA {
 		t.Fatal("unknown endpoint falsely qualified or blocked")
 	}
+	rack := cm.CmdbModelRevision{ModelRevisionId: uuid.New()}
+	rackExt := map[string]interface{}{"port_module_requirements": []portModuleRequirement{{TemplatePaths: []string{"tray/" + parent}, CoolingShell: "flat_top"}}}
+	rack.Specification.Extensions = &rackExt
+	tray := device{moduleParent: &rack, modulePortPrefix: "tray/"}
+	options := index.optical(e, tray, device{model: leaf})
+	if len(options) != 1 || options[0].a.ModelRevisionId != flat.ModelRevisionId || !options[0].knownA {
+		t.Fatalf("physical tray port lost its parent rack's module requirement: %+v", options)
+	}
+
 	wrong := fiber
 	wx := map[string]interface{}{}
 	for k, v := range fx {

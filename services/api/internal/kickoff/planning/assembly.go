@@ -50,6 +50,10 @@ func expandAssemblyDevices(ds []device, models map[uuid.UUID]cm.CmdbModelRevisio
 					role = "oob_switch"
 				}
 				child := device{referenceModelID: d.model.ModelId, externalPurposes: external, key: fmt.Sprintf("%s/%s-%03d", d.key, member.TemplatePath, n+1), group: d.group, kind: string(member.AssetType), role: role, model: m, groupInput: g, parent: d.key, assemblyPath: fmt.Sprintf("%s/%d", member.TemplatePath, n+1), face: string(value(member.MountingFace)), height: value(member.UHeight)}
+				if member.PortTemplatePrefix != nil {
+					child.moduleParent = &d.model
+					child.modulePortPrefix = *member.PortTemplatePrefix + "/"
+				}
 				if child.face == "" {
 					child.face = "both"
 				}
