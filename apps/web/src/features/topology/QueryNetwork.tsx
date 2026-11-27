@@ -1,7 +1,7 @@
 import "./network-i18n";
 import "./network-atlas.css";
 import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
-import { ArrowUpRight, Cable, Layers3, Network, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Cable, X } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
 import { Heading, Choice, type SetView } from "./shared";
 import { Pager, QueryState, MemberTable } from "./QueryShared";
@@ -14,6 +14,7 @@ import { useNetworkOverview } from "./overview-query";
 import { useConnections, type S } from "./query";
 import { EndpointPairs } from "./NetworkMembers";
 import { NetworkActualFacts } from "./NetworkActualFacts";
+import { NetworkAtlasOverview } from "./NetworkAtlasOverview";
 import { atlasName } from "./network-atlas-labels";
 
 const NetworkAtlasMap = lazy(() =>
@@ -341,49 +342,36 @@ export function QueryNetwork({
           <QueryState query={graph} />
           {data && (
             <div className="topo-surface atlas-shell">
-              <div
-                className="atlas-scope-bar"
-                role="group"
-                aria-label={c("所有网络平面", "All network planes")}
-              >
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-pressed={!planeKey}
-                  onClick={() => selectPlane()}
+              {planeKey && (
+                <nav
+                  className="atlas-detail-nav"
+                  aria-label={c("网络范围", "Network scope")}
                 >
-                  <Layers3 className="size-4" />
-                  {c("全部平面", "All planes")}
-                </Button>
-                {planes?.map((item) => (
                   <Button
-                    key={item.key}
                     size="sm"
                     variant="ghost"
-                    aria-pressed={planeKey === item.key}
-                    title={[item.fabric_type, item.technology, item.fabric_id]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    onClick={() => selectPlane(item.key)}
+                    onClick={() => selectPlane()}
                   >
-                    <i className={`atlas-dot is-${item.network_kind}`} />
-                    {atlasName(item, c)}
-                    {item.technology &&
-                      !["nvlink", "ethernet", "infiniband"].includes(
-                        item.network_kind,
-                      ) && (
-                        <small>
-                          {item.technology === "infiniband"
-                            ? "IB"
-                            : item.technology}
-                        </small>
-                      )}
-                    {item.key !== "hardware:nvlink" && (
-                      <b>{item.connection_count.toLocaleString()}</b>
-                    )}
+                    <ArrowLeft className="size-4" />
+                    {c("全部平面", "All planes")}
                   </Button>
-                ))}
-              </div>
+                  <span className="atlas-nav-divider" />
+                  <Choice
+                    label={c("当前平面", "Current plane")}
+                    value={planeKey}
+                    options={(planes ?? []).map((item) => ({
+                      id: item.key,
+                      label: atlasName(item, c),
+                    }))}
+                    onChange={selectPlane}
+                  />
+                  <small>
+                    {stateWord}
+                    {pod ? ` · ${pod}` : ""}
+                    {rail ? ` · Rail ${rail}` : ""}
+                  </small>
+                </nav>
+              )}
               {hardware ? (
                 <Suspense fallback={<div className="h-40 animate-pulse" />}>
                   <NetworkHardware source={source} set={set} />
@@ -393,124 +381,126 @@ export function QueryNetwork({
                   className={`atlas-stage ${inspectorOpen ? "has-inspector" : ""}`}
                 >
                   <div className="atlas-map">
-                    <div className="atlas-map-head">
-                      <strong>
-                        <Network className="size-4" />
-                        {plane
-                          ? atlasName(plane, c)
-                          : c("Fabric 结构", "Fabric map")}
-                      </strong>
-                      <span>
-                        {stateWord}
-                        {pod ? ` · ${pod}` : ""}
-                        {rail ? ` · Rail ${rail}` : ""}
-                      </span>
-                    </div>
-                    {graph.isPlaceholderData ? (
-                      <div className="atlas-empty atlas-pending" role="status">
-                        {c(
-                          "正在读取所选网络范围",
-                          "Loading selected network scope",
-                        )}
-                      </div>
-                    ) : (
-                      <Suspense
-                        fallback={<div className="h-56 animate-pulse" />}
-                      >
-                        <NetworkAtlasMap
-                          planes={activePlanes}
-                          groups={groups}
-                          bundles={bundles}
-                          selectedGroup={groupID}
-                          selectedBundle={bundleID}
-                          focusedGroup={
-                            selectedAsset ? p.get("atlas_focus") : null
-                          }
-                          selectGroup={selectGroup}
-                          selectBundle={selectBundle}
-                          selectPlane={selectPlane}
-                        />
-                      </Suspense>
+                    {!planeKey && (
+                      <NetworkAtlasOverview
+                        planes={planes ?? []}
+                        devices={data.coverage.total}
+                        links={data.connection_coverage?.total ?? 0}
+                        state={stateWord}
+                        onPlane={selectPlane}
+                      />
                     )}
-
-                    {!graph.isPlaceholderData && (
-                      <div className="atlas-map-foot">
-                        <span>
-                          {data.coverage.total.toLocaleString()}{" "}
-                          {c("台设备", "devices")} ·{" "}
-                          {data.connection_coverage?.included.toLocaleString() ??
-                            "0"}{" "}
-                          {c("条完整端接", "complete terminations")}
-                        </span>
-                        {incomplete > 0 && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="atlas-missing"
-                            onClick={() =>
-                              set({
-                                view: "cabling",
-                                mode: "inventory",
-                                status: "incomplete",
-                                member: data.atlas_incomplete_ref ?? null,
-                                member_root: source.source.root_id ?? null,
-                                q: null,
-                                owner: null,
-                                port: null,
-                                selected: null,
-                                selected_kind: null,
-                              })
+                    {planeKey &&
+                      (graph.isPlaceholderData ? (
+                        <div
+                          className="atlas-empty atlas-pending"
+                          role="status"
+                        >
+                          {c(
+                            "正在读取所选网络范围",
+                            "Loading selected network scope",
+                          )}
+                        </div>
+                      ) : (
+                        <Suspense
+                          fallback={<div className="h-56 animate-pulse" />}
+                        >
+                          <NetworkAtlasMap
+                            planes={activePlanes}
+                            groups={groups}
+                            bundles={bundles}
+                            selectedGroup={groupID}
+                            selectedBundle={bundleID}
+                            focusedGroup={
+                              selectedAsset ? p.get("atlas_focus") : null
                             }
-                          >
-                            {incomplete}{" "}
-                            {c("条缺端", "incomplete terminations")}
-                            <ArrowUpRight className="size-3.5" />
-                          </Button>
-                        )}
-                        {(data.has_more ||
-                          p.get("cursor") ||
-                          data.bundle_has_more ||
-                          p.get("bundle_cursor")) && (
-                          <div className="atlas-pages">
-                            {(p.get("cursor") || p.get("bundle_cursor")) && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => page({})}
-                              >
-                                {c("回到首页", "First window")}
-                              </Button>
+                            selectGroup={selectGroup}
+                            selectBundle={selectBundle}
+                          />
+                        </Suspense>
+                      ))}
+
+                    {!graph.isPlaceholderData &&
+                      (planeKey || incomplete > 0) && (
+                        <div className="atlas-map-foot">
+                          <span>
+                            {data.coverage.total.toLocaleString()}{" "}
+                            {c("台设备", "devices")} ·{" "}
+                            {data.connection_coverage?.included.toLocaleString() ??
+                              "0"}{" "}
+                            {c("条完整端接", "complete terminations")}
+                          </span>
+                          {incomplete > 0 && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="atlas-missing"
+                              onClick={() =>
+                                set({
+                                  view: "cabling",
+                                  mode: "inventory",
+                                  status: "incomplete",
+                                  member: data.atlas_incomplete_ref ?? null,
+                                  member_root: source.source.root_id ?? null,
+                                  q: null,
+                                  owner: null,
+                                  port: null,
+                                  selected: null,
+                                  selected_kind: null,
+                                })
+                              }
+                            >
+                              {incomplete}{" "}
+                              {c("条缺端", "incomplete terminations")}
+                              <ArrowUpRight className="size-3.5" />
+                            </Button>
+                          )}
+                          {planeKey &&
+                            (data.has_more ||
+                              p.get("cursor") ||
+                              data.bundle_has_more ||
+                              p.get("bundle_cursor")) && (
+                              <div className="atlas-pages">
+                                {(p.get("cursor") ||
+                                  p.get("bundle_cursor")) && (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => page({})}
+                                  >
+                                    {c("回到首页", "First window")}
+                                  </Button>
+                                )}
+                                {data.has_more && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                      page({ cursor: data.next_cursor })
+                                    }
+                                  >
+                                    {c("下一组设备", "More equipment")}
+                                  </Button>
+                                )}
+                                {data.bundle_has_more && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                      page({
+                                        cursor: p.get("cursor"),
+                                        bundle_cursor:
+                                          data.bundle_next_cursor ?? null,
+                                      })
+                                    }
+                                  >
+                                    {c("下一组连接", "More links")}
+                                  </Button>
+                                )}
+                              </div>
                             )}
-                            {data.has_more && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
-                                  page({ cursor: data.next_cursor })
-                                }
-                              >
-                                {c("下一组设备", "More equipment")}
-                              </Button>
-                            )}
-                            {data.bundle_has_more && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
-                                  page({
-                                    cursor: p.get("cursor"),
-                                    bundle_cursor:
-                                      data.bundle_next_cursor ?? null,
-                                  })
-                                }
-                              >
-                                {c("下一组连接", "More links")}
-                              </Button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
+                        </div>
+                      )}
                   </div>
                   {inspectorOpen && (
                     <aside

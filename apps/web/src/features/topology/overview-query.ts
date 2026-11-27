@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import type { paths } from "@keel/api-client/schema";
 import type { QuerySource } from "./CablingTraceShared";
+import type { S } from "./query";
 import { scopedTopologyQuery } from "./query-scope";
 type G = NonNullable<paths["/topology/global"]["get"]["parameters"]["query"]>;
 type N = NonNullable<paths["/topology/network"]["get"]["parameters"]["query"]>;
@@ -34,7 +35,7 @@ export function useNetworkOverview(
   query: Partial<N> = {},
   enabled = true,
 ) {
-  return useQuery({
+  return useQuery<S["TopologySubgraph"]>({
     queryKey: [...source.key, "network.v1.5", query],
     placeholderData:
       query.view === "atlas"

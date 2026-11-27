@@ -11,4 +11,4 @@ Topology 1.17.0 在同一项目和固定工程快照内返回平面摘要、Pod�
 
 本轮数据验收覆盖 Planning。Network Implementation 保留已有回采入口，未登记逻辑关系时界面明确展示空态。
 
-1440×900 Chromium 验证所有平面导航、PixiJS 初始化、A 面束线的精确 Bipartite 成员、刷新恢复、组内目录及 Pod、Rail 选择。 [多平面总览](network-atlas-1440.png) · [Pod 与 SU](network-atlas-pod-1440.png)
+1440×900 Chromium 验证同一 Fabric 的 A/B 并排，独立存储、带内和带外在总览分区展示。进入大样本的 B300 A 面后，`POD-B300` 下的 SU-1、SU-2 各有独立区域，可从定位条跳转。画布验证 PixiJS 初始化和束线数字，A 面 Bipartite 保留 8 条精确成员，刷新可恢复选择，组内目录和 Rail 切换沿原查询。 [多平面总览](network-atlas-1440.png) · [Pod 与 SU](network-atlas-pod-1440.png)

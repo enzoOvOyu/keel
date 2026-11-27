@@ -39,3 +39,15 @@ export function atlasName(plane: Plane, c: (zh: string, en: string) => string) {
     ? c(...names[plane.network_kind])
     : plane.label;
 }
+
+export function atlasTechnology(technology: string) {
+  return (
+    (
+      {
+        ethernet: "Ethernet",
+        infiniband: "InfiniBand",
+        nvlink: "NVLink",
+      } as Record<string, string>
+    )[technology] ?? technology
+  );
+}
