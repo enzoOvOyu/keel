@@ -112,24 +112,29 @@ func TestTopologyNvl72OverviewSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	scope := topologyRead{Args: []any{tenant, uuid.MustParse(revision), "planned", uuid.Nil, ""}}
-	var total, groupTotal int
+	var total, groupTotal, unplacedTotal int
 	var raw []byte
-	if err = tx.QueryRow(ctx, overviewLocationSummarySQL, append(append([]any{}, scope.Args...), "", 1000)...).Scan(&total, &groupTotal, &raw); err != nil {
+	if err = tx.QueryRow(ctx, overviewLocationSummarySQL, append(append([]any{}, scope.Args...), "", 1000)...).Scan(&total, &groupTotal, &unplacedTotal, &raw); err != nil {
 		t.Fatal(err)
 	}
 	var groups []struct {
-		Systems    int  `json:"rack_scale_system_count"`
-		Trays      int  `json:"compute_tray_count"`
-		Management int  `json:"management_server_count"`
-		Storage    int  `json:"storage_count"`
-		Servers    int  `json:"server_count"`
-		GPU        *int `json:"expected_gpu_count"`
+		Kind       string `json:"kind"`
+		Assets     int    `json:"asset_count"`
+		Systems    int    `json:"rack_scale_system_count"`
+		Trays      int    `json:"compute_tray_count"`
+		Management int    `json:"management_server_count"`
+		Storage    int    `json:"storage_count"`
+		Servers    int    `json:"server_count"`
+		GPU        *int   `json:"expected_gpu_count"`
 	}
 	if err = json.Unmarshal(raw, &groups); err != nil {
 		t.Fatal(err)
 	}
-	var systems, trays, servers, management, storage int
+	var systems, trays, servers, management, storage, unplaced int
 	for _, g := range groups {
+		if g.Kind == "unplaced" {
+			unplaced += g.Assets
+		}
 		systems += g.Systems
 		trays += g.Trays
 		servers += g.Servers
@@ -138,6 +143,9 @@ func TestTopologyNvl72OverviewSnapshot(t *testing.T) {
 		if g.Systems > 0 && (g.Trays != 18*g.Systems || g.GPU == nil || *g.GPU != 72*g.Systems) {
 			t.Fatalf("NVL72 root GPU or tray count duplicated/lost: %+v", g)
 		}
+	}
+	if groupTotal != len(groups) || unplaced != unplacedTotal {
+		t.Fatalf("location totals: groups=%d/%d, unplaced=%d/%d", len(groups), groupTotal, unplaced, unplacedTotal)
 	}
 	if systems != 18 || trays != 324 || servers != 0 || management != 28 || storage != 84 {
 		t.Fatalf("canonical inventory counts: systems=%d trays=%d servers=%d management=%d storage=%d", systems, trays, servers, management, storage)

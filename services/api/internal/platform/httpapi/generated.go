@@ -27720,7 +27720,10 @@ type TopologySubgraph struct {
 	// ResolvedNetworkScope Actual requested scope, or the deterministic largest recorded scope at this fixed revision. Never a fabricated Fabric CI.
 	ResolvedNetworkScope *string                       `json:"resolved_network_scope,omitempty"`
 	SupportState         *TopologySubgraphSupportState `json:"support_state,omitempty"`
-	View                 *TopologySubgraphView         `json:"view,omitempty"`
+
+	// UnplacedAssetCount Full-scope assets without a captured location in the global summary, independent of the rack window.
+	UnplacedAssetCount *int                  `json:"unplaced_asset_count,omitempty"`
+	View               *TopologySubgraphView `json:"view,omitempty"`
 }
 
 // TopologySubgraphLayer defines model for TopologySubgraph.Layer.

@@ -61338,6 +61338,11 @@
             "type": "string",
             "description": "Actual requested scope, or the deterministic largest recorded scope at this fixed revision. Never a fabricated Fabric CI."
           },
+          "unplaced_asset_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Full-scope assets without a captured location in the global summary, independent of the rack window."
+          },
           "group_total": {
             "type": "integer",
             "minimum": 0

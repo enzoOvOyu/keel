@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.20.0
+  version: 1.21.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -1990,6 +1990,10 @@ components:
         resolved_network_scope:
           type: string
           description: Actual requested scope, or the deterministic largest recorded scope at this fixed revision. Never a fabricated Fabric CI.
+        unplaced_asset_count:
+          type: integer
+          minimum: 0
+          description: Full-scope assets without a captured location in the global summary, independent of the rack window.
         group_total:
           type: integer
           minimum: 0

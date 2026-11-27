@@ -1,5 +1,6 @@
 import "./network-i18n";
 import "./network-fabric.css";
+import "./overview.css";
 import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { ArrowUpRight, Cable, X } from "lucide-react";
 import { Button } from "@keel/ui/components/button";

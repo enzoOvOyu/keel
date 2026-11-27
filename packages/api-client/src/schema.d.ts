@@ -11996,6 +11996,8 @@ export interface components {
             network_planes?: components["schemas"]["TopologyAtlasPlane"][];
             /** @description Actual requested scope, or the deterministic largest recorded scope at this fixed revision. Never a fabricated Fabric CI. */
             resolved_network_scope?: string;
+            /** @description Full-scope assets without a captured location in the global summary, independent of the rack window. */
+            unplaced_asset_count?: number;
             group_total?: number;
             /** @enum {string} */
             support_state?: "available" | "partial" | "unsupported";

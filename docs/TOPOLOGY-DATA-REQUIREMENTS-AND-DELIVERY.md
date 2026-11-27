@@ -1050,7 +1050,7 @@ API：Topology1.5新增`/global`与`/network`正式operation，复用原生成Sc
 
 本轮验证：Go cmdb/httpapi编译/测试；独立Go Client实际生成并编译；23个Schema正反例；TypeScript、定向ESLint、生产构建；2个布局语义测试；真实Global/Network浏览器流程（含Sidebar跨视图成员、URL刷新）；已有Cabling/Trace的2个API/UI回归通过。修复末次目录落位标签遗漏后，用真实API单独核对实际rack_name及响应大小。旧的大JS chunk构建提示仍在，不作本轮全站拆包重构。
 
-真实浏览器证据：[Global1440](qa/topology-overviews/global-1440.png)、[Global1920/局部关系](qa/topology-overviews/global-1920.png)、[矩阵/成员](qa/topology-overviews/global-local-1440.png)、[Network1440](qa/topology-overviews/network-1440.png)、[Bipartite1920](qa/topology-overviews/network-members-1920.png)、[按柜展开](qa/topology-overviews/network-racks-1920.png)、[OOB](qa/topology-overviews/network-oob-1920.png)。[HTTP字节/耗时、DOM/堆采样及SQL计划摘要](qa/topology-overviews/metrics.json)。堆采样是浏览器暴露的单时点值，不是峰值内存；当前未独立测量GPU绘制耗时或生产并发P95。
+真实浏览器证据：[Network1440](qa/topology-overviews/network-1440.png)、[Bipartite1920](qa/topology-overviews/network-members-1920.png)、[按柜展开](qa/topology-overviews/network-racks-1920.png)、[OOB](qa/topology-overviews/network-oob-1920.png)。[HTTP字节/耗时、DOM/堆采样及SQL计划摘要](qa/topology-overviews/metrics.json)。堆采样是浏览器暴露的单时点值，不是峰值内存；当前未独立测量GPU绘制耗时或生产并发P95。
 
 目录真实12节点响应从约221KB降至26KB，同时补齐Captured Rack名称，避免已有落位被前端误显示为“未落位”。此优化不删除资产、不减少集合总量、不隐藏完整证据访问。
 
