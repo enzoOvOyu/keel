@@ -128,6 +128,7 @@ func topologyFirstEvidence(expression string) string {
 const topologyModelSummaryJSON = `jsonb_build_object('model_revision_id',m.model_revision_id,'model_id',m.model_id,'variant_id',m.variant_id,'revision_label',m.revision_label,'catalog_scope',m.catalog_scope,'tenant_id',m.tenant_id,'created_at',m.created_at,'origin_project_id',m.origin_project_id,'based_on_revision_id',m.based_on_revision_id,'specification',` + modelSpecificationJSON + `,'source_evidence',coalesce((SELECT jsonb_agg(e.body) FROM (SELECT to_jsonb(e)-'evidence_id'-'model_revision_id' body FROM cmdb.model_source_evidence e WHERE model_revision_id=m.model_revision_id ORDER BY field_path,evidence_id LIMIT 1) e),'[]'))`
 
 type topologyRead struct {
+	MatrixScope   topologyMatrixScope
 	Authorization string
 	NetworkScope  string
 	Summary       bool
@@ -159,6 +160,9 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	}
 
 	out.NetworkScope = q.Get("network_scope")
+	if out.MatrixScope, err = topologyReadMatrixScope(r); err != nil {
+		return out, err
+	}
 
 	id, e := uuid.Parse(q.Get("cmdb_revision_id"))
 	if e != nil || id == uuid.Nil {
@@ -381,10 +385,16 @@ func (s *Service) topologySubgraph(w http.ResponseWriter, r *http.Request) error
 type topologyMemberRef struct {
 	Binding, Axes, Row, Column, Media, Network, Technology, View, Group, GroupBy, Relationship string
 	Excluded                                                                                   bool
+	Scope                                                                                      bool   `json:",omitempty"`
+	PlaneGroup, Plane                                                                          string `json:",omitempty"`
+	CrossUnit                                                                                  bool   `json:",omitempty"`
 }
 
 func topologyMemberBinding(r *http.Request, t topologyRead) string {
 	binding := []any{iam.Current(r).TenantID, iam.Current(r).UserID, t.Context.ProjectId, t.Context.DeploymentId, t.Context.CmdbRevision.SnapshotHash, t.Context.ReleaseId, t.Args[2], t.Args[3], r.URL.Query().Get("q"), t.Authorization, t.NetworkScope, "topology.v1.6.1"}
+	if t.MatrixScope.active() {
+		binding = append(binding, t.MatrixScope)
+	}
 	if t.Context.ProvisionDelivery != nil {
 		binding = append(binding, "installed", t.Context.ProvisionDelivery.DeliveryId)
 	}
@@ -395,6 +405,13 @@ func memberRef(r *http.Request, t topologyRead, axes, row, col, media string) st
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 func topologyMatrixSQL(axes string) (string, error) {
+	return topologyMatrixMembersSQL(topologyRead{}, axes, "links")
+}
+
+func topologyMatrixMembersSQL(t topologyRead, axes, source string) (string, error) {
+	if topologyEngineeringAxes(axes) {
+		return topologyEngineeringMatrixSQL(t, axes) + `, matrix_members AS MATERIALIZED (SELECT l.*,d.row_id,d.column_id,d.row_label,d.column_label,d.row_owner,d.column_owner FROM (SELECT DISTINCT * FROM matrix_dimensions) d JOIN matrix_scope l USING(connection_id))`, nil
+	}
 	left, right, valid := `least(physical_port_a_id,physical_port_b_id)`, `greatest(physical_port_a_id,physical_port_b_id)`, `true`
 	switch axes {
 	case "server_switch", "server_leaf", "rack_leaf":
@@ -415,7 +432,7 @@ func topologyMatrixSQL(axes string) (string, error) {
 	default:
 		return "", iam.Invalid
 	}
-	return `, matrix_members AS (SELECT *,` + left + ` row_id,` + right + ` column_id FROM links WHERE integrity='complete' AND ` + valid + `)`, nil
+	return `, matrix_members AS (SELECT *,` + left + ` row_id,` + right + ` column_id FROM ` + source + ` WHERE integrity='complete' AND ` + valid + `)`, nil
 }
 func (s *Service) topologyMatrix(w http.ResponseWriter, r *http.Request) error {
 	t, e := s.topologyAccess(r)
@@ -426,12 +443,16 @@ func (s *Service) topologyMatrix(w http.ResponseWriter, r *http.Request) error {
 	if axes == "" {
 		axes = "rack_leaf"
 	}
-	extra, e := topologyMatrixSQL(axes)
+	if topologyPathAxes(axes) && t.MatrixScope.Unit == uuid.Nil && t.Args[3] == uuid.Nil {
+		return failure(422, "MATRIX_PATH_SCOPE_REQUIRED", "Select a compute unit or an endpoint scope to review GPU paths")
+	}
+	base, source := topologyMatrixLinkSource(t, topologyEngineeringAxes(axes), topologyPathAxes(axes))
+	extra, e := topologyMatrixMembersSQL(t, axes, source)
 	if e != nil {
 		return e
 	}
-	if r.URL.Query().Has("row_limit") || r.URL.Query().Has("column_limit") || r.URL.Query().Has("row_cursor") || r.URL.Query().Has("column_cursor") {
-		return s.topologyMatrixWindow(w, r, t, axes, extra)
+	if topologyEngineeringAxes(axes) || t.MatrixScope.active() || r.URL.Query().Has("row_limit") || r.URL.Query().Has("column_limit") || r.URL.Query().Has("row_cursor") || r.URL.Query().Has("column_cursor") {
+		return s.topologyMatrixWindow(w, r, t, axes, base, source, extra)
 	}
 	args := append(t.Args, t.Cursor.Key, t.Limit+1)
 	query := topologyQueryCTE(t) + extra + `, cells AS (SELECT row_id,column_id,media,count(*) n,row_id::text||':'||column_id::text||':'||media key FROM matrix_members WHERE row_id IS NOT NULL AND column_id IS NOT NULL GROUP BY row_id,column_id,media), page AS (SELECT * FROM cells WHERE key>$6 ORDER BY key LIMIT $7),
@@ -477,7 +498,9 @@ func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candi
 	q := r.URL.Query()
 	args := append([]any{}, t.Args...)
 	args = append(args, t.Cursor.ID, t.Limit+1, port, asset, candidate)
-	source, extra, suffix := "links", "", ""
+	base, source := topologyMatrixLinkSource(t, false, false)
+	extra, suffix := "", ""
+	engineering := t.MatrixScope.active()
 	if token := q.Get("member_query_ref"); token != "" {
 		raw, e := base64.RawURLEncoding.DecodeString(token)
 		var ref topologyMemberRef
@@ -493,26 +516,46 @@ func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candi
 		if ref.View != "" {
 			return topologyBundleSelection(r, t, ref, port, asset, candidate)
 		}
-		extra, e = topologyMatrixSQL(ref.Axes)
-		if e != nil {
-			return "", nil, e
-		}
-		if ref.Excluded {
-			suffix = ` AND NOT EXISTS(SELECT 1 FROM matrix_members m WHERE m.connection_id=links.connection_id AND m.row_id IS NOT NULL AND m.column_id IS NOT NULL)`
+		if ref.Scope {
+			base, source = topologyMatrixLinkSource(t, true, topologyPathAxes(ref.Axes))
+			engineering = true
+			if ref.Plane != "" {
+				suffix = " AND matrix_group=" + topologyLiteral(ref.PlaneGroup) + " AND matrix_plane=" + topologyLiteral(ref.Plane)
+			}
+			if ref.CrossUnit {
+				suffix += " AND cross_unit"
+			}
 		} else {
-			source = "matrix_members"
-			row, e1 := uuid.Parse(ref.Row)
-			col, e2 := uuid.Parse(ref.Column)
-			if e1 != nil || e2 != nil {
+			engineering = engineering || topologyEngineeringAxes(ref.Axes)
+			if topologyPathAxes(ref.Axes) && t.MatrixScope.Unit == uuid.Nil && t.Args[3] == uuid.Nil {
 				return "", nil, iam.Invalid
 			}
-			args = append(args, row, col, ref.Media)
-			suffix = ` AND row_id=$11 AND column_id=$12 AND media=$13`
-			if ref.Network != "" {
-				suffix += " AND coalesce(network_scope,'unclassified')=" + topologyLiteral(ref.Network)
+			base, source = topologyMatrixLinkSource(t, engineering, topologyPathAxes(ref.Axes))
+			extra, e = topologyMatrixMembersSQL(t, ref.Axes, source)
+			if e != nil {
+				return "", nil, e
 			}
-			if ref.Technology != "" {
-				suffix += " AND technology=" + topologyLiteral(ref.Technology)
+			if ref.Excluded {
+				suffix = ` AND NOT EXISTS(SELECT 1 FROM matrix_members m WHERE m.connection_id=` + source + `.connection_id AND m.row_id IS NOT NULL AND m.column_id IS NOT NULL)`
+			} else {
+				source = "matrix_members"
+				row, e1 := uuid.Parse(ref.Row)
+				col, e2 := uuid.Parse(ref.Column)
+				if e1 != nil || e2 != nil {
+					return "", nil, iam.Invalid
+				}
+				args = append(args, row, col)
+				suffix = ` AND row_id=$11 AND column_id=$12`
+				if !topologyEngineeringAxes(ref.Axes) {
+					args = append(args, ref.Media)
+					suffix += " AND media=$13"
+				}
+				if ref.Network != "" {
+					suffix += " AND coalesce(network_scope,'unclassified')=" + topologyLiteral(ref.Network)
+				}
+				if ref.Technology != "" {
+					suffix += " AND technology=" + topologyLiteral(ref.Technology)
+				}
 			}
 		}
 	}
@@ -521,7 +564,7 @@ func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candi
 		return "", nil, err
 	}
 	suffix += integrity
-	cte := topologyQueryCTE(t)
+	cte := base
 	predicate := ""
 	if port != uuid.Nil {
 		predicate += " AND " + topologyLiteral(port.String()) + "::uuid IN(c.physical_port_a_id,c.physical_port_b_id,c.endpoint_a_id,c.endpoint_b_id)"
@@ -537,7 +580,11 @@ func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candi
 	} else if cable != uuid.Nil {
 		predicate += " AND c.cable_id=" + topologyLiteral(cable.String()) + "::uuid"
 	}
-	cte = strings.Replace(cte, "WHERE r.section='connections' AND p.fact_state=$3", "WHERE r.section='connections' AND p.fact_state=$3"+predicate, 1)
+	if !engineering {
+		cte = strings.Replace(cte, "WHERE r.section='connections' AND p.fact_state=$3", "WHERE r.section='connections' AND p.fact_state=$3"+predicate, 1)
+	} else if cable := q.Get("cable_id"); cable != "" {
+		suffix += " AND cable_id=" + topologyLiteral(cable) + "::uuid"
+	}
 	return cte + extra + `, eligible AS MATERIALIZED (SELECT * FROM ` + source + ` WHERE ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN (physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + suffix + ` )`, args, nil
 }
 func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, candidate uuid.UUID) ([]api.TopologyConnectionMember, int, bool, *string, error) {

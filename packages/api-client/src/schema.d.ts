@@ -11998,6 +11998,14 @@ export interface components {
             cable_count?: number;
             network_scope?: string | null;
             technology?: string | null;
+            /**
+             * Format: int64
+             * @description Sum of known planned link rates, provided only when every member has a rate.
+             */
+            line_rate_bps?: number;
+            complete_count?: number;
+            /** @description Recorded compute planes using this GPU path or dependency. Shared planes do not imply service outage. */
+            dependency_planes?: string[];
         };
         /** @description Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded. Missing upper hierarchy does not null rack placement. */
         TopologyEndpointLocation: {
@@ -12015,7 +12023,7 @@ export interface components {
             id: string;
             label: string;
             /** @enum {string} */
-            kind: "asset" | "rack" | "port";
+            kind: "asset" | "rack" | "port" | "su" | "plane" | "rail" | "gpu" | "fault_domain";
             role: string | null;
             location?: components["schemas"]["TopologyEndpointLocation"];
             /** Format: uuid */
@@ -12024,6 +12032,14 @@ export interface components {
             /** @description Opaque key for the requested server order; identity is the deterministic tie breaker. */
             sort_key?: string;
             connection_count?: number;
+            registered_ports?: number;
+            connected_ports?: number;
+            counterpart_count?: number;
+            /**
+             * @description Scoped engineering coverage, independent of runtime link health.
+             * @enum {string}
+             */
+            availability?: "recorded" | "missing_peer_plane" | "missing_uplink" | "incomplete_endpoint";
         };
         /** @description Stable ordered authorized axis, including registered zero-connection objects. Separate row and column cursors bind the same scope/revision/filter. A missing axis page is not an empty axis. */
         TopologyAxisWindow: {
@@ -12032,6 +12048,18 @@ export interface components {
             total: number;
             has_more: boolean;
             next_cursor: string | null;
+        };
+        TopologyMatrixPlaneStats: {
+            network_group: string;
+            plane: string;
+            connections: number;
+            complete: number;
+            access_ports: number;
+            switch_ports: number;
+            unassigned_rail_access: number;
+            cross_unit_access: number;
+            member_query_ref?: string;
+            cross_unit_member_query_ref?: string;
         };
         /** @description In axis-window mode rows/columns/window_complete required. Cells include every nonzero compatible category in the returned rectangle; pagination must never silently truncate cells. coverage remains full scope. Legacy cell pagination remains supported. */
         TopologyMatrix: {
@@ -12046,6 +12074,10 @@ export interface components {
             cells: components["schemas"]["TopologyMatrixCell"][];
             rows?: components["schemas"]["TopologyAxisWindow"];
             columns?: components["schemas"]["TopologyAxisWindow"];
+            /** @description Exact union of physical records in the dimension-filtered source scope before axis filtering. */
+            scope_member_query_ref?: string;
+            rails?: string[];
+            plane_stats?: components["schemas"]["TopologyMatrixPlaneStats"][];
             window_complete?: boolean;
         } & (unknown & unknown);
         /** @enum {string} */
@@ -19676,6 +19708,12 @@ export interface components {
         XRequestId: string;
         /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
         TopologyProvisionDeliveryID: string;
+        /** @description Stable CMDB compute_units identifier. Includes captured access and attributable upstream branches, deduplicated by connection ID. */
+        TopologyMatrixSU: string;
+        /** @description Explicit captured compute plane. Combine with network_scope to restrict to one network group. */
+        TopologyMatrixPlane: "A" | "B" | "compute";
+        /** @description Exact captured planning rail. Does not assign a rail to untagged shared uplinks. */
+        TopologyMatrixRail: string;
         Cursor: string;
         Limit: number;
         /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
@@ -25855,7 +25893,7 @@ export interface operations {
                 limit?: number;
                 root_id?: string;
                 q?: string;
-                axes?: "server_switch" | "server_leaf" | "leaf_spine" | "rack_leaf" | "port_pair";
+                axes?: "server_switch" | "server_leaf" | "leaf_spine" | "rack_leaf" | "port_pair" | "su_device" | "su_plane" | "rail_leaf" | "rack_rack" | "spine_core" | "gpu_path" | "fault_gpu";
                 /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
                 stage?: "planning" | "network_implementation" | "installed";
                 /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
@@ -25874,6 +25912,12 @@ export interface operations {
                 fabric_delivery_id?: string;
                 /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
                 provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
+                /** @description Stable CMDB compute_units identifier. Includes captured access and attributable upstream branches, deduplicated by connection ID. */
+                compute_unit_id?: components["parameters"]["TopologyMatrixSU"];
+                /** @description Explicit captured compute plane. Combine with network_scope to restrict to one network group. */
+                plane?: components["parameters"]["TopologyMatrixPlane"];
+                /** @description Exact captured planning rail. Does not assign a rail to untagged shared uplinks. */
+                rail?: components["parameters"]["TopologyMatrixRail"];
             };
             header?: never;
             path?: never;
@@ -25947,6 +25991,12 @@ export interface operations {
                 fabric_delivery_id?: string;
                 /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
                 provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
+                /** @description Stable CMDB compute_units identifier. Includes captured access and attributable upstream branches, deduplicated by connection ID. */
+                compute_unit_id?: components["parameters"]["TopologyMatrixSU"];
+                /** @description Explicit captured compute plane. Combine with network_scope to restrict to one network group. */
+                plane?: components["parameters"]["TopologyMatrixPlane"];
+                /** @description Exact captured planning rail. Does not assign a rail to untagged shared uplinks. */
+                rail?: components["parameters"]["TopologyMatrixRail"];
             };
             header?: never;
             path?: never;

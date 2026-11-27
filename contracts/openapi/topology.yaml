@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.12.0
+  version: 1.13.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -761,6 +761,13 @@ paths:
               - leaf_spine
               - rack_leaf
               - port_pair
+              - su_device
+              - su_plane
+              - rail_leaf
+              - rack_rack
+              - spine_core
+              - gpu_path
+              - fault_gpu
             default: rack_leaf
         - name: stage
           in: query
@@ -831,6 +838,9 @@ paths:
             type: string
             format: uuid
         - $ref: '#/components/parameters/TopologyProvisionDeliveryID'
+        - $ref: '#/components/parameters/TopologyMatrixSU'
+        - $ref: '#/components/parameters/TopologyMatrixPlane'
+        - $ref: '#/components/parameters/TopologyMatrixRail'
       responses:
         "200":
           description: Pinned engineering projection
@@ -1059,6 +1069,9 @@ paths:
             type: string
             format: uuid
         - $ref: '#/components/parameters/TopologyProvisionDeliveryID'
+        - $ref: '#/components/parameters/TopologyMatrixSU'
+        - $ref: '#/components/parameters/TopologyMatrixPlane'
+        - $ref: '#/components/parameters/TopologyMatrixRail'
       responses:
         "200":
           description: Pinned engineering projection
@@ -1572,6 +1585,22 @@ paths:
                 $ref: ./cmdb-facts.yaml#/components/schemas/CmdbErrorEnvelope
 components:
   parameters:
+    TopologyMatrixSU:
+      name: compute_unit_id
+      in: query
+      description: Stable CMDB compute_units identifier. Includes captured access and attributable upstream branches, deduplicated by connection ID.
+      schema: {type: string, format: uuid}
+    TopologyMatrixPlane:
+      name: plane
+      in: query
+      description: Explicit captured compute plane. Combine with network_scope to restrict to one network group.
+      schema: {type: string, enum: [A, B, compute]}
+    TopologyMatrixRail:
+      name: rail
+      in: query
+      description: Exact captured planning rail. Does not assign a rail to untagged shared uplinks.
+      schema: {type: string, maxLength: 100}
+
     TopologyProvisionDeliveryID:
       name: provision_delivery_id
       in: query
@@ -2077,6 +2106,30 @@ components:
         cable_count: *id002
         network_scope: *id003
         technology: *id003
+        line_rate_bps:
+          type: integer
+          format: int64
+          description: Sum of known planned link rates, provided only when every member has a rate.
+        complete_count: {type: integer, minimum: 0}
+        dependency_planes:
+          type: array
+          items: {type: string}
+          description: Recorded compute planes using this GPU path or dependency. Shared planes do not imply service outage.
+    TopologyMatrixPlaneStats:
+      type: object
+      additionalProperties: false
+      required: [network_group, plane, connections, complete, access_ports, switch_ports, unassigned_rail_access, cross_unit_access]
+      properties:
+        network_group: {type: string}
+        plane: {type: string}
+        connections: {type: integer, minimum: 0}
+        complete: {type: integer, minimum: 0}
+        access_ports: {type: integer, minimum: 0}
+        switch_ports: {type: integer, minimum: 0}
+        unassigned_rail_access: {type: integer, minimum: 0}
+        cross_unit_access: {type: integer, minimum: 0}
+        member_query_ref: {type: string}
+        cross_unit_member_query_ref: {type: string}
     TopologyMatrix:
       type: object
       additionalProperties: false
@@ -2116,6 +2169,15 @@ components:
           $ref: "#/components/schemas/TopologyAxisWindow"
         columns:
           $ref: "#/components/schemas/TopologyAxisWindow"
+        scope_member_query_ref:
+          type: string
+          description: Exact union of physical records in the dimension-filtered source scope before axis filtering.
+        rails:
+          type: array
+          items: {type: string}
+        plane_stats:
+          type: array
+          items: {$ref: '#/components/schemas/TopologyMatrixPlaneStats'}
         window_complete: *id004
       description:
         In axis-window mode rows/columns/window_complete required. Cells include every nonzero compatible
@@ -2925,10 +2987,20 @@ components:
             - asset
             - rack
             - port
+            - su
+            - plane
+            - rail
+            - gpu
+            - fault_domain
           x-enum-varnames:
             - TopologyAxisItemPropertiesKindAsset
             - TopologyAxisItemPropertiesKindRack
             - TopologyAxisItemPropertiesKindPort
+            - TopologyAxisItemPropertiesKindSu
+            - TopologyAxisItemPropertiesKindPlane
+            - TopologyAxisItemPropertiesKindRail
+            - TopologyAxisItemPropertiesKindGpu
+            - TopologyAxisItemPropertiesKindFaultDomain
         role: *id003
         location:
           $ref: "#/components/schemas/TopologyEndpointLocation"
@@ -2942,6 +3014,13 @@ components:
         connection_count:
           type: integer
           minimum: 0
+        registered_ports: {type: integer, minimum: 0}
+        connected_ports: {type: integer, minimum: 0}
+        counterpart_count: {type: integer, minimum: 0}
+        availability:
+          type: string
+          enum: [recorded, missing_peer_plane, missing_uplink, incomplete_endpoint]
+          description: Scoped engineering coverage, independent of runtime link health.
     TopologyAxisWindow:
       type: object
       additionalProperties: false

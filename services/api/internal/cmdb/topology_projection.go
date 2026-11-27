@@ -410,7 +410,7 @@ func topologyAxisSQL(axes string, row bool) string {
 	}
 	return `SELECT a.ci_id id,a.display_name label,` + topologyLiteral(kind) + `::text kind,nullif(a.role,'') role,a.ci_id owner_asset_id,a.display_name owner_name,pl.rack_id,pl.u_start,r.display_name rack_name FROM assets a LEFT JOIN asset_locations pl ON pl.asset_id=a.ci_id LEFT JOIN assets r ON r.ci_id=pl.rack_id WHERE ` + membership + ` AND (` + filter + `)`
 }
-func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t topologyRead, axes, extra string) error {
+func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t topologyRead, axes, base, source, extra string) error {
 	rl, e := topologyLimit(r, "row_limit", 24, 100)
 	if e != nil {
 		return e
@@ -441,29 +441,91 @@ func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t
 	if order == "connections" {
 		key = `lpad((2147483647-connection_count)::text,12,'0') COLLATE "C"`
 	}
-	axisBody := `jsonb_build_object('id',id,'label',label,'kind',kind,'role',role,'owner_asset_id',owner_asset_id,'owner_name',owner_name,'sort_key',sort_key,'connection_count',connection_count,'location',jsonb_build_object('asset_id',owner_asset_id,'rack_id',rack_id,'rack_name',rack_name,'u_start',u_start))`
+	matrixEngineering := topologyEngineeringAxes(axes)
+	dimensions := matrixEngineering || t.MatrixScope.active()
+	rowSQL, colSQL := topologyAxisSQL(axes, true), topologyAxisSQL(axes, false)
+	scopeAssets := topologyScopedAssets
+	if t.MatrixScope.active() {
+		scopeAssets = strings.Replace(scopeAssets, "WHERE a.asset_type", "WHERE (a.ci_id IN(SELECT id FROM matrix_scope_objects)"+topologyMatrixScopeUnitAsset(t)+") AND a.asset_type", 1)
+		if axes == "port_pair" {
+			rowSQL = strings.Replace(rowSQL, "p.owner_asset_id IN(SELECT ci_id FROM scoped_assets) OR ", "", 1)
+			colSQL = strings.Replace(colSQL, "p.owner_asset_id IN(SELECT ci_id FROM scoped_assets) OR ", "", 1)
+		}
+		extra += `, matrix_scope_objects AS (
+		 SELECT owner_asset_a_id id FROM matrix_scope UNION SELECT owner_asset_b_id FROM matrix_scope
+		 UNION SELECT a_rack FROM matrix_scope UNION SELECT b_rack FROM matrix_scope )`
+	}
+	if matrixEngineering {
+		rowSQL, colSQL = topologyEngineeringAxisSQL(t, axes, true), topologyEngineeringAxisSQL(t, axes, false)
+	}
+	axisBody := `jsonb_build_object('id',id,'label',label,'kind',kind,'role',role,'owner_asset_id',owner_asset_id,'owner_name',owner_name,'sort_key',sort_key,'connection_count',connection_count,'counterpart_count',counterpart_count)`
+	axisBody += `||CASE WHEN owner_asset_id IS NOT NULL THEN jsonb_build_object('location',jsonb_build_object('asset_id',owner_asset_id,'rack_id',rack_id,'rack_name',rack_name,'u_start',u_start)) ELSE '{}'::jsonb END`
+	if axes == "server_leaf" || axes == "leaf_spine" || axes == "rail_leaf" || axes == "spine_core" {
+		extra += strings.ReplaceAll(topologyMatrixPortCounts, "MATRIX_SOURCE", source)
+		axisBody += `||CASE WHEN role IN('leaf','spine','compute_super_spine','super_spine','core') THEN jsonb_build_object('registered_ports',coalesce((SELECT n FROM matrix_registered_ports c WHERE c.owner_asset_id=owner_asset_id LIMIT 1),0),'connected_ports',coalesce((SELECT n FROM matrix_active_ports c WHERE c.asset_id=id),0)) ELSE '{}'::jsonb END`
+		axisBody = strings.ReplaceAll(axisBody, "c.owner_asset_id=owner_asset_id", "c.owner_asset_id=axis_item.owner_asset_id")
+	}
+	if axes == "gpu_path" {
+		checkPeer := "false"
+		if t.MatrixScope.Plane == "" && t.MatrixScope.Rail == "" {
+			checkPeer = `count(DISTINCT matrix_plane) FILTER(WHERE integrity='complete' AND matrix_plane IN('A','B'))=1
+			 AND EXISTS(SELECT 1 FROM matrix_facts f WHERE f.matrix_group=min_group AND f.matrix_plane='A')
+			 AND EXISTS(SELECT 1 FROM matrix_facts f WHERE f.matrix_group=min_group AND f.matrix_plane='B')`
+		}
+		extra += `, matrix_gpu_groups AS (
+			SELECT gpu_id,min(matrix_group) min_group FROM matrix_gpu_identified GROUP BY gpu_id
+		), matrix_gpu_status AS (
+			SELECT g.gpu_id,CASE WHEN bool_or(g.integrity='incomplete') THEN 'incomplete_endpoint'
+			  WHEN ` + checkPeer + ` THEN 'missing_peer_plane'
+			  WHEN bool_or(EXISTS(SELECT 1 FROM matrix_leaf_spine any_link WHERE any_link.matrix_group=g.matrix_group AND any_link.matrix_plane=g.matrix_plane)
+			     AND NOT EXISTS(SELECT 1 FROM matrix_leaf_spine peer WHERE peer.leaf_id=g.switch_id AND peer.matrix_group=g.matrix_group AND peer.matrix_plane=g.matrix_plane AND peer.integrity='complete'))
+			  THEN 'missing_uplink' ELSE 'recorded' END availability
+			FROM matrix_gpu_identified g JOIN matrix_gpu_groups u USING(gpu_id) GROUP BY g.gpu_id,u.min_group
+		)`
+		axisBody += `||coalesce((SELECT jsonb_build_object('availability',availability) FROM matrix_gpu_status g WHERE g.gpu_id=id AND kind='gpu'),'{}'::jsonb)`
+	}
+	planeBody, railsBody := "'[]'::jsonb", "'[]'::jsonb"
+	if dimensions {
+		extra += topologyMatrixPlaneStatsSQL
+		planeBody = topologyMatrixPlaneStatsBody
+		railsBody = `coalesce((SELECT jsonb_agg(DISTINCT matrix_rail ORDER BY matrix_rail) FROM matrix_evidence WHERE matrix_rail IS NOT NULL),'[]')`
+	}
+	cellParts, cellGroups, rate := "media,technology,network_scope", ",media,technology,network_scope", "NULL::bigint"
+	if matrixEngineering {
+		cellParts, cellGroups = "'mixed'::text media,NULL::text technology,NULL::text network_scope", ""
+	}
+	if dimensions && axes != "fault_gpu" {
+		rate = "CASE WHEN count(matrix_rate)=count(*) THEN sum(matrix_rate) END"
+	}
+	planeLabels := "NULL::jsonb"
+	if topologyPathAxes(axes) {
+		planeLabels = "jsonb_agg(DISTINCT matrix_plane ORDER BY matrix_plane) FILTER (WHERE matrix_plane IS NOT NULL)"
+	}
 	args := append([]any{}, t.Args...)
 	args = append(args, rc.ID, rl+1, cc.ID, cl+1, rl, cl, rc.Key, cc.Key)
-	sql := topologyQueryCTE(t) + extra + topologyScopedAssets + `,
- row_counts AS(SELECT row_id id,count(*)::integer connection_count FROM matrix_members GROUP BY row_id),
- column_counts AS(SELECT column_id id,count(*)::integer connection_count FROM matrix_members GROUP BY column_id),
- row_base AS(SELECT a.*,coalesce(n.connection_count,0) connection_count FROM (` + topologyAxisSQL(axes, true) + `) a LEFT JOIN row_counts n USING(id)),
- column_base AS(SELECT a.*,coalesce(n.connection_count,0) connection_count FROM (` + topologyAxisSQL(axes, false) + `) a LEFT JOIN column_counts n USING(id)),
+	sql := base + extra + scopeAssets + `,
+ row_counts AS(SELECT row_id id,count(DISTINCT connection_id)::integer connection_count,count(DISTINCT column_id)::integer counterpart_count FROM matrix_members WHERE column_id IS NOT NULL GROUP BY row_id),
+ column_counts AS(SELECT column_id id,count(DISTINCT connection_id)::integer connection_count,count(DISTINCT row_id)::integer counterpart_count FROM matrix_members WHERE row_id IS NOT NULL GROUP BY column_id),
+ row_base AS(SELECT a.*,coalesce(n.connection_count,0) connection_count,coalesce(n.counterpart_count,0) counterpart_count FROM (` + rowSQL + `) a LEFT JOIN row_counts n USING(id)),
+ column_base AS(SELECT a.*,coalesce(n.connection_count,0) connection_count,coalesce(n.counterpart_count,0) counterpart_count FROM (` + colSQL + `) a LEFT JOIN column_counts n USING(id)),
  row_axis AS MATERIALIZED(SELECT *,` + key + ` sort_key FROM row_base),column_axis AS MATERIALIZED(SELECT *,` + key + ` sort_key FROM column_base),
  rp AS MATERIALIZED(SELECT * FROM row_axis WHERE (sort_key,id)>($12 COLLATE "C",$6::uuid) ORDER BY sort_key,id LIMIT $7),
  cp AS MATERIALIZED(SELECT * FROM column_axis WHERE (sort_key,id)>($13 COLLATE "C",$8::uuid) ORDER BY sort_key,id LIMIT $9),
  rw AS(SELECT * FROM rp ORDER BY sort_key,id LIMIT $10),cw AS(SELECT * FROM cp ORDER BY sort_key,id LIMIT $11),
- cells AS(SELECT row_id,column_id,media,technology,network_scope,count(*)::integer n,count(DISTINCT cable_id)::integer cable_count FROM matrix_members WHERE row_id IN(SELECT id FROM rw) AND column_id IN(SELECT id FROM cw) GROUP BY row_id,column_id,media,technology,network_scope),
- integrity_counts AS (SELECT count(*) total,count(*) FILTER (WHERE integrity='incomplete') incomplete FROM links)
- SELECT total,incomplete,(SELECT count(*) FROM matrix_members WHERE row_id IS NOT NULL AND column_id IS NOT NULL),
- (SELECT count(*) FROM row_axis),(SELECT count(*) FROM column_axis),
- coalesce((SELECT jsonb_agg(` + axisBody + ` ORDER BY sort_key,id) FROM rp),'[]'),coalesce((SELECT jsonb_agg(` + axisBody + ` ORDER BY sort_key,id) FROM cp),'[]'),
- coalesce((SELECT jsonb_agg(jsonb_build_object('row_id',row_id,'column_id',column_id,'row_label',(SELECT label FROM rw WHERE id=row_id),'column_label',(SELECT label FROM cw WHERE id=column_id),'media_type',media,'technology',technology,'network_scope',network_scope,'fact_state',$3,'connection_count',n,'cable_count',cable_count,'member_query_ref','') ORDER BY row_id,column_id,media,technology,network_scope) FROM cells),'[]') FROM integrity_counts`
-	var total, incomplete, included, rt, ct int
-	var rr, cr, raw []byte
-	if e = s.readTopologyProjection(r.Context(), sql, args, &total, &incomplete, &included, &rt, &ct, &rr, &cr, &raw); e != nil {
+ shown AS MATERIALIZED(SELECT * FROM matrix_members WHERE row_id IN(SELECT id FROM rw) AND column_id IN(SELECT id FROM cw)),
+ cells AS(SELECT row_id,column_id,` + cellParts + `,count(*)::integer n,count(DISTINCT cable_id)::integer cable_count,` + rate + ` line_rate,` + planeLabels + ` dependency_planes FROM shown GROUP BY row_id,column_id` + cellGroups + `),
+ integrity_counts AS (SELECT count(*) total,count(*) FILTER (WHERE integrity='incomplete') incomplete FROM ` + source + `)
+ SELECT total,incomplete,(SELECT count(DISTINCT connection_id) FROM matrix_members WHERE row_id IS NOT NULL AND column_id IS NOT NULL),
+ (SELECT count(DISTINCT connection_id) FROM shown),(SELECT count(*) FROM row_axis),(SELECT count(*) FROM column_axis),
+ coalesce((SELECT jsonb_agg(` + axisBody + ` ORDER BY sort_key,id) FROM rp axis_item),'[]'),coalesce((SELECT jsonb_agg(` + axisBody + ` ORDER BY sort_key,id) FROM cp axis_item),'[]'),
+ coalesce((SELECT jsonb_agg(jsonb_build_object('row_id',row_id,'column_id',column_id,'row_label',(SELECT label FROM rw WHERE id=row_id),'column_label',(SELECT label FROM cw WHERE id=column_id),'media_type',media,'technology',technology,'network_scope',network_scope,'fact_state',$3,'connection_count',n,'complete_count',n,'line_rate_bps',line_rate,'dependency_planes',dependency_planes,'cable_count',cable_count,'member_query_ref','') ORDER BY row_id,column_id,media,technology,network_scope) FROM cells),'[]'),
+ ` + planeBody + `,` + railsBody + ` FROM integrity_counts`
+	var total, incomplete, included, visible, rt, ct int
+	var rr, cr, raw, planeRaw, railRaw []byte
+	if e = s.readTopologyProjection(r.Context(), sql, args, &total, &incomplete, &included, &visible, &rt, &ct, &rr, &cr, &raw, &planeRaw, &railRaw); e != nil {
 		return e
 	}
+
 	rows, cols := api.TopologyAxisWindow{Items: []api.TopologyAxisItem{}, Total: rt}, api.TopologyAxisWindow{Items: []api.TopologyAxisItem{}, Total: ct}
 	cells := []api.TopologyMatrixCell{}
 	for _, v := range []struct {
@@ -484,11 +546,13 @@ func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t
 		cols.Items = cols.Items[:cl]
 		cols.NextCursor = nextCatalogCursor(cb, *cols.Items[len(cols.Items)-1].SortKey, cols.Items[len(cols.Items)-1].Id)
 	}
-	visible := 0
+	binding := topologyMemberBinding(r, t)
 	for i := range cells {
 		v := &cells[i]
-		visible += v.ConnectionCount
-		ref := topologyMemberRef{Binding: topologyMemberBinding(r, t), Axes: axes, Row: v.RowId.String(), Column: v.ColumnId.String(), Media: v.MediaType, Network: "unclassified"}
+		ref := topologyMemberRef{Binding: binding, Axes: axes, Row: v.RowId.String(), Column: v.ColumnId.String(), Media: v.MediaType}
+		if !matrixEngineering {
+			ref.Network = "unclassified"
+		}
 		if v.NetworkScope != nil {
 			ref.Network = *v.NetworkScope
 		}
@@ -499,8 +563,32 @@ func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t
 	}
 	complete := true
 	more := rows.HasMore || cols.HasMore
-	excludedRef := topologyEncodeMember(topologyMemberRef{Binding: topologyMemberBinding(r, t), Axes: axes, Excluded: true})
-	iam.JSON(w, 200, api.TopologyMatrix{IncompleteCount: &incomplete, ExcludedMemberQueryRef: &excludedRef, Context: t.Context, Rows: &rows, Columns: &cols, Cells: cells, WindowComplete: &complete, Coverage: topologyCoverage(total, included, visible, "connection", more), HasMore: more})
+	excludedRef := topologyEncodeMember(topologyMemberRef{Binding: binding, Axes: axes, Excluded: true})
+	out := api.TopologyMatrix{IncompleteCount: &incomplete, ExcludedMemberQueryRef: &excludedRef, Context: t.Context, Rows: &rows, Columns: &cols, Cells: cells, WindowComplete: &complete, Coverage: topologyCoverage(total, included, visible, "connection", more), HasMore: more}
+	if dimensions {
+		var planes []api.TopologyMatrixPlaneStats
+		var rails []string
+		if e = json.Unmarshal(planeRaw, &planes); e != nil {
+			return e
+		}
+		if e = json.Unmarshal(railRaw, &rails); e != nil {
+			return e
+		}
+		ref := topologyEncodeMember(topologyMemberRef{Binding: binding, Scope: true, Axes: axes})
+		out.ScopeMemberQueryRef, out.PlaneStats, out.Rails = &ref, &planes, &rails
+		for i := range planes {
+			p := &planes[i]
+			r := topologyMemberRef{Binding: binding, Scope: true, Axes: axes, PlaneGroup: p.NetworkGroup, Plane: p.Plane}
+			all := topologyEncodeMember(r)
+			p.MemberQueryRef = &all
+			if p.CrossUnitAccess > 0 {
+				r.CrossUnit = true
+				cross := topologyEncodeMember(r)
+				p.CrossUnitMemberQueryRef = &cross
+			}
+		}
+	}
+	iam.JSON(w, 200, out)
 	return nil
 }
 

@@ -30,6 +30,11 @@ import {
 import "./cabling-trace.css";
 import { NVL72CablingReview } from "./NVL72CablingReview";
 import { BioFabric } from "./BioFabric";
+import {
+  matrixAxes,
+  MatrixDimensions,
+  MatrixPlaneSummary,
+} from "./CablingMatrixDimensions";
 const modes = ["matrix", "bio", "panel", "inventory"] as const;
 const clearCollection = {
   member: null,
@@ -57,16 +62,18 @@ export function QueryCabling({
   const c = useEngineeringCopy(),
     p = source.params;
   const mode = modes.find((m) => m === p.get("mode")) ?? "matrix";
-  const axes =
-    (
-      [
-        "server_switch",
-        "server_leaf",
-        "leaf_spine",
-        "rack_leaf",
-        "port_pair",
-      ] as const
-    ).find((a) => a === p.get("axes")) ?? "server_switch";
+  const axes = matrixAxes.find((a) => a === p.get("axes")) ?? "server_switch";
+  const unit = p.get("matrix_su") || undefined;
+  const plane = (["A", "B", "compute"] as const).find(
+    (item) => item === p.get("matrix_plane"),
+  );
+  const dimensionScope = {
+    compute_unit_id: unit,
+    plane,
+    rail: p.get("matrix_rail") || undefined,
+  };
+  const paths = axes === "gpu_path" || axes === "fault_gpu";
+  const needsPathScope = paths && !unit && !source.source.root_id;
   const order =
     (["position", "name", "connections"] as const).find(
       (a) => a === p.get("sort"),
@@ -76,6 +83,7 @@ export function QueryCabling({
     source,
     {
       axes,
+      ...dimensionScope,
       order_by: order,
       row_cursor: p.get("row_cursor") || undefined,
       column_cursor: p.get("column_cursor") || undefined,
@@ -83,11 +91,13 @@ export function QueryCabling({
       column_limit: 12,
       q: p.get("q") || undefined,
     },
-    mode === "matrix",
+    mode === "matrix" && !needsPathScope,
   );
   const incomplete = useConnections(
     source,
     {
+      ...dimensionScope,
+      member_query_ref: paths ? matrix.data?.scope_member_query_ref : undefined,
       status: "incomplete",
       detail: "summary",
       limit: 3,
@@ -103,11 +113,13 @@ export function QueryCabling({
       : incomplete.data?.coverage.total);
   const status = p.get("status");
   // A member reference already represents the exact selected engineering set.
+  const scopeRef = matrix.data?.scope_member_query_ref;
   const collection: Partial<MemberQuery> = {
+    ...dimensionScope,
     root_id: member
       ? (p.get("member_root") ?? source.source.root_id)
       : source.source.root_id,
-    member_query_ref: member,
+    member_query_ref: member ?? (mode === "matrix" ? scopeRef : undefined),
     q: p.get("q") || undefined,
     asset_id: member ? undefined : p.get("owner") || undefined,
     port_id: member ? undefined : p.get("port") || undefined,
@@ -117,6 +129,9 @@ export function QueryCabling({
   };
   const bioScoped = !!(
     member ||
+    unit ||
+    plane ||
+    dimensionScope.rail ||
     p.get("owner") ||
     p.get("port") ||
     p.get("connection") ||
@@ -162,6 +177,9 @@ export function QueryCabling({
     "mode",
     "axes",
     "sort",
+    "matrix_su",
+    "matrix_plane",
+    "matrix_rail",
     "q",
     "root",
     "network",
@@ -304,21 +322,149 @@ export function QueryCabling({
       }
     />
   );
-  const selectAxis = (item: S["TopologyAxisItem"]) =>
-    set(
-      item.kind === "rack"
-        ? {
-            view: "racks",
-            rack: item.id,
-            mode: "spatial",
-            selected: null,
-            owner: null,
-            port: null,
+  const changeDimension: SetView = (patch) =>
+    set({
+      ...clearCollection,
+      status: null,
+      owner: null,
+      port: null,
+      ...patch,
+    });
+  const selectAxis = (item: S["TopologyAxisItem"]) => {
+    if (item.kind === "su") {
+      changeDimension({ matrix_su: item.id });
+      return;
+    }
+    if (item.kind === "rack") {
+      set({
+        view: "racks",
+        rack: item.id,
+        mode: "spatial",
+        selected: null,
+        owner: null,
+        port: null,
+      });
+    } else if (
+      item.kind === "asset" ||
+      item.kind === "port" ||
+      item.owner_asset_id
+    ) {
+      set({
+        selected:
+          item.kind === "port" ? item.id : (item.owner_asset_id ?? item.id),
+        selected_kind: item.kind === "port" ? "port" : "asset",
+      });
+    }
+  };
+  const actionableAxis = (item: S["TopologyAxisItem"]) =>
+    ["su", "rack", "asset", "port"].includes(item.kind) ||
+    !!item.owner_asset_id;
+  const openMembers = (
+    ref: string,
+    row: string | null = null,
+    col: string | null = null,
+  ) => {
+    const active = new URLSearchParams(window.location.search);
+    const bindings = [
+      "revision",
+      "cmdb_revision",
+      "stage",
+      "network",
+      "q",
+      "root",
+      "axes",
+      "matrix_su",
+      "matrix_plane",
+      "matrix_rail",
+    ];
+    if (bindings.some((key) => active.get(key) !== p.get(key))) return;
+    set({
+      member: ref,
+      member_root: source.source.root_id ?? null,
+      member_cursor: null,
+      row,
+      col,
+      selected: null,
+      owner: null,
+      port: null,
+      connection: null,
+      cable: null,
+      status: null,
+    });
+  };
+  const scopedInventory = (status: "complete" | "incomplete") =>
+    set({
+      ...clearCollection,
+      mode: "inventory",
+      owner: null,
+      port: null,
+      member: matrix.data?.scope_member_query_ref ?? null,
+      member_root: source.source.root_id ?? null,
+      status,
+    });
+  const axisExtra = (item: S["TopologyAxisItem"]) => {
+    if (item.registered_ports != null)
+      return c(
+        `${item.connected_ports ?? 0} / ${item.registered_ports} 个登记端口已接`,
+        `${item.connected_ports ?? 0} / ${item.registered_ports} registered ports connected`,
+      );
+    if (item.kind === "fault_domain")
+      return c(
+        `${item.counterpart_count ?? 0} 个 GPU 路径经过`,
+        `${item.counterpart_count ?? 0} GPU paths pass through`,
+      );
+    if (item.availability === "incomplete_endpoint")
+      return c("存在缺端", "Incomplete endpoint");
+    if (item.availability === "missing_uplink")
+      return c(
+        "当前 Leaf 未登记完整上联",
+        "Leaf has no complete uplink recorded",
+      );
+    if (item.availability === "missing_peer_plane")
+      return c("缺少另一平面接入记录", "Peer-plane access missing");
+    return item.kind === "rack"
+      ? c("机柜", "Rack")
+      : (item.role ?? item.location?.rack_name);
+  };
+  const axisLabel = (item: S["TopologyAxisItem"]) => (
+    <>
+      <span
+        className="max-w-full truncate text-xs font-medium"
+        title={item.label}
+      >
+        {item.kind === "port" && item.owner_name
+          ? `${item.owner_name} / ${item.label}`
+          : item.label}
+      </span>
+      {axisExtra(item) && (
+        <span
+          className={
+            item.availability && item.availability !== "recorded"
+              ? "text-[10px] text-destructive"
+              : "text-[10px] text-muted-foreground"
           }
-        : {
-            selected: item.id,
-            selected_kind: item.kind === "port" ? "port" : "asset",
-          },
+        >
+          {axisExtra(item)}
+          {item.kind === "asset" && item.location?.u_start != null
+            ? ` · U${item.location.u_start}`
+            : ""}
+        </span>
+      )}
+    </>
+  );
+  const axisHeading = (item: S["TopologyAxisItem"]) =>
+    actionableAxis(item) ? (
+      <Button
+        variant="ghost"
+        className="h-auto max-w-60 flex-col items-start gap-1 py-1.5 text-left"
+        onClick={() => selectAxis(item)}
+      >
+        {axisLabel(item)}
+      </Button>
+    ) : (
+      <span className="flex max-w-60 flex-col items-start gap-1 px-3 py-1.5 text-left">
+        {axisLabel(item)}
+      </span>
     );
   return (
     <div className="cabling-workspace space-y-3">
@@ -402,6 +548,16 @@ export function QueryCabling({
                   mode: m,
                   member_cursor: null,
                   selected: null,
+                  ...(mode === "matrix" &&
+                  m !== "matrix" &&
+                  m !== "panel" &&
+                  !member &&
+                  scopeRef
+                    ? {
+                        member: scopeRef,
+                        member_root: source.source.root_id ?? null,
+                      }
+                    : {}),
                   ...(m === "matrix"
                     ? {
                         owner: null,
@@ -435,6 +591,41 @@ export function QueryCabling({
               : ""}
         </span>
       </div>
+      {mode === "matrix" && (
+        <MatrixDimensions
+          source={source}
+          matrix={matrix.data}
+          axes={axes}
+          set={set}
+          change={changeDimension}
+        />
+      )}
+      {mode === "matrix" && needsPathScope && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border px-4 py-5 text-sm text-muted-foreground">
+          <EngineeringDevicePicker
+            source={source}
+            selected=""
+            onSelect={(root) => changeDimension({ root: root || null })}
+          />
+          <span>
+            {c(
+              "选择一个 SU 或打开设备范围，即可核查 GPU 路径与共同故障点。",
+              "Select a compute unit or open a device scope to review GPU paths and shared failure points.",
+            )}
+          </span>
+        </div>
+      )}
+      {mode === "matrix" && paths && source.source.root_id && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => changeDimension({ root: null })}
+        >
+          <X className="size-3.5" />
+          {c("清除设备范围", "Clear device scope")}
+        </Button>
+      )}
       {(member ||
         p.get("owner") ||
         p.get("port") ||
@@ -469,7 +660,7 @@ export function QueryCabling({
       )}
       {mode === "matrix" && (
         <>
-          <QueryState query={matrix} />
+          {!needsPathScope && <QueryState query={matrix} />}
           {matrix.data && (
             <section className="topo-surface overflow-hidden">
               <Heading
@@ -495,21 +686,28 @@ export function QueryCabling({
                       ]}
                       onChange={(sort) => set({ ...clearCollection, sort })}
                     />
-                    <Choice
-                      label={c("矩阵轴", "Matrix axes")}
-                      value={axes}
-                      options={[
-                        { id: "server_switch", label: "Server × Switch" },
-                        { id: "server_leaf", label: "Server × Leaf" },
-                        { id: "leaf_spine", label: "Leaf × Spine" },
-                        { id: "rack_leaf", label: "Rack × Leaf" },
-                        { id: "port_pair", label: "Port × Port" },
-                      ]}
-                      onChange={(axes) => set({ ...clearCollection, axes })}
-                    />
                   </div>
                 }
               />
+              {!!matrix.data.plane_stats?.length && (
+                <MatrixPlaneSummary
+                  planes={matrix.data.plane_stats}
+                  select={openMembers}
+                />
+              )}
+              {paths && (
+                <p className="px-4 py-2 text-xs text-muted-foreground">
+                  {axes === "fault_gpu"
+                    ? c(
+                        "显示已登记 GPU 路径经过的网卡、交换机、机柜和故障域。A+B 表示两面经过同一对象。",
+                        "Shows NICs, switches, racks and domains on recorded GPU paths. A+B indicates a shared dependency.",
+                      )
+                    : c(
+                        "从已登记 GPU 槽位沿同组同平面的接入和上联查看可达交换层。",
+                        "Trace recorded GPU slots through access and uplinks in the same network group and plane.",
+                      )}
+                </p>
+              )}
               {!member &&
                 matrix.data.coverage.included > 0 &&
                 matrix.data.cells.length === 0 && (
@@ -523,15 +721,7 @@ export function QueryCabling({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() =>
-                        set({
-                          ...clearCollection,
-                          mode: "inventory",
-                          status: "complete",
-                          owner: null,
-                          port: null,
-                        })
-                      }
+                      onClick={() => scopedInventory("complete")}
                     >
                       {c("查看范围端接", "View scoped connections")}
                     </Button>
@@ -541,50 +731,16 @@ export function QueryCabling({
                 <table className="topo-matrix cabling-matrix">
                   <thead>
                     <tr>
-                      <th>{c("设备 / 对端", "Device / peer")}</th>
+                      <th>{c("对象 / 对端", "Object / peer")}</th>
                       {columns.map((col) => (
-                        <th key={col.id}>
-                          <Button
-                            variant="ghost"
-                            className="h-auto max-w-44 flex-col items-start gap-1 py-2 text-left"
-                            onClick={() => selectAxis(col)}
-                          >
-                            <span className="max-w-full truncate">
-                              {col.label}
-                            </span>
-                            <span className="text-[11px] font-normal text-muted-foreground">
-                              {col.role || col.owner_name || "—"}
-                            </span>
-                          </Button>
-                        </th>
+                        <th key={col.id}>{axisHeading(col)}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row) => (
                       <tr key={row.id}>
-                        <th>
-                          <Button
-                            variant="ghost"
-                            className="h-auto max-w-60 flex-col items-start gap-0.5 py-1.5 text-left"
-                            onClick={() => selectAxis(row)}
-                          >
-                            <span className="max-w-full truncate text-xs font-medium">
-                              {row.kind === "port" && row.owner_name
-                                ? `${row.owner_name} / ${row.label}`
-                                : row.label}
-                            </span>
-                            <span className="text-[10px] text-muted-foreground">
-                              {row.kind === "rack"
-                                ? c("机柜", "Rack")
-                                : row.location?.rack_name ||
-                                  c("位置未登记", "Location unregistered")}
-                              {row.location?.u_start != null
-                                ? ` · U${row.location.u_start}`
-                                : ""}
-                            </span>
-                          </Button>
-                        </th>
+                        <th>{axisHeading(row)}</th>
                         {columns.map((col) => {
                           const cells =
                             cellsByPair.get(`${row.id}:${col.id}`) ?? [];
@@ -598,25 +754,28 @@ export function QueryCabling({
                                     size="sm"
                                     variant="ghost"
                                     aria-label={`${row.label} × ${col.label}: ${cell.connection_count}`}
-                                    title={`${cell.connection_count} ${c("端接", "connections")} / ${cell.cable_count ?? "—"} Cable · ${cell.media_type}`}
+                                    title={[
+                                      `${cell.connection_count} ${c("端接", "connections")}`,
+                                      cell.line_rate_bps != null
+                                        ? `${c("规划线速", "Planned line rate")} ${(cell.line_rate_bps / 1e9).toLocaleString()} Gbps`
+                                        : "",
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" · ")}
                                     onClick={() =>
-                                      set({
-                                        member: cell.member_query_ref,
-                                        member_root:
-                                          source.source.root_id ?? null,
-                                        member_cursor: null,
-                                        row: row.id,
-                                        col: col.id,
-                                        selected: null,
-                                        owner: null,
-                                        port: null,
-                                        connection: null,
-                                        cable: null,
-                                        status: null,
-                                      })
+                                      openMembers(
+                                        cell.member_query_ref,
+                                        row.id,
+                                        col.id,
+                                      )
                                     }
                                   >
                                     {cell.connection_count}
+                                    {cell.dependency_planes?.length ? (
+                                      <span className="ml-1 text-[10px] font-normal">
+                                        {cell.dependency_planes.join("+")}
+                                      </span>
+                                    ) : null}
                                     {cells.length > 1 && (
                                       <span className="ml-1 text-[10px] font-normal">
                                         {cell.media_type} · {cell.technology}
@@ -636,7 +795,17 @@ export function QueryCabling({
                     ))}
                   </tbody>
                 </table>
-                {!rows.length && <Empty />}
+                {!rows.length &&
+                  (paths ? (
+                    <p className="p-6 text-sm text-muted-foreground">
+                      {c(
+                        "当前范围没有足够的 GPU 与网络端口关联记录。",
+                        "This scope has insufficient GPU-to-network port mapping records.",
+                      )}
+                    </p>
+                  ) : (
+                    <Empty />
+                  ))}
               </div>
               <div className="cabling-matrix-footer">
                 <span>
@@ -675,15 +844,7 @@ export function QueryCabling({
                     variant="link"
                     className="h-auto p-0 text-xs"
                     disabled={!incompleteCount}
-                    onClick={() =>
-                      set({
-                        ...clearCollection,
-                        mode: "inventory",
-                        owner: null,
-                        port: null,
-                        status: "incomplete",
-                      })
-                    }
+                    onClick={() => scopedInventory("incomplete")}
                   >
                     {c("缺端记录", "Incomplete endpoints")}{" "}
                     {incompleteCount ?? "—"}
@@ -736,15 +897,7 @@ export function QueryCabling({
                   <Button
                     variant="link"
                     size="sm"
-                    onClick={() =>
-                      set({
-                        ...clearCollection,
-                        mode: "inventory",
-                        status: "incomplete",
-                        owner: null,
-                        port: null,
-                      })
-                    }
+                    onClick={() => scopedInventory("incomplete")}
                   >
                     {c("查看全部", "View all")} {incomplete.data.coverage.total}
                     <ArrowUpRight className="size-3" />

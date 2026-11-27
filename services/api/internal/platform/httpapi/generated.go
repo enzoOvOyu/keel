@@ -11734,11 +11734,40 @@ func (e TaskProfileWriteAllowedDataClasses) Valid() bool {
 	}
 }
 
+// Defines values for TopologyAxisItemAvailability.
+const (
+	TopologyAxisItemAvailabilityIncompleteEndpoint TopologyAxisItemAvailability = "incomplete_endpoint"
+	TopologyAxisItemAvailabilityMissingPeerPlane   TopologyAxisItemAvailability = "missing_peer_plane"
+	TopologyAxisItemAvailabilityMissingUplink      TopologyAxisItemAvailability = "missing_uplink"
+	TopologyAxisItemAvailabilityRecorded           TopologyAxisItemAvailability = "recorded"
+)
+
+// Valid indicates whether the value is a known member of the TopologyAxisItemAvailability enum.
+func (e TopologyAxisItemAvailability) Valid() bool {
+	switch e {
+	case TopologyAxisItemAvailabilityIncompleteEndpoint:
+		return true
+	case TopologyAxisItemAvailabilityMissingPeerPlane:
+		return true
+	case TopologyAxisItemAvailabilityMissingUplink:
+		return true
+	case TopologyAxisItemAvailabilityRecorded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyAxisItemKind.
 const (
-	TopologyAxisItemPropertiesKindAsset TopologyAxisItemKind = "asset"
-	TopologyAxisItemPropertiesKindPort  TopologyAxisItemKind = "port"
-	TopologyAxisItemPropertiesKindRack  TopologyAxisItemKind = "rack"
+	TopologyAxisItemPropertiesKindAsset       TopologyAxisItemKind = "asset"
+	TopologyAxisItemPropertiesKindFaultDomain TopologyAxisItemKind = "fault_domain"
+	TopologyAxisItemPropertiesKindGpu         TopologyAxisItemKind = "gpu"
+	TopologyAxisItemPropertiesKindPlane       TopologyAxisItemKind = "plane"
+	TopologyAxisItemPropertiesKindPort        TopologyAxisItemKind = "port"
+	TopologyAxisItemPropertiesKindRack        TopologyAxisItemKind = "rack"
+	TopologyAxisItemPropertiesKindRail        TopologyAxisItemKind = "rail"
+	TopologyAxisItemPropertiesKindSu          TopologyAxisItemKind = "su"
 )
 
 // Valid indicates whether the value is a known member of the TopologyAxisItemKind enum.
@@ -11746,9 +11775,19 @@ func (e TopologyAxisItemKind) Valid() bool {
 	switch e {
 	case TopologyAxisItemPropertiesKindAsset:
 		return true
+	case TopologyAxisItemPropertiesKindFaultDomain:
+		return true
+	case TopologyAxisItemPropertiesKindGpu:
+		return true
+	case TopologyAxisItemPropertiesKindPlane:
+		return true
 	case TopologyAxisItemPropertiesKindPort:
 		return true
 	case TopologyAxisItemPropertiesKindRack:
+		return true
+	case TopologyAxisItemPropertiesKindRail:
+		return true
+	case TopologyAxisItemPropertiesKindSu:
 		return true
 	default:
 		return false
@@ -13090,6 +13129,27 @@ func (e TopologyInputSourceModule) Valid() bool {
 	}
 }
 
+// Defines values for TopologyMatrixPlane.
+const (
+	TopologyMatrixPlaneA       TopologyMatrixPlane = "A"
+	TopologyMatrixPlaneB       TopologyMatrixPlane = "B"
+	TopologyMatrixPlaneCompute TopologyMatrixPlane = "compute"
+)
+
+// Valid indicates whether the value is a known member of the TopologyMatrixPlane enum.
+func (e TopologyMatrixPlane) Valid() bool {
+	switch e {
+	case TopologyMatrixPlaneA:
+		return true
+	case TopologyMatrixPlaneB:
+		return true
+	case TopologyMatrixPlaneCompute:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListAutoJobDefinitionsParamsDomain.
 const (
 	ListAutoJobDefinitionsParamsDomainFabric    ListAutoJobDefinitionsParamsDomain = "fabric"
@@ -14389,6 +14449,27 @@ func (e TopologyGetConnectionsParamsView) Valid() bool {
 	}
 }
 
+// Defines values for TopologyGetConnectionsParamsPlane.
+const (
+	TopologyGetConnectionsParamsPlaneA       TopologyGetConnectionsParamsPlane = "A"
+	TopologyGetConnectionsParamsPlaneB       TopologyGetConnectionsParamsPlane = "B"
+	TopologyGetConnectionsParamsPlaneCompute TopologyGetConnectionsParamsPlane = "compute"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetConnectionsParamsPlane enum.
+func (e TopologyGetConnectionsParamsPlane) Valid() bool {
+	switch e {
+	case TopologyGetConnectionsParamsPlaneA:
+		return true
+	case TopologyGetConnectionsParamsPlaneB:
+		return true
+	case TopologyGetConnectionsParamsPlaneCompute:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyGetContextParamsScopeType.
 const (
 	TopologyGetContextParamsScopeTypeDeployment TopologyGetContextParamsScopeType = "deployment"
@@ -14580,25 +14661,46 @@ func (e TopologyGetMatrixParamsFactState) Valid() bool {
 
 // Defines values for TopologyGetMatrixParamsAxes.
 const (
+	TopologyGetMatrixParamsAxesFaultGpu     TopologyGetMatrixParamsAxes = "fault_gpu"
+	TopologyGetMatrixParamsAxesGpuPath      TopologyGetMatrixParamsAxes = "gpu_path"
 	TopologyGetMatrixParamsAxesLeafSpine    TopologyGetMatrixParamsAxes = "leaf_spine"
 	TopologyGetMatrixParamsAxesPortPair     TopologyGetMatrixParamsAxes = "port_pair"
 	TopologyGetMatrixParamsAxesRackLeaf     TopologyGetMatrixParamsAxes = "rack_leaf"
+	TopologyGetMatrixParamsAxesRackRack     TopologyGetMatrixParamsAxes = "rack_rack"
+	TopologyGetMatrixParamsAxesRailLeaf     TopologyGetMatrixParamsAxes = "rail_leaf"
 	TopologyGetMatrixParamsAxesServerLeaf   TopologyGetMatrixParamsAxes = "server_leaf"
 	TopologyGetMatrixParamsAxesServerSwitch TopologyGetMatrixParamsAxes = "server_switch"
+	TopologyGetMatrixParamsAxesSpineCore    TopologyGetMatrixParamsAxes = "spine_core"
+	TopologyGetMatrixParamsAxesSuDevice     TopologyGetMatrixParamsAxes = "su_device"
+	TopologyGetMatrixParamsAxesSuPlane      TopologyGetMatrixParamsAxes = "su_plane"
 )
 
 // Valid indicates whether the value is a known member of the TopologyGetMatrixParamsAxes enum.
 func (e TopologyGetMatrixParamsAxes) Valid() bool {
 	switch e {
+	case TopologyGetMatrixParamsAxesFaultGpu:
+		return true
+	case TopologyGetMatrixParamsAxesGpuPath:
+		return true
 	case TopologyGetMatrixParamsAxesLeafSpine:
 		return true
 	case TopologyGetMatrixParamsAxesPortPair:
 		return true
 	case TopologyGetMatrixParamsAxesRackLeaf:
 		return true
+	case TopologyGetMatrixParamsAxesRackRack:
+		return true
+	case TopologyGetMatrixParamsAxesRailLeaf:
+		return true
 	case TopologyGetMatrixParamsAxesServerLeaf:
 		return true
 	case TopologyGetMatrixParamsAxesServerSwitch:
+		return true
+	case TopologyGetMatrixParamsAxesSpineCore:
+		return true
+	case TopologyGetMatrixParamsAxesSuDevice:
+		return true
+	case TopologyGetMatrixParamsAxesSuPlane:
 		return true
 	default:
 		return false
@@ -14641,6 +14743,27 @@ func (e TopologyGetMatrixParamsOrderBy) Valid() bool {
 	case TopologyGetMatrixParamsOrderByName:
 		return true
 	case TopologyGetMatrixParamsOrderByPosition:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetMatrixParamsPlane.
+const (
+	TopologyGetMatrixParamsPlaneA       TopologyGetMatrixParamsPlane = "A"
+	TopologyGetMatrixParamsPlaneB       TopologyGetMatrixParamsPlane = "B"
+	TopologyGetMatrixParamsPlaneCompute TopologyGetMatrixParamsPlane = "compute"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetMatrixParamsPlane enum.
+func (e TopologyGetMatrixParamsPlane) Valid() bool {
+	switch e {
+	case TopologyGetMatrixParamsPlaneA:
+		return true
+	case TopologyGetMatrixParamsPlaneB:
+		return true
+	case TopologyGetMatrixParamsPlaneCompute:
 		return true
 	default:
 		return false
@@ -26549,20 +26672,28 @@ type TenantWrite struct {
 
 // TopologyAxisItem defines model for TopologyAxisItem.
 type TopologyAxisItem struct {
-	ConnectionCount *int                 `json:"connection_count,omitempty"`
-	Id              openapi_types.UUID   `json:"id"`
-	Kind            TopologyAxisItemKind `json:"kind"`
-	Label           string               `json:"label"`
+	// Availability Scoped engineering coverage, independent of runtime link health.
+	Availability     *TopologyAxisItemAvailability `json:"availability,omitempty"`
+	ConnectedPorts   *int                          `json:"connected_ports,omitempty"`
+	ConnectionCount  *int                          `json:"connection_count,omitempty"`
+	CounterpartCount *int                          `json:"counterpart_count,omitempty"`
+	Id               openapi_types.UUID            `json:"id"`
+	Kind             TopologyAxisItemKind          `json:"kind"`
+	Label            string                        `json:"label"`
 
 	// Location Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded. Missing upper hierarchy does not null rack placement.
-	Location     *TopologyEndpointLocation `json:"location,omitempty"`
-	OwnerAssetId *openapi_types.UUID       `json:"owner_asset_id,omitempty"`
-	OwnerName    *string                   `json:"owner_name,omitempty"`
-	Role         *string                   `json:"role"`
+	Location        *TopologyEndpointLocation `json:"location,omitempty"`
+	OwnerAssetId    *openapi_types.UUID       `json:"owner_asset_id,omitempty"`
+	OwnerName       *string                   `json:"owner_name,omitempty"`
+	RegisteredPorts *int                      `json:"registered_ports,omitempty"`
+	Role            *string                   `json:"role"`
 
 	// SortKey Opaque key for the requested server order; identity is the deterministic tie breaker.
 	SortKey *string `json:"sort_key,omitempty"`
 }
+
+// TopologyAxisItemAvailability Scoped engineering coverage, independent of runtime link health.
+type TopologyAxisItemAvailability string
 
 // TopologyAxisItemKind defines model for TopologyAxisItem.Kind.
 type TopologyAxisItemKind string
@@ -26805,12 +26936,17 @@ type TopologyMatrix struct {
 	HasMore                bool    `json:"has_more"`
 
 	// IncompleteCount Number of records missing a physical endpoint in this matrix's full authorized and filtered scope. All are included in coverage.excluded.
-	IncompleteCount *int    `json:"incomplete_count,omitempty"`
-	NextCursor      *string `json:"next_cursor"`
+	IncompleteCount *int                        `json:"incomplete_count,omitempty"`
+	NextCursor      *string                     `json:"next_cursor"`
+	PlaneStats      *[]TopologyMatrixPlaneStats `json:"plane_stats,omitempty"`
+	Rails           *[]string                   `json:"rails,omitempty"`
 
 	// Rows Stable ordered authorized axis, including registered zero-connection objects. Separate row and column cursors bind the same scope/revision/filter. A missing axis page is not an empty axis.
-	Rows           *TopologyAxisWindow `json:"rows,omitempty"`
-	WindowComplete *bool               `json:"window_complete,omitempty"`
+	Rows *TopologyAxisWindow `json:"rows,omitempty"`
+
+	// ScopeMemberQueryRef Exact union of physical records in the dimension-filtered source scope before axis filtering.
+	ScopeMemberQueryRef *string `json:"scope_member_query_ref,omitempty"`
+	WindowComplete      *bool   `json:"window_complete,omitempty"`
 }
 
 // TopologyMatrixCell defines model for TopologyMatrixCell.
@@ -26819,16 +26955,37 @@ type TopologyMatrixCell struct {
 	CableCount      *int               `json:"cable_count,omitempty"`
 	ColumnId        openapi_types.UUID `json:"column_id"`
 	ColumnLabel     string             `json:"column_label"`
+	CompleteCount   *int               `json:"complete_count,omitempty"`
 	ConnectionCount int                `json:"connection_count"`
 
+	// DependencyPlanes Recorded compute planes using this GPU path or dependency. Shared planes do not imply service outage.
+	DependencyPlanes *[]string `json:"dependency_planes,omitempty"`
+
 	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
-	FactState      CmdbFactState      `json:"fact_state"`
+	FactState CmdbFactState `json:"fact_state"`
+
+	// LineRateBps Sum of known planned link rates, provided only when every member has a rate.
+	LineRateBps    *int64             `json:"line_rate_bps,omitempty"`
 	MediaType      string             `json:"media_type"`
 	MemberQueryRef string             `json:"member_query_ref"`
 	NetworkScope   *string            `json:"network_scope,omitempty"`
 	RowId          openapi_types.UUID `json:"row_id"`
 	RowLabel       string             `json:"row_label"`
 	Technology     *string            `json:"technology,omitempty"`
+}
+
+// TopologyMatrixPlaneStats defines model for TopologyMatrixPlaneStats.
+type TopologyMatrixPlaneStats struct {
+	AccessPorts             int     `json:"access_ports"`
+	Complete                int     `json:"complete"`
+	Connections             int     `json:"connections"`
+	CrossUnitAccess         int     `json:"cross_unit_access"`
+	CrossUnitMemberQueryRef *string `json:"cross_unit_member_query_ref,omitempty"`
+	MemberQueryRef          *string `json:"member_query_ref,omitempty"`
+	NetworkGroup            string  `json:"network_group"`
+	Plane                   string  `json:"plane"`
+	SwitchPorts             int     `json:"switch_ports"`
+	UnassignedRailAccess    int     `json:"unassigned_rail_access"`
 }
 
 // TopologyNetworkScope Read-only scope within the authorized fixed CMDB Revision. Scope keys are projection selectors, never CI identities. Explicit interface purpose, connection technology, reviewed role or hardware relationship is preserved as classification_basis; reviewed_role is partial and does not establish Fabric membership. Unknown and conflicting purpose remain unclassified. Technology, protocol and purpose are independent. Same CI may participate in multiple scopes through its actual endpoints.
@@ -27972,6 +28129,15 @@ type ProvisionRevisionID = openapi_types.UUID
 
 // ProvisionTargetID defines model for ProvisionTargetID.
 type ProvisionTargetID = openapi_types.UUID
+
+// TopologyMatrixPlane defines model for TopologyMatrixPlane.
+type TopologyMatrixPlane string
+
+// TopologyMatrixRail defines model for TopologyMatrixRail.
+type TopologyMatrixRail = string
+
+// TopologyMatrixSU defines model for TopologyMatrixSU.
+type TopologyMatrixSU = openapi_types.UUID
 
 // TopologyProvisionDeliveryID defines model for TopologyProvisionDeliveryID.
 type TopologyProvisionDeliveryID = openapi_types.UUID
@@ -31430,6 +31596,15 @@ type TopologyGetConnectionsParams struct {
 
 	// ProvisionDeliveryId Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage.
 	ProvisionDeliveryId *TopologyProvisionDeliveryID `form:"provision_delivery_id,omitempty" json:"provision_delivery_id,omitempty"`
+
+	// ComputeUnitId Stable CMDB compute_units identifier. Includes captured access and attributable upstream branches, deduplicated by connection ID.
+	ComputeUnitId *TopologyMatrixSU `form:"compute_unit_id,omitempty" json:"compute_unit_id,omitempty"`
+
+	// Plane Explicit captured compute plane. Combine with network_scope to restrict to one network group.
+	Plane *TopologyGetConnectionsParamsPlane `form:"plane,omitempty" json:"plane,omitempty"`
+
+	// Rail Exact captured planning rail. Does not assign a rail to untagged shared uplinks.
+	Rail *TopologyMatrixRail `form:"rail,omitempty" json:"rail,omitempty"`
 }
 
 // TopologyGetConnectionsParamsDetail defines parameters for TopologyGetConnections.
@@ -31449,6 +31624,9 @@ type TopologyGetConnectionsParamsStage string
 
 // TopologyGetConnectionsParamsView defines parameters for TopologyGetConnections.
 type TopologyGetConnectionsParamsView string
+
+// TopologyGetConnectionsParamsPlane defines parameters for TopologyGetConnections.
+type TopologyGetConnectionsParamsPlane string
 
 // TopologyGetContextParams defines parameters for TopologyGetContext.
 type TopologyGetContextParams struct {
@@ -31575,6 +31753,15 @@ type TopologyGetMatrixParams struct {
 
 	// ProvisionDeliveryId Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage.
 	ProvisionDeliveryId *TopologyProvisionDeliveryID `form:"provision_delivery_id,omitempty" json:"provision_delivery_id,omitempty"`
+
+	// ComputeUnitId Stable CMDB compute_units identifier. Includes captured access and attributable upstream branches, deduplicated by connection ID.
+	ComputeUnitId *TopologyMatrixSU `form:"compute_unit_id,omitempty" json:"compute_unit_id,omitempty"`
+
+	// Plane Explicit captured compute plane. Combine with network_scope to restrict to one network group.
+	Plane *TopologyGetMatrixParamsPlane `form:"plane,omitempty" json:"plane,omitempty"`
+
+	// Rail Exact captured planning rail. Does not assign a rail to untagged shared uplinks.
+	Rail *TopologyMatrixRail `form:"rail,omitempty" json:"rail,omitempty"`
 }
 
 // TopologyGetMatrixParamsDetail defines parameters for TopologyGetMatrix.
@@ -31594,6 +31781,9 @@ type TopologyGetMatrixParamsStage string
 
 // TopologyGetMatrixParamsOrderBy defines parameters for TopologyGetMatrix.
 type TopologyGetMatrixParamsOrderBy string
+
+// TopologyGetMatrixParamsPlane defines parameters for TopologyGetMatrix.
+type TopologyGetMatrixParamsPlane string
 
 // TopologyGetNetworkParams defines parameters for TopologyGetNetwork.
 type TopologyGetNetworkParams struct {
@@ -69904,6 +70094,45 @@ func (siw *ServerInterfaceWrapper) TopologyGetConnections(w http.ResponseWriter,
 		return
 	}
 
+	// ------------- Optional query parameter "compute_unit_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "compute_unit_id", r.URL.Query(), &params.ComputeUnitId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "compute_unit_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "compute_unit_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "plane" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "plane", r.URL.Query(), &params.Plane, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "plane"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "plane", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "rail" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "rail", r.URL.Query(), &params.Rail, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "rail"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rail", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TopologyGetConnections(w, r, params)
 	}))
@@ -70610,6 +70839,45 @@ func (siw *ServerInterfaceWrapper) TopologyGetMatrix(w http.ResponseWriter, r *h
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "provision_delivery_id"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provision_delivery_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "compute_unit_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "compute_unit_id", r.URL.Query(), &params.ComputeUnitId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "compute_unit_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "compute_unit_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "plane" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "plane", r.URL.Query(), &params.Plane, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "plane"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "plane", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "rail" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "rail", r.URL.Query(), &params.Rail, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "rail"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rail", Err: err})
 		}
 		return
 	}

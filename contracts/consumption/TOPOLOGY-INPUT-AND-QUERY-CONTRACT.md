@@ -346,3 +346,18 @@ Racks 的 NVL72 单柜使用既有 `GET /topology/connections?view=nvl72` 读取
 - Global 的项目内位置分组可单列 `rack_scale_system_count`、`compute_tray_count`、`management_server_count`、`storage_count`；`server_count` 始终统计原 server 类型。GPU 预期只在拥有其型号模板的整柜上计算一次。
 - Network 已确认的 NVL72 外联可按 `reviewed:nvl72:*` 返回规划网络组。该分类由固定快照内的装配归属、已审核来源和接口用途证明，不能当作正式 Fabric 或实际网络健康。成员下钻与组计数沿同一谓词和原游标；普通网络范围保持原行为。NVLink 仍由真正的 CMDB 硬件关系提供。
 - Cabling 与 Link Tracing 消费同一 Rack/System/Member、Connection 和 Port ID，沿现有精确查询；Planning 的绘图标尺和成员投影见 [Rack §14.4.3](RACK-CONSUMPTION-CONTRACT.md#1443-nvl72-项目规划柜高与跨视图核查)。
+
+## 26. 物理布线工程维度（Topology HTTP 1.13.0）
+
+沿用 Q2 Matrix 和 Q3 Connections。新增 `compute_unit_id`、`plane`、`rail`，可与项目、固定 Revision、网络组和原搜索组合。SU ID 使用 CMDB `compute_units` 的同一标识。只归属有端接、资产成员或同组同平面的已登记上联可证明的关系。选择一条 Rail 时只纳入明确标记该 Rail 的记录。无 Rail 的共享上联仍可在整个平面审阅。
+
+| 矩阵 | 成员和核查口径 |
+| --- | --- |
+| SU × 设备 | CMDB 中登记的 SU 资产成员。格内端接涉及对应成员。无拓扑筛选时可查看已登记但尚无完整端接的成员。 |
+| SU × 平面 | 以登记的网络组和平面核对 SU 端接。共同上联仅在可明确关联的 SU 范围内扩展。平面摘要在全筛选范围去重统计完整和登记端接、主机接入及交换机端口。跨 SU 接入按明确的连接 SU 与主机 SU、或已能唯一确定的 Leaf 归属判定。 |
+| Rail × Leaf | 以有明确 Rail 的主机接入端接核对对应 Leaf。交换机的已接端口是当前筛选下完整双端涉及的唯一端口数，分母是同版本登记的该设备物理端口总数。 |
+| Rack × Rack、Leaf × Spine、Spine × Core | 使用同版两端实际落位及登记角色。跨柜只计两侧柜 ID 完整且不同的端接。已知时按连接去重相加单向规划线速。 |
+| GPU × 网络路径 | 在所选 SU 或设备范围内用已登记的规划 GPU 槽位证据，按同网络组和同平面的实际端接展开接入、Leaf–Spine、Spine–Core。已知双平面中可标记缺一面接入，也可标记缺端及有登记上联层时的 Leaf 上联缺失。 |
+| 故障点 × GPU | 用相同路径证据联查主机 NIC、交换机、机柜及已声明的场地故障域。成员引用返回对应 GPU 的物理接入记录。A+B 表示两面都至少有登记的路径经过该对象，完整故障结果还取决于其他可用路径和现场证据。 |
+
+所有计数采用当前固定事实层。GPU 槽位身份与现场 GPU UUID 分开。现场快照未提供 GPU 到网络端口映射时，GPU 维度显示覆盖缺口。单格按原 Connection ID 去重，同一物理记录可在多个依赖单元格中出现。全范围与可见计数同样按 Connection ID 去重。成员引用和窗口游标绑定授权、Revision、事实层、搜索、网络组及三项工程筛选。矩阵、BioFabric、清单和导出读取同一服务端集合；端口面板按选中设备读取登记端口。
