@@ -267,3 +267,30 @@ func TestComputeTechnologyOverridesKeepIndependentNetworkGroups(t *testing.T) {
 		t.Fatalf("group settings changed or disappeared: %+v", networks)
 	}
 }
+
+func TestEffectiveComputeNetworkWithoutMatchedReference(t *testing.T) {
+	model := uuid.New()
+	in := c.KickoffInteractiveInput{
+		NetworkTechnology: "infiniband",
+		DeviceGroups: []c.KickoffInteractiveDeviceGroup{{
+			GroupKey: "oem", NetworkGroup: ptr("oem"), AssetType: "rack_scale_system",
+			Purpose: "compute", Platform: ptr(c.KickoffInteractiveDeviceGroupPlatform("gb200")),
+			ModelRevisionId: &model,
+		}},
+	}
+	proposal := c.KickoffEngineeringProposal{
+		ReferenceId: "gb200-nvl72", PatternIds: []string{"ib-rail-leaf-spine"},
+	}
+	actual, networks := ApplyReferenceRequirements(in, proposal, map[uuid.UUID]cm.CmdbModelRevision{
+		model: {ModelId: uuid.New()},
+	})
+	if len(networks) != 1 || networks[0].ReferenceId != "" || networks[0].Technology != "infiniband" ||
+		networks[0].PatternId != "ib-rail-leaf-spine" {
+		t.Fatalf("expected only the effective network selection: %+v", networks)
+	}
+	req := networkRequirements(actual.SiteConstraints)[networkRequirementKey{"oem", "compute"}]
+	if value(req.ComputeTechnology) != c.KickoffGroupInfiniBand || value(req.ComputePattern) != "ib-rail-leaf-spine" ||
+		req.ComputeReference != nil || req.MaxInterSuOversubscription != nil || req.MinimumSurvivingGbps != nil {
+		t.Fatalf("expected resolved settings without reference targets: %+v", req)
+	}
+}

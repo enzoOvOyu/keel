@@ -10,8 +10,8 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-// Fill omitted design targets from the selected reference after model matching.
-// Site capacities and explicit project values keep their original authority.
+// Retain the effective network selection for each resolved group. Only matched
+// references provide reference-specific targets.
 func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffEffectiveComputeNetwork) {
 	proposal = ApplyNetworkIntent(in, proposal)
 	recipes := matchComputeRecipes(proposal, in.DeviceGroups, models, in.SiteConstraints)
@@ -37,7 +37,7 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 	var out []c.KickoffEffectiveComputeNetwork
 	for _, group := range slices.Sorted(maps.Keys(recipes)) {
 		recipe := recipes[group]
-		if recipe.conflict || recipe.reference == "" {
+		if recipe.conflict {
 			continue
 		}
 		var network c.KickoffEffectiveComputeNetwork
@@ -67,11 +67,11 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 			req.ComputePattern = ptr(c.KickoffSiteNetworkRequirementComputePattern(recipe.pattern))
 			defaults = append(defaults, "compute_pattern")
 		}
-		if req.ComputeReference == nil {
+		if req.ComputeReference == nil && recipe.reference != "" {
 			req.ComputeReference = ptr(recipe.reference)
 			defaults = append(defaults, "compute_reference")
 		}
-		if req.MaxInterSuOversubscription == nil {
+		if req.MaxInterSuOversubscription == nil && recipe.reference != "" {
 			req.MaxInterSuOversubscription = ptr(float32(1))
 			defaults = append(defaults, "max_inter_su_oversubscription")
 		}
