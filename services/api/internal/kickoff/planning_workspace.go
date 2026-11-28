@@ -25,7 +25,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const planningRunJSON = `jsonb_build_object('generation_id',g.generation_id,'plan_id',g.plan_id,'input_version',g.input_version,'proposal_revision',g.proposal_revision,'state',CASE WHEN w.status IN ('failed','cancelled') THEN w.status ELSE g.state END,'stage',g.stage,'error',g.error,'solutions',g.solutions,'metrics',g.metrics,'created_at',g.created_at,'staged_solution',g.staged_solution,'staged_count',g.staged_count,'record_count',g.record_count,'staging_state',CASE WHEN sw.status='failed' THEN 'failed' ELSE g.staging_state END,'stage_error',g.stage_error,'matched_groups',coalesce(g.matched_input->'device_groups','[]'::jsonb),'proposal',g.proposal,'staging_import_id',g.staging_import_id)`
+const planningRunJSON = `jsonb_build_object('generation_id',g.generation_id,'plan_id',g.plan_id,'input_version',g.input_version,'proposal_revision',g.proposal_revision,'state',CASE WHEN w.status IN ('failed','cancelled') THEN w.status ELSE g.state END,'stage',g.stage,'error',g.error,'solutions',g.solutions,'metrics',g.metrics,'created_at',g.created_at,'staged_solution',g.staged_solution,'staged_count',g.staged_count,'record_count',g.record_count,'staging_state',CASE WHEN sw.status IN ('failed','cancelled') AND g.staging_state IS DISTINCT FROM 'succeeded' THEN 'failed' ELSE g.staging_state END,'stage_error',coalesce(g.stage_error,CASE WHEN sw.status IN ('failed','cancelled') AND g.staging_state IS DISTINCT FROM 'succeeded' THEN coalesce(sw.error_code,'PLANNING_STAGE_INTERRUPTED') END),'matched_groups',coalesce(g.matched_input->'device_groups','[]'::jsonb),'proposal',g.proposal,'staging_import_id',g.staging_import_id)`
 const planningRunFrom = ` FROM kickoff.planning_run g JOIN kickoff.job w ON w.job_id=g.worker_job_id LEFT JOIN kickoff.job sw ON sw.job_id=g.stage_job_id `
 
 func planningFailureMessage(err error) string {
@@ -747,7 +747,7 @@ func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
 		var stagingState *string
 		var stageJob *uuid.UUID
 		var busy bool
-		e := tx.QueryRow(r.Context(), `SELECT p.input_version,g.input_version,g.state,g.staged_solution,g.staging_state,g.stage_job_id,(SELECT count(*) FROM kickoff.planning_record WHERE generation_id=g.generation_id AND solution_key=$3 AND record ? 'item'),EXISTS(SELECT 1 FROM kickoff.planning_run WHERE plan_id=$2 AND staging_state IN('queued','running')) FROM kickoff.planning_run g JOIN kickoff.interactive_plan p USING(plan_id) WHERE g.generation_id=$1 FOR UPDATE OF p,g`, generation, plan, in.SolutionKey).Scan(&version, &runVersion, &state, &staged, &stagingState, &stageJob, &count, &busy)
+		e := tx.QueryRow(r.Context(), `SELECT p.input_version,g.input_version,g.state,g.staged_solution,CASE WHEN sw.status IN ('failed','cancelled') AND g.staging_state IS DISTINCT FROM 'succeeded' THEN 'failed' ELSE g.staging_state END,g.stage_job_id,(SELECT count(*) FROM kickoff.planning_record WHERE generation_id=g.generation_id AND solution_key=$3 AND record ? 'item'),EXISTS(SELECT 1 FROM kickoff.planning_run WHERE plan_id=$2 AND staging_state IN('queued','running')) FROM kickoff.planning_run g JOIN kickoff.interactive_plan p USING(plan_id) LEFT JOIN kickoff.job sw ON sw.job_id=g.stage_job_id WHERE g.generation_id=$1 FOR UPDATE OF p,g`, generation, plan, in.SolutionKey).Scan(&version, &runVersion, &state, &staged, &stagingState, &stageJob, &count, &busy)
 		if e != nil {
 			return generation, nil, e
 		}

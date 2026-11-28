@@ -231,17 +231,26 @@ func (s *Service) validateNetwork(w http.ResponseWriter, r *http.Request, p uuid
 	if manifest.ProjectId != p || !sameUUID(manifest.DeploymentId, d) {
 		return iam.Missing
 	}
+	// 固定快照的成员读取在打开写事务前完成。写入时再次核对草稿版本。
+	draft, err := s.loadNetwork(r, p, d, nil)
+	if err != nil {
+		return err
+	}
+	var ids []uuid.UUID
+	var devicesErr error
+	if draft.Revision == in.ExpectedRevision {
+		ids, devicesErr = reader.NetworkDeviceIDs(r.Context(), *iam.Current(r), in.CmdbRevisionId, draft.Devices)
+	}
 	_, raw, err := s.writeResponse(r, "network_validate", map[string]any{"project": p, "deployment": d, "input": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
 		v, err := s.loadNetwork(r, p, d, tx)
 		if err != nil {
 			return v.ID, nil, err
 		}
-		if v.Revision != in.ExpectedRevision {
+		if v.Revision != in.ExpectedRevision || v.Version != draft.Version {
 			return v.ID, nil, iam.Conflict
 		}
-		ids, err := reader.NetworkDeviceIDs(r.Context(), *iam.Current(r), in.CmdbRevisionId, v.Devices)
-		if err != nil {
-			return v.ID, nil, err
+		if devicesErr != nil {
+			return v.ID, nil, devicesErr
 		}
 		if len(ids) == 0 {
 			return v.ID, nil, &iam.Failure{Status: 422, Code: "NO_REGISTERED_DEVICES", Message: "The selected CMDB snapshot has no registered devices"}
@@ -307,8 +316,8 @@ func (s *Service) publishNetwork(w http.ResponseWriter, r *http.Request) error {
 		if err = tx.QueryRow(r.Context(), `SELECT device_ids,device_set_hash FROM kickoff.scenario_network_check WHERE readiness_id=$1 AND scenario_revision_id=$2 AND cmdb_revision_id=$3`, in.ReadinessId, v.Version, in.CmdbRevisionId).Scan(&ids, &hash); err != nil {
 			return v.ID, nil, err
 		}
-		if _, err = reader.NetworkDeviceIDs(r.Context(), *iam.Current(r), in.CmdbRevisionId, ids); err != nil {
-			return v.ID, nil, err
+		if hash != networkDeviceHash(ids) {
+			return v.ID, nil, failure("RELEASE_MANIFEST_MISMATCH")
 		}
 		var oldID uuid.UUID
 		var old json.RawMessage
