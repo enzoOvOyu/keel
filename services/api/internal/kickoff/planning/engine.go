@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-28.1"
+const Version = "planning-2026-11-28.2"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -214,7 +214,8 @@ func endpointSlots(m cm.CmdbModelRevision, purpose string, isSwitch bool) []cm.C
 	out := []cm.CmdbPortTemplate{}
 	for _, p := range value(m.PortTemplates) {
 		portPurpose := skill.PlanningPortPurpose(p.TemplatePath, isSwitch)
-		if (purpose == "all" || portPurpose == purpose || purpose == "storage" && portPurpose == "storage_inband_capable") &&
+		if (purpose == "all" || portPurpose == purpose || purpose == "oob" && portPurpose == "oob_management" ||
+			purpose == "storage" && portPurpose == "storage_inband_capable") &&
 			(p.PortKind == "physical" || p.PortKind == "ethernet" || p.PortKind == "infiniband") {
 			out = append(out, p)
 		}

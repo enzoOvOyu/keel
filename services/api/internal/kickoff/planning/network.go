@@ -330,6 +330,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						}
 						slots = shared
 					}
+					if plane == "management" && len(slots) == 0 && len(Slots(d.model, "oob_management")) > 0 {
+						continue
+					}
 				}
 				if plane == "storage_backend" && (!storageAppliance(d) || len(slots) == 0) {
 					continue
@@ -529,7 +532,17 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					storageRate = storageSideRate(storagePlan.Intent, storageAppliance(d)) * 1_000_000_000
 				}
 				hostPeers, storageLinkPeers := map[string]bool{}, map[string]bool{}
+				storagePeerByLane := map[string][2]string{}
+				storageLaneByPeer := map[string]string{}
+				storageLaneDemand := map[string]int{}
 				eps := ports[d.key]
+				if plane == "storage" && storageAppliance(d) {
+					for _, port := range eps {
+						if lane := storagePeerLane(port.TemplatePath); lane != "" {
+							storageLaneDemand[lane]++
+						}
+					}
+				}
 				hostPortCount := len(eps)
 				linkLimit := len(eps)
 				if plane == "storage" && mode == "dedicated" &&
@@ -597,6 +610,10 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					var fallbackPort, repeatPort cm.CmdbPortTemplate
 					storageEndpoint := mode == "dedicated" && (plane == "storage" || plane == "storage_backend") ||
 						mode == "converged" && plane == "management" && storageAccessSlot(ap)
+					lane := ""
+					if plane == "storage" && storageAppliance(d) {
+						lane = storagePeerLane(ap.TemplatePath)
+					}
 					managementEndpoint := plane == "management" && !storageEndpoint
 					peers := storageLinkPeers
 					minimumPeers := storagePeers[group]
@@ -631,17 +648,26 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						if storageEndpoint || managementEndpoint {
 							peers[leaf.key] = true
 						}
+						if lane != "" {
+							parent, _ := modeParent(bp)
+							storagePeerByLane[lane], storageLaneByPeer[leaf.key] = [2]string{leaf.key, parent}, lane
+						}
 						leafLoad[leaf.key] += int64(commonSpeed(ap, bp))
 						availableBandwidth[leaf.key] -= int64(speed(bp))
 						return true
 					}
 					start := leafStart[capacityKey]
-					if preferNewPeer {
+					if preferNewPeer || lane != "" {
 						start = 0
 					}
 					for oi := start; oi < len(order); oi++ {
 						li := order[oi]
 						leaf := leaves[li]
+						peer := storagePeerByLane[lane]
+						if lane != "" && (peer[0] != "" && peer[0] != leaf.key ||
+							storageLaneByPeer[leaf.key] != "" && storageLaneByPeer[leaf.key] != lane) {
+							continue
+						}
 						if rail && !structured && li%rails != pn%rails {
 							continue
 						}
@@ -658,7 +684,11 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 							}
 						}
 						portKey := capacityKey + "|" + leaf.key
-						for pi := portStart[portKey]; pi < len(ports[leaf.key]); pi++ {
+						firstPort := portStart[portKey]
+						if lane != "" {
+							firstPort = 0
+						}
+						for pi := firstPort; pi < len(ports[leaf.key]); pi++ {
 							bp := ports[leaf.key][pi]
 							if used[leaf.key+"/"+bp.Name] || !networkPort(bp, groupTechnology) || !matchRate(ap, bp) ||
 								isManagementPlane(plane) && isCopperAccess(ap) != isCopperAccess(bp) {
@@ -667,11 +697,29 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 								}
 								continue
 							}
+							if lane != "" {
+								parent, mode := modeParent(bp)
+								if mode == "" || peer[1] != "" && parent != peer[1] {
+									continue
+								}
+								if peer[1] == "" {
+									free := 0
+									for _, channel := range ports[leaf.key][pi:] {
+										channelParent, _ := modeParent(channel)
+										if parent == channelParent && !used[leaf.key+"/"+channel.Name] && matchRate(ap, channel) {
+											free++
+										}
+									}
+									if free < storageLaneDemand[lane] {
+										continue
+									}
+								}
+							}
 							if (rail || dual) && len(spines) > 0 &&
 								availableBandwidth[leaf.key]-int64(speed(bp)) < leafLoad[leaf.key]+int64(commonSpeed(ap, bp)) {
 								continue
 							}
-							if preferNewPeer && peers[leaf.key] {
+							if lane == "" && preferNewPeer && peers[leaf.key] {
 								if repeatPeer.key == "" {
 									repeatPeer, repeatPort = leaf, bp
 								}
@@ -689,11 +737,13 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 							}
 						}
 						if found {
-							leafStart[capacityKey] = oi
+							if lane == "" {
+								leafStart[capacityKey] = oi
+							}
 							break
 						}
 						// For this capability demand, used/reserved capacity only shrinks.
-						if !preferNewPeer && fallback.key == "" {
+						if lane == "" && !preferNewPeer && fallback.key == "" {
 							leafStart[capacityKey] = oi + 1
 						}
 					}
@@ -873,6 +923,19 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 	issues = append(issues, checkSiteStorage(ds, site, out)...)
 	issues = append(issues, checkStorageBonds(ds, storageModes, out)...)
 	return out, issues
+}
+
+// 同一 peer 槽位的设备端口进入同一交换机，不同 peer 使用独立交换机。
+func storagePeerLane(path string) string {
+	_, path, found := strings.Cut(path, "storage/")
+	if !found {
+		return ""
+	}
+	lane, _, found := strings.Cut(path, "/")
+	if found && strings.HasPrefix(lane, "peer-") {
+		return lane
+	}
+	return ""
 }
 
 type endpointGap struct {

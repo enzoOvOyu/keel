@@ -204,6 +204,9 @@ func PlanningPortPurpose(path string, isSwitch bool) string {
 		case "storage-inband":
 			return "storage_inband_capable"
 		case "oob":
+			if i+1 < len(parts) && parts[i+1] == "management" {
+				return "oob_management"
+			}
 			return "oob"
 		case "shared-management-ipmi":
 			return "shared_management_ipmi"

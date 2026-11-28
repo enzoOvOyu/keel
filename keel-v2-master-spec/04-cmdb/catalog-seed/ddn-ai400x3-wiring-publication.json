@@ -1,0 +1,97 @@
+{
+  "model_id": "8aed5313-2599-4add-ba77-52ac17a28fa8",
+  "model_revision_id": "89c5fa9a-8e49-44b9-ab2a-7332f48d2fa6",
+  "variant_id": "141feee0-cd30-4a6b-91a3-2a0573e95cd5",
+  "base_revision_id": "bb8621ac-ea65-4de7-8645-9199da107c46",
+  "source": "https://ddn.co.jp/wp/wp-content/uploads/2025/08/DDN-A3I-AI400X3-NVIDIA-GB200-NCP-Reference-Architecture-ja.pdf",
+  "port_templates": [
+    {
+      "component_template_ref": null,
+      "connector": "OSFP",
+      "name": "data1",
+      "port_kind": "ethernet",
+      "supported_speed_bps": [
+        100000000000,
+        200000000000,
+        400000000000
+      ],
+      "template_path": "storage/peer-a/data1"
+    },
+    {
+      "component_template_ref": null,
+      "connector": "OSFP",
+      "name": "data2",
+      "port_kind": "ethernet",
+      "supported_speed_bps": [
+        100000000000,
+        200000000000,
+        400000000000
+      ],
+      "template_path": "storage/peer-b/data2"
+    },
+    {
+      "component_template_ref": null,
+      "connector": "OSFP",
+      "name": "data3",
+      "port_kind": "ethernet",
+      "supported_speed_bps": [
+        100000000000,
+        200000000000,
+        400000000000
+      ],
+      "template_path": "storage/peer-a/data3"
+    },
+    {
+      "component_template_ref": null,
+      "connector": "OSFP",
+      "name": "data4",
+      "port_kind": "ethernet",
+      "supported_speed_bps": [
+        100000000000,
+        200000000000,
+        400000000000
+      ],
+      "template_path": "storage/peer-b/data4"
+    },
+    {
+      "template_path": "oob/management/controller1-M",
+      "name": "controller1 M",
+      "port_kind": "ethernet",
+      "supported_speed_bps": [
+        1000000000
+      ],
+      "connector": "RJ45",
+      "component_template_ref": null
+    },
+    {
+      "template_path": "oob/bmc/controller1-B",
+      "name": "controller1 B",
+      "port_kind": "ethernet",
+      "supported_speed_bps": [
+        1000000000
+      ],
+      "connector": "RJ45",
+      "component_template_ref": null
+    },
+    {
+      "template_path": "oob/management/controller2-M",
+      "name": "controller2 M",
+      "port_kind": "ethernet",
+      "supported_speed_bps": [
+        1000000000
+      ],
+      "connector": "RJ45",
+      "component_template_ref": null
+    },
+    {
+      "template_path": "oob/bmc/controller2-B",
+      "name": "controller2 B",
+      "port_kind": "ethernet",
+      "supported_speed_bps": [
+        1000000000
+      ],
+      "connector": "RJ45",
+      "component_template_ref": null
+    }
+  ]
+}
