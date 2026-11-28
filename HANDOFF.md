@@ -2,7 +2,7 @@
 
 **收口日期 2026-11-25。** 从当前模块和用户任务继续，旧阶段、历史实现和验收过程可在 Git 及各模块证据中查阅。工作方式见 [AGENTS.md](AGENTS.md)。
 
-- 本地开发入口为前端 `8999`、后端 `8082`、数据库 `keel_dev`、Kestra OSS `2.0.7`。本地开发数据库已应用迁移 `00118`。外部访问与热更新沿现有代理和 `KEEL_VITE_CLIENT_PORT` 配置。 [开发环境](infra/dev/README.md)
+- 本地开发入口为前端 `8999`、后端 `8082`、数据库 `keel_dev`、Kestra OSS `2.0.7`。本地开发数据库已应用迁移 `00119`。外部访问与热更新沿现有代理和 `KEEL_VITE_CLIENT_PORT` 配置。 [开发环境](infra/dev/README.md)
 - 正式 HTTP 版本、生成客户端和消费规范集中在契约总表。`2aa314f` 已同步九模块版本、两处 CMDB 兼容入口与打包产物，并修正 Kickoff 既有请求头和 Provision 独立契约的会话引用。本地九模块代表性只读接口已验证。 [契约总表](contracts/README.md)
 - 工程链路沿 **Kickoff 确认入库 → CMDB 固定 Revision → 三个场景按用途消费**。Fabric／Provision 回写实际事实并分别形成交付，Topology 在相应周期读取精确版本，Flows 承担模块发起的执行。规划、型号预期、观测和核验各有独立含义。 [交付状态规则](contracts/governance/API-CONTRACT-GOVERNANCE.md#14-交付阶段状态与消费基线2026-11-16已批准)
 
@@ -10,6 +10,7 @@
 
 - 登录进入工程驾驶舱 `/`。项目入口继承授权，顶栏统一选择项目，页头创建项目。工程路由和请求上下文按项目隔离，适用的部署范围作为可选参数，租户归属在服务端处理。 [请求上下文](keel-v2-master-spec/00-master/ADR-PROJECT-WORKSPACE-REQUEST-CONTEXT.md)
 - 管理入口为「用户」「用户权限」与 Admin 的项目设置 `/admin/projects`。项目永久删除由 Project API 0.4.0 接受并后台执行，`GET /projects/{project_id}/deletion` 返回清理状态。清理范围含项目专属数据库记录、凭据、对象、Kestra 执行及 Kea 引导，保留共享资产、全局目录和平台审计。任务失败保留重试入口。 [项目 API](contracts/openapi/project.yaml) · [驾驶舱验收](docs/qa/engineering-dashboard/)
+- 2026-11-28 清理本地 `keel_dev` 的 140 个历史项目并核对残留，项目数为 0。项目文件前缀以及对应 Kestra 执行、版本、日志、指标和触发器均已清理。浏览器对含实际上传文件的验证项目提交永久删除，184 毫秒收到 202，约 2.3 秒后查到完成，项目和文件均已移除。Kestra 旧执行按命名空间查询，兼容无 kind 的记录，Flow 历史修订在最终删除前处理。
 - AI Provider 已接入 Chat Completions 与 Responses 的地址、密钥、模型和连通测试。模块通过 AI Gateway 和任务路由调用，模型输出用于候选与建议，工程判断和写入由所属服务执行。RAGFlow 向量模型由平台配置入口验证。 [RAGFlow 环境](infra/ragflow/README.md)
 
 ## CMDB

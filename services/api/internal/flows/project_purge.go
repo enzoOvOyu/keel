@@ -2,9 +2,11 @@ package flows
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"path"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -31,9 +33,13 @@ func (s *Service) purgeNamespace(ctx context.Context, ns string) error {
 		}
 		return err
 	}
-	// Iterations have their own execution IDs. Remove them before their parents.
-	for _, kind := range []string{"LOOP", "NORMAL"} {
-		q := url.Values{"page": {"1"}, "size": {"100"}, "filters[namespace][EQUALS]": {ns}, "filters[kind][IN]": {kind}}
+	// Remove loop iterations first. A namespace-only pass is required for
+	// executions written before Kestra started populating kind.
+	for _, kind := range []string{"LOOP", ""} {
+		q := url.Values{"page": {"1"}, "size": {"100"}, "filters[namespace][EQUALS]": {ns}}
+		if kind != "" {
+			q.Set("filters[kind][IN]", kind)
+		}
 		for {
 			var page struct {
 				Results []struct {
@@ -68,7 +74,10 @@ func (s *Service) purgeNamespace(ctx context.Context, ns string) error {
 	q := url.Values{"page": {"1"}, "size": {"100"}, "filters[namespace][EQUALS]": {ns}}
 	for {
 		var page struct {
-			Results []struct{ ID, Namespace string }
+			Results []struct {
+				ID, Namespace string
+				Revision      int
+			}
 		}
 		if err := s.Adapter.JSON(ctx, http.MethodGet, "/api/v1/main/flows/search?"+q.Encode(), nil, &page); err != nil {
 			return dependency(err)
@@ -77,10 +86,38 @@ func (s *Service) purgeNamespace(ctx context.Context, ns string) error {
 			break
 		}
 		for _, flow := range page.Results {
-			if flow.Namespace != ns || flow.ID == "" {
+			if flow.Namespace != ns || flow.ID == "" || flow.Revision < 1 {
 				return dependency(&RuntimeError{StatusCode: 502, Message: "Unexpected project Flow search result"})
 			}
-			if err := remove("/api/v1/main/flows/" + ns + "/" + url.PathEscape(flow.ID)); err != nil {
+			endpoint := "/api/v1/main/flows/" + ns + "/" + url.PathEscape(flow.ID)
+			// Kestra keeps the last published revision when it writes the delete
+			// marker. Replace it with a disabled definition before clearing history.
+			source := fmt.Sprintf("id: %q\nnamespace: %q\ndisabled: true\ntasks:\n  - id: deleted\n    type: io.kestra.plugin.core.log.Log\n    message: Project deleted\n", flow.ID, ns)
+			if _, _, err := s.Adapter.Do(ctx, http.MethodPut, endpoint, "application/x-yaml", []byte(source)); err != nil {
+				return dependency(err)
+			}
+			var revisions []struct {
+				ID, Namespace string
+				Revision      int
+			}
+			if err := s.Adapter.JSON(ctx, http.MethodGet, endpoint+"/revisions", nil, &revisions); err != nil {
+				return dependency(err)
+			}
+			old := url.Values{}
+			for _, revision := range revisions {
+				if revision.ID != flow.ID || revision.Namespace != ns || revision.Revision < 1 {
+					return dependency(&RuntimeError{StatusCode: 502, Message: "Unexpected project flow revision"})
+				}
+				if revision.Revision <= flow.Revision {
+					old.Add("revisions", strconv.Itoa(revision.Revision))
+				}
+			}
+			if len(old) > 0 {
+				if err := remove(endpoint + "/revisions?" + old.Encode()); err != nil {
+					return dependency(err)
+				}
+			}
+			if err := remove(endpoint); err != nil {
 				return dependency(err)
 			}
 		}
