@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.31.0",
+    "version": "0.32.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -9255,6 +9255,24 @@
               "$ref": "#/components/schemas/FabricPlannedBond"
             }
           },
+          "compute_segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricComputeSegment"
+            }
+          },
+          "breakout_targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlannedBreakoutTarget"
+            }
+          },
+          "oob_uplinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricOobUplinkReview"
+            }
+          },
           "checks": {
             "type": "array",
             "items": {
@@ -9268,6 +9286,144 @@
           "connections",
           "connected_ports",
           "checks"
+        ]
+      },
+      "FabricComputeSegment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fabric_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plane_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "plane": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "rail": {
+            "type": "string"
+          },
+          "pod": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string"
+          },
+          "connections": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": ["connections"]
+      },
+      "FabricPlannedBreakoutTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_port_name": {
+            "type": "string"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlannedBreakoutMember"
+            }
+          }
+        },
+        "required": ["asset_id", "parent_port_name", "modes", "members"]
+      },
+      "FabricPlannedBreakoutMember": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "peer_port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connection_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel_path": {
+            "type": "string"
+          },
+          "line_rate_bps": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        },
+        "required": ["port_id", "peer_port_id", "connection_id", "channel_path"]
+      },
+      "FabricOobUplinkReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_name": {
+            "type": "string"
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "minimum_peers": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "peer_asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          },
+          "connection_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "asset_id",
+          "asset_name",
+          "minimum_peers",
+          "peer_asset_ids",
+          "connection_ids"
         ]
       },
       "FabricPlannedBond": {
@@ -9373,6 +9529,11 @@
           "role": {
             "type": "string"
           },
+          "fabric_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable Fabric identity from the fixed CMDB input."
+          },
           "plane_id": {
             "type": "string",
             "format": "uuid"
@@ -9455,6 +9616,11 @@
               "other",
               "unknown"
             ]
+          },
+          "fabric_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable Fabric identity from the fixed CMDB input."
           },
           "plane_id": {
             "type": "string",
@@ -13464,9 +13630,32 @@
           },
           "intent": {
             "$ref": "#/components/schemas/storage_network_intent"
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["dedicated", "converged"]
+          },
+          "minimum_host_gbps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minimum_member_count": {
+            "type": "integer",
+            "minimum": 1
           }
         },
-        "required": ["network_group", "intent"]
+        "required": ["network_group"],
+        "if": {
+          "properties": {
+            "mode": {
+              "const": "converged"
+            }
+          },
+          "required": ["mode"]
+        },
+        "else": {
+          "required": ["intent"]
+        }
       },
       "CmdbProjectDeliveryProgress": {
         "type": "object",

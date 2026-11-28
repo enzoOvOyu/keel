@@ -13285,6 +13285,24 @@ func (e ProvisionInputSourceModule) Valid() bool {
 	}
 }
 
+// Defines values for StorageNetworkHandoffMode.
+const (
+	StorageNetworkHandoffModeConverged StorageNetworkHandoffMode = "converged"
+	StorageNetworkHandoffModeDedicated StorageNetworkHandoffMode = "dedicated"
+)
+
+// Valid indicates whether the value is a known member of the StorageNetworkHandoffMode enum.
+func (e StorageNetworkHandoffMode) Valid() bool {
+	switch e {
+	case StorageNetworkHandoffModeConverged:
+		return true
+	case StorageNetworkHandoffModeDedicated:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StorageNetworkIntentSolution.
 const (
 	StorageNetworkIntentSolutionCustom             StorageNetworkIntentSolution = "custom"
@@ -20410,6 +20428,19 @@ type FabricCommandWrite struct {
 	UseGenerated *bool `json:"use_generated,omitempty"`
 }
 
+// FabricComputeSegment defines model for FabricComputeSegment.
+type FabricComputeSegment struct {
+	Connections  int                 `json:"connections"`
+	FabricId     *openapi_types.UUID `json:"fabric_id,omitempty"`
+	NetworkGroup *string             `json:"network_group,omitempty"`
+	Plane        *string             `json:"plane,omitempty"`
+	PlaneId      *openapi_types.UUID `json:"plane_id,omitempty"`
+	Pod          *string             `json:"pod,omitempty"`
+	Rail         *string             `json:"rail,omitempty"`
+	Technology   *string             `json:"technology,omitempty"`
+	Unit         *string             `json:"unit,omitempty"`
+}
+
 // FabricConfigDiff defines model for FabricConfigDiff.
 type FabricConfigDiff struct {
 	Current interface{}            `json:"current"`
@@ -20805,14 +20836,17 @@ type FabricImplementationPlanDomains string
 
 // FabricImplementationReview defines model for FabricImplementationReview.
 type FabricImplementationReview struct {
-	Checks           []FabricPlanFinding         `json:"checks"`
-	CmdbRevisionId   openapi_types.UUID          `json:"cmdb_revision_id"`
-	ConnectedPorts   int                         `json:"connected_ports"`
-	Connections      int                         `json:"connections"`
-	KickoffReleaseId openapi_types.UUID          `json:"kickoff_release_id"`
-	NetworkGroups    *[]FabricReviewNetworkGroup `json:"network_groups,omitempty"`
-	PlannedBonds     *[]FabricPlannedBond        `json:"planned_bonds,omitempty"`
-	StorageNetworks  *[]StorageNetworkHandoff    `json:"storage_networks,omitempty"`
+	BreakoutTargets  *[]FabricPlannedBreakoutTarget `json:"breakout_targets,omitempty"`
+	Checks           []FabricPlanFinding            `json:"checks"`
+	CmdbRevisionId   openapi_types.UUID             `json:"cmdb_revision_id"`
+	ComputeSegments  *[]FabricComputeSegment        `json:"compute_segments,omitempty"`
+	ConnectedPorts   int                            `json:"connected_ports"`
+	Connections      int                            `json:"connections"`
+	KickoffReleaseId openapi_types.UUID             `json:"kickoff_release_id"`
+	NetworkGroups    *[]FabricReviewNetworkGroup    `json:"network_groups,omitempty"`
+	OobUplinks       *[]FabricOobUplinkReview       `json:"oob_uplinks,omitempty"`
+	PlannedBonds     *[]FabricPlannedBond           `json:"planned_bonds,omitempty"`
+	StorageNetworks  *[]StorageNetworkHandoff       `json:"storage_networks,omitempty"`
 }
 
 // FabricImport defines model for FabricImport.
@@ -20906,6 +20940,16 @@ type FabricNetworkConfiguration struct {
 	Ports      *[]FabricPortConfig             `json:"ports,omitempty"`
 	Roce       *FabricRoCEConfig               `json:"roce,omitempty"`
 	Routing    *FabricRoutingConfig            `json:"routing,omitempty"`
+}
+
+// FabricOobUplinkReview defines model for FabricOobUplinkReview.
+type FabricOobUplinkReview struct {
+	AssetId       openapi_types.UUID   `json:"asset_id"`
+	AssetName     string               `json:"asset_name"`
+	ConnectionIds []openapi_types.UUID `json:"connection_ids"`
+	MinimumPeers  int                  `json:"minimum_peers"`
+	NetworkGroup  *string              `json:"network_group,omitempty"`
+	PeerAssetIds  []openapi_types.UUID `json:"peer_asset_ids"`
 }
 
 // FabricOperationalCheck defines model for FabricOperationalCheck.
@@ -21098,7 +21142,10 @@ type FabricPlanNetworkGroup struct {
 
 // FabricPlanScope defines model for FabricPlanScope.
 type FabricPlanScope struct {
-	AssetIds      []openapi_types.UUID       `json:"asset_ids"`
+	AssetIds []openapi_types.UUID `json:"asset_ids"`
+
+	// FabricId Stable Fabric identity from the fixed CMDB input.
+	FabricId      *openapi_types.UUID        `json:"fabric_id,omitempty"`
 	NetworkGroups []FabricReviewNetworkGroup `json:"network_groups"`
 	PlaneId       *openapi_types.UUID        `json:"plane_id,omitempty"`
 	PlaneName     *string                    `json:"plane_name,omitempty"`
@@ -21173,6 +21220,24 @@ type FabricPlannedBondMember struct {
 	PeerName      *string            `json:"peer_name,omitempty"`
 	PeerPortId    openapi_types.UUID `json:"peer_port_id"`
 	PeerPortName  *string            `json:"peer_port_name,omitempty"`
+}
+
+// FabricPlannedBreakoutMember defines model for FabricPlannedBreakoutMember.
+type FabricPlannedBreakoutMember struct {
+	ChannelPath  string             `json:"channel_path"`
+	ConnectionId openapi_types.UUID `json:"connection_id"`
+	LineRateBps  *int64             `json:"line_rate_bps,omitempty"`
+	PeerPortId   openapi_types.UUID `json:"peer_port_id"`
+	PortId       openapi_types.UUID `json:"port_id"`
+}
+
+// FabricPlannedBreakoutTarget defines model for FabricPlannedBreakoutTarget.
+type FabricPlannedBreakoutTarget struct {
+	AssetId         openapi_types.UUID            `json:"asset_id"`
+	Members         []FabricPlannedBreakoutMember `json:"members"`
+	ModelRevisionId *openapi_types.UUID           `json:"model_revision_id,omitempty"`
+	Modes           []string                      `json:"modes"`
+	ParentPortName  string                        `json:"parent_port_name"`
 }
 
 // FabricPortConfig defines model for FabricPortConfig.
@@ -21331,13 +21396,16 @@ type FabricRecommendation struct {
 
 // FabricReviewNetworkGroup defines model for FabricReviewNetworkGroup.
 type FabricReviewNetworkGroup struct {
-	AssetIds        []openapi_types.UUID            `json:"asset_ids"`
-	ConnectionCount int                             `json:"connection_count"`
-	GroupKey        string                          `json:"group_key"`
-	PlaneId         *openapi_types.UUID             `json:"plane_id,omitempty"`
-	PlaneName       *string                         `json:"plane_name,omitempty"`
-	Purpose         FabricReviewNetworkGroupPurpose `json:"purpose"`
-	Role            *string                         `json:"role,omitempty"`
+	AssetIds        []openapi_types.UUID `json:"asset_ids"`
+	ConnectionCount int                  `json:"connection_count"`
+
+	// FabricId Stable Fabric identity from the fixed CMDB input.
+	FabricId  *openapi_types.UUID             `json:"fabric_id,omitempty"`
+	GroupKey  string                          `json:"group_key"`
+	PlaneId   *openapi_types.UUID             `json:"plane_id,omitempty"`
+	PlaneName *string                         `json:"plane_name,omitempty"`
+	Purpose   FabricReviewNetworkGroupPurpose `json:"purpose"`
+	Role      *string                         `json:"role,omitempty"`
 }
 
 // FabricReviewNetworkGroupPurpose defines model for FabricReviewNetworkGroup.Purpose.
@@ -28578,9 +28646,15 @@ type ProvisionInputSourceModule string
 // StorageNetworkHandoff defines model for storage_network_handoff.
 type StorageNetworkHandoff struct {
 	// Intent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
-	Intent       StorageNetworkIntent `json:"intent"`
-	NetworkGroup string               `json:"network_group"`
+	Intent             *StorageNetworkIntent      `json:"intent,omitempty"`
+	MinimumHostGbps    *float32                   `json:"minimum_host_gbps,omitempty"`
+	MinimumMemberCount *int                       `json:"minimum_member_count,omitempty"`
+	Mode               *StorageNetworkHandoffMode `json:"mode,omitempty"`
+	NetworkGroup       string                     `json:"network_group"`
 }
+
+// StorageNetworkHandoffMode defines model for StorageNetworkHandoff.Mode.
+type StorageNetworkHandoffMode string
 
 // StorageNetworkIntent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
 type StorageNetworkIntent struct {

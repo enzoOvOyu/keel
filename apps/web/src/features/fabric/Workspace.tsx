@@ -43,6 +43,7 @@ import {
 import { useSession } from "../auth/session";
 import { useEngineering } from "../project/context";
 import { ErrorNotice } from "../admin/common";
+import { useKickoffMode } from "../kickoff/mode";
 import { Button } from "@keel/ui/components/button";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import {
@@ -55,7 +56,6 @@ import {
 
 type S = components["schemas"];
 type Workspace = S["FabricWorkspace"];
-const networkPreparation = "/kickoff/scenarios?scenario=fabric";
 function useFabricCan() {
   const context = useEngineering();
   return (permission: string) =>
@@ -71,6 +71,7 @@ export function FabricWorkspace() {
 }
 function ProjectWorkspace() {
   const engineering = useEngineering();
+  const kickoff = useKickoffMode();
   const { t } = useTranslation();
   const can = useFabricCan();
   const { session } = useSession();
@@ -85,6 +86,11 @@ function ProjectWorkspace() {
       navigate(destination, { replace: true });
   }, [section, params, location.pathname, location.search, navigate]);
   const deployment = params.get("deployment_id") || undefined;
+  const preparationQuery = new URLSearchParams({ scenario: "fabric" });
+  if (deployment) preparationQuery.set("deployment_id", deployment);
+  const interactive = kickoff.query.data?.mode === "interactive_engineering";
+  if (interactive) preparationQuery.set("step", "scenarios");
+  const networkPreparation = `/kickoff/${interactive ? "interactive" : "scenarios"}?${preparationQuery}`;
   const preparedRevision = params.get("input_revision") || undefined;
   const closeInput = () => {
     const next = new URLSearchParams(params);

@@ -58,14 +58,15 @@ func TestPlanningNetworkCoverageIgnoresManagementAttachments(t *testing.T) {
 		topology.routingApplicable(unusedSpine.AssetID) || topology.roceApplicable(management.AssetID) || topology.routingApplicable(management.AssetID) {
 		t.Fatal("management attachment made an unrelated domain applicable")
 	}
-	if !topology.hasNetworkPurpose(dangling.AssetID, planningCompute) || topology.hasNetworkPurpose(dangling.AssetID, planningOOB) {
-		t.Fatal("registered Compute Leaf was regrouped as a management switch")
+	if !topology.networkByDevice[dangling.AssetID].preparationOnly ||
+		topology.domainApplicable("port", dangling.AssetID) || topology.domainApplicable("baseline", dangling.AssetID) {
+		t.Fatal("management-only legacy Leaf was admitted to implementation")
 	}
 	if !topology.hasNetworkPurpose(untyped.AssetID, planningUnknown) || topology.routingApplicable(untyped.AssetID) {
 		t.Fatal("untyped legacy Clos was assumed to implement Compute routing")
 	}
 	expected := map[f.FabricPlanFindingCode]uuid.UUID{
-		f.MissingComputeUplink: dangling.AssetID, f.MissingComputeHostLink: dangling.AssetID, f.MissingComputeDownlink: unusedSpine.AssetID,
+		f.MissingComputeDownlink: unusedSpine.AssetID,
 	}
 	if len(topology.NetworkFindings) != len(expected) {
 		t.Fatalf("unexpected coverage: %#v", topology.NetworkFindings)
@@ -89,6 +90,44 @@ func TestPlanningNetworkCoverageIgnoresManagementAttachments(t *testing.T) {
 	reversed.populateNetworkScope(workspace, selected, nil, f.FabricPlan{}, facts)
 	if !reflect.DeepEqual(topology.NetworkGroups, reversed.NetworkGroups) || !reflect.DeepEqual(topology.NetworkFindings, reversed.NetworkFindings) {
 		t.Fatal("wire or asset order changed the review")
+	}
+}
+
+func TestFixedFabricIdentityKeepsSameNamedScopesAndSharedPhysicalMembers(t *testing.T) {
+	switchA := scopeDevice("switch", "management_switch", "")
+	switchB := scopeDevice("switch", "management_switch", "")
+	host := scopeDevice("server", "cpu_server", "")
+	left := scopeWire(switchA, host, "storage_inband", "storage_inband", "ethernet")
+	right := scopeWire(switchB, host, "management", "management", "ethernet")
+	for _, link := range []*cmdb.FabricPlanningLink{&left, &right} {
+		link.PlanningFabricID = uuid.New()
+		link.PlanningFabricType, link.PlanningPlane, link.PlanningNetworkGroup = "management", "management", "same-name"
+	}
+	left.PlanningPurpose = "storage_inband"
+	facts := scopeFacts(switchA, switchB, host)
+	facts.Links = []cmdb.FabricPlanningLink{left, right}
+	var topology planningTopology
+	workspace := f.FabricWorkspace{WorkspaceId: uuid.New()}
+	topology.connectionFacts = facts.Links
+	topology.populateNetworkScope(workspace.WorkspaceId, []uuid.UUID{switchA.AssetID, switchB.AssetID}, nil, f.FabricPlan{}, facts)
+	scopes := topology.planScopes(workspace.WorkspaceId)
+	if len(scopes) != 3 {
+		t.Fatalf("expected two management fabrics and one shared storage range, got %#v", scopes)
+	}
+	for _, scope := range scopes {
+		if scope.FabricId == nil || len(scope.AssetIds) != 1 {
+			t.Fatalf("ambiguous fixed scope: %#v", scope)
+		}
+		expected := left
+		if scope.AssetIds[0] == switchB.AssetID {
+			expected = right
+		}
+		key := scope.ScopeKey
+		selected, err := topology.forPlanScope(workspace, &key, scope.AssetIds, nil, f.FabricPlan{})
+		if err != nil || *scope.FabricId != expected.PlanningFabricID ||
+			!slices.Equal(selected.Ports[scope.AssetIds[0]], []uuid.UUID{expected.A.PortID}) || selected.roceApplicable(scope.AssetIds[0]) {
+			t.Fatalf("scope did not preserve the fixed physical member: %#v, %v", scope, err)
+		}
 	}
 }
 

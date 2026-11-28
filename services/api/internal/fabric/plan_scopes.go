@@ -89,6 +89,13 @@ func scopeKeyForGroup(workspace uuid.UUID, group f.FabricReviewNetworkGroup) str
 	if group.PlaneId != nil {
 		parts = []any{"fabric:planning-scope", *group.PlaneId}
 	}
+	if group.FabricId != nil {
+		segment := group.PlaneName
+		if group.PlaneId != nil {
+			segment = nil
+		}
+		parts = []any{"fabric:planning-scope", *group.FabricId, group.Purpose, group.PlaneId, segment}
+	}
 	return uuid.NewSHA1(workspace, jsonBytes(parts)).String()
 }
 
@@ -103,7 +110,7 @@ func (t planningTopology) planScopes(workspace uuid.UUID) []f.FabricPlanScope {
 		block := groups[key]
 		if block == nil {
 			block = &scopedGroups{scope: f.FabricPlanScope{
-				ScopeKey: key, Purpose: f.FabricPlanScopePurpose(group.Purpose), PlaneId: group.PlaneId, PlaneName: group.PlaneName,
+				ScopeKey: key, Purpose: f.FabricPlanScopePurpose(group.Purpose), FabricId: group.FabricId, PlaneId: group.PlaneId, PlaneName: group.PlaneName,
 				NetworkGroups: []f.FabricReviewNetworkGroup{},
 			}, members: map[uuid.UUID]bool{}}
 			groups[key] = block

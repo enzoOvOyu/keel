@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.36.0",
+    "version": "1.37.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -16577,9 +16577,32 @@
           },
           "intent": {
             "$ref": "#/components/schemas/storage_network_intent"
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["dedicated", "converged"]
+          },
+          "minimum_host_gbps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minimum_member_count": {
+            "type": "integer",
+            "minimum": 1
           }
         },
-        "required": ["network_group", "intent"]
+        "required": ["network_group"],
+        "if": {
+          "properties": {
+            "mode": {
+              "const": "converged"
+            }
+          },
+          "required": ["mode"]
+        },
+        "else": {
+          "required": ["intent"]
+        }
       },
       "network_input": {
         "type": "object",

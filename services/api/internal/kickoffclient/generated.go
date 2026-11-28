@@ -2997,19 +2997,19 @@ func (e KickoffSitePlanningConstraintsPreferredCabling) Valid() bool {
 
 // Defines values for KickoffSiteStorageGroupMode.
 const (
-	Converged KickoffSiteStorageGroupMode = "converged"
-	Dedicated KickoffSiteStorageGroupMode = "dedicated"
-	None      KickoffSiteStorageGroupMode = "none"
+	KickoffSiteStorageGroupModeConverged KickoffSiteStorageGroupMode = "converged"
+	KickoffSiteStorageGroupModeDedicated KickoffSiteStorageGroupMode = "dedicated"
+	KickoffSiteStorageGroupModeNone      KickoffSiteStorageGroupMode = "none"
 )
 
 // Valid indicates whether the value is a known member of the KickoffSiteStorageGroupMode enum.
 func (e KickoffSiteStorageGroupMode) Valid() bool {
 	switch e {
-	case Converged:
+	case KickoffSiteStorageGroupModeConverged:
 		return true
-	case Dedicated:
+	case KickoffSiteStorageGroupModeDedicated:
 		return true
-	case None:
+	case KickoffSiteStorageGroupModeNone:
 		return true
 	default:
 		return false
@@ -3394,6 +3394,24 @@ const (
 func (e ProvisionInputSourceModule) Valid() bool {
 	switch e {
 	case ProvisionInputSourceModuleKickoff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StorageNetworkHandoffMode.
+const (
+	StorageNetworkHandoffModeConverged StorageNetworkHandoffMode = "converged"
+	StorageNetworkHandoffModeDedicated StorageNetworkHandoffMode = "dedicated"
+)
+
+// Valid indicates whether the value is a known member of the StorageNetworkHandoffMode enum.
+func (e StorageNetworkHandoffMode) Valid() bool {
+	switch e {
+	case StorageNetworkHandoffModeConverged:
+		return true
+	case StorageNetworkHandoffModeDedicated:
 		return true
 	default:
 		return false
@@ -6551,9 +6569,15 @@ type ProvisionInputSourceModule string
 // StorageNetworkHandoff defines model for storage_network_handoff.
 type StorageNetworkHandoff struct {
 	// Intent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
-	Intent       StorageNetworkIntent `json:"intent"`
-	NetworkGroup string               `json:"network_group"`
+	Intent             *StorageNetworkIntent      `json:"intent,omitempty"`
+	MinimumHostGbps    *float32                   `json:"minimum_host_gbps,omitempty"`
+	MinimumMemberCount *int                       `json:"minimum_member_count,omitempty"`
+	Mode               *StorageNetworkHandoffMode `json:"mode,omitempty"`
+	NetworkGroup       string                     `json:"network_group"`
 }
+
+// StorageNetworkHandoffMode defines model for StorageNetworkHandoff.Mode.
+type StorageNetworkHandoffMode string
 
 // StorageNetworkIntent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
 type StorageNetworkIntent struct {

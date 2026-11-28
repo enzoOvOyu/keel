@@ -1,13 +1,17 @@
 package fabric
 
 import (
+	"cmp"
+	"encoding/json"
 	"slices"
 	"sort"
 	"strconv"
 
 	"github.com/google/uuid"
+	"keel/services/api/internal/cmdb"
 	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
+	k "keel/services/api/internal/kickoffclient"
 )
 
 func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementationPlan, assets []cm.CmdbAsset, preps []f.FabricDevicePreparation, profiles map[string]f.FabricConfigProfile, topology planningTopology) *f.FabricImplementationReview {
@@ -24,6 +28,17 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 	review.Checks = append(review.Checks, topology.NetworkFindings...)
 	if groups := planningBonds(topology.connectionFacts); len(groups) > 0 {
 		review.PlannedBonds = &groups
+	}
+	if segments := fixedComputeSegments(topology.connectionFacts); len(segments) > 0 {
+		review.ComputeSegments = &segments
+	}
+	if targets := fixedBreakoutTargets(assets, topology.connectionFacts); len(targets) > 0 {
+		review.BreakoutTargets = &targets
+	}
+	if topology.scope == nil || topology.scope.Purpose == planningOOB {
+		if uplinks := fixedOOBUplinks(assets, topology.connectionFacts); len(uplinks) > 0 {
+			review.OobUplinks = &uplinks
+		}
 	}
 	findings := map[f.FabricPlanFindingCode][]uuid.UUID{}
 	add := func(code f.FabricPlanFindingCode, id uuid.UUID) { findings[code] = append(findings[code], id) }
@@ -113,6 +128,153 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 	}
 	sort.SliceStable(review.Checks, func(i, j int) bool { return review.Checks[i].Code < review.Checks[j].Code })
 	return review
+}
+
+func fixedBreakoutTargets(assets []cm.CmdbAsset, links []cmdb.FabricPlanningLink) []f.FabricPlannedBreakoutTarget {
+	type cage struct {
+		asset uuid.UUID
+		name  string
+	}
+	revisions := make(map[uuid.UUID]*uuid.UUID, len(assets))
+	for _, asset := range assets {
+		revisions[asset.CiId] = asset.ModelRevisionId
+	}
+	targets := map[cage]*f.FabricPlannedBreakoutTarget{}
+	add := func(local, peer cmdb.FabricPlanningEndpoint, link cmdb.FabricPlanningLink) {
+		revision, inScope := revisions[local.AssetID]
+		topology := local.PlannedTopology
+		if !inScope || topology == nil || !nonempty(topology.ParentPortName) || !nonempty(topology.ChannelPath) {
+			return
+		}
+		key := cage{local.AssetID, *topology.ParentPortName}
+		target := targets[key]
+		if target == nil {
+			target = &f.FabricPlannedBreakoutTarget{
+				AssetId: local.AssetID, ModelRevisionId: revision, ParentPortName: key.name, Modes: []string{},
+			}
+			targets[key] = target
+		}
+		if nonempty(topology.PortMode) && !slices.Contains(target.Modes, *topology.PortMode) {
+			target.Modes = append(target.Modes, *topology.PortMode)
+		}
+		member := f.FabricPlannedBreakoutMember{
+			PortId: local.PortID, PeerPortId: peer.PortID, ConnectionId: link.ID, ChannelPath: *topology.ChannelPath,
+		}
+		if link.PlanningLineRateBPS > 0 {
+			member.LineRateBps = &link.PlanningLineRateBPS
+		}
+		target.Members = append(target.Members, member)
+	}
+	for _, link := range links {
+		add(link.A, link.B, link)
+		add(link.B, link.A, link)
+	}
+	out := make([]f.FabricPlannedBreakoutTarget, 0, len(targets))
+	for _, target := range targets {
+		slices.Sort(target.Modes)
+		slices.SortFunc(target.Members, func(a, b f.FabricPlannedBreakoutMember) int {
+			return cmp.Or(cmp.Compare(a.ChannelPath, b.ChannelPath), cmp.Compare(a.ConnectionId.String(), b.ConnectionId.String()))
+		})
+		out = append(out, *target)
+	}
+	slices.SortFunc(out, func(a, b f.FabricPlannedBreakoutTarget) int {
+		return cmp.Or(cmp.Compare(a.AssetId.String(), b.AssetId.String()), cmp.Compare(a.ParentPortName, b.ParentPortName))
+	})
+	return out
+}
+
+func fixedOOBUplinks(assets []cm.CmdbAsset, links []cmdb.FabricPlanningLink) []f.FabricOobUplinkReview {
+	type review struct {
+		row          f.FabricOobUplinkReview
+		peers, wires map[uuid.UUID]bool
+	}
+	access := map[uuid.UUID]review{}
+	for _, asset := range assets {
+		if !networkDevice(asset.AssetType) || asset.SourceDetails == nil || asset.SourceDetails.Engineering == nil {
+			continue
+		}
+		role := inheritedPreparation(asset).InheritedRole
+		if role == nil || planningNetworkTerm(*role) != "oob_switch" {
+			continue
+		}
+		var constraint k.KickoffSiteNetworkRequirement
+		if json.Unmarshal([]byte((*asset.SourceDetails.Engineering)["network.planning_requirements"]), &constraint) != nil ||
+			constraint.Plane != "oob" || constraint.MinimumUplinkPeers == nil || *constraint.MinimumUplinkPeers < 1 {
+			continue
+		}
+		access[asset.CiId] = review{row: f.FabricOobUplinkReview{
+			AssetId: asset.CiId, AssetName: asset.DisplayName, MinimumPeers: *constraint.MinimumUplinkPeers, NetworkGroup: textPointer(constraint.NetworkGroup),
+		}, peers: map[uuid.UUID]bool{}, wires: map[uuid.UUID]bool{}}
+	}
+	if len(access) == 0 {
+		return nil
+	}
+	for _, link := range links {
+		if fixedLinkPurpose(link) != planningOOB {
+			continue
+		}
+		for _, pair := range [][2]cmdb.FabricPlanningEndpoint{{link.A, link.B}, {link.B, link.A}} {
+			local, peer := pair[0], pair[1]
+			target, found := access[local.AssetID]
+			if !found || target.row.NetworkGroup != nil && *target.row.NetworkGroup != link.PlanningNetworkGroup {
+				continue
+			}
+			switch planningNetworkTerm(peer.Role) {
+			case "oob_aggregation", "oob_spine", "oob_border":
+				target.peers[peer.AssetID], target.wires[link.ID] = true, true
+			}
+		}
+	}
+	out := make([]f.FabricOobUplinkReview, 0, len(access))
+	for _, target := range access {
+		target.row.PeerAssetIds = planningIDSet(target.peers)
+		target.row.ConnectionIds = planningIDSet(target.wires)
+		out = append(out, target.row)
+	}
+	slices.SortFunc(out, func(a, b f.FabricOobUplinkReview) int {
+		return cmp.Or(cmp.Compare(a.AssetName, b.AssetName), cmp.Compare(a.AssetId.String(), b.AssetId.String()))
+	})
+	return out
+}
+
+// 汇总固定双端覆盖，避免按两端设备重复计算同一条线。
+func fixedComputeSegments(links []cmdb.FabricPlanningLink) []f.FabricComputeSegment {
+	type key struct {
+		fabric, planeID                     uuid.UUID
+		group, plane, unit, rail, pod, tech string
+	}
+	counts := map[key]int{}
+	seen := map[uuid.UUID]bool{}
+	for _, link := range links {
+		if seen[link.ID] || fixedLinkPurpose(link) != planningCompute {
+			continue
+		}
+		seen[link.ID] = true
+		counts[key{link.PlanningFabricID, link.PlanningPlaneID, link.PlanningNetworkGroup, link.PlanningPlane,
+			link.PlanningUnit, link.PlanningRail, link.ComputePod, link.Technology}]++
+	}
+	keys := make([]key, 0, len(counts))
+	for k := range counts {
+		keys = append(keys, k)
+	}
+	slices.SortFunc(keys, func(a, b key) int {
+		return cmp.Or(cmp.Compare(a.group, b.group), cmp.Compare(a.pod, b.pod), cmp.Compare(a.plane, b.plane),
+			cmp.Compare(a.unit, b.unit), cmp.Compare(a.rail, b.rail), cmp.Compare(a.tech, b.tech),
+			cmp.Compare(a.fabric.String(), b.fabric.String()), cmp.Compare(a.planeID.String(), b.planeID.String()))
+	})
+	out := make([]f.FabricComputeSegment, 0, len(keys))
+	for _, k := range keys {
+		entry := f.FabricComputeSegment{NetworkGroup: textPointer(k.group), Plane: textPointer(k.plane),
+			Unit: textPointer(k.unit), Rail: textPointer(k.rail), Pod: textPointer(k.pod), Technology: textPointer(k.tech), Connections: counts[k]}
+		if k.fabric != uuid.Nil {
+			entry.FabricId = &k.fabric
+		}
+		if k.planeID != uuid.Nil {
+			entry.PlaneId = &k.planeID
+		}
+		out = append(out, entry)
+	}
+	return out
 }
 
 // 方案参数生效后，解释只关联当前仍存在且属于同一决策范围的缺项。

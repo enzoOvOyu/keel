@@ -2,10 +2,86 @@ package fabric
 
 import (
 	"encoding/json"
-	"github.com/google/uuid"
-	f "keel/services/api/internal/fabricclient"
 	"testing"
+
+	"github.com/google/uuid"
+	"keel/services/api/internal/cmdb"
+	cm "keel/services/api/internal/cmdbclient"
+	f "keel/services/api/internal/fabricclient"
 )
+
+func TestFixedNativeSpeedRespectsExplicitTargetsAndBreakoutChildren(t *testing.T) {
+	asset, native, explicit, channel := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	admin := f.FabricPortSettingsAdminState("up")
+	oldSpeed := f.FabricPortConfigSpeed("100G")
+	existing := []f.FabricPortConfig{{PortId: explicit, Speed: &oldSpeed}, {PortId: native}, {PortId: channel}}
+	assignment := f.FabricPlanAssignment{AssetIds: []uuid.UUID{asset}, Domain: "port",
+		PortDefaults:  &f.FabricPortSettings{AdminState: &admin},
+		DeviceTargets: &[]f.FabricPlanDeviceTarget{{AssetId: asset, Configuration: &f.FabricNetworkConfiguration{Ports: &existing}}}}
+	topology := planningTopology{}
+	fixed := cmdb.FabricPlanningEndpoint{FabricPlanningDevice: cmdb.FabricPlanningDevice{AssetID: asset}}
+	var links []cmdb.FabricPlanningLink
+	for _, port := range []uuid.UUID{native, explicit, channel} {
+		end := fixed
+		end.PortID = port
+		end.PlannedTopology = &cm.CmdbPlannedPortTopology{TemplatePath: "ports/1"}
+		if port == channel {
+			end.PlannedTopology.ChannelPath = textPointer("ports/1/planning-mode/2x400G/1")
+		}
+		links = append(links, cmdb.FabricPlanningLink{ID: uuid.New(), A: end, PlanningLineRateBPS: 400_000_000_000})
+	}
+	topology.summarizePlanningLinks([]uuid.UUID{asset}, nil, f.FabricPlan{}, links, nil)
+	applyFixedNativeLineRates(&assignment, f.FabricConfigProfile{}, topology)
+	got := *(*assignment.DeviceTargets)[0].Configuration.Ports
+	if got[0].Speed == nil || *got[0].Speed != "100G" || got[1].Speed == nil || *got[1].Speed != "400G" || got[2].Speed != nil {
+		t.Fatalf("incorrect native or split-channel target: %#v", got)
+	}
+}
+
+func TestFixedBreakoutTargetsKeepChannelsAndModesOnTheirCage(t *testing.T) {
+	asset, revision := uuid.New(), uuid.New()
+	peer := cmdb.FabricPlanningEndpoint{PortID: uuid.New()}
+	var links []cmdb.FabricPlanningLink
+	for i, mode := range []string{"8x100G", "2x400G"} {
+		path := []string{"1/1", "1/2"}[i]
+		local := cmdb.FabricPlanningEndpoint{
+			FabricPlanningDevice: cmdb.FabricPlanningDevice{AssetID: asset},
+			PortID:               uuid.New(), PlannedTopology: &cm.CmdbPlannedPortTopology{
+				TemplatePath: "ports/1", ParentPortName: textPointer("swp1"),
+				ChannelPath: &path, PortMode: &mode,
+			},
+		}
+		links = append(links, cmdb.FabricPlanningLink{ID: uuid.New(), A: peer, B: local, PlanningLineRateBPS: 100_000_000_000})
+	}
+	targets := fixedBreakoutTargets([]cm.CmdbAsset{{CiId: asset, ModelRevisionId: &revision}}, links)
+	if len(targets) != 1 || targets[0].ParentPortName != "swp1" || *targets[0].ModelRevisionId != revision ||
+		len(targets[0].Modes) != 2 || len(targets[0].Members) != 2 {
+		t.Fatalf("expected conflicting modes on one fixed parent: %#v", targets)
+	}
+	member := targets[0].Members[0]
+	if member.PortId != links[0].B.PortID || member.PeerPortId != peer.PortID ||
+		member.ConnectionId != links[0].ID || member.LineRateBps == nil || *member.LineRateBps != 100_000_000_000 {
+		t.Fatalf("changed planned breakout channel identity or rate: %#v", member)
+	}
+}
+
+func TestFixedOOBUplinksCountDistinctAggregationPeersNotBMCPorts(t *testing.T) {
+	switchRole := "oob-switch"
+	source := map[string]string{"network.planning_requirements": `{"network_group":"rack-group","plane":"oob","minimum_uplink_peers":2}`}
+	access := cm.CmdbAsset{CiId: uuid.New(), AssetType: "switch", DeviceRole: &switchRole,
+		SourceDetails: &cm.CmdbReviewedImportDetails{Engineering: &source}}
+	top := cmdb.FabricPlanningEndpoint{FabricPlanningDevice: cmdb.FabricPlanningDevice{AssetID: access.CiId}}
+	aggregation := cmdb.FabricPlanningEndpoint{FabricPlanningDevice: cmdb.FabricPlanningDevice{AssetID: uuid.New(), Role: "oob_aggregation"}}
+	bmc := cmdb.FabricPlanningEndpoint{FabricPlanningDevice: cmdb.FabricPlanningDevice{AssetID: uuid.New(), Role: "gpu_compute"}}
+	rows := fixedOOBUplinks([]cm.CmdbAsset{access}, []cmdb.FabricPlanningLink{
+		{ID: uuid.New(), A: top, B: aggregation, PlanningFabricType: "oob", PlanningNetworkGroup: "rack-group"},
+		{ID: uuid.New(), A: aggregation, B: top, PlanningFabricType: "oob", PlanningNetworkGroup: "rack-group"},
+		{ID: uuid.New(), A: top, B: bmc, PlanningFabricType: "oob", PlanningNetworkGroup: "rack-group"},
+	})
+	if len(rows) != 1 || rows[0].MinimumPeers != 2 || len(rows[0].PeerAssetIds) != 1 || len(rows[0].ConnectionIds) != 2 {
+		t.Fatalf("incorrect OOB peer coverage: %#v", rows)
+	}
+}
 
 func TestPlanningTargetMergePreservesExplicitDeviceValues(t *testing.T) {
 	host := "leaf-a"

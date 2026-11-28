@@ -9329,6 +9329,11 @@ export interface components {
             purpose: "gpu_compute" | "inband" | "storage" | "oob" | "other" | "unknown";
             asset_ids: string[];
             role?: string;
+            /**
+             * Format: uuid
+             * @description Stable Fabric identity from the fixed CMDB input.
+             */
+            fabric_id?: string;
             /** Format: uuid */
             plane_id?: string;
             plane_name?: string;
@@ -9348,7 +9353,11 @@ export interface components {
         };
         storage_network_handoff: {
             network_group: string;
-            intent: components["schemas"]["storage_network_intent"];
+            intent?: components["schemas"]["storage_network_intent"];
+            /** @enum {string} */
+            mode?: "dedicated" | "converged";
+            minimum_host_gbps?: number;
+            minimum_member_count?: number;
         };
         FabricPlannedBondMember: {
             /** Format: uuid */
@@ -9373,6 +9382,48 @@ export interface components {
             expected_member_count: number;
             members: components["schemas"]["FabricPlannedBondMember"][];
         };
+        FabricComputeSegment: {
+            /** Format: uuid */
+            fabric_id?: string;
+            /** Format: uuid */
+            plane_id?: string;
+            network_group?: string;
+            plane?: string;
+            unit?: string;
+            rail?: string;
+            pod?: string;
+            technology?: string;
+            connections: number;
+        };
+        FabricPlannedBreakoutMember: {
+            /** Format: uuid */
+            port_id: string;
+            /** Format: uuid */
+            peer_port_id: string;
+            /** Format: uuid */
+            connection_id: string;
+            channel_path: string;
+            /** Format: int64 */
+            line_rate_bps?: number;
+        };
+        FabricPlannedBreakoutTarget: {
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            parent_port_name: string;
+            modes: string[];
+            members: components["schemas"]["FabricPlannedBreakoutMember"][];
+        };
+        FabricOobUplinkReview: {
+            /** Format: uuid */
+            asset_id: string;
+            asset_name: string;
+            network_group?: string;
+            minimum_peers: number;
+            peer_asset_ids: string[];
+            connection_ids: string[];
+        };
         FabricPlanFinding: {
             /** @enum {string} */
             code: "network_plane_unknown" | "no_baseline_profile" | "no_port_policy" | "no_routing_profile" | "no_roce_profile" | "missing_management_address" | "missing_confirmed_ports" | "missing_routing_parameters" | "missing_routing_peers" | "missing_compute_uplink" | "missing_compute_downlink" | "missing_compute_host_link" | "link_speed_mismatch";
@@ -9392,6 +9443,9 @@ export interface components {
             network_groups?: components["schemas"]["FabricReviewNetworkGroup"][];
             storage_networks?: components["schemas"]["storage_network_handoff"][];
             planned_bonds?: components["schemas"]["FabricPlannedBond"][];
+            compute_segments?: components["schemas"]["FabricComputeSegment"][];
+            breakout_targets?: components["schemas"]["FabricPlannedBreakoutTarget"][];
+            oob_uplinks?: components["schemas"]["FabricOobUplinkReview"][];
             checks: components["schemas"]["FabricPlanFinding"][];
         };
         FabricPortSettings: {
@@ -9746,6 +9800,11 @@ export interface components {
             scope_key: string;
             /** @enum {string} */
             purpose: "gpu_compute" | "inband" | "storage" | "oob" | "other" | "unknown";
+            /**
+             * Format: uuid
+             * @description Stable Fabric identity from the fixed CMDB input.
+             */
+            fabric_id?: string;
             /** Format: uuid */
             plane_id?: string;
             plane_name?: string;

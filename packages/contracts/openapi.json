@@ -50499,6 +50499,11 @@
           "role": {
             "type": "string"
           },
+          "fabric_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable Fabric identity from the fixed CMDB input."
+          },
           "plane_id": {
             "type": "string",
             "format": "uuid"
@@ -50573,12 +50578,41 @@
           },
           "intent": {
             "$ref": "#/components/schemas/storage_network_intent"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "dedicated",
+              "converged"
+            ]
+          },
+          "minimum_host_gbps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minimum_member_count": {
+            "type": "integer",
+            "minimum": 1
           }
         },
         "required": [
-          "network_group",
-          "intent"
-        ]
+          "network_group"
+        ],
+        "if": {
+          "properties": {
+            "mode": {
+              "const": "converged"
+            }
+          },
+          "required": [
+            "mode"
+          ]
+        },
+        "else": {
+          "required": [
+            "intent"
+          ]
+        }
       },
       "FabricPlannedBondMember": {
         "type": "object",
@@ -50651,6 +50685,156 @@
           "owner_asset_id",
           "expected_member_count",
           "members"
+        ]
+      },
+      "FabricComputeSegment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fabric_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plane_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "plane": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "rail": {
+            "type": "string"
+          },
+          "pod": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string"
+          },
+          "connections": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "connections"
+        ]
+      },
+      "FabricPlannedBreakoutMember": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "peer_port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connection_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel_path": {
+            "type": "string"
+          },
+          "line_rate_bps": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "port_id",
+          "peer_port_id",
+          "connection_id",
+          "channel_path"
+        ]
+      },
+      "FabricPlannedBreakoutTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_port_name": {
+            "type": "string"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlannedBreakoutMember"
+            }
+          }
+        },
+        "required": [
+          "asset_id",
+          "parent_port_name",
+          "modes",
+          "members"
+        ]
+      },
+      "FabricOobUplinkReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_name": {
+            "type": "string"
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "minimum_peers": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "peer_asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          },
+          "connection_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "asset_id",
+          "asset_name",
+          "minimum_peers",
+          "peer_asset_ids",
+          "connection_ids"
         ]
       },
       "FabricPlanFinding": {
@@ -50744,6 +50928,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FabricPlannedBond"
+            }
+          },
+          "compute_segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricComputeSegment"
+            }
+          },
+          "breakout_targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlannedBreakoutTarget"
+            }
+          },
+          "oob_uplinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricOobUplinkReview"
             }
           },
           "checks": {
@@ -52226,6 +52428,11 @@
               "other",
               "unknown"
             ]
+          },
+          "fabric_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable Fabric identity from the fixed CMDB input."
           },
           "plane_id": {
             "type": "string",

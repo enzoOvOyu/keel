@@ -343,8 +343,12 @@ func (s *Service) publishNetwork(w http.ResponseWriter, r *http.Request) error {
 			}
 			var handoff []k.StorageNetworkHandoff
 			for _, group := range storage {
-				if group.Mode == "dedicated" && group.Intent != nil {
-					handoff = append(handoff, k.StorageNetworkHandoff{NetworkGroup: group.NetworkGroup, Intent: *group.Intent})
+				if group.Mode == "converged" || group.Mode == "dedicated" && group.Intent != nil {
+					mode := k.StorageNetworkHandoffMode(group.Mode)
+					handoff = append(handoff, k.StorageNetworkHandoff{
+						NetworkGroup: group.NetworkGroup, Mode: &mode, Intent: group.Intent,
+						MinimumHostGbps: group.MinimumHostGbps, MinimumMemberCount: group.MinimumMemberCount,
+					})
 				}
 			}
 			if len(handoff) > 0 {

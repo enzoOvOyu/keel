@@ -2,6 +2,7 @@ package fabric
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"slices"
 	"sort"
@@ -22,6 +23,7 @@ func (s *Service) connectedPlanningPorts(r *http.Request, w f.FabricWorkspace, i
 
 type planningTopology struct {
 	Ports              map[uuid.UUID][]uuid.UUID
+	nativeLineRates    map[uuid.UUID]int64
 	Connections        int
 	Links              map[string]int
 	DeviceLinks        map[uuid.UUID]map[string]int
@@ -69,17 +71,7 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 			if err != nil {
 				return out, err
 			}
-			for _, group := range groups {
-				out.storageNetworks = append(out.storageNetworks, f.StorageNetworkHandoff{
-					NetworkGroup: group.NetworkGroup, Intent: f.StorageNetworkIntent{
-						Solution:        f.StorageNetworkIntentSolution(group.Intent.Solution),
-						Transport:       f.StorageNetworkIntentTransport(group.Intent.Transport),
-						LinkGbps:        group.Intent.LinkGbps,
-						HostLinkGbps:    group.Intent.HostLinkGbps,
-						BackendLinkGbps: group.Intent.BackendLinkGbps,
-					},
-				})
-			}
+			out.storageNetworks = fixedStoragePlans(assets, groups)
 		}
 		sameInputPlan := plan
 		if plan.WorkspaceRevision != w.Revision {
@@ -91,9 +83,85 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 	return out, nil
 }
 
+// 新版规划约束已经写在同一快照的交换机资产上。旧发布仍可提供历史速率，
+// 同组若出现互相冲突的资产数据，则保留发布值。
+func fixedStoragePlans(assets []cm.CmdbAsset, released []k.StorageNetworkHandoff) []f.StorageNetworkHandoff {
+	adapt := func(intent *k.StorageNetworkIntent) *f.StorageNetworkIntent {
+		if intent == nil {
+			return nil
+		}
+		return &f.StorageNetworkIntent{
+			Solution: f.StorageNetworkIntentSolution(intent.Solution), Transport: f.StorageNetworkIntentTransport(intent.Transport),
+			LinkGbps: intent.LinkGbps, HostLinkGbps: intent.HostLinkGbps, BackendLinkGbps: intent.BackendLinkGbps,
+		}
+	}
+	confirmed := map[string]f.StorageNetworkHandoff{}
+	for _, group := range released {
+		var mode *f.StorageNetworkHandoffMode
+		if group.Mode != nil {
+			value := f.StorageNetworkHandoffMode(*group.Mode)
+			mode = &value
+		}
+		confirmed[group.NetworkGroup] = f.StorageNetworkHandoff{
+			NetworkGroup: group.NetworkGroup, Mode: mode, Intent: adapt(group.Intent),
+			MinimumHostGbps: group.MinimumHostGbps, MinimumMemberCount: group.MinimumMemberCount,
+		}
+	}
+	fixed := map[string]string{}
+	conflicted := map[string]bool{}
+	for _, asset := range assets {
+		if asset.SourceDetails == nil || asset.SourceDetails.Engineering == nil {
+			continue
+		}
+		raw := (*asset.SourceDetails.Engineering)["network.storage_plan"]
+		var group k.KickoffSiteStorageGroup
+		if raw == "" || json.Unmarshal([]byte(raw), &group) != nil || (group.Mode != "dedicated" && group.Mode != "converged") {
+			continue
+		}
+		if prev, ok := fixed[group.NetworkGroup]; ok && prev != raw {
+			conflicted[group.NetworkGroup] = true
+			continue
+		}
+		fixed[group.NetworkGroup] = raw
+	}
+	for id, raw := range fixed {
+		if conflicted[id] {
+			continue
+		}
+		var group k.KickoffSiteStorageGroup
+		_ = json.Unmarshal([]byte(raw), &group)
+		entry, published := confirmed[id]
+		if !published && group.Mode == "dedicated" && group.Intent == nil {
+			continue
+		}
+		entry.NetworkGroup = id
+		mode := f.StorageNetworkHandoffMode(group.Mode)
+		if entry.Mode == nil {
+			entry.Mode = &mode
+		}
+		if entry.MinimumHostGbps == nil {
+			entry.MinimumHostGbps = group.MinimumHostGbps
+		}
+		if entry.MinimumMemberCount == nil {
+			entry.MinimumMemberCount = group.MinimumMemberCount
+		}
+		if !published {
+			entry.Intent = adapt(group.Intent)
+		}
+		confirmed[id] = entry
+	}
+	out := make([]f.StorageNetworkHandoff, 0, len(confirmed))
+	for _, group := range confirmed {
+		out = append(out, group)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].NetworkGroup < out[j].NetworkGroup })
+	return out
+}
+
 func (t *planningTopology) summarizePlanningLinks(ids []uuid.UUID, assets []cm.CmdbAsset, plan f.FabricPlan, links []cmdb.FabricPlanningLink, allowed map[planningCoveredPort]bool) {
 	t.Connections = 0
 	t.Ports = map[uuid.UUID][]uuid.UUID{}
+	t.nativeLineRates = map[uuid.UUID]int64{}
 	t.Links = map[string]int{}
 	t.DeviceLinks = map[uuid.UUID]map[string]int{}
 	t.DevicePeerModels = map[uuid.UUID][]string{}
@@ -156,7 +224,18 @@ func (t *planningTopology) summarizePlanningLinks(ids []uuid.UUID, assets []cm.C
 			summarizeEndpoint(link.B, link.A, link)
 		}
 		for _, v := range [...]cmdb.FabricPlanningEndpoint{link.A, link.B} {
-			if used(v) && v.PortID != uuid.Nil && !seen[v.PortID] {
+			if !used(v) || v.PortID == uuid.Nil {
+				continue
+			}
+			if v.PlannedTopology != nil && !nonempty(v.PlannedTopology.ChannelPath) && link.PlanningLineRateBPS > 0 {
+				rate, exists := t.nativeLineRates[v.PortID]
+				if !exists {
+					t.nativeLineRates[v.PortID] = link.PlanningLineRateBPS
+				} else if rate != link.PlanningLineRateBPS {
+					t.nativeLineRates[v.PortID] = 0
+				}
+			}
+			if !seen[v.PortID] {
 				t.Ports[v.AssetID] = append(t.Ports[v.AssetID], v.PortID)
 				seen[v.PortID] = true
 			}

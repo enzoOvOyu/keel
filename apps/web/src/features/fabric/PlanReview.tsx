@@ -23,6 +23,7 @@ import {
 import { Skeleton } from "@keel/ui/components/skeleton";
 import { CopyValue, ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
+import { useComputeFacts } from "../cmdb/RevisionCompute";
 import { AddressEditor } from "./AddressEditor";
 import { fabricDeviceDestination } from "./navigation";
 import { roleName, type W } from "./planPresentation";
@@ -214,6 +215,7 @@ export function PlanReview({
   onAddressSaved?: () => void;
 }) {
   const { t } = useTranslation("translation", { keyPrefix: "fabricPlan" });
+  const { t: translate } = useTranslation();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const engineering = useEngineering();
@@ -274,9 +276,196 @@ export function PlanReview({
           selected.ids.includes(member.peer_asset_id),
         ),
     ) || [];
+  const computeSegments =
+    (review || implementation?.implementation_review)?.compute_segments ?? [];
+  const oobUplinks =
+    (review || implementation?.implementation_review)?.oob_uplinks ?? [];
+
+  const planeId = scope?.purpose === "gpu_compute" ? scope.plane_id : undefined;
+  const [inspectPlane, setInspectPlane] = useState<string>();
+  const showPlane = !!planeId && inspectPlane === planeId;
+  const planes = useComputeFacts(
+    implementation?.cmdb_revision_id ?? workspace.cmdb_revision_id,
+    "compute_planes",
+    showPlane,
+  );
+  const plane = planes.data?.pages
+    .flatMap((page) => (page.section === "compute_planes" ? page.items : []))
+    .find((row) => row.plane_id === planeId);
+  const breakoutTargets = (
+    (review || implementation?.implementation_review)?.breakout_targets ?? []
+  ).filter((target) => !selected || selected.ids.includes(target.asset_id));
+  const breakoutIssues = breakoutTargets.filter(
+    (target) => target.modes.length !== 1,
+  );
+  const breakoutMembers = breakoutTargets.reduce(
+    (count, target) => count + target.members.length,
+    0,
+  );
 
   return (
     <>
+      {planeId && (
+        <section className="mb-4 text-sm">
+          <Button
+            size="sm"
+            variant="outline"
+            aria-expanded={showPlane}
+            onClick={() => setInspectPlane(showPlane ? undefined : planeId)}
+          >
+            {w("平面故障域", "Plane failure domains")}
+          </Button>
+          {showPlane && (
+            <div className="mt-2 space-y-1 border-l pl-3">
+              {planes.isPending ? (
+                <Skeleton className="h-8 w-64" />
+              ) : planes.error ? (
+                <ErrorNotice
+                  error={planes.error}
+                  retry={() => void planes.refetch()}
+                />
+              ) : plane ? (
+                <>
+                  <p className="font-medium">
+                    {translate("cmr.compute." + plane.isolation)}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {translate("cmr.compute.sharedCounts", {
+                      switches: plane.shared_switch_count,
+                      racks: plane.shared_rack_count,
+                      domains: plane.shared_domain_count,
+                      nics: plane.shared_host_nic_count,
+                    })}
+                  </p>
+                  {plane.unknown_domain_switch_count > 0 &&
+                    plane.plane !== "compute" && (
+                      <p className="text-muted-foreground">
+                        {translate("cmr.compute.unknownDomains", {
+                          count: plane.unknown_domain_switch_count,
+                        })}
+                      </p>
+                    )}
+                </>
+              ) : planes.hasNextPage ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={planes.isFetchingNextPage}
+                  onClick={() => void planes.fetchNextPage()}
+                >
+                  {w("继续查找本平面", "Find this plane on the next page")}
+                </Button>
+              ) : (
+                <p className="text-muted-foreground">
+                  {w(
+                    "此版本未登记该平面的故障域",
+                    "Failure domains for this plane are unavailable in this revision",
+                  )}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+      {computeSegments.length > 0 && (
+        <div className="mb-4 overflow-auto rounded-lg border text-sm">
+          <table className="w-full">
+            <thead className="bg-muted/40 text-left">
+              <tr>
+                {[
+                  w("计算组", "Compute group"),
+                  "Pod",
+                  w("平面", "Plane"),
+                  "SU",
+                  "Rail",
+                  w("技术", "Technology"),
+                  w("端接", "Links"),
+                ].map((label) => (
+                  <th className="px-3 py-2 font-medium" key={label}>
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {computeSegments.map((segment) => (
+                <tr key={JSON.stringify(segment)}>
+                  {[
+                    segment.network_group,
+                    segment.pod,
+                    segment.plane,
+                    segment.unit,
+                    segment.rail,
+                    segment.technology,
+                    segment.connections,
+                  ].map((value, index) => (
+                    <td className="px-3 py-2 tabular-nums" key={index}>
+                      {value ?? "—"}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {breakoutTargets.length > 0 && (
+        <section className="mb-4 rounded-lg border px-4 py-3 text-sm">
+          <h3 className="font-semibold">
+            {w("端口拆分规划", "Planned port breakout")}
+          </h3>
+          <p className="mt-1 text-muted-foreground">
+            {w(
+              `${breakoutTargets.length} 个父口 · ${breakoutMembers} 条通道端接`,
+              `${breakoutTargets.length} parent ports · ${breakoutMembers} channel connections`,
+            )}
+          </p>
+          {breakoutIssues.length > 0 && (
+            <ul className="mt-2 max-h-48 divide-y overflow-auto">
+              {breakoutIssues.map((target) => (
+                <li
+                  className="flex justify-between gap-3 py-2"
+                  key={`${target.asset_id}:${target.parent_port_name}`}
+                >
+                  <Link to={fabricDeviceDestination(target.asset_id, params)}>
+                    {target.parent_port_name}
+                  </Link>
+                  <span>
+                    {target.modes.length
+                      ? `${w("拆分模式冲突", "Conflicting modes")} · ${target.modes.join(" / ")}`
+                      : w("未登记拆分模式", "Breakout mode missing")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      {oobUplinks.length > 0 && (
+        <section className="mb-4 rounded-lg border px-4 py-3 text-sm">
+          <h3 className="font-semibold">
+            {w("带外接入上联", "Out-of-band access uplinks")}
+          </h3>
+          <ul className="mt-2 max-h-56 divide-y overflow-auto">
+            {oobUplinks.map((uplink) => (
+              <li
+                className="flex flex-wrap justify-between gap-x-4 py-2"
+                key={uplink.asset_id}
+              >
+                <Link to={fabricDeviceDestination(uplink.asset_id, params)}>
+                  {uplink.asset_name}
+                </Link>
+                <span>
+                  {uplink.peer_asset_ids.length}/{uplink.minimum_peers}{" "}
+                  {w("个上联对端", "upstream peers")}
+                  {uplink.peer_asset_ids.length < uplink.minimum_peers &&
+                    ` · ${w("规划缺少上联", "Planned uplink shortage")}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {!!(review || implementation?.implementation_review)?.storage_networks
         ?.length && (
         <section className="mb-4 rounded-lg border px-4 py-3 text-sm">
@@ -286,36 +475,70 @@ export function PlanReview({
           <ul className="mt-2 divide-y">
             {(
               review || implementation?.implementation_review
-            )?.storage_networks?.map(({ network_group, intent }) => (
-              <li
-                key={network_group}
-                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2"
-              >
-                <span className="font-medium">
-                  {network_group || w("默认网络组", "Default network group")}
-                </span>
-                <span>
-                  {
-                    {
-                      custom: w("自定义", "Custom"),
-                      ddn_ai400x3: "DDN AI400X3",
-                      vast_dase: "VAST DASE",
-                      dell_powerscale_f710: "Dell PowerScale F710",
-                    }[intent.solution]
-                  }
-                </span>
-                <span className="text-muted-foreground">
-                  {
-                    {
-                      ethernet: "Ethernet",
-                      roce: "Ethernet / RoCE",
-                      infiniband: "InfiniBand",
-                    }[intent.transport]
-                  }{" "}
-                  · {intent.link_gbps} Gbps
-                </span>
-              </li>
-            ))}
+            )?.storage_networks?.map(
+              ({
+                network_group,
+                intent,
+                mode,
+                minimum_host_gbps,
+                minimum_member_count,
+              }) => (
+                <li
+                  key={network_group}
+                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2"
+                >
+                  <span className="font-medium">
+                    {network_group || w("默认网络组", "Default network group")}
+                  </span>
+                  {mode === "converged" && (
+                    <span>
+                      {w("与带内管理共网", "Shared with in-band management")}
+                    </span>
+                  )}
+                  {intent && (
+                    <>
+                      <span>
+                        {
+                          {
+                            custom: w("自定义", "Custom"),
+                            ddn_ai400x3: "DDN AI400X3",
+                            vast_dase: "VAST DASE",
+                            dell_powerscale_f710: "Dell PowerScale F710",
+                          }[intent.solution]
+                        }
+                      </span>
+                      <span className="text-muted-foreground">
+                        {
+                          {
+                            ethernet: "Ethernet",
+                            roce: "Ethernet / RoCE",
+                            infiniband: "InfiniBand",
+                          }[intent.transport]
+                        }
+                        {" · "}
+                        {w("设备侧", "Device")} {intent.link_gbps} Gbps
+                        {intent.host_link_gbps &&
+                          ` · ${w("主机侧", "Host")} ${intent.host_link_gbps} Gbps`}
+                        {intent.backend_link_gbps &&
+                          ` · ${w("后端", "Backend")} ${intent.backend_link_gbps} Gbps`}
+                      </span>
+                    </>
+                  )}
+                  {minimum_host_gbps && (
+                    <span>
+                      {w("主机最低接入", "Minimum host access")}{" "}
+                      {minimum_host_gbps} Gbps
+                    </span>
+                  )}
+                  {minimum_member_count && (
+                    <span>
+                      {w("最低成员数", "Minimum members")}{" "}
+                      {minimum_member_count}
+                    </span>
+                  )}
+                </li>
+              ),
+            )}
           </ul>
         </section>
       )}
@@ -337,7 +560,12 @@ export function PlanReview({
               >
                 <span className="break-all font-medium">
                   {bond.owner_name || bond.owner_asset_id} ·{" "}
-                  {bond.members.length}/{bond.expected_member_count}
+                  {bond.members.length}/{bond.expected_member_count} ·{" "}
+                  {
+                    new Set(bond.members.map((member) => member.peer_asset_id))
+                      .size
+                  }{" "}
+                  {w("个对端设备", "peer devices")}
                 </span>
                 <ul className="text-xs text-muted-foreground">
                   {bond.members.map((member) => (

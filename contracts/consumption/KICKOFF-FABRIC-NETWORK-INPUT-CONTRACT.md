@@ -337,3 +337,14 @@ InfiniBand 网络组的 UFM 设备由设备需求选用精确服务器型号，�
 - 跨 SU 的网络上界、可达对端实际接入与端到端上界分别返回。超售检查以实配双侧可承载的业务量为基准，规模不对称与网络链路不足各自核对。
 
 [Kickoff OpenAPI](../openapi/kickoff.yaml) · [固定规划契约](KICKOFF-CMDB-PLANNING-CONTRACT.md)
+
+### 17.7 Fabric 对固定组网结构的读取
+
+Fabric OpenAPI `0.32.0` 的 `POST /fabric/plan/scopes` 优先使用固定端接的 Fabric ID、用途和计算 Plane ID。存储前后端保留独立范围。同名 Fabric 按 ID 分离，缺少新身份的历史输入沿原端接和用途读取。旧范围的已保存方案使用原版本与原范围键展示。仅有真实带外端接、无独立计算规划证据的旧通用 Leaf／Spine 保留为实施设备，排除空计算范围。确有规划角色或平面且等待接入的设备保留自己的计算目标。
+
+Fabric 的 `POST /fabric/plan/review` 可返回以下固定事实，使用本次范围的端接成员。
+
+- `compute_segments` 按 Fabric、Plane、SU、Rail、Pod 和技术统计登记端接。交互仅在用户打开平面故障域时读取同一 Revision 的 CMDB `compute_planes`，查找相同 Plane ID。
+- `breakout_targets` 按设备 CI 和父口归并，保留型号修订、登记模式、各子口 CI、对端 Port CI、Connection ID 和登记速率。多模式表示同一父口的规划冲突。明确模式及通道同时存在仍需以实测端口完成命令绑定。只有登记为原生口的固定端接速率可补入现有候选，显式配置值优先。
+- `oob_uplinks` 仅对有最低上联对端要求的带外接入设备计数。回执保留同组上游设备和连接 ID。多个物理口到同一设备计作一个对端。
+- `storage_networks` 复用消费 Release 的 `storage_network_handoff`。Kickoff OpenAPI `1.37.0` 可附带 `mode`、`minimum_host_gbps` 和 `minimum_member_count`。共网可仅有共网模式和约束，保留同一物理连接和不同逻辑用途。旧版发布缺少可选字段时，从同一 CMDB Revision 已确认且无冲突的网络组规格补读。端接速率、存储产品和协议保持原确认值。

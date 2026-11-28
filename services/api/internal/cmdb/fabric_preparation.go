@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
+	c "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 )
 
@@ -68,12 +69,17 @@ type FabricPlanningEndpoint struct {
 	Purposes           []string
 	ConfiguredSpeedBPS int64
 	PortFactState      string
+	PlannedTopology    *c.CmdbPlannedPortTopology
 }
 
 type FabricPlanningLink struct {
 	ID                   uuid.UUID
 	A, B                 FabricPlanningEndpoint
 	Technology           string
+	PlanningFabricID     uuid.UUID
+	PlanningFabricType   string
+	PlanningPurpose      string
+	PlanningPlaneID      uuid.UUID
 	PlanningNetworkGroup string
 	PlanningPlane        string
 	PlanningRail         string
@@ -105,6 +111,11 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 	// 分开窄读连接、绑定和端点，避免设备与线缆的宽连接。
 	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON (c.ci_id) c.ci_id,c.technology,l.fact_state,
 		l.owner_asset_a_id,c.physical_port_a_id,c.endpoint_a_id,l.owner_asset_b_id,c.physical_port_b_id,c.endpoint_b_id,
+		coalesce(l.planning_fabric_id,'00000000-0000-0000-0000-000000000000'),
+		coalesce(l.planning_fabric_type,''),coalesce(l.planning_network_purpose,''),
+		CASE WHEN l.planning_fabric_type='compute' AND l.planning_plane IS NOT NULL
+			THEN md5(jsonb_build_array($5::text,'plane',coalesce(l.planning_network_group,''),l.planning_plane)::text)::uuid
+			ELSE '00000000-0000-0000-0000-000000000000'::uuid END,
 		coalesce(l.planning_network_group,''),coalesce(l.planning_plane,''),coalesce(l.planning_rail,''),
         coalesce(l.planning_unit,''),coalesce(l.planning_compute_pod,''),coalesce(l.planning_line_rate_bps,0),
 		coalesce(l.planning_bond_id,'00000000-0000-0000-0000-000000000000'),coalesce(l.planning_bond_owner_id,'00000000-0000-0000-0000-000000000000'),coalesce(l.planning_bond_member_count,0)
@@ -114,7 +125,7 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 		WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='connections'
 		AND l.owner_asset_a_id=ANY($3) AND l.owner_asset_b_id=ANY($3)
 		AND (l.owner_asset_a_id=ANY($4) OR l.owner_asset_b_id=ANY($4))
-		ORDER BY c.ci_id,(l.fact_state='planned') DESC,l.valid_from DESC,l.period_id`, p.TenantID, revision, allowed, selected)
+		ORDER BY c.ci_id,(l.fact_state='planned') DESC,l.valid_from DESC,l.period_id`, p.TenantID, revision, allowed, selected, project.String())
 	if err != nil {
 		return facts, err
 	}
@@ -130,7 +141,9 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 	}
 	for rows.Next() {
 		var w wire
-		if err = rows.Scan(&w.id, &w.fact.Technology, &w.layer, &w.ownerA, &w.portA, &w.endpointA, &w.ownerB, &w.portB, &w.endpointB, &w.fact.PlanningNetworkGroup, &w.fact.PlanningPlane, &w.fact.PlanningRail, &w.fact.PlanningUnit, &w.fact.ComputePod, &w.fact.PlanningLineRateBPS, &w.fact.BondID, &w.fact.BondOwnerID, &w.fact.BondMemberCount); err != nil {
+		if err = rows.Scan(&w.id, &w.fact.Technology, &w.layer, &w.ownerA, &w.portA, &w.endpointA, &w.ownerB, &w.portB, &w.endpointB,
+			&w.fact.PlanningFabricID, &w.fact.PlanningFabricType, &w.fact.PlanningPurpose, &w.fact.PlanningPlaneID,
+			&w.fact.PlanningNetworkGroup, &w.fact.PlanningPlane, &w.fact.PlanningRail, &w.fact.PlanningUnit, &w.fact.ComputePod, &w.fact.PlanningLineRateBPS, &w.fact.BondID, &w.fact.BondOwnerID, &w.fact.BondMemberCount); err != nil {
 			rows.Close()
 			return facts, err
 		}
@@ -199,7 +212,7 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 		if !hasDevice || !hasEndpoint || !hasPort || (port != endpoint && termination.port != port) {
 			return FabricPlanningEndpoint{}, false
 		}
-		value := FabricPlanningEndpoint{FabricPlanningDevice: device, EndpointID: endpoint, PortID: port, PortName: physical.name, ConfiguredSpeedBPS: physical.speed, PortFactState: portLayer, Purposes: termination.purposes}
+		value := FabricPlanningEndpoint{FabricPlanningDevice: device, EndpointID: endpoint, PortID: port, PortName: physical.name, ConfiguredSpeedBPS: physical.speed, PortFactState: portLayer, Purposes: termination.purposes, PlannedTopology: physical.topology}
 		if len(value.Purposes) == 1 {
 			value.Purpose = value.Purposes[0]
 		}
@@ -258,17 +271,18 @@ type planningEndpointFact struct {
 	port     uuid.UUID
 	name     string
 	speed    int64
+	topology *c.CmdbPlannedPortTopology
 	purposes []string
 }
 
 func (s *Service) fabricPlanningEndpoints(ctx context.Context, p iam.Principal, revision uuid.UUID, ids []uuid.UUID) (map[planningEndpointKey]planningEndpointFact, error) {
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON (owner,endpoint,layer) owner,endpoint,layer,port,speed,purpose,name FROM (
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON (owner,endpoint,layer) owner,endpoint,layer,port,speed,purpose,name,planning_topology FROM (
 		SELECT i.owner_asset_id AS owner,m.object_id AS endpoint,i.fact_state AS layer,i.port_id AS port,
-		0::bigint AS speed,CASE WHEN i.interface_kind='bmc' THEN 'bmc' ELSE i.network_purpose END AS purpose,i.name,i.valid_from,i.period_id
+		0::bigint AS speed,CASE WHEN i.interface_kind='bmc' THEN 'bmc' ELSE i.network_purpose END AS purpose,i.name,i.valid_from,i.period_id,NULL::jsonb AS planning_topology
 		FROM cmdb.revision_member m JOIN cmdb.network_interface_period i ON i.tenant_id=m.tenant_id AND i.period_id=m.interfaces_ref
 		WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='interfaces' AND i.owner_asset_id=ANY($3)
 		UNION ALL
-		SELECT p.owner_asset_id,m.object_id,p.fact_state,NULL::uuid,coalesce(p.configured_speed_bps,0),'' AS purpose,p.name,p.valid_from,p.period_id
+		SELECT p.owner_asset_id,m.object_id,p.fact_state,NULL::uuid,coalesce(p.configured_speed_bps,0),'' AS purpose,p.name,p.valid_from,p.period_id,p.planning_topology
 		FROM cmdb.revision_member m JOIN cmdb.network_port_period p ON p.tenant_id=m.tenant_id AND p.period_id=m.ports_ref
 		WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='ports' AND p.owner_asset_id=ANY($3)
 		) endpoints ORDER BY owner,endpoint,layer,valid_from DESC,period_id`, p.TenantID, revision, ids)
@@ -282,7 +296,7 @@ func (s *Service) fabricPlanningEndpoints(ctx context.Context, p iam.Principal, 
 		var port *uuid.UUID
 		var endpoint planningEndpointFact
 		var purpose string
-		if err = rows.Scan(&key.owner, &key.endpoint, &key.layer, &port, &endpoint.speed, &purpose, &endpoint.name); err != nil {
+		if err = rows.Scan(&key.owner, &key.endpoint, &key.layer, &port, &endpoint.speed, &purpose, &endpoint.name, &endpoint.topology); err != nil {
 			return nil, err
 		}
 		if port != nil {

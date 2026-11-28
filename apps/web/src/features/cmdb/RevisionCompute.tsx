@@ -12,7 +12,7 @@ import { useCatalogScope } from "./catalog-api";
 type Section =
   "compute_units" | "compute_planes" | "compute_members" | "compute_trace";
 
-function useComputeFacts(
+export function useComputeFacts(
   revisionId: string,
   section: Section,
   enabled: boolean,

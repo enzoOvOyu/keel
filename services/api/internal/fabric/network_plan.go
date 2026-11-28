@@ -99,6 +99,9 @@ func (s *Service) publishedPlanningProfiles(ctx context.Context, p iam.Principal
 	return out, rows.Err()
 }
 func (topology planningTopology) domainApplicable(domain string, id uuid.UUID) bool {
+	if device := topology.networkByDevice[id]; device != nil && device.preparationOnly {
+		return false
+	}
 	switch domain {
 	case "routing":
 		return topology.routingApplicable(id)
@@ -419,6 +422,48 @@ func preparePlanningAssignments(implementation *f.FabricImplementationPlan, deci
 			selection := f.FabricPlanAssignmentPortSelectionSource("confirmed_connections")
 			a.PortSelectionSource = &selection
 		}
+		if a.Domain == "port" && topology.scope != nil && len(topology.nativeLineRates) != 0 {
+			profile := profiles[a.ProfileId.String()+":"+strconv.Itoa(a.ProfileRevision)]
+			applyFixedNativeLineRates(a, profile, topology)
+		}
+	}
+}
+
+// 固定端接只补齐未选择的线速。拆分端口需要单独处理父笼，不能把子通道线速写到父口。
+func applyFixedNativeLineRates(assignment *f.FabricPlanAssignment, profile f.FabricConfigProfile, topology planningTopology) {
+	targets := []f.FabricPlanDeviceTarget{}
+	if assignment.DeviceTargets != nil {
+		targets = slices.Clone(*assignment.DeviceTargets)
+	}
+	for _, asset := range assignment.AssetIds {
+		config, _, issue := assignmentDeviceConfiguration(*assignment, profile, asset, topology.Ports[asset])
+		if issue != "" || config.Ports == nil {
+			continue
+		}
+		changed := false
+		for i := range *config.Ports {
+			port := &(*config.Ports)[i]
+			rate := topology.nativeLineRates[port.PortId]
+			if port.Speed != nil || rate <= 0 || rate%1_000_000_000 != 0 {
+				continue
+			}
+			if speed := f.FabricPortConfigSpeed(fmt.Sprintf("%dG", rate/1_000_000_000)); speed.Valid() {
+				port.Speed = &speed
+				changed = true
+			}
+		}
+		if !changed {
+			continue
+		}
+		index := slices.IndexFunc(targets, func(target f.FabricPlanDeviceTarget) bool { return target.AssetId == asset })
+		if index < 0 {
+			targets = append(targets, f.FabricPlanDeviceTarget{AssetId: asset, Configuration: &config})
+		} else {
+			targets[index].Configuration = &config
+		}
+	}
+	if len(targets) > 0 {
+		assignment.DeviceTargets = &targets
 	}
 }
 

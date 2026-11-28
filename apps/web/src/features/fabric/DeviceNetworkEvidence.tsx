@@ -427,6 +427,12 @@ export function DeviceNeighbors({
       remoteName: a ? item.endpoint_b_name : item.endpoint_a_name,
       peerId: a ? item.owner_asset_b_id : item.owner_asset_a_id,
       peerName: a ? item.asset_b_name : item.asset_a_name,
+      plane: item.planning_plane,
+      rail: item.planning_rail,
+      unit: item.planning_unit,
+      speed: item.planning_line_rate_bps,
+      assembly: item.planning_optical_assembly,
+      affinity: a ? item.planning_endpoint_a_affinity : undefined,
     };
   });
   return (
@@ -584,6 +590,27 @@ export function DeviceNeighbors({
             <li className="py-2" key={item.id}>
               {item.localName || item.local} → {item.peerName || item.peerId} ·{" "}
               {item.remoteName || item.remote}
+              <div className="flex flex-wrap gap-x-3 text-xs">
+                {item.plane && (
+                  <span>
+                    {w("平面", "Plane")} {item.plane}
+                  </span>
+                )}
+                {item.rail && <span>Rail {item.rail}</span>}
+                {item.unit && <span>{item.unit}</span>}
+                {!!item.speed && <span>{item.speed / 1e9} Gbps</span>}
+                {item.assembly && (
+                  <span>
+                    {item.assembly.assembly_key} ·{" "}
+                    {item.assembly.standard_length_mm / 1000} m
+                  </span>
+                )}
+                {item.affinity && (
+                  <span>
+                    GPU {item.affinity.gpu_slot} ↔ {item.affinity.nic_label}
+                  </span>
+                )}
+              </div>
             </li>
           ))}
         </ul>
