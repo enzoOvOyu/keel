@@ -119,5 +119,8 @@
 | --- | --- | ---: | --- |
 | B300 + DDN AI400X3，4 台存储 | `01a21fb8-804a-7b40-b88e-b6de96d75aa4` | 128 / 0 / 0 / 0 | 每台数据端口 1/3 同一交换机笼口，2/4 进另一台，各 400 Gb/s。两边控制器各有 1GbE 管理口 M 和 BMC 口 B，四条均进入带外。 |
 | B300 + VAST，2 台 Gen6 CBox、2 台 Ceres V2 DBox | `01a21fb8-8e66-7946-97b1-b204fe5e9ead` | 114 / 0 / 0 / 0 | CBox 选用 i350 变体，管理与 BMC 各走独立端口。DBox 的管理/IPMI 共口只生成一条带外端接。前端与私有后端分别保留。 |
+| Supermicro GB200 NVL72 | `01a21fb9-933b-7da7-bc6c-0b09be9adfcd` | 200 / 0 / 1 / 0 | 整柜带外出口缺具体型号端口。 |
+| Supermicro GB300 NVL72 | `01a21fb9-a0b3-76e8-8f35-d4e3df3fcbdc` | 176 / 72 / 1 / 0 | 整柜带外出口缺具体型号端口；72 条原生 800GbE 托盘链路待选。 |
+| Dell F710 | `01a21fb9-af2e-7ea2-ab9f-0792d0416d7e` | 120 / 8 / 0 / 0 | 8 条 100GbE 前端链路待选，原规划路径仍超过已核实的 5 m 组合。 |
 
 DDN 的原厂短距分路和当前走线的有条件光学方案分别记录。当前方案采用同笼口两个光出口，均分配到目录规格；所选光学组合仍需按具体设备、固件互操作核验。设施和部分型号的功耗核查仍有独立缺项。 [DDN 官方参考，§3.2.2](https://ddn.co.jp/wp/wp-content/uploads/2025/08/DDN-A3I-AI400X3-NVIDIA-GB200-NCP-Reference-Architecture-ja.pdf) · [Ceres V2 端口](https://docs.vastdata.com/reference/docs/ceres-dbox-port-information-ethernet)
