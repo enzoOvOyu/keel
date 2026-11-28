@@ -345,6 +345,7 @@ Fabric OpenAPI `0.32.0` 的 `POST /fabric/plan/scopes` 优先使用固定端接�
 Fabric 的 `POST /fabric/plan/review` 可返回以下固定事实，使用本次范围的端接成员。
 
 - `compute_segments` 按 Fabric、Plane、SU、Rail、Pod 和技术统计登记端接。交互仅在用户打开平面故障域时读取同一 Revision 的 CMDB `compute_planes`，查找相同 Plane ID。
+- `planned_bonds` 根据当前端接选中 Bond，再读取该固定 Revision 中发布范围授权的同一设备、同一 Bond 的成员。跨网络范围的对端参与覆盖核查，配置目标仍按当前范围取值。
 - `breakout_targets` 按设备 CI 和父口归并，保留型号修订、登记模式、各子口 CI、对端 Port CI、Connection ID 和登记速率。多模式表示同一父口的规划冲突。明确模式及通道同时存在仍需以实测端口完成命令绑定。只有登记为原生口的固定端接速率可补入现有候选，显式配置值优先。
 - `oob_uplinks` 仅对有最低上联对端要求的带外接入设备计数。回执保留同组上游设备和连接 ID。多个物理口到同一设备计作一个对端。
 - `storage_networks` 复用消费 Release 的 `storage_network_handoff`。Kickoff OpenAPI `1.37.0` 可附带 `mode`、`minimum_host_gbps` 和 `minimum_member_count`。共网可仅有共网模式和约束，保留同一物理连接和不同逻辑用途。旧版发布缺少可选字段时，从同一 CMDB Revision 已确认且无冲突的网络组规格补读。端接速率、存储产品和协议保持原确认值。

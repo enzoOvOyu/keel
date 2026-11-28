@@ -89,7 +89,7 @@
 
 ## Fabric
 
-- Fabric `0.32.0` 对同一固定输入读取 Fabric／Plane 身份、SU／Rail、拆分父口与通道、存储约束和带外上联。原 24 个工作区的 100 个有效范围全部通过只读候选与审查，原 16 个空计算范围已消除。新增界面从相同 Revision 查平面故障域，浏览器已核对选择与刷新。当前尚需完成跨 SU 容量、父口模式下发、IB／UFM 与非 Cumulus 适配及本轮真实执行和正式交付。 [当前验收及缺口](docs/qa/fabric-consumption-completion/) · [组网输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#177-fabric-对固定组网结构的读取)
+- Fabric `0.32.0` 对同一固定输入读取 Fabric／Plane 身份、SU／Rail、拆分父口与通道、存储约束和带外上联。Bond 审查按原所有者与 Bond ID 读取同一固定版的跨范围成员。原 24 个工作区的 100 个有效范围全部通过只读候选与审查，原 16 个空计算范围已消除。新增界面从相同 Revision 查平面故障域，浏览器已核对选择与刷新。当前尚需完成跨 SU 容量、父口模式下发、IB／UFM 与非 Cumulus 适配及本轮真实执行和正式交付。 [当前验收及缺口](docs/qa/fabric-consumption-completion/) · [组网输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#177-fabric-对固定组网结构的读取)
 
 - 组网方案消费已核查本轮 82 个历史项目。78 个有生成结果，24 个现有工作区走现行 API 复核 116 个范围，报告保留实际绑定的生成版本。确认 16 个空计算实施范围以及 11 个 IB、2 个存储后端范围缺适用档案。已按场景归并消费适配顺序。 [全量项目与范围记录](docs/qa/kickoff-fabric-preflight/FABRIC-HISTORICAL-NETWORK-AUDIT.md) · [字段级断点](docs/qa/kickoff-fabric-preflight/FABRIC-CONSUMPTION-GAPS.md) · [Fabric 全功能补齐实施任务书](keel-v2-master-spec/Keel-Fabric-Network-Consumption-Completion-Taskbook.md)
 

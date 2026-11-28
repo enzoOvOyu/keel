@@ -26,7 +26,7 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 		review.StorageNetworks = &topology.storageNetworks
 	}
 	review.Checks = append(review.Checks, topology.NetworkFindings...)
-	if groups := planningBonds(topology.connectionFacts); len(groups) > 0 {
+	if groups := planningBonds(topology.connectionFacts, topology.bondFacts); len(groups) > 0 {
 		review.PlannedBonds = &groups
 	}
 	if segments := fixedComputeSegments(topology.connectionFacts); len(segments) > 0 {

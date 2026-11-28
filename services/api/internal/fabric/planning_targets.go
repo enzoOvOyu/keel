@@ -36,6 +36,7 @@ type planningTopology struct {
 	networkByDevice    map[uuid.UUID]*planningDeviceNetwork
 	groupMemberships   map[string]map[uuid.UUID]planningScopedMembership
 	connectionFacts    []cmdb.FabricPlanningLink
+	bondFacts          []cmdb.FabricPlanningLink
 	scope              *f.FabricPlanScope
 	legacyRouting      map[uuid.UUID]bool
 }
@@ -59,6 +60,7 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 	out.Purposes = facts.Purposes
 	out.ArchitectureModels = facts.ArchitectureModels
 	out.connectionFacts = facts.Links
+	out.bondFacts = facts.BondLinks
 	if len(assets) > 0 {
 		if reader, ok := s.Releases.(interface {
 			ReadNetworkStorage(context.Context, iam.Principal, ports.ReleaseBinding) ([]k.StorageNetworkHandoff, error)

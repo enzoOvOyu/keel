@@ -91,6 +91,7 @@ type FabricPlanningLink struct {
 }
 
 type FabricPlanningFacts struct {
+	BondLinks          []FabricPlanningLink
 	Links              []FabricPlanningLink
 	Devices            map[uuid.UUID]FabricPlanningDevice
 	Purposes           map[uuid.UUID][]string
@@ -107,9 +108,28 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 	if _, err = s.scope(importContext(ctx, &p), "cmdb.assets.read"); err != nil {
 		return facts, err
 	}
-	// 端接保持所选设备范围，架构型号查固定 Release 的全部授权成员。
-	// 分开窄读连接、绑定和端点，避免设备与线缆的宽连接。
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON (c.ci_id) c.ci_id,c.technology,l.fact_state,
+	// 接线目标保持所选范围。审查另取同一已固定 Bond 的授权成员，避免把范围外对端当成缺项。
+	scopeKey := project.String()
+	if deployment != nil {
+		scopeKey += "/" + deployment.String()
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `WITH fixed AS MATERIALIZED (
+		SELECT l.tenant_id,l.period_id,l.connection_id,l.fact_state,l.valid_from,l.owner_asset_a_id,l.owner_asset_b_id,
+			l.planning_fabric_id,l.planning_fabric_type,l.planning_network_purpose,l.planning_network_group,
+			l.planning_plane,l.planning_rail,l.planning_unit,l.planning_compute_pod,l.planning_line_rate_bps,
+			l.planning_bond_id,l.planning_bond_owner_id,l.planning_bond_member_count,
+			(l.owner_asset_a_id=ANY($4) OR l.owner_asset_b_id=ANY($4)) AS selected
+		FROM cmdb.revision_member m
+		JOIN cmdb.connection_period l ON l.tenant_id=m.tenant_id AND l.period_id=m.connections_ref
+		WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='connections'
+		AND l.owner_asset_a_id=ANY($3) AND l.owner_asset_b_id=ANY($3)
+		AND (l.owner_asset_a_id=ANY($4) OR l.owner_asset_b_id=ANY($4)
+		     OR $6::boolean AND l.planning_bond_id IS NOT NULL)
+	), selected_bonds AS (
+		SELECT DISTINCT planning_bond_id,planning_bond_owner_id
+		FROM fixed WHERE selected AND planning_bond_id IS NOT NULL
+	)
+	SELECT DISTINCT ON (c.ci_id) c.ci_id,c.technology,l.fact_state,
 		l.owner_asset_a_id,c.physical_port_a_id,c.endpoint_a_id,l.owner_asset_b_id,c.physical_port_b_id,c.endpoint_b_id,
 		coalesce(l.planning_fabric_id,'00000000-0000-0000-0000-000000000000'),
 		coalesce(l.planning_fabric_type,''),coalesce(l.planning_network_purpose,''),
@@ -118,14 +138,13 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 			ELSE '00000000-0000-0000-0000-000000000000'::uuid END,
 		coalesce(l.planning_network_group,''),coalesce(l.planning_plane,''),coalesce(l.planning_rail,''),
         coalesce(l.planning_unit,''),coalesce(l.planning_compute_pod,''),coalesce(l.planning_line_rate_bps,0),
-		coalesce(l.planning_bond_id,'00000000-0000-0000-0000-000000000000'),coalesce(l.planning_bond_owner_id,'00000000-0000-0000-0000-000000000000'),coalesce(l.planning_bond_member_count,0)
-		FROM cmdb.revision_member m
-		JOIN cmdb.connection_period l ON l.tenant_id=m.tenant_id AND l.period_id=m.connections_ref
-		JOIN cmdb.physical_connection c ON c.tenant_id=m.tenant_id AND c.ci_id=l.connection_id
-		WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='connections'
-		AND l.owner_asset_a_id=ANY($3) AND l.owner_asset_b_id=ANY($3)
-		AND (l.owner_asset_a_id=ANY($4) OR l.owner_asset_b_id=ANY($4))
-		ORDER BY c.ci_id,(l.fact_state='planned') DESC,l.valid_from DESC,l.period_id`, p.TenantID, revision, allowed, selected, project.String())
+		coalesce(l.planning_bond_id,'00000000-0000-0000-0000-000000000000'),coalesce(l.planning_bond_owner_id,'00000000-0000-0000-0000-000000000000'),coalesce(l.planning_bond_member_count,0),l.selected
+		FROM fixed l
+		JOIN cmdb.physical_connection c ON c.tenant_id=l.tenant_id AND c.ci_id=l.connection_id
+		WHERE l.selected OR EXISTS (
+			SELECT 1 FROM selected_bonds b WHERE b.planning_bond_id=l.planning_bond_id
+			AND b.planning_bond_owner_id=l.planning_bond_owner_id)
+		ORDER BY c.ci_id,(l.fact_state='planned') DESC,l.valid_from DESC,l.period_id`, p.TenantID, revision, allowed, selected, scopeKey, includeArchitecture)
 	if err != nil {
 		return facts, err
 	}
@@ -133,6 +152,7 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 		id, ownerA, portA, endpointA, ownerB, portB, endpointB uuid.UUID
 		fact                                                   FabricPlanningLink
 		layer                                                  string
+		selected                                               bool
 	}
 	wires := []wire{}
 	participants := map[uuid.UUID]bool{}
@@ -143,7 +163,7 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 		var w wire
 		if err = rows.Scan(&w.id, &w.fact.Technology, &w.layer, &w.ownerA, &w.portA, &w.endpointA, &w.ownerB, &w.portB, &w.endpointB,
 			&w.fact.PlanningFabricID, &w.fact.PlanningFabricType, &w.fact.PlanningPurpose, &w.fact.PlanningPlaneID,
-			&w.fact.PlanningNetworkGroup, &w.fact.PlanningPlane, &w.fact.PlanningRail, &w.fact.PlanningUnit, &w.fact.ComputePod, &w.fact.PlanningLineRateBPS, &w.fact.BondID, &w.fact.BondOwnerID, &w.fact.BondMemberCount); err != nil {
+			&w.fact.PlanningNetworkGroup, &w.fact.PlanningPlane, &w.fact.PlanningRail, &w.fact.PlanningUnit, &w.fact.ComputePod, &w.fact.PlanningLineRateBPS, &w.fact.BondID, &w.fact.BondOwnerID, &w.fact.BondMemberCount, &w.selected); err != nil {
 			rows.Close()
 			return facts, err
 		}
@@ -224,7 +244,12 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 		b, okB := readEndpoint(w.ownerB, w.portB, w.endpointB, w.layer)
 		if okA && okB {
 			w.fact.ID, w.fact.A, w.fact.B = w.id, a, b
-			facts.Links = append(facts.Links, w.fact)
+			if w.selected {
+				facts.Links = append(facts.Links, w.fact)
+			}
+			if includeArchitecture && w.fact.BondID != uuid.Nil {
+				facts.BondLinks = append(facts.BondLinks, w.fact)
+			}
 		}
 	}
 	return facts, nil

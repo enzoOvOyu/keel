@@ -65,6 +65,22 @@ func TestFixedBreakoutTargetsKeepChannelsAndModesOnTheirCage(t *testing.T) {
 	}
 }
 
+func TestFixedBondReviewIncludesOnlyTheSelectedBondAndOwner(t *testing.T) {
+	owner, bond := uuid.New(), uuid.New()
+	member := func(asset uuid.UUID) cmdb.FabricPlanningLink {
+		return cmdb.FabricPlanningLink{
+			ID: uuid.New(), BondID: bond, BondOwnerID: asset, BondMemberCount: 2,
+			A: cmdb.FabricPlanningEndpoint{FabricPlanningDevice: cmdb.FabricPlanningDevice{AssetID: asset}, PortID: uuid.New()},
+			B: cmdb.FabricPlanningEndpoint{FabricPlanningDevice: cmdb.FabricPlanningDevice{AssetID: uuid.New()}, PortID: uuid.New()},
+		}
+	}
+	first, second, unrelated := member(owner), member(owner), member(uuid.New())
+	got := planningBonds([]cmdb.FabricPlanningLink{first}, []cmdb.FabricPlanningLink{first, second, unrelated})
+	if len(got) != 1 || got[0].OwnerAssetId != owner || len(got[0].Members) != 2 {
+		t.Fatalf("expected both authorized members of the selected Bond only: %#v", got)
+	}
+}
+
 func TestFixedOOBUplinksCountDistinctAggregationPeersNotBMCPorts(t *testing.T) {
 	switchRole := "oob-switch"
 	source := map[string]string{"network.planning_requirements": `{"network_group":"rack-group","plane":"oob","minimum_uplink_peers":2}`}

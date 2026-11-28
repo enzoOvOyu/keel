@@ -11,10 +11,21 @@ import (
 
 // Peer ports are configuration targets for review. A host's Bond intent does
 // not by itself authorize LACP, a switch Bond name or a cross-chassis scheme.
-func planningBonds(links []cmdb.FabricPlanningLink) []f.FabricPlannedBond {
-	groups := map[uuid.UUID]*f.FabricPlannedBond{}
+func planningBonds(links, related []cmdb.FabricPlanningLink) []f.FabricPlannedBond {
+	type bondKey struct{ id, owner uuid.UUID }
+	selected := make(map[bondKey]bool)
 	for _, link := range links {
-		if link.BondID == uuid.Nil || link.BondMemberCount < 2 {
+		if link.BondID != uuid.Nil {
+			selected[bondKey{link.BondID, link.BondOwnerID}] = true
+		}
+	}
+	if len(related) > 0 {
+		links = related
+	}
+	groups := map[bondKey]*f.FabricPlannedBond{}
+	for _, link := range links {
+		key := bondKey{link.BondID, link.BondOwnerID}
+		if !selected[key] || link.BondMemberCount < 2 {
 			continue
 		}
 		local, peer := link.A, link.B
@@ -24,11 +35,11 @@ func planningBonds(links []cmdb.FabricPlanningLink) []f.FabricPlannedBond {
 		if local.AssetID != link.BondOwnerID {
 			continue
 		}
-		group := groups[link.BondID]
+		group := groups[key]
 		if group == nil {
 			group = &f.FabricPlannedBond{BondId: link.BondID, OwnerAssetId: local.AssetID, OwnerName: textPointer(local.DisplayName),
 				NetworkGroup: textPointer(link.PlanningNetworkGroup), ExpectedMemberCount: link.BondMemberCount}
-			groups[link.BondID] = group
+			groups[key] = group
 		}
 		group.Members = append(group.Members, f.FabricPlannedBondMember{ConnectionId: link.ID, LocalPortId: local.PortID,
 			LocalPortName: textPointer(local.PortName), PeerAssetId: peer.AssetID, PeerName: textPointer(peer.DisplayName),
