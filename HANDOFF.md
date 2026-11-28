@@ -89,6 +89,8 @@
 
 ## Fabric
 
+- Fabric 0.35.0 浏览器逐项目复测覆盖本地 140 个项目。88 个工作区实际探活，27 个生成待确认方案，61 个重新生成默认范围预览（238 台、523 条命令）。4 个有实施记录的项目均可查看单条命令起止时间并跳到 Flows 同设备日志。具体接入、管理子网、现场身份、端口映射和 NVL72 型号缺项见 [复测报告](docs/qa/fabric-consumption-completion/workbench-functional-retest-0350-2026-11-28.md)。
+
 - Fabric 0.35.0 / CMDB 1.23.0 支持按 VRF 配置 IPv4、IPv6 单播与明确的前缀宣告。命令生成、NVUE 回采、时态写入和固定 Revision 投影使用同一语义。迁移 113 已应用到本地。Cumulus 模拟项目 d97e8ae8 从方案 r4 的浏览器命令生成，经 Flows 下发、实际回采和交付后，在 CMDB Revision 6682bcfe-8191-4747-85d9-196fb3e1ed3e 读回双栈单播与两个宣告前缀。 [BGP 编辑验收](docs/qa/fabric-consumption-completion/bgp-address-families-1440.png) · [BGP 接口基线](contracts/FABRIC-API-BASELINE.md#fabric-0350--cmdb-1230--bgp-地址族和前缀宣告)
 
 - 浏览器逐项目走查覆盖本地 140 个项目，88 个已接入工作区完成六类入口检查。独立 Cumulus 模拟在浏览器走通命令编辑、独立批准、Flows 提交、回采、交付和 Topology 原快照跳转。命令审核覆盖 60 个项目的 877 个设备目标，修正 3 个 NVL72 项目 6 台交换机的主机名、自定义 Bond 类型声明和任务结果路由。真实 BGP 会话、RoCE 运行和非 Cumulus 设备验收仍依赖现场。 [逐项走查和命令审核](docs/qa/fabric-consumption-completion/workbench-functional-review-2026-11-28.md)
