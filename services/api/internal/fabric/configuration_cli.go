@@ -35,9 +35,15 @@ func nativeManagementAddressing(adapter string, configuration f.FabricNetworkCon
 	if nativeCLI(adapter) && configuration.Addressing != nil {
 		addresses := slices.Clone(*configuration.Addressing)
 		for i := range addresses {
-			// 旧地址录入表默认使用 eth0。原生 CLI 的管理接口始终为 mgmt0。
-			if addresses[i].Purpose == "management" && addresses[i].InterfaceName == "eth0" {
+			if addresses[i].Purpose != "management" {
+				continue
+			}
+			// 旧表默认值来自 Cumulus。原生 CLI 使用 mgmt0，并保留设备现有的管理 VRF。
+			if addresses[i].InterfaceName == "eth0" {
 				addresses[i].InterfaceName = "mgmt0"
+			}
+			if addresses[i].Vrf != nil && *addresses[i].Vrf == "mgmt" {
+				addresses[i].Vrf = nil
 			}
 		}
 		configuration.Addressing = &addresses
@@ -74,7 +80,7 @@ func nativeConfigurationCommands(adapter string, c f.FabricNetworkConfiguration,
 	if c.Addressing != nil {
 		for _, a := range *c.Addressing {
 			if a.Purpose != "management" || a.InterfaceName != "mgmt0" || len(a.Addresses) != 1 || a.Gateway != nil ||
-				a.Vrf != nil && *a.Vrf != "management" && *a.Vrf != "mgmt" {
+				a.Vrf != nil && *a.Vrf != "management" {
 				return nil, fmt.Errorf("当前适配器的地址配置支持单个管理 IPv4 地址，网关单独实施")
 			}
 			prefix, err := netip.ParsePrefix(a.Addresses[0])

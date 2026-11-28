@@ -505,4 +505,5 @@ HTTP 以原有 OpenAPI 扩展并生成客户端。CMDB `1.10.0` 与 Fabric 同�
 
 - `FabricConfigProfileAdapter` 增加 `nvidia-mlnxos-3.12.v1` 和 `cisco-nxos-10.4.v1`。QM9700 与 N9K-C93108TC-FX 的已绑定型号修订可在方案编制使用对应的参考配置。实际设备按固定配置档案核对 NOS 版本和机箱序列号。
 - 两个新增适配器分别编译主机名、管理 IPv4 地址和已确认物理端口的管理启停。命令审核后仍由原 Flows 工程任务执行。只读回采用设备 CLI，实施后按实际读取值核对，再按原 CMDB Revision 和 Fabric Delivery 契约供 Topology 消费。
+- 原生 `mgmt0` 的地址变更沿用设备当前 VRF。历史录入的 Cumulus 默认值 `mgmt` 不写成原生目标。实际 VRF 由 CLI 回采后写入 CMDB。 [NVIDIA MLNX-OS 3.12](https://docs.nvidia.com/networking/display/nvidia-mlnx-os-user-manual-v3-12-5000.5000.pdf)
 - UFM 管理、Subnet Manager、NX-OS 高级配置以及现场链路和协议观测仍待各自的实施与采集能力。端口名不同于已确认的设备端口时须先建立实际映射；仅有规划端接不会生成现场链路。 [NVIDIA QM9700 配置](https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/switch-configurations.html) · [Cisco NX-OS 10.4 CLI](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/sw/104x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-104x/m-n9k-nx-api-cli-101x.html)

@@ -37,7 +37,14 @@ func TestNativeSwitchPlanningProfilesAndCommands(t *testing.T) {
 			hostname := "leaf-01"
 			up := f.FabricPortConfigAdminState("up")
 			ports := []f.FabricPortConfig{{PortId: port, AdminState: &up}}
-			config := f.FabricNetworkConfiguration{Baseline: &f.FabricBaselineConfig{Hostname: &hostname}, Ports: &ports}
+			vrf := "mgmt"
+			addresses := []f.FabricInterfaceAddressTarget{{Purpose: "management", InterfaceName: "eth0", Vrf: &vrf, Addresses: []string{"192.0.2.1/24"}}}
+			config := nativeManagementAddressing(test.adapter, f.FabricNetworkConfiguration{
+				Baseline: &f.FabricBaselineConfig{Hostname: &hostname}, Ports: &ports, Addressing: &addresses,
+			})
+			if got := (*config.Addressing)[0]; got.InterfaceName != "mgmt0" || got.Vrf != nil || addresses[0].InterfaceName != "eth0" {
+				t.Fatalf("Cumulus defaults leaked into native addressing: %+v", got)
+			}
 			var target f.FabricConfigTarget
 			_, commands := compileDeviceModulesFor(test.adapter, config, map[uuid.UUID]string{port: test.portName}, &target)
 			script := renderConfigurationScript(test.adapter, commands)

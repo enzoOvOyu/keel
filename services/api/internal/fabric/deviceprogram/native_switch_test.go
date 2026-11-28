@@ -29,7 +29,7 @@ for adapter, train, replies, port in [
     ("nvidia-mlnxos-3.12.v1", "3.12", {
         "show version": "Product name: MLNX-OS\nProduct release: 3.12.5000\nSystem serial num: LAB-1",
         "show hosts": "Hostname: lab",
-        "show interfaces mgmt0": "HW addr: 00:11:22:33:44:55\nIP address: 192.0.2.2\nNetmask: 255.255.255.0",
+        "show interfaces mgmt0": "HW address: 00:11:22:33:44:55\nIP address: 192.0.2.2\nNetmask: 255.255.255.0\nBonding master: vrf_vrf-default",
         "show interfaces ib 1/1": "Logical port state: Down\nAdmin state: up",
     }, "IB1/1"),
 ]:
@@ -46,7 +46,8 @@ for adapter, train, replies, port in [
     assert captured["serial_number"] == "LAB-1", captured
     assert captured["management_mac"] == "00:11:22:33:44:55", captured
     address = captured["configuration"]["addressing"][0]
-    assert address["addresses"] == ["192.0.2.2/24"] and "vrf" not in address, captured
+    assert address["addresses"] == ["192.0.2.2/24"], captured
+    assert address.get("vrf") == ("vrf-default" if adapter.startswith("nvidia-") else None), captured
     assert captured["configuration"]["ports"] == [{"port_id":"stable","admin_state":"up"}], captured
     assert captured["operational_checks"][0]["status"] == "attention", captured
 `

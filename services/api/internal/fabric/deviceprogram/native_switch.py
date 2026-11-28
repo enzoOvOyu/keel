@@ -67,13 +67,13 @@ def discover():
 
 def address_facts():
     text = cli("show interface mgmt0" if nxos else "show interfaces mgmt0")
-    mac = re.search(r"(?im)^.*?(?:HW addr|Hardware address|Hardware:.*?,\s*address)\s*[: ]*([0-9a-f:.]{12,17})\b", text)
+    mac = re.search(r"(?im)^.*?(?:HW addr(?:ess)?|Hardware address|Hardware:.*?,\s*address)\s*[: ]*([0-9a-f:.]{12,17})\b", text)
     management_mac = re.sub(r"[^0-9a-f]", "", mac.group(1).lower()) if mac else ""
     if len(management_mac) == 12:
         management_mac = ":".join(management_mac[i:i + 2] for i in range(0, 12, 2))
     else:
         management_mac = None
-    vrf = re.search(r"(?im)^\s*(?:VRF(?: (?:name|member))?\s*:|IP address configured in VRF)\s*[\"']?([\w.-]+)", text)
+    vrf = re.search(r"(?im)^\s*(?:VRF(?: (?:name|member))?\s*:|IP address configured in VRF|Bonding master\s*:\s*vrf_)\s*[\"']?([\w.-]+)", text)
     addresses = set()
     for ipv4, prefix in re.findall(r"(?im)^\s*(?:Internet Address is|IP address\s*:)\s*([0-9.]+)(?:\s*/\s*([0-9]+))?", text):
         if not prefix:
@@ -86,7 +86,7 @@ def address_facts():
         except ValueError:
             continue
     return [{"purpose": wanted["purpose"], "interface_name": wanted["interface_name"],
-             "addresses": sorted(addresses), **({"vrf": vrf.group(1)} if vrf and wanted.get("vrf") else {})}
+             "addresses": sorted(addresses), **({"vrf": vrf.group(1)} if vrf else {})}
             for wanted in expected.get("addressing", []) if addresses], management_mac
 
 
