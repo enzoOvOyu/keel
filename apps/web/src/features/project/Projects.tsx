@@ -1,5 +1,5 @@
 import "./i18n";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Link,
@@ -86,6 +86,23 @@ function SelectedProjectSettings({ project }: { project: Project }) {
         .then(unwrap),
     retry: false,
   });
+  const canDelete =
+    context.data?.permissions.includes("project.archive") === true;
+  const deletionKey = ["project", "deletion", project.project_id];
+  const deletion = useQuery({
+    queryKey: deletionKey,
+    enabled: canDelete,
+    queryFn: async ({ signal }) => {
+      const result = await api.GET("/projects/{project_id}/deletion", {
+        params: { path },
+        signal,
+      });
+      return result.response.status === 404 ? null : unwrap(result);
+    },
+    refetchInterval: (query) =>
+      query.state.data?.status === "pending" ? 2000 : false,
+    retry: false,
+  });
   const remove = useMutation({
     mutationFn: async () => {
       const result = await api.DELETE("/projects/{project_id}", {
@@ -98,14 +115,24 @@ function SelectedProjectSettings({ project }: { project: Project }) {
       if (!result.response.ok) unwrap(result);
     },
     onSuccess: () => {
-      cache.removeQueries({ queryKey: ["engineering-home"] });
-      void cache.invalidateQueries({
-        queryKey: ["project"],
-        refetchType: "none",
-      });
-      navigate("/admin/projects", { replace: true });
+      cache.setQueryData(deletionKey, { status: "pending" });
+      setConfirm(false);
+      void deletion.refetch();
     },
   });
+  const deletionStatus = deletion.data?.status;
+  useEffect(() => {
+    if (deletionStatus !== "succeeded") return;
+    cache.removeQueries({ queryKey: ["engineering-home"] });
+    void cache.invalidateQueries({
+      queryKey: ["project"],
+      refetchType: "none",
+    });
+    void cache.invalidateQueries({
+      queryKey: ["admin", "choices", "projects"],
+    });
+    navigate("/admin/projects", { replace: true });
+  }, [cache, deletionStatus, navigate]);
   const permissions = context.data?.permissions ?? [];
   return (
     <div className="space-y-6">
@@ -113,17 +140,29 @@ function SelectedProjectSettings({ project }: { project: Project }) {
       <div className="rounded-xl border bg-card p-5">
         <ProjectSettings project={project} permissions={permissions} />
       </div>
-      {permissions.includes("project.archive") && (
+      {canDelete && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-destructive/35 bg-card p-5">
           <div>
             <h2 className="font-semibold">{t("p2.deleteProject")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {t("p2.deleteProjectImpact")}
             </p>
+            {deletionStatus === "failed" && (
+              <p role="alert" className="mt-2 text-sm text-destructive">
+                {t("p2.deleteProjectFailed")}
+              </p>
+            )}
+            <ErrorNotice error={deletion.error} />
           </div>
-          <Button variant="destructive" onClick={() => setConfirm(true)}>
+          <Button
+            variant="destructive"
+            disabled={deletionStatus === "pending"}
+            onClick={() => setConfirm(true)}
+          >
             <Trash2 />
-            {t("p2.deleteProject")}
+            {deletionStatus === "pending"
+              ? t("p2.deleteProjectPending")
+              : t("p2.deleteProject")}
           </Button>
         </section>
       )}

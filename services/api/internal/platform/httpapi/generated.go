@@ -14602,6 +14602,27 @@ func (e ListProjectsParamsSort) Valid() bool {
 	}
 }
 
+// Defines values for GetProjectDeletion200JSONResponseBodyStatus.
+const (
+	GetProjectDeletion200JSONResponseBodyStatusFailed    GetProjectDeletion200JSONResponseBodyStatus = "failed"
+	GetProjectDeletion200JSONResponseBodyStatusPending   GetProjectDeletion200JSONResponseBodyStatus = "pending"
+	GetProjectDeletion200JSONResponseBodyStatusSucceeded GetProjectDeletion200JSONResponseBodyStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the GetProjectDeletion200JSONResponseBodyStatus enum.
+func (e GetProjectDeletion200JSONResponseBodyStatus) Valid() bool {
+	switch e {
+	case GetProjectDeletion200JSONResponseBodyStatusFailed:
+		return true
+	case GetProjectDeletion200JSONResponseBodyStatusPending:
+		return true
+	case GetProjectDeletion200JSONResponseBodyStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisionGetBootArtifactParamsArtifact.
 const (
 	ProvisionGetBootArtifactParamsArtifactBootIpxe  ProvisionGetBootArtifactParamsArtifact = "boot.ipxe"
@@ -31885,6 +31906,9 @@ type ArchiveProjectParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// GetProjectDeletion200JSONResponseBodyStatus defines parameters for GetProjectDeletion.
+type GetProjectDeletion200JSONResponseBodyStatus string
+
 // GetDeliveryOverviewParams defines parameters for GetDeliveryOverview.
 type GetDeliveryOverviewParams struct {
 	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
@@ -37684,6 +37708,9 @@ type ServerInterface interface {
 	// GetProjectContext getProjectContext
 	// (GET /projects/{project_id}/context)
 	GetProjectContext(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID)
+	// GetProjectDeletion Read permanent project deletion status
+	// (GET /projects/{project_id}/deletion)
+	GetProjectDeletion(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID)
 	// GetDeliveryOverview getDeliveryOverview
 	// (GET /projects/{project_id}/delivery-overview)
 	GetDeliveryOverview(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params GetDeliveryOverviewParams)
@@ -66696,6 +66723,32 @@ func (siw *ServerInterfaceWrapper) GetProjectContext(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetProjectDeletion operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectDeletion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProjectDeletion(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetDeliveryOverview operation middleware
 func (siw *ServerInterfaceWrapper) GetDeliveryOverview(w http.ResponseWriter, r *http.Request) {
 
@@ -75849,6 +75902,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/projects/{project_id}", wrapper.UpdateProject)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{project_id}/archive", wrapper.ArchiveProject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/context", wrapper.GetProjectContext)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/deletion", wrapper.GetProjectDeletion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/delivery-overview", wrapper.GetDeliveryOverview)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/deployments", wrapper.ListDeployments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{project_id}/deployments", wrapper.CreateDeployment)

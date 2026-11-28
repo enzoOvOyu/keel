@@ -17,6 +17,11 @@ const words: Record<string, [string, string]> = {
   deployments: ["部署", "Deployments"],
   settings: ["项目设置", "Project settings"],
   deleteProject: ["彻底删除项目", "Permanently delete project"],
+  deleteProjectPending: ["正在清理项目…", "Deleting project…"],
+  deleteProjectFailed: [
+    "项目清理未完成，可以重新尝试。",
+    "Project deletion did not complete. You can retry.",
+  ],
   deleteProjectImpact: [
     "删除项目及其专属工程数据，此操作不可恢复。",
     "Delete the project and its project-owned engineering data. This cannot be undone.",

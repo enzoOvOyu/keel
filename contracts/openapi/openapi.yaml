@@ -494,6 +494,8 @@ paths:
     $ref: ./project.yaml#/paths/~1projects
   /projects/{project_id}:
     $ref: ./project.yaml#/paths/~1projects~1{project_id}
+  /projects/{project_id}/deletion:
+    $ref: ./project.yaml#/paths/~1projects~1{project_id}~1deletion
   /projects/{project_id}/archive:
     $ref: ./project.yaml#/paths/~1projects~1{project_id}~1archive
   /deployments/{deployment_id}:

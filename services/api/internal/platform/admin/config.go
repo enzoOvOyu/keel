@@ -16,6 +16,7 @@ import (
 	"keel/services/api/internal/platform/storage"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -205,6 +206,14 @@ func (a *Admin) StorageHealth(ctx context.Context) error { return a.storageProbe
 
 // ObjectStorage resolves the currently configured S3 provider; modules never fall back to local files.
 func (a *Admin) ObjectStorage(ctx context.Context) (storage.ObjectStore, error) {
+	store, err := a.objectStorage(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return store, nil
+}
+
+func (a *Admin) objectStorage(ctx context.Context) (*storage.Store, error) {
 	var c storage.Config
 	var access, secret uuid.UUID
 	var owner string
@@ -231,6 +240,32 @@ func (a *Admin) ObjectStorage(ctx context.Context) (storage.ObjectStore, error) 
 		return nil, e
 	}
 	return store, nil
+}
+
+func (a *Admin) PurgeProjectObjects(ctx context.Context, tenant, project uuid.UUID, keys []string) error {
+	store, err := a.objectStorage(ctx)
+	if err != nil {
+		return err
+	}
+	prefixes := []string{
+		"kickoff/" + tenant.String() + "/" + project.String() + "/",
+		"fabric/" + project.String() + "/imports/",
+		"tenant/" + tenant.String() + "/project/" + project.String() + "/provision/",
+	}
+	for _, prefix := range prefixes {
+		if err := store.DeletePrefix(ctx, prefix); err != nil {
+			return err
+		}
+	}
+	for _, key := range keys {
+		if slices.ContainsFunc(prefixes, func(prefix string) bool { return strings.HasPrefix(key, prefix) }) {
+			continue
+		}
+		if err := store.Delete(ctx, key); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 func (a *Admin) storageProbe(ctx context.Context, write bool) error {
 	store, e := a.ObjectStorage(ctx)

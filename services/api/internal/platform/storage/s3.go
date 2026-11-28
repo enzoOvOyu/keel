@@ -97,6 +97,33 @@ func (s *Store) Delete(ctx context.Context, key string) error {
 	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: &s.cfg.Bucket, Key: &key})
 	return err
 }
+
+func (s *Store) DeletePrefix(ctx context.Context, prefix string) error {
+	if prefix == "" {
+		return errors.New("object prefix is empty")
+	}
+	for {
+		page, err := s.client.ListObjectsV2(ctx, &s3.ListObjectsV2Input{
+			Bucket: &s.cfg.Bucket, Prefix: &prefix, MaxKeys: aws.Int32(1000),
+		})
+		if err != nil || len(page.Contents) == 0 {
+			return err
+		}
+		objects := make([]types.ObjectIdentifier, 0, len(page.Contents))
+		for _, object := range page.Contents {
+			objects = append(objects, types.ObjectIdentifier{Key: object.Key})
+		}
+		result, err := s.client.DeleteObjects(ctx, &s3.DeleteObjectsInput{
+			Bucket: &s.cfg.Bucket, Delete: &types.Delete{Objects: objects, Quiet: aws.Bool(true)},
+		})
+		if err != nil {
+			return err
+		}
+		if len(result.Errors) > 0 {
+			return errors.New("some project objects could not be deleted")
+		}
+	}
+}
 func (s *Store) PresignGet(ctx context.Context, key string) (string, error) {
 	out, err := s3.NewPresignClient(s.client).PresignGetObject(ctx, &s3.GetObjectInput{Bucket: &s.cfg.Bucket, Key: &key}, s3.WithPresignExpires(s.cfg.PresignTTL))
 	if err != nil {

@@ -24193,7 +24193,7 @@
       "delete": {
         "operationId": "deleteProject",
         "summary": "Permanently delete project",
-        "description": "Permanently removes the project and its exclusively owned records and artifacts. Requires platform.projects.delete and project.archive in the target project. Shared assets, catalog and platform audit are retained.",
+        "description": "Queues permanent removal of the project and its exclusively owned records and artifacts. Requires platform.projects.delete and project.archive in the target project. Shared assets, catalog and platform audit are retained.",
         "tags": [
           "project"
         ],
@@ -24231,8 +24231,15 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "Project permanently deleted"
+          "202": {
+            "description": "Deletion accepted. Use the deletion status operation to track the result.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "$ref": "#/components/responses/Error"
@@ -24250,6 +24257,66 @@
             "$ref": "#/components/responses/Error"
           },
           "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/projects/{project_id}/deletion": {
+      "get": {
+        "operationId": "getProjectDeletion",
+        "summary": "Read permanent project deletion status",
+        "tags": [
+          "project"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission": "platform.projects.delete",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The authorized deletion request status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "succeeded",
+                        "failed"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
             "$ref": "#/components/responses/Error"
           }
         }

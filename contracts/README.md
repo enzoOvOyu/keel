@@ -11,7 +11,7 @@
 | 平台聚合 | 0.1.0（聚合文档版本） | [openapi/openapi.yaml](openapi/openapi.yaml) |
 | 平台基础 | 0.1.0 | [openapi/platform.yaml](openapi/platform.yaml) |
 | 身份与 AI Provider | 0.2.0 | [openapi/identity.yaml](openapi/identity.yaml) |
-| 项目 | 0.3.0 | [openapi/project.yaml](openapi/project.yaml) |
+| 项目 | 0.4.0 | [openapi/project.yaml](openapi/project.yaml) |
 | CMDB / IPAM / 型号库 | 1.23.0 | [cmdb.yaml](openapi/cmdb.yaml) 为原有引用入口；[cmdb-facts.yaml](openapi/cmdb-facts.yaml) 为唯一字段/操作正文，禁止两边重复定义 |
 | Kickoff | 1.37.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
 | Fabric | 0.35.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |

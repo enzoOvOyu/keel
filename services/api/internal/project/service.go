@@ -123,6 +123,7 @@ func (s *Service) Register(m *http.ServeMux) {
 	})
 	route("PATCH", "/projects/{project_id}", s.save)
 	s.IAM.Route(m, "DELETE /api/v1/projects/{project_id}", "platform.projects.delete", s.purge)
+	s.IAM.Route(m, "GET /api/v1/projects/{project_id}/deletion", "platform.projects.delete", s.deletionStatus)
 	route("POST", "/projects/{project_id}/archive", s.archive)
 	route("GET", "/projects/{project_id}/deployments", s.deployments)
 	route("POST", "/projects/{project_id}/deployments", s.saveDeployment)

@@ -69,6 +69,12 @@ func TestProjectLifecycleIsolationAndContext(t *testing.T) {
 		if w.Code == http.StatusNoContent {
 			return nil
 		}
+		if method == http.MethodDelete && w.Code == http.StatusAccepted {
+			if w.Header().Get("Location") != "/api/v1"+path+"/deletion" {
+				t.Fatal("deletion status Location missing")
+			}
+			return nil
+		}
 		var result map[string]any
 		if e := json.Unmarshal(w.Body.Bytes(), &result); e != nil {
 			t.Fatal(e)
@@ -210,14 +216,51 @@ func TestProjectLifecycleIsolationAndContext(t *testing.T) {
 	exec(`INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name) VALUES($1,$3,'asset','Exclusive switch'),($2,$3,'asset','Shared switch')`, privateCI, sharedCI, tenant)
 	exec(`INSERT INTO cmdb.asset(ci_id,tenant_id,asset_type,fact_state,planned_asset_key,provenance) VALUES($1::uuid,$3,'switch','planned',$1::text,'[{"source_system":"test","evidence_ref":"purge fixture"}]'),($2::uuid,$3,'switch','planned',$2::text,'[{"source_system":"test","evidence_ref":"purge fixture"}]')`, privateCI, sharedCI, tenant)
 	exec(`INSERT INTO cmdb.project_ci_assignment(assignment_id,tenant_id,ci_id,project_id,assignment_role,reason,valid_from,valid_to) VALUES($1,$4,$5,$7,'engineering','Fixture',now(),NULL),($2,$4,$6,$7,'engineering','Fixture',now()-interval '2 days',now()-interval '1 day'),($3,$4,$6,$8,'engineering','Fixture',now(),NULL)`, uuid.New(), uuid.New(), uuid.New(), tenant, privateCI, sharedCI, id, otherProject["project_id"])
+	exec(`INSERT INTO cmdb.network_address_configuration_period
+		(period_id,tenant_id,asset_id,interface_id,interface_name,purpose,addresses,valid_from,provenance)
+		VALUES ($1,$3,$4,$4,'eth0','management',ARRAY['192.0.2.10/24'::inet],now(),'[]'),
+		       ($2,$3,$5,$5,'eth0','management',ARRAY['192.0.2.11/24'::inet],now(),'[]')`,
+		uuid.New(), uuid.New(), tenant, privateCI, sharedCI)
+	exec(`INSERT INTO platform.secret_record(secret_ref,purpose,scope,owner,ciphertext,nonce,key_version)
+		VALUES ($1,'fabric_ztp_ssh','project',$3,''::bytea,decode(repeat('00',12),'hex'),'test'),
+		       ($2,'fabric_ztp_ssh','project',$4,''::bytea,decode(repeat('00',12),'hex'),'test')`,
+		uuid.New(), uuid.New(), id, otherProject["project_id"])
 	snap := call(owner, "GET", path, nil, 200, 0)
 	call(owner, "DELETE", path, nil, 409, int64(snap["revision"].(float64))-1)
-	call(owner, "DELETE", path, nil, 204, int64(snap["revision"].(float64)))
+	call(owner, "DELETE", path, nil, 202, int64(snap["revision"].(float64)))
+	if status := call(owner, "GET", path+"/deletion", nil, 200, 0); status["status"] != "pending" {
+		t.Fatal("project deletion must remain pending until cleanup", status)
+	}
+	worker := &project.Service{IAM: s, PurgeResources: func(context.Context, uuid.UUID, uuid.UUID, project.PurgeResources) error {
+		return iam.Unavailable
+	}}
+	if started, err := worker.RunPendingDeletion(ctx); err != nil || !started {
+		t.Fatalf("project deletion worker did not process failed attempt: started=%v err=%v", started, err)
+	}
+	if status := call(owner, "GET", path+"/deletion", nil, 200, 0); status["status"] != "failed" {
+		t.Fatal("external cleanup failure must be visible", status)
+	}
+	call(owner, "GET", path, nil, 200, 0)
+	call(owner, "DELETE", path, nil, 202, int64(snap["revision"].(float64)))
+	if started, err := (&project.Service{IAM: s}).RunPendingDeletion(ctx); err != nil || !started {
+		t.Fatalf("project deletion worker did not process job: started=%v err=%v", started, err)
+	}
+	if status := call(owner, "GET", path+"/deletion", nil, 200, 0); status["status"] != "succeeded" {
+		t.Fatal("project deletion must report completion", status)
+	}
 	call(owner, "GET", path, nil, 404, 0)
 	call(owner, "GET", "/projects/"+otherProject["project_id"].(string), nil, 200, 0)
 	var total int
 	if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.ci WHERE ci_id=$1 OR ci_id=$2`, privateCI, sharedCI).Scan(&total); e != nil || total != 1 {
 		t.Fatalf("exclusive CI purged, shared CI retained: count=%d err=%v", total, e)
+	}
+	if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.network_address_configuration_period WHERE asset_id=$1`, sharedCI).Scan(&total); e != nil || total != 1 {
+		t.Fatalf("shared address history must survive deletion: count=%d err=%v", total, e)
+	}
+	var removed, retained int
+	if e := pool.QueryRow(ctx, `SELECT count(*) FILTER (WHERE owner=$1), count(*) FILTER (WHERE owner=$2)
+		FROM platform.secret_record WHERE purpose='fabric_ztp_ssh' AND scope='project'`, id, otherProject["project_id"]).Scan(&removed, &retained); e != nil || removed != 0 || retained != 1 {
+		t.Fatalf("only the deleted project's secret should be removed: deleted=%d retained=%d err=%v", removed, retained, e)
 	}
 
 }

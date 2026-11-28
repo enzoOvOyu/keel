@@ -4416,7 +4416,7 @@ export interface paths {
         post?: never;
         /**
          * Permanently delete project
-         * @description Permanently removes the project and its exclusively owned records and artifacts. Requires platform.projects.delete and project.archive in the target project. Shared assets, catalog and platform audit are retained.
+         * @description Queues permanent removal of the project and its exclusively owned records and artifacts. Requires platform.projects.delete and project.archive in the target project. Shared assets, catalog and platform audit are retained.
          */
         delete: operations["deleteProject"];
         options?: never;
@@ -4426,6 +4426,23 @@ export interface paths {
          * @description Updates project details and lifecycle status. Authorized project.update callers can restore an archived project to a non-archived status using its current If-Match revision; restoration clears archived_at and resumes project engineering writes.
          */
         patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/projects/{project_id}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read permanent project deletion status */
+        get: operations["getProjectDeletion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/projects/{project_id}/archive": {
@@ -31869,9 +31886,10 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Project permanently deleted */
-            204: {
+            /** @description Deletion accepted. Use the deletion status operation to track the result. */
+            202: {
                 headers: {
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -31917,6 +31935,34 @@ export interface operations {
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    getProjectDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The authorized deletion request status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "pending" | "succeeded" | "failed";
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     archiveProject: {
