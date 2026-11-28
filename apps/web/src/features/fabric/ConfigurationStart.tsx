@@ -243,8 +243,8 @@ export function ConfigurationStart({
               className="px-4 pb-3 text-sm text-muted-foreground"
             >
               {w(
-                "当前账号缺少本项目的命令生成权限，请由网络工程师操作。",
-                "Your account lacks command generation permission for this project. Ask a network engineer to generate the commands.",
+                "当前账号没有本项目的配置权限。",
+                "Your account does not have configuration access for this project.",
               )}
             </p>
           )}
