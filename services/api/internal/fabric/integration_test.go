@@ -530,8 +530,12 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 			t.Fatal("Missing paged configuration target", page)
 		}
 		history := call("GET", "/fabric/devices/"+ids[1].(string)+"/history?kind=configuration", nil, 200, "")
-		if history["latest_changeset_id"] != cid || len(history["items"].([]any)) == 0 {
+		if history["latest_changeset_id"] != cid || len(history["items"].([]any)) == 0 || history["latest_configuration_readback"] != nil {
 			t.Fatal("current device ChangeSet was not selected by exact target", history)
+		}
+		executed := call("GET", "/fabric/configuration/changesets?status=executed", nil, 200, "")
+		if len(executed["items"].([]any)) != 0 {
+			t.Fatal("A preview must not appear as an execution", executed)
 		}
 		exact := call("GET", "/fabric/configuration/changesets/"+cid+"/targets?limit=1&asset_id="+ids[1].(string), nil, 200, "")
 		if len(exact["items"].([]any)) != 1 || exact["items"].([]any)[0].(map[string]any)["asset_id"] != ids[1] {
@@ -566,6 +570,15 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		}
 		if done["state"] != "verified" {
 			t.Fatal("Configuration did not reconcile", done)
+		}
+		history = call("GET", "/fabric/devices/"+ids[1].(string)+"/history?kind=ztp&limit=1", nil, 200, "")
+		readback, ok := history["latest_configuration_readback"].(map[string]any)
+		if !ok || readback["changeset_id"] != cid || readback["observed_at"] == nil {
+			t.Fatal("Successful configuration readback must be independent of the history filter", history)
+		}
+		executed = call("GET", "/fabric/configuration/changesets?status=executed&limit=1", nil, 200, "")
+		if items := executed["items"].([]any); len(items) != 1 || items[0].(map[string]any)["changeset_id"] != cid {
+			t.Fatal("Submitted configuration must be available from results", executed)
 		}
 		current, e := facts.ReadNetworkConfiguration(ctx, principal, uuid.MustParse(ids[1].(string)), nil, "default")
 		if e != nil || current.Configuration.Baseline == nil || current.Configuration.Baseline.Hostname == nil || *current.Configuration.Baseline.Hostname != "fixture-applied" {

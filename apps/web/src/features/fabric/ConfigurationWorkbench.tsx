@@ -112,13 +112,27 @@ export function ConfigurationWorkbench(props: Props) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const id = params.get("changeset");
+  const requestedId = params.get("changeset");
   const view =
     location.pathname.endsWith("/results") ||
     params.get("configuration_view") === "results" ||
     params.get("config_tab") === "execution"
       ? "results"
       : "configure";
+  const latestExecution = useQuery({
+    queryKey: [...props.queryKey, "latest-configuration-execution"],
+    enabled:
+      view === "results" && !requestedId && !params.has("configuration_task"),
+    queryFn: ({ signal }) =>
+      api
+        .GET("/fabric/configuration/changesets", {
+          signal,
+          params: { query: { limit: 1, status: "executed" } },
+        })
+        .then(unwrap),
+    retry: false,
+  });
+  const id = requestedId || latestExecution.data?.items[0]?.changeset_id;
   const openResults = (asset?: string | null) => {
     const query = new URLSearchParams(params);
     query.set("configuration_view", "results");
@@ -222,10 +236,11 @@ export function ConfigurationWorkbench(props: Props) {
       {view === "results" && !id && (
         <div className="flex flex-wrap justify-end gap-2">{resultActions}</div>
       )}
+      {view === "results" && <ErrorNotice error={latestExecution.error} />}
       <ConfigurationStart
         {...props}
         view={view}
-        activeId={id}
+        activeId={id ?? null}
         onOpen={openChange}
         w={w}
         actions={
@@ -280,6 +295,10 @@ export function ConfigurationWorkbench(props: Props) {
             })
           }
         />
+      ) : view === "results" && latestExecution.isFetching ? (
+        <p className="p-4 text-sm text-muted-foreground">
+          {w("加载实施结果…", "Loading implementation results…")}
+        </p>
       ) : view === "results" ? (
         <div className="grid overflow-hidden rounded-xl border bg-card lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
           <aside className="border-b bg-muted/15 p-4 lg:border-r lg:border-b-0">
@@ -288,8 +307,8 @@ export function ConfigurationWorkbench(props: Props) {
             </h3>
             <p className="mt-4 text-sm text-muted-foreground">
               {w(
-                "生成设备命令后查看实施目标。",
-                "Generate device commands to view implementation targets.",
+                "提交设备命令后显示执行目标。",
+                "Targets appear after device commands are submitted.",
               )}
             </p>
           </aside>
@@ -300,12 +319,12 @@ export function ConfigurationWorkbench(props: Props) {
             <div className="mt-4 flex flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center">
               <Terminal className="mb-3 size-6 text-muted-foreground" />
               <p className="text-sm font-medium">
-                {w("尚未选择配置", "No configuration selected")}
+                {w("暂无设备执行记录", "No device execution records")}
               </p>
               <p className="mt-2 max-w-md text-sm text-muted-foreground">
                 {w(
-                  "请先生成设备命令，或从历史配置中选择。",
-                  "Generate device commands or choose from configuration history.",
+                  "任务提交后，这里会显示逐设备的返回结果。",
+                  "Per-device results appear here after submission.",
                 )}
               </p>
             </div>
@@ -825,9 +844,12 @@ function ChangeWorkbench({
     !target.operational_checks?.some((check) => check.status === "attention");
   const selectTarget = (v: string) =>
     setParams((p) => {
+      p.set("changeset", id);
       p.set("config_asset", v);
       return p;
     });
+  const deviceDetailParams = new URLSearchParams(params);
+  deviceDetailParams.set("changeset", id);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1220,8 +1242,8 @@ function ChangeWorkbench({
                 <Link
                   to={fabricDeviceDestination(
                     t.asset_id,
-                    params,
-                    `/fabric/workbench/${view === "results" ? "results" : "commands"}?${params}`,
+                    deviceDetailParams,
+                    `/fabric/workbench/${view === "results" ? "results" : "commands"}?${deviceDetailParams}`,
                   )}
                   className="mr-3 shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline focus-visible:outline-ring"
                   aria-label={

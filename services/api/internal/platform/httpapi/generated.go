@@ -13999,6 +13999,21 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 	}
 }
 
+// Defines values for FabricListChangeSetsParamsStatus.
+const (
+	Executed FabricListChangeSetsParamsStatus = "executed"
+)
+
+// Valid indicates whether the value is a known member of the FabricListChangeSetsParamsStatus enum.
+func (e FabricListChangeSetsParamsStatus) Valid() bool {
+	switch e {
+	case Executed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricListConfigProfilesParamsStatus.
 const (
 	FabricListConfigProfilesParamsStatusAll       FabricListConfigProfilesParamsStatus = "all"
@@ -20703,6 +20718,14 @@ type FabricDeviceAddressTarget struct {
 	PreparationRevision int64                          `json:"preparation_revision"`
 }
 
+// FabricDeviceConfigurationReadback Latest successful post-apply configuration for the same scoped device, independent of current plan and history filters.
+type FabricDeviceConfigurationReadback struct {
+	ChangesetId       openapi_types.UUID `json:"changeset_id"`
+	ObservedAt        *time.Time         `json:"observed_at,omitempty"`
+	PlanRevision      int64              `json:"plan_revision"`
+	WorkspaceRevision int64              `json:"workspace_revision"`
+}
+
 // FabricDeviceHistoryPage defines model for FabricDeviceHistoryPage.
 type FabricDeviceHistoryPage struct {
 	HasMore bool                        `json:"has_more"`
@@ -20710,7 +20733,10 @@ type FabricDeviceHistoryPage struct {
 
 	// LatestChangesetId Latest device ChangeSet from the current workspace and plan. Independent of history filters and cursor.
 	LatestChangesetId *openapi_types.UUID `json:"latest_changeset_id,omitempty"`
-	NextCursor        *string             `json:"next_cursor,omitempty"`
+
+	// LatestConfigurationReadback Latest successful post-apply configuration for the same scoped device, independent of current plan and history filters.
+	LatestConfigurationReadback *FabricDeviceConfigurationReadback `json:"latest_configuration_readback,omitempty"`
+	NextCursor                  *string                            `json:"next_cursor,omitempty"`
 }
 
 // FabricDeviceHistoryRecord defines model for FabricDeviceHistoryRecord.
@@ -30327,7 +30353,13 @@ type FabricDownloadBootstrapParams struct {
 type FabricListChangeSetsParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Status Select submitted changes across workspace and plan revisions, newest ChangeSet first. The cursor is bound to this filter.
+	Status *FabricListChangeSetsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
 }
+
+// FabricListChangeSetsParamsStatus defines parameters for FabricListChangeSets.
+type FabricListChangeSetsParamsStatus string
 
 // FabricPreviewChangeSetParams defines parameters for FabricPreviewChangeSet.
 type FabricPreviewChangeSetParams struct {
@@ -36997,7 +37029,7 @@ type ServerInterface interface {
 	// FabricReportZTPProgress fabricReportZTPProgress
 	// (POST /fabric/bootstrap/{token}/progress)
 	FabricReportZTPProgress(w http.ResponseWriter, r *http.Request, token string)
-	// FabricListChangeSets fabricListChangeSets
+	// FabricListChangeSets List configuration ChangeSets and submitted execution batches
 	// (GET /fabric/configuration/changesets)
 	FabricListChangeSets(w http.ResponseWriter, r *http.Request, params FabricListChangeSetsParams)
 	// FabricPreviewChangeSet fabricPreviewChangeSet
@@ -52010,6 +52042,19 @@ func (siw *ServerInterfaceWrapper) FabricListChangeSets(w http.ResponseWriter, r
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
 		}
 		return
 	}

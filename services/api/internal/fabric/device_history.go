@@ -3,14 +3,12 @@ package fabric
 import (
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
 )
@@ -92,14 +90,29 @@ func (s *Service) deviceHistory(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	out := f.FabricDeviceHistoryPage{Items: []f.FabricDeviceHistoryRecord{}}
-	err = s.IAM.Pool.QueryRow(ctx, `SELECT c.changeset_id FROM fabric.configuration_changeset c
-		JOIN fabric.configuration_target t USING(changeset_id)
-		WHERE c.tenant_id=$1 AND c.project_id=$2 AND c.deployment_id IS NOT DISTINCT FROM $3::uuid
-		  AND t.asset_id=$4 AND c.workspace_revision=$5 AND c.plan_revision=$6
-		ORDER BY (c.command_revision>0) DESC,c.created_at DESC,c.changeset_id DESC LIMIT 1`,
-		p.TenantID, p.ProjectID, p.DeploymentID, asset, workspace.Revision, plan.Revision).Scan(&out.LatestChangesetId)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	var readback f.FabricDeviceConfigurationReadback
+	var readbackID *uuid.UUID
+	// 当前目标和最近实际回采分别选取。新预览不能盖掉已经记录的现场配置。
+	err = s.IAM.Pool.QueryRow(ctx, `WITH scoped AS NOT MATERIALIZED (
+		SELECT c.changeset_id,c.workspace_revision,c.plan_revision,c.command_revision,c.created_at,t.raw_result
+		FROM fabric.configuration_changeset c JOIN fabric.configuration_target t USING(changeset_id)
+		WHERE c.tenant_id=$1 AND c.project_id=$2 AND c.deployment_id IS NOT DISTINCT FROM $3::uuid AND t.asset_id=$4
+	)
+	SELECT (SELECT changeset_id FROM scoped WHERE workspace_revision=$5 AND plan_revision=$6
+	        ORDER BY (command_revision>0) DESC,created_at DESC,changeset_id DESC LIMIT 1),
+	       r.changeset_id,coalesce(r.workspace_revision,0),coalesce(r.plan_revision,0),r.observed_at
+	FROM (SELECT 1) seed LEFT JOIN LATERAL (
+		SELECT changeset_id,workspace_revision,plan_revision,(raw_result->>'observed_at')::timestamptz observed_at
+		FROM scoped WHERE raw_result->>'status'='success' AND jsonb_typeof(raw_result->'configuration')='object'
+		ORDER BY coalesce((raw_result->>'observed_at')::timestamptz,created_at) DESC,created_at DESC,changeset_id DESC LIMIT 1
+	) r ON true`, p.TenantID, p.ProjectID, p.DeploymentID, asset, workspace.Revision, plan.Revision).
+		Scan(&out.LatestChangesetId, &readbackID, &readback.WorkspaceRevision, &readback.PlanRevision, &readback.ObservedAt)
+	if err != nil {
 		return err
+	}
+	if readbackID != nil {
+		readback.ChangesetId = *readbackID
+		out.LatestConfigurationReadback = &readback
 	}
 
 	rows, err := s.IAM.Pool.Query(ctx, deviceHistorySQL, p.TenantID, p.ProjectID, p.DeploymentID, asset, kind, from, to, before, key, limit+1)

@@ -89,6 +89,8 @@
 
 ## Fabric
 
+- Fabric `0.34.0` 的实施结果默认读取已提交批次，设备详情分别读取当前计划与最近成功回采。已复核 88 个工作区、60 个确认方案、4 个执行项目的 11 个批次和 61 条逐设备执行回执。资料开局模拟的旧方案回采可从设备详情打开，预览项目显示尚未执行。独立 PostgreSQL 的 Fabric 集成验证通过。 [接口基线](contracts/FABRIC-API-BASELINE.md#fabric-0340--实施回执与回采入口) · [浏览器证据](docs/qa/fabric-consumption-completion/historical-device-readback-1440.png)
+
 - 本地 140 个项目已核对实际工作台记录。88 个已接收网络输入，其中 28 个未确认方案、1 个未生成预览、55 个仅生成预览、4 个已执行并回采。现有 55 台设备已有配置回采，默认详情能关联当前方案的 29 台，其余 26 台的回采只能从历史进入。资料开局全流程模拟抽查到一台设备旧方案保留 64 条端口回采，但默认详情的当前工件为空。 [逐项目核查](docs/qa/fabric-consumption-completion/workbench-data-audit-2026-11-28.csv)
 
 - 项目交付负责人默认拥有本项目的配置准备权限（`fabric.configure`），用于生成预览和编辑设备命令。迁移 112 同时覆盖现有项目绑定和新建项目默认角色。设备命令下发仍使用独立的 `fabric.deploy` 授权。 [授权迁移](db/migrations/00112_fabric_delivery_lead_configuration.sql)

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.33.0",
+    "version": "0.34.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -2071,7 +2071,7 @@
       "get": {
         "operationId": "fabricGetDeviceHistory",
         "summary": "Paginated implementation history for one authorized Fabric device",
-        "description": "Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.",
+        "description": "Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. The latest successful configuration readback is resolved separately across versions. History uses record creation time for ordering and date filtering; observation and execution times remain independent.",
         "tags": ["Fabric"],
         "x-permission-code": "fabric.read",
         "x-additional-permission-codes": ["cmdb.assets.read"],
@@ -6695,7 +6695,7 @@
     "/fabric/configuration/changesets": {
       "get": {
         "operationId": "fabricListChangeSets",
-        "summary": "fabricListChangeSets",
+        "summary": "List configuration ChangeSets and submitted execution batches",
         "tags": ["Fabric"],
         "x-permission-code": "fabric.read",
         "x-scope": "project",
@@ -6866,6 +6866,15 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 200
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Select submitted changes across workspace and plan revisions, newest ChangeSet first. The cursor is bound to this filter.",
+            "schema": {
+              "type": "string",
+              "enum": ["executed"]
             }
           }
         ]
@@ -8504,6 +8513,9 @@
             "format": "uuid",
             "description": "Latest device ChangeSet from the current workspace and plan. Independent of history filters and cursor."
           },
+          "latest_configuration_readback": {
+            "$ref": "#/components/schemas/FabricDeviceConfigurationReadback"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -8515,6 +8527,30 @@
           },
           "next_cursor": {
             "type": "string"
+          }
+        }
+      },
+      "FabricDeviceConfigurationReadback": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["changeset_id", "workspace_revision", "plan_revision"],
+        "description": "Latest successful post-apply configuration for the same scoped device, independent of current plan and history filters.",
+        "properties": {
+          "changeset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "plan_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

@@ -489,3 +489,8 @@ HTTP 以原有 OpenAPI 扩展并生成客户端。CMDB `1.10.0` 与 Fabric 同�
 ## Fabric 0.33.0 · SU 容量与固定端口实施
 
 方案审查新增可选 `compute_capacity`。拆分端口沿用原配置、发现、命令冻结和回采 API。ZTP 单设备重试复用原创建批次和 Kea 发布 API。 [固定组网输入与实施](consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#178-固定-su-容量与拆分实施)
+
+## Fabric 0.34.0 · 实施回执与回采入口
+
+- 实施结果通过 `GET /fabric/configuration/changesets?status=executed` 获取已经提交的变更，按变更创建时间和稳定 ID 倒序分页。结果保留成功、失败和执行中的批次。查询使用当前授权项目与部署，游标绑定筛选条件。无筛选的原历史查询保留原排序。
+- 设备历史的 `latest_changeset_id` 仍指向当前输入和方案的配置工件。`latest_configuration_readback` 独立返回该设备最近成功的应用后回采，带原始变更 ID、输入修订、方案修订和已记录的观测时间。两个引用以相同稳定 CI 和授权项目、部署为范围，不受时间筛选或历史分页影响。接口、路由与健康标签按该回采引用读取实际信息，计划目标沿原方案展示。

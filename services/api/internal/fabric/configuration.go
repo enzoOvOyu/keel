@@ -460,12 +460,30 @@ func (s *Service) listChangeSets(w http.ResponseWriter, r *http.Request) error {
 	if _, e := s.scope(r, "fabric.read", false); e != nil {
 		return e
 	}
+	status := r.URL.Query().Get("status")
+	if status != "" && status != "executed" {
+		return iam.Invalid
+	}
 	after, limit, e := ztpPage(r)
 	if e != nil {
 		return e
 	}
 	p := iam.Current(r)
-	rows, e := s.IAM.Pool.Query(r.Context(), `WITH page AS(SELECT * FROM fabric.configuration_changeset WHERE tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid AND changeset_id>$4 ORDER BY changeset_id LIMIT $5)SELECT (`+changesetJSON+`)||jsonb_build_object('target_count',n.total,'applied_count',n.applied,'failed_count',n.failed) FROM page c CROSS JOIN LATERAL(SELECT count(*)total,count(*)FILTER(WHERE status='applied')applied,count(*)FILTER(WHERE status IN('failed','conflict','unsupported','missing_information'))failed FROM fabric.configuration_target WHERE changeset_id=c.changeset_id)n ORDER BY c.changeset_id`, p.TenantID, p.ProjectID, p.DeploymentID, after, limit+1)
+	page := `AND changeset_id>$4 ORDER BY changeset_id LIMIT $5`
+	order := "c.changeset_id"
+	if status == "executed" {
+		page = `AND launched_by IS NOT NULL AND ($4::uuid='00000000-0000-0000-0000-000000000000' OR
+			(created_at,changeset_id)<(SELECT created_at,changeset_id FROM fabric.configuration_changeset
+			 WHERE changeset_id=$4 AND tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid))
+			ORDER BY created_at DESC,changeset_id DESC LIMIT $5`
+		order = "c.created_at DESC,c.changeset_id DESC"
+	}
+	rows, e := s.IAM.Pool.Query(r.Context(), `WITH page AS(SELECT * FROM fabric.configuration_changeset
+		WHERE tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid `+page+`)
+		SELECT (`+changesetJSON+`)||jsonb_build_object('target_count',n.total,'applied_count',n.applied,'failed_count',n.failed)
+		FROM page c CROSS JOIN LATERAL(SELECT count(*)total,count(*)FILTER(WHERE status='applied')applied,
+		count(*)FILTER(WHERE status IN('failed','conflict','unsupported','missing_information'))failed
+		FROM fabric.configuration_target WHERE changeset_id=c.changeset_id)n ORDER BY `+order, p.TenantID, p.ProjectID, p.DeploymentID, after, limit+1)
 	if e != nil {
 		return e
 	}

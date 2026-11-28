@@ -18,16 +18,23 @@ export function WorkbenchNavigation() {
     >
       {pages.map(([key, label, Icon]) => {
         const query = new URLSearchParams(params);
+        const current = location.pathname.endsWith("/" + key);
         query.delete("configuration_view");
         query.delete("config_tab");
         query.delete("tab");
+        if (!current) {
+          for (const param of [
+            "changeset",
+            "config_asset",
+            "configuration_task",
+          ])
+            query.delete(param);
+        }
         return (
           <Link
             key={key}
             to={`/fabric/workbench/${key}${query.size ? `?${query}` : ""}`}
-            aria-current={
-              location.pathname.endsWith("/" + key) ? "page" : undefined
-            }
+            aria-current={current ? "page" : undefined}
             className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors hover:bg-background/70 focus-visible:outline focus-visible:outline-ring ${location.pathname.endsWith("/" + key) ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}
           >
             <Icon className="size-4" />

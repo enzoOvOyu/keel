@@ -166,7 +166,13 @@ export function DeviceImplementationDetail({
     enabled: !!device,
     retry: false,
   });
-  const changeId = params.get("changeset") || recent.data?.latest_changeset_id;
+  const selectedChange = params.get("changeset");
+  const changeId = selectedChange || recent.data?.latest_changeset_id;
+  const readback = recent.data?.latest_configuration_readback;
+  const separateReadback =
+    !selectedChange && readback?.changeset_id !== changeId
+      ? readback
+      : undefined;
   const change = useQuery({
     queryKey: [...queryKey, "device-artifact", changeId],
     enabled: !!changeId,
@@ -207,6 +213,31 @@ export function DeviceImplementationDetail({
     retry: false,
   });
   const target = targets.data?.items.find((t) => t.asset_id === id);
+  const lastActual = useQuery({
+    queryKey: [
+      ...queryKey,
+      "device-artifact-target",
+      separateReadback?.changeset_id,
+      id,
+      "readback",
+    ],
+    enabled:
+      !!separateReadback && ["ports", "routing", "health"].includes(view),
+    queryFn: ({ signal }) =>
+      api
+        .GET("/fabric/configuration/changesets/{changeset_id}/targets", {
+          signal,
+          params: {
+            path: { changeset_id: separateReadback!.changeset_id },
+            query: { asset_id: id, limit: 1 },
+          },
+        })
+        .then(unwrap),
+    retry: false,
+  });
+  const actualTarget = separateReadback
+    ? lastActual.data?.items.find((t) => t.asset_id === id)
+    : target;
   const loadingArtifact =
     (!params.get("changeset") && recent.isPending) ||
     (!!changeId &&
@@ -220,6 +251,26 @@ export function DeviceImplementationDetail({
   const latest = activities[0];
   const executionParams = new URLSearchParams(params);
   executionParams.set("device_view", "execution");
+  const readbackParams = new URLSearchParams(params);
+  if (separateReadback)
+    readbackParams.set("changeset", separateReadback.changeset_id);
+  readbackParams.set("device_view", "configuration");
+  const readbackLink = separateReadback && (
+    <Link
+      className="text-sm text-primary hover:underline"
+      to={`?${readbackParams}`}
+    >
+      {w("最近配置回采", "Latest configuration readback")} ·{" "}
+      {w("输入", "Input")} r{separateReadback.workspace_revision} ·{" "}
+      {w("方案", "Plan")} r{separateReadback.plan_revision}
+      {separateReadback.observed_at && (
+        <>
+          {" "}
+          · <DateValue value={separateReadback.observed_at} />
+        </>
+      )}
+    </Link>
+  );
   const commandSubmitted = !!(
     target?.command_execution ||
     target?.flows_batch_id ||
@@ -373,9 +424,15 @@ export function DeviceImplementationDetail({
                 {w("配置核对", "Configuration verification")}
               </p>
               <p className="mt-1 text-sm">
-                {target?.observed_configuration
-                  ? activityLabel(target.status, w)
-                  : w("暂无实际配置回采", "No actual configuration readback")}
+                {separateReadback ? (
+                  readbackLink
+                ) : loadingArtifact ? (
+                  <Skeleton className="h-4 w-24" />
+                ) : target?.observed_configuration ? (
+                  activityLabel(target.status, w)
+                ) : (
+                  w("暂无实际配置回采", "No actual configuration readback")
+                )}
               </p>
             </div>
             {latest && (
@@ -567,10 +624,12 @@ export function DeviceImplementationDetail({
           </details>
         </TabsContent>
         <TabsContent value="ports" className="space-y-4">
+          {readbackLink}
+          <ErrorNotice error={lastActual.error} />
           <DeviceInterfaces
             id={id}
             observed={observed}
-            target={target}
+            target={actualTarget}
             queryKey={queryKey}
             w={w}
           />
@@ -597,6 +656,7 @@ export function DeviceImplementationDetail({
           />
         </TabsContent>
         <TabsContent value="configuration" className="space-y-4">
+          {readbackLink}
           <ErrorNotice
             error={
               recent.error || change.error || targets.error || commands.error
@@ -769,19 +829,25 @@ export function DeviceImplementationDetail({
           )}
         </TabsContent>
         <TabsContent value="routing" className="space-y-4">
-          <ErrorNotice error={artifactError} />
-          {loadingArtifact ? (
+          {readbackLink}
+          <ErrorNotice
+            error={separateReadback ? lastActual.error : artifactError}
+          />
+          {(separateReadback ? lastActual.isPending : loadingArtifact) ? (
             <Skeleton className="h-32" />
           ) : (
-            <OperationalEvidence target={target} w={w} routing />
+            <OperationalEvidence target={actualTarget} w={w} routing />
           )}
         </TabsContent>
         <TabsContent value="health" className="space-y-4">
-          <ErrorNotice error={artifactError} />
-          {loadingArtifact ? (
+          {readbackLink}
+          <ErrorNotice
+            error={separateReadback ? lastActual.error : artifactError}
+          />
+          {(separateReadback ? lastActual.isPending : loadingArtifact) ? (
             <Skeleton className="h-32" />
           ) : (
-            <OperationalEvidence target={target} w={w} />
+            <OperationalEvidence target={actualTarget} w={w} />
           )}
         </TabsContent>
         <TabsContent value="execution" className="space-y-4">

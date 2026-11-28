@@ -2421,6 +2421,21 @@ func (e StorageNetworkIntentTransport) Valid() bool {
 	}
 }
 
+// Defines values for FabricListChangeSetsParamsStatus.
+const (
+	Executed FabricListChangeSetsParamsStatus = "executed"
+)
+
+// Valid indicates whether the value is a known member of the FabricListChangeSetsParamsStatus enum.
+func (e FabricListChangeSetsParamsStatus) Valid() bool {
+	switch e {
+	case Executed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricListConfigProfilesParamsStatus.
 const (
 	FabricListConfigProfilesParamsStatusAll       FabricListConfigProfilesParamsStatus = "all"
@@ -3428,6 +3443,14 @@ type FabricDeviceAddressTarget struct {
 	PreparationRevision int64                          `json:"preparation_revision"`
 }
 
+// FabricDeviceConfigurationReadback Latest successful post-apply configuration for the same scoped device, independent of current plan and history filters.
+type FabricDeviceConfigurationReadback struct {
+	ChangesetId       openapi_types.UUID `json:"changeset_id"`
+	ObservedAt        *time.Time         `json:"observed_at,omitempty"`
+	PlanRevision      int64              `json:"plan_revision"`
+	WorkspaceRevision int64              `json:"workspace_revision"`
+}
+
 // FabricDeviceHistoryPage defines model for FabricDeviceHistoryPage.
 type FabricDeviceHistoryPage struct {
 	HasMore bool                        `json:"has_more"`
@@ -3435,7 +3458,10 @@ type FabricDeviceHistoryPage struct {
 
 	// LatestChangesetId Latest device ChangeSet from the current workspace and plan. Independent of history filters and cursor.
 	LatestChangesetId *openapi_types.UUID `json:"latest_changeset_id,omitempty"`
-	NextCursor        *string             `json:"next_cursor,omitempty"`
+
+	// LatestConfigurationReadback Latest successful post-apply configuration for the same scoped device, independent of current plan and history filters.
+	LatestConfigurationReadback *FabricDeviceConfigurationReadback `json:"latest_configuration_readback,omitempty"`
+	NextCursor                  *string                            `json:"next_cursor,omitempty"`
 }
 
 // FabricDeviceHistoryRecord defines model for FabricDeviceHistoryRecord.
@@ -4633,7 +4659,13 @@ type FabricDownloadBootstrapParams struct {
 type FabricListChangeSetsParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Status Select submitted changes across workspace and plan revisions, newest ChangeSet first. The cursor is bound to this filter.
+	Status *FabricListChangeSetsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
 }
+
+// FabricListChangeSetsParamsStatus defines parameters for FabricListChangeSets.
+type FabricListChangeSetsParamsStatus string
 
 // FabricPreviewChangeSetParams defines parameters for FabricPreviewChangeSet.
 type FabricPreviewChangeSetParams struct {
@@ -5230,7 +5262,7 @@ type ClientInterface interface {
 	// Corresponds with POST /fabric/bootstrap/{token}/progress (the `FabricReportZTPProgress` operationId).
 	FabricReportZTPProgress(ctx context.Context, token string, body FabricReportZTPProgressJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// FabricListChangeSets fabricListChangeSets
+	// FabricListChangeSets List configuration ChangeSets and submitted execution batches
 	//
 	// Corresponds with GET /fabric/configuration/changesets (the `FabricListChangeSets` operationId).
 	FabricListChangeSets(ctx context.Context, params *FabricListChangeSetsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -5454,7 +5486,7 @@ type ClientInterface interface {
 
 	// FabricGetDeviceHistory Paginated implementation history for one authorized Fabric device
 	//
-	// Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
+	// Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. The latest successful configuration readback is resolved separately across versions. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
 	//
 	// Corresponds with GET /fabric/devices/{asset_id}/history (the `FabricGetDeviceHistory` operationId).
 	FabricGetDeviceHistory(ctx context.Context, assetId openapi_types.UUID, params *FabricGetDeviceHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -5949,7 +5981,7 @@ func (c *Client) FabricReportZTPProgress(ctx context.Context, token string, body
 	return c.Client.Do(req)
 }
 
-// FabricListChangeSets fabricListChangeSets
+// FabricListChangeSets List configuration ChangeSets and submitted execution batches
 //
 // Corresponds with GET /fabric/configuration/changesets (the `FabricListChangeSets` operationId).
 func (c *Client) FabricListChangeSets(ctx context.Context, params *FabricListChangeSetsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -6513,7 +6545,7 @@ func (c *Client) FabricPreviewDevicePreparationImportWithBody(ctx context.Contex
 
 // FabricGetDeviceHistory Paginated implementation history for one authorized Fabric device
 //
-// Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
+// Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. The latest successful configuration readback is resolved separately across versions. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
 //
 // Corresponds with GET /fabric/devices/{asset_id}/history (the `FabricGetDeviceHistory` operationId).
 func (c *Client) FabricGetDeviceHistory(ctx context.Context, assetId openapi_types.UUID, params *FabricGetDeviceHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -7666,6 +7698,18 @@ func NewFabricListChangeSetsRequest(server string, params *FabricListChangeSetsP
 		if params.Limit != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -10856,7 +10900,7 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /fabric/bootstrap/{token}/progress (the `FabricReportZTPProgress` operationId).
 	FabricReportZTPProgressWithResponse(ctx context.Context, token string, body FabricReportZTPProgressJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricReportZTPProgressResponse, error)
 
-	// FabricListChangeSetsWithResponse fabricListChangeSets
+	// FabricListChangeSetsWithResponse List configuration ChangeSets and submitted execution batches
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -11098,7 +11142,7 @@ type ClientWithResponsesInterface interface {
 
 	// FabricGetDeviceHistoryWithResponse Paginated implementation history for one authorized Fabric device
 	//
-	// Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
+	// Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. The latest successful configuration readback is resolved separately across versions. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -17476,7 +17520,7 @@ func (c *ClientWithResponses) FabricReportZTPProgressWithResponse(ctx context.Co
 	return ParseFabricReportZTPProgressResponse(rsp)
 }
 
-// FabricListChangeSetsWithResponse fabricListChangeSets
+// FabricListChangeSetsWithResponse List configuration ChangeSets and submitted execution batches
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -17922,7 +17966,7 @@ func (c *ClientWithResponses) FabricPreviewDevicePreparationImportWithBodyWithRe
 
 // FabricGetDeviceHistoryWithResponse Paginated implementation history for one authorized Fabric device
 //
-// Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
+// Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. The latest successful configuration readback is resolved separately across versions. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
 //
 // Returns a wrapper object for the known response body format(s).
 //

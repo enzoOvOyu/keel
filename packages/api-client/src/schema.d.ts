@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * Paginated implementation history for one authorized Fabric device
-         * @description Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
+         * @description Returns scoped records addressed by the original CMDB CI. The latest ChangeSet is selected from records for this device and the current workspace and plan. The latest successful configuration readback is resolved separately across versions. History uses record creation time for ordering and date filtering; observation and execution times remain independent.
          */
         get: operations["fabricGetDeviceHistory"];
         put?: never;
@@ -7027,7 +7027,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** fabricListChangeSets */
+        /** List configuration ChangeSets and submitted execution batches */
         get: operations["fabricListChangeSets"];
         put?: never;
         /** fabricPreviewChangeSet */
@@ -8413,6 +8413,17 @@ export interface components {
             };
             request_id: string;
         };
+        /** @description Latest successful post-apply configuration for the same scoped device, independent of current plan and history filters. */
+        FabricDeviceConfigurationReadback: {
+            /** Format: uuid */
+            changeset_id: string;
+            /** Format: int64 */
+            workspace_revision: number;
+            /** Format: int64 */
+            plan_revision: number;
+            /** Format: date-time */
+            observed_at?: string;
+        };
         FabricDeviceHistoryRecord: {
             record_key: string;
             /** @enum {string} */
@@ -8445,6 +8456,7 @@ export interface components {
              * @description Latest device ChangeSet from the current workspace and plan. Independent of history filters and cursor.
              */
             latest_changeset_id?: string;
+            latest_configuration_readback?: components["schemas"]["FabricDeviceConfigurationReadback"];
             items: components["schemas"]["FabricDeviceHistoryRecord"][];
             has_more: boolean;
             next_cursor?: string;
@@ -39417,6 +39429,8 @@ export interface operations {
             query?: {
                 cursor?: string;
                 limit?: number;
+                /** @description Select submitted changes across workspace and plan revisions, newest ChangeSet first. The cursor is bound to this filter. */
+                status?: "executed";
             };
             header?: never;
             path?: never;

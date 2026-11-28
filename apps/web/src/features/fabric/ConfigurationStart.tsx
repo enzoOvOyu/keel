@@ -82,7 +82,7 @@ export function ConfigurationStart({
       props.workspace.revision,
       scopeKey,
     ],
-    enabled: !!implementation && !requestedTask,
+    enabled: view === "configure" && !!implementation && !requestedTask,
     queryFn: ({ signal }) =>
       api
         .GET("/fabric/task-records", {
@@ -99,7 +99,9 @@ export function ConfigurationStart({
         .then(unwrap),
     retry: false,
   });
-  const taskId = requestedTask || records.data?.items[0]?.task_id;
+  const taskId =
+    requestedTask ||
+    (view === "configure" ? records.data?.items[0]?.task_id : undefined);
   const task = useQuery({
     queryKey: [...props.queryKey, "configuration-generation", taskId],
     enabled: !!taskId,
