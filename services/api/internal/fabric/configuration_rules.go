@@ -3,6 +3,7 @@ package fabric
 import (
 	"encoding/json"
 	"fmt"
+	"net/netip"
 	"reflect"
 	"regexp"
 	"sort"
@@ -143,6 +144,42 @@ func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]s
 		set(append(path, "autonomous-system"), r.LocalAsn)
 		set(append(path, "router-id"), r.RouterId)
 		set(append(path, "enable"), "on")
+		for _, family := range []struct {
+			name     string
+			ipv4     bool
+			enabled  *bool
+			prefixes *[]string
+		}{
+			{"ipv4-unicast", true, r.Ipv4UnicastEnabled, r.AdvertisedIpv4Prefixes},
+			{"ipv6-unicast", false, r.Ipv6UnicastEnabled, r.AdvertisedIpv6Prefixes},
+		} {
+			af := append(append([]string{}, path...), "address-family", family.name)
+			if family.enabled != nil {
+				state := "disabled"
+				if *family.enabled {
+					state = "enabled"
+				}
+				set(append(af, "state"), state)
+			}
+			if family.prefixes == nil || len(*family.prefixes) == 0 {
+				continue
+			}
+			if family.enabled != nil && !*family.enabled {
+				return nil, taskError("BGP_ADDRESS_FAMILY_DISABLED", "已禁用的 BGP 地址族不能宣告前缀")
+			}
+			if family.enabled == nil {
+				set(append(af, "state"), "enabled")
+			}
+			seen := make(map[netip.Prefix]bool, len(*family.prefixes))
+			for _, value := range *family.prefixes {
+				prefix, err := netip.ParsePrefix(value)
+				if err != nil || prefix.Addr().Is4() != family.ipv4 || prefix != prefix.Masked() || seen[prefix] {
+					return nil, taskError("INVALID_BGP_PREFIX", "宣告前缀必须是与地址族匹配的唯一网段："+value)
+				}
+				seen[prefix] = true
+				out = append(out, append(append([]string{"nv", "set"}, af...), "network", prefix.String()))
+			}
+		}
 		if r.EcmpPaths != nil {
 			set(append(path, "address-family", "ipv4-unicast", "multipaths", "ebgp"), *r.EcmpPaths)
 		}
@@ -190,6 +227,32 @@ func configurationDiff(current any, target f.FabricNetworkConfiguration) []f.Fab
 	var visit func(string, any, any)
 	visit = func(path string, a, b any) {
 		if b == nil {
+			return
+		}
+		if path == "routing.advertised_ipv4_prefixes" || path == "routing.advertised_ipv6_prefixes" {
+			canonical := func(v any) string {
+				p, e := netip.ParsePrefix(fmt.Sprint(v))
+				if e != nil {
+					return fmt.Sprint(v)
+				}
+				return p.String()
+			}
+			left, collected := a.([]any)
+			wanted, _ := b.([]any)
+			observed := make(map[string]bool, len(left))
+			for _, v := range left {
+				observed[canonical(v)] = true
+			}
+			for _, v := range wanted {
+				prefix := canonical(v)
+				if observed[prefix] {
+					visit(path+"."+prefix, prefix, prefix)
+				} else if collected {
+					out = append(out, f.FabricConfigDiff{Path: path + "." + prefix, Target: prefix, Status: "change"})
+				} else {
+					visit(path+"."+prefix, nil, prefix)
+				}
+			}
 			return
 		}
 		// 二层目标一次表达精确端口成员关系。未指定 native VLAN 表示丢弃未打标帧。

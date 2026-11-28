@@ -142,6 +142,31 @@ func (s *Service) materializeNetworkConfiguration(r *http.Request, tx pgx.Tx, as
 		}
 	}
 	if v := value.Routing; v != nil {
+		// 老版产生的回采可能没有地址族；缺测值不能抹掉已采集的配置。
+		var previous c.CmdbNetworkRoutingConfig
+		var raw []byte
+		if e := tx.QueryRow(r.Context(), `SELECT coalesce((SELECT to_jsonb(p)
+			FROM cmdb.network_routing_configuration_period p WHERE tenant_id=$1 AND asset_id=$2 AND vrf=$3
+			AND valid_to IS NULL AND recorded_to IS NULL),'{}'::jsonb)`, tenant, asset, v.Vrf).Scan(&raw); e != nil {
+			return e
+		}
+		if e := json.Unmarshal(raw, &previous); e != nil {
+			return e
+		}
+		routing := *v
+		if routing.Ipv4UnicastEnabled == nil {
+			routing.Ipv4UnicastEnabled = previous.Ipv4UnicastEnabled
+		}
+		if routing.Ipv6UnicastEnabled == nil {
+			routing.Ipv6UnicastEnabled = previous.Ipv6UnicastEnabled
+		}
+		if routing.AdvertisedIpv4Prefixes == nil {
+			routing.AdvertisedIpv4Prefixes = previous.AdvertisedIpv4Prefixes
+		}
+		if routing.AdvertisedIpv6Prefixes == nil {
+			routing.AdvertisedIpv6Prefixes = previous.AdvertisedIpv6Prefixes
+		}
+		v = &routing
 		if e := close("network_routing_configuration_period", "asset_id", asset, " AND vrf=$5", v.Vrf); e != nil {
 			return e
 		}
@@ -154,7 +179,11 @@ func (s *Service) materializeNetworkConfiguration(r *http.Request, tx pgx.Tx, as
 		}
 
 		id := uuid.New()
-		if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.network_routing_configuration_period(period_id,tenant_id,asset_id,vrf,local_asn,router_id,ecmp_paths,valid_from,recorded_from,provenance)VALUES($1,$2,$3,$4,$5,$6::inet,$7,$8,$9,$10)`, id, tenant, asset, v.Vrf, v.LocalAsn, v.RouterId, v.EcmpPaths, at, known, provenance); e != nil {
+		if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.network_routing_configuration_period(
+			period_id,tenant_id,asset_id,vrf,local_asn,router_id,ecmp_paths,valid_from,recorded_from,provenance,
+			ipv4_unicast_enabled,ipv6_unicast_enabled,advertised_ipv4_prefixes,advertised_ipv6_prefixes)
+			VALUES($1,$2,$3,$4,$5,$6::inet,$7,$8,$9,$10,$11,$12,$13::cidr[],$14::cidr[])`, id, tenant, asset, v.Vrf, v.LocalAsn, v.RouterId, v.EcmpPaths, at, known, provenance,
+			v.Ipv4UnicastEnabled, v.Ipv6UnicastEnabled, v.AdvertisedIpv4Prefixes, v.AdvertisedIpv6Prefixes); e != nil {
 			return e
 		}
 		peers := [][]any{}

@@ -30,6 +30,9 @@ func captureNetworkMembers(r *http.Request, tx pgx.Tx, tenant, id uuid.UUID, val
 	for _, section := range networkRevisionSections {
 		body := "to_jsonb(p)-'recorded_to'"
 		if section.name == "network_routing" {
+			body += `-ARRAY['ipv4_unicast_enabled','ipv6_unicast_enabled','advertised_ipv4_prefixes','advertised_ipv6_prefixes']
+				||jsonb_strip_nulls(jsonb_build_object('ipv4_unicast_enabled',p.ipv4_unicast_enabled,'ipv6_unicast_enabled',p.ipv6_unicast_enabled,
+				'advertised_ipv4_prefixes',p.advertised_ipv4_prefixes,'advertised_ipv6_prefixes',p.advertised_ipv6_prefixes))`
 			body += "||jsonb_build_object('peers',coalesce((SELECT jsonb_agg(to_jsonb(x)ORDER BY peer)FROM cmdb.network_bgp_peer_configuration x WHERE routing_period_id=p.period_id),'[]'::jsonb),'bfd_profiles',coalesce((SELECT jsonb_agg(to_jsonb(x)ORDER BY name)FROM cmdb.network_bfd_profile_configuration x WHERE routing_period_id=p.period_id),'[]'::jsonb))"
 		}
 		if section.name == "network_roce" {

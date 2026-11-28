@@ -494,3 +494,9 @@ HTTP 以原有 OpenAPI 扩展并生成客户端。CMDB `1.10.0` 与 Fabric 同�
 
 - 实施结果通过 `GET /fabric/configuration/changesets?status=executed` 获取已经提交的变更，按变更创建时间和稳定 ID 倒序分页。结果保留成功、失败和执行中的批次。查询使用当前授权项目与部署，游标绑定筛选条件。无筛选的原历史查询保留原排序。
 - 设备历史的 `latest_changeset_id` 仍指向当前输入和方案的配置工件。`latest_configuration_readback` 独立返回该设备最近成功的应用后回采，带原始变更 ID、输入修订、方案修订和已记录的观测时间。两个引用以相同稳定 CI 和授权项目、部署为范围，不受时间筛选或历史分页影响。接口、路由与健康标签按该回采引用读取实际信息，计划目标沿原方案展示。
+
+## Fabric 0.35.0 / CMDB 1.23.0 · BGP 地址族和前缀宣告
+
+- 路由目标可按 VRF 显式配置 IPv4、IPv6 单播状态和各自的宣告前缀。前缀必须是同地址族的网络 CIDR。填写前缀时同一地址族默认启用，显式禁用与宣告同一地址族前缀属于配置冲突。
+- 宣告按增量生成。未填写的前缀保留设备设置。回采按设备实际应用的地址族状态和 network 配置核对，额外已配置前缀不影响目标核对。观测缺测时保持未知或读取已有记录。CMDB 以布尔和 CIDR 数组保存时态配置，固定 Revision 的 network_routing 投影及 Topology 实施视角读取同一数据。
+- 单播配置与网络宣告属于配置事实。BGP 会话建立和对端实际接收前缀沿运行核查采集。 [NVIDIA Cumulus 5.16 BGP](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-3/Border-Gateway-Protocol-BGP/Basic-BGP-Configuration/)

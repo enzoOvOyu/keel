@@ -27,5 +27,5 @@
 | 3 个 NVL72 项目的 6 台带外交换机显示名带斜杠，原命令直接使用该字符串设置主机名。 | 自动生成时保留合法名称，对其他名称转换并加稳定设备标识后缀。3 个项目均在浏览器重新生成命令并复核原显示名和 CI。 |
 | 自定义 Bond 名称如 storage-lag，旧生成器直接增成员，缺少 NVUE 要求的接口类型声明。 | 新命令在首个成员之前声明一次接口类型。回归覆盖两个成员和默认 bond 前缀的既有行为。本轮持久化预览样本里尚无已绑定的自定义 Bond，可用真机证据仍待采集。 [NVIDIA Cumulus 5.16 Bond](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-2/Bonding-Link-Aggregation/) |
 | 实施结果会选择最近预览。单设备当前方案没有配置时，历史实际回采从默认页面消失。任务记录的执行链接也会进入命令编辑。 | 实施结果默认选已提交批次，设备详情独立显示最近回采及原版本。任务记录跳转执行结果时保留原批次，方案任务保留范围。 |
-| BGP 样例未覆盖业务前缀发布和真实会话收敛。 | 22 台有路由配置的目标共 1,026 个已指定邻居，命令逐项对上。现行结构化生成未覆盖前缀宣告和地址族启用。模拟回执验证了配置下发和读回。需要路由宣告的工程仍须明确配置前缀和地址族。 [NVIDIA Cumulus 5.16 BGP](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-3/Border-Gateway-Protocol-BGP/Basic-BGP-Configuration/) |
+| BGP 样例未覆盖业务前缀发布和真实会话收敛。 | 22 台有路由配置的目标共 1,026 个已指定邻居，命令逐项对上。随后在 Fabric 0.35.0 补齐按 VRF 配置 IPv4、IPv6 单播和前缀宣告。模拟回执验证配置生成、下发能力和读回。实际路由发布及会话收敛仍需设备网络提供证据。 [NVIDIA Cumulus 5.16 BGP](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-3/Border-Gateway-Protocol-BGP/Basic-BGP-Configuration/) |
 | RoCE 预览使用 NVUE 官方模式。 | 259 个目标的模式均可逐项对照。自定义 PFC、ECN、队列和缓存参数以及真实 ASIC、吞吐、NCCL 效果缺少现场验收证据。 [NVIDIA Cumulus 5.16 RoCE](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/) |

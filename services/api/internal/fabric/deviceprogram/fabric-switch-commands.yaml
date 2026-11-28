@@ -236,6 +236,22 @@ tasks:
           if asn is not None and router is not None:
            r={'vrf':vrf,'local_asn':int(asn),'router_id':router,'peers':[]}
            optional(r,'ecmp_paths',path_value(tree,'address-family','ipv4-unicast','multipaths','ebgp'),int)
+           for version in ('ipv4','ipv6'):
+            family=path_value(tree,'address-family',version+'-unicast')
+            if not isinstance(family,dict):continue
+            state=family.get('state',family.get('enable'))
+            if isinstance(state,dict):state=state.get('applied',scalar(state))
+            if state in (True,'on','enabled','enable'):r[version+'_unicast_enabled']=True
+            elif state in (False,'off','disabled','disable'):r[version+'_unicast_enabled']=False
+            networks=path_value(family,'network')
+            if isinstance(networks,str):networks=[networks]
+            elif isinstance(networks,dict):networks=list(networks)
+            if isinstance(networks,list):
+             try:
+              prefixes=[ipaddress.ip_network(value) for value in networks]
+              if all(prefix.version==int(version[-1]) for prefix in prefixes):
+               r['advertised_'+version+'_prefixes']=sorted({str(prefix) for prefix in prefixes})
+             except (TypeError,ValueError):pass
            for name,n in (tree.get('neighbor',{})or{}).items():
             remote=path_value(n,'remote-as')
             if remote is None or not str(remote).isdigit():continue

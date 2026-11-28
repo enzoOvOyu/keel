@@ -8991,6 +8991,14 @@ export interface components {
             local_asn: number;
             /** Format: ipv4 */
             router_id: string;
+            /** @description Explicit IPv4 unicast address-family state for this VRF. */
+            ipv4_unicast_enabled?: boolean;
+            /** @description Explicit IPv6 unicast address-family state for this VRF. */
+            ipv6_unicast_enabled?: boolean;
+            /** @description Explicit IPv4 BGP network statements. The configured list is additive. */
+            advertised_ipv4_prefixes?: string[];
+            /** @description Explicit IPv6 BGP network statements. The configured list is additive. */
+            advertised_ipv6_prefixes?: string[];
             ecmp_paths?: number;
             peers: components["schemas"]["FabricBGPPeer"][];
             bfd_profiles?: components["schemas"]["FabricBFDProfile"][];
@@ -14378,6 +14386,14 @@ export interface components {
             local_asn: number;
             /** Format: ipv4 */
             router_id: string;
+            /** @description Explicit IPv4 unicast address-family state for this VRF. */
+            ipv4_unicast_enabled?: boolean;
+            /** @description Explicit IPv6 unicast address-family state for this VRF. */
+            ipv6_unicast_enabled?: boolean;
+            /** @description Explicit IPv4 BGP network statements. The configured list is additive. */
+            advertised_ipv4_prefixes?: string[];
+            /** @description Explicit IPv6 BGP network statements. The configured list is additive. */
+            advertised_ipv6_prefixes?: string[];
             ecmp_paths?: number;
             peers: components["schemas"]["CmdbNetworkBGPPeer"][];
             bfd_profiles?: components["schemas"]["CmdbNetworkBFDProfile"][];

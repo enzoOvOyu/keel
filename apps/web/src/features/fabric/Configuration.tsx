@@ -716,6 +716,85 @@ export function ConfigurationFields({
               />
             </Field>
           </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {(["ipv4", "ipv6"] as const).map((family) => {
+              const label = family === "ipv4" ? "IPv4" : "IPv6";
+              const state = `${family}_unicast_enabled` as const;
+              const prefixes = `advertised_${family}_prefixes` as const;
+              const value = routing[prefixes]?.join("\n") || "";
+              return (
+                <section className="space-y-3" key={family}>
+                  <Field label={w(`${label} 单播`, `${label} unicast`)}>
+                    <Select
+                      value={
+                        routing[state] === undefined
+                          ? "preserve"
+                          : String(routing[state])
+                      }
+                      onValueChange={(v) =>
+                        setTarget({
+                          routing: {
+                            ...routing,
+                            [state]:
+                              v === "preserve" ? undefined : v === "true",
+                          },
+                        })
+                      }
+                    >
+                      <SelectTrigger
+                        aria-label={w(`${label} 单播`, `${label} unicast`)}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="preserve">
+                          {w("沿用设备配置", "Use device setting")}
+                        </SelectItem>
+                        <SelectItem value="true">
+                          {w("启用", "Enabled")}
+                        </SelectItem>
+                        <SelectItem value="false">
+                          {w("禁用", "Disabled")}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field
+                    label={w(
+                      `${label} 宣告前缀`,
+                      `${label} advertised prefixes`,
+                    )}
+                  >
+                    <Textarea
+                      aria-label={w(
+                        `${label} 宣告前缀`,
+                        `${label} advertised prefixes`,
+                      )}
+                      rows={2}
+                      key={value}
+                      defaultValue={value}
+                      placeholder={
+                        family === "ipv4" ? "192.0.2.0/24" : "2001:db8::/48"
+                      }
+                      onBlur={(event) => {
+                        const entries = event.target.value
+                          .trim()
+                          .split(/[\s,;，；]+/)
+                          .filter(Boolean);
+                        if (entries.join("\n") !== value)
+                          setTarget({
+                            routing: {
+                              ...routing,
+                              [prefixes]: entries.length ? entries : undefined,
+                            },
+                          });
+                      }}
+                    />
+                  </Field>
+                </section>
+              );
+            })}
+          </div>
           <div className="space-y-3 rounded-lg border p-3">
             <div className="flex items-center justify-between">
               <Label>{w("BFD 配置（选填）", "BFD profiles (optional)")}</Label>

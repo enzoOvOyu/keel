@@ -519,6 +519,24 @@
       "FabricRoutingConfig": {
         "additionalProperties": false,
         "properties": {
+          "advertised_ipv4_prefixes": {
+            "description": "Explicit IPv4 BGP network statements. The configured list is additive.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1024,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "advertised_ipv6_prefixes": {
+            "description": "Explicit IPv6 BGP network statements. The configured list is additive.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1024,
+            "type": "array",
+            "uniqueItems": true
+          },
           "bfd_profiles": {
             "items": {
               "$ref": "#/components/schemas/FabricBFDProfile"
@@ -529,6 +547,14 @@
             "maximum": 256,
             "minimum": 1,
             "type": "integer"
+          },
+          "ipv4_unicast_enabled": {
+            "description": "Explicit IPv4 unicast address-family state for this VRF.",
+            "type": "boolean"
+          },
+          "ipv6_unicast_enabled": {
+            "description": "Explicit IPv6 unicast address-family state for this VRF.",
+            "type": "boolean"
           },
           "local_asn": {
             "maximum": 4294967295,

@@ -49051,6 +49051,32 @@
             "type": "string",
             "format": "ipv4"
           },
+          "ipv4_unicast_enabled": {
+            "type": "boolean",
+            "description": "Explicit IPv4 unicast address-family state for this VRF."
+          },
+          "ipv6_unicast_enabled": {
+            "type": "boolean",
+            "description": "Explicit IPv6 unicast address-family state for this VRF."
+          },
+          "advertised_ipv4_prefixes": {
+            "type": "array",
+            "maxItems": 1024,
+            "uniqueItems": true,
+            "description": "Explicit IPv4 BGP network statements. The configured list is additive.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "advertised_ipv6_prefixes": {
+            "type": "array",
+            "maxItems": 1024,
+            "uniqueItems": true,
+            "description": "Explicit IPv6 BGP network statements. The configured list is additive.",
+            "items": {
+              "type": "string"
+            }
+          },
           "ecmp_paths": {
             "type": "integer",
             "minimum": 1,
@@ -71210,6 +71236,32 @@
           "router_id": {
             "type": "string",
             "format": "ipv4"
+          },
+          "ipv4_unicast_enabled": {
+            "type": "boolean",
+            "description": "Explicit IPv4 unicast address-family state for this VRF."
+          },
+          "ipv6_unicast_enabled": {
+            "type": "boolean",
+            "description": "Explicit IPv6 unicast address-family state for this VRF."
+          },
+          "advertised_ipv4_prefixes": {
+            "type": "array",
+            "maxItems": 1024,
+            "uniqueItems": true,
+            "description": "Explicit IPv4 BGP network statements. The configured list is additive.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "advertised_ipv6_prefixes": {
+            "type": "array",
+            "maxItems": 1024,
+            "uniqueItems": true,
+            "description": "Explicit IPv6 BGP network statements. The configured list is additive.",
+            "items": {
+              "type": "string"
+            }
           },
           "ecmp_paths": {
             "type": "integer",

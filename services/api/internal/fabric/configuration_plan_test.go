@@ -53,6 +53,44 @@ func TestCumulusCommandGenerationUsesValidHostnameAndNamedBond(t *testing.T) {
 	}
 }
 
+func TestCumulusBGPAddressFamiliesAndAdvertisedPrefixes(t *testing.T) {
+	var target f.FabricNetworkConfiguration
+	if err := json.Unmarshal([]byte(`{"routing":{"vrf":"fabric","local_asn":65100,"router_id":"192.0.2.1","peers":[],"ipv4_unicast_enabled":true,"advertised_ipv4_prefixes":["192.0.2.0/24"],"advertised_ipv6_prefixes":["2001:DB8::/48"]}}`), &target); err != nil {
+		t.Fatal(err)
+	}
+	commands, err := configurationCommands(target, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, command := range commands {
+		lines = append(lines, strings.Join(command, " "))
+	}
+	for _, line := range []string{
+		"nv set vrf fabric router bgp address-family ipv4-unicast state enabled",
+		"nv set vrf fabric router bgp address-family ipv4-unicast network 192.0.2.0/24",
+		"nv set vrf fabric router bgp address-family ipv6-unicast state enabled",
+		"nv set vrf fabric router bgp address-family ipv6-unicast network 2001:db8::/48",
+	} {
+		if !slices.Contains(lines, line) {
+			t.Fatal("missing explicit NVUE command", line, lines)
+		}
+	}
+	observed := *target.Routing
+	observed.AdvertisedIpv6Prefixes = &[]string{"2001:db8:1::/48", "2001:db8::/48"}
+	if !configurationMatches(f.FabricNetworkConfiguration{Routing: &observed}, target) {
+		t.Fatal("canonical prefix comparison rejected an extra existing route")
+	}
+	observed.AdvertisedIpv6Prefixes = nil
+	if configurationMatches(f.FabricNetworkConfiguration{Routing: &observed}, target) {
+		t.Fatal("missing observed prefix incorrectly passed")
+	}
+	target.Routing.AdvertisedIpv4Prefixes = &[]string{"192.0.2.1/24"}
+	if _, err := configurationCommands(target, nil); err == nil {
+		t.Fatal("host bits were silently rounded in a BGP advertisement")
+	}
+}
+
 func TestEngineeringDispatchKeepsLargeDeviceCommandsInOneTarget(t *testing.T) {
 	commands := make([][]string, 0, 6*128)
 	for port := 1; port <= 128; port++ {

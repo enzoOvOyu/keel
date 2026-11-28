@@ -17915,12 +17915,23 @@ type CmdbNetworkRoCEConfigMode string
 
 // CmdbNetworkRoutingConfig defines model for CmdbNetworkRoutingConfig.
 type CmdbNetworkRoutingConfig struct {
-	BfdProfiles *[]CmdbNetworkBFDProfile `json:"bfd_profiles,omitempty"`
-	EcmpPaths   *int                     `json:"ecmp_paths,omitempty"`
-	LocalAsn    int                      `json:"local_asn"`
-	Peers       []CmdbNetworkBGPPeer     `json:"peers"`
-	RouterId    string                   `json:"router_id"`
-	Vrf         string                   `json:"vrf"`
+	// AdvertisedIpv4Prefixes Explicit IPv4 BGP network statements. The configured list is additive.
+	AdvertisedIpv4Prefixes *[]string `json:"advertised_ipv4_prefixes,omitempty"`
+
+	// AdvertisedIpv6Prefixes Explicit IPv6 BGP network statements. The configured list is additive.
+	AdvertisedIpv6Prefixes *[]string                `json:"advertised_ipv6_prefixes,omitempty"`
+	BfdProfiles            *[]CmdbNetworkBFDProfile `json:"bfd_profiles,omitempty"`
+	EcmpPaths              *int                     `json:"ecmp_paths,omitempty"`
+
+	// Ipv4UnicastEnabled Explicit IPv4 unicast address-family state for this VRF.
+	Ipv4UnicastEnabled *bool `json:"ipv4_unicast_enabled,omitempty"`
+
+	// Ipv6UnicastEnabled Explicit IPv6 unicast address-family state for this VRF.
+	Ipv6UnicastEnabled *bool                `json:"ipv6_unicast_enabled,omitempty"`
+	LocalAsn           int                  `json:"local_asn"`
+	Peers              []CmdbNetworkBGPPeer `json:"peers"`
+	RouterId           string               `json:"router_id"`
+	Vrf                string               `json:"vrf"`
 }
 
 // CmdbNetworkSwitchportConfig Observed Layer 2 membership on the exact physical port or its configured bond.
@@ -21487,12 +21498,23 @@ type FabricRoCEConfigMode string
 
 // FabricRoutingConfig defines model for FabricRoutingConfig.
 type FabricRoutingConfig struct {
-	BfdProfiles *[]FabricBFDProfile `json:"bfd_profiles,omitempty"`
-	EcmpPaths   *int                `json:"ecmp_paths,omitempty"`
-	LocalAsn    int                 `json:"local_asn"`
-	Peers       []FabricBGPPeer     `json:"peers"`
-	RouterId    string              `json:"router_id"`
-	Vrf         string              `json:"vrf"`
+	// AdvertisedIpv4Prefixes Explicit IPv4 BGP network statements. The configured list is additive.
+	AdvertisedIpv4Prefixes *[]string `json:"advertised_ipv4_prefixes,omitempty"`
+
+	// AdvertisedIpv6Prefixes Explicit IPv6 BGP network statements. The configured list is additive.
+	AdvertisedIpv6Prefixes *[]string           `json:"advertised_ipv6_prefixes,omitempty"`
+	BfdProfiles            *[]FabricBFDProfile `json:"bfd_profiles,omitempty"`
+	EcmpPaths              *int                `json:"ecmp_paths,omitempty"`
+
+	// Ipv4UnicastEnabled Explicit IPv4 unicast address-family state for this VRF.
+	Ipv4UnicastEnabled *bool `json:"ipv4_unicast_enabled,omitempty"`
+
+	// Ipv6UnicastEnabled Explicit IPv6 unicast address-family state for this VRF.
+	Ipv6UnicastEnabled *bool           `json:"ipv6_unicast_enabled,omitempty"`
+	LocalAsn           int             `json:"local_asn"`
+	Peers              []FabricBGPPeer `json:"peers"`
+	RouterId           string          `json:"router_id"`
+	Vrf                string          `json:"vrf"`
 }
 
 // FabricScopedImplementation defines model for FabricScopedImplementation.

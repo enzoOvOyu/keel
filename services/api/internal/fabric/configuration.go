@@ -304,6 +304,16 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 			name := configurationHostname(device.DisplayName, id)
 			config.Baseline.Hostname = &name
 		}
+		if routing := config.Routing; routing != nil {
+			// 宣告前缀隐含启用同一地址族，预览和回采核对使用同一目标。
+			enabled := true
+			if routing.Ipv4UnicastEnabled == nil && routing.AdvertisedIpv4Prefixes != nil && len(*routing.AdvertisedIpv4Prefixes) > 0 {
+				routing.Ipv4UnicastEnabled = &enabled
+			}
+			if routing.Ipv6UnicastEnabled == nil && routing.AdvertisedIpv6Prefixes != nil && len(*routing.AdvertisedIpv6Prefixes) > 0 {
+				routing.Ipv6UnicastEnabled = &enabled
+			}
+		}
 		target.Configuration = config
 		if device.AssetType != "switch" && device.AssetType != "router" {
 			reason("unsupported", "The NVUE adapter applies to network switches/routers")

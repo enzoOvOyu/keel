@@ -759,7 +759,7 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		if e = pool.QueryRow(ctx, `SELECT ci_id FROM cmdb.network_port_period WHERE owner_asset_id=$1 AND name='swp1' AND fact_state='observed' AND recorded_to IS NULL AND valid_to IS NULL`, asset).Scan(&port); e != nil {
 			t.Fatal(e)
 		}
-		raw := fmt.Sprintf(`{"ports":[{"port_id":%q,"admin_state":"up","speed":"1G","mtu":9000,"switchport":{"mode":"trunk","bridge_name":"br_default","native_vlan":100,"allowed_vlans":[120,130]}}],"routing":{"vrf":"default","local_asn":65001,"router_id":"192.0.2.1","peers":[{"peer":"192.0.2.2","remote_asn":65002,"bfd":true,"bfd_profile":"explicit_bfd"}],"bfd_profiles":[{"name":"explicit_bfd","detect_multiplier":3,"min_tx_interval_ms":300,"min_rx_interval_ms":300}]},"roce":{"mode":"lossless","pfc_priorities":[3],"ecn_enabled":true,"traffic_mapping":[{"priority":3,"traffic_class":3}],"buffer_pools":[{"name":"roce-pool","allocation_unit":"percent","allocation_value":50,"switch_priorities":[3]}]}}`, port)
+		raw := fmt.Sprintf(`{"ports":[{"port_id":%q,"admin_state":"up","speed":"1G","mtu":9000,"switchport":{"mode":"trunk","bridge_name":"br_default","native_vlan":100,"allowed_vlans":[120,130]}}],"routing":{"vrf":"default","local_asn":65001,"router_id":"192.0.2.1","ipv4_unicast_enabled":true,"ipv6_unicast_enabled":true,"advertised_ipv4_prefixes":["192.0.2.0/24"],"advertised_ipv6_prefixes":["2001:db8::/48"],"peers":[{"peer":"192.0.2.2","remote_asn":65002,"bfd":true,"bfd_profile":"explicit_bfd"}],"bfd_profiles":[{"name":"explicit_bfd","detect_multiplier":3,"min_tx_interval_ms":300,"min_rx_interval_ms":300}]},"roce":{"mode":"lossless","pfc_priorities":[3],"ecn_enabled":true,"traffic_mapping":[{"priority":3,"traffic_class":3}],"buffer_pools":[{"name":"roce-pool","allocation_unit":"percent","allocation_value":50,"switch_priorities":[3]}]}}`, port)
 		var config cm.CmdbNetworkConfiguration
 		if e = json.Unmarshal([]byte(raw), &config); e != nil {
 			t.Fatal(e)
@@ -802,8 +802,23 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		if !found {
 			t.Fatal("Pinned configuration missing exact port", pinned)
 		}
+		routingFacts := call("GET", "/cmdb/revisions/"+stageRevision+"/engineering?section=network_routing&asset_id="+asset.String(), nil, 200, "")
+		routing := routingFacts["items"].([]any)[0].(map[string]any)["configuration"].(map[string]any)["routing"].(map[string]any)
+		if routing["ipv4_unicast_enabled"] != true || routing["ipv6_unicast_enabled"] != true ||
+			fmt.Sprint(routing["advertised_ipv4_prefixes"]) != "[192.0.2.0/24]" || fmt.Sprint(routing["advertised_ipv6_prefixes"]) != "[2001:db8::/48]" {
+			t.Fatal("Pinned routing configuration lost address family or prefixes", routing)
+		}
 		second := time.Now().UTC()
-		apply("typed-configuration-second", second, config)
+		partial := config
+		copiedRouting := *partial.Routing
+		copiedRouting.Ipv6UnicastEnabled, copiedRouting.AdvertisedIpv6Prefixes = nil, nil
+		partial.Routing = &copiedRouting
+		apply("typed-configuration-second", second, partial)
+		current, e = facts.ReadNetworkConfiguration(ctx, principal, asset, []uuid.UUID{port}, "default")
+		if e != nil || current.Configuration.Routing == nil || current.Configuration.Routing.AdvertisedIpv6Prefixes == nil ||
+			fmt.Sprint(*current.Configuration.Routing.AdvertisedIpv6Prefixes) != "[2001:db8::/48]" {
+			t.Fatal("Readback omission dropped the previously collected IPv6 prefix", current, e)
+		}
 		var peers, mapping, pools, bfd int
 		if e = pool.QueryRow(ctx, `SELECT (SELECT count(*)FROM cmdb.network_routing_configuration_period r JOIN cmdb.network_bgp_peer_configuration p ON p.routing_period_id=r.period_id WHERE r.asset_id=$1 AND r.recorded_to IS NULL),(SELECT count(*)FROM cmdb.network_roce_configuration_period r JOIN cmdb.network_roce_traffic_mapping p ON p.roce_period_id=r.period_id WHERE r.asset_id=$1 AND r.recorded_to IS NULL),(SELECT count(*)FROM cmdb.network_roce_configuration_period r JOIN cmdb.network_roce_buffer_pool p ON p.roce_period_id=r.period_id WHERE r.asset_id=$1 AND r.recorded_to IS NULL),(SELECT count(*)FROM cmdb.network_routing_configuration_period r JOIN cmdb.network_bfd_profile_configuration p ON p.routing_period_id=r.period_id WHERE r.asset_id=$1 AND r.recorded_to IS NULL)`, asset).Scan(&peers, &mapping, &pools, &bfd); e != nil || peers != 2 || mapping != 2 || pools != 2 || bfd != 2 {
 			t.Fatal("Closed valid periods lost typed child facts", peers, mapping, pools, bfd, e)

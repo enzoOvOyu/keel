@@ -100,6 +100,16 @@ export function configurationFields(
     add(w("本地 ASN", "Local ASN"), r.local_asn);
     add("Router ID", r.router_id);
     add("ECMP", r.ecmp_paths);
+    add(w("IPv4 单播", "IPv4 unicast"), r.ipv4_unicast_enabled);
+    add(w("IPv6 单播", "IPv6 unicast"), r.ipv6_unicast_enabled);
+    add(
+      w("IPv4 宣告前缀", "IPv4 advertised prefixes"),
+      r.advertised_ipv4_prefixes?.join(", "),
+    );
+    add(
+      w("IPv6 宣告前缀", "IPv6 advertised prefixes"),
+      r.advertised_ipv6_prefixes?.join(", "),
+    );
     for (const peer of r.peers) {
       add(w("BGP 邻居", "BGP peer"), `${peer.peer} · AS${peer.remote_asn}`);
       add("BFD", peer.bfd);

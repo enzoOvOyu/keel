@@ -33,6 +33,13 @@ requests={
   dict(ifname='swp3',vlans=[pvid(1),dict(vlan=201)]),
  ],
  ('nv','show','interface','bond1','--output','json'):{'bond':{'member':{'swp2':{}}}},
+ ('nv','show','vrf','fabric','router','bgp','--output','json'):{
+  'autonomous-system':65101,'router-id':'192.0.2.1',
+  'address-family':{
+   'ipv4-unicast':{'state':{'applied':'enabled','operational':'disabled'},'network':'192.0.2.0/24'},
+   'ipv6-unicast':{'state':'disabled','network':{}},
+  },
+ },
 }
 def call(argv,**kwargs):
  key=tuple(argv)
@@ -45,7 +52,7 @@ builtins.open=lambda *args,**kwargs:tempfile.TemporaryFile()
 os.environ['KEEL_TARGET_INPUT']=json.dumps({
  'asset_id':'fixture','commands':[],'nos_version_prefix':'5.16','expected_serial':'LAB-SERIAL',
  'port_names':{'access':'swp1','bond':'swp2','unexpected-native':'swp3','missing':'swp4'},
- 'expected_configuration':{'ports':[
+ 'expected_configuration':{'routing':{'vrf':'fabric','peers':[]},'ports':[
   {'port_id':'access','switchport':{'mode':'access','access_vlan':101}},
   {'port_id':'bond','bond_name':'bond1','switchport':{'mode':'trunk','allowed_vlans':[212,210,211],'native_vlan':200}},
   {'port_id':'unexpected-native','switchport':{'mode':'trunk','allowed_vlans':[201]}},
@@ -68,7 +75,8 @@ exec(os.environ['KEEL_FIXTURE_PROGRAM'])
 		Data struct {
 			Status        string `json:"status"`
 			Configuration struct {
-				Ports []struct {
+				Routing map[string]any `json:"routing"`
+				Ports   []struct {
 					PortID     string         `json:"port_id"`
 					Switchport map[string]any `json:"switchport"`
 				} `json:"ports"`
@@ -86,6 +94,13 @@ exec(os.environ['KEEL_FIXTURE_PROGRAM'])
 	}
 	data := payload.Data
 	ports, checks := data.Configuration.Ports, data.OperationalChecks
+	routing := data.Configuration.Routing
+	ipv4, _ := routing["advertised_ipv4_prefixes"].([]any)
+	ipv6, knownEmpty := routing["advertised_ipv6_prefixes"].([]any)
+	if routing["ipv4_unicast_enabled"] != true || routing["ipv6_unicast_enabled"] != false ||
+		len(ipv4) != 1 || ipv4[0] != "192.0.2.0/24" || !knownEmpty || len(ipv6) != 0 {
+		t.Fatalf("incorrect applied BGP address family or prefix evidence: %+v", routing)
+	}
 	if data.Status != "success" || len(ports) != 4 || ports[0].Switchport["access_vlan"] != float64(101) ||
 		ports[1].Switchport["native_vlan"] != float64(200) || ports[2].Switchport["native_vlan"] != float64(1) || ports[3].Switchport != nil {
 		t.Fatalf("incorrect measured switchport evidence: %+v", data)

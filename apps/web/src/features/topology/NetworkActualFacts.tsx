@@ -203,6 +203,22 @@ function factFields(
                 ...summary,
                 ["Router ID", r.router_id],
                 [c("ECMP 路径数", "ECMP paths"), r.ecmp_paths],
+                [
+                  c("IPv4 单播", "IPv4 unicast"),
+                  enabled(r.ipv4_unicast_enabled, c),
+                ],
+                [
+                  c("IPv6 单播", "IPv6 unicast"),
+                  enabled(r.ipv6_unicast_enabled, c),
+                ],
+                [
+                  c("IPv4 宣告前缀", "IPv4 advertised prefixes"),
+                  r.advertised_ipv4_prefixes?.join(", "),
+                ],
+                [
+                  c("IPv6 宣告前缀", "IPv6 advertised prefixes"),
+                  r.advertised_ipv6_prefixes?.join(", "),
+                ],
               ],
             },
             ...r.peers.map((peer) => ({

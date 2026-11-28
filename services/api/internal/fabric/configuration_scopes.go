@@ -148,10 +148,26 @@ func mergeSharedRouting(left, right *f.FabricRoutingConfig) (*f.FabricRoutingCon
 	}
 	base, extra := *left, *right
 	base.Peers, extra.Peers = nil, nil
+	base.AdvertisedIpv4Prefixes, extra.AdvertisedIpv4Prefixes = nil, nil
+	base.AdvertisedIpv6Prefixes, extra.AdvertisedIpv6Prefixes = nil, nil
 	out, ok := mergeSharedTarget(&base, &extra)
 	if !ok {
 		return nil, false
 	}
+	union := func(a, b *[]string) *[]string {
+		if a == nil {
+			return b
+		}
+		if b == nil {
+			return a
+		}
+		prefixes := append(slices.Clone(*a), (*b)...)
+		slices.Sort(prefixes)
+		prefixes = slices.Compact(prefixes)
+		return &prefixes
+	}
+	out.AdvertisedIpv4Prefixes = union(left.AdvertisedIpv4Prefixes, right.AdvertisedIpv4Prefixes)
+	out.AdvertisedIpv6Prefixes = union(left.AdvertisedIpv6Prefixes, right.AdvertisedIpv6Prefixes)
 	out.Peers = slices.Clone(left.Peers)
 	byPeer := make(map[string]int, len(left.Peers))
 	for i, peer := range out.Peers {
