@@ -89,7 +89,7 @@
 
 ## Fabric
 
-- 54 个历史 QA 方案按原生成版本续跑。已入库项目复用固定 Revision，其余经原确认入口分批写入。已修复批量交接事务重复占用连接及后台中断后的续跑。2026-11-28 04:50 UTC 已核对 45 个项目、174 个网络范围、7,272 条端接和 6,222 个确认范围端口成员，9 个项目仍在写入。命令预览逐目标记录未发现的现场身份。正式下发、回采、Topology 实施读回及多 NOS 的验收边界以各自实际回执为准。 [逐项目、逐范围及工作台证据](docs/qa/fabric-consumption-completion/cohort-54/)
+- 54 个历史 QA 方案已按原生成版本完整入库，全部固定交接、审查并生成命令预览。已核对 222 个网络范围、19,302 条端接、1,984 台规划网络设备和 20,058 个确认范围端口成员。17 个范围未获得配置档案分配，835 个预览目标待采集设备身份。批量交接读写连接争用和规划任务中断续跑已修复。迁移 111 将端接校验限定到稳定端口的时态版本，已在本地应用。正式下发、回采和 Topology 实施读回由独立 Cumulus 模拟闭环支撑，其他 NOS 按现有适配与实际证据判定。 [逐项目、逐范围及工作台证据](docs/qa/fabric-consumption-completion/cohort-54/)
 
 - Fabric `0.33.0` 读取固定的 Fabric／Plane、SU／Rail、同版容量、拆分父口与通道、存储约束、Bond 完整成员和带外上联。24 个历史工作区的 100 个范围通过最新候选生成与审查。隔离项目的新命令经 Flows 下发并回采，固定交付 Revision 的 32 条端口配置及路由和 RoCE 已由 Topology 读取。失败 ZTP 可针对单设备重新引导，原记录保留，回归已走通 Kea、Option 239、TFTP、新脚本和 SSH 正式纳管。IB／UFM、Dell 非 Cumulus 适配和各项目正式交付仍按实际能力和记录核对。 [逐项目及验收证据](docs/qa/fabric-consumption-completion/) · [组网输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#178-固定-su-容量与拆分实施)
 
