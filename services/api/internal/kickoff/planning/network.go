@@ -135,10 +135,14 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		}
 	}
 	managementGroups := map[string]bool{}
+	oobAccessGroups := map[string]bool{}
 	oobAssemblyUplinks := map[string]bool{}
 	for _, d := range ds {
 		if d.kind == "switch" && d.role == ManagementSwitchRole {
 			managementGroups[value(d.groupInput.NetworkGroup)] = true
+		}
+		if d.kind == "switch" && d.role == "oob_switch" {
+			oobAccessGroups[value(d.groupInput.NetworkGroup)] = true
 		}
 		if d.kind == "switch" && d.parent != "" && hasAssemblyPurpose(d.externalPurposes, "oob") && len(Slots(d.model, "all")) > 0 {
 			oobAssemblyUplinks[d.parent] = true
@@ -316,6 +320,17 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					continue
 				}
 				slots := deviceEndpointSlots(d, plane)
+				if plane == "oob" || plane == "management" && len(slots) == 0 {
+					shared := Slots(d.model, "shared_management_ipmi")
+					if plane == "oob" {
+						slots = append(slots, shared...)
+					} else if len(shared) != 0 {
+						if slices.Contains(patterns, "oob-fanout") && oobAccessGroups[group] {
+							continue
+						}
+						slots = shared
+					}
+				}
 				if plane == "storage_backend" && (!storageAppliance(d) || len(slots) == 0) {
 					continue
 				}

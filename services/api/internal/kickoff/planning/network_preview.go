@@ -89,7 +89,7 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 			storageShared.add(siteAccessSlots(nil, storagePorts, "converged"))
 		}
 		if g.AssetType != "rack_scale_system" {
-			bmc.add(previewHostPorts(g, model, models, "oob"))
+			bmc.add(append(previewHostPorts(g, model, models, "oob"), Slots(model, "shared_management_ipmi")...))
 		} else {
 			for _, member := range value(model.AssemblyTemplates) {
 				if member.AssetType == "switch" && templateAllowsPurpose(member, "oob") {

@@ -1,0 +1,88 @@
+{
+  "cbox_base": {
+    "model_id": "fda1e4c5-67c2-4943-8ad7-e00beeccd024",
+    "model_revision_id": "f56ab1a4-ee95-4621-a1ac-f73b0495fe39",
+    "variant_id": "dc37bead-da9e-46d4-91ce-105dd49b16b2",
+    "reference_revision_id": "ee1bbcbf-8ddb-4af6-84a3-bba4bbda3ed4",
+    "ports": [
+      {
+        "template_path": "oob/BMC",
+        "name": "BMC",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1000000000
+        ],
+        "connector": "RJ45",
+        "component_template_ref": null
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://www.supermicro.com/en/products/system/clouddc/1u/as-1115cs-tnr",
+        "title": "Supermicro AS-1115CS-TNR · dedicated BMC LAN"
+      }
+    ]
+  },
+  "cbox_optional_i350": {
+    "model_id": "fda1e4c5-67c2-4943-8ad7-e00beeccd024",
+    "model_revision_id": "acd942ba-a832-411c-9248-de7e6d532099",
+    "variant_id": "894de7c2-1b39-4a84-befa-1ec638164f1a",
+    "reference_revision_id": "ee1bbcbf-8ddb-4af6-84a3-bba4bbda3ed4",
+    "ports": [
+      {
+        "template_path": "management/host/OCP-1",
+        "name": "i350 Port 1",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1000000000
+        ],
+        "connector": "RJ45",
+        "component_template_ref": null
+      },
+      {
+        "template_path": "oob/BMC",
+        "name": "BMC",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1000000000
+        ],
+        "connector": "RJ45",
+        "component_template_ref": null
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://docs.vastdata.com/reference/docs/smc-6th-generation-cbox-datasheet",
+        "title": "VAST SMC 6th Generation CBox · optional i350 OCP configuration"
+      },
+      {
+        "url": "https://www.supermicro.com/en/products/system/clouddc/1u/as-1115cs-tnr",
+        "title": "Supermicro AS-1115CS-TNR · dedicated BMC LAN"
+      }
+    ]
+  },
+  "ceres_dbox_v2": {
+    "model_id": "1b5fdb4a-5e49-4b91-9663-56130f92e9f6",
+    "model_revision_id": "d336a3f4-6e11-4441-a1d2-a3bf0b7fa923",
+    "variant_id": "893b8eda-c0ed-4ca6-bf23-f1764d6b436f",
+    "reference_revision_id": "9082730d-e2a3-4958-9521-3b6e4020fa96",
+    "ports": [
+      {
+        "template_path": "shared-management-ipmi/port-1",
+        "name": "1GbE Port 1",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1000000000
+        ],
+        "connector": "RJ45",
+        "component_template_ref": null
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://docs.vastdata.com/reference/docs/ceres-dbox-port-information-ethernet",
+        "title": "VAST Ceres V2 DBox, Ethernet; rear port 9, shared MGMT/IPMI"
+      }
+    ]
+  }
+}
