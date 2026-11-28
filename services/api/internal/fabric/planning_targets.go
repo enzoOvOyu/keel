@@ -23,7 +23,7 @@ func (s *Service) connectedPlanningPorts(r *http.Request, w f.FabricWorkspace, i
 
 type planningTopology struct {
 	Ports              map[uuid.UUID][]uuid.UUID
-	nativeLineRates    map[uuid.UUID]int64
+	plannedLineRates   map[uuid.UUID]int64
 	Connections        int
 	Links              map[string]int
 	DeviceLinks        map[uuid.UUID]map[string]int
@@ -33,6 +33,7 @@ type planningTopology struct {
 	NetworkGroups      []f.FabricReviewNetworkGroup
 	NetworkFindings    []f.FabricPlanFinding
 	storageNetworks    []f.StorageNetworkHandoff
+	computeUnits       []k.KickoffComputeUnitPlan
 	networkByDevice    map[uuid.UUID]*planningDeviceNetwork
 	groupMemberships   map[string]map[uuid.UUID]planningScopedMembership
 	connectionFacts    []cmdb.FabricPlanningLink
@@ -63,9 +64,9 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 	out.bondFacts = facts.BondLinks
 	if len(assets) > 0 {
 		if reader, ok := s.Releases.(interface {
-			ReadNetworkStorage(context.Context, iam.Principal, ports.ReleaseBinding) ([]k.StorageNetworkHandoff, error)
+			ReadNetworkPlanning(context.Context, iam.Principal, ports.ReleaseBinding) ([]k.StorageNetworkHandoff, []k.KickoffComputeUnitPlan, error)
 		}); ok {
-			groups, err := reader.ReadNetworkStorage(r.Context(), *iam.Current(r), ports.ReleaseBinding{
+			groups, units, err := reader.ReadNetworkPlanning(r.Context(), *iam.Current(r), ports.ReleaseBinding{
 				Scope:     k.KickoffScope{ProjectId: w.ProjectId, DeploymentId: w.DeploymentId},
 				ReleaseID: w.KickoffReleaseId, Consumer: "fabric",
 				CMDBRevisionID: w.CmdbRevisionId, IPPlanRevisionID: w.IpPlanRevisionId,
@@ -74,6 +75,7 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 				return out, err
 			}
 			out.storageNetworks = fixedStoragePlans(assets, groups)
+			out.computeUnits = units
 		}
 		sameInputPlan := plan
 		if plan.WorkspaceRevision != w.Revision {
@@ -163,7 +165,7 @@ func fixedStoragePlans(assets []cm.CmdbAsset, released []k.StorageNetworkHandoff
 func (t *planningTopology) summarizePlanningLinks(ids []uuid.UUID, assets []cm.CmdbAsset, plan f.FabricPlan, links []cmdb.FabricPlanningLink, allowed map[planningCoveredPort]bool) {
 	t.Connections = 0
 	t.Ports = map[uuid.UUID][]uuid.UUID{}
-	t.nativeLineRates = map[uuid.UUID]int64{}
+	t.plannedLineRates = map[uuid.UUID]int64{}
 	t.Links = map[string]int{}
 	t.DeviceLinks = map[uuid.UUID]map[string]int{}
 	t.DevicePeerModels = map[uuid.UUID][]string{}
@@ -229,12 +231,12 @@ func (t *planningTopology) summarizePlanningLinks(ids []uuid.UUID, assets []cm.C
 			if !used(v) || v.PortID == uuid.Nil {
 				continue
 			}
-			if v.PlannedTopology != nil && !nonempty(v.PlannedTopology.ChannelPath) && link.PlanningLineRateBPS > 0 {
-				rate, exists := t.nativeLineRates[v.PortID]
+			if v.PlannedTopology != nil && link.PlanningLineRateBPS > 0 {
+				rate, exists := t.plannedLineRates[v.PortID]
 				if !exists {
-					t.nativeLineRates[v.PortID] = link.PlanningLineRateBPS
+					t.plannedLineRates[v.PortID] = link.PlanningLineRateBPS
 				} else if rate != link.PlanningLineRateBPS {
-					t.nativeLineRates[v.PortID] = 0
+					t.plannedLineRates[v.PortID] = 0
 				}
 			}
 			if !seen[v.PortID] {

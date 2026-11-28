@@ -50726,6 +50726,68 @@
           "connections"
         ]
       },
+      "FabricComputeCapacity": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "One-way planning bounds calculated by the confirmed solution for this exact CMDB revision.",
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "plane": {
+            "type": "string"
+          },
+          "planned_nodes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reference_nodes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "access_gbps": {
+            "type": "number",
+            "format": "float",
+            "minimum": 0
+          },
+          "leaf_uplink_gbps": {
+            "type": "number",
+            "format": "float",
+            "minimum": 0
+          },
+          "cross_su_upper_bound_gbps": {
+            "type": "number",
+            "format": "float",
+            "minimum": 0
+          },
+          "cross_su_peer_access_gbps": {
+            "type": "number",
+            "format": "float",
+            "minimum": 0
+          },
+          "cross_su_oversubscription_lower_bound": {
+            "type": "number",
+            "format": "float",
+            "minimum": 1
+          },
+          "reachable_units": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "network_group",
+          "unit",
+          "plane",
+          "planned_nodes",
+          "reference_nodes",
+          "access_gbps",
+          "leaf_uplink_gbps"
+        ]
+      },
       "FabricPlannedBreakoutMember": {
         "type": "object",
         "additionalProperties": false,
@@ -50934,6 +50996,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FabricComputeSegment"
+            }
+          },
+          "compute_capacity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricComputeCapacity"
             }
           },
           "breakout_targets": {

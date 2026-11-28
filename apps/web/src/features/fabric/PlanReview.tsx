@@ -278,6 +278,8 @@ export function PlanReview({
     ) || [];
   const computeSegments =
     (review || implementation?.implementation_review)?.compute_segments ?? [];
+  const computeCapacity =
+    (review || implementation?.implementation_review)?.compute_capacity ?? [];
   const oobUplinks =
     (review || implementation?.implementation_review)?.oob_uplinks ?? [];
 
@@ -365,6 +367,71 @@ export function PlanReview({
               )}
             </div>
           )}
+        </section>
+      )}
+      {computeCapacity.length > 0 && (
+        <section className="mb-4 overflow-hidden rounded-lg border">
+          <h3 className="px-3 py-2.5 text-sm font-semibold">
+            {w("SU 规划容量", "Planned SU capacity")}
+          </h3>
+          <div className="max-h-72 overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 bg-muted text-left">
+                <tr>
+                  {[
+                    "SU",
+                    w("平面", "Plane"),
+                    w("节点", "Nodes"),
+                    w("接入 Gbps", "Access Gbps"),
+                    w("Leaf 上联 Gbps", "Leaf uplink Gbps"),
+                    w("跨 SU 上界 Gbps", "Inter-SU upper bound Gbps"),
+                    w("可达 SU", "Reachable SUs"),
+                    w("超售比下界", "Oversubscription lower bound"),
+                  ].map((label) => (
+                    <th
+                      className="whitespace-nowrap px-3 py-2 font-medium"
+                      key={label}
+                    >
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y tabular-nums">
+                {computeCapacity.map((row) => (
+                  <tr
+                    key={JSON.stringify([
+                      row.network_group,
+                      row.unit,
+                      row.plane,
+                    ])}
+                  >
+                    <td className="px-3 py-2">{row.unit}</td>
+                    <td className="px-3 py-2">{row.plane}</td>
+                    <td className="whitespace-nowrap px-3 py-2">
+                      {row.planned_nodes} / {row.reference_nodes}
+                    </td>
+                    <td className="px-3 py-2">
+                      {row.access_gbps.toLocaleString()}
+                    </td>
+                    <td className="px-3 py-2">
+                      {row.leaf_uplink_gbps.toLocaleString()}
+                    </td>
+                    <td className="px-3 py-2">
+                      {row.cross_su_upper_bound_gbps?.toLocaleString() ?? "—"}
+                    </td>
+                    <td className="px-3 py-2">{row.reachable_units ?? "—"}</td>
+                    <td className="px-3 py-2">
+                      {row.cross_su_oversubscription_lower_bound?.toLocaleString(
+                        undefined,
+                        { maximumFractionDigits: 2 },
+                      ) ?? "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
       {computeSegments.length > 0 && (

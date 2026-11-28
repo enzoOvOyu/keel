@@ -386,18 +386,39 @@ func (s *Service) networkRelease(ctx context.Context, p iam.Principal, id uuid.U
 	return
 }
 
-// ReadNetworkStorage reads the selected parameters from the same immutable release
-// the caller has already validated against the CMDB manifest.
-func (s *Service) ReadNetworkStorage(ctx context.Context, actor iam.Principal, binding ports.ReleaseBinding) ([]k.StorageNetworkHandoff, error) {
+// ReadNetworkPlanning consumes the released storage intent and the exact committed
+// generator solution. A derived revision without an exact match has no SU estimate.
+func (s *Service) ReadNetworkPlanning(ctx context.Context, actor iam.Principal, binding ports.ReleaseBinding) ([]k.StorageNetworkHandoff, []k.KickoffComputeUnitPlan, error) {
 	release, err := s.networkRelease(ctx, actor, binding.ReleaseID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if release.CmdbRevisionId != binding.CMDBRevisionID || release.ProjectId != binding.Scope.ProjectId ||
 		!sameUUID(release.DeploymentId, binding.Scope.DeploymentId) || !sameUUID(release.Payload.IpPlanRevisionId, binding.IPPlanRevisionID) {
-		return nil, failure("RELEASE_REVISION_MISMATCH")
+		return nil, nil, failure("RELEASE_REVISION_MISMATCH")
 	}
-	return deref(release.Payload.StorageNetworks), nil
+	storage := deref(release.Payload.StorageNetworks)
+	var raw json.RawMessage
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT solution.value->'compute_units'
+	  FROM kickoff.import_job job JOIN kickoff.planning_run run ON run.staging_import_id=job.import_id
+	  CROSS JOIN LATERAL jsonb_array_elements(run.solutions) solution
+	  WHERE job.tenant_id=$1 AND job.project_id=$2 AND job.deployment_id IS NOT DISTINCT FROM $3::uuid
+	    AND job.import_id::text=ANY($4) AND job.versions->>'committed_cmdb_revision_id'=$5
+	    AND job.state='completed' AND run.staging_state='succeeded'
+	    AND solution.value->>'solution_key'=run.staged_solution
+	  ORDER BY run.created_at DESC,run.generation_id DESC LIMIT 1`,
+		release.TenantId, release.ProjectId, release.DeploymentId, release.SourceRevisionIds, release.CmdbRevisionId.String()).Scan(&raw)
+	if err == pgx.ErrNoRows || err == nil && len(raw) == 0 {
+		return storage, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	var units []k.KickoffComputeUnitPlan
+	if err = json.Unmarshal(raw, &units); err != nil {
+		return nil, nil, err
+	}
+	return storage, units, nil
 }
 
 func (s *Service) VerifyFabricRelease(ctx context.Context, p iam.Principal, m cm.CmdbRevisionManifest, id uuid.UUID, ip *uuid.UUID) ([]uuid.UUID, string, error) {

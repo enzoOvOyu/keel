@@ -193,6 +193,43 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 	if e != nil {
 		return result, e
 	}
+	cages := map[uuid.UUID]map[uuid.UUID]cmdb.FabricBreakoutCage{}
+	if compilation != nil && profile.Adapter == f.FabricConfigProfileAdapterCumulusNvue516V1 && slices.Contains(compilation.domains, "port") {
+		if reader, ok := s.CMDB.(interface {
+			ReadFabricBreakoutCages(context.Context, iam.Principal, uuid.UUID, []cmdb.NetworkConfigurationRequest) (map[uuid.UUID]map[uuid.UUID]cmdb.FabricBreakoutCage, error)
+		}); ok {
+			requests := []cmdb.NetworkConfigurationRequest{}
+			for _, id := range ids {
+				value := configurations[id]
+				if value.err == nil && value.config.Ports != nil && (devices[id].AssetType == "switch" || devices[id].AssetType == "router") {
+					requests = append(requests, cmdb.NetworkConfigurationRequest{AssetID: id, Ports: configurationPorts(value.config)})
+				}
+			}
+			if len(requests) > 0 {
+				cages, e = reader.ReadFabricBreakoutCages(r.Context(), p, workspace.CmdbRevisionId, requests)
+				if e != nil {
+					return result, e
+				}
+			}
+		}
+	}
+	configurationReadPorts := func(asset uuid.UUID, config f.FabricNetworkConfiguration) []uuid.UUID {
+		ports := configurationPorts(config)
+		if len(cages[asset]) == 0 {
+			return ports
+		}
+		seen := make(map[uuid.UUID]bool, len(ports))
+		for _, id := range ports {
+			seen[id] = true
+		}
+		for _, cage := range cages[asset] {
+			if !seen[cage.ParentPortID] {
+				ports = append(ports, cage.ParentPortID)
+				seen[cage.ParentPortID] = true
+			}
+		}
+		return ports
+	}
 	currents := map[uuid.UUID]cmdb.NetworkConfigurationState{}
 	if reader, ok := s.CMDB.(interface {
 		ReadNetworkConfigurations(context.Context, iam.Principal, []cmdb.NetworkConfigurationRequest) (map[uuid.UUID]cmdb.NetworkConfigurationState, error)
@@ -202,7 +239,7 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 			for _, id := range ids[start:min(start+200, len(ids))] {
 				value := configurations[id]
 				if value.err == nil {
-					requests = append(requests, cmdb.NetworkConfigurationRequest{AssetID: id, Ports: configurationPorts(value.config), VRF: configurationVRF(value.config)})
+					requests = append(requests, cmdb.NetworkConfigurationRequest{AssetID: id, Ports: configurationReadPorts(id, value.config), VRF: configurationVRF(value.config)})
 				}
 			}
 			if len(requests) > 0 {
@@ -289,13 +326,14 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 		if target.Status == "ready" {
 			current, exists := currents[id]
 			if !exists {
-				current, e = facts.ReadNetworkConfiguration(r.Context(), p, id, configurationPorts(config), configurationVRF(config))
+				current, e = facts.ReadNetworkConfiguration(r.Context(), p, id, configurationReadPorts(id, config), configurationVRF(config))
 			}
 			if e != nil {
 				return result, e
 			}
 			plannedPorts := config.Ports
 			if compilation != nil {
+				config = stageCumulusBreakout(config, current, cages[id], &target)
 				config, target.Commands = compileDeviceModules(config, current.PortNames, &target)
 				target.Configuration = config
 				for id, name := range current.PortNames {

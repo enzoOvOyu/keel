@@ -422,15 +422,15 @@ func preparePlanningAssignments(implementation *f.FabricImplementationPlan, deci
 			selection := f.FabricPlanAssignmentPortSelectionSource("confirmed_connections")
 			a.PortSelectionSource = &selection
 		}
-		if a.Domain == "port" && topology.scope != nil && len(topology.nativeLineRates) != 0 {
+		if a.Domain == "port" && topology.scope != nil && len(topology.plannedLineRates) != 0 {
 			profile := profiles[a.ProfileId.String()+":"+strconv.Itoa(a.ProfileRevision)]
-			applyFixedNativeLineRates(a, profile, topology)
+			applyFixedPortLineRates(a, profile, topology)
 		}
 	}
 }
 
-// 固定端接只补齐未选择的线速。拆分端口需要单独处理父笼，不能把子通道线速写到父口。
-func applyFixedNativeLineRates(assignment *f.FabricPlanAssignment, profile f.FabricConfigProfile, topology planningTopology) {
+// 线速保留在固定端接的 Port CI 上。拆分子口未被发现时，其线速随子口任务保留。
+func applyFixedPortLineRates(assignment *f.FabricPlanAssignment, profile f.FabricConfigProfile, topology planningTopology) {
 	targets := []f.FabricPlanDeviceTarget{}
 	if assignment.DeviceTargets != nil {
 		targets = slices.Clone(*assignment.DeviceTargets)
@@ -443,7 +443,7 @@ func applyFixedNativeLineRates(assignment *f.FabricPlanAssignment, profile f.Fab
 		changed := false
 		for i := range *config.Ports {
 			port := &(*config.Ports)[i]
-			rate := topology.nativeLineRates[port.PortId]
+			rate := topology.plannedLineRates[port.PortId]
 			if port.Speed != nil || rate <= 0 || rate%1_000_000_000 != 0 {
 				continue
 			}

@@ -89,11 +89,11 @@
 
 ## Fabric
 
-- Fabric `0.32.0` 对同一固定输入读取 Fabric／Plane 身份、SU／Rail、拆分父口与通道、存储约束和带外上联。Bond 审查按原所有者与 Bond ID 读取同一固定版的跨范围成员。原 24 个工作区的 100 个有效范围全部通过只读候选与审查，原 16 个空计算范围已消除。新增界面从相同 Revision 查平面故障域，浏览器已核对选择与刷新。当前尚需完成跨 SU 容量、父口模式下发、IB／UFM 与非 Cumulus 适配及本轮真实执行和正式交付。 [当前验收及缺口](docs/qa/fabric-consumption-completion/) · [组网输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#177-fabric-对固定组网结构的读取)
+- Fabric `0.33.0` 读取固定的 Fabric／Plane、SU／Rail、同版容量、拆分父口与通道、存储约束、Bond 完整成员和带外上联。24 个历史工作区的 100 个范围通过最新候选生成与审查。隔离项目的新命令经 Flows 下发并回采，固定交付 Revision 的 32 条端口配置及路由和 RoCE 已由 Topology 读取。失败 ZTP 可针对单设备重新引导，原记录保留，回归已走通 Kea、Option 239、TFTP、新脚本和 SSH 正式纳管。IB／UFM、Dell 非 Cumulus 适配和各项目正式交付仍按实际能力和记录核对。 [逐项目及验收证据](docs/qa/fabric-consumption-completion/) · [组网输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#178-固定-su-容量与拆分实施)
 
 - 组网方案消费已核查本轮 82 个历史项目。78 个有生成结果，24 个现有工作区走现行 API 复核 116 个范围，报告保留实际绑定的生成版本。确认 16 个空计算实施范围以及 11 个 IB、2 个存储后端范围缺适用档案。已按场景归并消费适配顺序。 [全量项目与范围记录](docs/qa/kickoff-fabric-preflight/FABRIC-HISTORICAL-NETWORK-AUDIT.md) · [字段级断点](docs/qa/kickoff-fabric-preflight/FABRIC-CONSUMPTION-GAPS.md) · [Fabric 全功能补齐实施任务书](keel-v2-master-spec/Keel-Fabric-Network-Consumption-Completion-Taskbook.md)
 
-- 64 台新走查项目接收 Release `d414059d-f0f6-42d6-b974-30a0fd571903`，同版显示 51 台网络设备，Excel 预览并保存 51 条管理地址与 48 条 Loopback。项目独立 Docker 管理网实际完成 Kea 租约、Option 239 和 TFTP 下载。ZTP 批次 `e69bbd68-7975-4285-aa81-40b8cda9d2fe` 的单台 Leaf 首次因本地旧模拟镜像未实现 `nv config save` 回报失败。同步当前模拟实现后设备端实际执行到 `Applied`、`Saved`，原引导票据已绑定第一次结果，新的执行回报返回 HTTP 409。走查停在该失败目标的再执行边界，后续需在该目标生成新引导尝试并保留首份结果，再继续 SSH 纳管、命令实施和装机。 [ZTP 回报处理](services/api/internal/fabric/ztp.go)
+- 64 台独立 B300 走查项目 `f40abd67` 从 Release `d414059d-f0f6-42d6-b974-30a0fd571903` 接收 51 台网络设备。Excel 已保存 51 条管理地址与 48 条 Loopback。原失败 ZTP 批次保留，通过新版入口对单台重启引导，真实 Kea、TFTP 和回报成功，SSH 已纳管。该走查使用隔离管理网，后台原默认路由保持不变。 [批次证据](docs/qa/fabric-consumption-completion/ztp-retry.json)
 
 - 上述重规划 Revision `e10b489b-2a48-4fe7-884f-a036b8b64a37` 已从开局网络实施准备发布为 Release `fecfbc20-8f97-4052-bcc6-0c567fb34f68`，Fabric 工作区接收为输入 r2，显示 5 台网络设备及既有管理地址。走查停在 ZTP 管理网入口。浏览器探活显示 Kea 运行且 TFTP 可用，该项目尚未配置 Kea 管理子网；两台原走查交换机是 SSH/NVUE 模拟，无法执行设备侧 DHCP/引导。续测需为当前项目提供隔离 DHCP 子网和能走 DHCP Option 239 / TFTP 的模拟目标。新输入下后续命令、交付及 Topology 实施视角未继续。 [Kea 本地接入](infra/dev/kea/README.md)
 

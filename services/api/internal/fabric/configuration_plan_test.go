@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"github.com/google/uuid"
 	"io"
+	"keel/services/api/internal/cmdb"
 	f "keel/services/api/internal/fabricclient"
+	"slices"
 	"testing"
 )
 
@@ -70,6 +72,35 @@ func TestDeviceCompilationMissingPortDoesNotDiscardLosslessOrHostname(t *testing
 		t.Fatal("missing port discarded entire device", commands)
 	}
 }
+func TestStageCumulusBreakoutTargetsObservedParentThenObservedChildren(t *testing.T) {
+	parent, a, b, native := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	speed := f.FabricPortConfigSpeed("400G")
+	ports := []f.FabricPortConfig{{PortId: a, Speed: &speed}, {PortId: b, Speed: &speed}, {PortId: native, Speed: &speed}}
+	config := f.FabricNetworkConfiguration{Ports: &ports}
+	cages := map[uuid.UUID]cmdb.FabricBreakoutCage{
+		a: {ParentPortID: parent, ChannelCount: 2},
+		b: {ParentPortID: parent, ChannelCount: 2},
+	}
+	current := cmdb.NetworkConfigurationState{PortNames: map[uuid.UUID]string{parent: "swp1", native: "swp3"}}
+	target := f.FabricConfigTarget{}
+	staged := stageCumulusBreakout(config, current, cages, &target)
+	valid, commands := compileDeviceModules(staged, current.PortNames, &target)
+	if len(commands) != 2 || len(*valid.Ports) != 2 || (*valid.Ports)[1].PortId != parent ||
+		!slices.Equal(commands[1], []string{"nv", "set", "interface", "swp1", "link", "breakout", "2x"}) {
+		t.Fatalf("expected the known native port and the parent mode once, got %v", commands)
+	}
+	if target.ModuleIssues == nil || len(*target.ModuleIssues) != 1 || (*target.ModuleIssues)[0].Code != "BREAKOUT_REDISCOVERY_REQUIRED" {
+		t.Fatalf("missing channel continuation: %#v", target.ModuleIssues)
+	}
+	current.PortNames[a], current.PortNames[b] = "swp1s0", "swp1s1"
+	target = f.FabricConfigTarget{}
+	observed := stageCumulusBreakout(config, current, cages, &target)
+	valid, commands = compileDeviceModules(observed, current.PortNames, &target)
+	if len(commands) != 3 || len(*valid.Ports) != 3 || commands[0][3] != "swp1s0" || commands[1][3] != "swp1s1" || target.ModuleIssues != nil {
+		t.Fatalf("expected stable channel settings after discovery: %v", commands)
+	}
+}
+
 func TestAssignmentResolutionPreservesExactDevicePortsAndDoesNotMutateProfile(t *testing.T) {
 	a, b, p1, p2 := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	mtu := 9216

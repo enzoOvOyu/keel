@@ -1,0 +1,35 @@
+{
+  "project": "f40abd67-01a2-4e03-95d2-75e4185e47b8",
+  "previous": "e69bbd68-7975-4285-aa81-40b8cda9d2fe",
+  "retry": "64bc097e-8d4d-4c96-8860-6c30ea67d7f9",
+  "old_state": "failed",
+  "retry_targets": 1,
+  "profile_revision": 1,
+  "kea_http": 200,
+  "dhcp_published": true,
+  "boot": {
+    "dhcp_ack": true,
+    "option_239": true,
+    "boot_transport": "tftp",
+    "script_size": 1332,
+    "script_exit_code": 0
+  },
+  "management": {
+    "status": "reconciled",
+    "management_check": "ready",
+    "ssh_verified": true,
+    "managed": true,
+    "nos": "5.16.0",
+    "events": [
+      "manifest_created",
+      "dhcp_published",
+      "script_downloaded",
+      "initializing",
+      "initialized",
+      "script_succeeded",
+      "facts_reconciled",
+      "managed",
+      "management_checked"
+    ]
+  }
+}

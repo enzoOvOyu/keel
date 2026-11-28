@@ -147,7 +147,7 @@ func (t planningTopology) forPlanScope(workspace f.FabricWorkspace, key *string,
 	}
 	scope := scopes[index]
 	out := planningTopology{
-		scope: &scope, NetworkGroups: scope.NetworkGroups, ArchitectureModels: t.ArchitectureModels, bondFacts: t.bondFacts,
+		scope: &scope, NetworkGroups: scope.NetworkGroups, ArchitectureModels: t.ArchitectureModels, bondFacts: t.bondFacts, computeUnits: t.computeUnits,
 		networkByDevice: make(map[uuid.UUID]*planningDeviceNetwork, len(ids)),
 		legacyRouting:   make(map[uuid.UUID]bool, len(ids)),
 	}

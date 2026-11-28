@@ -349,3 +349,11 @@ Fabric 的 `POST /fabric/plan/review` 可返回以下固定事实，使用本次
 - `breakout_targets` 按设备 CI 和父口归并，保留型号修订、登记模式、各子口 CI、对端 Port CI、Connection ID 和登记速率。多模式表示同一父口的规划冲突。明确模式及通道同时存在仍需以实测端口完成命令绑定。只有登记为原生口的固定端接速率可补入现有候选，显式配置值优先。
 - `oob_uplinks` 仅对有最低上联对端要求的带外接入设备计数。回执保留同组上游设备和连接 ID。多个物理口到同一设备计作一个对端。
 - `storage_networks` 复用消费 Release 的 `storage_network_handoff`。Kickoff OpenAPI `1.37.0` 可附带 `mode`、`minimum_host_gbps` 和 `minimum_member_count`。共网可仅有共网模式和约束，保留同一物理连接和不同逻辑用途。旧版发布缺少可选字段时，从同一 CMDB Revision 已确认且无冲突的网络组规格补读。端接速率、存储产品和协议保持原确认值。
+
+### 17.8 固定 SU 容量与拆分实施
+
+Fabric OpenAPI `0.33.0` 的方案审查可返回 `compute_capacity`。容量来自同一 Release 所引用且已提交到同一 CMDB Revision 的选定生成方案，按网络组和平面对照。返回 SU 的规划节点数、参考规模、接入与 Leaf 上联速率，以及有计算结果时的跨 SU 单向容量上界、对端接入、超售比下界及可达 SU 数。缺少相同提交版本时字段留空，端接结构仍按固定 CMDB 读取。
+
+固定端接的线速随对应 Port CI 补齐。Cumulus 5.16 父口模式取固定型号目录与规划通道，命令使用实际已识别的父口 CI。存在相抵触的固定父口或相邻笼口用途时，由编制定位对应端口。初次拆分目标只配置父口模式。重新发现后才以真实子口证据编译该通道的速率和其他设置。原命令工件继续按其冻结的 Port CI 执行和回采。 [Cumulus 5.16 交换端口文档](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/)
+
+失败的 Cumulus 引导可对当前输入下的单设备重新发起。重试固定原纳管档案版本、设备身份和管理地址，生成新批次和签名工件。Kea 对该 MAC 更新本次启动路径，原失败记录可查。

@@ -8,9 +8,10 @@ import (
 	"keel/services/api/internal/cmdb"
 	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
+	k "keel/services/api/internal/kickoffclient"
 )
 
-func TestFixedNativeSpeedRespectsExplicitTargetsAndBreakoutChildren(t *testing.T) {
+func TestFixedSpeedStaysOnNativeOrChildPortAndRespectsExplicitTargets(t *testing.T) {
 	asset, native, explicit, channel := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	admin := f.FabricPortSettingsAdminState("up")
 	oldSpeed := f.FabricPortConfigSpeed("100G")
@@ -31,9 +32,9 @@ func TestFixedNativeSpeedRespectsExplicitTargetsAndBreakoutChildren(t *testing.T
 		links = append(links, cmdb.FabricPlanningLink{ID: uuid.New(), A: end, PlanningLineRateBPS: 400_000_000_000})
 	}
 	topology.summarizePlanningLinks([]uuid.UUID{asset}, nil, f.FabricPlan{}, links, nil)
-	applyFixedNativeLineRates(&assignment, f.FabricConfigProfile{}, topology)
+	applyFixedPortLineRates(&assignment, f.FabricConfigProfile{}, topology)
 	got := *(*assignment.DeviceTargets)[0].Configuration.Ports
-	if got[0].Speed == nil || *got[0].Speed != "100G" || got[1].Speed == nil || *got[1].Speed != "400G" || got[2].Speed != nil {
+	if got[0].Speed == nil || *got[0].Speed != "100G" || got[1].Speed == nil || *got[1].Speed != "400G" || got[2].Speed == nil || *got[2].Speed != "400G" {
 		t.Fatalf("incorrect native or split-channel target: %#v", got)
 	}
 }
@@ -78,6 +79,24 @@ func TestFixedBondReviewIncludesOnlyTheSelectedBondAndOwner(t *testing.T) {
 	got := planningBonds([]cmdb.FabricPlanningLink{first}, []cmdb.FabricPlanningLink{first, second, unrelated})
 	if len(got) != 1 || got[0].OwnerAssetId != owner || len(got[0].Members) != 2 {
 		t.Fatalf("expected both authorized members of the selected Bond only: %#v", got)
+	}
+}
+
+func TestComputeCapacityPreservesMatchingPlaneAndZeroReach(t *testing.T) {
+	zeroGbps := float32(0)
+	zeroPeers := 0
+	segments := []f.FabricComputeSegment{{NetworkGroup: textPointer("B300"), Plane: textPointer("A")}}
+	units := []k.KickoffComputeUnitPlan{
+		{NetworkGroup: "B300", UnitKey: "SU-2", PlannedNodes: 1, ReferenceNodes: 64,
+			Planes: []k.KickoffComputeUnitPlane{{Plane: "A", AccessGbps: 1600, CrossSuUpperBoundGbps: &zeroGbps, ReachableUnits: &zeroPeers},
+				{Plane: "B", AccessGbps: 3200}}},
+		{NetworkGroup: "H200", UnitKey: "SU-2", Planes: []k.KickoffComputeUnitPlane{{Plane: "A", AccessGbps: 400}}},
+	}
+	applied := scopedComputeCapacity(segments, units)
+	if len(applied) != 1 || applied[0].NetworkGroup != "B300" || applied[0].Plane != "A" ||
+		applied[0].ReferenceNodes != 64 || applied[0].PlannedNodes != 1 ||
+		applied[0].CrossSuUpperBoundGbps == nil || *applied[0].CrossSuUpperBoundGbps != 0 || applied[0].ReachableUnits == nil {
+		t.Fatalf("capacity was lost or leaked outside its fixed group and plane: %#v", applied)
 	}
 }
 

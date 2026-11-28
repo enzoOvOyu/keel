@@ -20428,6 +20428,21 @@ type FabricCommandWrite struct {
 	UseGenerated *bool `json:"use_generated,omitempty"`
 }
 
+// FabricComputeCapacity One-way planning bounds calculated by the confirmed solution for this exact CMDB revision.
+type FabricComputeCapacity struct {
+	AccessGbps                        float32  `json:"access_gbps"`
+	CrossSuOversubscriptionLowerBound *float32 `json:"cross_su_oversubscription_lower_bound,omitempty"`
+	CrossSuPeerAccessGbps             *float32 `json:"cross_su_peer_access_gbps,omitempty"`
+	CrossSuUpperBoundGbps             *float32 `json:"cross_su_upper_bound_gbps,omitempty"`
+	LeafUplinkGbps                    float32  `json:"leaf_uplink_gbps"`
+	NetworkGroup                      string   `json:"network_group"`
+	Plane                             string   `json:"plane"`
+	PlannedNodes                      int      `json:"planned_nodes"`
+	ReachableUnits                    *int     `json:"reachable_units,omitempty"`
+	ReferenceNodes                    int      `json:"reference_nodes"`
+	Unit                              string   `json:"unit"`
+}
+
 // FabricComputeSegment defines model for FabricComputeSegment.
 type FabricComputeSegment struct {
 	Connections  int                 `json:"connections"`
@@ -20839,6 +20854,7 @@ type FabricImplementationReview struct {
 	BreakoutTargets  *[]FabricPlannedBreakoutTarget `json:"breakout_targets,omitempty"`
 	Checks           []FabricPlanFinding            `json:"checks"`
 	CmdbRevisionId   openapi_types.UUID             `json:"cmdb_revision_id"`
+	ComputeCapacity  *[]FabricComputeCapacity       `json:"compute_capacity,omitempty"`
 	ComputeSegments  *[]FabricComputeSegment        `json:"compute_segments,omitempty"`
 	ConnectedPorts   int                            `json:"connected_ports"`
 	Connections      int                            `json:"connections"`

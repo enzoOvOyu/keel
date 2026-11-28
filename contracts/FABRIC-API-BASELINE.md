@@ -485,3 +485,7 @@ HTTP 以原有 OpenAPI 扩展并生成客户端。CMDB `1.10.0` 与 Fabric 同�
 ## Fabric 0.32.0 · 固定组网结构与范围核查
 
 使用现有范围、候选和审查操作。计算、独立存储、共网存储和带外的范围消费语义以及新增可选的审查字段参见 [Kickoff → Fabric 输入契约](consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#177-fabric-对固定组网结构的读取)。端口拆分审查保留父口、通道和端接身份，原生速率补入原候选的对应端口。现行配置实施适配仍为已支持的 NVUE 版本。
+
+## Fabric 0.33.0 · SU 容量与固定端口实施
+
+方案审查新增可选 `compute_capacity`。拆分端口沿用原配置、发现、命令冻结和回采 API。ZTP 单设备重试复用原创建批次和 Kea 发布 API。 [固定组网输入与实施](consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#178-固定-su-容量与拆分实施)

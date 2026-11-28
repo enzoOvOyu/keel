@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.32.0
+  version: 0.33.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -5967,6 +5967,9 @@ components:
         compute_segments:
           type: array
           items: {$ref: '#/components/schemas/FabricComputeSegment'}
+        compute_capacity:
+          type: array
+          items: {$ref: '#/components/schemas/FabricComputeCapacity'}
         breakout_targets:
           type: array
           items: {$ref: '#/components/schemas/FabricPlannedBreakoutTarget'}
@@ -5991,6 +5994,23 @@ components:
         technology: {type: string}
         connections: {type: integer, minimum: 1}
       required: [connections]
+    FabricComputeCapacity:
+      type: object
+      additionalProperties: false
+      description: One-way planning bounds calculated by the confirmed solution for this exact CMDB revision.
+      properties:
+        network_group: {type: string}
+        unit: {type: string}
+        plane: {type: string}
+        planned_nodes: {type: integer, minimum: 0}
+        reference_nodes: {type: integer, minimum: 0}
+        access_gbps: {type: number, format: float, minimum: 0}
+        leaf_uplink_gbps: {type: number, format: float, minimum: 0}
+        cross_su_upper_bound_gbps: {type: number, format: float, minimum: 0}
+        cross_su_peer_access_gbps: {type: number, format: float, minimum: 0}
+        cross_su_oversubscription_lower_bound: {type: number, format: float, minimum: 1}
+        reachable_units: {type: integer, minimum: 0}
+      required: [network_group, unit, plane, planned_nodes, reference_nodes, access_gbps, leaf_uplink_gbps]
     FabricPlannedBreakoutTarget:
       type: object
       additionalProperties: false

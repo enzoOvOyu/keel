@@ -9395,6 +9395,25 @@ export interface components {
             technology?: string;
             connections: number;
         };
+        /** @description One-way planning bounds calculated by the confirmed solution for this exact CMDB revision. */
+        FabricComputeCapacity: {
+            network_group: string;
+            unit: string;
+            plane: string;
+            planned_nodes: number;
+            reference_nodes: number;
+            /** Format: float */
+            access_gbps: number;
+            /** Format: float */
+            leaf_uplink_gbps: number;
+            /** Format: float */
+            cross_su_upper_bound_gbps?: number;
+            /** Format: float */
+            cross_su_peer_access_gbps?: number;
+            /** Format: float */
+            cross_su_oversubscription_lower_bound?: number;
+            reachable_units?: number;
+        };
         FabricPlannedBreakoutMember: {
             /** Format: uuid */
             port_id: string;
@@ -9444,6 +9463,7 @@ export interface components {
             storage_networks?: components["schemas"]["storage_network_handoff"][];
             planned_bonds?: components["schemas"]["FabricPlannedBond"][];
             compute_segments?: components["schemas"]["FabricComputeSegment"][];
+            compute_capacity?: components["schemas"]["FabricComputeCapacity"][];
             breakout_targets?: components["schemas"]["FabricPlannedBreakoutTarget"][];
             oob_uplinks?: components["schemas"]["FabricOobUplinkReview"][];
             checks: components["schemas"]["FabricPlanFinding"][];

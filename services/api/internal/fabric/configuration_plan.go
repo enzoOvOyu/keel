@@ -5,8 +5,10 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 
 	"github.com/google/uuid"
+	"keel/services/api/internal/cmdb"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
 )
@@ -309,6 +311,57 @@ func assignmentDeviceConfiguration(a f.FabricPlanAssignment, p f.FabricConfigPro
 	return
 }
 
+// 先拆分现场已识别的父口，再通过发现把实际子口绑定回规划 CI。
+func stageCumulusBreakout(config f.FabricNetworkConfiguration, current cmdb.NetworkConfigurationState, cages map[uuid.UUID]cmdb.FabricBreakoutCage, target *f.FabricConfigTarget) f.FabricNetworkConfiguration {
+	if config.Ports == nil || len(cages) == 0 {
+		return config
+	}
+	positions := make(map[uuid.UUID]int, len(*config.Ports))
+	for index, port := range *config.Ports {
+		positions[port.PortId] = index
+	}
+	ports := slices.Clone(*config.Ports)
+	deferred := map[uuid.UUID]bool{}
+	for _, port := range *config.Ports {
+		if _, observed := current.PortNames[port.PortId]; observed {
+			continue
+		}
+		cage, planned := cages[port.PortId]
+		if !planned || current.PortNames[cage.ParentPortID] == "" {
+			continue
+		}
+		mode := f.FabricPortConfigBreakout(strconv.Itoa(cage.ChannelCount) + "x")
+		index, exists := positions[cage.ParentPortID]
+		if exists {
+			explicit := ports[index]
+			if explicit.Breakout == nil || *explicit.Breakout != mode ||
+				explicit != (f.FabricPortConfig{PortId: cage.ParentPortID, Breakout: explicit.Breakout}) {
+				continue
+			}
+		} else {
+			positions[cage.ParentPortID] = len(ports)
+			ports = append(ports, f.FabricPortConfig{PortId: cage.ParentPortID, Breakout: &mode})
+		}
+		deferred[port.PortId] = true
+	}
+	if len(deferred) > 0 {
+		ports = slices.DeleteFunc(ports, func(port f.FabricPortConfig) bool { return deferred[port.PortId] })
+		config.Ports = &ports
+		appendConfigurationIssue(target, "port", "BREAKOUT_REDISCOVERY_REQUIRED",
+			"父口拆分后重新发现此设备，再生成 "+strconv.Itoa(len(deferred))+" 个子端口的配置")
+	}
+	return config
+}
+
+func appendConfigurationIssue(target *f.FabricConfigTarget, domain, code, message string) {
+	issues := []f.FabricConfigurationIssue{}
+	if target.ModuleIssues != nil {
+		issues = *target.ModuleIssues
+	}
+	issues = append(issues, f.FabricConfigurationIssue{Domain: f.FabricConfigurationIssueDomain(domain), Code: code, Message: message})
+	target.ModuleIssues = &issues
+}
+
 // 单个模块参数错误只省略该模块，不丢掉同一设备已完整的初始化/端口/QoS配置。
 func compileDeviceModules(config f.FabricNetworkConfiguration, names map[uuid.UUID]string, target *f.FabricConfigTarget) (valid f.FabricNetworkConfiguration, commands [][]string) {
 	commands = [][]string{}
@@ -318,8 +371,7 @@ func compileDeviceModules(config f.FabricNetworkConfiguration, names map[uuid.UU
 			valid.Addressing = config.Addressing
 			commands = append(commands, lines...)
 		} else {
-			issues := []f.FabricConfigurationIssue{{Domain: "routing", Code: "INVALID_ADDRESS_TARGET", Message: e.Error()}}
-			target.ModuleIssues = &issues
+			appendConfigurationIssue(target, "routing", "INVALID_ADDRESS_TARGET", e.Error())
 		}
 	}
 	modules := []struct {
@@ -330,14 +382,27 @@ func compileDeviceModules(config f.FabricNetworkConfiguration, names map[uuid.UU
 		if validateConfigurationDomain(module.domain, module.config) != nil {
 			continue
 		}
+		if module.domain == "port" {
+			ports, missing := []f.FabricPortConfig{}, 0
+			for _, port := range *module.config.Ports {
+				if names[port.PortId] == "" {
+					missing++
+					continue
+				}
+				ports = append(ports, port)
+			}
+			if missing > 0 {
+				appendConfigurationIssue(target, "port", "CONFIG_PORT_IDENTITY_MISSING",
+					strconv.Itoa(missing)+" 个规划端口尚未与现场接口对应，请重新发现设备")
+			}
+			if len(ports) == 0 {
+				continue
+			}
+			module.config.Ports = &ports
+		}
 		lines, e := configurationCommands(module.config, names)
 		if e != nil {
-			issues := []f.FabricConfigurationIssue{}
-			if target.ModuleIssues != nil {
-				issues = *target.ModuleIssues
-			}
-			issues = append(issues, f.FabricConfigurationIssue{Domain: f.FabricConfigurationIssueDomain(module.domain), Code: "CONFIGURATION_MODULE_INCOMPLETE", Message: e.Error()})
-			target.ModuleIssues = &issues
+			appendConfigurationIssue(target, module.domain, "CONFIGURATION_MODULE_INCOMPLETE", e.Error())
 			continue
 		}
 		valid = mergeNetworkConfiguration(valid, module.config)

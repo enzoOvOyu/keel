@@ -31,6 +31,9 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 	}
 	if segments := fixedComputeSegments(topology.connectionFacts); len(segments) > 0 {
 		review.ComputeSegments = &segments
+		if capacity := scopedComputeCapacity(segments, topology.computeUnits); len(capacity) > 0 {
+			review.ComputeCapacity = &capacity
+		}
 	}
 	if targets := fixedBreakoutTargets(assets, topology.connectionFacts); len(targets) > 0 {
 		review.BreakoutTargets = &targets
@@ -273,6 +276,32 @@ func fixedComputeSegments(links []cmdb.FabricPlanningLink) []f.FabricComputeSegm
 			entry.PlaneId = &k.planeID
 		}
 		out = append(out, entry)
+	}
+	return out
+}
+
+func scopedComputeCapacity(segments []f.FabricComputeSegment, units []k.KickoffComputeUnitPlan) []f.FabricComputeCapacity {
+	type scope struct{ group, plane string }
+	matched := map[scope]bool{}
+	for _, segment := range segments {
+		if nonempty(segment.NetworkGroup) && nonempty(segment.Plane) {
+			matched[scope{*segment.NetworkGroup, *segment.Plane}] = true
+		}
+	}
+	var out []f.FabricComputeCapacity
+	for _, unit := range units {
+		for _, plane := range unit.Planes {
+			if !matched[scope{unit.NetworkGroup, plane.Plane}] {
+				continue
+			}
+			out = append(out, f.FabricComputeCapacity{
+				NetworkGroup: unit.NetworkGroup, Unit: unit.UnitKey, Plane: plane.Plane,
+				PlannedNodes: unit.PlannedNodes, ReferenceNodes: unit.ReferenceNodes,
+				AccessGbps: plane.AccessGbps, LeafUplinkGbps: plane.LeafUplinkGbps,
+				CrossSuUpperBoundGbps: plane.CrossSuUpperBoundGbps, CrossSuPeerAccessGbps: plane.CrossSuPeerAccessGbps,
+				CrossSuOversubscriptionLowerBound: plane.CrossSuOversubscriptionLowerBound, ReachableUnits: plane.ReachableUnits,
+			})
+		}
 	}
 	return out
 }

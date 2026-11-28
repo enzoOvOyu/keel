@@ -276,9 +276,28 @@ export function ZTP({
     },
   });
   const create = useMutation({
-    mutationFn: () => {
-      if (!version && profileId !== "builtin" && profileId !== "workspace-onie")
+    mutationFn: (retry?: {
+      batch: S["FabricZTPBatch"];
+      target: S["FabricZTPTarget"];
+    }) => {
+      const chosen = retry?.batch.profile ?? version;
+      if (!chosen && profileId !== "builtin" && profileId !== "workspace-onie")
         throw Error(w("请选择纳管版本", "Select an onboarding version"));
+      const targets = retry
+        ? [
+            {
+              asset_id: retry.target.asset_id,
+              management_mac: retry.target.management_mac,
+              expected_serial: retry.target.expected_serial,
+              management_address: retry.target.management_address ?? null,
+            },
+          ]
+        : selected.map((id) => ({
+            asset_id: id,
+            management_mac: macs[id]?.mac || defaultMAC(id),
+            expected_serial: macs[id]?.serial || null,
+            management_address: macs[id]?.address || null,
+          }));
       return api
         .POST("/fabric/ztp/batches", {
           params: {
@@ -288,10 +307,12 @@ export function ZTP({
             },
           },
           body: {
-            profile_id: version?.profile_id,
-            profile_revision: version?.revision,
-            boot_mode: version?.boot_version?.mode
-              ?? (profileId === "workspace-onie"
+            profile_id: chosen?.profile_id,
+            profile_revision: chosen?.revision,
+            boot_mode:
+              retry?.batch.boot_mode ??
+              chosen?.boot_version?.mode ??
+              (profileId === "workspace-onie"
                 ? "onie"
                 : version
                   ? bootMode
@@ -299,12 +320,7 @@ export function ZTP({
             workspace_revision: workspace.revision,
             bootstrap_base_url: deviceBase,
             expires_in_minutes: 120,
-            targets: selected.map((id) => ({
-              asset_id: id,
-              management_mac: macs[id]?.mac || defaultMAC(id),
-              expected_serial: macs[id]?.serial || null,
-              management_address: macs[id]?.address || null,
-            })),
+            targets,
           },
         })
         .then(unwrap);
@@ -611,6 +627,29 @@ export function ZTP({
                           {focused.display_name || label(focused.asset_id)}
                         </h3>
                         <div className="flex gap-2">
+                          {deploy &&
+                            (focused.status === "failed" ||
+                              focused.management_check?.state === "failed") &&
+                            detail.data.workspace_revision ===
+                              workspace.revision && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={
+                                  !deviceBase ||
+                                  create.isPending ||
+                                  publishKea.isPending
+                                }
+                                onClick={() =>
+                                  create.mutate({
+                                    batch: detail.data!,
+                                    target: focused,
+                                  })
+                                }
+                              >
+                                {w("重新引导此设备", "Retry this device")}
+                              </Button>
+                            )}
                           {!focused.managed_at &&
                             focused.status === "reconciled" &&
                             (!focused.management_check ||
@@ -643,6 +682,7 @@ export function ZTP({
                             )}
                         </div>
                       </div>
+                      <ErrorNotice error={create.error} />
                       <ZTPProgress batch={detail.data} target={focused} />
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         <span>
@@ -1094,7 +1134,7 @@ export function ZTP({
                       ) ||
                       create.isPending
                     }
-                    onClick={() => create.mutate()}
+                    onClick={() => create.mutate(undefined)}
                   >
                     {create.isPending && (
                       <Loader2 className="size-4 animate-spin" />
