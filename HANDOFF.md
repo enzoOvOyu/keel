@@ -89,6 +89,8 @@
 
 ## Fabric
 
+- 新版规划到 Fabric 的消费缺项已逐字段记录，包含固定身份、SU/Rail/A/B、速率拆分、存储、Bond、IB/UFM 和整柜带外。记录以新版生成任务和当前实现为依据，同版本运行验收待确认入库和发布。 [适配开发清单](docs/qa/kickoff-fabric-preflight/FABRIC-CONSUMPTION-GAPS.md)
+
 - 64 台新走查项目接收 Release `d414059d-f0f6-42d6-b974-30a0fd571903`，同版显示 51 台网络设备，Excel 预览并保存 51 条管理地址与 48 条 Loopback。项目独立 Docker 管理网实际完成 Kea 租约、Option 239 和 TFTP 下载。ZTP 批次 `e69bbd68-7975-4285-aa81-40b8cda9d2fe` 的单台 Leaf 首次因本地旧模拟镜像未实现 `nv config save` 回报失败。同步当前模拟实现后设备端实际执行到 `Applied`、`Saved`，原引导票据已绑定第一次结果，新的执行回报返回 HTTP 409。走查停在该失败目标的再执行边界，后续需在该目标生成新引导尝试并保留首份结果，再继续 SSH 纳管、命令实施和装机。 [ZTP 回报处理](services/api/internal/fabric/ztp.go)
 
 - 上述重规划 Revision `e10b489b-2a48-4fe7-884f-a036b8b64a37` 已从开局网络实施准备发布为 Release `fecfbc20-8f97-4052-bcc6-0c567fb34f68`，Fabric 工作区接收为输入 r2，显示 5 台网络设备及既有管理地址。走查停在 ZTP 管理网入口。浏览器探活显示 Kea 运行且 TFTP 可用，该项目尚未配置 Kea 管理子网；两台原走查交换机是 SSH/NVUE 模拟，无法执行设备侧 DHCP/引导。续测需为当前项目提供隔离 DHCP 子网和能走 DHCP Option 239 / TFTP 的模拟目标。新输入下后续命令、交付及 Topology 实施视角未继续。 [Kea 本地接入](infra/dev/kea/README.md)
