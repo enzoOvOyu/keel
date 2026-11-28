@@ -89,7 +89,7 @@
 
 ## Fabric
 
-- 新版规划到 Fabric 的消费缺项已逐字段记录，包含固定身份、SU/Rail/A/B、速率拆分、存储、Bond、IB/UFM 和整柜带外。记录以新版生成任务和当前实现为依据，同版本运行验收待确认入库和发布。 [适配开发清单](docs/qa/kickoff-fabric-preflight/FABRIC-CONSUMPTION-GAPS.md)
+- 组网方案消费已核查本轮 82 个历史项目。78 个有生成结果，24 个现有工作区走现行 API 复核 116 个范围，报告保留实际绑定的生成版本。确认 16 个空计算实施范围以及 11 个 IB、2 个存储后端范围缺适用档案。已按场景归并消费适配顺序。 [全量项目与范围记录](docs/qa/kickoff-fabric-preflight/FABRIC-HISTORICAL-NETWORK-AUDIT.md) · [字段级断点](docs/qa/kickoff-fabric-preflight/FABRIC-CONSUMPTION-GAPS.md)
 
 - 64 台新走查项目接收 Release `d414059d-f0f6-42d6-b974-30a0fd571903`，同版显示 51 台网络设备，Excel 预览并保存 51 条管理地址与 48 条 Loopback。项目独立 Docker 管理网实际完成 Kea 租约、Option 239 和 TFTP 下载。ZTP 批次 `e69bbd68-7975-4285-aa81-40b8cda9d2fe` 的单台 Leaf 首次因本地旧模拟镜像未实现 `nv config save` 回报失败。同步当前模拟实现后设备端实际执行到 `Applied`、`Saved`，原引导票据已绑定第一次结果，新的执行回报返回 HTTP 409。走查停在该失败目标的再执行边界，后续需在该目标生成新引导尝试并保留首份结果，再继续 SSH 纳管、命令实施和装机。 [ZTP 回报处理](services/api/internal/fabric/ztp.go)
 
