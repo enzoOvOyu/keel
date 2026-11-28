@@ -421,7 +421,11 @@ func (s *Service) updateConfigurationConnection(w http.ResponseWriter, r *http.R
 			if v.Host == "" || v.Username == "" || v.Port < 1 || v.Port > 65535 {
 				return iam.Invalid
 			}
-			tag, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_target SET host=$3,username=$4,port=$5 WHERE changeset_id=$1 AND asset_id=$2`, id, v.AssetId, v.Host, v.Username, v.Port)
+			tag, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_target SET host=$3,username=$4,port=$5,
+				module_issues=(SELECT coalesce(jsonb_agg(issue ORDER BY ord),'[]'::jsonb)
+					FROM jsonb_array_elements(coalesce(module_issues,'[]'::jsonb)) WITH ORDINALITY i(issue,ord)
+					WHERE issue->>'code' NOT IN ('DEVICE_MANAGEMENT_ADDRESS_REQUIRED','DEVICE_SSH_USER_REQUIRED'))
+				WHERE changeset_id=$1 AND asset_id=$2`, id, v.AssetId, v.Host, v.Username, v.Port)
 			if e != nil {
 				return e
 			}

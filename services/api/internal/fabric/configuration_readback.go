@@ -322,6 +322,10 @@ func (s *Service) recordConfigurationReadback(ctx context.Context, p iam.Princip
 		expected_management_mac=coalesce(nullif($5,''),expected_management_mac),eligible=CASE WHEN status='unsupported' THEN eligible ELSE $6 END,
 		status=CASE WHEN status IN('ready','unchanged','missing_information') AND $6 THEN $7 ELSE status END,
 		message=CASE WHEN $6 THEN NULL ELSE message END,
+		module_issues=CASE WHEN $6 THEN (SELECT coalesce(jsonb_agg(issue ORDER BY ord),'[]'::jsonb)
+			FROM jsonb_array_elements(coalesce(module_issues,'[]'::jsonb)) WITH ORDINALITY i(issue,ord)
+			WHERE issue->>'code' NOT IN ('DEVICE_IDENTITY_DISCOVERY_REQUIRED','DEVICE_NOS_DISCOVERY_REQUIRED'))
+			ELSE module_issues END,
 		raw_result=nullif((CASE WHEN $8::jsonb IS NOT NULL AND (
 			coalesce(raw_result->>'operational_observed_at',raw_result->>'observed_at') IS NULL OR
 			coalesce(raw_result->>'operational_observed_at',raw_result->>'observed_at')::timestamptz <= $9::timestamptz)

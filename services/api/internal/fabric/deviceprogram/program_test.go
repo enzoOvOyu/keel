@@ -57,6 +57,7 @@ os.environ['KEEL_TARGET_INPUT']=json.dumps({
   {'port_id':'bond','bond_name':'bond1','switchport':{'mode':'trunk','allowed_vlans':[212,210,211],'native_vlan':200}},
   {'port_id':'unexpected-native','switchport':{'mode':'trunk','allowed_vlans':[201]}},
   {'port_id':'missing','switchport':{'mode':'access','access_vlan':101}},
+  {'port_id':'not-discovered','admin_state':'up','switchport':{'mode':'access','access_vlan':101}},
  ]},
 })
 exec(os.environ['KEEL_FIXTURE_PROGRAM'])
@@ -105,7 +106,8 @@ exec(os.environ['KEEL_FIXTURE_PROGRAM'])
 		ports[1].Switchport["native_vlan"] != float64(200) || ports[2].Switchport["native_vlan"] != float64(1) || ports[3].Switchport != nil {
 		t.Fatalf("incorrect measured switchport evidence: %+v", data)
 	}
-	if len(checks) != 1 || checks[0].Code != "switchport_vlan" || checks[0].Status != "attention" || checks[0].Checked != 4 || checks[0].Passed != 2 {
+	if len(checks) != 2 || checks[0].Code != "port_link" || checks[0].Status != "not_collected" || checks[0].Checked != 1 ||
+		checks[1].Code != "switchport_vlan" || checks[1].Status != "attention" || checks[1].Checked != 5 || checks[1].Passed != 2 {
 		t.Fatalf("incorrect switchport coverage: %+v", checks)
 	}
 }

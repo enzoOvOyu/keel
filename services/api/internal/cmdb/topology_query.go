@@ -34,7 +34,7 @@ const topologySourcesCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  LEFT JOIN members bm ON bm.section='bindings' AND bm.object_id=v.ci_id
  LEFT JOIN cmdb.model_binding_period b ON b.tenant_id=bm.tenant_id AND b.period_id=bm.bindings_ref WHERE r.section='assets' AND v.asset_type<>'cable'
 )` + topologyAssemblyLocations + `, aliases AS MATERIALIZED (
- SELECT x.ci_id,x.identifier_type,x.raw_value,x.normalized_value FROM members rm
+ SELECT x.ci_id,x.identifier_type,x.raw_value,x.normalized_value,x.verification_state FROM members rm
  JOIN cmdb.external_ref x ON x.tenant_id=rm.tenant_id AND x.external_ref_id=rm.external_refs_ref
  WHERE rm.section='external_refs' AND x.identifier_type IN('hostname','serial_number')
 )` + topologyPortIdentityCTE + `, interfaces AS NOT MATERIALIZED (
@@ -318,6 +318,16 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 		placementBody = strings.ReplaceAll(placementBody, "to_jsonb(pp)", "(to_jsonb(pp)||jsonb_build_object('provenance',"+topologyFirstEvidence("pp.provenance")+"))")
 	}
 	assetBody := topologyAssetBody("av", "a.model_revision_id", "a.source_role", t.Summary)
+	var pageSerials, serialJoin string
+	if !t.Summary {
+		// 在当前页读取固定版本的身份，避免把实际序列号带回规划快照。
+		pageSerials = `,
+ page_serials AS (SELECT x.ci_id,count(DISTINCT x.normalized_value) n,min(x.raw_value) serial,bool_or(x.verification_state='verified') verified
+ FROM aliases x JOIN page USING(ci_id) WHERE x.identifier_type='serial_number' GROUP BY x.ci_id)`
+		serialJoin = " LEFT JOIN page_serials sn ON sn.ci_id=a.ci_id"
+		assetBody += `||jsonb_build_object('primary_serial',CASE WHEN sn.n=1 THEN sn.serial END,
+ 'identity_status',CASE WHEN sn.n IS NULL THEN 'unknown' WHEN sn.n>1 THEN 'conflict' WHEN sn.verified THEN 'verified' ELSE 'unverified' END)`
+	}
 	var deliveryScope string
 	if t.Context.ProvisionDelivery != nil && assetType != "rack" {
 		args = append(args, t.Context.ProvisionDelivery.AssetIds)
@@ -334,7 +344,7 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 	// Count IDs before materializing model evidence; template expansion is limited to this page.
 	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
  WHERE a.asset_type<>'cable' AND (` + topologyNetworkAssetPredicate(t.NetworkScope, "a", true) + `) AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')) OR ($8='rack' AND a.ci_id IN(SELECT pl.rack_id FROM asset_locations pl JOIN assets child ON child.ci_id=pl.asset_id LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=child.model_revision_id LEFT JOIN cmdb.product_model model ON model.model_id=mr.model_id WHERE child.display_name ILIKE '%'||$5||'%' OR child.ci_id::text=$5 OR model.model_name ILIKE '%'||$5||'%' OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=child.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%'))))) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.rack_id IS NULL AND a.asset_type<>'rack'))` + deliveryScope + `),
- page AS MATERIALIZED (SELECT ci_id FROM eligible WHERE ci_id>$6 ORDER BY ci_id LIMIT $7),
+ page AS MATERIALIZED (SELECT ci_id FROM eligible WHERE ci_id>$6 ORDER BY ci_id LIMIT $7)` + pageSerials + `,
  page_ports AS (SELECT p.owner_asset_id,count(*)::integer n FROM ports p JOIN page ON page.ci_id=p.owner_asset_id GROUP BY p.owner_asset_id),
  page_hardware AS (SELECT p.root_asset_id,h.component_type,count(DISTINCT p.ci_id)::integer n FROM members rm JOIN cmdb.hardware_component_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.components_ref JOIN cmdb.hardware_component h ON h.tenant_id=p.tenant_id AND h.ci_id=p.ci_id JOIN page ON page.ci_id=p.root_asset_id WHERE rm.section='components' AND ($3<>'observed' OR p.fact_state IN('observed','verified')) GROUP BY p.root_asset_id,h.component_type),
  page_models AS MATERIALIZED (SELECT m.model_revision_id,` + modelBody + ` body,
@@ -346,7 +356,7 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
  JOIN cmdb.asset_version av ON av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision
  LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
  LEFT JOIN cmdb.rack_placement_period pp ON pp.tenant_id=a.tenant_id AND pp.period_id=p.period_id
- LEFT JOIN page_models pm ON pm.model_revision_id=a.model_revision_id),'[]'::jsonb)`
+ LEFT JOIN page_models pm ON pm.model_revision_id=a.model_revision_id` + serialJoin + `),'[]'::jsonb)`
 	var raw []byte
 	var total int
 	if e := s.readTopologyProjection(r.Context(), query, args, &total, &raw); e != nil {

@@ -568,6 +568,8 @@ func capturedPlanningMembership(wire planningScopedWire, end planningWireEnd, pr
 	if wire.purpose == planningUnknown || (captured != "" && captured != wire.purpose) {
 		return planningNetworkMembership{}
 	}
+	// 有稳定身份的固定端接不受同用途旧范围的确认记录影响。
+	preserveUngrouped = preserveUngrouped && wire.link.PlanningFabricID == uuid.Nil && wire.link.PlanningPlaneID == uuid.Nil
 	name := ""
 	if plane == "storage_backend" {
 		name = "Storage backend"

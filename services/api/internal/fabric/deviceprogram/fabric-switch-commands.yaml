@@ -202,7 +202,14 @@ tasks:
            vlan_links=read_json_rows(['ip','-d','-j','link','show'],'ifname')
            vlan_memberships=read_json_rows(['bridge','-j','vlan','show'],'ifname')
           for wanted in expected['ports']:
-           name=request['port_names'][wanted['port_id']];tree=show('interface',name);native.setdefault('ports',{})[wanted['port_id']]=tree;p={'port_id':wanted['port_id']};link=tree.get('link',{})
+           port_id=wanted['port_id']
+           name=request['port_names'].get(port_id)
+           if not name and dry_run:
+            if wanted.get('admin_state')=='up':link_states.append(None)
+            if 'switchport'in wanted:vlan_states.append(None)
+            continue
+           if not name:raise RuntimeError('No observed interface mapping for planned port '+port_id)
+           tree=show('interface',name);native.setdefault('ports',{})[port_id]=tree;p={'port_id':port_id};link=tree.get('link',{})
            for key,field in [('admin_state','state'),('speed','speed'),('fec','fec'),('mtu','mtu'),('breakout','breakout')]:
             value=link.get(field)
             if isinstance(value,dict)and 'applied'in value:value=value['applied']
@@ -228,7 +235,7 @@ tasks:
             vlan_states.append(known)
            # Missing breakout is absent, never fabricated as 'disabled'.
            ports.append(p)
-          actual['ports']=ports
+          if ports:actual['ports']=ports
           if link_states:checks.append(check('port_link',len(link_states),link_states.count('up'),link_states.count(None)))
           if vlan_states:checks.append(check('switchport_vlan',len(vlan_states),vlan_states.count(True),vlan_states.count(None)))
          if 'routing'in expected:

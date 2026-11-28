@@ -114,6 +114,14 @@ func TestFixedFabricIdentityKeepsSameNamedScopesAndSharedPhysicalMembers(t *test
 	if len(scopes) != 3 {
 		t.Fatalf("expected two management fabrics and one shared storage range, got %#v", scopes)
 	}
+	confirmed := f.FabricPlan{ScopePlans: &[]f.FabricScopedImplementation{{
+		Scope: &f.FabricPlanScope{Purpose: "inband"},
+	}}}
+	var afterConfirmation planningTopology
+	afterConfirmation.populateNetworkScope(workspace.WorkspaceId, []uuid.UUID{switchA.AssetID, switchB.AssetID}, nil, confirmed, facts)
+	if got := afterConfirmation.planScopes(workspace.WorkspaceId); !reflect.DeepEqual(scopes, got) {
+		t.Fatalf("confirming an ungrouped range changed fixed Fabric identities: got %#v, want %#v", got, scopes)
+	}
 	for _, scope := range scopes {
 		if scope.FabricId == nil || len(scope.AssetIds) != 1 {
 			t.Fatalf("ambiguous fixed scope: %#v", scope)
