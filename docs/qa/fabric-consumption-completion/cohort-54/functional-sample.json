@@ -1,0 +1,18 @@
+{
+  "project_id": "5aac5fd8-3c5a-4eba-8951-839c28d1eb54",
+  "excel_export": {
+    "http": 200,
+    "bytes": 10471
+  },
+  "excel_preview": {
+    "http": 200,
+    "issues": 0
+  },
+  "ai_plan": {
+    "http": 200,
+    "status": "applied",
+    "advice": 2,
+    "references": 3,
+    "message": null
+  }
+}
