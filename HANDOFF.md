@@ -34,6 +34,8 @@
 
 ### 交互式工程开局
 
+- 生成端接每 48 条形成一个入库检查点。GB200／GB300 的原 200 条写入块在两分钟工作租约内未能完成时会整块回滚。分批后沿原确认清单续写，固定规划分别读回 4,209／2,161 条，保留两端、线缆和原事实层。 [入库分批](services/api/internal/kickoff/commit_connection_batches.go) · [六型号复测](docs/qa/fabric-consumption-completion/six-gpu-native-retest-2026-11-28.md)
+
 - 「保存并生成」在草稿保存成功后一次写入草稿 ID 和规划生成步骤，草稿列表刷新期间保留这次跳转。新建走查项目 `d97e8ae8-3299-4530-8336-4e59ec6253e9` 中，已有草稿保存后进入第 2 步并可刷新恢复。 [步骤路由](apps/web/src/features/kickoff/Interactive.tsx)
 
 - 工程输入 → 规划生成 → 集中检查 → 场景准备。机房资源在同一卡片切换手工录入或施工图识别。图纸后台任务保留图签、标注、坐标和原图证据。MVAC／HVAC 图提取柜位、冷热通道、围护及朝向，明确适用于柜位或机房的供电证据才进入草稿。缺失的可用功率可直接补填。DZ 验收在单任务中应用了 230 个柜位及空间特征，测试供电数值沿后续规划保留，记录见 `ff55074`。 [任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) · [施工图任务](services/api/internal/kickoff/room_drawing.go)
@@ -90,7 +92,9 @@
 
 ## Fabric
 
-- 六个新 GPU 项目覆盖 H100、H200、B200、B300、GB200 NVL72、GB300 NVL72，每套都有管理、存储和 OOB。12,776 条规划记录及 2,390 条双端端接完成固定版本对账。35 个范围已确认，28 个产生预览，IB 与 NX-OS 的七个范围缺适配。各项目一台隔离模拟交换机跑通 Flows 下发、回采及交付，Topology 按实际快照读回设备序列号和基线。修复同用途旧范围影响固定 Fabric、未绑定端口阻断其他只读回采、已处理的待办仍显示，以及固定版本资产序列号漏投影。实际覆盖为部分，各固定版本与剩余验收边界见 [六型号端到端验收](docs/qa/fabric-consumption-completion/six-gpu-projects-2026-11-28.md)。
+- Fabric 0.36.0 为已匹配型号修订的 QM9700 和 N9K-C93108TC-FX 增加 MLNX-OS／NX-OS 原生命令，沿用配置审批、Flows 工程任务、回采和固定交付快照。支持主机名、管理 IPv4、已确认端口管理启停，地址变更保留设备当前 VRF。六个新项目逐项核对 12,776 条规划记录及 2,390 条双端端接，35 个范围均可生成预览，13 台模拟交换机完成基线实施和交付快照读回。 [六型号网络交付复测](docs/qa/fabric-consumption-completion/six-gpu-native-retest-2026-11-28.md)
+
+- 同用途旧范围不会替换固定 Fabric。未绑定端口不影响其他设备事实的只读回采，已解决的连接、身份和 NOS 待办随实际回采更新。Topology 按各自固定快照读取设备序列号与基线。UFM、现场链路和协议运行核查仍须单独采集。 [此前的 Cumulus 验收](docs/qa/fabric-consumption-completion/six-gpu-projects-2026-11-28.md)
 
 - Fabric 0.35.0 浏览器逐项目复测覆盖本地 140 个项目。88 个工作区实际探活，27 个生成待确认方案，61 个重新生成默认范围预览（238 台、523 条命令）。4 个有实施记录的项目均可查看单条命令起止时间并跳到 Flows 同设备日志。具体接入、管理子网、现场身份、端口映射和 NVL72 型号缺项见 [复测报告](docs/qa/fabric-consumption-completion/workbench-functional-retest-0350-2026-11-28.md)。
 
