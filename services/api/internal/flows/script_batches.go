@@ -249,6 +249,10 @@ func (s *Service) SubmitScriptBatch(ctx context.Context, actor iam.Principal, ca
 			}
 			arguments := wbArray(request["arguments"])
 			batch := wbObject{"batch_id": id.String(), "script_base64": base64.StdEncoding.EncodeToString(content), "language": language, "parameters": parameters, "arguments": arguments, "known_hosts": profile.KnownHosts}
+			// Network appliance CLIs consume native commands, not a remote shell script.
+			if caller == "fabric" && strings.HasPrefix(wbString(request["business_ref"]), "fabric:cli:") {
+				batch["fabric_native_cli"] = true
+			}
 			if profile.SecretRef == uuid.Nil {
 				batch["private_key_secret"] = profile.KeySecret
 			}

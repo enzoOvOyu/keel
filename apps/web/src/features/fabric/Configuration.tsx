@@ -344,6 +344,9 @@ export function ProfileForm({
   const { i18n } = useTranslation();
   const [name, setName] = useState(initial?.name || "");
   const [domain, setDomain] = useState<Domain>(initial?.domain || "baseline");
+  const [adapter, setAdapter] = useState<
+    S["FabricConfigProfileWrite"]["adapter"]
+  >(initial?.adapter || "cumulus-nvue-5.16.v1");
   const [prefix, setPrefix] = useState(initial?.nos_version_prefix || "5.16");
   const [note, setNote] = useState("");
   const [roles, setRoles] = useState(initial?.roles.join(", ") || "");
@@ -362,7 +365,7 @@ export function ProfileForm({
       const body: S["FabricConfigProfileWrite"] = {
         name,
         domain,
-        adapter: "cumulus-nvue-5.16.v1",
+        adapter,
         nos_version_prefix: prefix,
         model_revision_ids: models,
         roles: words(roles),
@@ -423,14 +426,61 @@ export function ProfileForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(Object.keys(domainNames) as Domain[]).map((d) => (
-                <SelectItem key={d} value={d}>
-                  {w(...domainNames[d])}
-                </SelectItem>
-              ))}
+              {(Object.keys(domainNames) as Domain[])
+                .filter(
+                  (d) =>
+                    adapter === "cumulus-nvue-5.16.v1" ||
+                    d === "baseline" ||
+                    d === "port",
+                )
+                .map((d) => (
+                  <SelectItem key={d} value={d}>
+                    {w(...domainNames[d])}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
         </div>
+        <Field label={w("设备适配器", "Device adapter")}>
+          <Select
+            value={adapter}
+            disabled={!!initial}
+            onValueChange={(value) => {
+              const next = value as typeof adapter;
+              setAdapter(next);
+              setPrefix(
+                next === "cisco-nxos-10.4.v1"
+                  ? "10.4"
+                  : next === "nvidia-mlnxos-3.12.v1"
+                    ? "3.12"
+                    : "5.16",
+              );
+              if (
+                next !== "cumulus-nvue-5.16.v1" &&
+                domain !== "baseline" &&
+                domain !== "port"
+              ) {
+                setDomain("baseline");
+                setTarget({ baseline: {} });
+              }
+            }}
+          >
+            <SelectTrigger aria-label={w("设备适配器", "Device adapter")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="cumulus-nvue-5.16.v1">
+                NVIDIA Cumulus 5.16
+              </SelectItem>
+              <SelectItem value="cisco-nxos-10.4.v1">
+                Cisco NX-OS 10.4
+              </SelectItem>
+              <SelectItem value="nvidia-mlnxos-3.12.v1">
+                NVIDIA MLNX-OS 3.12
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
         <Field label={w("适用 NOS 版本前缀", "NOS version prefix")}>
           <Input
             value={prefix}

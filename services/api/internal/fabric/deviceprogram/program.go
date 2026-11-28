@@ -56,3 +56,14 @@ if result['status'] != 'success':
  sys.exit(1)`
 	return strings.Join(lines, "\n") + "\n", nil
 }
+
+//go:embed native_switch.py
+var nativeSwitchProgram string
+
+func NativeCommands(readOnly bool) string {
+	mode := "False"
+	if readOnly {
+		mode = "True"
+	}
+	return "read_only = " + mode + "\n" + nativeSwitchProgram
+}

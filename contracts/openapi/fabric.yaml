@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.35.0
+  version: 0.36.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -8258,6 +8258,8 @@ components:
           type: string
           enum:
           - cumulus-nvue-5.16.v1
+          - cisco-nxos-10.4.v1
+          - nvidia-mlnxos-3.12.v1
         nos_version_prefix:
           type: string
         commands:
@@ -8677,6 +8679,8 @@ components:
           type: string
           enum:
           - cumulus-nvue-5.16.v1
+          - cisco-nxos-10.4.v1
+          - nvidia-mlnxos-3.12.v1
         model_revision_ids:
           type: array
           items:
@@ -8736,6 +8740,8 @@ components:
           type: string
           enum:
           - cumulus-nvue-5.16.v1
+          - cisco-nxos-10.4.v1
+          - nvidia-mlnxos-3.12.v1
         model_revision_ids:
           type: array
           items:

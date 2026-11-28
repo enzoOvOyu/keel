@@ -136,7 +136,9 @@ func buildScopedPlanDecisions(assets []cm.CmdbAsset, previous f.FabricPlan, doma
 					d.PlaneNames = &planes
 				}
 				for _, profile := range profiles {
-					if profile.ChangeNote != referenceProfileNote && string(profile.Domain) == string(domain) && profileAppliesToRoles(profile, a, deviceRoles, topology.scope) {
+					isReference := len(profile.ModelRevisionIds) == 1 &&
+						profile.ProfileId == referenceProfileID(w.ProjectId, profile.ModelRevisionIds[0], string(profile.Domain))
+					if !isReference && string(profile.Domain) == string(domain) && profileAppliesToRoles(profile, a, deviceRoles, topology.scope) {
 						d.Options = append(d.Options, profile)
 					}
 				}

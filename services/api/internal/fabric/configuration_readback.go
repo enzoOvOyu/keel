@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -282,13 +281,16 @@ func (s *Service) recordConfigurationReadback(ctx context.Context, p iam.Princip
 	if result.Status != "success" {
 		return false
 	}
+	version, train, err := s.configurationAdapter(ctx, p, id)
+	if err != nil || !cliVersionMatches(version, train, result.NosVersion) {
+		return false
+	}
 	switchportEvidence := observedSwitchports(result, expected)
 	actual, err := cmdbObservedConfiguration(result, switchportEvidence)
 	if err != nil {
 		return false
 	}
 	if facts, ok := s.CMDB.(discoveryFacts); ok {
-		const version = "cumulus-nvue-5.16.v1"
 		_, err := facts.ApplyNetworkDiscovery(ctx, p, "preflight:"+id.String()+":"+receipt.id.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{
 			AssetID: result.AssetId, ExecutionID: receipt.id, ObservedAt: result.ObservedAt, CollectorVersion: version,
 			NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual,
@@ -304,7 +306,7 @@ func (s *Service) recordConfigurationReadback(ctx context.Context, p iam.Princip
 	if configurationMatches(result.Configuration, expected) && switchportsVerified(result, expected) {
 		status = "unchanged"
 	}
-	eligible := strings.HasPrefix(result.NosVersion, "5.16") && (configurationString(result.SerialNumber) != "" || configurationString(result.ManagementMac) != "")
+	eligible := configurationString(result.SerialNumber) != "" || (!nativeCLI(version) && configurationString(result.ManagementMac) != "")
 	var operational []byte
 	if result.OperationalChecks != nil {
 		operational = jsonBytes(result.OperationalChecks)

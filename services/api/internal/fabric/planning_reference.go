@@ -15,9 +15,24 @@ import (
 	"keel/services/api/internal/iam"
 )
 
-const referenceProfileNote = "NVIDIA Cumulus 5.16 reference · revision 1"
+func referenceProfileTitle(adapter string) string {
+	switch adapter {
+	case nxosAdapter:
+		return "Cisco NX-OS 10.4"
+	case mlnxAdapter:
+		return "NVIDIA MLNX-OS 3.12"
+	default:
+		return "NVIDIA Cumulus 5.16"
+	}
+}
+
+func referenceProfileID(project, model uuid.UUID, domain string) uuid.UUID {
+	return uuid.NewSHA1(project, []byte("fabric:nvidia-reference:v1:"+model.String()+":"+domain))
+}
 
 var cumulusReferenceModel = regexp.MustCompile(`(?i)(^|[^a-z0-9])m?sn(2201|3700|4600|4700|5600|5610)[a-z]*([^a-z0-9]|$)`)
+var nxosReferenceModel = regexp.MustCompile(`(?i)\b(?:N9K-C|N)93108TC-FX\b`)
+var mlnxReferenceModel = regexp.MustCompile(`(?i)\bQM9700\b`)
 
 func planningArchitectureTerms(models []string) []string {
 	terms := []string{}
@@ -87,15 +102,26 @@ func referencePlanningProfile(w f.FabricWorkspace, asset cm.CmdbAsset, domain st
 		return f.FabricConfigProfile{}, false
 	}
 	match := cumulusReferenceModel.FindStringSubmatch(*asset.ModelName)
-	if len(match) == 0 {
+	adapter, train := cumulusAdapter, "5.16"
+	switch {
+	case len(match) != 0:
+	case nxosReferenceModel.MatchString(*asset.ModelName):
+		adapter, train = nxosAdapter, "10.4"
+	case mlnxReferenceModel.MatchString(*asset.ModelName):
+		adapter, train = mlnxAdapter, "3.12"
+	default:
 		return f.FabricConfigProfile{}, false
 	}
+	if nativeCLI(adapter) && domain != "baseline" && domain != "port" {
+		return f.FabricConfigProfile{}, false
+	}
+	title := referenceProfileTitle(adapter)
 	profile := f.FabricConfigProfile{
-		ProfileId: uuid.NewSHA1(w.ProjectId, []byte("fabric:nvidia-reference:v1:"+asset.ModelRevisionId.String()+":"+domain)),
-		Revision:  1, Status: "published", Name: "NVIDIA Cumulus 5.16 · " + domain,
-		CreatedAt: w.CreatedAt, Domain: f.FabricConfigProfileDomain(domain), Adapter: "cumulus-nvue-5.16.v1",
-		ModelRevisionIds: []uuid.UUID{*asset.ModelRevisionId}, Roles: []string{}, NosVersionPrefix: "5.16",
-		TaskKey: "fabric.switch_configure.v1", ChangeNote: referenceProfileNote,
+		ProfileId: referenceProfileID(w.ProjectId, *asset.ModelRevisionId, domain),
+		Revision:  1, Status: "published", Name: title + " · " + domain,
+		CreatedAt: w.CreatedAt, Domain: f.FabricConfigProfileDomain(domain), Adapter: f.FabricConfigProfileAdapter(adapter),
+		ModelRevisionIds: []uuid.UUID{*asset.ModelRevisionId}, Roles: []string{}, NosVersionPrefix: train,
+		TaskKey: "fabric.switch_configure.v1", ChangeNote: title + " reference · revision 1",
 	}
 	switch domain {
 	case "baseline":

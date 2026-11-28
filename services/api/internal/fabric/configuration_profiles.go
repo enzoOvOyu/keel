@@ -100,8 +100,10 @@ func (s *Service) saveConfigProfile(w http.ResponseWriter, r *http.Request) erro
 			return e
 		}
 	}
-	if in.Adapter != "cumulus-nvue-5.16.v1" || !strings.HasPrefix(in.NosVersionPrefix, "5.16") {
-		return taskError("CONFIG_ADAPTER_VERSION_UNSUPPORTED", "This adapter supports Cumulus NVUE 5.16 only")
+	train := map[string]string{cumulusAdapter: "5.16", nxosAdapter: "10.4", mlnxAdapter: "3.12"}[string(in.Adapter)]
+	if train == "" || !cliVersionMatches(string(in.Adapter), train, in.NosVersionPrefix) ||
+		nativeCLI(string(in.Adapter)) && in.Domain != "baseline" && in.Domain != "port" {
+		return taskError("CONFIG_ADAPTER_VERSION_UNSUPPORTED", "Select a supported NOS train and configuration domain")
 	}
 	if in.Domain == "roce" && len(in.ModelRevisionIds) == 0 {
 		return taskError("ROCE_MODEL_SCOPE_REQUIRED", "Select supported exact model revisions for the ASIC-specific RoCE profile")

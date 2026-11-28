@@ -22,6 +22,10 @@ import (
 const reviewedConfigurationTask = "fabric.switch_commands.v1"
 
 func parseReviewedCommands(script string) ([][]string, error) {
+	return parseReviewedCommandsFor(cumulusAdapter, script)
+}
+
+func parseReviewedCommandsFor(adapter, script string) ([][]string, error) {
 	out := [][]string{}
 	for index, line := range strings.Split(script, "\n") {
 		line = strings.TrimSpace(line)
@@ -31,6 +35,13 @@ func parseReviewedCommands(script string) ([][]string, error) {
 		argv, e := shlex.Split(line)
 		if e != nil {
 			return nil, taskError("COMMAND_SYNTAX", fmt.Sprintf("第%d行命令引号不完整", index+1))
+		}
+		if nativeCLI(adapter) {
+			if !nativeReviewedLine(adapter, argv) {
+				return nil, taskError("COMMAND_ADAPTER_UNSUPPORTED", fmt.Sprintf("第%d行不属于所选设备适配器的基线或端口命令", index+1))
+			}
+			out = append(out, argv)
+			continue
 		}
 		if len(argv) < 2 || argv[0] != "nv" {
 			return nil, taskError("COMMAND_ADAPTER_UNSUPPORTED", fmt.Sprintf("第%d行：当前设备适配器执行 NVUE 命令，请以 nv 开头", index+1))
@@ -115,6 +126,10 @@ func (s *Service) saveCommandReview(w http.ResponseWriter, r *http.Request) erro
 	}
 	p := *iam.Current(r)
 	values := map[uuid.UUID]f.FabricCommandTarget{}
+	adapter, _, e := s.configurationAdapter(r.Context(), p, id)
+	if e != nil {
+		return e
+	}
 	if in.UseGenerated != nil && *in.UseGenerated {
 		if _, e = s.changeSetSummary(r.Context(), p, id); e != nil {
 			return e
@@ -142,8 +157,8 @@ func (s *Service) saveCommandReview(w http.ResponseWriter, r *http.Request) erro
 				rows.Close()
 				return err
 			}
-			script := generatedConfigurationScript(commands)
-			parsed, err := parseReviewedCommands(script)
+			script := renderConfigurationScript(adapter, commands)
+			parsed, err := parseReviewedCommandsFor(adapter, script)
 			if err != nil {
 				rows.Close()
 				return err
@@ -174,7 +189,7 @@ func (s *Service) saveCommandReview(w http.ResponseWriter, r *http.Request) erro
 		if len(v.Script) > 65536 {
 			return iam.Invalid
 		}
-		commands, e := parseReviewedCommands(v.Script)
+		commands, e := parseReviewedCommandsFor(adapter, v.Script)
 		if e != nil {
 			return e
 		}
@@ -451,6 +466,10 @@ var reviewedCommandToken = regexp.MustCompile(`^[a-zA-Z0-9_./:=,@+%-]+$`)
 
 // 批量采用时逐设备保存自己的命令，不把某台的Hostname/端口/Router ID复制给整组。
 func generatedConfigurationScript(commands [][]string) string {
+	return renderConfigurationScript(cumulusAdapter, commands)
+}
+
+func renderConfigurationScript(adapter string, commands [][]string) string {
 	lines := []string{}
 	hasApply := false
 	for _, command := range commands {
@@ -467,7 +486,7 @@ func generatedConfigurationScript(commands [][]string) string {
 		}
 		lines = append(lines, strings.Join(args, " "))
 	}
-	if len(lines) > 0 && !hasApply {
+	if len(lines) > 0 && !hasApply && adapter == cumulusAdapter {
 		lines = append(lines, "nv config apply --assume-yes")
 	}
 	return strings.Join(lines, "\n")

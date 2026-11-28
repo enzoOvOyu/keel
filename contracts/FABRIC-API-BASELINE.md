@@ -500,3 +500,9 @@ HTTP 以原有 OpenAPI 扩展并生成客户端。CMDB `1.10.0` 与 Fabric 同�
 - 路由目标可按 VRF 显式配置 IPv4、IPv6 单播状态和各自的宣告前缀。前缀必须是同地址族的网络 CIDR。填写前缀时同一地址族默认启用，显式禁用与宣告同一地址族前缀属于配置冲突。
 - 宣告按增量生成。未填写的前缀保留设备设置。回采按设备实际应用的地址族状态和 network 配置核对，额外已配置前缀不影响目标核对。观测缺测时保持未知或读取已有记录。CMDB 以布尔和 CIDR 数组保存时态配置，固定 Revision 的 network_routing 投影及 Topology 实施视角读取同一数据。
 - 单播配置与网络宣告属于配置事实。BGP 会话建立和对端实际接收前缀沿运行核查采集。 [NVIDIA Cumulus 5.16 BGP](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-3/Border-Gateway-Protocol-BGP/Basic-BGP-Configuration/)
+
+## Fabric 0.36.0 · MLNX-OS 与 NX-OS 原生命令
+
+- `FabricConfigProfileAdapter` 增加 `nvidia-mlnxos-3.12.v1` 和 `cisco-nxos-10.4.v1`。QM9700 与 N9K-C93108TC-FX 的已绑定型号修订可在方案编制使用对应的参考配置。实际设备按固定配置档案核对 NOS 版本和机箱序列号。
+- 两个新增适配器分别编译主机名、管理 IPv4 地址和已确认物理端口的管理启停。命令审核后仍由原 Flows 工程任务执行。只读回采用设备 CLI，实施后按实际读取值核对，再按原 CMDB Revision 和 Fabric Delivery 契约供 Topology 消费。
+- UFM 管理、Subnet Manager、NX-OS 高级配置以及现场链路和协议观测仍待各自的实施与采集能力。端口名不同于已确认的设备端口时须先建立实际映射；仅有规划端接不会生成现场链路。 [NVIDIA QM9700 配置](https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/switch-configurations.html) · [Cisco NX-OS 10.4 CLI](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/sw/104x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-104x/m-n9k-nx-api-cli-101x.html)

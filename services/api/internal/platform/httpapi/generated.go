@@ -4995,13 +4995,19 @@ func (e FabricConfigDiffStatus) Valid() bool {
 
 // Defines values for FabricConfigProfileAdapter.
 const (
-	FabricConfigProfileAdapterCumulusNvue516V1 FabricConfigProfileAdapter = "cumulus-nvue-5.16.v1"
+	FabricConfigProfileAdapterCiscoNxos104V1    FabricConfigProfileAdapter = "cisco-nxos-10.4.v1"
+	FabricConfigProfileAdapterCumulusNvue516V1  FabricConfigProfileAdapter = "cumulus-nvue-5.16.v1"
+	FabricConfigProfileAdapterNvidiaMlnxos312V1 FabricConfigProfileAdapter = "nvidia-mlnxos-3.12.v1"
 )
 
 // Valid indicates whether the value is a known member of the FabricConfigProfileAdapter enum.
 func (e FabricConfigProfileAdapter) Valid() bool {
 	switch e {
+	case FabricConfigProfileAdapterCiscoNxos104V1:
+		return true
 	case FabricConfigProfileAdapterCumulusNvue516V1:
+		return true
+	case FabricConfigProfileAdapterNvidiaMlnxos312V1:
 		return true
 	default:
 		return false
@@ -5067,13 +5073,19 @@ func (e FabricConfigProfileTaskKey) Valid() bool {
 
 // Defines values for FabricConfigProfileWriteAdapter.
 const (
-	FabricConfigProfileWriteAdapterCumulusNvue516V1 FabricConfigProfileWriteAdapter = "cumulus-nvue-5.16.v1"
+	FabricConfigProfileWriteAdapterCiscoNxos104V1    FabricConfigProfileWriteAdapter = "cisco-nxos-10.4.v1"
+	FabricConfigProfileWriteAdapterCumulusNvue516V1  FabricConfigProfileWriteAdapter = "cumulus-nvue-5.16.v1"
+	FabricConfigProfileWriteAdapterNvidiaMlnxos312V1 FabricConfigProfileWriteAdapter = "nvidia-mlnxos-3.12.v1"
 )
 
 // Valid indicates whether the value is a known member of the FabricConfigProfileWriteAdapter enum.
 func (e FabricConfigProfileWriteAdapter) Valid() bool {
 	switch e {
+	case FabricConfigProfileWriteAdapterCiscoNxos104V1:
+		return true
 	case FabricConfigProfileWriteAdapterCumulusNvue516V1:
+		return true
+	case FabricConfigProfileWriteAdapterNvidiaMlnxos312V1:
 		return true
 	default:
 		return false

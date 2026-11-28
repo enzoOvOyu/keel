@@ -101,6 +101,7 @@ function suggestedScript(target: S["FabricConfigTarget"]) {
   const rows = target.commands.map(formatCommand);
   if (
     rows.length &&
+    target.commands.every((c) => c[0] === "nv") &&
     !target.commands.some((c) => c[1] === "config" && c[2] === "apply")
   )
     rows.push("nv config apply --assume-yes");
@@ -1933,10 +1934,15 @@ function CommandEditor({
         </aside>
       </div>
       <p className="text-xs text-muted-foreground">
-        {w(
-          "每行一条 NVUE 命令，应用变更需包含 nv config apply。",
-          "One NVUE command per line; include nv config apply to apply changes.",
-        )}
+        {target.commands.some((c) => c[0] !== "nv")
+          ? w(
+              "每行一条设备原生命令。执行时自动进入配置模式并保存。",
+              "Enter one native command per line. Execution enters configuration mode and saves the result.",
+            )
+          : w(
+              "每行一条 NVUE 命令，应用变更需包含 nv config apply。",
+              "One NVUE command per line. Include nv config apply to apply changes.",
+            )}
       </p>
       {aiOpen && (
         <section className="space-y-3 rounded-lg border border-primary/20 bg-primary/3 p-4">

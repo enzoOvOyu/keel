@@ -364,9 +364,14 @@ func appendConfigurationIssue(target *f.FabricConfigTarget, domain, code, messag
 
 // 单个模块参数错误只省略该模块，不丢掉同一设备已完整的初始化/端口/QoS配置。
 func compileDeviceModules(config f.FabricNetworkConfiguration, names map[uuid.UUID]string, target *f.FabricConfigTarget) (valid f.FabricNetworkConfiguration, commands [][]string) {
+	return compileDeviceModulesFor(cumulusAdapter, config, names, target)
+}
+
+func compileDeviceModulesFor(adapter string, config f.FabricNetworkConfiguration, names map[uuid.UUID]string, target *f.FabricConfigTarget) (valid f.FabricNetworkConfiguration, commands [][]string) {
 	commands = [][]string{}
+	compile := configurationCompiler(adapter)
 	if config.Addressing != nil {
-		lines, e := addressCommands(*config.Addressing)
+		lines, e := compile(f.FabricNetworkConfiguration{Addressing: config.Addressing}, names)
 		if e == nil {
 			valid.Addressing = config.Addressing
 			commands = append(commands, lines...)
@@ -400,7 +405,7 @@ func compileDeviceModules(config f.FabricNetworkConfiguration, names map[uuid.UU
 			}
 			module.config.Ports = &ports
 		}
-		lines, e := configurationCommands(module.config, names)
+		lines, e := compile(module.config, names)
 		if e != nil {
 			appendConfigurationIssue(target, module.domain, "CONFIGURATION_MODULE_INCOMPLETE", e.Error())
 			continue

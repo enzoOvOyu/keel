@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"slices"
 	"sort"
-	"strings"
 )
 
 const configurationTask = "fabric.switch_configure.v1"
@@ -291,6 +290,7 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 		names := map[string]string{}
 		serial, mac := "", ""
 		config, cause := configurations[id].config, configurations[id].err
+		config = nativeManagementAddressing(string(profile.Adapter), config)
 		reason := func(status, message string) {
 			target.Status = f.FabricConfigTargetStatus(status)
 			target.Message = &message
@@ -316,7 +316,7 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 		}
 		target.Configuration = config
 		if device.AssetType != "switch" && device.AssetType != "router" {
-			reason("unsupported", "The NVUE adapter applies to network switches/routers")
+			reason("unsupported", "The selected adapter applies to network switches/routers")
 		}
 		applicableProfiles := []f.FabricConfigProfile{profile}
 		if compilation != nil {
@@ -355,7 +355,7 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 			plannedPorts := config.Ports
 			if compilation != nil {
 				config = stageCumulusBreakout(config, current, cages[id], &target)
-				config, target.Commands = compileDeviceModules(config, current.PortNames, &target)
+				config, target.Commands = compileDeviceModulesFor(string(profile.Adapter), config, current.PortNames, &target)
 				target.Configuration = config
 				for id, name := range current.PortNames {
 					names[id.String()] = name
@@ -380,7 +380,7 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 			}
 			if current.NOSVersion == "" {
 				appendConfigurationIssue(&target, "baseline", "DEVICE_NOS_DISCOVERY_REQUIRED", "Collect the actual NOS version before applying configuration")
-			} else if !strings.HasPrefix(current.NOSVersion, profile.NosVersionPrefix) {
+			} else if !cliVersionMatches(string(profile.Adapter), profile.NosVersionPrefix, current.NOSVersion) {
 				appendConfigurationIssue(&target, "baseline", "DEVICE_NOS_ADAPTER_MISMATCH", "Collected NOS "+current.NOSVersion+" does not match "+profile.NosVersionPrefix)
 			}
 			if input.Host == "" && compilation != nil {
@@ -393,7 +393,7 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 				reason("missing_information", "Collect a stable serial or management MAC before configuration")
 			} else if current.NOSVersion == "" {
 				reason("missing_information", "Collect the actual NOS version before applying configuration")
-			} else if !strings.HasPrefix(current.NOSVersion, profile.NosVersionPrefix) {
+			} else if !cliVersionMatches(string(profile.Adapter), profile.NosVersionPrefix, current.NOSVersion) {
 				reason("unsupported", "Collected NOS "+current.NOSVersion+" does not match "+profile.NosVersionPrefix)
 			} else if compilation != nil && input.Host == "" {
 				reason("missing_information", "Record the device management address before dispatch")
@@ -401,7 +401,7 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 				reason("missing_information", "Record the device SSH username before dispatch")
 			} else {
 				if compilation == nil {
-					target.Commands, cause = configurationCommands(config, current.PortNames)
+					target.Commands, cause = configurationCompiler(string(profile.Adapter))(config, current.PortNames)
 				}
 				for id, name := range current.PortNames {
 					names[id.String()] = name
@@ -413,12 +413,14 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 				} else if configurationMatches(actual, config) {
 					target.Status = "unchanged"
 				} else {
-					target.Commands = append(switchportBridgeMoves(config, current.Configuration, current.PortNames, switchportReadbacks[id]), target.Commands...)
+					if profile.Adapter == cumulusAdapter {
+						target.Commands = append(switchportBridgeMoves(config, current.Configuration, current.PortNames, switchportReadbacks[id]), target.Commands...)
+					}
 				}
 			}
 		}
 		if target.Status == "missing_information" && compilation == nil {
-			if commands, err := configurationCommands(config, nil); err == nil {
+			if commands, err := configurationCompiler(string(profile.Adapter))(config, nil); err == nil {
 				target.Commands = commands
 			}
 		}

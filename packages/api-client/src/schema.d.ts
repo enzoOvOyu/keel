@@ -9653,7 +9653,7 @@ export interface components {
             /** @enum {string} */
             domain: "baseline" | "port" | "routing" | "roce";
             /** @enum {string} */
-            adapter: "cumulus-nvue-5.16.v1";
+            adapter: "cumulus-nvue-5.16.v1" | "cisco-nxos-10.4.v1" | "nvidia-mlnxos-3.12.v1";
             model_revision_ids: string[];
             nos_version_prefix: string;
             roles: string[];
@@ -18383,7 +18383,7 @@ export interface components {
             /** @enum {string} */
             domain: "baseline" | "port" | "routing" | "roce";
             /** @enum {string} */
-            adapter: "cumulus-nvue-5.16.v1";
+            adapter: "cumulus-nvue-5.16.v1" | "cisco-nxos-10.4.v1" | "nvidia-mlnxos-3.12.v1";
             model_revision_ids: string[];
             nos_version_prefix: string;
             roles: string[];

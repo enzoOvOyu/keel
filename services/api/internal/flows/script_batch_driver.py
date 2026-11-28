@@ -51,7 +51,12 @@ with tempfile.TemporaryDirectory(prefix="keel-ssh-") as directory:
                "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile=" + str(hosts),
                "-o", "GlobalKnownHostsFile=/dev/null", "-o", "ConnectTimeout=10",
                target["username"] + "@" + target["host"], remote]
-    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    process_env = None
+    if batch.get("fabric_native_cli"):
+        process_env = dict(os.environ, **parameters)
+        process_env["KEEL_CLI_SSH"] = json.dumps(command[:-1])
+        command = [sys.executable, "-u", "-"]
+    process = subprocess.Popen(command, env=process_env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     def capture(source, filename, destination, parse_result=False):
         global script_output, result_error
         with open(filename, "wb") as output:

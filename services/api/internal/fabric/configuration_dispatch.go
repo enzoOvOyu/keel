@@ -16,6 +16,14 @@ import (
 
 const configurationOutputVersion = "fabric.configuration.output.v1"
 
+func (s *Service) configurationAdapter(ctx context.Context, actor iam.Principal, change uuid.UUID) (adapter, train string, err error) {
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT r.adapter,r.nos_version_prefix FROM fabric.configuration_changeset c
+		JOIN fabric.config_profile_revision r ON r.profile_id=c.profile_id AND r.revision=c.profile_revision
+		WHERE c.changeset_id=$1 AND c.tenant_id=$2 AND c.project_id=$3 AND c.deployment_id IS NOT DISTINCT FROM $4::uuid`,
+		change, actor.TenantID, actor.ProjectID, actor.DeploymentID).Scan(&adapter, &train)
+	return
+}
+
 func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Principal, change f.FabricChangeSet, commandRevision int, selected []uuid.UUID, credentialRef *string, readOnly bool) ([]fl.ScriptBatchSubmit, error) {
 	if s.Engineering == nil {
 		return nil, iam.Unavailable
@@ -27,7 +35,7 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 	if err != nil {
 		return nil, err
 	}
-	program, err := deviceprogram.ReviewedCommands(readOnly)
+	adapter, _, err := s.configurationAdapter(ctx, p, change.ChangesetId)
 	if err != nil {
 		return nil, err
 	}
@@ -49,6 +57,16 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 	if readOnly {
 		ref = "fabric:readback:" + change.ChangesetId.String()
 		name = "Fabric · 只读配置回采"
+	}
+	var program string
+	if nativeCLI(adapter) {
+		ref = "fabric:cli:" + ref
+		program = deviceprogram.NativeCommands(readOnly)
+	} else {
+		program, err = deviceprogram.ReviewedCommands(readOnly)
+		if err != nil {
+			return nil, err
+		}
 	}
 	request := fl.ScriptBatchSubmit{
 		Name: name, BusinessRef: &ref, CredentialRef: credential,

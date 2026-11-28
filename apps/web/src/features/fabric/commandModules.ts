@@ -22,13 +22,35 @@ export function commandModules(
   script: string,
 ): { domain: CommandModule; lines: number[] }[] {
   const groups = new Map<CommandModule, number[]>();
+  let nativeInterface: "addressing" | "port" | undefined;
   script.split("\n").forEach((line, index) => {
     const command = line.trim();
     if (!command || command.startsWith("#")) return;
     let domain: CommandModule = "other";
-    if (/^nv\s+(set|unset|show)\s+(system|service)\b/.test(command))
+    if (
+      /^(hostname\s|nv\s+(set|unset|show)\s+(system|service)\b)/.test(command)
+    )
       domain = "baseline";
-    else if (/^nv\s+(set|unset|show)\s+qos\b/.test(command)) domain = "roce";
+    else if (/^interface\s+mgmt0$/.test(command)) {
+      domain = "addressing";
+      nativeInterface = domain;
+    } else if (/^interface\s+Ethernet\d/.test(command)) {
+      domain = "port";
+      nativeInterface = domain;
+    } else if (
+      /^(?:no\s+)?interface\s+mgmt0\s/.test(command) ||
+      /^ip\s+address\s/.test(command)
+    )
+      domain = "addressing";
+    else if (
+      /^interface\s+ib\s/.test(command) ||
+      /^(?:no\s+)?shutdown$/.test(command)
+    )
+      domain = "port";
+    else if (command === "exit" && nativeInterface) {
+      domain = nativeInterface;
+      nativeInterface = undefined;
+    } else if (/^nv\s+(set|unset|show)\s+qos\b/.test(command)) domain = "roce";
     else if (/^nv\s+config\s+(apply|save)\b/.test(command)) domain = "apply";
     else if (/^nv\s+(set|unset|show)\s+(vrf|router)\b/.test(command))
       domain = "routing";

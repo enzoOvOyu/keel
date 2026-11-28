@@ -51776,7 +51776,9 @@
           "adapter": {
             "type": "string",
             "enum": [
-              "cumulus-nvue-5.16.v1"
+              "cumulus-nvue-5.16.v1",
+              "cisco-nxos-10.4.v1",
+              "nvidia-mlnxos-3.12.v1"
             ]
           },
           "model_revision_ids": {
@@ -89807,7 +89809,9 @@
           "adapter": {
             "type": "string",
             "enum": [
-              "cumulus-nvue-5.16.v1"
+              "cumulus-nvue-5.16.v1",
+              "cisco-nxos-10.4.v1",
+              "nvidia-mlnxos-3.12.v1"
             ]
           },
           "model_revision_ids": {

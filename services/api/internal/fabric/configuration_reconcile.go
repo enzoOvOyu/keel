@@ -197,6 +197,10 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 	if change.State != "submitted" {
 		return nil
 	}
+	collector, train, e := s.configurationAdapter(ctx, p, id)
+	if e != nil {
+		return e
+	}
 
 	dispatches, e := s.configurationDispatches(ctx, id)
 	if e != nil {
@@ -278,6 +282,9 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 				if result.Status == "unsupported" {
 					status = "unsupported"
 				}
+				if status == "applied" && !cliVersionMatches(collector, train, result.NosVersion) {
+					status, message = "unsupported", "Collected NOS does not match the pinned adapter"
+				}
 			}
 			if status == "applied" {
 				switchportEvidence := observedSwitchports(result, target.Configuration)
@@ -290,7 +297,7 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 					return iam.Unavailable
 				}
 				var applied cmdb.NetworkDiscoveryResult
-				applied, e = facts.ApplyNetworkDiscovery(ctx, p, "config:"+id.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{AssetID: result.AssetId, ExecutionID: receipt.id, ObservedAt: result.ObservedAt, CollectorVersion: "cumulus-nvue-5.16.v1", NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual, Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: receipt.id.String(), CollectorId: networkString(receipt.task), CollectorVersion: networkString("cumulus-nvue-5.16.v1"), EvidenceRef: receipt.evidence + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt}})
+				applied, e = facts.ApplyNetworkDiscovery(ctx, p, "config:"+id.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{AssetID: result.AssetId, ExecutionID: receipt.id, ObservedAt: result.ObservedAt, CollectorVersion: collector, NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual, Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: receipt.id.String(), CollectorId: networkString(receipt.task), CollectorVersion: networkString(collector), EvidenceRef: receipt.evidence + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt}})
 				if e != nil {
 					var fail *iam.Failure
 					if errors.As(e, &fail) && (fail.Status == 403 || fail.Status == 409 || fail.Status == 422) {
