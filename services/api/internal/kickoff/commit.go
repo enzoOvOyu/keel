@@ -254,6 +254,10 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 	if len(vs) == 0 {
 		return failure("CHUNK_REVIEW_REQUIRED")
 	}
+	vs, e = boundGeneratedConnectionWrites(ctx, tx, j, input, chunk, vs)
+	if e != nil {
+		return e
+	}
 	// Resolve frozen connection intents in one batch. Missing external objects
 	// form their own execution group, never roll back unrelated valid connections.
 	pending := []reviewCandidate{}
