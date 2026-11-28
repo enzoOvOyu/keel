@@ -301,7 +301,7 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 			reason("missing_information", "The device override must remain in the profile's configuration domain")
 		}
 		if resolved && (useNames || (compilation != nil && compilation.names[id])) && config.Baseline != nil && config.Baseline.Hostname == nil {
-			name := device.DisplayName
+			name := configurationHostname(device.DisplayName, id)
 			config.Baseline.Hostname = &name
 		}
 		target.Configuration = config

@@ -135,6 +135,7 @@ export function ConfigurationWorkbench(props: Props) {
   const id = requestedId || latestExecution.data?.items[0]?.changeset_id;
   const openResults = (asset?: string | null) => {
     const query = new URLSearchParams(params);
+    if (id) query.set("changeset", id);
     query.set("configuration_view", "results");
     query.delete("config_tab");
     if (asset) query.set("config_asset", asset);

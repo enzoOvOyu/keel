@@ -3,13 +3,48 @@ package fabric
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/google/uuid"
-	f "keel/services/api/internal/fabricclient"
 	"reflect"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/google/uuid"
+	f "keel/services/api/internal/fabricclient"
 )
+
+var hostnameLabel = regexp.MustCompile(`^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$`)
+
+func validConfigurationHostname(value string) bool {
+	if len(value) > 64 {
+		return false
+	}
+	for _, label := range strings.Split(value, ".") {
+		if !hostnameLabel.MatchString(label) {
+			return false
+		}
+	}
+	return true
+}
+
+func configurationHostname(displayName string, assetID uuid.UUID) string {
+	name := strings.TrimSpace(displayName)
+	if validConfigurationHostname(name) {
+		return name
+	}
+	// 整柜内部设备显示名包含路径。只转换下发主机名，保留 CI 与原显示名。
+	parts := strings.FieldsFunc(name, func(c rune) bool {
+		return !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9')
+	})
+	prefix := strings.Join(parts, "-")
+	if len(prefix) > 50 {
+		prefix = strings.TrimRight(prefix[:50], "-")
+	}
+	if prefix == "" {
+		prefix = "switch"
+	}
+	return prefix + "-" + strings.ReplaceAll(assetID.String(), "-", "")[:12]
+}
 
 // Arguments stay separate through native SSH's device-side subprocess. Values
 // never become shell fragments, inferred peers, or a second command runner.
@@ -33,6 +68,9 @@ func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]s
 	}
 	if b := c.Baseline; b != nil {
 		if b.Hostname != nil {
+			if !validConfigurationHostname(*b.Hostname) {
+				return nil, taskError("INVALID_CONFIGURATION_HOSTNAME", "主机名须使用有效的英文字母、数字和连字符，长度最多 64 字节。")
+			}
 			set([]string{"system", "hostname"}, *b.Hostname)
 		}
 		if b.Timezone != nil {
@@ -52,6 +90,7 @@ func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]s
 		}
 	}
 	if c.Ports != nil {
+		bondTypes := map[string]bool{}
 		for _, p := range *c.Ports {
 			name, ok := names[p.PortId]
 			if !ok {
@@ -81,7 +120,13 @@ func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]s
 				set([]string{"interface", name, "description"}, *p.Description)
 			}
 			if p.BondName != nil {
-				set([]string{"interface", *p.BondName, "bond", "member"}, name)
+				bond := *p.BondName
+				// NVUE 仅为以 bond 开头的名称自动推导接口类型。
+				if !strings.HasPrefix(bond, "bond") && !bondTypes[bond] {
+					set([]string{"interface", bond, "type"}, "bond")
+					bondTypes[bond] = true
+				}
+				set([]string{"interface", bond, "bond", "member"}, name)
 			}
 		}
 		lines, err := switchportCommands(*c.Ports, names)

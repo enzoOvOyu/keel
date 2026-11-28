@@ -78,11 +78,22 @@ export function TaskState({ state }: { state: string }) {
     </Badge>
   );
 }
-function sourceLink(kind: Kind, id: string, params: URLSearchParams) {
+function sourceLink(
+  kind: Kind,
+  id: string,
+  params: URLSearchParams,
+  state?: string,
+  scopeKey?: string,
+) {
   const q = new URLSearchParams(params);
   q.delete("activity");
   q.delete("activity_kind");
   q.delete("kind");
+  q.delete("changeset");
+  q.delete("configuration_task");
+  q.delete("configuration_view");
+  q.delete("config_asset");
+  if (scopeKey) q.set("plan_scope", scopeKey);
   if (kind === "discovery") {
     q.set("task", id);
     return fabricDestination("devices", q);
@@ -93,6 +104,8 @@ function sourceLink(kind: Kind, id: string, params: URLSearchParams) {
   }
   if (kind === "configuration_execution" || kind === "configuration_readback") {
     q.set("changeset", id);
+    if (state !== "preview" && state !== "approved")
+      q.set("configuration_view", "results");
     return fabricDestination("configuration", q);
   }
   if (kind === "configuration_preview") {
@@ -455,6 +468,8 @@ export function TaskRecords({ queryKey }: { queryKey: unknown[] }) {
                         (detail.changeset_id ||
                           detail.command_suggestion!.changeset_id)!,
                         params,
+                        "preview",
+                        detail.request?.configuration_plan?.scope_key,
                       )}
                     >
                       {w("查看配置核查结果", "Open configuration result")}
@@ -463,7 +478,15 @@ export function TaskRecords({ queryKey }: { queryKey: unknown[] }) {
                   </Button>
                 ) : (
                   <Button variant="outline" asChild>
-                    <Link to={sourceLink(selectedKind as Kind, id!, params)}>
+                    <Link
+                      to={sourceLink(
+                        selectedKind as Kind,
+                        id!,
+                        params,
+                        selected?.state,
+                        detail?.request?.planning?.scope_key,
+                      )}
+                    >
                       {w("打开业务工作区", "Open workspace")}
                       <ArrowRight className="size-4" />
                     </Link>

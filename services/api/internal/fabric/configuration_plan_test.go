@@ -11,8 +11,47 @@ import (
 	"keel/services/api/internal/cmdb"
 	f "keel/services/api/internal/fabricclient"
 	"slices"
+	"strings"
 	"testing"
 )
+
+func TestCumulusCommandGenerationUsesValidHostnameAndNamedBond(t *testing.T) {
+	asset := uuid.MustParse("795cf85e-3c64-468e-b290-622463d2846e")
+	if got := configurationHostname("rack-leaf-01", asset); got != "rack-leaf-01" {
+		t.Fatalf("valid registered name changed to %q", got)
+	}
+	want := "GB200-GPU-00001-management-tor-002-795cf85e3c64"
+	if got := configurationHostname("GB200-GPU-00001/management-tor-002", asset); got != want {
+		t.Fatalf("invalid rack path generated hostname %q", got)
+	}
+	for _, input := range []string{"管理交换机", strings.Repeat("a", 90)} {
+		if got := configurationHostname(input, asset); !validConfigurationHostname(got) || len(got) > 64 {
+			t.Fatalf("invalid hostname %q generated from %q", got, input)
+		}
+	}
+	invalid := "rack/leaf"
+	if _, err := configurationCommands(f.FabricNetworkConfiguration{Baseline: &f.FabricBaselineConfig{Hostname: &invalid}}, nil); err == nil {
+		t.Fatal("invalid explicit hostname compiled into a device command")
+	}
+	bond := "storage-lag"
+	portA, portB := uuid.New(), uuid.New()
+	ports := []f.FabricPortConfig{{PortId: portA, BondName: &bond}, {PortId: portB, BondName: &bond}}
+	commands, err := configurationCommands(f.FabricNetworkConfiguration{Ports: &ports}, map[uuid.UUID]string{portA: "swp1", portB: "swp2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := []string{}
+	for _, command := range commands {
+		got = append(got, strings.Join(command, " "))
+	}
+	if !slices.Equal(got, []string{
+		"nv set interface storage-lag type bond",
+		"nv set interface storage-lag bond member swp1",
+		"nv set interface storage-lag bond member swp2",
+	}) {
+		t.Fatal("named bond must declare its type once before both members", got)
+	}
+}
 
 func TestEngineeringDispatchKeepsLargeDeviceCommandsInOneTarget(t *testing.T) {
 	commands := make([][]string, 0, 6*128)
