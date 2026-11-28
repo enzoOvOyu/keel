@@ -340,6 +340,7 @@ export function DeviceImplementationDetail({
         </TabsList>
         <TabsContent value="overview" className="space-y-4">
           <SwitchEngineeringInfo
+            key={params.get("edit_address") || "overview"}
             device={device}
             preparation={preparation}
             plan={plan}
@@ -348,6 +349,7 @@ export function DeviceImplementationDetail({
             workspace={workspace}
             observed={observed}
             showInterfaces={false}
+            editAddress={params.get("edit_address") === "1"}
           />
           <section className="grid gap-3 rounded-xl border bg-card p-5 sm:grid-cols-3">
             <div>

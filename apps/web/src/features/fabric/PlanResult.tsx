@@ -82,7 +82,9 @@ export function PlanResult({
   retryReview: () => void;
   onAddressSaved: () => void;
 }) {
-  const { t } = useTranslation("translation", { keyPrefix: "fabricPlan" });
+  const { t, i18n } = useTranslation("translation", {
+    keyPrefix: "fabricPlan",
+  });
   const [params] = useSearchParams();
   const active = candidate?.plan || plan;
   const impl = active?.implementation;
@@ -91,7 +93,21 @@ export function PlanResult({
   const [editing, setEditing] = useState<{
     key: string;
     assetId?: string;
-  } | null>(null);
+  } | null>(() => {
+    if (!can) return null;
+    const assetId = params.get("edit_target");
+    const domain = params.get("edit_domain");
+    const match =
+      assetId &&
+      impl?.assignments.find(
+        (assignment) =>
+          assignment.domain === domain &&
+          assignment.asset_ids.includes(assetId),
+      );
+    return match
+      ? { key: match.decision_key, assetId: assetId ?? undefined }
+      : null;
+  });
   const [openRole, setOpenRole] = useState<string | null>(null);
   const [findingFocus, setFindingFocus] = useState<{
     domain: Domain;
@@ -438,8 +454,11 @@ export function PlanResult({
                                 onChoose={choose}
                               />
                             ) : (
-                              <p className="text-xs text-warning">
-                                {t("noProfile")}
+                              <p className="max-w-sm text-xs text-warning">
+                                {decision?.requirements[0] &&
+                                !i18n.language.startsWith("en")
+                                  ? decision.requirements[0]
+                                  : t("noProfile")}
                               </p>
                             )}
                           </div>

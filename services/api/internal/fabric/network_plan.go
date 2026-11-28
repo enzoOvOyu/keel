@@ -155,7 +155,13 @@ func buildScopedPlanDecisions(assets []cm.CmdbAsset, previous f.FabricPlan, doma
 					d.SelectionSource = "unique"
 				}
 				if len(d.Options) == 0 {
-					d.Requirements = append(d.Requirements, "尚无适用的已发布配置方案；可先保存规划，补齐该域方案后再准备配置")
+					reason := "该型号和角色没有可用的实施档案。核对设备的 NOS 和受支持的适配器。"
+					if a.ModelRevisionId == nil {
+						reason = "设备尚未绑定型号修订。先在开局输入中确认型号，再发布网络实施输入。"
+					} else if topology.scope != nil && topology.scope.Purpose == "unknown" {
+						reason = "固定输入未给出可确认的网络归属。补充设备用途或端接后重新发布该范围。"
+					}
+					d.Requirements = append(d.Requirements, reason)
 				}
 				groups[key] = d
 			}

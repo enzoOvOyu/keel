@@ -96,8 +96,10 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return result, e
 	}
-	if e := validateConfiguration("preview", in); e != nil {
-		return result, e
+	if compilation == nil {
+		if e := validateConfiguration("preview", in); e != nil {
+			return result, e
+		}
 	}
 	if len(in.Targets) == 0 {
 		return result, iam.Invalid
@@ -175,6 +177,21 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 	}
 	for _, v := range prep {
 		prepValues[v.AssetId] = v
+	}
+	if compilation != nil {
+		for i := range in.Targets {
+			target := &in.Targets[i]
+			if target.Port == 0 {
+				target.Port = 22
+				if port := prepValues[target.AssetId].SshPort; port != nil {
+					target.Port = *port
+				}
+				selected[target.AssetId] = *target
+			}
+		}
+		if e := validateConfiguration("preview", in); e != nil {
+			return result, e
+		}
 	}
 	type requestedConfiguration struct {
 		config f.FabricNetworkConfiguration
@@ -269,12 +286,6 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 		if input.Username == "" && inherited.SshUsername != nil {
 			input.Username = *inherited.SshUsername
 		}
-		if input.Port == 0 {
-			input.Port = 22
-			if inherited.SshPort != nil {
-				input.Port = *inherited.SshPort
-			}
-		}
 		device := devices[id]
 		target := f.FabricConfigTarget{AssetId: id, DisplayName: device.DisplayName, Status: "ready", Commands: [][]string{}, Diff: []f.FabricConfigDiff{}}
 		names := map[string]string{}
@@ -355,11 +366,29 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 				target.Configuration.Ports = plannedPorts
 			}
 			if serial == "" && mac == "" {
+				appendConfigurationIssue(&target, "baseline", "DEVICE_IDENTITY_DISCOVERY_REQUIRED", "Collect a stable serial or management MAC before configuration")
+			}
+			if current.NOSVersion == "" {
+				appendConfigurationIssue(&target, "baseline", "DEVICE_NOS_DISCOVERY_REQUIRED", "Collect the actual NOS version before applying configuration")
+			} else if !strings.HasPrefix(current.NOSVersion, profile.NosVersionPrefix) {
+				appendConfigurationIssue(&target, "baseline", "DEVICE_NOS_ADAPTER_MISMATCH", "Collected NOS "+current.NOSVersion+" does not match "+profile.NosVersionPrefix)
+			}
+			if input.Host == "" && compilation != nil {
+				appendConfigurationIssue(&target, "baseline", "DEVICE_MANAGEMENT_ADDRESS_REQUIRED", "Record the device management address before dispatch")
+			}
+			if input.Username == "" && compilation != nil {
+				appendConfigurationIssue(&target, "baseline", "DEVICE_SSH_USER_REQUIRED", "Record the device SSH username before dispatch")
+			}
+			if serial == "" && mac == "" {
 				reason("missing_information", "Collect a stable serial or management MAC before configuration")
 			} else if current.NOSVersion == "" {
 				reason("missing_information", "Collect the actual NOS version before applying configuration")
 			} else if !strings.HasPrefix(current.NOSVersion, profile.NosVersionPrefix) {
 				reason("unsupported", "Collected NOS "+current.NOSVersion+" does not match "+profile.NosVersionPrefix)
+			} else if compilation != nil && input.Host == "" {
+				reason("missing_information", "Record the device management address before dispatch")
+			} else if compilation != nil && input.Username == "" {
+				reason("missing_information", "Record the device SSH username before dispatch")
 			} else {
 				if compilation == nil {
 					target.Commands, cause = configurationCommands(config, current.PortNames)

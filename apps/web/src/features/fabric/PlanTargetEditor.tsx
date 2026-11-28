@@ -32,6 +32,7 @@ type PortEdits = {
   ids: string[];
   physical?: S["FabricPortSettings"];
   layer2: Record<string, SwitchportForm>;
+  bonds: Record<string, string>;
 };
 
 const hasRoutingInputs = (routing: S["FabricRoutingConfig"] | undefined) =>
@@ -143,6 +144,7 @@ export function PlanTargetEditor({
   );
   const [portEdits, setPortEdits] = useState<Record<string, PortEdits>>({});
   const [layer2Port, setLayer2Port] = useState("");
+  const [bondDraft, setBondDraft] = useState<{ id: string; name: string }>();
   const scopedPorts = plan.implementation?.scoped_port_ids;
   const inScope = scopedPorts ? new Set(scopedPorts[asset] || []) : undefined;
   const isPort = assignment.domain === "port";
@@ -225,19 +227,11 @@ export function PlanTargetEditor({
       (id) => !inScope || inScope.has(id),
     ),
     layer2: {},
+    bonds: {},
   };
-  const bondPeerPorts = [
-    ...new Set(
-      (plannedBonds || [])
-        .flatMap((bond) => bond.members)
-        .filter(
-          (member) =>
-            member.peer_asset_id === asset &&
-            (!inScope || inScope.has(member.peer_port_id)),
-        )
-        .map((member) => member.peer_port_id),
-    ),
-  ];
+  const deviceBonds = (plannedBonds || []).filter((bond) =>
+    bond.members.some((member) => member.peer_asset_id === asset),
+  );
   const patchPorts = (value: Partial<PortEdits>) =>
     setPortEdits((values) => ({
       ...values,
@@ -267,6 +261,7 @@ export function PlanTargetEditor({
     setAsset(id);
     setDirty(false);
     setLayer2Port("");
+    setBondDraft(undefined);
     setUseNames(!!next.hostname_from_device_name);
     setTarget(
       planningProfile(profile, next, id === "group" ? undefined : id).target,
@@ -311,6 +306,8 @@ export function PlanTargetEditor({
         return {
           ...fields,
           port_id,
+          bond_name:
+            edits.bonds[port_id] || current?.bond_name || fields.bond_name,
           switchport: form
             ? writeSwitchport(form) || undefined
             : current?.switchport,
@@ -435,16 +432,135 @@ export function PlanTargetEditor({
             <h4 className="text-sm font-medium">
               {t("targetPorts")} · {activePorts.ids.length}
             </h4>
-            {bondPeerPorts.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => patchPorts({ ids: bondPeerPorts })}
-              >
-                {w("选择计划 Bond 对端", "Select planned Bond peer ports")} ·{" "}
-                {bondPeerPorts.length}
-              </Button>
+            {deviceBonds.length > 0 && (
+              <div className="divide-y border-y">
+                {deviceBonds.map((bond) => {
+                  const members = bond.members.filter(
+                    (m) =>
+                      m.peer_asset_id === asset &&
+                      (!inScope || inScope.has(m.peer_port_id)),
+                  );
+                  const ids = [...new Set(members.map((m) => m.peer_port_id))];
+                  const complete =
+                    ids.length === bond.expected_member_count &&
+                    ids.length === bond.members.length;
+                  const active = bondDraft?.id === bond.bond_id;
+                  const name = active ? bondDraft.name : "";
+                  const configured = (port: string) =>
+                    activePorts.bonds[port] ||
+                    activePortTarget.target.ports?.find(
+                      (v) => v.port_id === port,
+                    )?.bond_name;
+                  const bound = ids.length ? configured(ids[0]) : undefined;
+                  const nameInUse =
+                    !!name &&
+                    [
+                      ...Object.entries(activePorts.bonds),
+                      ...(activePortTarget.target.ports ?? []).map(
+                        (port) => [port.port_id, port.bond_name] as const,
+                      ),
+                    ].some(
+                      ([port, current]) =>
+                        current === name && !ids.includes(port),
+                    );
+                  return (
+                    <div key={bond.bond_id} className="space-y-2 py-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <div>
+                          <span className="font-medium">
+                            {bond.owner_name || bond.owner_asset_id}
+                          </span>
+                          <span className="ml-2 text-muted-foreground">
+                            {ids.length}/{bond.expected_member_count}{" "}
+                            {w("个成员", "members")}
+                          </span>
+                          {bound &&
+                            ids.every((port) => configured(port) === bound) && (
+                              <span className="ml-2 font-mono">{bound}</span>
+                            )}
+                        </div>
+                        {ids.length > 0 && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              patchPorts({
+                                ids: [...new Set([...activePorts.ids, ...ids])],
+                              })
+                            }
+                          >
+                            {w("加入本组端口", "Include this group's ports")}
+                          </Button>
+                        )}
+                      </div>
+                      {complete &&
+                        profile.adapter === "cumulus-nvue-5.16.v1" && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Input
+                              className="w-40"
+                              aria-label={w(
+                                "交换机 Bond 名称",
+                                "Switch bond name",
+                              )}
+                              placeholder="bond1"
+                              value={name}
+                              onChange={(event) =>
+                                setBondDraft({
+                                  id: bond.bond_id,
+                                  name: event.target.value,
+                                })
+                              }
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={
+                                !/^bond[0-9]{1,11}$/.test(name) || nameInUse
+                              }
+                              onClick={() => {
+                                patchPorts({
+                                  ids: [
+                                    ...new Set([...activePorts.ids, ...ids]),
+                                  ],
+                                  bonds: {
+                                    ...activePorts.bonds,
+                                    ...Object.fromEntries(
+                                      ids.map((port) => [port, name]),
+                                    ),
+                                  },
+                                });
+                                setBondDraft(undefined);
+                              }}
+                            >
+                              {w(
+                                "确认交换机 Bond 成员",
+                                "Confirm switch bond members",
+                              )}
+                            </Button>
+                            {nameInUse && (
+                              <span className="text-xs text-warning">
+                                {w(
+                                  "该名称已用于其他端口",
+                                  "This name is used by other ports",
+                                )}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      {!complete && (
+                        <p className="text-xs text-muted-foreground">
+                          {w(
+                            "本设备范围内未包含完整成员。可单独选择端口，跨设备聚合需先确定实施方案。",
+                            "This device scope contains only part of the bond. Select its ports individually; cross-device aggregation requires a confirmed design.",
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             )}
 
             <ErrorNotice

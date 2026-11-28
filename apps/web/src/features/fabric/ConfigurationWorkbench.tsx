@@ -1296,6 +1296,7 @@ function ChangeWorkbench({
                 target={target}
                 change={change}
                 workspace={props.workspace}
+                plan={props.plan}
                 queryKey={props.queryKey}
                 mutable={!!mutable && may("fabric.configure")}
                 w={w}
@@ -1447,6 +1448,7 @@ function CommandEditor({
   target,
   change,
   workspace,
+  plan,
   queryKey,
   mutable,
   w,
@@ -1459,6 +1461,7 @@ function CommandEditor({
   target: S["FabricConfigTarget"];
   change: S["FabricChangeSet"];
   workspace: S["FabricWorkspace"];
+  plan?: S["FabricPlan"];
   queryKey: unknown[];
   mutable: boolean;
   w: W;
@@ -1486,6 +1489,7 @@ function CommandEditor({
     retry: false,
   });
   const { i18n } = useTranslation();
+  const [params] = useSearchParams();
   const [aiOpen, setAiOpen] = useState(false);
   const [instruction, setInstruction] = useState("");
   const [applyBatch, setApplyBatch] = useState(false);
@@ -1541,6 +1545,132 @@ function CommandEditor({
     .slice(0, 5)
     .map((field) => `${field.label}: ${field.value}`)
     .join(" · ");
+  const workbenchContext = new URLSearchParams();
+  const deployment = params.get("deployment_id");
+  if (deployment) workbenchContext.set("deployment_id", deployment);
+  const discoveryContext = new URLSearchParams(workbenchContext);
+  discoveryContext.set("discover", target.asset_id);
+  const discoveryDestination = fabricDestination("plan", discoveryContext);
+  const planFor = (domain?: S["FabricConfigurationIssue"]["domain"]) => {
+    const branches = (
+      change.workspace_revision === workspace.revision
+        ? (plan?.scope_plans ?? [])
+        : []
+    ).filter(
+      (branch) =>
+        branch.implementation.cmdb_revision_id === workspace.cmdb_revision_id &&
+        (domain
+          ? branch.implementation.domain_scopes?.[domain]
+          : branch.implementation.target_asset_ids
+        )?.includes(target.asset_id),
+    );
+    const scope =
+      branches.find(
+        (branch) => branch.scope_key === params.get("plan_scope"),
+      ) ?? (branches.length === 1 ? branches[0] : undefined);
+    const query = new URLSearchParams(workbenchContext);
+    if (scope) {
+      query.set("plan_scope", scope.scope_key);
+      if (domain) {
+        query.set("edit_domain", domain);
+        query.set("edit_target", target.asset_id);
+      }
+    }
+    return fabricDestination("plan", query);
+  };
+  const issues = [...(target.module_issues ?? [])];
+  const legacyDiscovery = {
+    "Collect a stable serial or management MAC before configuration":
+      "DEVICE_IDENTITY_DISCOVERY_REQUIRED",
+    "Collect the actual NOS version before applying configuration":
+      "DEVICE_NOS_DISCOVERY_REQUIRED",
+  } as Record<string, string>;
+  if (
+    target.message &&
+    legacyDiscovery[target.message] &&
+    !issues.some((issue) => issue.message === target.message)
+  )
+    issues.unshift({
+      domain: "baseline",
+      code: legacyDiscovery[target.message],
+      message: target.message,
+    });
+  const messages: Partial<Record<string, [string, string]>> = {
+    DEVICE_IDENTITY_DISCOVERY_REQUIRED: [
+      "采集设备序列号或管理 MAC",
+      "Collect the device serial or management MAC",
+    ],
+    DEVICE_NOS_DISCOVERY_REQUIRED: [
+      "采集设备的实际 NOS 版本",
+      "Collect the installed NOS version",
+    ],
+    DEVICE_MANAGEMENT_ADDRESS_REQUIRED: [
+      "录入设备管理地址",
+      "Record the device management address",
+    ],
+    DEVICE_SSH_USER_REQUIRED: [
+      "录入设备 SSH 用户名",
+      "Record the device SSH username",
+    ],
+    CONFIG_PORT_IDENTITY_MISSING: [
+      "重新发现设备以对齐规划端口和现场接口。",
+      "Rediscover the device to match planned ports with actual interfaces.",
+    ],
+    BREAKOUT_REDISCOVERY_REQUIRED: [
+      "应用父口拆分后重新发现设备，再生成子口配置。",
+      "Apply the parent breakout, rediscover the device, and generate the channel configuration.",
+    ],
+  };
+  const nextActions = new Map<
+    string,
+    {
+      label: string;
+      items: {
+        domain: S["FabricConfigurationIssue"]["domain"];
+        text: string;
+      }[];
+    }
+  >();
+  const addressContext = new URLSearchParams(workbenchContext);
+  addressContext.set("edit_address", "1");
+  for (const issue of issues) {
+    const discovery = [
+      "DEVICE_IDENTITY_DISCOVERY_REQUIRED",
+      "DEVICE_NOS_DISCOVERY_REQUIRED",
+      "CONFIG_PORT_IDENTITY_MISSING",
+      "BREAKOUT_REDISCOVERY_REQUIRED",
+    ].includes(issue.code);
+    const address = [
+      "INVALID_ADDRESS_TARGET",
+      "DEVICE_MANAGEMENT_ADDRESS_REQUIRED",
+      "DEVICE_SSH_USER_REQUIRED",
+    ].includes(issue.code);
+    const href = discovery
+      ? discoveryDestination
+      : address
+        ? fabricDeviceDestination(target.asset_id, addressContext)
+        : planFor(issue.domain);
+    let action = nextActions.get(href);
+    if (!action) {
+      action = {
+        label: discovery
+          ? w("发现设备", "Discover device")
+          : address
+            ? w("打开设备录入", "Open device preparation")
+            : w("核对方案参数", "Review plan parameters"),
+        items: [],
+      };
+      nextActions.set(href, action);
+    }
+    const localized = messages[issue.code];
+    const text = localized ? w(...localized) : issue.message;
+    if (
+      !action.items.some(
+        (item) => item.domain === issue.domain && item.text === text,
+      )
+    )
+      action.items.push({ domain: issue.domain, text });
+  }
   const setDraft = (value?: string) =>
     onDraft(
       target.asset_id,
@@ -1669,10 +1799,7 @@ function CommandEditor({
             </span>
           )}
         </span>
-        <Link
-          to={fabricDestination("plan", new URLSearchParams())}
-          className="shrink-0 text-primary hover:underline"
-        >
+        <Link to={planFor()} className="shrink-0 text-primary hover:underline">
           {w("调整规划目标", "Edit planning targets")}
         </Link>
       </div>
@@ -1684,10 +1811,46 @@ function CommandEditor({
           )}
         </p>
       )}
-      {target.message && (
-        <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm">
-          {target.message}
-        </p>
+      {target.message &&
+        !issues.some((issue) => issue.message === target.message) && (
+          <p
+            role="status"
+            className="rounded-lg border bg-muted/20 p-3 text-sm"
+          >
+            {target.message}
+          </p>
+        )}
+      {issues.length > 0 && (
+        <section className="rounded-lg border px-3 py-2.5 text-sm">
+          <h4 className="font-medium">
+            {w("实施待办", "Implementation actions")}
+          </h4>
+          <ul className="mt-1 divide-y">
+            {[...nextActions].map(([href, action]) => (
+              <li
+                key={href}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-2"
+              >
+                <ul className="space-y-1">
+                  {action.items.map(({ domain, text }) => (
+                    <li key={`${domain}:${text}`}>
+                      <span className="mr-2 font-medium">
+                        {w(...moduleNames[domain])}
+                      </span>
+                      <span className="text-muted-foreground">{text}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  className="shrink-0 text-primary hover:underline"
+                  to={href}
+                >
+                  {action.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <ErrorNotice error={saved.error || save.error} />
       <div className="grid min-h-[500px] gap-4 xl:grid-cols-[minmax(0,1fr)_190px]">
@@ -1743,29 +1906,6 @@ function CommandEditor({
             <p className="text-sm text-muted-foreground">
               {w("尚无生成命令", "No commands generated")}
             </p>
-          )}
-          {!!target.module_issues?.length && (
-            <div className="mt-4 space-y-3 border-t pt-3">
-              <h4 className="text-xs font-medium text-muted-foreground">
-                {w("本次未包含", "Not included")}
-              </h4>
-              {target.module_issues.map((issue, i) => (
-                <div key={`${issue.domain}:${i}`} className="text-xs">
-                  <p className="font-medium">
-                    {w(...moduleNames[issue.domain])}
-                  </p>
-                  <p className="mt-1 leading-relaxed text-muted-foreground">
-                    {issue.domain === "port" &&
-                    issue.message === "CONFIG_PORT_IDENTITY_MISSING"
-                      ? w(
-                          "规划端口缺少对应的实际通道。核对设备拆分方式并重新发现，再生成端口命令。",
-                          "Planned ports lack matching discovered channels. Check the device breakout, rediscover it, and regenerate port commands.",
-                        )
-                      : issue.message}
-                  </p>
-                </div>
-              ))}
-            </div>
           )}
         </aside>
       </div>

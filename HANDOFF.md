@@ -89,6 +89,8 @@
 
 ## Fabric
 
+- 命令与实施逐设备展示身份、NOS、管理地址、SSH 用户、端口和方案参数待办，按相同处理入口聚合。发现按稳定 CI 限定到当前设备，地址直达原录入表单，路由或接口参数沿同版范围打开。命令预览继承设备准备记录的 SSH 端口，空值使用 22。方案端口编辑按原 Bond 成员分组，Cumulus 单交换机完整成员可显式绑定既有 Bond 目标。跨设备聚合、新 NOS 操作和现场端接证据仍按实施范围和设备能力核对。真实浏览器验证项目 `5aac5fd8` 的工件 `5d9f9b4e` 同时返回身份、NOS、端口、管理地址、SSH 用户待办，发现和地址路由通过。 [命令工作台验收](docs/qa/fabric-consumption-completion/workbench-actions-1440.png)
+
 - 54 个历史 QA 方案已按原生成版本完整入库，全部固定交接、审查并生成命令预览。已核对 222 个网络范围、19,302 条端接、1,984 台规划网络设备和 20,058 个确认范围端口成员。17 个范围未获得配置档案分配，835 个预览目标待采集设备身份。批量交接读写连接争用和规划任务中断续跑已修复。迁移 111 将端接校验限定到稳定端口的时态版本，已在本地应用。正式下发、回采和 Topology 实施读回由独立 Cumulus 模拟闭环支撑，其他 NOS 按现有适配与实际证据判定。 [逐项目、逐范围及工作台证据](docs/qa/fabric-consumption-completion/cohort-54/)
 
 - Fabric `0.33.0` 读取固定的 Fabric／Plane、SU／Rail、同版容量、拆分父口与通道、存储约束、Bond 完整成员和带外上联。24 个历史工作区的 100 个范围通过最新候选生成与审查。隔离项目的新命令经 Flows 下发并回采，固定交付 Revision 的 32 条端口配置及路由和 RoCE 已由 Topology 读取。失败 ZTP 可针对单设备重新引导，原记录保留，回归已走通 Kea、Option 239、TFTP、新脚本和 SSH 正式纳管。IB／UFM、Dell 非 Cumulus 适配和各项目正式交付仍按实际能力和记录核对。 [逐项目及验收证据](docs/qa/fabric-consumption-completion/) · [组网输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#178-固定-su-容量与拆分实施)

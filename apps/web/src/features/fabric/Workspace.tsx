@@ -419,6 +419,13 @@ function Workbench({
     ? decodeURIComponent(location.pathname.split("/")[3])
     : null;
   const [operationsOpen, setOperationsOpen] = useState(!!params.get("task"));
+  const discoveryAsset = section === "plan" ? params.get("discover") : null;
+  useEffect(() => {
+    if (discoveryAsset)
+      document
+        .getElementById("fabric-discovery")
+        ?.scrollIntoView({ block: "start" });
+  }, [discoveryAsset]);
   const [, setParams] = useSearchParams();
   const stage = params.get("devices_stage");
   const order = params.get("devices_name_order");
@@ -469,11 +476,12 @@ function Workbench({
       !detailId &&
       (section === "devices" ||
         section === "ztp" ||
-        (section === "plan" && operationsOpen)),
+        (section === "plan" && (operationsOpen || !!discoveryAsset))),
     queryKey: [
       ...queryKey,
       workspace.revision,
       "devices",
+      discoveryAsset,
       deviceFilters,
       cursor,
     ],
@@ -483,13 +491,15 @@ function Workbench({
         .GET("/fabric/devices", {
           signal,
           params: {
-            query: {
-              ...deviceFilters,
-              stage: deviceFilters.stage || undefined,
-              name_order: deviceFilters.name_order || undefined,
-              cursor,
-              limit: 50,
-            },
+            query: discoveryAsset
+              ? { asset_ids: discoveryAsset, limit: 1 }
+              : {
+                  ...deviceFilters,
+                  stage: deviceFilters.stage || undefined,
+                  name_order: deviceFilters.name_order || undefined,
+                  cursor,
+                  limit: 50,
+                },
           },
         })
         .then(unwrap),
@@ -625,20 +635,34 @@ function Workbench({
       {((section === "devices" && params.get("task")) ||
         section === "plan") && (
         <details
+          id="fabric-discovery"
           className="rounded-xl border bg-card"
-          open={!!params.get("task") || operationsOpen}
-          onToggle={(event) => setOperationsOpen(event.currentTarget.open)}
+          open={!!params.get("task") || !!discoveryAsset || operationsOpen}
+          onToggle={(event) => {
+            const open = event.currentTarget.open;
+            setOperationsOpen(open);
+            if (!open && discoveryAsset)
+              setParams(
+                (previous) => {
+                  const next = new URLSearchParams(previous);
+                  next.delete("discover");
+                  return next;
+                },
+                { replace: true },
+              );
+          }}
         >
           <summary className="cursor-pointer p-4 text-sm font-medium">
             {t("fabricUI.discover")}
           </summary>
           <div className="p-4 pt-0">
-            {(operationsOpen || params.get("task")) && (
+            {(operationsOpen || params.get("task") || discoveryAsset) && (
               <ImplementationTasks
+                key={discoveryAsset}
                 compact
                 planRevision={plan.data?.revision || 0}
                 workspace={workspace}
-                selected={selected}
+                selected={discoveryAsset ? [discoveryAsset] : selected}
                 devices={namedDevices}
                 queryKey={queryKey}
               />

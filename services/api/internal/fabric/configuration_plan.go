@@ -230,7 +230,7 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 		if values := addresses[asset]; len(values) > 0 {
 			config.Addressing = &values
 		}
-		input.Targets = append(input.Targets, f.FabricConfigTargetInput{AssetId: asset, Port: 22, Configuration: &config})
+		input.Targets = append(input.Targets, f.FabricConfigTargetInput{AssetId: asset, Configuration: &config})
 	}
 	_, err = s.buildConfigurationPreviewOptions(r, input, id, true, false, compilation)
 	if err != nil {

@@ -20,6 +20,7 @@ export function SwitchEngineeringInfo({
   workspace,
   observed: retained,
   showInterfaces = true,
+  editAddress = false,
 }: {
   device: S["CmdbAsset"];
   preparation?: S["FabricDevicePreparation"];
@@ -29,11 +30,12 @@ export function SwitchEngineeringInfo({
   workspace: S["FabricWorkspace"];
   observed?: S["FabricCollectedDevice"];
   showInterfaces?: boolean;
+  editAddress?: boolean;
 }) {
   const { i18n } = useTranslation();
   const w = (z: string, e: string) => (i18n.language.startsWith("en") ? e : z);
   const id = device.ci_id;
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(editAddress);
   const root = useRef<HTMLDivElement>(null);
   const finishEditing = () => {
     setEditing(false);
@@ -45,6 +47,9 @@ export function SwitchEngineeringInfo({
   };
   const [visiblePorts, setVisiblePorts] = useState(25);
   const engineering = useEngineering();
+  const canEditAddress = engineering.data?.permissions.includes(
+    "fabric.blueprint.write",
+  );
   const assigned = [
     ...new Map(
       (
@@ -235,17 +240,16 @@ export function SwitchEngineeringInfo({
             {preparation?.management_host || "—"}
           </span>
         </div>
-        {engineering.data?.permissions.includes("fabric.blueprint.write") &&
-          !editing && (
-            <Button
-              size="sm"
-              variant="outline"
-              data-edit-address
-              onClick={() => setEditing(true)}
-            >
-              {w("编辑规划信息", "Edit planned information")}
-            </Button>
-          )}
+        {canEditAddress && !editing && (
+          <Button
+            size="sm"
+            variant="outline"
+            data-edit-address
+            onClick={() => setEditing(true)}
+          >
+            {w("编辑规划信息", "Edit planned information")}
+          </Button>
+        )}
       </div>
       <ErrorNotice
         error={execution.error || profiles.find((p) => p.error)?.error}
@@ -347,7 +351,7 @@ export function SwitchEngineeringInfo({
           </section>
         ))}
       </div>
-      {editing && (
+      {editing && canEditAddress && (
         <div className="rounded-xl border bg-card p-4">
           <AddressEditor
             ids={[id]}
