@@ -148,5 +148,20 @@
         "https://www.dell.com/en-us/infohub/articles/dell-powerscale-storage-reference-architecture-for-nvidia-dgx-superpod"
       ]
     }
-  ]
+  ],
+  "storage_node_power": {
+    "model_id": "697b7b11-a72a-4688-92c7-1e3c3f6363f0",
+    "model_revision_id": "94a4393f-3682-45f2-a565-6da85b2f4358",
+    "based_on_revision_id": "fd85c899-4062-4c65-822e-0914836e44ae",
+    "maximum_power_w": 887,
+    "ambient_celsius": 35,
+    "input_voltage_v": [
+      200,
+      240
+    ],
+    "sources": [
+      "https://www.dell.com/en-us/shop/ipovw/powerscale-f710",
+      "https://www.dell.com/en-us/infohub/articles/nvidia-ai-q-2-0-reference-architecture-on-dell-ai-factory-powered-by-aidp"
+    ]
+  }
 }

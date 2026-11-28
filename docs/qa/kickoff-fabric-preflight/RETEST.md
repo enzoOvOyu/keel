@@ -119,8 +119,13 @@
 | --- | --- | ---: | --- |
 | B300 + DDN AI400X3，4 台存储 | `01a21fb8-804a-7b40-b88e-b6de96d75aa4` | 128 / 0 / 0 / 0 | 每台数据端口 1/3 同一交换机笼口，2/4 进另一台，各 400 Gb/s。两边控制器各有 1GbE 管理口 M 和 BMC 口 B，四条均进入带外。 |
 | B300 + VAST，2 台 Gen6 CBox、2 台 Ceres V2 DBox | `01a21fb8-8e66-7946-97b1-b204fe5e9ead` | 114 / 0 / 0 / 0 | CBox 选用 i350 变体，管理与 BMC 各走独立端口。DBox 的管理/IPMI 共口只生成一条带外端接。前端与私有后端分别保留。 |
-| Supermicro GB200 NVL72 | `01a21fb9-933b-7da7-bc6c-0b09be9adfcd` | 200 / 0 / 1 / 0 | 整柜带外出口缺具体型号端口。 |
-| Supermicro GB300 NVL72 | `01a21fb9-a0b3-76e8-8f35-d4e3df3fcbdc` | 176 / 72 / 1 / 0 | 整柜带外出口缺具体型号端口；72 条原生 800GbE 托盘链路待选。 |
-| Dell F710 | `01a21fb9-af2e-7ea2-ab9f-0792d0416d7e` | 120 / 8 / 0 / 0 | 8 条 100GbE 前端链路待选，原规划路径仍超过已核实的 5 m 组合。 |
+| Supermicro GB200 NVL72 | `01a21fd4-c305-77e7-81c5-21ae32c061fa` | 200 / 0 / 1 / 0 | 整柜带外出口缺具体型号端口。 |
+| Supermicro GB300 NVL72 | `01a21fd4-c317-7a08-b250-e8257f902016` | 176 / 72 / 1 / 0 | 整柜带外出口缺具体型号端口；72 条原生 800GbE 托盘链路待选。 |
+| Dell F710 | `01a21fd4-7fcc-7a6b-8cf9-8ea300fa339e` | 120 / 0 / 0 / 0 | 8 条 100GbE 前端链路分配到两个 10 m 分路总成。另有 4 条 400GbE 存储主机链路，无端口冲突。4 台 F710 每台按 887 W 核算。 |
 
 DDN 的原厂短距分路和当前走线的有条件光学方案分别记录。当前方案采用同笼口两个光出口，均分配到目录规格；所选光学组合仍需按具体设备、固件互操作核验。设施和部分型号的功耗核查仍有独立缺项。 [DDN 官方参考，§3.2.2](https://ddn.co.jp/wp/wp-content/uploads/2025/08/DDN-A3I-AI400X3-NVIDIA-GB200-NCP-Reference-Architecture-ja.pdf) · [Ceres V2 端口](https://docs.vastdata.com/reference/docs/ceres-dbox-port-information-ethernet)
+
+
+- Dell 的 8 条前端链路估算上界为 5.13–5.36 m。两个 HPE R4D64A 10 m 总成分别落在各自交换机的 8×100G 奇数笼口，每个总成承载四条链路。相邻禁用笼口留空，400G 使用其他笼口。按 35 °C、200–240 V 对应的厂家整机最大值核算 F710。该分路作为条件物料，采购需确认光纤端面、极性及所选 NOS 互操作。测试项目的通用 CPU 设备功耗和站点设施容量仍待确认。[实际发布](../../../keel-v2-master-spec/04-cmdb/catalog-seed/dell-f710-long-fanout-publication.json)
+- Supermicro 两个原方案的外部带外交换机已选。整柜公开资料只确认 1G/10G 管理能力，没有给出这两个测试配置的柜内交换机料号、上联口和对端。Cisco 公开的可选 GB300 配置有单独的 OOB 设备，不能归入当前整柜版本。[Supermicro GB200](https://www.supermicro.com/en/products/rack/srs-gb200-nvl72) · [Supermicro GB300](https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf) · [Cisco 可选整柜配置](https://www.cisco.com/site/us/en/solutions/global-partners/supermicro/nvidia-gb300-nvl72-ds.html)
+- GB300 的 72 条原生 800GbE 托盘至 SN5610 端接已形成，走线上界 4.25–5.95 m。需提供与托盘 RHS、SN5610 笼口及端口模式匹配的精确 AOC 长度料号，或两端光模块和光纤组合。Cisco 的已验证双 MPO-12 组合绑定 Cisco 参考配置，和当前 SN5610 的单 MPO-16 物料规格不同。[NVIDIA ConnectX-8 验证列表](https://networking-docs.nvidia.com/connectx8fwrn/40.51.1002/validated-and-supported-cables-and-switches) · [Cisco GB300 参考](https://www.cisco.com/c/en/us/products/collateral/data-center-networking/n9000-gb300-nvl72-cra.html) · [SN5610 光学配置](https://infohub.delltechnologies.com/en-us/l/nvidia-spectrum-with-dell-sonic-cables-and-optics-for-the-ai-ethernet-fabric/800-gbe-platforms-sn5600-sn5610/2/)
