@@ -1,0 +1,152 @@
+{
+  "switch": {
+    "model_id": "539c94cc-356b-5a09-958c-0b7ad1ca719f",
+    "model_revision_id": "d827c6b4-8f72-4265-bda8-9cba52089908",
+    "mode": "8x100G",
+    "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-519/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/"
+  },
+  "branch_optic": {
+    "model_id": "018f4a14-5346-4290-9d7a-25c6847d25b2",
+    "model_revision_id": "d3198819-c8e4-458c-b0c0-f588d907f881",
+    "variant_id": "eda54684-0e17-4dc1-9787-dab271853238",
+    "specification": {
+      "product_kind": "optic",
+      "manufacturer_part_number": "MMS1V70-CM",
+      "connector_a": "QSFP28",
+      "connector_b": "LC",
+      "electrical_connector": "QSFP28",
+      "optical_connector": "LC",
+      "aggregate_speed_bps": 100000000000,
+      "optical_port_count": 1,
+      "per_optical_port_speed_bps": 100000000000,
+      "reach_m": 500,
+      "standard": "100GBASE-DR1",
+      "wavelength_nm": 1310,
+      "fiber_mode": "single_mode",
+      "active_fiber_count": 2,
+      "protocols": [
+        "Ethernet"
+      ]
+    },
+    "sources": [
+      "https://docs.nvidia.com/mms1v70-cm-100gbe-qsfp28-dr1-transceiver-product-specifications.pdf",
+      "https://www.dell.com/en-us/infohub/articles/dell-powerscale-storage-reference-architecture-for-nvidia-dgx-superpod"
+    ]
+  },
+  "fanouts": [
+    {
+      "model_id": "0a28e8fd-3719-43cd-aded-5231cd989beb",
+      "model_revision_id": "d9ed4df5-d3ba-402d-b96b-6a44dce41fce",
+      "variant_id": "c6707172-66ed-4238-a67a-0f1580ea4181",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "R4D63A",
+        "length_m": 5,
+        "connector_a": "MPO-12/APC",
+        "connector_b": "4x LC",
+        "cable_topology": "splitter",
+        "cable_construction": "passive_fiber",
+        "fiber_mode": "single_mode",
+        "fiber_grade": "OS2",
+        "polarity": "DR4 to 4x DR1 fanout",
+        "fiber_count": 8,
+        "active_fiber_count": 8,
+        "branch_count": 4,
+        "branch_speed_bps": 100000000000,
+        "optical_splitter_profile": {
+          "source_optic_revision_id": "c9b95912-27c5-4d80-a013-376ee5931fa9",
+          "branch_optic_revision_id": "d3198819-c8e4-458c-b0c0-f588d907f881",
+          "max_reach_m": 100
+        },
+        "qualified_compatibility": [
+          {
+            "device_family": "Dell PowerScale F710 and Spectrum-4",
+            "software_context": "100GbE DR1 modulations and selected 8x100G per OSFP mode",
+            "restriction": "Engineering alternate fanout using an MPO base-8 APC interface. Confirm end-face and polarity and exact F710/NOS interoperability before procurement.",
+            "source_url": "https://www.dell.com/en-us/infohub/articles/dell-powerscale-storage-reference-architecture-for-nvidia-dgx-superpod"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.hpe.com/psnow/doc/a00043975enw",
+        "https://www.dell.com/en-us/infohub/articles/dell-powerscale-storage-reference-architecture-for-nvidia-dgx-superpod"
+      ]
+    },
+    {
+      "model_id": "81e921d2-b1a6-426f-91de-fd184cc4e900",
+      "model_revision_id": "a0a6bdbb-5c4c-46a6-b311-674e2c27a273",
+      "variant_id": "8c87dabe-3ff7-4ba6-921a-d189c953153d",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "R4D64A",
+        "length_m": 10,
+        "connector_a": "MPO-12/APC",
+        "connector_b": "4x LC",
+        "cable_topology": "splitter",
+        "cable_construction": "passive_fiber",
+        "fiber_mode": "single_mode",
+        "fiber_grade": "OS2",
+        "polarity": "DR4 to 4x DR1 fanout",
+        "fiber_count": 8,
+        "active_fiber_count": 8,
+        "branch_count": 4,
+        "branch_speed_bps": 100000000000,
+        "optical_splitter_profile": {
+          "source_optic_revision_id": "c9b95912-27c5-4d80-a013-376ee5931fa9",
+          "branch_optic_revision_id": "d3198819-c8e4-458c-b0c0-f588d907f881",
+          "max_reach_m": 100
+        },
+        "qualified_compatibility": [
+          {
+            "device_family": "Dell PowerScale F710 and Spectrum-4",
+            "software_context": "100GbE DR1 modulations and selected 8x100G per OSFP mode",
+            "restriction": "Engineering alternate fanout using an MPO base-8 APC interface. Confirm end-face and polarity and exact F710/NOS interoperability before procurement.",
+            "source_url": "https://www.dell.com/en-us/infohub/articles/dell-powerscale-storage-reference-architecture-for-nvidia-dgx-superpod"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.hpe.com/psnow/doc/a00043975enw",
+        "https://www.dell.com/en-us/infohub/articles/dell-powerscale-storage-reference-architecture-for-nvidia-dgx-superpod"
+      ]
+    },
+    {
+      "model_id": "0bb6a426-f528-4310-b3a4-6683998e35e2",
+      "model_revision_id": "5e4e4ee9-df0c-40f0-a96f-ade3e989ff65",
+      "variant_id": "76352ca3-3257-46b2-a97f-97aff0a1db85",
+      "specification": {
+        "product_kind": "cable",
+        "manufacturer_part_number": "R4D60A",
+        "length_m": 15,
+        "connector_a": "MPO-12/APC",
+        "connector_b": "4x LC",
+        "cable_topology": "splitter",
+        "cable_construction": "passive_fiber",
+        "fiber_mode": "single_mode",
+        "fiber_grade": "OS2",
+        "polarity": "DR4 to 4x DR1 fanout",
+        "fiber_count": 8,
+        "active_fiber_count": 8,
+        "branch_count": 4,
+        "branch_speed_bps": 100000000000,
+        "optical_splitter_profile": {
+          "source_optic_revision_id": "c9b95912-27c5-4d80-a013-376ee5931fa9",
+          "branch_optic_revision_id": "d3198819-c8e4-458c-b0c0-f588d907f881",
+          "max_reach_m": 100
+        },
+        "qualified_compatibility": [
+          {
+            "device_family": "Dell PowerScale F710 and Spectrum-4",
+            "software_context": "100GbE DR1 modulations and selected 8x100G per OSFP mode",
+            "restriction": "Engineering alternate fanout using an MPO base-8 APC interface. Confirm end-face and polarity and exact F710/NOS interoperability before procurement.",
+            "source_url": "https://www.dell.com/en-us/infohub/articles/dell-powerscale-storage-reference-architecture-for-nvidia-dgx-superpod"
+          }
+        ]
+      },
+      "sources": [
+        "https://www.hpe.com/psnow/doc/a00043975enw",
+        "https://www.dell.com/en-us/infohub/articles/dell-powerscale-storage-reference-architecture-for-nvidia-dgx-superpod"
+      ]
+    }
+  ]
+}

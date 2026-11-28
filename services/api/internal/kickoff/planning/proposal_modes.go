@@ -156,8 +156,11 @@ func selectedStorageSwitchModes(g c.KickoffInteractiveDeviceGroup, model cm.Cmdb
 					break
 				}
 				mode, ok := modes[rate][port.TemplatePath]
-				if ok && !claimed[port.TemplatePath] {
+				if ok && !claimed[port.TemplatePath] && !slices.ContainsFunc(mode.RequiresDisabledTemplatePaths, func(path string) bool { return claimed[path] }) {
 					claimed[port.TemplatePath] = true
+					for _, path := range mode.RequiresDisabledTemplatePaths {
+						claimed[path] = true
+					}
 					selected = append(selected, c.KickoffPlanningPortMode{TemplatePath: port.TemplatePath, ModeName: mode.ModeName})
 					needed -= mode.ChildCount
 				}

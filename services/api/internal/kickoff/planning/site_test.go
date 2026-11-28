@@ -373,3 +373,21 @@ func TestStorageBreakoutPreservesNativeMixedRates(t *testing.T) {
 		t.Fatalf("GPU port completion overrode the private 100G storage network: %+v", got.DeviceGroups[1])
 	}
 }
+
+func TestStorageBreakoutReservesDisabledCageAcrossRates(t *testing.T) {
+	const applianceRate, hostRate = 100_000_000_000, 400_000_000_000
+	mode := cm.CmdbBreakoutMode{ModeName: "2x400G", ChildCount: 2, ChildSpeedBps: hostRate}
+	model := cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{
+		{TemplatePath: "data/1", Name: "p1", PortKind: "ethernet", SupportedSpeedBps: []int{800_000_000_000}, BreakoutModes: ptr([]cm.CmdbBreakoutMode{mode,
+			{ModeName: "8x100G", ChildCount: 8, ChildSpeedBps: applianceRate, RequiresDisabledTemplatePaths: []string{"data/2"}},
+		})},
+		{TemplatePath: "data/2", Name: "p2", PortKind: "ethernet", SupportedSpeedBps: []int{800_000_000_000}, BreakoutModes: ptr([]cm.CmdbBreakoutMode{mode})},
+		{TemplatePath: "data/3", Name: "p3", PortKind: "ethernet", SupportedSpeedBps: []int{800_000_000_000}, BreakoutModes: ptr([]cm.CmdbBreakoutMode{mode})},
+	})}
+	group := c.KickoffInteractiveDeviceGroup{AssetType: "switch", Purpose: "storage"}
+	intent := c.StorageNetworkIntent{LinkGbps: 100, HostLinkGbps: ptr(400)}
+	got := selectedStorageSwitchModes(group, model, &intent, map[int]int{applianceRate: 4, hostRate: 2})
+	if len(got) != 2 || got[0].TemplatePath != "data/1" || got[1].TemplatePath != "data/3" {
+		t.Fatalf("expected 8x100G on cage 1 and 2x400G on cage 3, got %+v", got)
+	}
+}
