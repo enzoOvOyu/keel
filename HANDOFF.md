@@ -36,6 +36,8 @@
 
 - 生成器 `planning-2026-11-29.1` 统一 B300 完整 SU／本期缩编、GB300 两整柜 Leaf 分组及 DGX InfiniBand UFM 预留。跨 SU 按端接拓扑计算共享容量，分别核查逐 SU 和并发分组。存储接入线速与聚合读写目标独立保存，后者沿 Kickoff 1.38.0、CMDB 1.24.0 和 Fabric 0.37.0 传递。回归覆盖 B300 两台完整／缩编、GB300 第三柜分组、UFM 争用、跨 SU 并发瓶颈和存储读写目标。B300 既有项目的桌面浏览器检查可更改 SU 策略并录入两个存储目标，未保存测试值。 [定容与存储契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#规划定容和存储读写目标)
 
+- 原六项目新版规划均已生成。B300 测试草稿补足完整 SU 的 16 台 Leaf、8 台 Spine。对已有模拟观测的项目重新入库时，同名 Interface 与 Port 以及并存的 planned／observed 落位触发错误冲突。H100 部分写入 336 项，未产生新 Planning Revision；其余五组停在确认清单。原下游快照继续可读，模拟数据保留原版本。 [逐项目复核](docs/qa/fabric-consumption-completion/six-model-replan-2026-11-29.md)
+
 - 生成端接每 48 条形成一个入库检查点。GB200／GB300 的原 200 条写入块在两分钟工作租约内未能完成时会整块回滚。分批后沿原确认清单续写，固定规划分别读回 4,209／2,161 条，保留两端、线缆和原事实层。 [入库分批](services/api/internal/kickoff/commit_connection_batches.go) · [六型号复测](docs/qa/fabric-consumption-completion/six-gpu-native-retest-2026-11-28.md)
 
 - 「保存并生成」在草稿保存成功后一次写入草稿 ID 和规划生成步骤，草稿列表刷新期间保留这次跳转。新建走查项目 `d97e8ae8-3299-4530-8336-4e59ec6253e9` 中，已有草稿保存后进入第 2 步并可刷新恢复。 [步骤路由](apps/web/src/features/kickoff/Interactive.tsx)
