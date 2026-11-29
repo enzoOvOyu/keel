@@ -445,6 +445,13 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 	for i := range out.Targets {
 		out.Targets[i].Bmc = installBMCState(bmc, ids[i], serials[i])
 	}
+	baselines := make([]*h.ProvisionBaselineRecord, 0, len(out.Targets))
+	for i := range out.Targets {
+		baselines = append(baselines, out.Targets[i].Baseline)
+	}
+	if err := s.refreshBaselineObservations(r.Context(), *p, baselines...); err != nil {
+		return err
+	}
 	iam.JSON(w, 200, out)
 	return nil
 }

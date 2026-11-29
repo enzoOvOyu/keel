@@ -648,7 +648,7 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
  WHERE rm.section='components' AND h.component_type='gpu' GROUP BY ri.rack_id
  ), nvl72_planning_scale AS (
  SELECT ri.rack_id, CASE WHEN count(DISTINCT v.height_u)=1 THEN min(v.height_u) END height_u,
- CASE WHEN count(*)=1 THEN jsonb_agg(jsonb_build_object(
+ CASE WHEN $3='planned' AND count(*)=1 THEN jsonb_agg(jsonb_build_object(
   'engineering',jsonb_build_object(
    'location.grid_row',av.attributes#>>'{reviewed_import,engineering,location.grid_row}',
    'location.grid_column',av.attributes#>>'{reviewed_import,engineering,location.grid_column}',
@@ -668,7 +668,7 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
                AND av.attributes#>>'{reviewed_import,engineering,location.planned_rack_height_u}' ~ '^[1-9][0-9]{0,2}$'
     THEN (av.attributes#>>'{reviewed_import,engineering,location.planned_rack_height_u}')::integer END) height_u
  ) v
- WHERE $3='planned' AND a.fact_state='planned' AND a.asset_type='rack_scale_system'
+ WHERE a.fact_state='planned' AND a.asset_type='rack_scale_system'
  GROUP BY ri.rack_id
  ), nvl72_planning_positions AS (
  SELECT DISTINCT ri.rack_id

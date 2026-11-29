@@ -332,6 +332,11 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 	if t.Context.ProvisionDelivery != nil && assetType != "rack" {
 		args = append(args, t.Context.ProvisionDelivery.AssetIds)
 		deliveryScope = " AND a.ci_id=ANY($11::uuid[])"
+		if t.RackInventory {
+			deliveryScope = ` AND (a.ci_id=ANY($11::uuid[]) OR (a.asset_type='rack_scale_system' AND EXISTS (
+ SELECT 1 FROM assets tray WHERE tray.parent_asset_id=a.ci_id AND tray.ci_id=ANY($11::uuid[])
+)))`
+		}
 	}
 	if t.Summary && t.RackInventory {
 		switch assetType {
@@ -351,12 +356,21 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
  (SELECT sum(t.quantity) FROM cmdb.component_template t WHERE t.model_revision_id=m.model_revision_id AND t.component_type='gpu') gpu_count
  FROM cmdb.model_revision m JOIN members mr ON mr.section='models' AND mr.models_ref=m.model_revision_id
  WHERE m.model_revision_id IN(SELECT a.model_revision_id FROM page JOIN assets a USING(ci_id)))
- SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(jsonb_build_object('asset',` + assetBody + `,'placement',` + placementBody + `,'expected_gpu_count',pm.gpu_count,'port_count',coalesce((SELECT n FROM page_ports pc WHERE pc.owner_asset_id=a.ci_id),0),'component_counts',coalesce((SELECT jsonb_agg(jsonb_build_object('component_type',component_type,'count',n) ORDER BY component_type) FROM page_hardware hc WHERE hc.root_asset_id=a.ci_id),'[]'),'model',pm.body,'details_deferred',` + map[bool]string{true: "true", false: "false"}[t.Summary] + `) ORDER BY a.ci_id)
+ SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(jsonb_build_object('asset',` + assetBody + `,'placement',` + placementBody + `,'expected_gpu_count',coalesce(pm.gpu_count,tray.gpu_quantity),'port_count',coalesce((SELECT n FROM page_ports pc WHERE pc.owner_asset_id=a.ci_id),0),'component_counts',coalesce((SELECT jsonb_agg(jsonb_build_object('component_type',component_type,'count',n) ORDER BY component_type) FROM page_hardware hc WHERE hc.root_asset_id=a.ci_id),'[]'),'model',pm.body,'details_deferred',` + map[bool]string{true: "true", false: "false"}[t.Summary] + `) ORDER BY a.ci_id)
  FROM page JOIN assets a USING(ci_id)
  JOIN cmdb.asset_version av ON av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision
  LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
  LEFT JOIN cmdb.rack_placement_period pp ON pp.tenant_id=a.tenant_id AND pp.period_id=p.period_id
- LEFT JOIN page_models pm ON pm.model_revision_id=a.model_revision_id` + serialJoin + `),'[]'::jsonb)`
+ LEFT JOIN page_models pm ON pm.model_revision_id=a.model_revision_id
+ LEFT JOIN LATERAL (
+  SELECT ` + assemblyMemberGPUQuantity + ` AS gpu_quantity
+  FROM assets inherited JOIN cmdb.assembly_template assembly ON assembly.model_revision_id=inherited.model_revision_id
+   AND assembly.asset_type='compute_tray'
+   AND (av.assembly_template_path=assembly.template_path OR starts_with(av.assembly_template_path,assembly.template_path||'/'))
+  ` + assemblyMemberGPUJoins + `
+  WHERE a.asset_type='compute_tray' AND inherited.asset_type='rack_scale_system' AND inherited.ci_id=a.parent_asset_id
+  ORDER BY length(assembly.template_path) DESC LIMIT 1
+ ) tray ON a.model_revision_id IS NULL` + serialJoin + `),'[]'::jsonb)`
 	var raw []byte
 	var total int
 	if e := s.readTopologyProjection(r.Context(), query, args, &total, &raw); e != nil {

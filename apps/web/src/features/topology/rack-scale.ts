@@ -167,7 +167,9 @@ export function assemblyGeometry(
   const plannedScale =
     planning &&
     (!!plannedHeightU || members.some((n) => sourceAssemblyStart(n) != null));
-  const cabinetHeightU = plannedHeightU ?? rackHeightU ?? modelHeightU;
+  const sourceHeightU = planning ? plannedHeightU : rackHeightU;
+  const cabinetHeightU =
+    sourceHeightU ?? (planning ? rackHeightU : plannedHeightU) ?? modelHeightU;
   // 历史快照可能只保留成员位置。标尺只到已知位置，不把该上界当成整柜柜高。
   const recordedExtent = planning
     ? members.reduce((max, n) => {
@@ -190,7 +192,7 @@ export function assemblyGeometry(
     heightU: cabinetHeightU ?? (recordedExtent || undefined),
     partialScale: !cabinetHeightU && recordedExtent > 0,
     plannedScale,
-    sourceScale: planning && plannedHeightU != null,
+    sourceScale: plannedHeightU != null && (planning || rackHeightU == null),
     width: spec?.width_mm,
     depth: spec?.depth_mm,
     height: spec?.height_mm,

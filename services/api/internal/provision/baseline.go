@@ -149,7 +149,50 @@ func (s *Service) getBaseline(w http.ResponseWriter, r *http.Request) error {
 		run.Record.Inventory = baselineInventory(*run.Discovery)
 		run.Record.InventoryTruncated = &run.Discovery.HardwareTruncated
 	}
+	if err := s.refreshBaselineObservations(r.Context(), *p, &run.Record); err != nil {
+		return err
+	}
 	iam.JSON(w, http.StatusOK, run.Record)
+	return nil
+}
+
+func (s *Service) refreshBaselineObservations(ctx context.Context, p iam.Principal, records ...*h.ProvisionBaselineRecord) error {
+	if s.ResolvedObservationIDs == nil {
+		return nil
+	}
+	var pending []uuid.UUID
+	for _, record := range records {
+		if record == nil || record.Observations == nil {
+			continue
+		}
+		for _, item := range *record.Observations {
+			if item.Status == "candidate" && item.ObservationId != nil {
+				pending = append(pending, *item.ObservationId)
+			}
+		}
+	}
+	if len(pending) == 0 {
+		return nil
+	}
+	resolved, err := s.ResolvedObservationIDs(ctx, p, pending)
+	if err != nil {
+		return err
+	}
+	accepted := make(map[uuid.UUID]bool, len(resolved))
+	for _, id := range resolved {
+		accepted[id] = true
+	}
+	for _, record := range records {
+		if record == nil || record.Observations == nil {
+			continue
+		}
+		for i := range *record.Observations {
+			item := &(*record.Observations)[i]
+			if item.Status == "candidate" && item.ObservationId != nil && accepted[*item.ObservationId] {
+				item.Status, item.Message = "accepted", "Resolved to a canonical CI by CMDB"
+			}
+		}
+	}
 	return nil
 }
 

@@ -20,11 +20,12 @@ import { newPlanningID } from "../kickoff/interactive-api";
 import { useProvisionDeliveries } from "./Execution";
 import { executeHeaders, State } from "./ExecutionShared";
 import type { Batch, S, Scope, Target, Words } from "./ExecutionShared";
-import { isSimulation } from "./AlignmentModel";
+import { isSimulation, pendingDeliveryIdentity } from "./AlignmentModel";
 
 const eligible = (target: Target) =>
   target.state === "installed" &&
   target.baseline?.state === "recorded" &&
+  !pendingDeliveryIdentity(target.baseline) &&
   !target.delivered_revision_id &&
   !isSimulation(target);
 
@@ -293,6 +294,14 @@ export function AlignmentDelivery({
                           <Badge variant="outline">
                             {w("模拟", "Simulated")}
                           </Badge>
+                        ) : pendingDeliveryIdentity(target.baseline) &&
+                          !target.delivered_revision_id ? (
+                          <span className="text-xs text-muted-foreground">
+                            {w(
+                              "设备身份待核对",
+                              "Device identity needs review",
+                            )}
+                          </span>
                         ) : (
                           <State value={deliveryStatus(target)} w={w} />
                         )}

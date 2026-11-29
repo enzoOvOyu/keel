@@ -2,11 +2,18 @@ package cmdb
 
 // 正式落位、装配父链、同快照已审核来源依次提供机柜归属。
 // 来源机柜只参与 Planning 分组，不生成 Placement 或柜内占用。
-const topologyAssemblyLocations = `, rack_inputs AS MATERIALIZED (
+const topologyAssemblyLocations = `, rack_scale_member_locations AS (
+ SELECT parent.ci_id AS asset_id,min(p.rack_id::text)::uuid AS rack_id
+ FROM assets parent JOIN assets child ON child.parent_asset_id=parent.ci_id
+ JOIN placements p ON p.asset_id=child.ci_id
+ WHERE parent.asset_type='rack_scale_system'
+ GROUP BY parent.ci_id HAVING count(DISTINCT p.rack_id)=1
+), rack_inputs AS MATERIALIZED (
  SELECT a.ci_id asset_id,a.parent_asset_id,a.fact_state,
- coalesce(p.rack_id,CASE WHEN a.asset_type='rack' THEN a.ci_id END) direct_rack_id,
+ coalesce(p.rack_id,CASE WHEN a.asset_type='rack' THEN a.ci_id END,member_location.rack_id) direct_rack_id,
  reviewed.ci_id reviewed_rack_id
  FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
+ LEFT JOIN rack_scale_member_locations member_location ON member_location.asset_id=a.ci_id
  LEFT JOIN assets reviewed ON $3='planned' AND a.fact_state='planned'
   AND reviewed.asset_type='rack' AND reviewed.ci_id::text=a.reviewed_rack_ref
 ), assembly_racks(asset_id,rack_id) AS (
@@ -15,7 +22,7 @@ const topologyAssemblyLocations = `, rack_inputs AS MATERIALIZED (
  UNION ALL
  SELECT a.asset_id,coalesce(parent.rack_id,a.reviewed_rack_id)
  FROM rack_inputs a JOIN assembly_racks parent ON a.parent_asset_id=parent.asset_id
- WHERE a.fact_state=$3 AND a.direct_rack_id IS NULL
+ WHERE (a.fact_state=$3 OR ($3='observed' AND a.fact_state='planned')) AND a.direct_rack_id IS NULL
 ), asset_locations AS MATERIALIZED (
  SELECT a.asset_id,coalesce(a.direct_rack_id,ar.rack_id,a.reviewed_rack_id) rack_id,
  p.period_id,p.placement_id,p.u_start,p.u_height,p.mounting_face

@@ -1,4 +1,17 @@
-import type { Target } from "./ExecutionShared";
+import type { S, Target } from "./ExecutionShared";
+
+export function pendingDeliveryIdentity(
+  baseline?: S["ProvisionBaselineRecord"],
+) {
+  return (
+    baseline?.observations?.some(
+      (item) =>
+        (item.item_id === "identity/serial" ||
+          item.item_id.startsWith("gpu/")) &&
+        ["candidate", "conflict", "rejected"].includes(item.status),
+    ) ?? false
+  );
+}
 
 export function isSimulation(target: Target) {
   return [target.message, target.baseline?.message].some(

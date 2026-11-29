@@ -262,9 +262,10 @@ func run() error {
 	}
 	provisionService := &provision.Service{IAM: identity, Projects: projects, Catalog: kickoffService.ProvisionCatalog, Worker: worker,
 		InstallInput: kickoffService.ReadProvisionInstallation, Targets: cmdbService.ProvisionTargets, Receipts: kickoffService,
-		ValidateLiveTargets: cmdbService.ValidateExecutionTargets,
-		Boot:                &provision.BootArtifacts{Root: os.Getenv("KEEL_PROVISION_ARTIFACT_ROOT"), Cache: os.Getenv("KEEL_PROVISION_ARTIFACT_CACHE"), PublicURL: os.Getenv("KEEL_PROVISION_BOOT_URL")},
-		Flows:               flowService, CaptureRevision: cmdbService.CaptureEngineeringRevision,
+		ValidateLiveTargets:    cmdbService.ValidateExecutionTargets,
+		ResolvedObservationIDs: cmdbService.ProvisionResolvedObservationIDs,
+		Boot:                   &provision.BootArtifacts{Root: os.Getenv("KEEL_PROVISION_ARTIFACT_ROOT"), Cache: os.Getenv("KEEL_PROVISION_ARTIFACT_CACHE"), PublicURL: os.Getenv("KEEL_PROVISION_BOOT_URL")},
+		Flows:                  flowService, CaptureRevision: cmdbService.CaptureEngineeringRevision,
 		CommitBaselineFacts: func(ctx context.Context, actor iam.Principal, in provision.BaselineFacts) (cm.CmdbObservationBulkResponse, error) {
 			gpus := make([]cmdb.ProvisionGPUFact, 0, len(in.Discovery.GPU))
 			for _, gpu := range in.Discovery.GPU {

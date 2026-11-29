@@ -20,6 +20,8 @@ func TestProvisionInventoryRequiresStrongIdentityAndKeepsCanonicalParent(t *test
 			{ComponentType: "drive", Serial: "disk-device-c91b"},
 			{ComponentType: "nic", PCIBDF: "0000:04:00.0", Slot: "PCIe5"},
 			{ComponentType: "hca", IBGUID: "02:22:33:44:55:66:77:88"},
+			{ComponentType: "psu", Serial: "PSU-019784", Slot: "Bay 2"},
+			{ComponentType: "psu", Serial: "not available", Slot: "Bay 1"},
 			{ComponentType: "memory", Serial: "DEADBEEF", Slot: "DIMM B1"},
 			{ComponentType: "memory", Serial: "DEADBEEF", Slot: "DIMM A2"},
 			{ComponentType: "storage_controller", Serial: "00000000", PCIBDF: "0000:05:00.0"},
@@ -28,8 +30,8 @@ func TestProvisionInventoryRequiresStrongIdentityAndKeepsCanonicalParent(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 3 {
-		t.Fatalf("expected GPU, physical drive and HCA; found %#v", got)
+	if len(got) != 4 {
+		t.Fatalf("expected GPU, physical drive, HCA and one PSU; found %#v", got)
 	}
 	for _, item := range got {
 		if item.Observation.ParentCiId != asset || item.Observation.SlotId != nil {
@@ -50,5 +52,14 @@ func TestProvisionInventoryRequiresStrongIdentityAndKeepsCanonicalParent(t *test
 		return item.Observation.ComponentType == "hca" && item.Observation.ExternalRefs[0].IdentifierValue == "0222334455667788"
 	}) {
 		t.Fatal("strong HCA identity was not normalized")
+	}
+	if !slices.ContainsFunc(got, func(item provisionInventoryItem) bool {
+		if item.Observation.ComponentType != "psu" || item.Slot != "Bay 2" {
+			return false
+		}
+		key := item.Observation.ExternalRefs[0]
+		return key.IdentifierValue == "PSU-019784" && key.ScopeCiId != nil && *key.ScopeCiId == asset
+	}) {
+		t.Fatal("PSU serial and slot evidence did not remain with the original host")
 	}
 }

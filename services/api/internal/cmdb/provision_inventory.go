@@ -217,7 +217,7 @@ func provisionComponentIdentityKey(key c.CmdbIdentityKey) string {
 
 func provisionComponentIdentities(asset uuid.UUID, data ProvisionComponentFact) []c.CmdbIdentityKey {
 	switch data.ComponentType {
-	case "cpu", "memory", "nic", "hca", "drive", "storage_controller":
+	case "cpu", "memory", "nic", "hca", "drive", "storage_controller", "psu":
 	default:
 		return nil
 	}

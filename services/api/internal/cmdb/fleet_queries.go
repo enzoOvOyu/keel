@@ -87,8 +87,18 @@ const fleetInventorySQL = fleetAuthorizedAssets + `
      AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $4::timestamptz
    ORDER BY (p.asset_id=a.ci_id) DESC,(p.fact_state IN ('observed','verified')) DESC,p.recorded_from DESC LIMIT 1
  ) placement ON true
+ LEFT JOIN LATERAL (
+  SELECT min(p.rack_id::text)::uuid AS rack_id
+  FROM authorized_assets child
+  JOIN cmdb.rack_placement_period p ON p.tenant_id=child.tenant_id AND p.asset_id=child.ci_id
+    AND tstzrange(p.valid_from,p.valid_to,'[)') @> $4::timestamptz
+    AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $4::timestamptz
+  WHERE a.asset_type='rack_scale_system' AND placement.rack_id IS NULL AND child.tenant_id=a.tenant_id
+   AND child.project_id=a.project_id AND child.parent_asset_id=a.ci_id
+  HAVING count(DISTINCT p.rack_id)=1
+ ) assembly_location ON true
  LEFT JOIN cmdb.ci rack ON rack.tenant_id=a.tenant_id
-   AND rack.ci_id=coalesce(placement.rack_id,a.parent_reviewed_rack_id::uuid,a.reviewed_rack_id::uuid)
+   AND rack.ci_id=coalesce(placement.rack_id,assembly_location.rack_id,a.parent_reviewed_rack_id::uuid,a.reviewed_rack_id::uuid)
    AND EXISTS(SELECT 1 FROM cmdb.asset candidate WHERE candidate.ci_id=rack.ci_id AND candidate.asset_type='rack')
    AND EXISTS(SELECT 1 FROM cmdb.project_ci_assignment rp WHERE rp.tenant_id=a.tenant_id
      AND rp.ci_id=rack.ci_id AND rp.project_id=a.project_id

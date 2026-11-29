@@ -38,6 +38,7 @@ import {
   alignmentState,
   canCollectAlignment,
   isSimulation,
+  pendingDeliveryIdentity,
 } from "./AlignmentModel";
 import {
   useProvisionBaseline,
@@ -58,7 +59,7 @@ const statuses = {
   pending: ["采集中", "Collecting"],
   passed: ["待写入 CMDB", "Ready to record"],
   recordIssues: ["观测待处理", "Observation issues"],
-  recorded: ["待交付", "Ready to deliver"],
+  recorded: ["基线已写入", "Baseline recorded"],
   delivered: ["已交付", "Delivered"],
   simulated: ["模拟", "Simulation"],
   preinstall: ["待装机", "Awaiting installation"],
@@ -587,11 +588,14 @@ function AlignmentDevice({
               {w("确认写入 CMDB", "Confirm and record in CMDB")}
             </Button>
           )}
-          {!simulated && state === "recorded" && mayApprove && (
-            <Button size="sm" onClick={deliver}>
-              {w("进入交付", "Review delivery")}
-            </Button>
-          )}
+          {!simulated &&
+            state === "recorded" &&
+            mayApprove &&
+            !pendingDeliveryIdentity(baseline) && (
+              <Button size="sm" onClick={deliver}>
+                {w("进入交付", "Review delivery")}
+              </Button>
+            )}
         </div>
       </header>
       <div className="space-y-4 p-4">

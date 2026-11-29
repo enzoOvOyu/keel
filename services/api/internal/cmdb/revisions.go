@@ -250,17 +250,29 @@ func (s *Service) captureRevision(r *http.Request, tx pgx.Tx, in contract.CmdbRe
 		requested = *in.AssetIds
 	}
 	assetFilter := `($10::uuid[] IS NULL OR a.ci_id=ANY($10))`
+	assetContext := ""
 	if placementContext && in.AssetIds != nil {
-		// 同一时间截面的机柜是交付视图的上下文。落位保留原事实层，交付成员仍由 Provision 冻结。
-		assetFilter = `(a.ci_id=ANY($10::uuid[]) OR a.ci_id IN (
- SELECT p.rack_id FROM cmdb.rack_placement_period p
- WHERE p.tenant_id=$1 AND p.asset_id=ANY($10)
- AND tstzrange(p.valid_from,p.valid_to,'[)') @> $6::timestamptz
+		// NVL72 的托盘通常只有父柜有正式落位。捕获同一截面的父链和机柜，
+		// 保留原事实层，交付成员仍由 Provision 的目标清单单独定义。
+		assetContext = `RECURSIVE assembly_context(ci_id) AS (
+ SELECT unnest($10::uuid[])
+ UNION
+ SELECT v.parent_asset_id FROM assembly_context a JOIN LATERAL (
+  SELECT parent_asset_id FROM cmdb.asset_version
+  WHERE tenant_id=$1 AND ci_id=a.ci_id AND updated_at<=$7 AND created_at<=$6
+  ORDER BY revision DESC LIMIT 1
+ ) v ON v.parent_asset_id IS NOT NULL
+), placement_context AS (
+ SELECT ci_id FROM assembly_context
+ UNION
+ SELECT p.rack_id FROM cmdb.rack_placement_period p JOIN assembly_context a ON a.ci_id=p.asset_id
+ WHERE p.tenant_id=$1 AND tstzrange(p.valid_from,p.valid_to,'[)') @> $6::timestamptz
  AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $7::timestamptz
- ))`
+), `
+		assetFilter = `a.ci_id IN (SELECT ci_id FROM placement_context)`
 	}
 	// 先确定项目成员，再为每个 CI 按索引取唯一版本，避免排序所有历史版本的大字段。
-	rows, e := tx.Query(r.Context(), `WITH project_assets AS MATERIALIZED (
+	rows, e := tx.Query(r.Context(), `WITH `+assetContext+`project_assets AS MATERIALIZED (
  SELECT DISTINCT a.ci_id FROM cmdb.project_ci_assignment a
  WHERE a.tenant_id=$1 AND a.project_id=$8 AND ($9::uuid IS NULL OR a.deployment_id=$9)
  AND `+assetFilter+`

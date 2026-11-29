@@ -198,7 +198,52 @@ func (s *Service) ApplyReviewedProvisionDiscovery(ctx context.Context, p iam.Pri
 		}
 		err = s.linkReviewedProvisionInventory(ctx, p, in, confirmed, evidence)
 	}
+	if err == nil {
+		err = s.applyProvisionInventoryDecisions(ctx, p, out.Items)
+	}
 	return
+}
+
+// 采集回执的初始候选状态保留在 CMDB。给 Provision 返回已完成身份裁决后的状态。
+func (s *Service) applyProvisionInventoryDecisions(ctx context.Context, actor iam.Principal, items []c.CmdbObservationResult) error {
+	ids := make([]uuid.UUID, 0, len(items))
+	for _, item := range items {
+		if item.Status == "candidate" && item.ObservationId != nil {
+			ids = append(ids, *item.ObservationId)
+		}
+	}
+	resolved, err := s.ProvisionResolvedObservationIDs(ctx, actor, ids)
+	if err != nil {
+		return err
+	}
+	accepted := make(map[uuid.UUID]bool, len(resolved))
+	for _, id := range resolved {
+		accepted[id] = true
+	}
+	for i := range items {
+		if item := &items[i]; item.ObservationId != nil && accepted[*item.ObservationId] {
+			item.Status, item.Message = "accepted", "Resolved to a canonical CI by CMDB"
+			item.ConflictId, item.ErrorCode = nil, nil
+		}
+	}
+	return nil
+}
+
+func (s *Service) ProvisionResolvedObservationIDs(ctx context.Context, actor iam.Principal, ids []uuid.UUID) ([]uuid.UUID, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT d.observation_id FROM cmdb.identity_decision d
+		JOIN cmdb.fact_observation o ON o.tenant_id=d.tenant_id AND o.observation_id=d.observation_id
+		JOIN cmdb.observation_batch b ON b.tenant_id=o.tenant_id AND b.batch_id=o.batch_id
+		JOIN cmdb.observation_producer p ON p.tenant_id=b.tenant_id AND p.producer_id=b.producer_id
+		WHERE d.tenant_id=$1 AND p.project_id=$2 AND p.deployment_id IS NOT DISTINCT FROM $3::uuid
+		 AND p.source_system='provision' AND d.observation_id=ANY($4::uuid[]) AND d.decision IN ('same_ci','separate_ci')`,
+		actor.TenantID, actor.ProjectID, actor.DeploymentID, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 }
 
 func validateProvisionObservation(batch c.CmdbObservationBulkCreate) error {

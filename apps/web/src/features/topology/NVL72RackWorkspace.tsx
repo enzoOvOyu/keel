@@ -72,7 +72,7 @@ export function NVL72RackWorkspace({
         ),
     ) ?? systems[0];
   const planning = source.source.stage === "planning";
-  const plannedHeightU = planning ? summary?.planned_rack_height_u : undefined;
+  const plannedHeightU = summary?.planned_rack_height_u;
   const needsSourcePositions =
     planning &&
     (plannedHeightU != null ||
@@ -753,7 +753,11 @@ export function NVL72RackWorkspace({
                       "已知规划 U 位 · 柜高待确认",
                       "Recorded planned U positions · cabinet height unconfirmed",
                     )
-                  : geometry.sourceScale
+                  : geometry.sourceScale ||
+                      (!planning &&
+                        members.some(
+                          (n) => n.placement?.fact_state === "planned",
+                        ))
                     ? w(
                         "源资料规划刻度 · 非实装占用",
                         "Source planning scale · not installed occupancy",

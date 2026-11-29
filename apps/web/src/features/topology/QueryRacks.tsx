@@ -661,10 +661,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-4 2xl:grid-cols-5">
               {rackList.map((s) => {
                 const r = rackFromSummary(s);
-                const scale =
-                  !r && source.source.stage === "planning"
-                    ? s.planned_rack_height_u
-                    : undefined;
+                const scale = !r ? s.planned_rack_height_u : undefined;
                 const plannedPreview =
                   scale != null ||
                   (!r &&

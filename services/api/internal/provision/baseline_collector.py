@@ -76,6 +76,20 @@ def memory_size(size):
     return value if 0 < value < 2 ** 63 else None
 
 
+def power_supply_inventory():
+    for row in dmi_entries("39", "System Power Supply"):
+        identity = serial(row.get("Serial Number"))
+        if not identity or row.get("Status", "").casefold().startswith("not present"):
+            continue
+        yield clean({
+            "component_type": "psu", "source": "smbios.power_supply",
+            "serial": identity, "slot": known(row.get("Location")),
+            "vendor": known(row.get("Manufacturer")), "model": known(row.get("Name")),
+            "part_number": known(row.get("Model Part Number")),
+            "status": known(row.get("Status")),
+        })
+
+
 def cpu_inventory():
     cpus = []
     for row in dmi_entries("processor", "Processor Information"):
@@ -319,7 +333,7 @@ def main():
     if gpu_state in {"observed", "empty"}:
         versions["gpu_count"] = str(len(gpus))
 
-    inventory = chain(cpu_inventory(), dimm_inventory(), pci_inventory(labels, slots), drive_inventory())
+    inventory = chain(cpu_inventory(), dimm_inventory(), pci_inventory(labels, slots), drive_inventory(), power_supply_inventory())
     result = {
         "boot_id": read("/proc/sys/kernel/random/boot_id"),
         "serial_number": read("/sys/class/dmi/id/product_serial")[:160],

@@ -31,6 +31,7 @@ type Service struct {
 	Hardware               *HardwareService
 	Flows                  executionFlows
 	CommitBaselineFacts    func(context.Context, iam.Principal, BaselineFacts) (cm.CmdbObservationBulkResponse, error)
+	ResolvedObservationIDs func(context.Context, iam.Principal, []uuid.UUID) ([]uuid.UUID, error)
 	InstallInput           func(context.Context, iam.Principal, ports.ReleaseBinding) (k.ProvisionInput, []InstallConfig, error)
 	Targets                func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) ([]cm.CmdbAsset, error)
 	Receipts               provisionReceipts
