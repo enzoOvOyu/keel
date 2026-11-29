@@ -146,6 +146,7 @@
 - 配置拉齐和交付汇总读取 CMDB 当前的设备与 GPU 身份待办，裁决后自动清除已处理项。Linux 回采可按 SMBIOS Type 39 登记有可信序列号的电源模块。
 - 六型号同项目续测完成 58 个安装目标的模拟首启、Flows 回采和固定装机交付，共读回 224 个 GPU 身份。Installed 保留 NVL72 父装配，Fleet 读取两整柜位置，48U 规划刻度与实测几何分开。六项目的 Validation 基线均已运行，硬件覆盖和互联待现场证据，交付验收仍未签收。 [逐项目对账](docs/qa/provision-handoff-batch/six-model-downstream-2026-11-29.md)
 - 六型号续测修正了型号硬件核查范围。共 50／124 项可比，其中 12 台管理节点缺型号部件基线，另有 62 项待补匹配实物证据。NVLink 跨托盘核查按采集主机、GPU UUID、PCI 地址、注册状态和同一 Clique 验证；装机硬件关系查询按两个端点计证据。四个 IB 场景的 8 个目标通过 UFM 只读 Flows 模拟任务，现场配置、CMDB 端口事实回写和 DDN 专用采集待正式设备数据。 [续测记录](docs/qa/provision-handoff-batch/six-model-downstream-2026-11-29.md#同项目软件补齐复测)
+- 同六项目已补齐隔离演示数据，固定在各自独立的模拟工程快照。190 台交换机回采、58 个装机目标软件补采、314 条落位、224 条 NVLink 模拟关系、48 个存储控制器均已读回。原 Planning、Fabric Delivery 和 Provision Delivery 保留，模拟数据沿对应 Flows、CMDB 和 Validation 读取。 [项目、任务与快照对照](docs/qa/provision-handoff-batch/six-model-sim-data-2026-11-29.md)
 
 - 项目装机入口为 `/projects/:projectId/provision/pxe` 与 `/projects/:projectId/provision/os-gpu`。固定输入可建批、准备 PXE/iPXE 镜像及工件、处理逐目标回报、重试和异常。NVL72 计算托盘以独立 CI 为目标，沿同版装配路径解析其型号配置。
 - Kickoff 装机准备按设备补充实际启动网卡 MAC 和目标盘，可将已确认值随发布传给 PXE；缺 MAC 时在装机批次补录一次。具备相应权限时，可从场景准备直接建批。PXE 以批次显示引导准备、现场启动与真实安装回报。网络启动需要可从装机网络访问的 DHCP 和引导服务、有效镜像及明确目标盘。通过带外控制启动时才需要可用 BMC。 [工作台](apps/web/src/features/provision/PxeWorkspace.tsx) · [HTTP 契约](contracts/openapi/provision.yaml)
