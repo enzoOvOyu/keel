@@ -36,4 +36,15 @@
 
 ## 交付进度
 
-截至本轮记录，GB300 的 A/B 两个计算平面已完成 24 台交换机的命令执行和配置回采。六个项目已发起配置或回采；管理、带外、存储等范围仍有执行结果待汇总。六个项目的实际事实已经写入，但正式 Fabric／Provision Delivery 和 Validation 尚未核验完成。保留现有 Planning Revision，未另行创建审计快照。
+六个项目的 Topology 差额计算均已完成。首次模拟漏了发布，随后沿各项目原固定 Planning Revision 补发了正式 Topology Release。每项目确认并保留 4 条 PDU 落位提醒。发布列表按固定 Revision 查回 6/6，Topology Planning 入口均返回 HTTP 200。
+
+| 项目 | Topology Planning Release |
+| --- | --- |
+| H100 | `a77fe9e6-9b71-46b5-a530-5136471c3a69` |
+| H200 | `5bc94887-b141-4187-ace9-abbb6026b98a` |
+| B200 | `6c3a91b0-eac6-4c93-9228-15bddc1c331b` |
+| B300 | `1f3df72d-66bc-4147-8204-cd85eada18a0` |
+| GB200 | `87e2be8b-e810-4f26-a16a-3e57ebebe902` |
+| GB300 | `0dcb73c5-3b35-45d4-a014-6707f9b6201d` |
+
+截至本轮记录，GB300 的 A/B 两个计算平面已完成 24 台交换机的命令执行和配置回采。六个项目的 Fabric Delivery 与 Provision Delivery 均为 0，网络实施、装机和 Validation 的正式消费尚未完成。正式交付通过实施模块确认发布，沿该交付捕获实际 Revision。
