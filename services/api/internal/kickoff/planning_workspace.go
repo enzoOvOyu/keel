@@ -188,7 +188,7 @@ func validateSitePlanningInput(in c.KickoffInteractiveInput) error {
 			r.ComputePattern != nil && (r.Plane != c.KickoffRequirementCompute || !r.ComputePattern.Valid()) ||
 			r.ComputeReference != nil && (r.Plane != c.KickoffRequirementCompute || strings.TrimSpace(*r.ComputeReference) == "") ||
 			r.MinimumSurvivingGbps != nil && (r.Plane != c.KickoffRequirementCompute || *r.MinimumSurvivingGbps <= 0) ||
-			deref(r.IndependentFailureDomains) && r.Plane != c.KickoffRequirementCompute ||
+			(deref(r.IndependentFailureDomains) || r.CompactReferenceSu != nil) && r.Plane != c.KickoffRequirementCompute ||
 			r.ComputeCluster != nil && (r.Plane != c.KickoffRequirementCompute || strings.TrimSpace(*r.ComputeCluster) == "" || len([]rune(*r.ComputeCluster)) > 100) ||
 			r.ComputePod != nil && (r.Plane != c.KickoffRequirementCompute || strings.TrimSpace(*r.ComputePod) == "" || len([]rune(*r.ComputePod)) > 100) ||
 			r.MaxInterSuOversubscription != nil && (r.Plane != c.KickoffRequirementCompute || *r.MaxInterSuOversubscription < 1 || *r.MaxInterSuOversubscription > 64) ||
@@ -214,6 +214,8 @@ func validateSitePlanningInput(in c.KickoffInteractiveInput) error {
 	for _, x := range deref(site.StorageGroups) {
 		if !x.Mode.Valid() || x.Source != nil && !x.Source.Valid() || !claim("storage", x.NetworkGroup) || x.MinimumHostGbps != nil && *x.MinimumHostGbps <= 0 ||
 			x.MinimumMemberCount != nil && *x.MinimumMemberCount < 1 ||
+			x.AggregateReadGbps != nil && *x.AggregateReadGbps <= 0 ||
+			x.AggregateWriteGbps != nil && *x.AggregateWriteGbps <= 0 ||
 			x.Intent != nil && (x.Mode != "dedicated" || !x.Intent.Solution.Valid() || !x.Intent.Transport.Valid() || x.Intent.LinkGbps < 1 || x.Intent.LinkGbps > 1600 || x.Intent.HostLinkGbps != nil && (*x.Intent.HostLinkGbps < 1 || *x.Intent.HostLinkGbps > 1600) || x.Intent.BackendLinkGbps != nil && (*x.Intent.BackendLinkGbps < 1 || *x.Intent.BackendLinkGbps > 1600)) {
 			return planningError("INVALID_SITE_STORAGE_GROUP", x.NetworkGroup+": 核对存储接入方式与容量 / Check storage mode and capacity")
 		}

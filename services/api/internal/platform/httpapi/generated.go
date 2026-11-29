@@ -18445,6 +18445,9 @@ type CmdbPlanningFabric struct {
 	NetworkGroup    string                       `json:"network_group"`
 	PlaneIds        []openapi_types.UUID         `json:"plane_ids"`
 	StoragePlan     *struct {
+		AggregateReadGbps  *float32 `json:"aggregate_read_gbps,omitempty"`
+		AggregateWriteGbps *float32 `json:"aggregate_write_gbps,omitempty"`
+
 		// Intent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
 		Intent             *StorageNetworkIntent                `json:"intent,omitempty"`
 		MinimumHostGbps    *float32                             `json:"minimum_host_gbps,omitempty"`
@@ -24663,6 +24666,9 @@ type KickoffSiteFacilityGroupKind string
 
 // KickoffSiteNetworkRequirement defines model for KickoffSiteNetworkRequirement.
 type KickoffSiteNetworkRequirement struct {
+	// CompactReferenceSu For DGX B300 Spectrum-X below one SU, size the fabric for the current phase. Omission reserves the full reference SU.
+	CompactReferenceSu *bool `json:"compact_reference_su,omitempty"`
+
 	// ComputeCluster Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown.
 	ComputeCluster *string `json:"compute_cluster,omitempty"`
 
@@ -24728,6 +24734,12 @@ type KickoffSitePlanningConstraintsPreferredCabling string
 
 // KickoffSiteStorageGroup defines model for KickoffSiteStorageGroup.
 type KickoffSiteStorageGroup struct {
+	// AggregateReadGbps Explicit concurrent read demand of the storage network group in Gbit/s.
+	AggregateReadGbps *float32 `json:"aggregate_read_gbps,omitempty"`
+
+	// AggregateWriteGbps Explicit concurrent write demand of the storage network group in Gbit/s.
+	AggregateWriteGbps *float32 `json:"aggregate_write_gbps,omitempty"`
+
 	// Intent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
 	Intent             *StorageNetworkIntent          `json:"intent,omitempty"`
 	MinimumHostGbps    *float32                       `json:"minimum_host_gbps,omitempty"`
@@ -28742,6 +28754,9 @@ type ProvisionInputSourceModule string
 
 // StorageNetworkHandoff defines model for storage_network_handoff.
 type StorageNetworkHandoff struct {
+	AggregateReadGbps  *float32 `json:"aggregate_read_gbps,omitempty"`
+	AggregateWriteGbps *float32 `json:"aggregate_write_gbps,omitempty"`
+
 	// Intent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
 	Intent             *StorageNetworkIntent      `json:"intent,omitempty"`
 	MinimumHostGbps    *float32                   `json:"minimum_host_gbps,omitempty"`

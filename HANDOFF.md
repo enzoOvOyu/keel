@@ -34,12 +34,14 @@
 
 ### 交互式工程开局
 
+- 生成器 `planning-2026-11-29.1` 统一 B300 完整 SU／本期缩编、GB300 两整柜 Leaf 分组及 DGX InfiniBand UFM 预留。跨 SU 按端接拓扑计算共享容量，分别核查逐 SU 和并发分组。存储接入线速与聚合读写目标独立保存，后者沿 Kickoff 1.38.0、CMDB 1.24.0 和 Fabric 0.37.0 传递。回归覆盖 B300 两台完整／缩编、GB300 第三柜分组、UFM 争用、跨 SU 并发瓶颈和存储读写目标。B300 既有项目的桌面浏览器检查可更改 SU 策略并录入两个存储目标，未保存测试值。 [定容与存储契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#规划定容和存储读写目标)
+
 - 生成端接每 48 条形成一个入库检查点。GB200／GB300 的原 200 条写入块在两分钟工作租约内未能完成时会整块回滚。分批后沿原确认清单续写，固定规划分别读回 4,209／2,161 条，保留两端、线缆和原事实层。 [入库分批](services/api/internal/kickoff/commit_connection_batches.go) · [六型号复测](docs/qa/fabric-consumption-completion/six-gpu-native-retest-2026-11-28.md)
 
 - 「保存并生成」在草稿保存成功后一次写入草稿 ID 和规划生成步骤，草稿列表刷新期间保留这次跳转。新建走查项目 `d97e8ae8-3299-4530-8336-4e59ec6253e9` 中，已有草稿保存后进入第 2 步并可刷新恢复。 [步骤路由](apps/web/src/features/kickoff/Interactive.tsx)
 
 - 工程输入 → 规划生成 → 集中检查 → 场景准备。机房资源在同一卡片切换手工录入或施工图识别。图纸后台任务保留图签、标注、坐标和原图证据。MVAC／HVAC 图提取柜位、冷热通道、围护及朝向，明确适用于柜位或机房的供电证据才进入草稿。缺失的可用功率可直接补填。DZ 验收在单任务中应用了 230 个柜位及空间特征，测试供电数值沿后续规划保留，记录见 `ff55074`。 [任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) · [施工图任务](services/api/internal/kickoff/room_drawing.go)
-- 生成器按当前规划版本执行。Go 按型号和工程输入生成端接、落位及选型，独立处理主机管理和 OOB。低于参考规模的 DGX B300 方案在同一平面内按 Leaf 端口和上联容量容纳多组 Rail，选型与布线采用同一分组，端接保留原 Rail。普通线缆记录匹配 SKU 的标准长度。共用分支组件以一个采购项计数，每条已确认双端分支独立写入 CMDB Connection。外联对端待定时保留已确认的本端端口及预留信息，Fabric 的备件确认排除这些设备。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [分支入库回归](services/api/internal/kickoff/interactive_test.go)
+- 生成器按当前规划版本执行。Go 按型号和工程输入生成端接、落位及选型，独立处理主机管理和 OOB。选择按本期缩编的 DGX B300 方案在同一平面内按 Leaf 端口和上联容量容纳多组 Rail，选型与布线采用同一分组，端接保留原 Rail。普通线缆记录匹配 SKU 的标准长度。共用分支组件以一个采购项计数，每条已确认双端分支独立写入 CMDB Connection。外联对端待定时保留已确认的本端端口及预留信息，Fabric 的备件确认排除这些设备。集中检查可定位修改项、导出并确认当前方案入库。 [生成器](services/api/internal/kickoff/planning/engine.go) · [分支入库回归](services/api/internal/kickoff/interactive_test.go)
 - 上述走查项目以 2 台 DGX B300、2 台 Leaf、2 台 Spine、1 台 OOB 和模拟 3 m 桥架高度生成并入库 368／368 项，含 70 条双端和精确目录 SKU。拓扑准备的 Revision `30e243aa-74e0-4053-8fae-2ab4e26ab484` 人工补录项为 0，同版本物理布线读取 70 条、缺端 0。已从这一版本发布并接收 Fabric 输入。录入 5 个测试管理地址和 4 个 Loopback 后，Plane A 两台交换机确认实施方案 r1。命令生成与发现续测见 Fabric。 [命令生成权限](contracts/openapi/fabric.yaml)
 - 同一项目重走「规划生成 → 集中检查 → 导出 → 确认入库」。同柜 BMC 样例按柜内水平路径和施工余量改选 4.57 m（原 7.62 m），跨柜样例选 15.24 m。CMDB 现有线缆在型号与已有值兼容时可原位补齐缺失规格，机柜图跨柜端接卡读取同一线缆长度。新入库批次 `4ce5c03c-c98f-4c61-a088-d462e9627533` 停在 158／368 项成功，210 项回滚，未生成新快照。回采把两个端口的 CI 展示名更新为 `swp7s1`、`swp13s0`，原规划事实仍在同一 CI。入库按展示名查找，漏掉规划名称后重复创建，触发时态唯一约束。修复点是按所属设备与有效规划端口名解析到原稳定 ID，再沿本批次续测场景准备与下游。 [入库端点解析](services/api/internal/cmdb/import_source_connection.go)
 - 规划端口按有效规划名复用原 Port CI。交互式批次按原确认续提，旧批次 368／368 项写入 Revision `aecf9a03-7f50-4947-86e9-0551f4c93267` 后发现 5 条同柜 OOB 选型未生效。已确认的交互式重新选型现在更新同一 Cable CI 的 planned 规格与型号绑定。相同项目新批次 `61d0ac28-82a2-4969-9513-53ace4d3e4bf` 入库 368／368 项，Revision `e10b489b-2a48-4fe7-884f-a036b8b64a37` 中 70 条端接的 SKU、长度与型号绑定全部对齐，原 Cable 和 Connection ID 保留。旧快照仍读 7.62 m，新快照读 4.57 m。拓扑准备 0 组补录，五个工作区用同一新版本打开，跨柜 15.24 m 在物理布线下钻的链路追踪及机柜背视均可见。 [提交计划核对](services/api/internal/kickoff/commit_relation_refresh.go) · [线缆规格提交](services/api/internal/cmdb/import_details.go)

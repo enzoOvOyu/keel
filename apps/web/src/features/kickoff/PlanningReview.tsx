@@ -762,6 +762,23 @@ export function PlanningReview({
                     `跨 SU 目标 ≤ ${req.max_inter_su_oversubscription}:1`,
                     `Cross-SU target ≤ ${req.max_inter_su_oversubscription}:1`,
                   ),
+                network.reference_id === "dgx-b300-spectrum" &&
+                  (req?.compact_reference_su
+                    ? w(
+                        "不足一个 SU 时按本期定容",
+                        "Size for this phase below one SU",
+                      )
+                    : w("预留完整 SU 布线", "Reserve full SU wiring")),
+                storage?.aggregate_read_gbps != null &&
+                  w(
+                    `聚合读需求 ${storage.aggregate_read_gbps} Gbps`,
+                    `Aggregate read demand ${storage.aggregate_read_gbps} Gbps`,
+                  ),
+                storage?.aggregate_write_gbps != null &&
+                  w(
+                    `聚合写需求 ${storage.aggregate_write_gbps} Gbps`,
+                    `Aggregate write demand ${storage.aggregate_write_gbps} Gbps`,
+                  ),
                 oob?.minimum_uplink_peers != null &&
                   w(
                     `OOB 上联对端 ≥ ${oob.minimum_uplink_peers}`,

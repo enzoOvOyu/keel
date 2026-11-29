@@ -405,8 +405,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			}
 			structured := reference != nil
 			referenceNodes, leafCohorts := 0, 0
+			wiringNodes := 0
 			unitByDevice := map[string]int{}
-			computeRailUnits := false
+			var plannedLayout dualReferenceLayout
 			gb200SLG := false
 			if structured {
 				for _, switchDevice := range append(append([]device{}, leaves...), spines...) {
@@ -420,6 +421,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						referenceNodes++
 					}
 				}
+				wiringNodes = referenceNodes
 				if reference.SUSize == 0 {
 					tranche := referenceNodes
 					if reference.NativeRailPorts && reference.ReferenceID == "gb200-nvl72" {
@@ -433,30 +435,43 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						}
 						leafCohorts = ((len(rackOrder) + 7) / 8) * 32
 					}
-					if reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes > 64 {
-						computeRailUnits = true
-						tranche = 64
-						for _, d := range endpoints {
-							unitByDevice[d.key] = computeUnits[d.key].ordinal
+					if dual {
+						nodes := referenceNodes
+						rackOrder := map[string]int{}
+						if reference.ReferenceID == "gb300-nvl72" {
+							for _, d := range endpoints {
+								if _, ok := rackOrder[d.parent]; !ok {
+									rackOrder[d.parent] = len(rackOrder)
+								}
+							}
+							nodes = len(rackOrder)
+							wiringNodes = nodes
+						}
+						plannedLayout = referenceDualLayout(reference, nodes, value(requirement.CompactReferenceSu))
+						if plannedLayout.nodesPerCohort > 0 {
+							leafCohorts = plannedLayout.leafCount(reference, nodes)
+							for _, d := range endpoints {
+								unitByDevice[d.key] = computeUnits[d.key].ordinal
+								if reference.ReferenceID == "gb300-nvl72" {
+									unitByDevice[d.key] = rackOrder[d.parent] / plannedLayout.nodesPerCohort
+								}
+							}
 						}
 					}
-					if !gb200SLG {
+					if leafCohorts == 0 {
 						leafCohorts = referenceLeafCohortCount(reference, tranche, dual)
-					}
-					if computeRailUnits {
-						leafCohorts *= (referenceNodes + tranche - 1) / tranche
 					}
 				}
 			}
 			if structured {
-				refSize := false
-				for _, size := range reference.ReferenceSizes {
-					refSize = refSize || referenceNodes == size
+				if reference.ReferenceID == "dgx-b300-spectrum" && dual && wiringNodes < 64 && plannedLayout.nodesPerCohort > 0 {
+					finding := issue("network", "REFERENCE_SU_WIRING_RESERVED", group, "Leaf 和上联需求按完整 SU 计算，主机接入按本期节点生成 / Leaf and uplink demand uses the full SU; host links cover the current phase", 1)
+					finding.Severity = "info"
+					issues = append(issues, finding)
+				} else if len(reference.ReferenceSizes) > 0 && !slices.Contains(reference.ReferenceSizes, wiringNodes) {
+					issues = append(issues, issue("network", "REFERENCE_SCALE_ADAPTED", group, "当前规模按参考规则和实际端口容量重算 / Project scale sized from reference rules and available ports", wiringNodes))
 				}
-				if !refSize {
-					issues = append(issues, issue("network", "REFERENCE_SCALE_ADAPTED", group, "当前规模按参考规则和实际端口容量重算 / Project scale sized from reference rules and available ports", referenceNodes))
-				}
-				if dual && reference.ReferenceID == "dgx-b300-spectrum" {
+				if dual && (reference.ReferenceID == "dgx-b300-spectrum" || reference.ReferenceID == "gb300-nvl72") {
 					issues = append(issues, issue("network", "REFERENCE_TWIN_PLANAR_SHARED_ENDPOINT", group, "每个 GPU 的两条 400G 通道分属 A/B；同一端的 ConnectX-8 与 OSFP 笼仍为共用部件 / Each GPU has one 400G channel per plane; its local ConnectX-8 and OSFP cage are shared", referenceNodes))
 				} else if dual && len(reference.PortRails) > 0 {
 					issues = append(issues, issue("network", "REFERENCE_DUAL_PLANE_ADAPTED", group, "每台服务器的 8 条独立计算链路按 4+4 分到两个平面 / Eight independent server links assigned 4+4 to separate planes", referenceNodes))
@@ -500,6 +515,19 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					}
 				}
 			}
+			reservedUplink := make(map[string]int64, len(leaves))
+			if structured {
+				for i, leaf := range leaves {
+					switch {
+					case plannedLayout.nodesPerCohort > 0 && i < leafCohorts:
+						reservedUplink[leaf.key] = plannedLayout.downlinks * int64(reference.LaneRateBps)
+					case gb200SLG && i < leafCohorts:
+						reservedUplink[leaf.key] = 18 * int64(reference.LaneRateBps)
+					case reference.SUSize > 0 && i < ((referenceNodes+reference.SUSize-1)/reference.SUSize)*len(reference.RailGroups):
+						reservedUplink[leaf.key] = int64(reference.SUSize) * int64(reference.LaneRateBps)
+					}
+				}
+			}
 			leafStart := map[string]int{}
 			portStart := map[string]int{}
 			order := make([]int, len(leaves))
@@ -526,6 +554,14 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				}
 				out = append(out, pair{linkRateBPS: storageRate, purpose: purpose, a: a.key, b: b.key, pa: ap.Name, pb: bp.Name, ap: ap, bp: bp, plane: plane, technology: groupTechnology, group: group})
 				return true
+			}
+			if plane == "compute" && groupTechnology == "infiniband" &&
+				(len(fabricManagers) > 0 || structured && reference.SUSize > 0) {
+				start := len(out)
+				issues = append(issues, connectInfiniBandManagers(group, fabricManagers, leaves, ports, add)...)
+				for _, link := range out[start:] {
+					availableBandwidth[link.b] -= int64(speed(link.bp))
+				}
 			}
 			for _, d := range endpoints {
 				if plane == "storage" {
@@ -716,7 +752,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 								}
 							}
 							if (rail || dual) && len(spines) > 0 &&
-								availableBandwidth[leaf.key]-int64(speed(bp)) < leafLoad[leaf.key]+int64(commonSpeed(ap, bp)) {
+								availableBandwidth[leaf.key]-int64(speed(bp)) < max(reservedUplink[leaf.key], leafLoad[leaf.key]+int64(commonSpeed(ap, bp))) {
 								continue
 							}
 							if lane == "" && preferNewPeer && peers[leaf.key] {
@@ -816,13 +852,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					}
 				}
 				for li, leaf := range leaves {
-					needed := leafLoad[leaf.key]
-					if structured && reference.SUSize > 0 && li < ((referenceNodes+reference.SUSize-1)/reference.SUSize)*len(reference.RailGroups) {
-						needed = int64(reference.SUSize) * int64(reference.LaneRateBps)
-					}
-					if gb200SLG && li < leafCohorts {
-						needed = 18 * int64(reference.LaneRateBps)
-					}
+					needed := max(leafLoad[leaf.key], reservedUplink[leaf.key])
 					if needed == 0 {
 						continue
 					}
@@ -896,10 +926,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					issues = append(issues, issue("network", "SPINE_GROUP_REQUIRED", plane, "缺少Spine设备组，未伪造上联 / No spine group; no invented uplinks", 1))
 				}
 			}
-			if plane == "compute" && groupTechnology == "infiniband" &&
-				(len(fabricManagers) > 0 || structured && reference.SUSize > 0) {
-				issues = append(issues, connectInfiniBandManagers(group, fabricManagers, leaves, ports, add)...)
-			}
+
 			if dual {
 				issues = append(issues, planeDomainIssues(group, leaves, spines, routes, cores)...)
 			}

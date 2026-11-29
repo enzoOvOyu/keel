@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-28.3"
+const Version = "planning-2026-11-29.1"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -1867,20 +1867,34 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			for i := range leafDemand {
 				leafDemand[i] = int64(reference.SUSize)
 			}
+			// 管理端口占用接入侧预算。保留原 SU 上联规模，额外的管理需求不当成 GPU 流量。
+			managerLinks := 0
+			for _, g := range groups {
+				if hostPlanningRole(g) != fabricManagerRole {
+					continue
+				}
+				model, _ := planningModel(g, models[value(g.ModelRevisionId)])
+				managerLinks += g.Quantity * len(infiniBandManagementPorts(model))
+			}
+			for i := range leafDemand {
+				active := min(reference.SUSize, referenceNodes-(i/len(reference.RailGroups))*reference.SUSize)
+				reserved := (managerLinks + len(leafDemand) - 1 - i) / len(leafDemand)
+				leafDemand[i] = int64(max(reference.SUSize, active+reserved))
+			}
 			spineDemand = []int64{int64(len(leafDemand)) * int64(reference.SUSize) * int64(reference.LaneRateBps)}
 			if units <= len(reference.SUSpineCounts) {
 				minimumSpines = reference.SUSpineCounts[units-1]
 			}
 		} else {
-			if reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes > 64 {
-				cohorts := referenceLeafCohortCount(reference, 64, dual)
-				leafDemand = make([]int64, ((referenceNodes+63)/64)*cohorts)
-				for key := range referenceDemand {
-					for offset := 0; offset < len(leafDemand); offset += cohorts {
-						leafDemand[offset+key%cohorts] = int64(min(64, referenceNodes-(offset/cohorts)*64))
-					}
+			layout := referenceDualLayout(reference, referenceNodes, value(requirements[networkRequirementKey{group, "compute"}].CompactReferenceSu))
+			if dual && layout.nodesPerCohort > 0 {
+				leafDemand = make([]int64, layout.leafCount(reference, referenceNodes))
+				for i := range leafDemand {
+					leafDemand[i] = layout.downlinks
 				}
-
+				perPlane := int64(len(leafDemand)/2) * layout.downlinks * int64(reference.LaneRateBps)
+				spineDemand = []int64{perPlane, perPlane}
+				minimumSpines = layout.minimumSpines
 			} else {
 				leafDemand = make([]int64, referenceLeafCohortCount(reference, referenceNodes, dual))
 				for key, links := range referenceDemand {

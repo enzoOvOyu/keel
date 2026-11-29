@@ -273,10 +273,41 @@ export function NetworkPlanningInputs({
             update("compute", {
               compute_pattern: (v ||
                 undefined) as NetworkRequirement["compute_pattern"],
+              ...(v !== "ethernet-dual-plane" &&
+              selectedRequirement.compact_reference_su !== undefined
+                ? {
+                    compute_reference: undefined,
+                    compact_reference_su: undefined,
+                  }
+                : {}),
             })
           }
         />
       )}
+      {(reference?.reference_id ?? effectiveCompute?.reference_id) ===
+        "dgx-b300-spectrum" &&
+        dualPlane && (
+          <PlanningChoices
+            label={w("不足一个 SU 时的布线规模", "Fabric size below one SU")}
+            value={
+              selectedRequirement.compact_reference_su ? "compact" : "full"
+            }
+            options={[
+              [
+                "full",
+                w("保留完整 SU（推荐）", "Reserve full SU (recommended)"),
+              ],
+              ["compact", w("按本期规模", "Size for this phase")],
+            ]}
+            onChange={(choice) =>
+              update("compute", {
+                compute_reference: "dgx-b300-spectrum",
+                compute_pattern: "ethernet-dual-plane",
+                compact_reference_su: choice === "compact",
+              })
+            }
+          />
+        )}
       {demand.compute.length > 0 && (
         <div className="space-y-3 border-t pt-3">
           <p className="text-sm font-medium">

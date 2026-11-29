@@ -4642,6 +4642,9 @@ type FabricZTPTargetAction struct {
 
 // StorageNetworkHandoff defines model for storage_network_handoff.
 type StorageNetworkHandoff struct {
+	AggregateReadGbps  *float32 `json:"aggregate_read_gbps,omitempty"`
+	AggregateWriteGbps *float32 `json:"aggregate_write_gbps,omitempty"`
+
 	// Intent Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput.
 	Intent             *StorageNetworkIntent      `json:"intent,omitempty"`
 	MinimumHostGbps    *float32                   `json:"minimum_host_gbps,omitempty"`

@@ -36,6 +36,8 @@
         "intent": {"$ref": "#/$defs/storage_network_intent"},
         "mode": {"type": "string", "enum": ["dedicated", "converged"]},
         "minimum_host_gbps": {"type": "number", "exclusiveMinimum": 0},
+        "aggregate_read_gbps": {"type": "number", "exclusiveMinimum": 0},
+        "aggregate_write_gbps": {"type": "number", "exclusiveMinimum": 0},
         "minimum_member_count": {"type": "integer", "minimum": 1}
       },
       "required": ["network_group"],

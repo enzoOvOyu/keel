@@ -71,6 +71,10 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 			req.ComputeReference = ptr(recipe.reference)
 			defaults = append(defaults, "compute_reference")
 		}
+		if recipe.reference == "dgx-b300-spectrum" && req.CompactReferenceSu == nil {
+			req.CompactReferenceSu = ptr(false)
+			defaults = append(defaults, "compact_reference_su")
+		}
 		if req.MaxInterSuOversubscription == nil && recipe.reference != "" {
 			req.MaxInterSuOversubscription = ptr(float32(1))
 			defaults = append(defaults, "max_inter_su_oversubscription")

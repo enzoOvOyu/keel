@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.23.0
+  version: 1.24.0
   description:
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
     owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
@@ -7366,6 +7366,8 @@ components:
             source: {type: string, enum: [project, existing]}
             intent: {$ref: '../schemas/cmdb-consumer-release.schema.json#/$defs/storage_network_intent'}
             minimum_host_gbps: {type: number, exclusiveMinimum: 0}
+            aggregate_read_gbps: {type: number, exclusiveMinimum: 0}
+            aggregate_write_gbps: {type: number, exclusiveMinimum: 0}
             minimum_member_count: {type: integer, minimum: 1}
         fact_state: {type: string, enum: [planned]}
     CmdbPlanningRackResource:

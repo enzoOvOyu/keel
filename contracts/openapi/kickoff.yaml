@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.37.0
+  version: 1.38.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8407,6 +8407,9 @@ components:
           minLength: 1
           maxLength: 100
           description: User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location.
+        compact_reference_su:
+          type: boolean
+          description: For DGX B300 Spectrum-X below one SU, size the fabric for the current phase. Omission reserves the full reference SU.
         independent_failure_domains:
           type: boolean
           description: Compute A/B switches must use disjoint declared site failure domains.
@@ -8454,6 +8457,14 @@ components:
         intent:
           $ref: ../schemas/cmdb-consumer-release.schema.json#/$defs/storage_network_intent
         minimum_host_gbps: {type: number, exclusiveMinimum: 0}
+        aggregate_read_gbps:
+          type: number
+          exclusiveMinimum: 0
+          description: Explicit concurrent read demand of the storage network group in Gbit/s.
+        aggregate_write_gbps:
+          type: number
+          exclusiveMinimum: 0
+          description: Explicit concurrent write demand of the storage network group in Gbit/s.
         minimum_member_count: {type: integer, minimum: 1}
     KickoffSiteExpansionGroup:
       type: object

@@ -199,6 +199,36 @@ func referenceLeafCohortCount(rule *skill.WiringProfile, nodes int, dual bool) i
 	return 2 * len(rule.RailGroups)
 }
 
+// A cohort owns one Leaf per Rail and plane. Its full uplink budget is
+// reserved even when the final cohort is only partially populated.
+type dualReferenceLayout struct {
+	nodesPerCohort int
+	downlinks      int64
+	minimumSpines  int
+}
+
+func referenceDualLayout(rule *skill.WiringProfile, nodes int, compact bool) dualReferenceLayout {
+	if rule == nil {
+		return dualReferenceLayout{}
+	}
+	switch rule.ReferenceID {
+	case "dgx-b300-spectrum":
+		if compact && nodes < 64 {
+			return dualReferenceLayout{}
+		}
+		units := (nodes + 63) / 64
+		return dualReferenceLayout{nodesPerCohort: 64, downlinks: 64, minimumSpines: units * 8}
+	case "gb300-nvl72":
+		return dualReferenceLayout{nodesPerCohort: 2, downlinks: 2 * 18}
+	default:
+		return dualReferenceLayout{}
+	}
+}
+
+func (l dualReferenceLayout) leafCount(rule *skill.WiringProfile, nodes int) int {
+	return ((nodes + l.nodesPerCohort - 1) / l.nodesPerCohort) * 2 * len(rule.RailGroups)
+}
+
 func computeCohort(rule *skill.WiringProfile, port cm.CmdbPortTemplate, ordinal, rails, unit int, dual bool) (railAssignment, int, bool) {
 	if rule == nil {
 		return railAssignment{plane: ordinal % 2}, ordinal % rails, true

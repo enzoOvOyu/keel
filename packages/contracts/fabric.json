@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.36.0",
+    "version": "0.37.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -13778,6 +13778,14 @@
             "enum": ["dedicated", "converged"]
           },
           "minimum_host_gbps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "aggregate_read_gbps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "aggregate_write_gbps": {
             "type": "number",
             "exclusiveMinimum": 0
           },

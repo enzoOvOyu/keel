@@ -267,13 +267,26 @@ func TestDedicatedStorageUsesSelectedRateAndKeepsPeersForEveryHost(t *testing.T)
 	site := &c.KickoffSitePlanningConstraints{StorageGroups: ptr([]c.KickoffSiteStorageGroup{{
 		NetworkGroup: "gpu", Mode: "dedicated", Source: ptr(c.KickoffSiteStorageGroupSource("project")),
 		MinimumMemberCount: ptr(2), MinimumHostGbps: ptr(float32(400)),
-		Intent: &c.StorageNetworkIntent{Solution: "ddn_ai400x3", Transport: "roce", LinkGbps: 200},
+		AggregateReadGbps: ptr(float32(800)),
+		Intent:            &c.StorageNetworkIntent{Solution: "ddn_ai400x3", Transport: "roce", LinkGbps: 200},
 	}})}
 	pairs, issues := networkWithSite(hosts, c.KickoffEngineeringProposal{PatternIds: []string{"storage-fanout"}}, site)
 	if len(pairs) != 6 || len(issues) != 1 || issues[0].Code != "SITE_STORAGE_CONCURRENT_CUT" ||
 		value(issues[0].Detail.Required) != 800 || value(issues[0].Detail.Available) != 400 {
 		t.Fatalf("expected intact host links, with 800G concurrent demand against a 400G appliance cut, got %d and %+v", len(pairs), issues)
 	}
+	(*site.StorageGroups)[0].AggregateReadGbps = nil
+	_, noAggregateIssues := networkWithSite(hosts, c.KickoffEngineeringProposal{PatternIds: []string{"storage-fanout"}}, site)
+	if len(noAggregateIssues) != 0 {
+		t.Fatalf("a per-host minimum must not imply an aggregate workload: %+v", noAggregateIssues)
+	}
+	(*site.StorageGroups)[0].AggregateWriteGbps = ptr(float32(300))
+	_, writeIssues := networkWithSite(hosts, c.KickoffEngineeringProposal{PatternIds: []string{"storage-fanout"}}, site)
+	if len(writeIssues) != 1 || writeIssues[0].Code != "SITE_STORAGE_CONCURRENT_CAPACITY" ||
+		value(writeIssues[0].Detail.Available) != 400 || writeIssues[0].Severity != "info" {
+		t.Fatalf("expected the explicit 300G write target to fit the 400G network: %+v", writeIssues)
+	}
+
 	peers := map[string]map[string]bool{}
 	for _, link := range pairs {
 		if pairRate(link) != rate || commonSpeed(cableLinkProfile(link).ap, cableLinkProfile(link).bp) != rate {

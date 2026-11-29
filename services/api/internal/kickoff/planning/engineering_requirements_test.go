@@ -140,7 +140,7 @@ func TestOOBUplinkRequirementCountsPeersNotCables(t *testing.T) {
 func TestComputeUnitCapacityKeepsPlaneMembershipSeparate(t *testing.T) {
 	port := cm.CmdbPortTemplate{SupportedSpeedBps: []int{400_000_000_000}}
 	link := func(a, b, plane string) pair {
-		return pair{a: a, b: b, ap: port, bp: port, plane: "compute", planningPlane: plane}
+		return pair{a: a, b: b, ap: port, bp: port, plane: "compute", group: "compute", planningPlane: plane}
 	}
 	devices := []device{
 		{key: "host-1", rack: "rack-1"}, {key: "host-2", rack: "rack-2"},
@@ -292,5 +292,52 @@ func TestEffectiveComputeNetworkWithoutMatchedReference(t *testing.T) {
 	if value(req.ComputeTechnology) != c.KickoffGroupInfiniBand || value(req.ComputePattern) != "ib-rail-leaf-spine" ||
 		req.ComputeReference != nil || req.MaxInterSuOversubscription != nil || req.MinimumSurvivingGbps != nil {
 		t.Fatalf("expected resolved settings without reference targets: %+v", req)
+	}
+}
+
+func TestCrossSURemoteCoreAndConcurrentCapacityAreLimitedBySharedLinks(t *testing.T) {
+	const rate = 400_000_000_000
+	port := cm.CmdbPortTemplate{SupportedSpeedBps: []int{rate}}
+	unitRef := c.KickoffEngineeringReference{ReferenceId: "gb200-nvl72", ScalableUnitSize: 8}
+	var devices []device
+	var pairs []pair
+	add := func(a, b string) {
+		pairs = append(pairs, pair{a: a, b: b, ap: port, bp: port, plane: "compute", group: "IB"})
+	}
+	units := map[string]computeUnit{}
+	for _, n := range []string{"1", "2", "3", "4"} {
+		host, leaf := "host-"+n, "leaf-"+n
+		devices = append(devices, device{key: host}, device{key: leaf, role: "leaf"})
+		units[host] = computeUnit{key: "SU-" + n, group: "IB", reference: unitRef}
+		add(host, leaf)
+	}
+	for _, d := range []device{{key: "spine-near", role: "spine"}, {key: "spine-far", role: "spine"}, {key: "core", role: "super_spine"}} {
+		devices = append(devices, d)
+	}
+	add("leaf-1", "spine-near")
+	add("leaf-2", "spine-near")
+	add("leaf-3", "spine-far")
+	add("leaf-4", "spine-far")
+	add("spine-near", "core")
+	add("spine-far", "core")
+	got, issues := computeUnitAssessment(c.KickoffInteractiveInput{}, devices, pairs, units)
+	for _, unit := range got {
+		if plane := unit.Planes[0]; value(plane.CrossSuUpperBoundGbps) != 400 || value(plane.ReachableUnits) != 3 {
+			t.Fatalf("individual SU should reach all peers at 400G: %+v", plane)
+		}
+	}
+	if len(issues) != 1 || issues[0].Code != "SITE_REQUIREMENT_SHARED_SU_CAPACITY" {
+		t.Fatalf("two near SUs share one 400G path to the far side, got %+v", issues)
+	}
+}
+
+func TestClosCapacityDoesNotUseLeafAsTransitBetweenSpines(t *testing.T) {
+	fabric := fabricCapacity{}
+	fabric.connectTier("leaf-a", "spine-a", 400)
+	fabric.connectTier("leaf-middle", "spine-a", 400)
+	fabric.connectTier("leaf-middle", "spine-b", 400)
+	fabric.connectTier("leaf-b", "spine-b", 400)
+	if got := fabric.closCapacityBetween(map[string]int64{"leaf-a": 400}, map[string]int64{"leaf-b": 400}); got != 0 {
+		t.Fatalf("intermediate Leaf does not relay Clos traffic: %d", got)
 	}
 }

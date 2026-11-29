@@ -75,7 +75,6 @@ func plannedGPUCount(model cm.CmdbModelRevision) int {
 	return count
 }
 
-type unitLane struct{ unit, plane string }
 type fabricSwitch struct{ name, plane string }
 type assessedUnit struct {
 	view       c.KickoffComputeUnitPlan
@@ -86,11 +85,6 @@ type assessedUnit struct {
 	gpuUnknown bool
 	racks      map[string]bool
 	lanes      map[string]map[string]int64
-}
-
-type capacityEdge struct {
-	peer string
-	bps  int64
 }
 
 func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pair, units map[string]computeUnit, patterns ...string) ([]c.KickoffComputeUnitPlan, []c.KickoffPlanningIssue) {
@@ -154,10 +148,9 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 		entry.gpus += count
 		entry.gpuUnknown = entry.gpuUnknown || count == 0
 	}
-	uplinks := map[fabricSwitch][]capacityEdge{}
-	coreUplinks := map[fabricSwitch][]capacityEdge{}
-	leafUnits := map[fabricSwitch]map[string]int64{}
-	spineLeaves := map[fabricSwitch]map[fabricSwitch]int64{}
+	type networkPlane struct{ group, plane string }
+	fabrics := map[networkPlane]fabricCapacity{}
+	uplinks := map[fabricSwitch]int64{}
 	for _, e := range pairs {
 		if e.plane != "compute" {
 			continue
@@ -170,64 +163,33 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 		if rate <= 0 {
 			continue
 		}
-		a, b := fabricSwitch{e.a, plane}, fabricSwitch{e.b, plane}
 		switch {
-		case roles[e.a] == "leaf" && roles[e.b] == "spine":
-			uplinks[a] = append(uplinks[a], capacityEdge{peer: e.b, bps: rate})
-			if spineLeaves[b] == nil {
-				spineLeaves[b] = map[fabricSwitch]int64{}
+		case roles[e.a] == "leaf" && roles[e.b] == "spine",
+			roles[e.a] == "spine" && roles[e.b] == "super_spine":
+			key := networkPlane{e.group, plane}
+			if fabrics[key] == nil {
+				fabrics[key] = fabricCapacity{}
 			}
-			spineLeaves[b][a] += rate
-		case roles[e.a] == "spine" && roles[e.b] == "super_spine":
-			coreUplinks[a] = append(coreUplinks[a], capacityEdge{peer: e.b, bps: rate})
+			fabrics[key].connectTier(e.a, e.b, rate)
+			if roles[e.a] == "leaf" {
+				uplinks[fabricSwitch{e.a, plane}] += rate
+			}
 		case byDevice[e.a] != "" && roles[e.b] == "leaf":
-			id := byDevice[e.a]
-			entry := byUnit[id]
-			if entry == nil {
-				continue
-			}
-			if entry.lanes[plane] == nil {
-				entry.lanes[plane] = map[string]int64{}
-			}
-			entry.lanes[plane][e.b] += rate
-			if leafUnits[b] == nil {
-				leafUnits[b] = map[string]int64{}
-			}
-			leafUnits[b][id] += rate
-		}
-	}
-	spineUnits := map[fabricSwitch]map[string]bool{}
-	coreUnits := map[fabricSwitch]map[string]bool{}
-	for leaf, ids := range leafUnits {
-		for _, link := range uplinks[leaf] {
-			spine := fabricSwitch{link.peer, leaf.plane}
-			if spineUnits[spine] == nil {
-				spineUnits[spine] = map[string]bool{}
-			}
-			for id := range ids {
-				spineUnits[spine][id] = true
+			entry := byUnit[byDevice[e.a]]
+			if entry != nil {
+				if entry.lanes[plane] == nil {
+					entry.lanes[plane] = map[string]int64{}
+				}
+				entry.lanes[plane][e.b] += rate
 			}
 		}
 	}
-	for spine, ids := range spineUnits {
-		for _, link := range coreUplinks[spine] {
-			core := fabricSwitch{link.peer, spine.plane}
-			if coreUnits[core] == nil {
-				coreUnits[core] = map[string]bool{}
-			}
-			for id := range ids {
-				coreUnits[core][id] = true
-			}
-		}
-	}
-	accessByUnit := make(map[string]map[string]int64, len(byUnit))
+	unitsByGroup := map[string][]string{}
 	for id, unit := range byUnit {
-		accessByUnit[id] = map[string]int64{}
-		for plane, leaves := range unit.lanes {
-			for _, rate := range leaves {
-				accessByUnit[id][plane] += rate
-			}
-		}
+		unitsByGroup[unit.view.NetworkGroup] = append(unitsByGroup[unit.view.NetworkGroup], id)
+	}
+	for _, ids := range unitsByGroup {
+		sort.Slice(ids, func(i, j int) bool { return naturalPortLess(ids[i], ids[j]) })
 	}
 	var out []c.KickoffComputeUnitPlan
 	var issues []c.KickoffPlanningIssue
@@ -278,64 +240,12 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 		slices.Sort(planeNames)
 		ratio := max(float32(1), value(requirements[networkRequirementKey{u.NetworkGroup, "compute"}].MaxInterSuOversubscription))
 		for _, plane := range planeNames {
-			var access, leafCapacity, sourceCut, cross, networkCross int64
-			reach := map[string]bool{}
-			toSpine := map[fabricSwitch]int64{}
-			for leaf, down := range unit.lanes[plane] {
+			var access, leafCapacity int64
+			source := unit.lanes[plane]
+			for leaf, down := range source {
 				access += down
-				leafKey := fabricSwitch{leaf, plane}
-				var peerDown int64
-				for other, rate := range leafUnits[leafKey] {
-					reach[other] = true
-					if other != id {
-						peerDown += rate
-					}
-				}
-				var up int64
-				for _, link := range uplinks[leafKey] {
-					up += link.bps
-					toSpine[fabricSwitch{link.peer, plane}] += link.bps
-				}
-				leafCapacity += min(up, down)
-				// Count this leaf's source traffic once, even when a local
-				// peer and an upstream spine both reach the same other SU.
-				sourceCut += min(down, peerDown+up)
-				cross += min(down, peerDown)
-				networkCross += min(down, peerDown)
+				leafCapacity += min(down, uplinks[fabricSwitch{leaf, plane}])
 			}
-			for spine, bandwidth := range toSpine {
-				var peerDown, peerNetwork int64
-				for leaf, uplink := range spineLeaves[spine] {
-					// Shared source leaves already supplied local delivery.
-					if leafUnits[leaf][id] > 0 {
-						continue
-					}
-					var leafPeerDown int64
-					for _, rate := range leafUnits[leaf] {
-						leafPeerDown += rate
-					}
-					peerDown += min(uplink, leafPeerDown)
-					if leafPeerDown > 0 {
-						peerNetwork += uplink
-					}
-				}
-				for other := range spineUnits[spine] {
-					reach[other] = true
-				}
-				var coreCapacity int64
-				for _, link := range coreUplinks[spine] {
-					members := coreUnits[fabricSwitch{link.peer, plane}]
-					if len(members) > 1 {
-						coreCapacity += link.bps
-					}
-					for other := range members {
-						reach[other] = true
-					}
-				}
-				cross += min(bandwidth, peerDown+coreCapacity)
-				networkCross += min(bandwidth, peerNetwork+coreCapacity)
-			}
-			delete(reach, id)
 			lane := c.KickoffComputeUnitPlane{Plane: plane, AccessGbps: float32(access) / 1e9, LeafUplinkGbps: float32(leafCapacity) / 1e9}
 			if dual && access == 0 {
 				finding := issue("network", "COMPUTE_PLANE_UNWIRED", u.UnitKey+"/"+plane,
@@ -344,23 +254,41 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 				issues = append(issues, finding)
 			}
 			if groups[u.NetworkGroup] > 1 {
+				fabric := fabrics[networkPlane{u.NetworkGroup, plane}]
+				sources := fabricPhase(source, "up")
+				reachableLeaves := fabric.reachable(sources)
+				peers, networkTargets := map[string]int64{}, map[string]int64{}
+				reachableUnits := 0
 				var peerAccess int64
-				for other := range reach {
-					peerAccess += accessByUnit[other][plane]
+				for _, other := range unitsByGroup[u.NetworkGroup] {
+					if other == id {
+						continue
+					}
+					hasPath := false
+					for leaf, rate := range byUnit[other].lanes[plane] {
+						if reachableLeaves[leaf+"\x00down"] || source[leaf] > 0 {
+							hasPath = true
+							peers[leaf] += rate
+							networkTargets[leaf] = access
+							peerAccess += rate
+						}
+					}
+					if hasPath {
+						reachableUnits++
+					}
 				}
-				networkCross = min(sourceCut, networkCross)
-				cross = min(sourceCut, cross, peerAccess)
-				lane.CrossSuNetworkUpperBoundGbps = ptr(float32(networkCross) / 1e9)
+				cross := fabric.closCapacityBetween(source, peers)
+				lane.CrossSuNetworkUpperBoundGbps = ptr(float32(fabric.closCapacityBetween(source, networkTargets)) / 1e9)
 				lane.CrossSuPeerAccessGbps = ptr(float32(peerAccess) / 1e9)
 				lane.CrossSuUpperBoundGbps = ptr(float32(cross) / 1e9)
-				lane.ReachableUnits = ptr(len(reach))
+				lane.ReachableUnits = ptr(reachableUnits)
 				offered := min(access, peerAccess)
 				if offered > 0 && cross > 0 {
 					lane.CrossSuOversubscriptionLowerBound = ptr(max(1, float32(offered)/float32(cross)))
 				}
-				if len(reach) < groups[u.NetworkGroup]-1 || cross < int64(math.Ceil(float64(offered)/float64(ratio))) {
+				if reachableUnits < groups[u.NetworkGroup]-1 || cross < int64(math.Ceil(float64(offered)/float64(ratio))) {
 					finding := issue("network", "SITE_REQUIREMENT_CROSS_SU_CAPACITY", u.UnitKey+"/"+plane,
-						fmt.Sprintf("%s 平面跨 SU 上联或可达范围不足（目标 ≤ %.2f:1，容量上界 %.0f Gbps，实际对端接入 %.0f Gbps） / Plane %s cross-SU capacity or reach is short (target ≤ %.2f:1, upper bound %.0f Gbps, destination access %.0f Gbps)", plane, ratio, *lane.CrossSuUpperBoundGbps, *lane.CrossSuPeerAccessGbps, plane, ratio, *lane.CrossSuUpperBoundGbps, *lane.CrossSuPeerAccessGbps), 1)
+						fmt.Sprintf("%s 平面跨 SU 容量或可达范围不足（目标 ≤ %.2f:1，容量上界 %.0f Gbps） / Plane %s has insufficient cross-SU capacity or reach (target ≤ %.2f:1, upper bound %.0f Gbps)", plane, ratio, *lane.CrossSuUpperBoundGbps, plane, ratio, *lane.CrossSuUpperBoundGbps), 1)
 					finding.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &u.NetworkGroup, Plane: ptr("compute")}
 					issues = append(issues, finding)
 				}
@@ -369,6 +297,53 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 		}
 		out = append(out, *u)
 	}
+	// Check concurrent traffic separately from each SU's individual maximum.
+	// Two deterministic partitions expose both adjacent and alternating SU contention.
+	for group, ids := range unitsByGroup {
+		if len(ids) < 4 {
+			continue
+		}
+		ratio := max(float32(1), value(requirements[networkRequirementKey{group, "compute"}].MaxInterSuOversubscription))
+		for _, plane := range []string{"A", "B", "compute"} {
+			fabric := fabrics[networkPlane{group, plane}]
+			for _, alternating := range []bool{false, true} {
+				from, to := map[string]int64{}, map[string]int64{}
+				var fromRate, toRate int64
+				for n, id := range ids {
+					source := n < len(ids)/2
+					if alternating {
+						source = n%2 == 0
+					}
+					if source {
+						fromRate += addCapacity(from, byUnit[id].lanes[plane])
+					} else {
+						toRate += addCapacity(to, byUnit[id].lanes[plane])
+					}
+				}
+				required := int64(math.Ceil(float64(min(fromRate, toRate)) / float64(ratio)))
+				if required == 0 {
+					continue
+				}
+				actual := fabric.closCapacityBetween(from, to)
+				if actual >= required {
+					continue
+				}
+				label, english := "连续分组", "contiguous partition"
+				if alternating {
+					label, english = "交替分组", "alternating partition"
+				}
+				finding := issue("network", "SITE_REQUIREMENT_SHARED_SU_CAPACITY", group+"/"+plane+"/"+english,
+					fmt.Sprintf("%s 平面 %s并发目标 %.0f Gbps，共享路径最多 %.0f Gbps / Plane %s %s concurrent demand %.0f Gbps, shared capacity %.0f Gbps", plane, label,
+						float64(required)/bitsPerGb, float64(actual)/bitsPerGb, plane, english, float64(required)/bitsPerGb, float64(actual)/bitsPerGb), 1)
+				finding.Detail = &c.KickoffPlanningIssueDetail{
+					NetworkGroup: ptr(group), Plane: ptr("compute"),
+					Required: ptr(int(math.Ceil(float64(required) / bitsPerGb))), Available: ptr(int(actual / bitsPerGb)),
+				}
+				issues = append(issues, finding)
+			}
+		}
+	}
+	sortComputeFindings(issues)
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].NetworkGroup == out[j].NetworkGroup {
 			return naturalPortLess(out[i].UnitKey, out[j].UnitKey)

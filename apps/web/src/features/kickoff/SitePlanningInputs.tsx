@@ -464,6 +464,38 @@ export function StorageRequirements({
               }
             />
           </label>
+          {(
+            [
+              [
+                "aggregate_read_gbps",
+                "全组聚合读需求（Gbps）",
+                "Group aggregate read demand (Gbps)",
+              ],
+              [
+                "aggregate_write_gbps",
+                "全组聚合写需求（Gbps）",
+                "Group aggregate write demand (Gbps)",
+              ],
+            ] as const
+          ).map(([key, zh, en]) => (
+            <label
+              key={key}
+              className="grid gap-1 text-xs text-muted-foreground"
+            >
+              {w(zh, en)}
+              <Input
+                className="w-28"
+                type="number"
+                min={0}
+                step="any"
+                value={existing?.[key] ?? ""}
+                placeholder={w("选填", "Optional")}
+                onChange={(event) =>
+                  update({ [key]: Number(event.target.value) || undefined })
+                }
+              />
+            </label>
+          ))}
           <label className="grid gap-1 text-xs text-muted-foreground">
             {w("每台主机最少独立对端数", "Minimum independent peers per host")}
             <Input

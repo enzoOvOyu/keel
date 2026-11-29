@@ -10,6 +10,7 @@
       "rail_groups": [[1], [2], [3], [4]],
       "rail_port_paths": ["cluster/OSFP1", "cluster/OSFP2", "cluster/OSFP3", "cluster/OSFP4"],
       "lane_rate_bps": 400000000000,
+      "reference_sizes": [2, 4, 8],
       "oob_uplinks": 2,
       "oob_rate_bps": 100000000000
     },

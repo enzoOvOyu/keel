@@ -357,6 +357,7 @@ func (s *Service) publishNetwork(w http.ResponseWriter, r *http.Request) error {
 					handoff = append(handoff, k.StorageNetworkHandoff{
 						NetworkGroup: group.NetworkGroup, Mode: &mode, Intent: group.Intent,
 						MinimumHostGbps: group.MinimumHostGbps, MinimumMemberCount: group.MinimumMemberCount,
+						AggregateReadGbps: group.AggregateReadGbps, AggregateWriteGbps: group.AggregateWriteGbps,
 					})
 				}
 			}

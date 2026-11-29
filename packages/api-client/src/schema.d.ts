@@ -9394,6 +9394,8 @@ export interface components {
             /** @enum {string} */
             mode?: "dedicated" | "converged";
             minimum_host_gbps?: number;
+            aggregate_read_gbps?: number;
+            aggregate_write_gbps?: number;
             minimum_member_count?: number;
         };
         FabricPlannedBondMember: {
@@ -10854,6 +10856,8 @@ export interface components {
             compute_cluster?: string;
             /** @description User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location. */
             compute_pod?: string;
+            /** @description For DGX B300 Spectrum-X below one SU, size the fabric for the current phase. Omission reserves the full reference SU. */
+            compact_reference_su?: boolean;
             /** @description Compute A/B switches must use disjoint declared site failure domains. */
             independent_failure_domains?: boolean;
             /** @description Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target. */
@@ -10873,6 +10877,10 @@ export interface components {
             source?: "project" | "existing";
             intent?: components["schemas"]["storage_network_intent"];
             minimum_host_gbps?: number;
+            /** @description Explicit concurrent read demand of the storage network group in Gbit/s. */
+            aggregate_read_gbps?: number;
+            /** @description Explicit concurrent write demand of the storage network group in Gbit/s. */
+            aggregate_write_gbps?: number;
             minimum_member_count?: number;
         };
         KickoffPlanningMetric: {
@@ -14133,6 +14141,8 @@ export interface components {
                 source?: "project" | "existing";
                 intent?: components["schemas"]["storage_network_intent"];
                 minimum_host_gbps?: number;
+                aggregate_read_gbps?: number;
+                aggregate_write_gbps?: number;
                 minimum_member_count?: number;
             };
             /** @enum {string} */

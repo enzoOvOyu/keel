@@ -314,6 +314,12 @@ Kickoff 在型号和参考方案匹配后补齐未设置的设计值，用户输
 - 选择 DGX B300 独立存储方案后，省略的目标以 40 GB/s 即 320 Gb/s 为规划基线，采用两个独立接入对端。选定 GB300 NVL72 的项目 OOB 接入组时，默认每个接入交换机两个上联对端。BMC 接入口保持型号定义。 [DGX B300 存储与管理网络](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) · [GB300 NVL72 管理网络](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html)
 - 机柜供电预留沿用项目默认的 30%。选型沿所选型号、端口、介质和实际规划路径，现场容量、回路、冷却、服务地址及设备功耗缺项继续明确显示。
 
+#### 规划定容和存储读写目标
+
+- DGX B300 Spectrum-X 默认按完整 SU 定容。未满 SU 的 Leaf 和 Leaf–Spine 上联按参考容量规划，主机接入只生成现有节点。项目可在计算网络组设置 `compact_reference_su=true`，不足一个 SU 时按本期负载定容。同一平面内的共享 Leaf 仍保留每条链路的 Rail。GB300 NVL72 Enterprise Spectrum-X 按最多两个整柜组织每条 Rail/Plane 的 Leaf，并为每个 Leaf 保留参考上联容量。DGX H100、H200、B200 InfiniBand 在定容考虑 UFM 管理端口，配线时先占用其实际接入口，保留计算上联预算。
+- 跨 SU 按同一网络组、同一平面的端接构建 Leaf→Spine→Core 后再下行的路径，使用源接入、共享链路和对端接入的最大流。逐 SU 容量与连续、交替两种 SU 分组的并发切面分别核查。这些结果表示对应流量分布的规划物理上界。
+- 存储的 `minimum_host_gbps` 是每主机合计接入线速。可选 `aggregate_read_gbps` 和 `aggregate_write_gbps` 是整个存储网络组的并发需求，单位均为 Gbit/s。聚合目标沿有效规划、固定 CMDB 存储规划和 Fabric 消费输入传递。未设置聚合目标时只核查主机端接，已有外部存储在接入容量待确认时保留目标与核查缺口。存储侧文件系统吞吐须单独验证。 [NVIDIA DGX B300 存储规划](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/storage-architecture.html)
+
 ### 17.6 按网络组确认实施输入
 
 Kickoff 1.36.0 按计算组保存 `compute_technology`、`compute_pattern` 和 `compute_reference`。项目级选项作为缺省，适用的型号参考补齐未明确的设置。网络预览、AI 建议和确认方案共享这些参数。匹配参考后，确认方案的有效计算约束也保留采用的技术、模式和参考，缺省值与显式输入均可核对。纯 CPU、管理及存储项目可提交空的 `equipment_profiles`。

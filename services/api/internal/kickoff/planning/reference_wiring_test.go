@@ -32,18 +32,20 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 	for _, tc := range []struct {
 		reference             string
 		nodes, leaves, spines int
+		compact               bool
 	}{
-		{"hgx-b300", 32, 8, 4}, {"hgx-b300", 48, 16, 6}, {"hgx-b300", 64, 16, 8}, {"hgx-b300", 128, 32, 16},
-		{"dgx-b300-spectrum", 2, 2, 2}, {"dgx-b300-spectrum", 64, 16, 8},
+		{"hgx-b300", 32, 8, 4, false}, {"hgx-b300", 48, 16, 6, false}, {"hgx-b300", 64, 16, 8, false}, {"hgx-b300", 128, 32, 16, false},
+		{"dgx-b300-spectrum", 2, 2, 2, true}, {"dgx-b300-spectrum", 2, 16, 8, false}, {"dgx-b300-spectrum", 64, 16, 8, false},
 	} {
-		t.Run(fmt.Sprintf("%s/%d", tc.reference, tc.nodes), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%s/%d/compact=%v", tc.reference, tc.nodes, tc.compact), func(t *testing.T) {
 			proposal := c.KickoffEngineeringProposal{ReferenceId: tc.reference, PatternIds: []string{"ethernet-dual-plane"}}
 			if tc.reference == "dgx-b300-spectrum" {
 				server := models[serverID]
 				server.ModelId = uuid.MustParse("22d2d008-7f9a-53a9-be9d-9c204bb69193")
 				models[serverID] = server
 			}
-			in := c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{
+			site := &c.KickoffSitePlanningConstraints{NetworkRequirements: ptr([]c.KickoffSiteNetworkRequirement{{Plane: "compute", CompactReferenceSu: ptr(tc.compact)}})}
+			in := c.KickoffInteractiveInput{SiteConstraints: site, DeviceGroups: []c.KickoffInteractiveDeviceGroup{
 				{AssetType: "server", GroupKey: "server", Quantity: tc.nodes, ModelRevisionId: &serverID, Platform: ptr(c.KickoffInteractiveDeviceGroupPlatform("b300"))},
 				{AssetType: "switch", GroupKey: "switch", Quantity: 64, ModelRevisionId: &switchID},
 			}}
@@ -71,7 +73,7 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 			if counts["leaf"] != tc.leaves || counts["spine"] != tc.spines {
 				t.Fatalf("sizing %v", counts)
 			}
-			pairs, _ := network(devices, proposal)
+			pairs, _ := networkWithSite(devices, proposal, site)
 			planeBySwitch, railByLeaf := map[string]string{}, map[string]int{}
 			railsByPlane := map[string]map[int]bool{"A": {}, "B": {}}
 			links := map[string]int{}
@@ -105,7 +107,7 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 					group := (rail-1)%4 + 1
 					if tc.reference == "dgx-b300-spectrum" {
 						group = rail
-						if tc.nodes == 2 {
+						if tc.compact {
 							group = 1
 						}
 					}
@@ -115,7 +117,11 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 					railByLeaf[pair.b] = group
 				}
 			}
-			if links[""] != tc.nodes*16 || links["leaf"] != tc.nodes*16 || len(railByLeaf) != tc.leaves {
+			expectedUplinks := tc.nodes * 16
+			if tc.reference == "dgx-b300-spectrum" && !tc.compact {
+				expectedUplinks = tc.leaves * 64
+			}
+			if links[""] != tc.nodes*16 || links["leaf"] != expectedUplinks || len(railByLeaf) != tc.leaves {
 				t.Fatalf("missing downlinks, uplinks or leaf cohorts: %v %v", links, railByLeaf)
 			}
 			if tc.reference == "dgx-b300-spectrum" && (len(railsByPlane["A"]) != 8 || len(railsByPlane["B"]) != 8) {
@@ -290,5 +296,83 @@ func TestFabricManagerUsesTwoDistinctLeafPortsWithinItsIBGroup(t *testing.T) {
 	if len(peers) != 2 || !peers["leaf1"] || !peers["leaf2"] ||
 		slices.ContainsFunc(issues, func(i c.KickoffPlanningIssue) bool { return i.Code == "REFERENCE_IB_UFM_UNPLANNED" }) {
 		t.Fatalf("expected two separate IB peers for UFM, got %+v / %+v", links, issues)
+	}
+	// With a single port on both leaves, UFM keeps both reservations when
+	// competing with an earlier-sorted GPU input.
+	for i := range devices {
+		if devices[i].key == "leaf1" {
+			devices[i].model.PortTemplates = ptr([]cm.CmdbPortTemplate{port("p1", ib)})
+		}
+	}
+	links, _ = network(devices, c.KickoffEngineeringProposal{PatternIds: []string{"ib-rail-leaf-spine"}})
+	if len(links) != 2 || links[0].a != "ufm" || links[1].a != "ufm" {
+		t.Fatalf("UFM reservations were consumed by compute: %+v", links)
+	}
+
+}
+
+func TestGB300ReferenceLimitsEachRailLeafToTwoRacks(t *testing.T) {
+	rack := cm.CmdbModelRevision{ModelId: uuid.MustParse("d37b6f83-8317-4e1b-b8ff-abeff468f980"), ModelRevisionId: uuid.New()}
+	proposal := c.KickoffEngineeringProposal{ReferenceId: "gb300-nvl72", PatternIds: []string{"ethernet-dual-plane"}}
+	group := c.KickoffInteractiveDeviceGroup{Platform: ptr(c.KickoffInteractiveDeviceGroupPlatform("gb300")), NetworkGroup: ptr("GB300")}
+	var devices []device
+	port := func(name string) cm.CmdbPortTemplate {
+		return cm.CmdbPortTemplate{Name: name, PortKind: "ethernet", SupportedSpeedBps: []int{400_000_000_000}}
+	}
+	var trayPorts []cm.CmdbPortTemplate
+	for rail := 1; rail <= 4; rail++ {
+		for channel := 1; channel <= 2; channel++ {
+			p := port(fmt.Sprintf("p%d-%d", rail, channel))
+			p.TemplatePath = fmt.Sprintf("cluster/OSFP%d%s2x400G/%d", rail, planningModePath, channel)
+			p.BreakoutModes = ptr([]cm.CmdbBreakoutMode{{ChildCount: 2}})
+			trayPorts = append(trayPorts, p)
+		}
+	}
+	trayModel := cm.CmdbModelRevision{PortTemplates: &trayPorts}
+	parentByTray := map[string]string{}
+	for n := 1; n <= 3; n++ {
+		root := fmt.Sprintf("rack-%d", n)
+		devices = append(devices, device{key: root, kind: "rack_scale_system", model: rack, groupInput: group})
+		for t := 1; t <= 18; t++ {
+			key := fmt.Sprintf("%s/tray-%02d", root, t)
+			parentByTray[key] = root
+			devices = append(devices, device{key: key, parent: root, kind: "compute_tray", role: "gpu_compute", model: trayModel, referenceModelID: rack.ModelId, groupInput: group, externalPurposes: []string{"compute"}})
+		}
+	}
+	var switchPorts []cm.CmdbPortTemplate
+	for p := 1; p <= 128; p++ {
+		switchPorts = append(switchPorts, port(fmt.Sprintf("port-%03d", p)))
+	}
+	switchModel := cm.CmdbModelRevision{PortTemplates: &switchPorts}
+	for n := 1; n <= 16; n++ {
+		devices = append(devices, device{key: fmt.Sprintf("leaf-%02d", n), kind: "switch", role: "leaf", model: switchModel, groupInput: group})
+	}
+	for n := 1; n <= 6; n++ {
+		devices = append(devices, device{key: fmt.Sprintf("spine-%02d", n), kind: "switch", role: "spine", model: switchModel, groupInput: group})
+	}
+	pairs, issues := network(devices, proposal)
+	if slices.ContainsFunc(issues, func(i c.KickoffPlanningIssue) bool { return i.Code == "REFERENCE_DUAL_PLANE_ADAPTED" }) {
+		t.Fatal("NVL72 must not use the generic eight-link 4+4 description")
+	}
+	racksByLeaf := map[string]map[string]bool{}
+	access, uplinks := 0, 0
+	for _, pair := range pairs {
+		if root := parentByTray[pair.a]; root != "" {
+			if racksByLeaf[pair.b] == nil {
+				racksByLeaf[pair.b] = map[string]bool{}
+			}
+			racksByLeaf[pair.b][root] = true
+			access++
+		} else if pair.plane == "compute" {
+			uplinks++
+		}
+	}
+	for leaf, racks := range racksByLeaf {
+		if len(racks) > 2 {
+			t.Fatalf("%s serves more than two racks: %v", leaf, racks)
+		}
+	}
+	if access != 3*18*8 || uplinks != 16*36 || len(racksByLeaf) != 16 {
+		t.Fatalf("expected two distinct rack cohorts, got %d access and %d uplinks on %d leaves, issues: %+v", access, uplinks, len(racksByLeaf), issues)
 	}
 }

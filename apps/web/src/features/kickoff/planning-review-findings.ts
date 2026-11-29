@@ -89,9 +89,25 @@ const rules: Record<string, Rule> = {
   SITE_STORAGE_CLUSTER_SIZE: sizing,
   SITE_STORAGE_CONCURRENT_CUT: {
     ...network,
+    focus: "site",
     impact: [
       "核对并发读写目标、存储设备侧端口和独立对端，结合文件系统实测验收。",
       "Review concurrent read/write targets, appliance ports and peer diversity. Verify filesystem throughput separately.",
+    ],
+  },
+  SITE_STORAGE_CONCURRENT_UNRESOLVED: {
+    ...network,
+    focus: "site",
+    impact: [
+      "补齐存储接入对端与容量后，再核对聚合读写目标。",
+      "Confirm storage handoff peers and capacity to assess aggregate read and write demand.",
+    ],
+  },
+  SITE_REQUIREMENT_SHARED_SU_CAPACITY: {
+    ...network,
+    impact: [
+      "核对此平面的共享 Spine 或 Core 上联容量及跨 SU 超售目标。",
+      "Review shared Spine or Core uplink capacity and the cross-SU oversubscription target.",
     ],
   },
   DUPLICATE_RACK: rack,

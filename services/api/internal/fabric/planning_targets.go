@@ -109,6 +109,7 @@ func fixedStoragePlans(assets []cm.CmdbAsset, released []k.StorageNetworkHandoff
 		confirmed[group.NetworkGroup] = f.StorageNetworkHandoff{
 			NetworkGroup: group.NetworkGroup, Mode: mode, Intent: adapt(group.Intent),
 			MinimumHostGbps: group.MinimumHostGbps, MinimumMemberCount: group.MinimumMemberCount,
+			AggregateReadGbps: group.AggregateReadGbps, AggregateWriteGbps: group.AggregateWriteGbps,
 		}
 	}
 	fixed := map[string]string{}
@@ -148,6 +149,12 @@ func fixedStoragePlans(assets []cm.CmdbAsset, released []k.StorageNetworkHandoff
 		}
 		if entry.MinimumMemberCount == nil {
 			entry.MinimumMemberCount = group.MinimumMemberCount
+		}
+		if entry.AggregateReadGbps == nil {
+			entry.AggregateReadGbps = group.AggregateReadGbps
+		}
+		if entry.AggregateWriteGbps == nil {
+			entry.AggregateWriteGbps = group.AggregateWriteGbps
 		}
 		if !published {
 			entry.Intent = adapt(group.Intent)

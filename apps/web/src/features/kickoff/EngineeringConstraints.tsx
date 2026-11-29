@@ -51,6 +51,7 @@ export function setRequirement(
     compute_pod,
     max_inter_su_oversubscription,
     independent_failure_domains,
+    compact_reference_su,
     minimum_surviving_gbps,
     minimum_uplink_peers,
     existing_switches_only,
@@ -67,6 +68,7 @@ export function setRequirement(
     compute_pod ||
     max_inter_su_oversubscription ||
     independent_failure_domains !== undefined ||
+    compact_reference_su !== undefined ||
     minimum_surviving_gbps ||
     minimum_uplink_peers ||
     existing_switches_only !== undefined
@@ -252,6 +254,10 @@ export function EngineeringConstraints({
   );
   const network = visibleRequirements.flatMap((item) => {
     const details = [
+      item.compact_reference_su === true &&
+        w("不足一个 SU 时按本期定容", "Size for this phase below one SU"),
+      item.compact_reference_su === false &&
+        w("预留完整 SU 布线", "Reserve full SU wiring"),
       item.compute_technology &&
         { ethernet: "Ethernet", roce: "RoCE", infiniband: "InfiniBand" }[
           item.compute_technology
@@ -323,6 +329,16 @@ export function EngineeringConstraints({
         w(
           `独立后端 ${group.intent.backend_link_gbps} Gbps`,
           `Private backend ${group.intent.backend_link_gbps} Gbps`,
+        ),
+      group.aggregate_read_gbps != null &&
+        w(
+          `聚合读 ${group.aggregate_read_gbps} Gbps`,
+          `Aggregate read ${group.aggregate_read_gbps} Gbps`,
+        ),
+      group.aggregate_write_gbps != null &&
+        w(
+          `聚合写 ${group.aggregate_write_gbps} Gbps`,
+          `Aggregate write ${group.aggregate_write_gbps} Gbps`,
         ),
       group.minimum_member_count != null &&
         w(
