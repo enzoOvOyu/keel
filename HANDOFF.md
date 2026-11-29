@@ -186,6 +186,7 @@
 
 ## 当前缺口与验收边界
 
+- **六型号隔离模拟（2026-11-29）**。六个全新交互开局项目固定 Planning Revision，累计确认入库 19,128 条。通过签名 iPXE、Flows 基线和 Provision 写回 58 台设备及 224 张模拟 GPU，DDN 侧回写 48 个模拟控制器。CMDB 以连接事实层定位相同 Port CI 的对应时态，避免规划端口遮蔽观测端口。交付进度以项目的原生 Fabric／Provision Delivery 和实际固定版本为准。 [项目与验收记录](docs/qa/six-gpu-full-simulation/README.md)
 - **预期与实物关联**。已审核回采经 CMDB 复用现有身份裁决定义和关联命令。无冲突的强身份可登记实物，型号和预期位置能唯一确定时自动关联。无稳定身份、重复或歧义项保留原回采供人核对。进入新实际快照的对应关系用于 Topology「已关联」统计，历史 Planning 保持固定版本。NVL72 专用管理、互联及整柜健康仍取现场授权证据。 [身份与实物回写](services/api/internal/cmdb/provision_inventory.go) · [关联](services/api/internal/cmdb/provision_realization.go)
 - **本地恢复**。用 `./scripts/dev-up.sh --all` 恢复当前的容器和数据卷。Flows 测试目标的主机密钥在受保护的本地目录持久化，重启后可恢复严格主机校验。 [启动说明](infra/dev/README.md)
 - **Topology 投影**。已核对 B02 的 75 kW、415 V、A/B 规划供电参数写入固定 CMDB 快照。机柜电力页目前读取型号额定值，还缺这些项目规划值的展示。RoCE／OOB 用途可分组，正式 Fabric／Rail 的固定读侧仍缺。现场实测几何、配电关系及适用逻辑证据继续按原消费契约登记。 [交付记录](docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md) · [Rack 缺项](contracts/consumption/RACK-CONSUMPTION-CONTRACT.md)
