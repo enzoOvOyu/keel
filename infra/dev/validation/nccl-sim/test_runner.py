@@ -4,6 +4,7 @@
 import hashlib
 import json
 import os
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -74,7 +75,36 @@ def execute(scenario):
         return report
 
 
+def check_rack_registration():
+    specialist = runpy.run_path(str(RUNNER))["SpecialistRun"]
+    runner = specialist.__new__(specialist)
+    runner.nodes = ["tray-a", "tray-b"]
+    runner.host_ids = {"tray-a": "a", "tray-b": "b"}
+    inventory = {host: [("0000:21:00.0", f"GPU-{uuid.uuid5(uuid.NAMESPACE_DNS, host)}")]
+                 for host in runner.nodes}
+    report = []
+    for task, (host, [(bdf, gpu)]) in enumerate(inventory.items()):
+        lines = [f"HOST {host}", f"GPU 0000{bdf.upper()}", f"    GPU UUID : {gpu}",
+                 "    Fabric", "        State : Completed", "        Status : Success",
+                 "        Clique ID : 0", "        ClusterUUID : d4f90224-c577-43b5-859d-f623224d7949",
+                 "        Health", "            Summary : Healthy", "    ECC Errors", "        Status : false"]
+        report.extend(f"{task}: {line}" for line in lines)
+    fixture = "\n".join(report)
+    runner.launch = lambda command, **_: command
+
+    def verdict(text):
+        runner.execute = lambda *_: (text, 0)
+        return runner.confirm_nvlink_fabric(inventory)
+
+    assert verdict(fixture)
+    assert not verdict(fixture.replace("Clique ID : 0", "Clique ID : 1", 1))
+    assert not verdict(fixture.replace("Summary : Healthy", "Summary : Limited Capacity", 1))
+    assert not verdict(fixture.replace("HOST tray-b", "HOST unrelated", 1))
+    assert not verdict(fixture.replace(inventory["tray-b"][0][1], inventory["tray-a"][0][1], 1))
+
+
 def main():
+    check_rack_registration()
     positive = execute("positive")
     assert positive["execution_state"] == "completed", positive
     assert len(positive["ranks"]) == 8, len(positive["ranks"])

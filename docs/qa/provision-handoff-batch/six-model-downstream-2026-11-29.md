@@ -36,3 +36,33 @@
 - 六次 Validation 的规划范围、装机覆盖、软件基线、GPU 身份均通过。部分硬件覆盖和 GPU 互联缺少实测，各次状态为 `partial`，未达到签收条件。另核对设施检查与网络实施检查使用原固定来源。
 - 桌面 1440×900 浏览器覆盖六个项目的 PXE、配置拉齐、Topology、Fleet 和 Validation，核对实际请求与对应项目和交付。NVL72 两柜均看到 48U 规划刻度标识。
 - 本轮通过实际 API、HTTP 引导工件、签名回报及 Kestra SSH 执行路径，硬件与安装回报来自隔离模拟。现场 DHCP、BMC、磁盘写入、DDN/UFM 采集、机柜设施实测、RDMA/NCCL 性能与 GPU 互联仍需相应现场证据。
+
+## 同项目软件补齐复测
+
+使用上表原有 Provision Delivery 与 Installed Revision 重新发起 Validation。型号核查只比较已声明的部件预期，实物清单仍可查询额外采集的部件。没有型号部件基线的设备单独保留一个待确认项。旧验收记录保留。
+
+| 项目 | 硬件比对原统计 | 修复后 | 新 Validation Run | UFM 只读模拟 Flows 批次 |
+|---|---:|---:|---|---|
+| H100 | 4/26 | 4/18 | `01a22590-5833-77f3-9aa4-a779a067c49a` | `72f4a737-d12b-46a1-8f3c-31a7b4c38a00` |
+| H200 | 4/26 | 4/18 | `01a22590-618b-757a-ae08-19ff4bef77fa` | `2d91086c-7b32-4502-87d6-3c99b57dbfb5` |
+| B200 | 2/28 | 2/18 | `01a22590-6f2c-72e5-b20b-c5995bc10bde` | `a871fd63-4322-4a00-a18b-ae224fc993ae` |
+| B300 | 4/46 | 4/30 | `01a22590-78c5-704a-af9d-a93f68c4ce94` | RoCE，未分配 UFM |
+| GB200 | 18/100 | 18/20 | `01a22590-80cc-73e8-ab6c-4a2ca813ee23` | `9f8e09eb-da50-4bf9-91c8-b2771dc6c6ef` |
+| GB300 | 18/100 | 18/20 | `01a22590-8d8c-73ee-ab07-069cb6bf36b7` | RoCE，未分配 UFM |
+| 合计 | 50/326 | 50/124 | | 4 批次，8 个目标 |
+
+- 原先的 276 个待确认项中，202 项源于核查把仅有实物观测的部件算进型号对比。剩余 74 项中，12 项是 CPU 管理节点缺部件基线，62 项是普通八卡机的部件证据数量或类别未覆盖型号预期。后者包括 CPU、内存、盘、HCA、DPU、PSU 与 NVSwitch。组合清单按型号证据和已采到的身份逐项保留。
+- NVL72 专项核查同时比较采集主机、GPU UUID、PCI 地址、注册状态、Cluster UUID 和 Clique。对 6 个项目原目标清单共 46 个 GPU 目标、224 个 GPU 构造了隔离解析样本。跨 Clique、GPU 身份变化和受限健康状态均未通过。普通服务器的局部矩阵检查拒绝重复行、无效 `NV0` 与不对称连接。既有 NCCL 模拟的混合传输、缺路由和数据错误分支已回归。CMDB 中真实的 NVLink 关系按两个端点读取，六份固定装机快照缺实际互联关系，交付仍未签收。 [NVIDIA MNNVL 验证](https://docs.nvidia.com/multi-node-nvlink-systems/mnnvl-user-guide/verifying.html)
+- 四个 IB 项目执行正式 Flows/Kestra 批次，SSH 到隔离目标并通过 HTTPS 读取模拟 UFM。8 个目标均返回对应的 GUID、UFM/OpenSM 版本及各自 2 个端口的状态。结果带 `SIMULATION ONLY` 标记，留在工程任务。实际 UFM 授权、Subnet Manager 配置、端口映射和 CMDB 网络回写仍待现场。 [UFM 任务契约](../../../contracts/FABRIC-API-BASELINE.md#ufm-只读回采任务)
+- 六个项目各 4 台 DDN AI400X3，以原 24 个 CI 对账 Fleet 及固定规划中 192 条双端端接。无装机回执归到 DDN 资产。隔离 Redfish SIM 通过通用协议和 Provision HTTP 集成测试，涉及带外绑定、上电回读、BIOS 重启后确认和固件未生效识别。AI400X3 的 EXAScaler Management Framework 需要明确版本接口或真实样本才能验证设备实际采集。 [DDN AI400X3](https://www.ddn.com/products/ai400x3/)
+
+六项目各选 1 个原 GPU 主机或托盘做补充回采。每个目标在 Provision 与 CMDB 均核对 2 个 PSU 观测，原交付快照保持原记录。
+
+| 项目 | 补采基线 | CMDB PSU 观测数 |
+|---|---|---:|
+| H100 | `c351bc5d-4813-5411-b0f0-57e242b9dc21` | 2 |
+| H200 | `8dc411ea-c95a-508d-8062-a4d4ff1d35d8` | 2 |
+| B200 | `54f216a8-ed86-5ae2-947e-a377d5302683` | 2 |
+| B300 | `82b3f73b-9e4f-559b-b75c-12769b29fed1` | 2 |
+| GB200 | `8be23f21-a08b-5c4d-8689-8cbcd838cfbd` | 2 |
+| GB300 | `9ddee154-1d74-5e7e-8129-9cc2dd078b8c` | 2 |

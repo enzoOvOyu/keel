@@ -394,8 +394,7 @@ func runDeliveryPair(def deliveryDefinition, p deliveryInputs, plan h.LifecycleS
 
 func deliveryHardwarePairs(p deliveryInputs, plan h.LifecycleSource) deliveryPair {
 	out := deliveryPair{inScope: len(p.computeTargets) > 0, left: snapshotRecords("", p.expected),
-		right: snapshotRecords("", p.provision.actual), reason: "hardware_evidence_missing"}
-	out.right = slices.DeleteFunc(out.right, func(r evidence.Record) bool { return r.Domain != "hardware" })
+		reason: "hardware_evidence_missing"}
 	expectedAssets := map[uuid.UUID]bool{}
 	keys := map[string]bool{}
 	for _, record := range out.left {
@@ -408,12 +407,22 @@ func deliveryHardwarePairs(p deliveryInputs, plan h.LifecycleSource) deliveryPai
 			item.Key += ":gpu"
 			item.Value = evidence.Value{Number: pointer(float64(*target.ExpectedGPUCount)), Unit: "count", Text: pointer("gpu")}
 			out.left = append(out.left, item)
+			keys[item.Rule+"/"+item.Key] = true
 			expectedAssets[target.ID] = true
 		}
 		if !expectedAssets[target.ID] {
 			left := targetRecord(target, "hardware.count", "hardware", deliverySourceRef(plan, "cmdb"))
 			left.State = "unknown"
-			out.add(left, missingSide(left))
+			right := missingSide(left)
+			right.Explanation = "The approved equipment model does not declare a component baseline for this device. Recorded inventory remains available."
+			out.add(left, right)
+		}
+	}
+	// 实物清单继续保留全部已观测部件。型号验收只比较已定义的预期，
+	// 额外的观测类别不能变成「该项目缺少实际采集」。
+	for _, record := range p.provision.actual.Records {
+		if record.Domain == "hardware" && keys[record.Rule+"/"+record.Key] {
+			out.right = append(out.right, record)
 		}
 	}
 	return out
@@ -426,10 +435,26 @@ func deliveryGPUPairs(p deliveryInputs, plan h.LifecycleSource, interconnect boo
 	uuidOwners := map[string]physicalGPU{}
 	componentIdentity := map[uuid.UUID]string{}
 	duplicates := map[uuid.UUID]bool{}
+	gpuOwners := map[uuid.UUID]uuid.UUID{}
+	if interconnect {
+		for _, record := range p.provision.actual.Records {
+			if record.Rule == "gpu.identity" && strings.HasSuffix(record.Key, ":gpu_uuid") && record.State == "present" && record.Subject.ComponentID != nil && record.Value.Text != nil {
+				gpuOwners[*record.Subject.ComponentID] = record.Subject.AssetID
+			}
+		}
+	}
 	for _, record := range p.provision.actual.Records {
 		if interconnect {
-			if record.Rule == "gpu.topology" && strings.Contains(strings.ToLower(strings.Join(record.Value.Items, " ")), "nvlink") {
-				observed[record.Subject.AssetID] = append(observed[record.Subject.AssetID], record)
+			if record.Rule != "gpu.topology" || record.State != "present" || record.Value.Text == nil ||
+				*record.Value.Text != "nvlink_connected_to" || !slices.Contains(record.Value.Items, "nvlink") {
+				continue
+			}
+			owners := map[uuid.UUID]bool{}
+			for _, endpoint := range record.Value.IDs {
+				if owner, ok := gpuOwners[endpoint]; ok && !owners[owner] {
+					observed[owner] = append(observed[owner], record)
+					owners[owner] = true
+				}
 			}
 		} else if record.Rule == "gpu.identity" && strings.HasSuffix(record.Key, ":gpu_uuid") && record.State == "present" && record.Value.Text != nil && record.Subject.ComponentID != nil {
 			observed[record.Subject.AssetID] = append(observed[record.Subject.AssetID], record)

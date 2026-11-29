@@ -94,6 +94,46 @@ def short_host(name):
     return name.rstrip(".").lower().split(".", maxsplit=1)[0]
 
 
+def normalize_gpu_pci(address):
+    domain, device = address.strip().lower().split(":", 1)
+    return f"{int(domain, 16):04x}:{device}"
+
+
+def nvlink_fabric_memberships(lines):
+    """Return the identity and registration fields of each reported GPU."""
+    text = "\n".join(lines)
+    sections = re.split(r"^GPU[ \t]+([0-9a-fA-F]{4,8}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7])[ \t]*$", text, flags=re.M)
+    reports = {}
+    for bdf, block in zip(sections[1::2], sections[2::2]):
+        bdf = normalize_gpu_pci(bdf)
+        identity = re.search(r"^[ \t]+GPU UUID[ \t]*:[ \t]*(GPU-[0-9a-fA-F-]+)[ \t]*$", block, re.M)
+        fabric = re.search(r"^([ \t]+)(?:GPU )?Fabric[ \t]*$", block, re.M)
+        if not identity or not fabric or bdf in reports:
+            return {}
+        fields = {}
+        for line in block[fabric.end():].splitlines():
+            if not line.strip():
+                continue
+            indent = len(line) - len(line.lstrip())
+            if indent <= len(fabric[1]):
+                break
+            key, sep, value = line.strip().partition(":")
+            if sep:
+                fields.setdefault(re.sub(r"[ \t-]", "", key).lower(), value.strip())
+        try:
+            cluster = UUID(fields.get("clusteruuid", ""))
+        except ValueError:
+            return {}
+        clique = fields.get("cliqueid", "")
+        if (fields.get("state", "").lower() != "completed" or
+                fields.get("status", "").lower() not in ("success", "nvml_success") or
+                not cluster.int or not re.fullmatch(r"[0-9]+", clique) or
+                fields.get("summary", "").lower() in ("unhealthy", "limited capacity")):
+            return {}
+        reports[bdf] = (identity[1].lower(), cluster, int(clique))
+    return reports
+
+
 def run_process(command, output, timeout, environment=None):
     with output.open("wb") as fd:
         process = subprocess.Popen(command, stdout=fd, stderr=subprocess.STDOUT, env=environment, start_new_session=True)
@@ -268,7 +308,7 @@ class SpecialistRun:
             if actual_layer is None or (transport != "rdma" and actual_layer != transport):
                 raise ValueError("selected hosts lack complete active NIC evidence for the approved fabric")
             self.result["events"].append(dict(timestamp=now(), kind="rdma_link_layer", message=actual_layer))
-        if transport == "nvlink" and not (self.confirm_local_nvlink(inventory) if len(self.nodes) == 1 else self.confirm_nvlink_fabric(count)):
+        if transport == "nvlink" and not (self.confirm_local_nvlink(inventory) if len(self.nodes) == 1 else self.confirm_nvlink_fabric(inventory)):
             raise ValueError("selected GPUs do not share the approved healthy NVLink fabric")
         steps = []
         for first, last, factor in sweeps:
@@ -363,51 +403,47 @@ class SpecialistRun:
                 return None
         return next(iter(transports)) if len(transports) == 1 else None
 
-    def confirm_nvlink_fabric(self, gpus_per_node):
-        text, code = self.execute("nvlink-fabric", self.launch(["nvidia-smi", "-q"], gpu_per_task=gpus_per_node, label=True))
-        reports = {}
-        for line in text.splitlines():
-            match = re.fullmatch(r"\s*(\d+):\s*(.*)", line)
-            if match:
-                reports.setdefault(match[1], []).append(match[2])
-        if code or len(reports) != len(self.nodes):
+    def confirm_nvlink_fabric(self, inventory):
+        count = len(next(iter(inventory.values())))
+        program = 'printf "HOST %s\\n" "$(hostname)"; exec nvidia-smi -q'
+        text, code = self.execute("nvlink-fabric", self.launch(["/bin/sh", "-c", program], gpu_per_task=count, label=True))
+        reports = labelled_task_output(text, preserve_indent=True)
+        if code or reports.keys() != self.host_ids.keys():
             return False
         memberships = set()
-        for lines in reports.values():
-            sections = re.split(r"^\s*GPU\s+[0-9a-fA-F:.]+\s*$", "\n".join(lines), flags=re.M)[1:]
-            if len(sections) != gpus_per_node:
+        identities = set()
+        for host, tasks in reports.items():
+            if len(tasks) != 1:
                 return False
-            for block in sections:
-                # NVML reports domain and clique separately, so cross-clique groups cannot be graded as a single NVLink fabric.
-                _, marker, fabric = block.partition("\nFabric\n")
-                if not marker:
+            observed = nvlink_fabric_memberships(tasks[0])
+            expected = {(normalize_gpu_pci(bdf), gpu.lower()) for bdf, gpu in inventory[host]}
+            if len(expected) != count or {(bdf, value[0]) for bdf, value in observed.items()} != expected:
+                return False
+            for gpu, cluster, clique in observed.values():
+                if gpu in identities:
                     return False
-                fields = dict((key.lower().replace(" ", ""), value.strip()) for key, value in
-                              re.findall(r"^(State|Status|Clique\s?Id|Cluster\s?UUID)\s*:\s*([^\n]+)$", fabric, re.I | re.M))
-                cluster = fields.get("clusteruuid", "").lower()
-                clique = fields.get("cliqueid", "")
-                if (fields.get("state") != "Completed" or fields.get("status") not in ("Success", "NVML_SUCCESS")
-                        or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", cluster)
-                        or not cluster.replace("0", "").replace("-", "") or not clique.isdigit()):
-                    return False
+                identities.add(gpu)
                 memberships.add((cluster, clique))
         return len(memberships) == 1
 
     def confirm_local_nvlink(self, inventory):
         count = len(next(iter(inventory.values())))
         topology, code = self.execute("nvlink-topology", self.launch(["nvidia-smi", "topo", "-m"], gpu_per_task=count))
-        paths = []
         header = [f"GPU{i}" for i in range(count)]
+        paths = {}
         for row in topology.splitlines():
             cells = row.split()
             # nvidia-smi's column header begins with GPU0 too; do not count it as a data row.
             if cells[:count] == header:
                 continue
-            if cells and re.fullmatch(r"GPU\d+", cells[0]) and len(cells) > count:
-                paths.append(cells[1:count + 1])
-        return code == 0 and len(paths) == count and all(
-            (i == j and cell == "X") or (i != j and bool(re.fullmatch(r"NV\d+", cell)))
-            for i, row in enumerate(paths) for j, cell in enumerate(row)
+            if cells and cells[0] in header and len(cells) > count:
+                if cells[0] in paths:
+                    return False
+                paths[cells[0]] = cells[1:count + 1]
+        return code == 0 and count > 1 and paths.keys() == set(header) and all(
+            (i == j and cell == "X") or (i != j and bool(re.fullmatch(r"NV[1-9][0-9]*", cell))
+                                         and cell == paths[header[j]][i])
+            for i, gpu in enumerate(header) for j, cell in enumerate(paths[gpu])
         )
 
     def nvbandwidth(self):
@@ -416,7 +452,7 @@ class SpecialistRun:
         if any(len(inventory.get(host, [])) != count for host in self.host_ids):
             raise ValueError("the selected hosts did not expose the requested GPU count")
         if self.cfg.get("transport") == "nvlink":
-            accepted = self.confirm_local_nvlink(inventory) if len(self.nodes) == 1 else self.confirm_nvlink_fabric(count)
+            accepted = self.confirm_local_nvlink(inventory) if len(self.nodes) == 1 else self.confirm_nvlink_fabric(inventory)
             if not accepted:
                 raise ValueError("selected GPUs do not share the approved healthy NVLink fabric")
             self.result["events"].append(dict(timestamp=now(), kind="transport_verified", message="nvlink"))
@@ -987,14 +1023,16 @@ def labelled_host_output(data):
     return {host: [line for task in tasks for line in task] for host, tasks in labelled_task_output(data).items()}
 
 
-def labelled_task_output(data):
+def labelled_task_output(data, preserve_indent=False):
     task_hosts = {}
     output = {}
     for line in data.splitlines():
-        match = re.fullmatch(r"\s*(\d+):\s*(.*)", line)
+        match = re.fullmatch(r"\s*(\d+):[ \t]?(.*)", line)
         if not match:
             continue
         task, value = match.groups()
+        if not preserve_indent:
+            value = value.lstrip()
         if value.startswith("HOST "):
             lines = []
             task_hosts[task] = lines
