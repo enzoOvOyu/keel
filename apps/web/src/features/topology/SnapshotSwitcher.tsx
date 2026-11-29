@@ -105,13 +105,15 @@ export function SnapshotSwitcher({
           <Badge variant="outline">
             {t(
               "topo." +
-                (source.source.stage !== "planning"
-                  ? "snapshotViewing"
-                  : isCurrent
-                    ? "snapshotCurrent"
-                    : current
-                      ? "snapshotHistory"
-                      : "snapshotViewing"),
+                (context?.working_view
+                  ? "workingSnapshot"
+                  : source.source.stage !== "planning"
+                    ? "snapshotViewing"
+                    : isCurrent
+                      ? "snapshotCurrent"
+                      : current
+                        ? "snapshotHistory"
+                        : "snapshotViewing"),
             )}
           </Badge>
         )}

@@ -212,6 +212,8 @@ paths:
     $ref: ./flows.yaml#/paths/~1auto-jobs~1executions~1{execution_id}~1cancel
   /topology/context:
     $ref: ./topology.yaml#/paths/~1topology~1context
+  /topology/working-revisions:
+    $ref: ./topology.yaml#/paths/~1topology~1working-revisions
   /topology/global:
     $ref: './topology.yaml#/paths/~1topology~1global'
   /topology/network:

@@ -224,13 +224,13 @@ func (s *Service) captureCMDBRevision(w http.ResponseWriter, r *http.Request) er
 }
 
 func (s *Service) applyRevisionCapture(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate) (commandResult, error) {
-	return s.captureRevision(r, tx, in, "cmdb.assets.update", "cmdb.assets.update", false)
+	return s.captureRevision(r, tx, in, "cmdb.assets.update", "cmdb.assets.update", false, true)
 }
 
-func (s *Service) captureRevision(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate, permission, visibility string, placementContext bool) (commandResult, error) {
+func (s *Service) captureRevision(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate, permission, visibility string, placementContext, engineeringWrite bool) (commandResult, error) {
 	var result commandResult
 	p := iam.Current(r)
-	if e := s.Projects.CheckEngineeringScope(r.Context(), tx, p, in.ProjectId, in.DeploymentId, permission, true); e != nil {
+	if e := s.Projects.CheckEngineeringScope(r.Context(), tx, p, in.ProjectId, in.DeploymentId, permission, engineeringWrite); e != nil {
 		return result, e
 	}
 	iam.EngineeringAudit(r, &in.ProjectId, in.DeploymentId)

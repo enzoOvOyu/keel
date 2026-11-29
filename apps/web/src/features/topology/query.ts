@@ -247,6 +247,7 @@ export function useTopologyContext(
         }),
       ),
     staleTime: 60_000,
+    refetchInterval: includeNetworks ? false : 30_000,
     retry: false,
   });
 }

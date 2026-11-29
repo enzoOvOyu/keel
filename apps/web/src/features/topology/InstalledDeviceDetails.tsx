@@ -375,7 +375,7 @@ export function InstalledDeviceDetails({
 }: {
   source: ReturnType<typeof useTopologySource>;
   node: S["TopologyNode"];
-  delivery: S["ProvisionDelivery"];
+  delivery?: S["ProvisionDelivery"];
   set: SetView;
 }) {
   const c = useEngineeringCopy();
@@ -389,10 +389,10 @@ export function InstalledDeviceDetails({
       unwrap(
         await api.GET("/cmdb/revisions/{revisionId}/engineering", {
           params: {
-            path: { revisionId: delivery.cmdb_revision_id },
+            path: { revisionId: source.source.cmdb_revision_id },
             query: {
               section,
-              provision_delivery_id: delivery.delivery_id,
+              provision_delivery_id: delivery?.delivery_id,
               asset_id: asset.ci_id,
               cursor,
               limit: section === "external_refs" ? 32 : 15,
@@ -424,7 +424,9 @@ export function InstalledDeviceDetails({
       <FieldList
         fields={[
           [
-            c("现场落位", "Surveyed placement"),
+            node.placement?.fact_state === "planned"
+              ? c("规划落位", "Planned placement")
+              : c("现场落位", "Surveyed placement"),
             node.placement
               ? `${node.placement.rack_name ?? node.placement.rack_id} · U${node.placement.u_start}`
               : c("未回采", "No observation"),
@@ -467,16 +469,17 @@ export function InstalledDeviceDetails({
         >
           {c("定位实际端口", "Find observed ports")}
         </Button>
-        {source.context.data?.permissions.includes("provision.read") && (
-          <Button size="sm" variant="ghost" asChild>
-            <Link
-              to={`/projects/${source.source.project_id}/provision/os-gpu?batch_id=${delivery.batch_id}&section=delivery`}
-            >
-              {c("装机批次", "Installation batch")}{" "}
-              <ExternalLink className="size-3" />
-            </Link>
-          </Button>
-        )}
+        {delivery &&
+          source.context.data?.permissions.includes("provision.read") && (
+            <Button size="sm" variant="ghost" asChild>
+              <Link
+                to={`/projects/${source.source.project_id}/provision/os-gpu?batch_id=${delivery.batch_id}&section=delivery`}
+              >
+                {c("装机批次", "Installation batch")}{" "}
+                <ExternalLink className="size-3" />
+              </Link>
+            </Button>
+          )}
       </div>
       <Tabs
         value={group}

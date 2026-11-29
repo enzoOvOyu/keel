@@ -63,7 +63,7 @@ func topologyScopedCursor(token, binding string) (listCursor, error) {
 func (s *Service) topologyContext(r *http.Request, t *topologyRead) error {
 	stage := api.TopologyContextStage("planning")
 	t.Context.Stage = &stage
-	unavailable := "Qualified producer delivery is not available"
+	unavailable := "No accepted observations or qualified producer delivery"
 	sources := []api.TopologyStageSource{}
 	if t.Context.ReleaseId != nil {
 		sources = append(sources, api.TopologyStageSource{Producer: "kickoff", CmdbRevisionId: t.Manifest.CmdbRevision.RevisionId, ReleaseId: t.Context.ReleaseId, SourceRevisionIds: t.Manifest.SourceRevisionIds, EvidenceRefs: []string{}})
@@ -93,6 +93,9 @@ const topologyNetworkScopesSQL = topologyCTE + `, catalog AS (
 func (s *Service) topologyGetContext(w http.ResponseWriter, r *http.Request) error {
 	t, e := s.topologyAccess(r)
 	if e != nil {
+		return e
+	}
+	if e = s.topologyWorkingAvailability(r, &t); e != nil {
 		return e
 	}
 	if r.URL.Query().Get("include_networks") == "false" {

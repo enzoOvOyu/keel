@@ -15,7 +15,7 @@
 | CMDB / IPAM / 型号库 | 1.24.0 | [cmdb.yaml](openapi/cmdb.yaml) 为原有引用入口；[cmdb-facts.yaml](openapi/cmdb-facts.yaml) 为唯一字段/操作正文，禁止两边重复定义 |
 | Kickoff | 1.38.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
 | Fabric | 0.37.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
-| Topology | 1.21.0 | [openapi/topology.yaml](openapi/topology.yaml)，含固定 Revision 的多平面网络架构、工程维度矩阵和 BioFabric |
+| Topology | 1.22.0 | [openapi/topology.yaml](openapi/topology.yaml)，含固定 Revision 的多平面网络架构、工程维度矩阵、BioFabric 和实施中回采 |
 | Provision | 0.9.1 | [openapi/provision.yaml](openapi/provision.yaml)；明确的启动 MAC 可随装机清单继承，基线按批次提交、逐节点自动回收，实际交付固定版本 |
 | Flows / Auto Jobs | 2.12.0 | [openapi/flows.yaml](openapi/flows.yaml)；[已交付接入基线](FLOWS-API-BASELINE.md) |
 | Lifecycle Comparison / Acceptance | 0.4.0 | [openapi/validation.yaml](openapi/validation.yaml) |
@@ -28,7 +28,7 @@ HTTP 请求/响应以正式 OpenAPI 为准。Markdown 是消费语义或设计�
 
 | 内容 | 唯一正文 |
 | --- | --- |
-| Topology 五视图、项目范围、固定版本、聚合、成员与查询 | [TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md](consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md)；最终查询§12–17，Room空间扩展§14.2，交付状态§19／只读快照切换§20 |
+| Topology 五视图、项目范围、固定版本、聚合、成员与查询 | [TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md](consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md)；最终查询§12–17，Room空间扩展§14.2，交付状态§19／只读快照切换§20／实施中回采§30 |
 | Rack 完整消费，当前0.4.0 | [RACK-CONSUMPTION-CONTRACT.md](consumption/RACK-CONSUMPTION-CONTRACT.md)；配套[599行字段字典](consumption/RACK-CONSUMPTION-FIELDS.csv) |
 | Kickoff → CMDB 固定规划字段与关系 | [KICKOFF-CMDB-PLANNING-CONTRACT.md](consumption/KICKOFF-CMDB-PLANNING-CONTRACT.md) |
 | Kickoff → CMDB → Fabric → Topology 网络交付消费 | [KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md §13](consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#13-当前-fabric-消费冻结2026-11-18) |

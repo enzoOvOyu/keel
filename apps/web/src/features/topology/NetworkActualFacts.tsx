@@ -398,12 +398,7 @@ function DetailFields({ fields }: { fields: Field[] }) {
 
 export function NetworkActualFacts({ source }: { source: QuerySource }) {
   const { stage, cmdb_revision_id, fabric_delivery_id } = source.source;
-  if (
-    stage !== "network_implementation" ||
-    !cmdb_revision_id ||
-    !fabric_delivery_id
-  )
-    return null;
+  if (stage !== "network_implementation" || !cmdb_revision_id) return null;
   return (
     <ActualFactsPanel
       key={`${source.source.project_id}/${cmdb_revision_id}/${fabric_delivery_id}`}
@@ -421,7 +416,7 @@ function ActualFactsPanel({
 }: {
   source: QuerySource;
   revision: string;
-  delivery: string;
+  delivery?: string;
 }) {
   const c = useEngineeringCopy();
   const panelId = useId();
@@ -509,7 +504,7 @@ function ActualFactsPanel({
               <ErrorNotice error={facts.error} />
               {facts.isPending ? (
                 <p role="status" className="py-4 text-sm text-muted-foreground">
-                  {c("正在读取交付快照…", "Loading delivery snapshot…")}
+                  {c("正在读取固定回采记录…", "Loading pinned observations…")}
                 </p>
               ) : (
                 <div className="divide-y">
@@ -587,8 +582,8 @@ function ActualFactsPanel({
                             "This device has no captured observations of this type.",
                           )
                         : c(
-                            "本次交付尚无此类固定观测。",
-                            "This delivery has no captured observations of this type.",
+                            "当前版本尚无此类回采记录。",
+                            "No observations of this kind in this revision.",
                           )}
                     </p>
                   )}

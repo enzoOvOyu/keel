@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import { APIError } from "@keel/api-client/index";
+import { useEffect, useRef } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { APIError, api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import { useTranslation } from "react-i18next";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
@@ -8,6 +9,7 @@ import { snapshotPublication } from "./SnapshotSwitcher";
 import { useTopologyContext, type S, type useTopologySource } from "./query";
 import type { SetView } from "./shared";
 import { topologySnapshotChange } from "./state-model";
+import { ErrorNotice } from "../admin/common";
 
 export function LifecycleStrip({
   source,
@@ -29,26 +31,26 @@ export function LifecycleStrip({
   const planningRevision =
     pin.stage === "planning"
       ? context?.cmdb_revision.revision_id
-      : (pinnedInstallation?.planning_revision_id ??
+      : (context?.working_view?.planning_revision_id ??
+        pinnedInstallation?.planning_revision_id ??
         context?.fabric_delivery?.planning_cmdb_revision_id);
   const planningContext = useTopologyContext(
     {
       ...source,
-      enabled:
-        source.enabled && pin.stage === "installed" && !!planningRevision,
+      enabled: source.enabled && !!planningRevision,
       source: {
         ...pin,
         stage: "planning",
         cmdb_revision_id: planningRevision ?? "",
         provision_delivery_id: undefined,
         fabric_delivery_id: undefined,
-        release_id: undefined,
+        release_id: pin.stage === "planning" ? pin.release_id : undefined,
       },
     },
     false,
   );
   const networkContext =
-    pin.stage === "installed" ? planningContext.data : context;
+    planningContext.data ?? (pin.stage === "installed" ? undefined : context);
   const network = networkContext?.fabric_delivery;
   const canDiscover =
     !!source.context.data?.permissions.includes("provision.read");
@@ -59,7 +61,8 @@ export function LifecycleStrip({
       planningRevision,
       authorization: source.key.slice(1, 6),
       preferredDeliveryId: preferredInstallation,
-      enabled: canDiscover && pin.stage !== "installed",
+      enabled:
+        canDiscover && (pin.stage !== "installed" || !!context?.working_view),
     }),
   );
   const denied =
@@ -80,11 +83,58 @@ export function LifecycleStrip({
   const networkAvailability = networkContext?.stage_availability?.find(
     (item) => item.stage === "network_implementation",
   );
+  const installationAvailability = networkContext?.stage_availability?.find(
+    (item) => item.stage === "installed",
+  );
+  const controller = useRef<AbortController>(null);
+  useEffect(
+    () => () => controller.current?.abort(),
+    [pin.project_id, pin.deployment_id, pin.cmdb_revision_id, pin.stage],
+  );
+  const selectRevision = (
+    stage: "planning" | "network_implementation" | "installed",
+    revision: string,
+    delivery?: string,
+  ) => {
+    set({
+      ...topologySnapshotChange(source.params, revision),
+      stage,
+      fabric_delivery_id:
+        stage === "network_implementation" ? (delivery ?? null) : null,
+      provision_delivery_id: stage === "installed" ? (delivery ?? null) : null,
+      preferred_provision_delivery_id:
+        pinnedInstallation?.delivery_id ?? preferredInstallation,
+      return_to: returnTo,
+    });
+  };
+  const working = useMutation({
+    mutationFn: async (stage: "network_implementation" | "installed") => {
+      controller.current?.abort();
+      const attempt = new AbortController();
+      controller.current = attempt;
+      const result = unwrap(
+        await api.POST("/topology/working-revisions", {
+          params: { header: csrfHeaders() },
+          body: { stage, planning_revision_id: planningRevision! },
+          signal: attempt.signal,
+        }),
+      );
+      if (
+        !attempt.signal.aborted &&
+        (pin.stage !== stage ||
+          pin.cmdb_revision_id !== result.cmdb_revision_id)
+      ) {
+        selectRevision(stage, result.cmdb_revision_id);
+      }
+    },
+  });
   const stages = [
     {
       id: "planning",
       label: "planning",
       revision: planningRevision,
+      delivery: undefined,
+      observed: 0,
       state:
         pin.stage === "planning"
           ? snapshotPublication(source, context)
@@ -94,6 +144,8 @@ export function LifecycleStrip({
       id: "network_implementation",
       label: "stageNetwork",
       revision: network?.cmdb_revision.revision_id,
+      delivery: network?.delivery_id,
+      observed: networkAvailability?.working_asset_count ?? 0,
       state: network
         ? networkAvailability?.state === "partial"
           ? "partialDelivery"
@@ -106,6 +158,8 @@ export function LifecycleStrip({
       id: "installed",
       label: "stageInstalled",
       revision: installation?.cmdb_revision_id,
+      delivery: installation?.delivery_id,
+      observed: installationAvailability?.working_asset_count ?? 0,
       state: installationState,
     },
   ] as const;
@@ -115,50 +169,82 @@ export function LifecycleStrip({
       aria-label={t("topo.stageSelection")}
       className="topo-lifecycle flex flex-wrap items-center gap-2 border-b bg-surface px-4 py-1 text-xs md:px-6"
     >
-      {stages.map(({ id, label, revision, state }) => {
+      {stages.map(({ id, label, revision, state, delivery, observed }) => {
         const active = id === pin.stage;
+        const activeWorking = active && !!context?.working_view;
+        const canOpenWorking =
+          id !== "planning" && !!planningRevision && observed > 0;
+        const workingState =
+          id === "installed" ? "installationInProgress" : "networkInProgress";
+        const opening = working.isPending && working.variables === id;
+        const displayedState =
+          activeWorking || (canOpenWorking && !revision) ? workingState : state;
         return (
-          <Button
-            key={id}
-            size="sm"
-            variant={active ? "secondary" : "ghost"}
-            aria-pressed={active}
-            disabled={!active && !revision}
-            title={
-              id === "network_implementation"
-                ? (networkAvailability?.reason ?? undefined)
-                : undefined
-            }
-            onClick={() => {
-              if (active || !revision) return;
-              set({
-                ...topologySnapshotChange(source.params, revision),
-                stage: id,
-                fabric_delivery_id:
-                  id === "network_implementation"
-                    ? (network?.delivery_id ?? null)
-                    : null,
-                provision_delivery_id:
-                  id === "installed"
-                    ? (installation?.delivery_id ?? null)
-                    : null,
-                // A view change may remount the workspace. Keep the last explicit
-                // installation choice in the URL, separate from the active stage.
-                preferred_provision_delivery_id:
-                  pinnedInstallation?.delivery_id ?? preferredInstallation,
-                return_to: returnTo,
-              });
-            }}
-          >
-            {t("topo." + label)}
-            {state && (
-              <span className="text-xs text-muted-foreground">
-                {t("topo." + state)}
-              </span>
+          <div key={id} className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant={active ? "secondary" : "ghost"}
+              aria-pressed={active}
+              aria-busy={opening}
+              disabled={
+                working.isPending || (!active && !revision && !canOpenWorking)
+              }
+              title={
+                id === "network_implementation"
+                  ? (networkAvailability?.reason ?? undefined)
+                  : undefined
+              }
+              onClick={() => {
+                if (active) return;
+                if (revision) selectRevision(id, revision, delivery);
+                else if (canOpenWorking) working.mutate(id);
+              }}
+            >
+              {t("topo." + label)}
+              {opening && <RefreshCw className="size-3 animate-spin" />}
+              {displayedState && (
+                <span className="text-xs text-muted-foreground">
+                  {t("topo." + displayedState)}
+                  {activeWorking &&
+                    " · " +
+                      t("topo.observedCoverage", {
+                        count: context.working_view!.observed_asset_count,
+                      })}
+                </span>
+              )}
+            </Button>
+            {canOpenWorking && (active || revision) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={working.isPending}
+                onClick={() => working.mutate(id)}
+              >
+                {t(
+                  opening
+                    ? "topo.workingLoading"
+                    : activeWorking
+                      ? "topo.refreshWorkingView"
+                      : "topo.openWorkingView",
+                )}
+              </Button>
             )}
-          </Button>
+            {activeWorking && revision && delivery && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={working.isPending}
+                onClick={() => selectRevision(id, revision, delivery)}
+              >
+                {t("topo.openDeliveredView")}
+              </Button>
+            )}
+          </div>
         );
       })}
+      {!controller.current?.signal.aborted && (
+        <ErrorNotice error={working.error} />
+      )}
       {pin.stage !== "installed" &&
         discovery.isError &&
         !denied &&

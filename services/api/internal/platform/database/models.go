@@ -1090,6 +1090,15 @@ type CmdbTerminationPoint struct {
 	IbPortGuid       pgtype.Text
 }
 
+type CmdbTopologyWorkingRevision struct {
+	TenantID           uuid.UUID
+	RevisionID         uuid.UUID
+	PlanningRevisionID uuid.UUID
+	Checkpoint         string
+	NetworkAssets      int32
+	InstalledAssets    int32
+}
+
 type FabricBackgroundTask struct {
 	TaskID            uuid.UUID
 	JobID             uuid.UUID

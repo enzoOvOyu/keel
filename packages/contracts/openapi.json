@@ -9347,7 +9347,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
-            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.",
             "schema": {
               "type": "string",
               "enum": [
@@ -9381,7 +9381,7 @@
             "name": "fabric_delivery_id",
             "in": "query",
             "required": false,
-            "description": "Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.",
+            "description": "Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -9429,6 +9429,69 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CmdbErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/topology/working-revisions": {
+      "post": {
+        "operationId": "topologyOpenWorkingRevision",
+        "tags": [
+          "Topology"
+        ],
+        "summary": "Pin the latest recorded implementation facts for a working view",
+        "description": "Reuses the same private CMDB checkpoint for unchanged observations and scope. A working revision is not a delivery or a published snapshot.",
+        "x-permission-code": "topology.read",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopologyWorkingRevisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pinned working revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopologyWorkingRevisionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No accepted observations in the requested scope and stage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Scope, authorization or availability error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -9521,7 +9584,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
-            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.",
             "schema": {
               "type": "string",
               "enum": [
@@ -9637,7 +9700,7 @@
             "name": "fabric_delivery_id",
             "in": "query",
             "required": false,
-            "description": "Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.",
+            "description": "Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -9777,7 +9840,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
-            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.",
             "schema": {
               "type": "string",
               "enum": [
@@ -9983,7 +10046,7 @@
             "name": "fabric_delivery_id",
             "in": "query",
             "required": false,
-            "description": "Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.",
+            "description": "Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -10113,7 +10176,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
-            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.",
             "schema": {
               "type": "string",
               "enum": [
@@ -10297,7 +10360,7 @@
             "name": "fabric_delivery_id",
             "in": "query",
             "required": false,
-            "description": "Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.",
+            "description": "Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -10427,7 +10490,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
-            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.",
             "schema": {
               "type": "string",
               "enum": [
@@ -10586,7 +10649,7 @@
             "name": "fabric_delivery_id",
             "in": "query",
             "required": false,
-            "description": "Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.",
+            "description": "Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -10744,7 +10807,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
-            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.",
             "schema": {
               "type": "string",
               "enum": [
@@ -11061,7 +11124,7 @@
             "name": "fabric_delivery_id",
             "in": "query",
             "required": false,
-            "description": "Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.",
+            "description": "Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -11232,7 +11295,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
-            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.",
             "schema": {
               "type": "string",
               "enum": [
@@ -11303,7 +11366,7 @@
             "name": "fabric_delivery_id",
             "in": "query",
             "required": false,
-            "description": "Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.",
+            "description": "Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -11442,7 +11505,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
-            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.",
             "schema": {
               "type": "string",
               "enum": [
@@ -11512,7 +11575,7 @@
             "name": "fabric_delivery_id",
             "in": "query",
             "required": false,
-            "description": "Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.",
+            "description": "Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -60100,6 +60163,25 @@
           "has_more"
         ]
       },
+      "TopologyWorkingView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "planning_revision_id",
+          "observed_asset_count"
+        ],
+        "properties": {
+          "planning_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "observed_asset_count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Devices with accepted observations for the selected working stage at the pinned revision."
+          }
+        }
+      },
       "CmdbRevisionRef": {
         "type": "object",
         "additionalProperties": false,
@@ -60200,6 +60282,11 @@
           "sources"
         ],
         "properties": {
+          "working_asset_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Devices with accepted module observations in the current authorized planning scope, independent of delivery."
+          },
           "stage": {
             "type": "string",
             "enum": [
@@ -60239,7 +60326,7 @@
             }
           }
         },
-        "description": "Partial delivery enriches only its evidenced object set. No implicit stage advancement."
+        "description": "Partial delivery enriches only its evidenced object set. Working availability is independent of delivery."
       },
       "TopologyNetworkScope": {
         "type": "object",
@@ -60699,6 +60786,9 @@
           "installed"
         ],
         "properties": {
+          "working_view": {
+            "$ref": "#/components/schemas/TopologyWorkingView"
+          },
           "detail_level": {
             "type": "string",
             "enum": [
@@ -60816,6 +60906,40 @@
           }
         },
         "description": "Authorized fixed-Revision context. Data queries carry this lightweight metadata; network_scopes are supplied by /topology/context and may be omitted elsewhere. No latest fallback."
+      },
+      "TopologyWorkingRevisionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "planning_revision_id",
+          "stage"
+        ],
+        "properties": {
+          "planning_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "network_implementation",
+              "installed"
+            ]
+          }
+        }
+      },
+      "TopologyWorkingRevisionResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision_id"
+        ],
+        "properties": {
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
       },
       "TopologyAtlasFacet": {
         "type": "object",
@@ -95699,7 +95823,7 @@
           "type": "string",
           "format": "uuid"
         },
-        "description": "Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage."
+        "description": "Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery."
       },
       "TopologyMatrixSU": {
         "name": "compute_unit_id",

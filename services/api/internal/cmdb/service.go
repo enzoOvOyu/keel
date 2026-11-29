@@ -39,6 +39,7 @@ func (s *Service) Register(m *http.ServeMux) {
 		"GET /cmdb/projects/{projectId}/provision-input":                             s.provisionInput,
 		"GET /cmdb/projects/{projectId}/fabric-input":                                s.fabricInput,
 		"GET /topology/context":                                                      s.topologyGetContext,
+		"POST /topology/working-revisions":                                           s.topologyOpenWorkingRevision,
 		"GET /topology/global":                                                       s.topologyGlobalOverview,
 		"GET /topology/network":                                                      s.topologyNetworkOverview,
 		"GET /topology/subgraph":                                                     s.topologySubgraph,

@@ -12832,6 +12832,24 @@ func (e TopologyTraceReason) Valid() bool {
 	}
 }
 
+// Defines values for TopologyWorkingRevisionRequestStage.
+const (
+	TopologyWorkingRevisionRequestStageInstalled             TopologyWorkingRevisionRequestStage = "installed"
+	TopologyWorkingRevisionRequestStageNetworkImplementation TopologyWorkingRevisionRequestStage = "network_implementation"
+)
+
+// Valid indicates whether the value is a known member of the TopologyWorkingRevisionRequestStage enum.
+func (e TopologyWorkingRevisionRequestStage) Valid() bool {
+	switch e {
+	case TopologyWorkingRevisionRequestStageInstalled:
+		return true
+	case TopologyWorkingRevisionRequestStageNetworkImplementation:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkbenchActionReceiptDispatchState.
 const (
 	WorkbenchActionReceiptDispatchStateAccepted   WorkbenchActionReceiptDispatchState = "accepted"
@@ -27515,6 +27533,7 @@ type TopologyContext struct {
 	Stage                 *TopologyContextStage                `json:"stage,omitempty"`
 	StageAvailability     *[]TopologyStageAvailability         `json:"stage_availability,omitempty"`
 	ValidAt               time.Time                            `json:"valid_at"`
+	WorkingView           *TopologyWorkingView                 `json:"working_view,omitempty"`
 }
 
 // TopologyContextDeliveryState defines model for TopologyContext.DeliveryState.
@@ -27910,12 +27929,15 @@ type TopologyRequirementGapAffectedViews string
 // TopologyRequirementGapKind defines model for TopologyRequirementGap.Kind.
 type TopologyRequirementGapKind string
 
-// TopologyStageAvailability Partial delivery enriches only its evidenced object set. No implicit stage advancement.
+// TopologyStageAvailability Partial delivery enriches only its evidenced object set. Working availability is independent of delivery.
 type TopologyStageAvailability struct {
 	Reason  *string                        `json:"reason"`
 	Sources []TopologyStageSource          `json:"sources"`
 	Stage   TopologyStageAvailabilityStage `json:"stage"`
 	State   TopologyStageAvailabilityState `json:"state"`
+
+	// WorkingAssetCount Devices with accepted module observations in the current authorized planning scope, independent of delivery.
+	WorkingAssetCount *int `json:"working_asset_count,omitempty"`
 }
 
 // TopologyStageAvailabilityStage defines model for TopologyStageAvailability.Stage.
@@ -28016,6 +28038,27 @@ type TopologyTraceOrigin struct {
 type TopologyUInterval struct {
 	EndU   float32 `json:"end_u"`
 	StartU float32 `json:"start_u"`
+}
+
+// TopologyWorkingRevisionRequest defines model for TopologyWorkingRevisionRequest.
+type TopologyWorkingRevisionRequest struct {
+	PlanningRevisionId openapi_types.UUID                  `json:"planning_revision_id"`
+	Stage              TopologyWorkingRevisionRequestStage `json:"stage"`
+}
+
+// TopologyWorkingRevisionRequestStage defines model for TopologyWorkingRevisionRequest.Stage.
+type TopologyWorkingRevisionRequestStage string
+
+// TopologyWorkingRevisionResponse defines model for TopologyWorkingRevisionResponse.
+type TopologyWorkingRevisionResponse struct {
+	CmdbRevisionId openapi_types.UUID `json:"cmdb_revision_id"`
+}
+
+// TopologyWorkingView defines model for TopologyWorkingView.
+type TopologyWorkingView struct {
+	// ObservedAssetCount Devices with accepted observations for the selected working stage at the pinned revision.
+	ObservedAssetCount int                `json:"observed_asset_count"`
+	PlanningRevisionId openapi_types.UUID `json:"planning_revision_id"`
 }
 
 // User defines model for User.
@@ -32310,7 +32353,7 @@ type TopologyGetConnectionsParams struct {
 	DeploymentId   *openapi_types.UUID                   `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
 	ReleaseId      *openapi_types.UUID                   `form:"release_id,omitempty" json:"release_id,omitempty"`
 
-	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.
+	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.
 	FactState      *TopologyGetConnectionsParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
 	Cursor         *string                                `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit          *int                                   `form:"limit,omitempty" json:"limit,omitempty"`
@@ -32377,10 +32420,10 @@ type TopologyGetConnectionsParams struct {
 	// CableOrder Column order for view=cables. Endpoint order groups registered network and endpoint pairs before applying the column cursor.
 	CableOrder *TopologyGetConnectionsParamsCableOrder `form:"cable_order,omitempty" json:"cable_order,omitempty"`
 
-	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	// FabricDeliveryId Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 
-	// ProvisionDeliveryId Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage.
+	// ProvisionDeliveryId Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery.
 	ProvisionDeliveryId *TopologyProvisionDeliveryID `form:"provision_delivery_id,omitempty" json:"provision_delivery_id,omitempty"`
 
 	// ComputeUnitId Stable CMDB compute_units identifier. Includes captured access and attributable upstream branches, deduplicated by connection ID.
@@ -32430,16 +32473,16 @@ type TopologyGetContextParams struct {
 	DeploymentId    *openapi_types.UUID               `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
 	ReleaseId       *openapi_types.UUID               `form:"release_id,omitempty" json:"release_id,omitempty"`
 
-	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.
+	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.
 	FactState *TopologyGetContextParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
 
 	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
 	Stage *TopologyGetContextParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
 
-	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	// FabricDeliveryId Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 
-	// ProvisionDeliveryId Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage.
+	// ProvisionDeliveryId Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery.
 	ProvisionDeliveryId *TopologyProvisionDeliveryID `form:"provision_delivery_id,omitempty" json:"provision_delivery_id,omitempty"`
 }
 
@@ -32463,7 +32506,7 @@ type TopologyGetGlobalParams struct {
 	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
 	Stage *TopologyGetGlobalParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
 
-	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.
+	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.
 	FactState *TopologyGetGlobalParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
 	RootId    *openapi_types.UUID               `form:"root_id,omitempty" json:"root_id,omitempty"`
 
@@ -32482,10 +32525,10 @@ type TopologyGetGlobalParams struct {
 	// BundleLimit Bounded aggregate window, never a limit on counted engineering records.
 	BundleLimit *int `form:"bundle_limit,omitempty" json:"bundle_limit,omitempty"`
 
-	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	// FabricDeliveryId Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 
-	// ProvisionDeliveryId Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage.
+	// ProvisionDeliveryId Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery.
 	ProvisionDeliveryId *TopologyProvisionDeliveryID `form:"provision_delivery_id,omitempty" json:"provision_delivery_id,omitempty"`
 }
 
@@ -32511,7 +32554,7 @@ type TopologyGetMatrixParams struct {
 	DeploymentId   *openapi_types.UUID              `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
 	ReleaseId      *openapi_types.UUID              `form:"release_id,omitempty" json:"release_id,omitempty"`
 
-	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.
+	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.
 	FactState *TopologyGetMatrixParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
 	Cursor    *string                           `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit     *int                              `form:"limit,omitempty" json:"limit,omitempty"`
@@ -32540,10 +32583,10 @@ type TopologyGetMatrixParams struct {
 	// ColumnLimit Column window, distinct from member record page.
 	ColumnLimit *int `form:"column_limit,omitempty" json:"column_limit,omitempty"`
 
-	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	// FabricDeliveryId Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 
-	// ProvisionDeliveryId Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage.
+	// ProvisionDeliveryId Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery.
 	ProvisionDeliveryId *TopologyProvisionDeliveryID `form:"provision_delivery_id,omitempty" json:"provision_delivery_id,omitempty"`
 
 	// ComputeUnitId Stable CMDB compute_units identifier. Includes captured access and attributable upstream branches, deduplicated by connection ID.
@@ -32588,7 +32631,7 @@ type TopologyGetNetworkParams struct {
 	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
 	Stage *TopologyGetNetworkParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
 
-	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.
+	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.
 	FactState *TopologyGetNetworkParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
 	RootId    *openapi_types.UUID                `form:"root_id,omitempty" json:"root_id,omitempty"`
 
@@ -32633,10 +32676,10 @@ type TopologyGetNetworkParams struct {
 	// AtlasGroup Exact atlas group ID for paginated assets.
 	AtlasGroup *string `form:"atlas_group,omitempty" json:"atlas_group,omitempty"`
 
-	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	// FabricDeliveryId Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 
-	// ProvisionDeliveryId Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage.
+	// ProvisionDeliveryId Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery.
 	ProvisionDeliveryId *TopologyProvisionDeliveryID `form:"provision_delivery_id,omitempty" json:"provision_delivery_id,omitempty"`
 }
 
@@ -32674,7 +32717,7 @@ type TopologyGetRackDetailParams struct {
 	DeploymentId   *openapi_types.UUID                  `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
 	ReleaseId      *openapi_types.UUID                  `form:"release_id,omitempty" json:"release_id,omitempty"`
 
-	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.
+	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.
 	FactState *TopologyGetRackDetailParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
 	Cursor    *string                               `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit     *int                                  `form:"limit,omitempty" json:"limit,omitempty"`
@@ -32685,10 +32728,10 @@ type TopologyGetRackDetailParams struct {
 	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
 	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
 
-	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	// FabricDeliveryId Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 
-	// ProvisionDeliveryId Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage.
+	// ProvisionDeliveryId Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery.
 	ProvisionDeliveryId *TopologyProvisionDeliveryID `form:"provision_delivery_id,omitempty" json:"provision_delivery_id,omitempty"`
 }
 
@@ -32717,7 +32760,7 @@ type TopologyGetSubgraphParams struct {
 	DeploymentId   *openapi_types.UUID                `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
 	ReleaseId      *openapi_types.UUID                `form:"release_id,omitempty" json:"release_id,omitempty"`
 
-	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.
+	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.
 	FactState *TopologyGetSubgraphParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
 	Cursor    *string                             `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit     *int                                `form:"limit,omitempty" json:"limit,omitempty"`
@@ -32750,10 +32793,10 @@ type TopologyGetSubgraphParams struct {
 	// BundleLimit Visible bundle budget, never a limit on engineering records counted.
 	BundleLimit *int `form:"bundle_limit,omitempty" json:"bundle_limit,omitempty"`
 
-	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	// FabricDeliveryId Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 
-	// ProvisionDeliveryId Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage.
+	// ProvisionDeliveryId Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery.
 	ProvisionDeliveryId *TopologyProvisionDeliveryID `form:"provision_delivery_id,omitempty" json:"provision_delivery_id,omitempty"`
 }
 
@@ -32798,7 +32841,7 @@ type TopologyTraceParams struct {
 	DeploymentId   *openapi_types.UUID          `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
 	ReleaseId      *openapi_types.UUID          `form:"release_id,omitempty" json:"release_id,omitempty"`
 
-	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.
+	// FactState 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision.
 	FactState *TopologyTraceParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
 	Cursor    *string                       `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit     *int                          `form:"limit,omitempty" json:"limit,omitempty"`
@@ -32809,10 +32852,10 @@ type TopologyTraceParams struct {
 	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
 	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
 
-	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	// FabricDeliveryId Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery.
 	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 
-	// ProvisionDeliveryId Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage.
+	// ProvisionDeliveryId Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery.
 	ProvisionDeliveryId *TopologyProvisionDeliveryID `form:"provision_delivery_id,omitempty" json:"provision_delivery_id,omitempty"`
 	XCSRFToken          string                       `json:"X-CSRF-Token"`
 }
@@ -32831,6 +32874,11 @@ type TopologyTraceParamsStage string
 
 // TopologyTraceJSONBodyMode defines parameters for TopologyTrace.
 type TopologyTraceJSONBodyMode string
+
+// TopologyOpenWorkingRevisionParams defines parameters for TopologyOpenWorkingRevision.
+type TopologyOpenWorkingRevisionParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
 
 // LifecycleAcceptancesParams defines parameters for LifecycleAcceptances.
 type LifecycleAcceptancesParams struct {
@@ -33662,6 +33710,9 @@ type GrantTenantRoleJSONRequestBody = BindingWrite
 
 // TopologyTraceJSONRequestBody defines body for TopologyTrace for application/json ContentType.
 type TopologyTraceJSONRequestBody TopologyTraceJSONBody
+
+// TopologyOpenWorkingRevisionJSONRequestBody defines body for TopologyOpenWorkingRevision for application/json ContentType.
+type TopologyOpenWorkingRevisionJSONRequestBody = TopologyWorkingRevisionRequest
 
 // LifecycleSignJSONRequestBody defines body for LifecycleSign for application/json ContentType.
 type LifecycleSignJSONRequestBody = LifecycleAcceptanceCreate
@@ -37972,6 +38023,9 @@ type ServerInterface interface {
 	// TopologyTrace topologyTrace
 	// (POST /topology/trace)
 	TopologyTrace(w http.ResponseWriter, r *http.Request, params TopologyTraceParams)
+	// TopologyOpenWorkingRevision Pin the latest recorded implementation facts for a working view
+	// (POST /topology/working-revisions)
+	TopologyOpenWorkingRevision(w http.ResponseWriter, r *http.Request, params TopologyOpenWorkingRevisionParams)
 	// LifecycleAcceptances 已签署验收记录 / Signed acceptance records
 	// (GET /validation/acceptance)
 	LifecycleAcceptances(w http.ResponseWriter, r *http.Request, params LifecycleAcceptancesParams)
@@ -73104,6 +73158,51 @@ func (siw *ServerInterfaceWrapper) TopologyTrace(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// TopologyOpenWorkingRevision operation middleware
+func (siw *ServerInterfaceWrapper) TopologyOpenWorkingRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params TopologyOpenWorkingRevisionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TopologyOpenWorkingRevision(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // LifecycleAcceptances operation middleware
 func (siw *ServerInterfaceWrapper) LifecycleAcceptances(w http.ResponseWriter, r *http.Request) {
 
@@ -76008,6 +76107,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/racks/{rack_id}/detail", wrapper.TopologyGetRackDetail)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/subgraph", wrapper.TopologyGetSubgraph)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/topology/trace", wrapper.TopologyTrace)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/topology/working-revisions", wrapper.TopologyOpenWorkingRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/acceptance", wrapper.LifecycleAcceptances)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/validation/acceptance", wrapper.LifecycleSign)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/validation/acceptance/{acceptance_id}", wrapper.LifecycleAcceptance)

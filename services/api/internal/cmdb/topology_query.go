@@ -216,7 +216,18 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	}
 	var delivery *f.FabricDelivery
 	var installed *api.ProvisionDelivery
-	if stage == "installed" {
+	var working *topologyWorkingRevision
+	if stage != "planning" && q.Get("fabric_delivery_id") == "" && q.Get("provision_delivery_id") == "" {
+		working, e = topologyWorkingRecord(r.Context(), s.IAM.Pool, m.TenantId, id)
+		if e != nil {
+			return out, e
+		}
+	}
+	if working != nil {
+		if q.Get("release_id") != "" || working.count(stage) == 0 {
+			return out, failure(422, "STAGE_UNAVAILABLE", "The working revision has no accepted observations for this stage")
+		}
+	} else if stage == "installed" {
 		if q.Get("fabric_delivery_id") != "" || q.Get("release_id") != "" {
 			return out, failure(422, "DELIVERY_REFERENCE_MISMATCH", "The installed lifecycle requires its own Provision delivery")
 		}
@@ -230,7 +241,7 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	if e != nil {
 		return out, e
 	}
-	if stage == "network_implementation" && (delivery == nil || delivery.CmdbRevision.RevisionId != id) {
+	if stage == "network_implementation" && working == nil && (delivery == nil || delivery.CmdbRevision.RevisionId != id) {
 		return out, failure(422, "FABRIC_DELIVERY_SNAPSHOT_MISMATCH", "Delivery must match the exact actual snapshot")
 	}
 
@@ -281,7 +292,9 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	if e = s.setTopologyFabricContext(r, &out, delivery); e != nil {
 		return out, e
 	}
-	if stage == "network_implementation" {
+	if working != nil {
+		setTopologyWorkingContext(&out, *working, stage)
+	} else if stage == "network_implementation" {
 		v := api.TopologyContextStage(stage)
 		out.Context.Stage = &v
 		out.Context.DeliveryState = "network_implementation"
@@ -328,7 +341,7 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 		assetBody += `||jsonb_build_object('primary_serial',CASE WHEN sn.n=1 THEN sn.serial END,
  'identity_status',CASE WHEN sn.n IS NULL THEN 'unknown' WHEN sn.n>1 THEN 'conflict' WHEN sn.verified THEN 'verified' ELSE 'unverified' END)`
 	}
-	var deliveryScope string
+	var deliveryScope, workingDevices string
 	if t.Context.ProvisionDelivery != nil && assetType != "rack" {
 		args = append(args, t.Context.ProvisionDelivery.AssetIds)
 		deliveryScope = " AND a.ci_id=ANY($11::uuid[])"
@@ -336,6 +349,24 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 			deliveryScope = ` AND (a.ci_id=ANY($11::uuid[]) OR (a.asset_type='rack_scale_system' AND EXISTS (
  SELECT 1 FROM assets tray WHERE tray.parent_asset_id=a.ci_id AND tray.ci_id=ANY($11::uuid[])
 )))`
+		}
+	}
+	if t.Context.WorkingView != nil && *t.Context.Stage == "installed" && assetType != "rack" {
+		workingDevices = `, working_install_devices AS MATERIALIZED (
+ SELECT DISTINCT coalesce(b.source_object_id,o.ci_id::text) asset_id
+ FROM members rm JOIN cmdb.fact_observation o ON o.tenant_id=rm.tenant_id AND o.observation_id=rm.observations_ref
+ JOIN cmdb.observation_batch b ON b.tenant_id=o.tenant_id AND b.batch_id=o.batch_id
+ JOIN cmdb.observation_producer p ON p.tenant_id=b.tenant_id AND p.producer_id=b.producer_id
+ JOIN cmdb.revision rev ON rev.tenant_id=p.tenant_id AND rev.revision_id=$2
+ WHERE rm.section='observations' AND p.source_system='provision' AND o.status='accepted'
+ AND o.fact_state IN ('observed','verified')
+ AND p.project_id=rev.project_id AND p.deployment_id IS NOT DISTINCT FROM rev.deployment_id
+)`
+		deliveryScope = " AND a.ci_id::text IN(SELECT asset_id FROM working_install_devices)"
+		if t.RackInventory {
+			deliveryScope = ` AND (a.ci_id::text IN(SELECT asset_id FROM working_install_devices) OR
+ (a.asset_type='rack_scale_system' AND EXISTS(SELECT 1 FROM assets tray
+ JOIN working_install_devices observed ON observed.asset_id=tray.ci_id::text WHERE tray.parent_asset_id=a.ci_id)))`
 		}
 	}
 	if t.Summary && t.RackInventory {
@@ -347,7 +378,7 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 		}
 	}
 	// Count IDs before materializing model evidence; template expansion is limited to this page.
-	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
+	query := topologyQueryCTE(t) + workingDevices + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
  WHERE a.asset_type<>'cable' AND (` + topologyNetworkAssetPredicate(t.NetworkScope, "a", true) + `) AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')) OR ($8='rack' AND a.ci_id IN(SELECT pl.rack_id FROM asset_locations pl JOIN assets child ON child.ci_id=pl.asset_id LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=child.model_revision_id LEFT JOIN cmdb.product_model model ON model.model_id=mr.model_id WHERE child.display_name ILIKE '%'||$5||'%' OR child.ci_id::text=$5 OR model.model_name ILIKE '%'||$5||'%' OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=child.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%'))))) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.rack_id IS NULL AND a.asset_type<>'rack'))` + deliveryScope + `),
  page AS MATERIALIZED (SELECT ci_id FROM eligible WHERE ci_id>$6 ORDER BY ci_id LIMIT $7)` + pageSerials + `,
  page_ports AS (SELECT p.owner_asset_id,count(*)::integer n FROM ports p JOIN page ON page.ci_id=p.owner_asset_id GROUP BY p.owner_asset_id),

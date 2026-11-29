@@ -82,7 +82,7 @@
 ## Topology
 
 - 五个 Planning 工作区以冻结实现 `a8fe18c` 及此后的已批准增量为基线。全局按实际位置层级聚合，项目有登记 Pod 时才显示这一层，未知位置进入未分组。网络架构使用登记角色、类型、语义束、正交通道和 Bipartite。束线采用兼容的平面、事实层和介质，线宽表达成员数。布线保留矩阵、BioFabric、Port Panel 和完整成员，区分缺端与矩阵外连接。追踪从已登记端点与证据读取物理路径，有合格转发证据时才解释逻辑路径。 [五工作区设计](keel-v2-master-spec/10-topology/TOPOLOGY-FIVE-WORKSPACES.md)
-- 统一固定项目、Revision、周期及适用 Release／Delivery。Planning 可查看未发布的准备快照。Network Implementation 与 Installed 分别按同项目交付及精确实际 Revision 读取。快照切换沿统一入口清除旧选择、成员引用和游标，历史快照独立可读。跨视图传递稳定 ID 与站内返回路径。
+- 统一固定项目、Revision、周期及适用 Release／Delivery。Planning 可查看未发布的准备快照。Topology `1.22.0` 在 Fabric／Provision 有已接受的 CMDB 回采后开放「实施中／装机中」，可刷新回采。工作版本固定查询并复用同一截面，从正式快照列表隐藏。正式交付仍读取对应 Delivery 的精确 Revision。快照切换沿统一入口清除旧选择、成员引用和游标。跨视图传递稳定 ID 与站内返回路径。 [消费契约 §30](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md) · [六项目及浏览器验收](docs/qa/topology-working-view/README.md)
 - Global／Network 用轻上下文与 `/global`、`/network` 专用投影。矩阵双轴分页，束线成员与端口按需，Gallery／Room 读摘要，单柜与部件按选择分页。聚合总量独立于显示窗口，成员与分页绑定授权范围、筛选及版本。 [查询和周期契约](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md) · [查询入口](services/api/internal/cmdb/topology_projection.go)
 - 机柜保留空间、双面、正背、剖面及端接导航，用户确认的画布采用约 16px/U 等比尺寸。Room 区分规划空间、测绘与示意。NVL72 精确型号启用专用画布，按柜及成员分页查看 PA/PB、南北向、带外和电源管理，背视选择真实线缆。相同快照按正式落位、装配或已审核柜 ID 读取归属。源 U 刻度及模板占高可分别呈现，缺少有效几何时使用装配示意。 [Rack 消费](contracts/consumption/RACK-CONSUMPTION-CONTRACT.md) · [NVL72 验收](docs/qa/topology-nvl72/)
 - 「计算补充信息」优先读取明确选定的入库批次，补录后更新原检查范围。机柜 Planning 读取固定快照的可用功率、供电方式、电压、A/B 路、故障域及已写入的规划负载。容量图使用已登记的可用、占用和保留 U。三个已入库项目逐柜核对 36 个柜位、180 个供电字段、93 条落位和 2,440 个端口的计数。NVL72 样例有 PA/PB 各 72 条端接及 4 条带外端接。整柜装配有 37 个子资产，现有型号缺物理柜高和柜内起始 U，采用装配示意。 [机柜投影](services/api/internal/cmdb/topology_projection.go) · [桌面验收](docs/qa/topology-nvl72/planning-supply-1440.png)

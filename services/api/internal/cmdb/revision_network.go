@@ -123,7 +123,7 @@ func (s *Service) captureEngineeringRevision(ctx context.Context, p iam.Principa
 		_, err := s.revisionAccess(r, tx, id, visibility == "cmdb.assets.update")
 		return err
 	}, func(tx pgx.Tx) (commandResult, error) {
-		return s.captureRevision(r, tx, in, permission, visibility, placementContext)
+		return s.captureRevision(r, tx, in, permission, visibility, placementContext, true)
 	}, true)
 	var response c.CmdbRevisionResponse
 	if e == nil {

@@ -57,8 +57,8 @@ Kickoff publishes resolved target configuration references, not job execution.
 
 Every Topology response must identify its lifecycle stage:
 - `planning`: Kickoff release + CMDB planned/expected facts.
-- `network_implementation`: adds Fabric observations and implementation revisions.
-- `installed`: adds Provision hardware/software observations.
+- `network_implementation`: accepted Fabric observations in a pinned working revision, or the exact actual revision of a formal Fabric delivery.
+- `installed`: accepted Provision observations in a pinned working revision, or the exact actual revision of a formal Provision delivery.
 
 Every response includes:
 - `stage`
@@ -87,9 +87,9 @@ A stage can be requested before its producer exists. In that case the view remai
 
 ## 8. Topology stage readiness
 - Stage A is available when Kickoff Topology Input Release passes its gate.
-- Stage B becomes available as Fabric publishes device/network observations and CMDB revisions.
-- Stage C becomes available as Provision publishes actual host hardware/software observations and CMDB revisions.
-- New CMDB/Fabric/Provision revisions produce new snapshots. Historical snapshots remain reproducible.
+- Stage B opens for work once an in-scope Fabric observation is accepted and recorded in CMDB. Formal Fabric delivery is still explicit.
+- Stage C opens for work once an in-scope Provision observation is accepted and recorded in CMDB. Formal Provision delivery is still explicit.
+- Working views pin on open and refresh. Delivery snapshots remain independently reproducible. See §30.
 
 ## 9. Snapshot consistency and stage selection
 Every Topology query requires `project_id`, explicit `stage` (`planning`, `network_implementation`, `installed`) and either an explicit `snapshot_id` or `latest_accepted_snapshot=true` for initial page entry. A long-running trace/detail interaction pins the snapshot ID. The response includes Kickoff release, CMDB revision, Fabric revision and Provision revision as applicable. If a dependency changes, return `STALE_SNAPSHOT`/409 or a visibly stale response; never mix revisions silently.
@@ -401,3 +401,10 @@ Racks 的 NVL72 单柜使用既有 `GET /topology/connections?view=nvl72` 读取
 网络图默认显示分组和相邻层曲线。密集跨层关系可在图内展开。打开设备邻接时，原画布和选中范围仍可见，邻接嵌在同一画布中。实施配置和观测由与 Fabric Delivery 绑定的实际 CMDB Revision 提供。逻辑叠层需要独立逻辑投影。
 
 [NVIDIA UFM Network Map](https://docs.nvidia.com/networking/display/nvidia-ufm-enterprise-user-manual-v6-22-1.1.pdf)
+
+## 30. 实施中的当前回采（Topology HTTP 1.22.0）
+
+- Planning 的 `GET /topology/context` 按同一项目／部署、当前授权和规划成员检查 Fabric、Provision 已接受的观测。对应阶段在 `stage_availability[].working_asset_count` 返回已回写的设备数。部分设备回写即可开放阶段；无有效回写时继续显示未就绪。
+- `POST /topology/working-revisions` 接收 `planning_revision_id` 与所选实际阶段，返回可固定读取的 `cmdb_revision_id`。工作截面按规划、授权和当前事实检查点复用，同一截面可在有证据的两个阶段复用。首次打开或手动刷新时才准备该截面，读取上下文和逐页读取不会创建截面。
+- 工作查询使用已有五视图和现有 CMDB 工程投影，传工作 Revision、实际阶段与 `fact_state=observed`，省略正式交付 ID。`working_view` 标注规划参照和此固定截面的已回写设备数，`delivery_state` 仍为 `preparation`。安装设备目录只列出固定截面中已回写的设备。关联机柜及规划落位保留原事实层。物理接线和 LLDP 各自消费其已登记证据。
+- 工作截面不出现在通用版本选择清单，也不作为正式比较、验收或签署输入。Fabric 或 Provision 确认正式交付后，仍以各自 Delivery ID 和精确实际 Revision 查询。工作读取可以继续看后续回采，也可切回正式交付。已有交付记录与历史固定版本保持原语义。

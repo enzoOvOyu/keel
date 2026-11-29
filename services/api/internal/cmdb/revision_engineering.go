@@ -48,10 +48,21 @@ func (s *Service) revisionEngineering(w http.ResponseWriter, r *http.Request) er
 		return s.revisionCompute(w, r, manifest, section, asset)
 	}
 	if r.URL.Query().Get("provision_delivery_id") != "" {
-		return s.revisionInstalledEngineering(w, r, manifest, section, asset)
+		return s.revisionInstalledEngineering(w, r, manifest, section, asset, false)
 	}
 	if strings.HasPrefix(section, "network_") {
 		return s.revisionNetworkEngineering(w, r, id, manifest, section, asset, uuid.Nil)
+	}
+	if asset != uuid.Nil && r.URL.Query().Get("fabric_delivery_id") == "" {
+		if _, supported := installedProjections[section]; supported {
+			working, err := topologyWorkingRecord(r.Context(), s.IAM.Pool, manifest.TenantId, id)
+			if err != nil {
+				return err
+			}
+			if working != nil && working.Install > 0 {
+				return s.revisionInstalledEngineering(w, r, manifest, section, asset, true)
+			}
+		}
 	}
 	if r.URL.Query().Get("fabric_delivery_id") != "" || asset != uuid.Nil && section != "connections" {
 		return iam.Invalid

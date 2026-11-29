@@ -58,6 +58,7 @@ func (s *Service) revisionListPage(r *http.Request) (out contract.CmdbRevisionLi
  'valid_at',rev.valid_at,'known_at',rev.known_at,
  'asset_count',(SELECT (v->>'count')::integer FROM jsonb_array_elements(rev.manifest->'sections') v WHERE v->>'section'='assets'))
  FROM cmdb.revision rev WHERE rev.tenant_id=$1 AND rev.project_id=$6 AND rev.deployment_id IS NOT DISTINCT FROM $7::uuid
+ AND NOT EXISTS(SELECT 1 FROM cmdb.topology_working_revision working WHERE working.tenant_id=rev.tenant_id AND working.revision_id=rev.revision_id)
  AND ($8::timestamptz IS NULL OR (rev.created_at,rev.revision_id)<($8,$9::uuid))
  AND NOT EXISTS(SELECT 1 FROM cmdb.revision_member rm JOIN cmdb.ci c ON c.tenant_id=rm.tenant_id AND c.ci_id=rm.object_id
  WHERE rm.tenant_id=rev.tenant_id AND rm.revision_id=rev.revision_id AND rm.section='assets' AND NOT `+directVisibleCI+`)

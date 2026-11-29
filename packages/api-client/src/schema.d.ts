@@ -1496,6 +1496,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/topology/working-revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pin the latest recorded implementation facts for a working view
+         * @description Reuses the same private CMDB checkpoint for unchanged observations and scope. A working revision is not a delivery or a published snapshot.
+         */
+        post: operations["topologyOpenWorkingRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/topology/global": {
         parameters: {
             query?: never;
@@ -11743,6 +11763,12 @@ export interface components {
             next_cursor: string | null;
             has_more: boolean;
         };
+        TopologyWorkingView: {
+            /** Format: uuid */
+            planning_revision_id: string;
+            /** @description Devices with accepted observations for the selected working stage at the pinned revision. */
+            observed_asset_count: number;
+        };
         CmdbRevisionRef: {
             /** Format: uuid */
             revision_id: string;
@@ -11765,8 +11791,10 @@ export interface components {
             /** Format: date-time */
             observed_at: string | null;
         };
-        /** @description Partial delivery enriches only its evidenced object set. No implicit stage advancement. */
+        /** @description Partial delivery enriches only its evidenced object set. Working availability is independent of delivery. */
         TopologyStageAvailability: {
+            /** @description Devices with accepted module observations in the current authorized planning scope, independent of delivery. */
+            working_asset_count?: number;
             /** @enum {string} */
             stage: "planning" | "network_implementation" | "installed";
             /** @enum {string} */
@@ -11857,6 +11885,7 @@ export interface components {
         };
         /** @description Authorized fixed-Revision context. Data queries carry this lightweight metadata; network_scopes are supplied by /topology/context and may be omitted elsewhere. No latest fallback. */
         TopologyContext: {
+            working_view?: components["schemas"]["TopologyWorkingView"];
             /**
              * @description Summary evidence/template collections are deferred, not known absent. Full remains the default.
              * @enum {string}
@@ -11886,6 +11915,16 @@ export interface components {
             gaps?: components["schemas"]["TopologyRequirementGap"][];
             provision_delivery?: components["schemas"]["ProvisionDelivery"];
             fabric_delivery?: components["schemas"]["FabricDelivery"];
+        };
+        TopologyWorkingRevisionRequest: {
+            /** Format: uuid */
+            planning_revision_id: string;
+            /** @enum {string} */
+            stage: "network_implementation" | "installed";
+        };
+        TopologyWorkingRevisionResponse: {
+            /** Format: uuid */
+            cmdb_revision_id: string;
         };
         TopologyAtlasFacet: {
             key: string;
@@ -20030,7 +20069,7 @@ export interface components {
         ProvisionOperationID: string;
         /** @description Correlation/request ID; server generates one if omitted. */
         XRequestId: string;
-        /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+        /** @description Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery. */
         TopologyProvisionDeliveryID: string;
         /** @description Stable CMDB compute_units identifier. Includes captured access and attributable upstream branches, deduplicated by connection ID. */
         TopologyMatrixSU: string;
@@ -25954,13 +25993,13 @@ export interface operations {
                 scope_type: "project" | "deployment";
                 deployment_id?: string;
                 release_id?: string;
-                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision. */
                 fact_state?: "planned" | "observed";
                 /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
                 stage?: "planning" | "network_implementation" | "installed";
-                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                /** @description Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery. */
                 fabric_delivery_id?: string;
-                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                /** @description Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery. */
                 provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header?: never;
@@ -25996,6 +26035,50 @@ export interface operations {
             };
         };
     };
+    topologyOpenWorkingRevision: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopologyWorkingRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Pinned working revision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopologyWorkingRevisionResponse"];
+                };
+            };
+            /** @description No accepted observations in the requested scope and stage */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Scope, authorization or availability error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     topologyGetGlobal: {
         parameters: {
             query: {
@@ -26006,7 +26089,7 @@ export interface operations {
                 release_id?: string;
                 /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
                 stage?: "planning" | "network_implementation" | "installed";
-                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision. */
                 fact_state?: "planned" | "observed";
                 root_id?: string;
                 /** @description Searches the assets directory only; does not prune location or network structure. */
@@ -26021,9 +26104,9 @@ export interface operations {
                 bundle_cursor?: string;
                 /** @description Bounded aggregate window, never a limit on counted engineering records. */
                 bundle_limit?: number;
-                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                /** @description Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery. */
                 fabric_delivery_id?: string;
-                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                /** @description Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery. */
                 provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header?: never;
@@ -26069,7 +26152,7 @@ export interface operations {
                 release_id?: string;
                 /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
                 stage?: "planning" | "network_implementation" | "installed";
-                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision. */
                 fact_state?: "planned" | "observed";
                 root_id?: string;
                 /** @description Searches the assets directory only; does not prune location or network structure. */
@@ -26101,9 +26184,9 @@ export interface operations {
                 atlas_unit?: string;
                 /** @description Exact atlas group ID for paginated assets. */
                 atlas_group?: string;
-                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                /** @description Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery. */
                 fabric_delivery_id?: string;
-                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                /** @description Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery. */
                 provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header?: never;
@@ -26149,7 +26232,7 @@ export interface operations {
                 scope_type: "project" | "deployment";
                 deployment_id?: string;
                 release_id?: string;
-                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision. */
                 fact_state?: "planned" | "observed";
                 cursor?: string;
                 limit?: number;
@@ -26173,9 +26256,9 @@ export interface operations {
                 bundle_cursor?: string;
                 /** @description Visible bundle budget, never a limit on engineering records counted. */
                 bundle_limit?: number;
-                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                /** @description Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery. */
                 fabric_delivery_id?: string;
-                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                /** @description Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery. */
                 provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header?: never;
@@ -26221,7 +26304,7 @@ export interface operations {
                 scope_type: "project" | "deployment";
                 deployment_id?: string;
                 release_id?: string;
-                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision. */
                 fact_state?: "planned" | "observed";
                 cursor?: string;
                 limit?: number;
@@ -26242,9 +26325,9 @@ export interface operations {
                 row_limit?: number;
                 /** @description Column window, distinct from member record page. */
                 column_limit?: number;
-                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                /** @description Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery. */
                 fabric_delivery_id?: string;
-                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                /** @description Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery. */
                 provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
                 /** @description Stable CMDB compute_units identifier. Includes captured access and attributable upstream branches, deduplicated by connection ID. */
                 compute_unit_id?: components["parameters"]["TopologyMatrixSU"];
@@ -26300,7 +26383,7 @@ export interface operations {
                 scope_type: "project" | "deployment";
                 deployment_id?: string;
                 release_id?: string;
-                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision. */
                 fact_state?: "planned" | "observed";
                 cursor?: string;
                 limit?: number;
@@ -26349,9 +26432,9 @@ export interface operations {
                 bio_focus_id?: string;
                 /** @description Column order for view=cables. Endpoint order groups registered network and endpoint pairs before applying the column cursor. */
                 cable_order?: "id" | "endpoint";
-                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                /** @description Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery. */
                 fabric_delivery_id?: string;
-                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                /** @description Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery. */
                 provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
                 /** @description Stable CMDB compute_units identifier. Includes captured access and attributable upstream branches, deduplicated by connection ID. */
                 compute_unit_id?: components["parameters"]["TopologyMatrixSU"];
@@ -26407,7 +26490,7 @@ export interface operations {
                 scope_type: "project" | "deployment";
                 deployment_id?: string;
                 release_id?: string;
-                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision. */
                 fact_state?: "planned" | "observed";
                 cursor?: string;
                 limit?: number;
@@ -26415,9 +26498,9 @@ export interface operations {
                 stage?: "planning" | "network_implementation" | "installed";
                 /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
                 network_scope?: string;
-                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                /** @description Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery. */
                 fabric_delivery_id?: string;
-                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                /** @description Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery. */
                 provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header?: never;
@@ -26467,7 +26550,7 @@ export interface operations {
                 scope_type: "project" | "deployment";
                 deployment_id?: string;
                 release_id?: string;
-                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages use either a qualified delivery or a pinned working revision. */
                 fact_state?: "planned" | "observed";
                 cursor?: string;
                 limit?: number;
@@ -26475,9 +26558,9 @@ export interface operations {
                 stage?: "planning" | "network_implementation" | "installed";
                 /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
                 network_scope?: string;
-                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                /** @description Qualified Fabric delivery bound to the exact actual snapshot when reading a formal delivery. */
                 fabric_delivery_id?: string;
-                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                /** @description Qualified Provision delivery for the exact CMDB snapshot when reading a formal installation delivery. */
                 provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header: {

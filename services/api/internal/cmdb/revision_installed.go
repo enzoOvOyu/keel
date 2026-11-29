@@ -15,38 +15,49 @@ import (
 
 type ProvisionSoftwareEvidenceReader func(context.Context, iam.Principal, uuid.UUID, uuid.UUID) ([]uuid.UUID, error)
 
-func (s *Service) revisionInstalledEngineering(w http.ResponseWriter, r *http.Request, m c.CmdbRevisionManifest, section string, asset uuid.UUID) error {
+func (s *Service) revisionInstalledEngineering(w http.ResponseWriter, r *http.Request, m c.CmdbRevisionManifest, section string, asset uuid.UUID, working bool) error {
 	if asset == uuid.Nil || r.URL.Query().Get("fabric_delivery_id") != "" {
 		return iam.Invalid
 	}
-	delivery, err := s.topologyProvisionDelivery(r, m)
-	if err != nil {
-		return err
-	}
-	if !slices.Contains(delivery.AssetIds, asset) {
-		return iam.Missing
+	var deliveryID uuid.UUID
+	if !working {
+		delivery, err := s.topologyProvisionDelivery(r, m)
+		if err != nil {
+			return err
+		}
+		if !slices.Contains(delivery.AssetIds, asset) {
+			return iam.Missing
+		}
+		deliveryID = delivery.DeliveryId
 	}
 	id := m.CmdbRevision.RevisionId
 	if section == "network_interface_states" || section == "network_addressing" {
-		return s.revisionNetworkEngineering(w, r, id, m, section, asset, delivery.DeliveryId)
+		return s.revisionNetworkEngineering(w, r, id, m, section, asset, deliveryID)
 	}
 	projection, ok := installedProjections[section]
 	if !ok {
 		return iam.Invalid
 	}
-	key := "installed-engineering:" + delivery.DeliveryId.String() + ":" + m.CmdbRevision.SnapshotHash + ":" + section + ":" + asset.String()
+	key := "installed-engineering:" + deliveryID.String() + ":" + m.CmdbRevision.SnapshotHash + ":" + section + ":" + asset.String()
 	cursor, binding, limit, err := catalogCursor(r, key)
 	if err != nil {
 		return err
 	}
 	args := []any{m.TenantId, id, []uuid.UUID{asset}, projection.section, cursor.ID, limit + 1}
-	if section == "observed_software_facts" {
+	if section == "observed_software_facts" && working {
+		projection = provisionProjections[section]
+		projection.predicate += ` AND o.status='accepted' AND EXISTS(
+ SELECT 1 FROM cmdb.observation_batch b JOIN cmdb.observation_producer p USING(tenant_id,producer_id)
+ JOIN cmdb.revision rev ON rev.tenant_id=p.tenant_id AND rev.revision_id=rm.revision_id
+ WHERE b.tenant_id=o.tenant_id AND b.batch_id=o.batch_id AND p.source_system='provision'
+ AND p.project_id=rev.project_id AND p.deployment_id IS NOT DISTINCT FROM rev.deployment_id)`
+	} else if section == "observed_software_facts" {
 		if s.ProvisionSoftwareEvidence == nil {
 			return iam.Unavailable
 		}
 		actor := *iam.Current(r)
 		actor.ProjectID, actor.DeploymentID = &m.ProjectId, m.DeploymentId
-		ids, err := s.ProvisionSoftwareEvidence(r.Context(), actor, delivery.DeliveryId, asset)
+		ids, err := s.ProvisionSoftwareEvidence(r.Context(), actor, deliveryID, asset)
 		if err != nil {
 			return err
 		}
@@ -63,6 +74,11 @@ func (s *Service) revisionInstalledEngineering(w http.ResponseWriter, r *http.Re
 		// 同一部件可能在多次装机回采中出现。先按冻结时点选择最新已调和的值，再分页。
 		page = `SELECT * FROM (SELECT DISTINCT ON(rm.object_id) rm.*` + filter + `
 			ORDER BY rm.object_id,o.observed_at DESC,o.received_at DESC,rm.version_ref DESC
+		) latest WHERE version_ref>$5 ORDER BY version_ref LIMIT $6`
+	} else if working && section == "observed_software_facts" {
+		const field = `(o.assertion#>>'{value,software_family}'),(o.assertion#>>'{value,component_ci_id}')`
+		page = `SELECT * FROM (SELECT DISTINCT ON(` + field + `) rm.*` + filter +
+			` ORDER BY ` + field + `,o.observed_at DESC,o.received_at DESC,rm.version_ref DESC
 		) latest WHERE version_ref>$5 ORDER BY version_ref LIMIT $6`
 	}
 	rows, err := s.IAM.Pool.Query(r.Context(), projection.prefix+`

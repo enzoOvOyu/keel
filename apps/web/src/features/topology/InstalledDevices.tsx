@@ -35,11 +35,13 @@ export function installedAssetType(
 export function InstalledDevices({
   source,
   delivery,
+  observedCount,
   rackView,
   set,
 }: {
   source: ReturnType<typeof useTopologySource>;
-  delivery: S["ProvisionDelivery"];
+  delivery?: S["ProvisionDelivery"];
+  observedCount?: number;
   rackView: boolean;
   set: SetView;
 }) {
@@ -66,9 +68,13 @@ export function InstalledDevices({
       <PopoverTrigger asChild>
         <Button size="sm" variant="outline">
           <Server className="size-4" />
-          {c("已交付设备", "Delivered devices")}
+          {delivery
+            ? c("已交付设备", "Delivered devices")
+            : c("已回写设备", "Observed devices")}
           <span className="tabular-nums text-muted-foreground">
-            {delivery.asset_ids.length}/{delivery.planned_target_count}
+            {delivery
+              ? delivery.asset_ids.length + "/" + delivery.planned_target_count
+              : observedCount}
           </span>
         </Button>
       </PopoverTrigger>
@@ -125,8 +131,8 @@ export function InstalledDevices({
               {!directory.data.nodes.length && (
                 <p className="px-2 py-4 text-sm text-muted-foreground">
                   {c(
-                    "本次交付无匹配设备",
-                    "No matching devices in this delivery",
+                    "当前范围没有匹配设备",
+                    "No matching devices in this scope",
                   )}
                 </p>
               )}

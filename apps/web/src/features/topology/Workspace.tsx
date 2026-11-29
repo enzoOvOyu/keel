@@ -111,15 +111,17 @@ export function TopologyWorkspace() {
           )}
           <h1 className="text-xl font-semibold">{t("topo." + view)}</h1>
           <SnapshotSwitcher source={source} context={c} set={set} />
-          {installation && source.source.stage === "installed" && (
-            <InstalledDevices
-              key={installation.delivery_id}
-              source={source}
-              delivery={installation}
-              rackView={view === "racks"}
-              set={set}
-            />
-          )}
+          {(installation || c?.working_view) &&
+            source.source.stage === "installed" && (
+              <InstalledDevices
+                key={source.source.cmdb_revision_id}
+                source={source}
+                delivery={installation}
+                observedCount={c?.working_view?.observed_asset_count}
+                rackView={view === "racks"}
+                set={set}
+              />
+            )}
         </div>
       </header>
       <LifecycleStrip
@@ -217,6 +219,10 @@ export function TopologyWorkspace() {
                         key={`${source.source.cmdb_revision_id}/${p.get("selected")}`}
                         source={displaySource}
                         installation={installation}
+                        workingInstallation={
+                          source.source.stage === "installed" &&
+                          !!c?.working_view
+                        }
                         set={set}
                       />
                     </SheetContent>
@@ -226,6 +232,9 @@ export function TopologyWorkspace() {
                     key={`${source.source.cmdb_revision_id}/${p.get("selected")}`}
                     source={displaySource}
                     installation={installation}
+                    workingInstallation={
+                      source.source.stage === "installed" && !!c?.working_view
+                    }
                     set={set}
                   />
                 ))}
@@ -240,10 +249,12 @@ export function TopologyWorkspace() {
 function Evidence({
   source,
   installation,
+  workingInstallation,
   set,
 }: {
   source: ReturnType<typeof useTopologySource>;
   installation?: S["ProvisionDelivery"];
+  workingInstallation: boolean;
   set: SetView;
 }) {
   const { t } = useTranslation();
@@ -251,7 +262,8 @@ function Evidence({
     id = p.get("selected")!,
     kind = p.get("selected_kind") ?? "asset";
   const installedDevice =
-    kind === "asset" && installation?.asset_ids.includes(id);
+    kind === "asset" &&
+    (workingInstallation || installation?.asset_ids.includes(id));
   const asset = useSubgraph(
     source,
     {
@@ -347,7 +359,19 @@ function Evidence({
     );
   }
   const node = asset.data?.nodes[0];
-  if (installedDevice && installation) {
+  if (
+    installedDevice &&
+    (installation ||
+      (workingInstallation &&
+        node &&
+        [
+          "server",
+          "management_server",
+          "storage",
+          "storage_appliance",
+          "compute_tray",
+        ].includes(node.asset.asset_type)))
+  ) {
     return (
       <aside className="topo-surface min-w-0 overflow-hidden xl:sticky xl:top-20">
         <Heading
