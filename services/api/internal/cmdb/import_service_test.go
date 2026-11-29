@@ -264,6 +264,44 @@ func TestImportDomainTransaction(t *testing.T) {
 			t.Fatal("connection origin", source, e)
 		}
 
+		t.Run("actual wiring reuses planned port identities", func(t *testing.T) {
+			tx, err := pool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer tx.Rollback(ctx)
+			r := importContext(ctx, &p)
+			ref := evidence.EvidenceIDs[0].String()
+			at := time.Now().UTC().Add(-time.Millisecond)
+			var endpoints []uuid.UUID
+			for _, asset := range []uuid.UUID{result.CIID, otherAsset.CIID} {
+				var id uuid.UUID
+				err = tx.QueryRow(ctx, `SELECT ci_id FROM cmdb.network_port_period WHERE owner_asset_id=$1 AND name='eth1' AND fact_state='planned'`, asset).Scan(&id)
+				if err != nil {
+					t.Fatal(err)
+				}
+				port := c.CmdbPortRecord{Name: "swp1", PortKind: "ethernet", SupportedSpeedBps: []int{100000000000}}
+				if _, err = svc.applyEndpoint(r, tx, tenant, asset, at, id, "port", port.Name, nil, "observed", at, ref, nil, nil, port); err != nil {
+					t.Fatal(err)
+				}
+				endpoints = append(endpoints, id)
+			}
+			observed, err := svc.applyConnection(r, tx, c.CmdbConnectionCreate{
+				ConnectionType: "physical", ATerminationPointCiId: endpoints[0], ZTerminationPointCiId: endpoints[1],
+				FactState: "observed", ValidFrom: at, SourceRef: ref,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var actual, planning string
+			err = tx.QueryRow(ctx, `SELECT a.fact_state,p.fact_state
+ FROM cmdb.connection_period a CROSS JOIN cmdb.connection_period p
+ WHERE a.connection_id=$1 AND p.connection_id=$2 AND p.recorded_to IS NULL`, observed.ID, link.CIID).Scan(&actual, &planning)
+			if err != nil || actual != "observed" || planning != "planned" {
+				t.Fatalf("fact layers: observed=%q planned=%q: %v", actual, planning, err)
+			}
+		})
+
 		t.Run("planning cable preserves explicit tray owner", func(t *testing.T) {
 			root := create("qualified-rack", "server", nil)
 			tray := create("qualified-rack/tray-01", "server", nil)

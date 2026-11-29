@@ -100,7 +100,7 @@ type connectionEndpoint struct {
 	LegacyPlanningPort *contract.CmdbPortRecord
 }
 
-func (s *Service) resolveConnectionEndpoint(r *http.Request, tx pgx.Tx, id uuid.UUID, valid, known time.Time) (connectionEndpoint, error) {
+func (s *Service) resolveConnectionEndpoint(r *http.Request, tx pgx.Tx, id uuid.UUID, state contract.CmdbFactState, valid, known time.Time) (connectionEndpoint, error) {
 	out := connectionEndpoint{ID: id}
 	var legacy []byte
 	if _, e := s.authorize(r, tx, id, "cmdb.assets.update"); e != nil {
@@ -109,7 +109,7 @@ func (s *Service) resolveConnectionEndpoint(r *http.Request, tx pgx.Tx, id uuid.
 	e := tx.QueryRow(r.Context(), `WITH endpoint AS MATERIALIZED (
  SELECT ci_id,endpoint_kind FROM cmdb.termination_point WHERE tenant_id=$1 AND ci_id=$2
  ), interface_history AS MATERIALIZED (
- SELECT port_id,valid_from,valid_to,recorded_from,recorded_to FROM cmdb.network_interface_period WHERE tenant_id=$1 AND ci_id=$2
+ SELECT port_id,valid_from,valid_to,recorded_from,recorded_to FROM cmdb.network_interface_period WHERE tenant_id=$1 AND ci_id=$2 AND fact_state=$5
  ), backing AS MATERIALIZED (
  SELECT ci_id AS port_id FROM endpoint WHERE endpoint_kind='port'
  UNION ALL
@@ -120,7 +120,7 @@ func (s *Service) resolveConnectionEndpoint(r *http.Request, tx pgx.Tx, id uuid.
  )
  SELECT p.ci_id,p.owner_asset_id,p.port_kind,CASE WHEN p.port_kind='physical' AND p.fact_state='planned' THEN to_jsonb(p) END
  FROM port_history p
- WHERE tstzrange(p.valid_from,p.valid_to,'[)') @> $3::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $4::timestamptz`, iam.Current(r).TenantID, id, valid, known).Scan(&out.Port, &out.Asset, &out.Technology, &legacy)
+ WHERE p.fact_state=$5 AND tstzrange(p.valid_from,p.valid_to,'[)') @> $3::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $4::timestamptz`, iam.Current(r).TenantID, id, valid, known, state).Scan(&out.Port, &out.Asset, &out.Technology, &legacy)
 	if e == pgx.ErrNoRows {
 		return out, failure(422, "CONNECTION_PORT_REQUIRED", "Physical connection needs an evidenced backing port at this time")
 	}
@@ -247,11 +247,11 @@ func (s *Service) recordConnection(r *http.Request, tx pgx.Tx, id uuid.UUID, in 
 	if valid.After(known) {
 		return commandResult{}, failure(422, "CONNECTION_TIME_INVALID", "Connection effective time cannot be in the future")
 	}
-	a, e := s.resolveConnectionEndpoint(r, tx, in.ATerminationPointCiId, valid, known)
+	a, e := s.resolveConnectionEndpoint(r, tx, in.ATerminationPointCiId, in.FactState, valid, known)
 	if e != nil {
 		return commandResult{}, e
 	}
-	b, e := s.resolveConnectionEndpoint(r, tx, in.ZTerminationPointCiId, valid, known)
+	b, e := s.resolveConnectionEndpoint(r, tx, in.ZTerminationPointCiId, in.FactState, valid, known)
 	if e != nil {
 		return commandResult{}, e
 	}
@@ -266,10 +266,10 @@ func (s *Service) recordConnection(r *http.Request, tx pgx.Tx, id uuid.UUID, in 
 	if e = tx.QueryRow(r.Context(), `SELECT clock_timestamp()`).Scan(&known); e != nil {
 		return commandResult{}, e
 	}
-	if a, e = s.resolveConnectionEndpoint(r, tx, a.ID, valid, known); e != nil {
+	if a, e = s.resolveConnectionEndpoint(r, tx, a.ID, in.FactState, valid, known); e != nil {
 		return commandResult{}, e
 	}
-	if b, e = s.resolveConnectionEndpoint(r, tx, b.ID, valid, known); e != nil {
+	if b, e = s.resolveConnectionEndpoint(r, tx, b.ID, in.FactState, valid, known); e != nil {
 		return commandResult{}, e
 	}
 	// Older planning output confused generic template kind "physical" with the
