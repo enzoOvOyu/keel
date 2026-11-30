@@ -257,7 +257,7 @@ export function ModelConfigurationPicker({
             {w("已发布配置版本", "Published configuration revision")}
           </Label>
           <Select
-            value={value}
+            value={selectedRevision?.model_revision_id ?? ""}
             onValueChange={(id) => {
               const revision = revisions.data?.pages
                 .flatMap((p) => p.items)
