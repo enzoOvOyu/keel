@@ -216,13 +216,11 @@ function InteractiveProject() {
   const inputSubject = params.get("input_subject") || undefined;
   const focusAnchor =
     inputFocus === "site" && inputSubject
-      ? inputSubject.startsWith("boot_groups")
-        ? inputAnchors.devices
-        : inputSubject.startsWith("network_requirements:")
-          ? inputAnchors.network
-          : ["facility_groups", "paths"].includes(inputSubject)
-            ? inputAnchors.room
-            : siteInputAnchor(inputSubject)
+      ? inputSubject.startsWith("network_requirements:")
+        ? inputAnchors.network
+        : ["facility_groups", "paths"].includes(inputSubject)
+          ? inputAnchors.room
+          : siteInputAnchor(inputSubject)
       : inputFocus && Object.hasOwn(inputAnchors, inputFocus)
         ? inputAnchors[inputFocus]
         : undefined;
@@ -250,8 +248,7 @@ function InteractiveProject() {
         groupTarget &&
         (inputFocus === "model" || inputFocus === "placement")
       ) &&
-      !(inputFocus === "rack" && row) &&
-      !(inputFocus === "site" && inputSubject?.startsWith("boot_groups:"))
+      !(inputFocus === "rack" && row)
     )
       (row || section)?.focus({ preventScroll: true });
   }, [

@@ -11466,6 +11466,10 @@ export interface components {
             storage_groups?: components["schemas"]["KickoffSiteStorageGroup"][];
             expansion_groups?: components["schemas"]["KickoffSiteExpansionGroup"][];
             facility_groups?: components["schemas"]["KickoffSiteFacilityGroup"][];
+            /**
+             * @deprecated
+             * @description Historical interactive input retained for reading prior revisions. Boot configuration is handled in Provision and this field does not participate in current generation.
+             */
             boot_groups?: components["schemas"]["KickoffSiteBootGroup"][];
         };
         KickoffPlanningPolicy: {

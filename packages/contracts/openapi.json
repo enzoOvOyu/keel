@@ -59030,6 +59030,8 @@
             }
           },
           "boot_groups": {
+            "deprecated": true,
+            "description": "Historical interactive input retained for reading prior revisions. Boot configuration is handled in Provision and this field does not participate in current generation.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/KickoffSiteBootGroup"

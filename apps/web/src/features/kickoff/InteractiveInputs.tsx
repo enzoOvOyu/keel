@@ -58,7 +58,6 @@ import { PowerPlanningSettings } from "./EngineeringConstraints";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
-import { BootRequirements } from "./SitePlanningInputs";
 import { updateRoomPowerGroups } from "./RoomPowerSettings";
 import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
 import { reconcileStorageScopes, storageMode } from "./network-demand";
@@ -299,14 +298,8 @@ export function PlanningInputs({
   });
   const tr = (key: string) => t("interactive." + key);
   const [history, setHistory] = useState<PlanningInput[]>([]);
-  const bootFocus =
-    focus?.focus === "site" && focus.subject?.startsWith("boot_groups:");
   const focusGroupIndex = value.device_groups.findIndex(
-    (group) =>
-      group.group_key ===
-      (bootFocus
-        ? focus?.subject?.slice("boot_groups:".length)
-        : focus?.subject),
+    (group) => group.group_key === focus?.subject,
   );
   const [edit, setEdit] = useState<{
     kind: "rack" | "group" | "constraints";
@@ -320,7 +313,7 @@ export function PlanningInputs({
       return index >= 0 ? { kind: "rack", index } : null;
     }
     if (focusGroupIndex < 0) return null;
-    if (focus.focus === "model" || bootFocus)
+    if (focus.focus === "model")
       return { kind: "group", index: focusGroupIndex };
     if (focus.focus === "placement")
       return { kind: "constraints", index: focusGroupIndex };
@@ -1850,15 +1843,6 @@ export function PlanningInputs({
                     }}
                   />
                 )}
-                {edit.kind === "group" &&
-                  value.device_groups[edit.index].asset_type !== "switch" && (
-                    <BootRequirements
-                      value={value}
-                      change={change}
-                      w={w}
-                      groupKey={value.device_groups[edit.index].group_key}
-                    />
-                  )}
                 {edit.kind === "rack"
                   ? (() => {
                       const r = value.resources[edit.index];

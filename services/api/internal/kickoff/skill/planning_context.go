@@ -178,9 +178,6 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any, rev
 		if site.PreferredCabling != nil {
 			siteScope["preferred_cabling"] = *site.PreferredCabling
 		}
-		if site.BootGroups != nil {
-			siteScope["boot_group_count"] = len(*site.BootGroups)
-		}
 	}
 	var notes []string
 	if input.CustomerNotes != nil {

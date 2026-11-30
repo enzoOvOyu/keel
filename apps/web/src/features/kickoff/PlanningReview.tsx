@@ -1361,14 +1361,17 @@ export function PlanningReview({
             {!!generation.proposal?.site_suggestions?.length && (
               <ul className="mt-4 divide-y border-y">
                 {generation.proposal.site_suggestions
-                  .filter((suggestion) => suggestion.category !== "expansion")
+                  .filter(
+                    (suggestion) =>
+                      suggestion.category !== "expansion" &&
+                      suggestion.category !== "boot",
+                  )
                   .map((suggestion) => {
                     const focus = {
                       external_handoff: "external_links",
                       storage: "storage_groups",
                       expansion: undefined,
                       facilities: "facility_groups",
-                      boot: "boot_groups",
                       cabling: "paths",
                     } as const;
                     return (

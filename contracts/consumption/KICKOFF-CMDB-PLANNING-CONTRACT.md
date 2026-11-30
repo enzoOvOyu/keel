@@ -23,3 +23,7 @@ Kickoff 1.36.0 负责工程输入、方案生成和确认。CMDB 1.22.0 负责�
 计算组和适用交换机保留实际采用的工程网络约束 `network.planning_requirements`。机柜保存实际采用的 `power.planning_reserve_ratio` 和 `power.planning_n_minus_one`。这些字段从确认清单随规划资产固定，供下游了解设计条件。设计目标的达成由生成核查结果和已保存的端接、供电事实判断。
 
 正式字段见 [CMDB OpenAPI](../openapi/cmdb-facts.yaml) 与 [Kickoff OpenAPI](../openapi/kickoff.yaml)。Fabric、Topology、Provision 的读取适配保持原版本。
+
+### 装机配置与规划端接
+
+交互式开局发布主机网络端接。实际启动网络、网口及装机服务从 Provision 实施配置以及已交付的网络输入确认。Kickoff 1.46.0 将 `boot_groups` 标记为历史字段。旧版本随原输入保留，新生成的规划按现有网络端接规则处理。

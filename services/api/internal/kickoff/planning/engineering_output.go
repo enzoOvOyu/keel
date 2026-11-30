@@ -41,16 +41,12 @@ func PlannedSpareRecords(in c.KickoffInteractiveInput, findings []c.KickoffPlann
 
 // 落位完成后统一输出机柜、设备与需求，保留待确认信息和稳定记录键。
 func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*rack, policy c.KickoffPlanningPolicy, site ...*c.KickoffSitePlanningConstraints) []c.KickoffPlanningRecord {
-	bootGroups := map[string]c.KickoffSiteBootGroup{}
 	storageGroups := map[string]c.KickoffSiteStorageGroup{}
 	var requirements map[networkRequirementKey]c.KickoffSiteNetworkRequirement
 	if len(site) > 0 && site[0] != nil {
 		requirements = networkRequirements(site[0])
 		for _, group := range value(site[0].StorageGroups) {
 			storageGroups[group.NetworkGroup] = group
-		}
-		for _, group := range value(site[0].BootGroups) {
-			bootGroups[group.GroupKey] = group
 		}
 	}
 	records := []c.KickoffPlanningRecord{}
@@ -267,15 +263,6 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 				raw, _ := json.Marshal(value(d.groupInput.PsuFeeds))
 				engineering["power.planned_psu_feeds"] = string(raw)
 				engineering["location.rack_resource_key"] = d.rack
-			}
-		}
-		if boot, ok := bootGroups[d.group]; ok && (d.kind == "server" || d.kind == "storage" || d.kind == "compute_tray" || d.kind == "management_server") {
-			engineering["provision.boot_group"] = d.group
-			engineering["provision.boot_network"] = boot.Network
-			for key, service := range map[string]*string{"dhcp": boot.Dhcp, "dns": boot.Dns, "ntp": boot.Ntp, "image_origin": boot.ImageOrigin} {
-				if value(service) != "" {
-					engineering["provision."+key] = *service
-				}
 			}
 		}
 		if len(engineering) > 0 {

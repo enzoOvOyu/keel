@@ -6356,12 +6356,15 @@ type KickoffSiteNetworkRequirementPlane string
 // KickoffSitePlanningConstraints defines model for KickoffSitePlanningConstraints.
 type KickoffSitePlanningConstraints struct {
 	// AllowedCableMedia Allowed media for compute and dedicated storage. Omitted permits any compatible catalog medium.
-	AllowedCableMedia   *[]KickoffSitePlanningConstraintsAllowedCableMedia `json:"allowed_cable_media,omitempty"`
-	BootGroups          *[]KickoffSiteBootGroup                            `json:"boot_groups,omitempty"`
-	ExpansionGroups     *[]KickoffSiteExpansionGroup                       `json:"expansion_groups,omitempty"`
-	ExternalLinks       *[]KickoffSiteExternalLink                         `json:"external_links,omitempty"`
-	FacilityGroups      *[]KickoffSiteFacilityGroup                        `json:"facility_groups,omitempty"`
-	NetworkRequirements *[]KickoffSiteNetworkRequirement                   `json:"network_requirements,omitempty"`
+	AllowedCableMedia *[]KickoffSitePlanningConstraintsAllowedCableMedia `json:"allowed_cable_media,omitempty"`
+
+	// BootGroups Historical interactive input retained for reading prior revisions. Boot configuration is handled in Provision and this field does not participate in current generation.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	BootGroups          *[]KickoffSiteBootGroup          `json:"boot_groups,omitempty"`
+	ExpansionGroups     *[]KickoffSiteExpansionGroup     `json:"expansion_groups,omitempty"`
+	ExternalLinks       *[]KickoffSiteExternalLink       `json:"external_links,omitempty"`
+	FacilityGroups      *[]KickoffSiteFacilityGroup      `json:"facility_groups,omitempty"`
+	NetworkRequirements *[]KickoffSiteNetworkRequirement `json:"network_requirements,omitempty"`
 
 	// PreferredCabling Candidate ranking preference for compute and dedicated storage. Compatible alternatives remain eligible.
 	PreferredCabling *KickoffSitePlanningConstraintsPreferredCabling `json:"preferred_cabling,omitempty"`

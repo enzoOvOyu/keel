@@ -106,7 +106,6 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 			{"external_handoff_count", "customer_edge", `"customer edge" OR "customer gateway" OR border`},
 			{"storage_groups", "site_storage", `"storage fabric" OR "converged network" OR "user storage"`},
 			{"facility_group_count", "facility", `"liquid cooling" OR CDU OR "power distribution"`},
-			{"boot_group_count", "site_boot", `DHCP OR PXE OR "management plane"`},
 			{"path_count", "cabling", `"cable routing" OR fiber OR optical`},
 		} {
 			if _, ok := scope[topic.key]; ok {
@@ -382,7 +381,6 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 				{"storage_groups", "dedicated storage converged host in-band storage connectivity"},
 				{"reference_scale_review", "documented scale-out table, multi-SU shared uplinks, per-plane one-direction rail bandwidth, oversubscription and core tier"},
 				{"facility_group_count", "rack power distribution liquid cooling CDU capacity"},
-				{"boot_group_count", "management network boot DHCP and site prerequisites"},
 				{"path_count", "cable routing optical channel and installation"},
 			} {
 				if _, ok := scope[item.key]; ok {

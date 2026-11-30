@@ -30,10 +30,6 @@ const labels: Record<string, [string, string]> = {
   remote_device: ["对端设备", "Peer device"],
   remote_port: ["对端型号端口路径", "Peer port template path"],
   minimum_gbps: ["最低速率 Gbps", "Minimum Gbps"],
-  dhcp: ["DHCP", "DHCP"],
-  dns: ["DNS", "DNS"],
-  ntp: ["NTP", "NTP"],
-  image_origin: ["镜像服务编号或名称", "Image service reference"],
 };
 type Row = S["KickoffSiteExternalLink"];
 
@@ -545,52 +541,6 @@ export function StorageRequirements({
           </label>
         </div>
       )}
-    </section>
-  );
-}
-
-export function BootRequirements({
-  value,
-  change,
-  w,
-  groupKey,
-}: EditorProps & { groupKey: string }) {
-  const site = value.site_constraints ?? {};
-  const existing = site.boot_groups?.find(
-    (item) => item.group_key === groupKey,
-  );
-  const update = (patch: Partial<S["KickoffSiteBootGroup"]>) => {
-    const rows = (site.boot_groups ?? []).filter(
-      (item) => item.group_key !== groupKey,
-    );
-    const next = { group_key: groupKey, network: "", ...existing, ...patch };
-    if (next.network) rows.push(next);
-    change({ ...value, site_constraints: { ...site, boot_groups: rows } });
-  };
-  return (
-    <section className="border-t pt-4">
-      <h3 className="text-sm font-medium">{w("装机网络", "Boot network")}</h3>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 text-sm">
-          {w("启动网络", "Boot network")}
-          <Input
-            value={existing?.network ?? ""}
-            onChange={(event) => update({ network: event.target.value })}
-          />
-        </label>
-        {existing?.network &&
-          (["dhcp", "dns", "ntp", "image_origin"] as const).map((key) => (
-            <label key={key} className="grid gap-1 text-sm">
-              {w(...labels[key])}
-              <Input
-                value={existing[key] ?? ""}
-                onChange={(event) =>
-                  update({ [key]: event.target.value || undefined })
-                }
-              />
-            </label>
-          ))}
-      </div>
     </section>
   );
 }

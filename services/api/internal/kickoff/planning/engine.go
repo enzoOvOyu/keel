@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-30.14"
+const Version = "planning-2026-11-30.15"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -449,7 +449,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		return nil
 	}
 	validationStart := time.Now()
-	baseIssues := append(ValidateResources(in, models), siteInputIssues(in)...)
+	baseIssues := ValidateResources(in, models)
 	out.Metrics["validation_ms"] = float32(time.Since(validationStart).Microseconds()) / 1000
 	ds, deviceIssues := planningDevices(in, models, policy)
 	baseIssues = append(baseIssues, deviceIssues...)

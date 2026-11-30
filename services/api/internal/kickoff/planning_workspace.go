@@ -232,11 +232,6 @@ func validateSitePlanningInput(in c.KickoffInteractiveInput) error {
 			}
 		}
 	}
-	for _, x := range deref(site.BootGroups) {
-		if strings.TrimSpace(x.GroupKey) == "" || strings.TrimSpace(x.Network) == "" || !claim("boot", x.GroupKey) {
-			return planningError("INVALID_SITE_BOOT_GROUP", x.GroupKey+": 核对装机设备组与启动网络 / Check installation group and boot network")
-		}
-	}
 	return nil
 }
 

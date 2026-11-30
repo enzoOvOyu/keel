@@ -506,6 +506,7 @@ export function reviewFindings(
     .filter(
       (issue) =>
         !issue.code.startsWith("SITE_REQUIREMENT_") &&
+        !issue.code.startsWith("SITE_BOOT_") &&
         ![
           "POWER_REFERENCE_ESTIMATE",
           "PLACEMENT_TEXT_APPLIED",
@@ -519,9 +520,7 @@ export function reviewFindings(
           ? "storage_groups"
           : issue.code.startsWith("SITE_FACILITY")
             ? "facility_groups"
-            : issue.code.startsWith("SITE_BOOT")
-              ? `boot_groups:${issue.subject}`
-              : undefined;
+            : undefined;
       const rule: Rule =
         rules[issue.code] ??
         (issue.code === "SITE_STORAGE_SWITCH_CAPABILITY"

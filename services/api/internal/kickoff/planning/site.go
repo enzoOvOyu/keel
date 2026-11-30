@@ -6,7 +6,6 @@ import (
 	"maps"
 	"math"
 	"slices"
-	"strings"
 
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/kickoff/skill"
@@ -530,38 +529,6 @@ func siteFacilityIssues(in c.KickoffInteractiveInput, ds []device) []c.KickoffPl
 		if len(cooling) > 0 && d.kind == "rack_scale_system" && d.rack != "" && !cooling[d.rack] &&
 			(string(value(d.groupInput.Platform)) == "gb200" || string(value(d.groupInput.Platform)) == "gb300") {
 			issues = append(issues, issue("placement", "SITE_COOLING_ZONE_REQUIRED", d.rack, "请确认整柜的液冷接入分区 / Confirm the rack-scale system cooling zone", 1))
-		}
-	}
-	return issues
-}
-
-func siteInputIssues(in c.KickoffInteractiveInput) []c.KickoffPlanningIssue {
-	if in.SiteConstraints == nil {
-		return nil
-	}
-	groups := map[string]int{}
-	for _, group := range in.DeviceGroups {
-		groups[group.GroupKey] = group.Quantity
-	}
-	var issues []c.KickoffPlanningIssue
-	for _, entry := range value(in.SiteConstraints.BootGroups) {
-		if groups[entry.GroupKey] == 0 {
-			issues = append(issues, issue("input", "SITE_BOOT_GROUP_UNKNOWN", entry.GroupKey, "请选择现有装机设备组 / Select an existing installation group", 1))
-			continue
-		}
-		missing := []string{}
-		for _, item := range []struct {
-			label string
-			value *string
-		}{
-			{"DHCP", entry.Dhcp}, {"DNS", entry.Dns}, {"NTP", entry.Ntp}, {"镜像源 / image origin", entry.ImageOrigin},
-		} {
-			if strings.TrimSpace(value(item.value)) == "" {
-				missing = append(missing, item.label)
-			}
-		}
-		if len(missing) > 0 {
-			issues = append(issues, issue("contract", "SITE_BOOT_SERVICES", entry.GroupKey, "装机准备需确认 / Confirm for installation: "+strings.Join(missing, ", "), len(missing)))
 		}
 	}
 	return issues

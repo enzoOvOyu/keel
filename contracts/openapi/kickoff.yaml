@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.45.0
+  version: 1.46.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8416,6 +8416,8 @@ components:
           items:
             $ref: '#/components/schemas/KickoffSiteFacilityGroup'
         boot_groups:
+          deprecated: true
+          description: Historical interactive input retained for reading prior revisions. Boot configuration is handled in Provision and this field does not participate in current generation.
           type: array
           items:
             $ref: '#/components/schemas/KickoffSiteBootGroup'
