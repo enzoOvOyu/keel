@@ -272,10 +272,6 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					continue
 				}
 				role := networkRole(d.role)
-				if d.kind == "switch" && d.parent == "" && rolePlane(role) == plane &&
-					value(requirement.ExistingSwitchesOnly) && value(d.groupInput.Procurement) != "existing" {
-					continue
-				}
 				if plane == "oob" && role == OOBUplinkRole {
 					oobAggregation = append(oobAggregation, d)
 				}
@@ -681,8 +677,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						planeKey = planeLabel(slot.plane)
 					}
 					capacityKey := fmt.Sprintf("%d|%s|%v|%t|%d", bucket, ap.PortKind, ap.SupportedSpeedBps, isCopperAccess(ap), storageRate)
-					var fallback, repeatPeer device
-					var fallbackPort, repeatPort cm.CmdbPortTemplate
+					var repeatPeer device
+					var repeatPort cm.CmdbPortTemplate
 					storageEndpoint := mode == "dedicated" && (plane == "storage" || plane == "storage_backend") ||
 						mode == "converged" && plane == "management" && storageAccessSlot(ap)
 					lane := ""
@@ -800,13 +796,6 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 								}
 								break
 							}
-							route := cableLinkProfile(pair{ap: ap, bp: bp, linkRateBPS: storageRate})
-							if len(routes) > 0 && routes[0].canPair != nil && !routes[0].canPair(d, leaf, route.ap, route.bp, plane, groupTechnology) {
-								if fallback.key == "" {
-									fallback, fallbackPort = leaf, bp
-								}
-								continue
-							}
 							if found = commit(leaf, bp); found {
 								break
 							}
@@ -818,12 +807,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 							break
 						}
 						// For this capability demand, used/reserved capacity only shrinks.
-						if lane == "" && !preferNewPeer && fallback.key == "" {
+						if lane == "" && !preferNewPeer {
 							leafStart[capacityKey] = oi + 1
 						}
-					}
-					if !found && fallback.key != "" {
-						found = commit(fallback, fallbackPort)
 					}
 					if !found && repeatPeer.key != "" && !(storageEndpoint && (plane == "storage" || plane == "storage_backend") && storagePlan.Intent != nil && preferNewPeer) {
 						found = commit(repeatPeer, repeatPort)

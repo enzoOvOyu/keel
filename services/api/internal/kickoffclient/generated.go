@@ -4676,7 +4676,10 @@ type KickoffInteractiveDeviceGroup struct {
 	Platform *KickoffInteractiveDeviceGroupPlatform `json:"platform,omitempty"`
 
 	// PortModes Explicit alternative from the bound model Revision. Applies to an exact template path across this device group; omitted templates stay native. Expected planning channels, not installed breakout configuration.
-	PortModes   *[]KickoffPlanningPortMode                `json:"port_modes,omitempty"`
+	PortModes *[]KickoffPlanningPortMode `json:"port_modes,omitempty"`
+
+	// Procurement Historical equipment procurement metadata. Planning uses the selected devices and their engineering capabilities.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	Procurement *KickoffInteractiveDeviceGroupProcurement `json:"procurement,omitempty"`
 
 	// PsuFeeds Confirmed local feed keys for this group's PSU connections, one entry per PSU. Repeated keys denote multiple connections to that feed.
@@ -4697,7 +4700,9 @@ type KickoffInteractiveDeviceGroupMountingFace string
 // KickoffInteractiveDeviceGroupPlatform One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
 type KickoffInteractiveDeviceGroupPlatform string
 
-// KickoffInteractiveDeviceGroupProcurement defines model for KickoffInteractiveDeviceGroup.Procurement.
+// KickoffInteractiveDeviceGroupProcurement Historical equipment procurement metadata. Planning uses the selected devices and their engineering capabilities.
+//
+// Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 type KickoffInteractiveDeviceGroupProcurement string
 
 // KickoffInteractiveInput defines model for KickoffInteractiveInput.
@@ -5551,19 +5556,21 @@ type KickoffPlanningSolution struct {
 	EffectiveStorageRequirements *[]KickoffSiteStorageGroup        `json:"effective_storage_requirements,omitempty"`
 	EstimatedRoutes              *int                              `json:"estimated_routes,omitempty"`
 	Issues                       []KickoffPlanningIssue            `json:"issues"`
-	Objective                    []float32                         `json:"objective"`
-	PeakRackPowerRatio           *float32                          `json:"peak_rack_power_ratio,omitempty"`
-	ProcurementLengthM           *float32                          `json:"procurement_length_m"`
-	RackCount                    int                               `json:"rack_count"`
-	Racks                        []KickoffPlanningMetric           `json:"racks"`
-	SkuCount                     int                               `json:"sku_count"`
-	SlackM                       *float32                          `json:"slack_m"`
-	SolutionKey                  string                            `json:"solution_key"`
-	Title                        string                            `json:"title"`
-	UnconnectedEndpoints         *int                              `json:"unconnected_endpoints,omitempty"`
-	UnplacedCount                int                               `json:"unplaced_count"`
-	UnroutedConnections          *int                              `json:"unrouted_connections,omitempty"`
-	UnselectedCables             *int                              `json:"unselected_cables,omitempty"`
+
+	// Objective Engineering metrics for the generated revision. Catalog coverage, orderable length and SKU count are reported separately.
+	Objective            []float32               `json:"objective"`
+	PeakRackPowerRatio   *float32                `json:"peak_rack_power_ratio,omitempty"`
+	ProcurementLengthM   *float32                `json:"procurement_length_m"`
+	RackCount            int                     `json:"rack_count"`
+	Racks                []KickoffPlanningMetric `json:"racks"`
+	SkuCount             int                     `json:"sku_count"`
+	SlackM               *float32                `json:"slack_m"`
+	SolutionKey          string                  `json:"solution_key"`
+	Title                string                  `json:"title"`
+	UnconnectedEndpoints *int                    `json:"unconnected_endpoints,omitempty"`
+	UnplacedCount        int                     `json:"unplaced_count"`
+	UnroutedConnections  *int                    `json:"unrouted_connections,omitempty"`
+	UnselectedCables     *int                    `json:"unselected_cables,omitempty"`
 }
 
 // KickoffPlanningUpload defines model for KickoffPlanningUpload.
@@ -6279,7 +6286,7 @@ type KickoffSiteNetworkRequirement struct {
 	// ComputeTechnology Explicit technology for this compute group. Omission uses the project preference or the model reference.
 	ComputeTechnology *KickoffSiteNetworkRequirementComputeTechnology `json:"compute_technology,omitempty"`
 
-	// ExistingSwitchesOnly Use only switch groups declared as existing in the given scope and do not suggest purchases.
+	// ExistingSwitchesOnly Limit switch sizing to the selected switch groups and quantities in this scope. Do not recommend adding switches.
 	ExistingSwitchesOnly *bool `json:"existing_switches_only,omitempty"`
 
 	// IndependentFailureDomains Compute A/B switches must use disjoint declared site failure domains.

@@ -57,8 +57,8 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 			if tc.reference == "dgx-b300-spectrum" && tc.nodes == 4 {
 				withInventory := in
 				leaf, spine := in.DeviceGroups[1], in.DeviceGroups[1]
-				leaf.GroupKey, leaf.Quantity, leaf.Role, leaf.Procurement = "leaf", 16, ptr("leaf"), ptr(c.KickoffInteractiveDeviceGroupProcurement("purchase"))
-				spine.GroupKey, spine.Quantity, spine.Role, spine.Procurement = "spine", 8, ptr("spine"), leaf.Procurement
+				leaf.GroupKey, leaf.Quantity, leaf.Role = "leaf", 16, ptr("leaf")
+				spine.GroupKey, spine.Quantity, spine.Role = "spine", 8, ptr("spine")
 				withInventory.DeviceGroups = []c.KickoffInteractiveDeviceGroup{in.DeviceGroups[0], leaf, spine}
 				checks := strings.Join(CheckDeviceDemand(withInventory, models, "en"), "\n")
 				if !strings.Contains(checks, "add 60 to reach 64") || !strings.Contains(checks, "14 will be recorded as spares") {
@@ -73,6 +73,18 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 				if len(spares) != 22 || counts["leaf"] != 2 || counts["spine"] != 2 ||
 					spares[1].Status != "planned_spare" || value(spares[1].Item.Attributes.Engineering)["planning.inventory_role"] != "spare" {
 					t.Fatalf("expected 14 Leaf and 6 Spine spares, got %d with findings %+v", len(spares), findings)
+				}
+				// 历史采购状态只作记录，已选数量约束仍允许这些交换机参与规划。
+				leaf.Procurement = ptr(c.KickoffInteractiveDeviceGroupProcurement("purchase"))
+				withInventory.DeviceGroups[1] = leaf
+				withInventory.SiteConstraints = &c.KickoffSitePlanningConstraints{
+					NetworkRequirements: ptr([]c.KickoffSiteNetworkRequirement{{Plane: "compute", ExistingSwitchesOnly: ptr(true)}}),
+				}
+				sized, _ = SizeSwitches(withInventory, proposal, models)
+				if !slices.ContainsFunc(sized.DeviceGroups, func(group c.KickoffInteractiveDeviceGroup) bool {
+					return group.GroupKey == leaf.GroupKey && group.Quantity == leaf.Quantity
+				}) {
+					t.Fatal("the selected leaf group was dropped because of historical procurement metadata")
 				}
 			}
 			in = AssignSwitches(in, proposal, models)

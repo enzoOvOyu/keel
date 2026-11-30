@@ -4,19 +4,17 @@ import (
 	"sort"
 	"strings"
 
-	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
 )
 
 type placementRouting struct {
 	score             func(device, device) []float32
 	domain            func(device) string
-	canPair           func(a, b device, ap, bp cm.CmdbPortTemplate, plane, technology string) bool
 	recordSwitchPlane func(string, computePlaneMask)
 }
 
 // 每个候选方案只建一次路径/位置索引；按已知范围、路径长度排序，不猜缺失距离。
-func routingForPlacement(rs []*rack, in c.KickoffInteractiveInput, p c.KickoffPlanningPolicy, index *cableIndex) placementRouting {
+func routingForPlacement(rs []*rack, in c.KickoffInteractiveInput, p c.KickoffPlanningPolicy) placementRouting {
 	by := map[string]*rack{}
 	for _, r := range rs {
 		by[r.input.ResourceKey] = r
@@ -43,46 +41,12 @@ func routingForPlacement(rs []*rack, in c.KickoffInteractiveInput, p c.KickoffPl
 		}
 		return score
 	}
-	graphs := map[string]map[string][]pathEdge{}
-	caches := map[string]map[string]map[string]float32{}
 	return placementRouting{score: score, domain: func(d device) string {
 		r := by[d.rack]
 		if r == nil {
 			return ""
 		}
 		return rackFailureDomain(r.input)
-	}, canPair: func(a, b device, ap, bp cm.CmdbPortTemplate, plane, technology string) bool {
-		e := pair{ap: ap, bp: bp, plane: plane, technology: technology}
-		pairFits := func(model cm.CmdbModelRevision) bool {
-			ext := Ext(model)
-			medium := cableMedium(str(ext, "cable_construction"))
-			if graphs[medium] == nil {
-				graphs[medium] = mediumGraph(in, medium)
-				caches[medium] = map[string]map[string]float32{}
-			}
-			ar, br := by[a.rack], by[b.rack]
-			if ar != nil && br != nil && ar != br && value(ar.input.PathNode) != "" && value(br.input.PathNode) != "" {
-				if _, reachable := rackPathDistance(ar, br, graphs[medium], caches[medium], p); !reachable {
-					return false
-				}
-			}
-			_, maxM, basis := cableRouteRange(a, b, ar, br, graphs[medium], caches[medium], p)
-			return basis == "unknown" || number(ext, "length_m") >= maxM+p.ServiceSlackM
-		}
-		for _, model := range index.direct[connectorKey(value(ap.Connector), value(bp.Connector))] {
-			if directCableFits(e, model, in) && pairFits(model) {
-				return true
-			}
-		}
-		if !isManagementPlane(plane) && (value(in.CablingMethod) == "aoc" || value(in.CablingMethod) == "dac") {
-			return false
-		}
-		for _, option := range index.optical(e, a, b) {
-			if opticalMethodFits(e, option.fiber, in) && pairFits(option.fiber) {
-				return true
-			}
-		}
-		return false
 	}}
 }
 

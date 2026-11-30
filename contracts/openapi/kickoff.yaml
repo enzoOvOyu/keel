@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.41.0
+  version: 1.42.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8461,7 +8461,7 @@ components:
           description: Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count.
         existing_switches_only:
           type: boolean
-          description: Use only switch groups declared as existing in the given scope and do not suggest purchases.
+          description: Limit switch sizing to the selected switch groups and quantities in this scope. Do not recommend adding switches.
     KickoffSiteEndpoint:
       type: object
       additionalProperties: false
@@ -8608,6 +8608,8 @@ components:
           type: string
         procurement:
           type: string
+          deprecated: true
+          description: Historical equipment procurement metadata. Planning uses the selected devices and their engineering capabilities.
           enum:
           - existing
           - purchase
@@ -9533,6 +9535,7 @@ components:
           minimum: 0
         objective:
           type: array
+          description: Engineering metrics for the generated revision. Catalog coverage, orderable length and SKU count are reported separately.
           items:
             type: number
             minimum: 0

@@ -170,7 +170,7 @@ func TestProcurementPreservesOpticDemandAndDoesNotChooseUnknownLength(t *testing
 	pairs := []pair{{a: "a", b: "b", pa: "1", pb: "1", ap: port, bp: port, technology: "ethernet", plane: "compute"}}
 	x := map[string]interface{}{"product_kind": "optic", "electrical_connector": "OSFP", "optical_connector": "MPO-16/APC", "optical_port_count": float64(1), "aggregate_speed_bps": float64(800000000000), "protocols": []interface{}{"Ethernet"}}
 	m := cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &x}}
-	records, bom, _, _, _, _ := planCables([]device{{key: "a"}, {key: "b"}}, nil, pairs, []cm.CmdbModelRevision{m}, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), "balanced", ModelKinds{m.ModelRevisionId: "optic"})
+	records, bom, _, _, _, _ := planCables([]device{{key: "a"}, {key: "b"}}, nil, pairs, []cm.CmdbModelRevision{m}, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), ModelKinds{m.ModelRevisionId: "optic"})
 	links, requirements, opticEndpoints := 0, 0, 0
 	for _, r := range records {
 		if r.Kind == "connection" {
@@ -196,7 +196,7 @@ func TestProcurementPreservesOpticDemandAndDoesNotChooseUnknownLength(t *testing
 	// A sole direct SKU with an unknown path still needs an explicit length decision.
 	x = map[string]interface{}{"product_kind": "cable", "connector_a": "OSFP", "connector_b": "OSFP", "length_m": float64(1), "aggregate_speed_bps": float64(800000000000), "protocols": []interface{}{"Ethernet"}}
 	m.Specification.Extensions = &x
-	records, _, _, _, _, _ = planCables([]device{{key: "a"}, {key: "b"}}, nil, pairs, []cm.CmdbModelRevision{m}, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), "balanced", ModelKinds{m.ModelRevisionId: "cable"})
+	records, _, _, _, _, _ = planCables([]device{{key: "a"}, {key: "b"}}, nil, pairs, []cm.CmdbModelRevision{m}, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), ModelKinds{m.ModelRevisionId: "cable"})
 	for _, r := range records {
 		if r.Kind == "connection" && r.ModelRevisionId != nil {
 			t.Fatal("selected length with unknown path")
@@ -230,7 +230,7 @@ func TestBatchCableProcurementScale(t *testing.T) {
 		var before, after runtime.MemStats
 		runtime.ReadMemStats(&before)
 		start := time.Now()
-		records, bom, _, total, _, issues := planCables(ds, rs, pairs, catalog, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), "balanced", catalogTypes(catalog, "cable"))
+		records, bom, _, total, _, issues := planCables(ds, rs, pairs, catalog, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), catalogTypes(catalog, "cable"))
 		runtime.ReadMemStats(&after)
 		if len(records) != count*5 || len(bom) != 1 || value(bom[0].Quantity) != count || total == nil || len(issues) != 0 {
 			t.Fatal("batch lost data", count, len(records), bom, issues)

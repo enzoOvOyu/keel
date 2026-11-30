@@ -10777,7 +10777,11 @@ export interface components {
             excluded_racks?: string[];
             excluded_rows?: string[];
             network_group?: string;
-            /** @enum {string} */
+            /**
+             * @deprecated
+             * @description Historical equipment procurement metadata. Planning uses the selected devices and their engineering capabilities.
+             * @enum {string}
+             */
             procurement?: "existing" | "purchase";
             /** @description Confirmed local feed keys for this group's PSU connections, one entry per PSU. Repeated keys denote multiple connections to that feed. */
             psu_feeds?: string[];
@@ -10888,7 +10892,7 @@ export interface components {
             minimum_node_access_gbps?: number;
             /** @description Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count. */
             minimum_uplink_peers?: number;
-            /** @description Use only switch groups declared as existing in the given scope and do not suggest purchases. */
+            /** @description Limit switch sizing to the selected switch groups and quantities in this scope. Do not recommend adding switches. */
             existing_switches_only?: boolean;
         };
         KickoffSiteStorageGroup: {
@@ -10937,6 +10941,7 @@ export interface components {
             slack_m: number | null;
             sku_count: number;
             cross_row_count: number;
+            /** @description Engineering metrics for the generated revision. Catalog coverage, orderable length and SKU count are reported separately. */
             objective: number[];
             compute_units?: components["schemas"]["KickoffComputeUnitPlan"][];
             compute_networks?: components["schemas"]["KickoffEffectiveComputeNetwork"][];

@@ -56109,6 +56109,8 @@
           },
           "procurement": {
             "type": "string",
+            "deprecated": true,
+            "description": "Historical equipment procurement metadata. Planning uses the selected devices and their engineering capabilities.",
             "enum": [
               "existing",
               "purchase"
@@ -56523,7 +56525,7 @@
           },
           "existing_switches_only": {
             "type": "boolean",
-            "description": "Use only switch groups declared as existing in the given scope and do not suggest purchases."
+            "description": "Limit switch sizing to the selected switch groups and quantities in this scope. Do not recommend adding switches."
           }
         }
       },
@@ -56700,6 +56702,7 @@
           },
           "objective": {
             "type": "array",
+            "description": "Engineering metrics for the generated revision. Catalog coverage, orderable length and SKU count are reported separately.",
             "items": {
               "type": "number",
               "minimum": 0

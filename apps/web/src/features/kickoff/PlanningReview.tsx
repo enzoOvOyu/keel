@@ -347,7 +347,6 @@ export function PlanningReview({
         `${r.quantity ?? 0} ${r.asset_type === "rack_scale_system" ? w("柜 / 套", "systems") : w("台", "devices")}`,
     ),
     col(w("已落位", "Placed"), (r) => r.placed_quantity),
-    col(w("待采购", "To purchase"), (r) => r.purchase_quantity ?? "—"),
     col(w("待落位", "Unplaced"), (r) => (
       <span
         className={
@@ -577,14 +576,12 @@ export function PlanningReview({
         </div>
         {!generation.staged_solution && generation.solutions.length > 1 && (
           <div className="overflow-x-auto border-t">
-            <table className="w-full min-w-[44rem] text-left text-sm tabular-nums">
+            <table className="w-full min-w-[32rem] text-left text-sm tabular-nums">
               <thead className="bg-muted/35 text-xs text-muted-foreground">
                 <tr>
                   {[
                     w("方案", "Solution"),
                     w("跨排", "Cross-row"),
-                    w("采购长度", "Procurement length"),
-                    "SKU",
                     w("峰值功率占比", "Peak power utilization"),
                     w("待处理", "Open items"),
                   ].map((label) => (
@@ -602,7 +599,13 @@ export function PlanningReview({
                 {generation.solutions.map((candidate) => {
                   const selected = selectedSolution === candidate.solution_key;
                   const open = candidate.issues.filter(
-                    (issue) => issue.severity !== "info",
+                    (issue) =>
+                      issue.severity !== "info" &&
+                      ![
+                        "CABLE_QUALIFICATION_REQUIRED",
+                        "CABLE_COMPATIBILITY_UNAVAILABLE",
+                        "CABLE_CATALOG_LENGTH_UNAVAILABLE",
+                      ].includes(issue.code),
                   ).length;
                   const storageGap = candidate.issues.reduce(
                     (count, issue) =>
@@ -636,12 +639,6 @@ export function PlanningReview({
                         {candidate.cross_row_count.toLocaleString()}
                       </td>
                       <td className="px-4">
-                        {candidate.procurement_length_m == null
-                          ? "—"
-                          : `${Math.round(candidate.procurement_length_m).toLocaleString()} m`}
-                      </td>
-                      <td className="px-4">{candidate.sku_count}</td>
-                      <td className="px-4">
                         {candidate.peak_rack_power_ratio == null
                           ? "—"
                           : `${(100 * candidate.peak_rack_power_ratio).toFixed(1)}%`}
@@ -662,12 +659,11 @@ export function PlanningReview({
             </table>
           </div>
         )}
-        <dl className="grid grid-cols-2 gap-4 border-t px-5 py-4 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-4 border-t px-5 py-4 sm:grid-cols-3">
           {[
             [w("规划资产", "Planned assets"), solution.device_count],
             [w("使用机柜", "Racks used"), solution.rack_count],
             [w("端接", "Connections"), solution.connection_count],
-            [w("已匹配线缆", "Matched cables"), solution.cable_count],
           ].map(([label, count]) => (
             <div key={label}>
               <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -685,11 +681,6 @@ export function PlanningReview({
                 {solution.unconnected_endpoints}
               </span>
             )}
-            {!!solution.unselected_cables && (
-              <span className="text-warning">
-                {w("待选线缆", "Cables to select")} {solution.unselected_cables}
-              </span>
-            )}
             {!!solution.estimated_routes && (
               <span>
                 {w("估算路径", "Estimated routes")} {solution.estimated_routes}
@@ -699,12 +690,6 @@ export function PlanningReview({
               <span className="text-warning">
                 {w("路径待确认", "Routes pending")}{" "}
                 {solution.unrouted_connections}
-              </span>
-            )}
-            {solution.procurement_length_m != null && (
-              <span>
-                {w("采购总长", "Procurement length")}{" "}
-                {Math.round(solution.procurement_length_m).toLocaleString()} m
               </span>
             )}
             {solution.peak_rack_power_ratio != null && (
@@ -1394,15 +1379,28 @@ export function PlanningReview({
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {w(
-                    "线缆按目录标准长度采购；光模块按物理笼口计数。",
+                    "线缆使用目录标准长度，光模块按物理笼口计数。",
                     "Cables use catalog lengths; optics are counted per physical cage.",
                   )}
                 </p>
               </div>
-              <Badge variant="outline">
-                {solution.cable_count} {w("根线缆", "cables")} ·{" "}
-                {solution.sku_count} SKU
-              </Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="outline">
+                  {w("已匹配", "Matched")} {solution.cable_count} ·{" "}
+                  {solution.sku_count} SKU
+                </Badge>
+                {!!solution.unselected_cables && (
+                  <Badge variant="outline">
+                    {w("待选", "To select")} {solution.unselected_cables}
+                  </Badge>
+                )}
+                {solution.procurement_length_m != null && (
+                  <Badge variant="outline">
+                    {Math.round(solution.procurement_length_m).toLocaleString()}{" "}
+                    m
+                  </Badge>
+                )}
+              </div>
             </div>
             {bom.isPending ? (
               <Skeleton className="m-5 h-40" />

@@ -47,7 +47,7 @@ func TestGenerationRebindsManagementToNearbySwitch(t *testing.T) {
 	ds := []device{{key: "host", kind: "server", rack: in.Resources[1].ResourceKey, model: cm.CmdbModelRevision{PortTemplates: &hostPorts}},
 		{key: "a-far", kind: "switch", role: "oob_switch", rack: in.Resources[0].ResourceKey, model: cm.CmdbModelRevision{PortTemplates: &switchPorts}},
 		{key: "z-near", kind: "switch", role: "oob_switch", rack: in.Resources[1].ResourceKey, model: cm.CmdbModelRevision{PortTemplates: &switchPorts}}}
-	pairs, _ := network(ds, c.KickoffEngineeringProposal{PatternIds: []string{"oob-fanout"}}, routingForPlacement(rs, in, p, makeCableIndex(nil, nil)))
+	pairs, _ := network(ds, c.KickoffEngineeringProposal{PatternIds: []string{"oob-fanout"}}, routingForPlacement(rs, in, p))
 	if len(pairs) != 1 || pairs[0].b != "z-near" {
 		t.Fatalf("layout ignored: %+v", pairs)
 	}
@@ -84,7 +84,7 @@ func TestGenerationOpticFiberSkuAndPhysicalModuleCounts(t *testing.T) {
 	add("cable", map[string]interface{}{"connector_a": "MPO-12/UPC", "connector_b": "MPO-12/UPC", "cable_construction": "passive_fiber", "fiber_mode": "single_mode", "length_m": 9})
 	add("cable", map[string]interface{}{"connector_a": "MPO-12/APC", "connector_b": "MPO-12/APC", "cable_construction": "passive_fiber", "fiber_mode": "single_mode", "length_m": 1})
 	fiber := add("cable", map[string]interface{}{"connector_a": "MPO-12/APC", "connector_b": "MPO-12/APC", "cable_construction": "passive_fiber", "fiber_mode": "single_mode", "length_m": 10})
-	records, bom, _, length, _, issues := planCables(ds, racks, pairs, catalog, in, p, "balanced", kinds)
+	records, bom, _, length, _, issues := planCables(ds, racks, pairs, catalog, in, p, kinds)
 	if length == nil || *length != 20 {
 		t.Fatalf("fiber plan missing: length=%v issues=%+v", length, issues)
 	}
@@ -388,7 +388,7 @@ func TestRecommendedRoCEKeepsPhysicalTechnologyAndPurpose(t *testing.T) {
 		want       string
 	}{{"recommend", "roce"}, {"ethernet", "ethernet"}} {
 		in := c.KickoffInteractiveInput{NetworkTechnology: tc.technology}
-		records, _, _, _, _, _ := planCables(ds, nil, pairs, nil, in, c.KickoffPlanningPolicy{}, "balanced", nil)
+		records, _, _, _, _, _ := planCables(ds, nil, pairs, nil, in, c.KickoffPlanningPolicy{}, nil)
 		for _, r := range records {
 			switch r.Kind {
 			case "connection":
@@ -425,7 +425,7 @@ func TestSelectedSKUUsesItsOwnMediaPath(t *testing.T) {
 		ext := map[string]interface{}{"cable_construction": construction, "length_m": []int{20, 7}[i], "connector_a": "QSFP", "connector_b": "QSFP", "protocols": []string{"Ethernet"}, "aggregate_speed_bps": int64(100000000000)}
 		catalog = append(catalog, cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &ext}})
 	}
-	records, _, _, _, _, _ := planCables(ds, rs, []pair{link}, catalog, in, p, "balanced", catalogTypes(catalog, "cable"))
+	records, _, _, _, _, _ := planCables(ds, rs, []pair{link}, catalog, in, p, catalogTypes(catalog, "cable"))
 	for _, record := range records {
 		if record.Kind == "connection" {
 			if value(record.LengthMaxM) != 6 || value(record.LengthM) != 7 || value(record.ModelRevisionId) != catalog[1].ModelRevisionId {

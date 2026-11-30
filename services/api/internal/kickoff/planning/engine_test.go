@@ -222,12 +222,11 @@ func TestLargeNetworkExpansion(t *testing.T) {
 	}
 }
 
-func TestCableSkuConsolidationAndPinnedRecalculation(t *testing.T) {
+func TestCableLengthSelectionAndPinnedRecalculation(t *testing.T) {
 	in, models := fixture(1, 3)
 	policy := Policy(in)
 	policy.InternalLengthMinM = ptr(float32(1))
 	policy.InternalLengthMaxM = ptr(float32(1))
-	policy.MaximumExtraSlackM = 10
 	in.Policy = &policy
 	for n := range in.Resources {
 		in.Resources[n].PathNode = ptr(fmt.Sprintf("r%d", n))
@@ -243,10 +242,9 @@ func TestCableSkuConsolidationAndPinnedRecalculation(t *testing.T) {
 		catalog = append(catalog, cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &ext}})
 	}
 	racks, _ := makeRacks(in, models, policy)
-	_, small, _, length, _, issues := planCables(ds, racks, pairs, catalog, in, policy, "balanced", catalogTypes(catalog, "cable"))
-	_, consolidated, _, other, _, _ := planCables(ds, racks, pairs, catalog, in, policy, "cable_optimized", catalogTypes(catalog, "cable"))
-	if len(small) != 2 || len(consolidated) != 1 || length == nil || other == nil {
-		t.Fatal("SKU cover", small, consolidated, issues)
+	_, bom, _, length, _, issues := planCables(ds, racks, pairs, catalog, in, policy, catalogTypes(catalog, "cable"))
+	if len(bom) != 2 || value(length) != 15 {
+		t.Fatal("select the minimum suitable standard length for each route", bom, length, issues)
 	}
 	clone := in
 	newPaths := append([]c.KickoffPlanningPath{}, *in.PathSegments...)
@@ -341,7 +339,7 @@ func TestCableSpatialEnvelopeAndCatalogQuantity(t *testing.T) {
 	pairs := []pair{{a: "server", b: "switch", pa: "eth1", pb: "eth1", ap: port, bp: port, plane: "oob", technology: "ethernet"}}
 	ds := []device{a, b}
 	catalog := []cm.CmdbModelRevision{mk(2), mk(4), mk(5)}
-	records, bom, _, _, _, _ := planCables(ds, []*rack{r}, pairs, catalog, c.KickoffInteractiveInput{}, p, "balanced", catalogTypes(catalog, "cable"))
+	records, bom, _, _, _, _ := planCables(ds, []*rack{r}, pairs, catalog, c.KickoffInteractiveInput{}, p, catalogTypes(catalog, "cable"))
 	if len(bom) != 1 || value(bom[0].LengthM) != 4 || value(bom[0].Quantity) != 1 {
 		t.Fatal("spatial bound did not select the fitting catalog SKU", bom)
 	}
@@ -358,7 +356,7 @@ func TestCableSpatialEnvelopeAndCatalogQuantity(t *testing.T) {
 	// Unknown route retains all specification options and the complete demand count.
 	ds[1].rack = "R2"
 	r2 := &rack{input: c.KickoffInteractiveRackResource{ResourceKey: "R2"}, heightU: 52, depthM: 1, widthM: 0.6}
-	_, bom, _, total, _, _ := planCables(ds, []*rack{r, r2}, pairs, catalog, c.KickoffInteractiveInput{}, p, "balanced", catalogTypes(catalog, "cable"))
+	_, bom, _, total, _, _ := planCables(ds, []*rack{r, r2}, pairs, catalog, c.KickoffInteractiveInput{}, p, catalogTypes(catalog, "cable"))
 	if len(bom) != 1 || bom[0].ModelRevisionId != nil || value(bom[0].Quantity) != 1 || len(value(bom[0].CableCandidates)) != len(catalog) || total != nil {
 		t.Fatal("unknown path lost demand or silently chose shortest SKU", bom)
 	}

@@ -43,8 +43,8 @@ func summarizeCoverage(s *c.KickoffPlanningSolution, records []c.KickoffPlanning
 	s.UnconnectedEndpoints, s.UnselectedCables = &missingPorts, &missingCables
 	s.EstimatedRoutes, s.UnroutedConnections, s.PeakRackPowerRatio = &estimated, &unrouted, peak
 	s.Objective = []float32{
-		float32(s.UnplacedCount), float32(missingPorts), float32(missingCables), float32(unrouted),
-		float32(s.CrossRowCount), value(s.ProcurementLengthM), float32(s.SkuCount), float32(s.RackCount),
+		float32(s.UnplacedCount), float32(missingPorts), float32(unrouted),
+		float32(s.CrossRowCount), float32(s.RackCount),
 	}
 }
 

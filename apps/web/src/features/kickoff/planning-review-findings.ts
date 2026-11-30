@@ -257,6 +257,7 @@ const rules: Record<string, Rule> = {
   LAYOUT_DIMENSIONS_REQUIRED: routes,
   CABLE_QUALIFICATION_REQUIRED: {
     tab: "cables",
+    advisory: true,
     focus: "cabling",
     impact: [
       "端接已保留。回到工程输入确认 AOC 或光模块＋APC 光纤方案，生成器会按端口、路径和型号库选型。",
@@ -265,6 +266,7 @@ const rules: Record<string, Rule> = {
   },
   CABLE_COMPATIBILITY_UNAVAILABLE: {
     tab: "cables",
+    advisory: true,
     focus: "cabling",
     impact: [
       "按当前两端端口模式核对可用线缆或模块组合。",
@@ -273,6 +275,7 @@ const rules: Record<string, Rule> = {
   },
   CABLE_CATALOG_LENGTH_UNAVAILABLE: {
     tab: "cables",
+    advisory: true,
     focus: "cabling",
     impact: [
       "按路径上限核对可采购的标准长度和介质。",

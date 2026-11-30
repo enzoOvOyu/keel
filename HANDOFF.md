@@ -43,6 +43,8 @@
 
 - `planning-2026-11-30.9` 使用 12 个新 QA 项目验收六型号双规模 DDN 场景。36 套候选逐条读回 155,556 条端接，全部满足所填存储接入。关键缺口包括 GB200 200G 采购适配、DDN 证据适用范围、B300 上联与故障原因提示、三候选实际采购及功率口径。各案例停在集中检查。 [六型号完整复测](docs/qa/kickoff-six-gpu-scale/v9-full-rerun.md)
 
+- Kickoff 1.42.0、生成器 `planning-2026-11-30.10` 移除设备采购口径和以采购 SKU 影响端接、候选的规则。交换机按已选型号、端口和数量参与工程规划，目录核查保留在线缆规划。H100 小型计划重生成 `01a22bae-5737-75dd-8d85-8344f8ec6c34` 的两套候选各包含 101 条端接，已在桌面验证型号抽屉与线缆规划。 [消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1711-采购信息与工程方案判定)
+
 
 - 生成器 `planning-2026-11-30.1` 将 SU 首档数量和交换机核算接入设备需求的 AI 核查。31 台 UFM 接法适用于精确 DGX H100／H200／B200 SuperPOD，64 台适用于 DGX B300 Spectrum-X，8 柜适用于 DGX GB200 SuperPOD，1 柜适用于 GB300 Enterprise Spectrum-X。小规模按本期定容并保留参考 Rail／Plane。明确多出的计算交换机生成计划备件，用户确认入库时采用现有项目备件关联。六个原模拟项目已补齐需求并重新生成，留在集中检查。 [六项目记录](docs/qa/kickoff-su-sizing/README.md)
 - 生成器 `planning-2026-11-30.2` 为 GB300 Spectrum-X 单柜保留 144 条计算接入，独立 Spine 为 0；多柜按实际 Rail 组和参考档位定容。工程输入的「核查并继续」先按当前草稿调用设备需求核查，用户审阅后进入生成。GB300 原模拟项目已重新生成待确认方案。 [定容和页面复测](docs/qa/kickoff-gb300-sizing/README.md)

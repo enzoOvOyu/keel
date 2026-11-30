@@ -279,7 +279,7 @@ export function EngineeringConstraints({
       item.independent_failure_domains === false &&
         w("允许共用故障域", "Shared failure domains allowed"),
       item.existing_switches_only &&
-        w("仅用已有交换机", "Existing switches only"),
+        w("仅用已有交换机", "Selected switches only"),
       item.minimum_node_access_gbps != null &&
         w(
           `节点或托盘单向接入 ≥ ${item.minimum_node_access_gbps} Gbps`,
@@ -454,7 +454,7 @@ export function EngineeringConstraints({
         </div>
         <div className={rowStyle}>
           <h3 className={titleStyle}>
-            {w("物料与利旧", "Materials and reuse")}
+            {w("线缆与交换机范围", "Cabling and switch scope")}
           </h3>
           <div className="min-w-0 space-y-1 break-words text-muted-foreground">
             <p>
@@ -466,7 +466,7 @@ export function EngineeringConstraints({
             </p>
             {reuse.length > 0 && (
               <p>
-                {w("仅使用已有交换机", "Existing switches only")} ·{" "}
+                {w("仅使用已选交换机", "Selected switches only")} ·{" "}
                 {reuse.join("；")}
               </p>
             )}

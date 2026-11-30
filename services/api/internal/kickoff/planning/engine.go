@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-30.9"
+const Version = "planning-2026-11-30.10"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -452,14 +452,14 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		allocate(ds, rs, demandPairs, policy, strategy, in, draftPlanes)
 		repairPlacement(ds, in, models, policy)
 		rs, _ = rebuildRacks(ds, in, models, policy)
-		routing := routingForPlacement(rs, in, policy, cableIndex)
+		routing := routingForPlacement(rs, in, policy)
 		placedPlanes := map[string]computePlaneMask{}
 		routing.recordSwitchPlane = func(key string, plane computePlaneMask) { placedPlanes[key] = plane }
 		reservations := map[string][]sitePortReservation{}
 		pairs, networkIssues := networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
 		if improve(ds, in, models, pairs, policy, strategy, placedPlanes) {
 			rs, _ = rebuildRacks(ds, in, models, policy)
-			routing = routingForPlacement(rs, in, policy, cableIndex)
+			routing = routingForPlacement(rs, in, policy)
 			clear(reservations)
 			pairs, networkIssues = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
 		}
@@ -483,7 +483,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			return out, err
 		}
 		cableStart := time.Now()
-		connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, pairs, cables, in, policy, strategy, kinds, cableIndex)
+		connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, pairs, cables, in, policy, kinds, cableIndex)
 		retainOpticSelections(records, connections)
 		records = append(records, connections...)
 		records = append(records, bom...)
@@ -939,7 +939,7 @@ func distances(graph map[string][]pathEdge, source, medium string) map[string]fl
 	}
 	return dist
 }
-func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRevision, in c.KickoffInteractiveInput, p c.KickoffPlanningPolicy, strategy string, kinds ModelKinds, prepared ...*cableIndex) ([]c.KickoffPlanningRecord, []c.KickoffPlanningRecord, int, *float32, *float32, []c.KickoffPlanningIssue) {
+func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRevision, in c.KickoffInteractiveInput, p c.KickoffPlanningPolicy, kinds ModelKinds, prepared ...*cableIndex) ([]c.KickoffPlanningRecord, []c.KickoffPlanningRecord, int, *float32, *float32, []c.KickoffPlanningIssue) {
 	storageModes := siteStorageModes(in.SiteConstraints)
 	requirements := networkRequirements(in.SiteConstraints)
 	var index *cableIndex
@@ -974,10 +974,8 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	}
 	out, bom := []c.KickoffPlanningRecord{}, []c.KickoffPlanningRecord{}
 	issues := []c.KickoffPlanningIssue{}
-	choicesByRecord := map[string][]cm.CmdbModelRevision{}
 	pending := map[string]*c.KickoffPlanningRecord{}
 	cableGaps := map[string]c.KickoffPlanningIssue{}
-	explicitChoices := map[string]bool{}
 	selectedChoices := map[string]uuid.UUID{}
 	for _, choice := range value(in.CableChoices) {
 		selectedChoices[choice.CompatibilityKey] = choice.ModelRevisionId
@@ -1216,10 +1214,6 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			}
 		}
 		if chosen >= 0 {
-			if id != uuid.Nil {
-				explicitChoices[record.RecordKey] = true
-			}
-			choicesByRecord[record.RecordKey] = candidates
 			selected := candidates[chosen]
 			if route, ok := mediumRoutes[cableMedium(str(Ext(selected), "cable_construction"))]; ok && route.basis != "unknown" {
 				minL, maxL, basis = route.low, route.high, route.basis
@@ -1236,26 +1230,6 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				engineering["optics.b.port_name"], _ = modeParent(e.bp)
 				record.Status = opticCompatibleStatus(option.knownA && option.knownB && option.fiberKnown)
 				record.Message = ptr("按两端设备端口与目录规格匹配；不是实际安装或现场验收 / Catalog and endpoint specification match, not installed or accepted")
-				choices := []cm.CmdbModelRevision{}
-				for _, candidate := range candidates {
-					if other, ok := opticalByID[candidate.ModelRevisionId]; ok && other.a.ModelRevisionId == option.a.ModelRevisionId && other.b.ModelRevisionId == option.b.ModelRevisionId {
-						choices = append(choices, candidate)
-					}
-				}
-				choicesByRecord[record.RecordKey] = choices
-			} else {
-				choices := []cm.CmdbModelRevision{}
-				for _, candidate := range candidates {
-					if _, ok := opticalByID[candidate.ModelRevisionId]; !ok && cableMedium(str(Ext(candidate), "cable_construction")) == cableMedium(str(Ext(selected), "cable_construction")) {
-						choices = append(choices, candidate)
-					}
-				}
-				choicesByRecord[record.RecordKey] = choices
-			}
-			if !management && preferredCable(selected, in) {
-				choicesByRecord[record.RecordKey] = slices.DeleteFunc(choicesByRecord[record.RecordKey], func(m cm.CmdbModelRevision) bool {
-					return !preferredCable(m, in)
-				})
 			}
 			length := number(Ext(selected), "length_m")
 			record.ModelRevisionId = &selected.ModelRevisionId
@@ -1291,6 +1265,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				gap := cableGaps[gapKey]
 				if gap.Code == "" {
 					gap = issue("cable", "CABLE_COMPATIBILITY_UNAVAILABLE", e.group, "目录未找到符合两端口、速率和介质的组合 / No catalog assembly matches the endpoint modes, rate and medium", 0)
+					gap.Severity = "info"
 					gap.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &e.group, Plane: &e.plane}
 				}
 				gap.Count++
@@ -1301,6 +1276,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				gap := cableGaps[gapKey]
 				if gap.Code == "" {
 					gap = issue("cable", "CABLE_CATALOG_LENGTH_UNAVAILABLE", e.group, "目录中兼容型号的标准长度小于规划走线上限 / Compatible catalog lengths are below the planned route envelope", 0)
+					gap.Severity = "info"
 					gap.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &e.group, Plane: &e.plane}
 				}
 				gap.Count++
@@ -1314,72 +1290,6 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		out = append(out, record)
 	}
 
-	if strategy == "cable_optimized" {
-		remaining := map[int]bool{}
-		for n, r := range out {
-			if r.Kind == "connection" && r.ModelRevisionId != nil && r.LengthMaxM != nil && !explicitChoices[r.RecordKey] {
-				remaining[n] = true
-			}
-		}
-		// Greedy set cover within the actual compatible SKU sets. Largest coverage
-		// wins, then least total slack, then stable revision ID. No invented length SKU.
-		for len(remaining) > 0 {
-			coverage := map[uuid.UUID][]int{}
-			modelsByID := map[uuid.UUID]cm.CmdbModelRevision{}
-			for n := range remaining {
-				r := out[n]
-				for _, m := range choicesByRecord[r.RecordKey] {
-					extra := number(Ext(m), "length_m") - value(r.LengthMaxM)
-					if extra <= p.MaximumExtraSlackM {
-						coverage[m.ModelRevisionId] = append(coverage[m.ModelRevisionId], n)
-						modelsByID[m.ModelRevisionId] = m
-					}
-				}
-			}
-			var chosen uuid.UUID
-			bestCount := -1
-			bestWaste := float32(math.MaxFloat32)
-			for id, indices := range coverage {
-				slack := float32(0)
-				for _, n := range indices {
-					slack += number(Ext(modelsByID[id]), "length_m") - value(out[n].LengthMaxM)
-				}
-				if len(indices) > bestCount || (len(indices) == bestCount && (slack < bestWaste || (slack == bestWaste && id.String() < chosen.String()))) {
-					chosen = id
-					bestCount = len(indices)
-					bestWaste = slack
-				}
-			}
-			if chosen == uuid.Nil {
-				break
-			}
-			model := modelsByID[chosen]
-			for _, n := range coverage[chosen] {
-				r := &out[n]
-				length := number(Ext(model), "length_m")
-				r.ModelRevisionId = ptr(chosen)
-				r.LengthM = &length
-				if r.Item != nil && r.Item.Attributes.Engineering != nil {
-					eng := *r.Item.Attributes.Engineering
-					selectedCableFacts(eng, model, labelFor(model.ModelRevisionId))
-				}
-				delete(remaining, n)
-			}
-		}
-		counts = map[uuid.UUID]int{}
-		lengths = map[uuid.UUID]float32{}
-		sum, waste = 0, 0
-		for _, r := range out {
-			if r.Kind == "connection" && r.ModelRevisionId != nil {
-				counts[*r.ModelRevisionId]++
-				lengths[*r.ModelRevisionId] = value(r.LengthM)
-				sum += value(r.LengthM)
-				if r.LengthMaxM != nil {
-					waste += value(r.LengthM) - *r.LengthMaxM
-				}
-			}
-		}
-	}
 	for id, count := range counts {
 		row := c.KickoffPlanningRecord{RecordKey: "50-bom:" + id.String(), Kind: "bom", Label: labelFor(id), ModelRevisionId: &id, Quantity: &count, LengthM: ptr(lengths[id]), Status: "catalog_sku", QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisCatalogSku), ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("cable"))}
 		for _, m := range catalog {
@@ -1457,7 +1367,9 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		if method == "apc" || method == "aoc" {
 			message = "部分连接缺少符合端口、布线路径或所选线缆方案的目录规格；已保留端接 / Some connections lack a catalog SKU matching the ports, route or selected cabling method; links are retained"
 		}
-		issues = append(issues, issue("cable", "CABLE_QUALIFICATION_REQUIRED", "cables", message, missing))
+		finding := issue("cable", "CABLE_QUALIFICATION_REQUIRED", "cables", message, missing)
+		finding.Severity = "info"
+		issues = append(issues, finding)
 	}
 	if unknown > 0 {
 		issues = append(issues, issue("cable", "PATH_OR_INTERNAL_ESTIMATE_REQUIRED", "paths", "已保留规格匹配；缺少空间/路径依据的连接暂不自动选择标准长度 / Specifications retained; length selection remains open", unknown))
@@ -1755,20 +1667,6 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 	group := value(groups[0].NetworkGroup)
 	requirements := networkRequirements(in.SiteConstraints)
 	var issues []c.KickoffPlanningIssue
-	groups = slices.DeleteFunc(groups, func(g c.KickoffInteractiveDeviceGroup) bool {
-		plane := rolePlane(switchGroupRole(g))
-		r := requirements[networkRequirementKey{group, plane}]
-		if g.AssetType != "switch" || !value(r.ExistingSwitchesOnly) || value(g.Procurement) == "existing" {
-			return false
-		}
-		i := issue("network", "SITE_REQUIREMENT_REUSE_EXCLUDED", g.GroupKey, "该网络仅利旧，此组未登记为已有设备，未用于本次配线 / Existing-only network excludes this switch group until marked as existing", g.Quantity)
-		i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{g.GroupKey}), NetworkGroup: &group, Plane: &plane}
-		issues = append(issues, i)
-		return true
-	})
-	if len(groups) == 0 {
-		return groups, issues
-	}
 	rails := 1
 	reference, referenceConflict := referenceForGroups(p, groups, models)
 	structured := reference != nil
@@ -2156,7 +2054,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			}
 			shortfall := unit > 0 && additionalSwitches(demand, minimum, fleet, recommendation.GroupKey, unit) > 0
 			if shortfall || demandTotal > capacity {
-				item := requirementIssue("SITE_REQUIREMENT_REUSE_SHORTFALL", role, "仅利旧范围内可用端口不足；核对现有交换机或修改采购约束 / Existing switch capacity is insufficient; review existing switches or the purchase constraint", r, int(demandTotal), int(capacity), false)
+				item := requirementIssue("SITE_REQUIREMENT_REUSE_SHORTFALL", role, "已选交换机的端口容量不足，请核对型号、端口配置或数量 / Selected switches have insufficient port capacity; review models, port modes or quantities", r, int(demandTotal), int(capacity), false)
 				issues = append(issues, item)
 			}
 			continue
@@ -2189,7 +2087,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		}
 		if unit > 0 {
 			if structured && !referenceConflict && (role == "leaf" || role == "spine") && len(fleet) == 1 &&
-				value(recommendation.Procurement) == "purchase" && recommendation.FixedRack == nil && recommendation.FixedRow == nil &&
+				recommendation.FixedRack == nil && recommendation.FixedRow == nil &&
 				recommendation.FixedUStart == nil && recommendation.FixedUPositions == nil && len(value(value(in.SiteConstraints).ExternalLinks)) == 0 {
 				required := additionalSwitches(demand, minimum, nil, recommendation.GroupKey, unit)
 				if spare := fleet[0].count - required; spare > 0 && (required > 0 || singleRackGB300 && role == "spine") {
@@ -2207,7 +2105,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 					continue
 				}
 			}
-			// Proposed purchases extend the selected group with its exact port mode.
+			// 定容建议沿用已选型号和端口模式。
 			n := additionalSwitches(demand, minimum, fleet, recommendation.GroupKey, unit)
 			if n == 0 {
 				continue
@@ -2335,7 +2233,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		var wiringIssues []c.KickoffPlanningIssue
 		if len(rewire) > 0 {
 			proposal := ApplyNetworkIntent(in, rewire[0])
-			routing := routingForPlacement(rs, in, policy, index)
+			routing := routingForPlacement(rs, in, policy)
 			reservations := map[string][]sitePortReservation{}
 			pairs, wiringIssues = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
 			kept = appendSiteReservations(kept, reservations)
@@ -2373,7 +2271,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 				pairs = append(pairs, e)
 			}
 		}
-		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, policy, solution.SolutionKey, kinds, index)
+		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, policy, kinds, index)
 		issues = append(issues, sitePathIssues(in, ds, pairs, connections, catalog)...)
 		retainOpticSelections(kept, connections)
 		kept = append(kept, connections...)
@@ -2581,7 +2479,6 @@ func setCableSummary(solution *c.KickoffPlanningSolution, bom []c.KickoffPlannin
 	solution.ProcurementLengthM = procurement
 	solution.SlackM = slack
 	solution.SkuCount = skuCount(bom)
-	solution.Objective = []float32{float32(solution.UnplacedCount), float32(cross), value(procurement), float32(solution.RackCount)}
 }
 
 func skuCount(records []c.KickoffPlanningRecord) int {

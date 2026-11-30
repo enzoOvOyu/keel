@@ -127,7 +127,6 @@ func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used
 	if site == nil || len(value(site.ExternalLinks)) == 0 {
 		return nil, nil
 	}
-	requirements := networkRequirements(site)
 	storage := storagePlans(site)
 	devices := map[string]device{}
 	for _, d := range ds {
@@ -151,7 +150,6 @@ func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used
 		a, ap, ok := endpoint(link.Local)
 		ak := a.key + "/" + ap.Name
 		group := value(a.groupInput.NetworkGroup)
-		reuse := requirements[networkRequirementKey{group, string(link.Network)}]
 		technology := "ethernet"
 		if link.Network == "storage" {
 			if intent := storage[group].Intent; intent != nil {
@@ -160,7 +158,7 @@ func siteExternalPairs(ds []device, site *c.KickoffSitePlanningConstraints, used
 				technology = "infiniband"
 			}
 		}
-		if !ok || used[ak] || a.kind != "switch" || value(reuse.ExistingSwitchesOnly) && value(a.groupInput.Procurement) != "existing" || !networkPort(ap, technology) || float32(speed(ap)) < value(link.MinimumGbps)*1e9 {
+		if !ok || used[ak] || a.kind != "switch" || !networkPort(ap, technology) || float32(speed(ap)) < value(link.MinimumGbps)*1e9 {
 			issues = append(issues, issue("network", "SITE_HANDOFF_LOCAL_PORT", link.Label, "请选择未占用且速率符合要求的本端交换机端口 / Select a free local switch port meeting the rate", 1))
 			continue
 		}

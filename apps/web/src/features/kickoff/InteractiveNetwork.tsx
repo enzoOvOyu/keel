@@ -552,7 +552,7 @@ export function NetworkPlanningInputs({
           </Field>
           {reuse(
             "compute",
-            w("计算网仅使用已有交换机", "Use existing compute switches only"),
+            w("计算网仅使用已选交换机", "Use selected compute switches only"),
           )}
         </div>
       )}
@@ -794,7 +794,7 @@ export function NetworkPlanningInputs({
           {demand.management.length > 0 &&
             reuse(
               "management",
-              w("带内网仅使用已有交换机", "Use existing in-band switches only"),
+              w("带内网仅使用已选交换机", "Use selected in-band switches only"),
             )}
           <ExternalHandoffs
             value={value}
@@ -836,8 +836,8 @@ export function NetworkPlanningInputs({
                   reuse(
                     "storage",
                     w(
-                      "独立存储网仅使用已有交换机",
-                      "Use existing dedicated storage switches only",
+                      "独立存储网仅使用已选交换机",
+                      "Use selected dedicated storage switches only",
                     ),
                   )}
                 {(mode === "dedicated" ||
@@ -934,7 +934,7 @@ export function NetworkPlanningInputs({
                 </Field>
                 {reuse(
                   "oob",
-                  w("带外网仅使用已有交换机", "Use existing OOB switches only"),
+                  w("带外网仅使用已选交换机", "Use selected OOB switches only"),
                 )}
               </div>
             )}

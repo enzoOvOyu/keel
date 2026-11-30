@@ -658,7 +658,6 @@ export function PlanningInputs({
       "purpose",
       "role",
       "network_group",
-      "procurement",
       "psu_feeds",
       "storage_bond_ports",
     ],
@@ -1845,31 +1844,6 @@ export function PlanningInputs({
                     }}
                   />
                 )}
-                {edit.kind === "group" &&
-                  (() => {
-                    const g = value.device_groups[edit.index];
-                    return (
-                      <Field label={w("采购口径", "Procurement")}>
-                        <Choice
-                          label={w("采购口径", "Procurement")}
-                          value={g.procurement || "unknown"}
-                          options={[
-                            ["unknown", w("未确认", "Unconfirmed")],
-                            ["existing", w("已有设备", "Existing equipment")],
-                            ["purchase", w("待采购", "To purchase")],
-                          ]}
-                          onChange={(v) =>
-                            group(edit.index, {
-                              procurement:
-                                v === "unknown"
-                                  ? undefined
-                                  : (v as Group["procurement"]),
-                            })
-                          }
-                        />
-                      </Field>
-                    );
-                  })()}
                 {edit.kind === "group" &&
                   value.device_groups[edit.index].asset_type !== "switch" && (
                     <BootRequirements
