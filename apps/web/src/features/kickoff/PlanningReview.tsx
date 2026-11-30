@@ -112,7 +112,6 @@ export function PlanningReview({
   planId,
   generation,
   selectedSolution,
-  setSolution,
   savedInput,
   onAdjust,
   onStage,
@@ -123,7 +122,6 @@ export function PlanningReview({
   planId: string;
   generation: PlanningRun;
   selectedSolution: string;
-  setSolution: (v: string) => void;
   savedInput?: S["KickoffInteractiveInput"];
   onAdjust: (target?: PlanningInputTarget) => void;
   onStage: () => void;
@@ -276,25 +274,12 @@ export function PlanningReview({
       void cache.invalidateQueries({ queryKey: ["interactive"] });
     }
   }, [done, cache]); // 完成时只刷新相关读模型，不重复提交。
-  function actionSolution() {
-    const requested = new URLSearchParams(window.location.search).get(
-      "solution",
-    );
-    return (
-      generation.staged_solution ||
-      generation.solutions.find((item) => item.solution_key === requested)
-        ?.solution_key ||
-      selectedSolution
-    );
-  }
   async function download() {
-    // The router can update the URL before React renders the new selection.
-    const key = actionSolution();
     setExporting(true);
     setExportError(null);
     try {
       const res = await fetch(
-        `/api/v1/kickoff/interactive/plans/${planId}/generations/${generation.generation_id}/export?solution=${encodeURIComponent(key)}`,
+        `/api/v1/kickoff/interactive/plans/${planId}/generations/${generation.generation_id}/export?solution=${encodeURIComponent(selectedSolution)}`,
         { headers: planningHeaders() },
       );
       if (!res.ok)
@@ -307,7 +292,7 @@ export function PlanningReview({
       a.download = "engineering-plan.xlsx";
       a.click();
       URL.revokeObjectURL(object);
-      setExported(`${generation.generation_id}:${key}`);
+      setExported(`${generation.generation_id}:${selectedSolution}`);
     } catch (e) {
       setExportError(e);
     } finally {
@@ -566,9 +551,7 @@ export function PlanningReview({
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div>
             <h2 className="font-semibold">
-              {generation.solutions.length === 1
-                ? w("本期工程方案", "Current engineering plan")
-                : w("历史规划结果", "Previous planning results")}
+              {w("本期工程方案", "Current engineering plan")}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
               {w("输入版本", "Input version")} {generation.input_version} ·{" "}
@@ -576,91 +559,6 @@ export function PlanningReview({
             </p>
           </div>
         </div>
-        {!generation.staged_solution && generation.solutions.length > 1 && (
-          <div className="overflow-x-auto border-t">
-            <table className="w-full min-w-[32rem] text-left text-sm tabular-nums">
-              <thead className="bg-muted/35 text-xs text-muted-foreground">
-                <tr>
-                  {[
-                    w("方案", "Solution"),
-                    w("跨排", "Cross-row"),
-                    w("峰值功率占比", "Peak power utilization"),
-                    w("待处理", "Open items"),
-                  ].map((label) => (
-                    <th
-                      key={label}
-                      scope="col"
-                      className="px-4 py-2 font-medium"
-                    >
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {generation.solutions.map((candidate) => {
-                  const selected = selectedSolution === candidate.solution_key;
-                  const open = candidate.issues.filter(
-                    (issue) =>
-                      issue.severity !== "info" &&
-                      ![
-                        "CABLE_QUALIFICATION_REQUIRED",
-                        "CABLE_COMPATIBILITY_UNAVAILABLE",
-                        "CABLE_CATALOG_LENGTH_UNAVAILABLE",
-                      ].includes(issue.code),
-                  ).length;
-                  const storageGap = candidate.issues.reduce(
-                    (count, issue) =>
-                      issue.code === "SITE_STORAGE_HOST_UNREACHABLE"
-                        ? count + issue.count
-                        : count,
-                    0,
-                  );
-                  return (
-                    <tr
-                      key={candidate.solution_key}
-                      className={
-                        selected ? "bg-primary/5" : "hover:bg-muted/50"
-                      }
-                    >
-                      <th scope="row" className="px-4 py-2">
-                        <Button
-                          type="button"
-                          variant={selected ? "secondary" : "ghost"}
-                          size="sm"
-                          aria-pressed={selected}
-                          onClick={() => {
-                            setSolution(candidate.solution_key);
-                            setExported("");
-                          }}
-                        >
-                          {name(candidate.solution_key)}
-                        </Button>
-                      </th>
-                      <td className="px-4">
-                        {candidate.cross_row_count.toLocaleString()}
-                      </td>
-                      <td className="px-4">
-                        {candidate.peak_rack_power_ratio == null
-                          ? "—"
-                          : `${(100 * candidate.peak_rack_power_ratio).toFixed(1)}%`}
-                      </td>
-                      <td className="px-4">
-                        {open}
-                        {storageGap > 0 && (
-                          <span className="ms-2 text-xs text-warning">
-                            {w("存储不可达", "Storage unreachable")} ·{" "}
-                            {storageGap}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
         <dl className="grid grid-cols-2 gap-4 border-t px-5 py-4 sm:grid-cols-3">
           {[
             [w("规划资产", "Planned assets"), solution.device_count],
@@ -1599,9 +1497,8 @@ export function PlanningReview({
               <Button
                 disabled={!canStage || working}
                 onClick={() => {
-                  if (actionSolution() !== selectedSolution) return;
                   setChecked(false);
-                  setConfirm(selectedSolution);
+                  setConfirm(generation.generation_id);
                 }}
               >
                 {working && <Loader2 className="size-4 animate-spin" />}
@@ -1658,7 +1555,7 @@ export function PlanningReview({
         )}
       </section>
       <Dialog
-        open={!!confirm && confirm === selectedSolution}
+        open={confirm === generation.generation_id}
         onOpenChange={(open) => {
           if (!open) setConfirm("");
         }}
@@ -1676,11 +1573,7 @@ export function PlanningReview({
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-lg bg-muted/40 p-4 text-sm">
-            <b>
-              {generation.solutions.length === 1
-                ? w("本期工程方案", "Current engineering plan")
-                : name(selectedSolution)}
-            </b>
+            <b>{w("本期工程方案", "Current engineering plan")}</b>
             <p className="mt-2 text-muted-foreground">
               {solution.device_count} {w("个规划资产", "planned assets")} ·{" "}
               {solution.rack_count} {w("个使用机柜", "racks used")} ·{" "}
@@ -1725,7 +1618,6 @@ export function PlanningReview({
             <Button
               disabled={!checked || !canStage || staging}
               onClick={() => {
-                if (actionSolution() !== selectedSolution) return;
                 setConfirm("");
                 onStage();
               }}

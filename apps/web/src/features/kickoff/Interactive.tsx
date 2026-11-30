@@ -470,12 +470,7 @@ function InteractiveProject() {
     },
   });
   const selectedSolution =
-    run.data?.staged_solution ||
-    run.data?.solutions.find(
-      (item) => item.solution_key === params.get("solution"),
-    )?.solution_key ||
-    run.data?.solutions[0]?.solution_key ||
-    "";
+    run.data?.staged_solution || run.data?.solutions[0]?.solution_key || "";
   const stage = useMutation({
     mutationFn: async () =>
       unwrap(
@@ -488,7 +483,7 @@ function InteractiveProject() {
               path: { planId: id, generationId: generation },
             },
             body: {
-              solution_key: run.data?.staged_solution || selectedSolution,
+              solution_key: selectedSolution,
               expected_input_version: selected?.input_version || 1,
               confirm_commit: true,
             },
@@ -989,7 +984,6 @@ function InteractiveProject() {
               ? selected.input
               : undefined
           }
-          setSolution={(s) => action({ solution: s })}
           onAdjust={(target) =>
             action({
               step: "input",
