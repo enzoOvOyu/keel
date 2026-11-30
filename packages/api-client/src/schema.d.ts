@@ -10748,6 +10748,8 @@ export interface components {
             mode_name: string;
         };
         KickoffInteractiveDeviceGroup: {
+            /** @description Confirmed project design power per device or integrated rack, in watts. Used when the selected revision has no verified maximum. Never modifies the catalog. */
+            planning_power_override_w?: number;
             /**
              * @description One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
              * @enum {string}
@@ -10816,6 +10818,17 @@ export interface components {
              */
             confirm_commit: boolean;
             expected_input_version: number;
+        };
+        KickoffPlanningPowerEstimate: {
+            group_key: string;
+            quantity: number;
+            /** Format: uuid */
+            model_revision_id: string;
+            /** @enum {string} */
+            basis: "scaled_typical" | "vendor_reference" | "project_budget";
+            reference_w: number;
+            factor: number;
+            planning_w: number;
         };
         KickoffComputeUnitPlane: {
             plane: string;
@@ -10927,6 +10940,7 @@ export interface components {
         KickoffPlanningSolution: {
             solution_key: string;
             title: string;
+            power_estimates?: components["schemas"]["KickoffPlanningPowerEstimate"][];
             rack_count: number;
             device_count: number;
             unplaced_count: number;
@@ -11459,6 +11473,7 @@ export interface components {
         KickoffPlanningPolicy: {
             /** @enum {string} */
             power_basis: "typical" | "maximum" | "design";
+            /** @description Multiplier for planning from typical device power when no verified maximum or applicable vendor reference exists. Omitted uses 1.25. Values below 1 are treated as 1 for legacy inputs. Rack reserve is applied separately. */
             design_power_factor?: number;
             /**
              * @description Fraction of site-declared available cabinet power kept unused by this plan. New planning load must be <= available_power_w * (1 - ratio); independent from A/B N-1 checks. Omitted uses 0.30.
@@ -18701,6 +18716,7 @@ export interface components {
             compute_networks?: components["schemas"]["KickoffEffectiveComputeNetwork"][];
             effective_network_requirements?: components["schemas"]["KickoffSiteNetworkRequirement"][];
             effective_storage_requirements?: components["schemas"]["KickoffSiteStorageGroup"][];
+            power_estimates?: components["schemas"]["KickoffPlanningPowerEstimate"][];
             /** @description Optional input targets keyed by the corresponding localized check. */
             actions?: components["schemas"]["KickoffDeviceDemandAction"][];
             advice?: string;

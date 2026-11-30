@@ -104,7 +104,12 @@ export function PowerPlanningSettings({
   );
   const [open, setOpen] = useState(initialOpen && !disabled);
   const [reserveText, setReserveText] = useState(String(reserve));
+  const [factorText, setFactorText] = useState(
+    String(policy.design_power_factor ?? 1.25),
+  );
   const reserveValid = Number(reserveText) >= 25 && Number(reserveText) < 100;
+  const factor = Number(factorText);
+  const factorValid = factor >= 1 && factor <= 2;
   return (
     <div
       id="interactive-power-reserve"
@@ -128,7 +133,10 @@ export function PowerPlanningSettings({
         disabled={disabled}
         open={!disabled && open}
         onOpenChange={(next) => {
-          if (next) setReserveText(String(reserve));
+          if (next) {
+            setReserveText(String(reserve));
+            setFactorText(String(policy.design_power_factor ?? 1.25));
+          }
           setOpen(next);
         }}
       >
@@ -157,6 +165,25 @@ export function PowerPlanningSettings({
               aria-invalid={!reserveValid}
             />
           </Field>
+          <Field label={w("典型功耗估算系数", "Typical power multiplier")}>
+            <Input
+              type="number"
+              min="1"
+              max="2"
+              step="0.01"
+              value={factorText}
+              aria-invalid={!factorValid}
+              onChange={(event) => {
+                setFactorText(event.target.value);
+                const multiplier = Number(event.target.value);
+                if (multiplier >= 1 && multiplier <= 2)
+                  change({
+                    ...value,
+                    policy: { ...policy, design_power_factor: multiplier },
+                  });
+              }}
+            />
+          </Field>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox
               checked={policy.require_n_minus_one}
@@ -171,7 +198,7 @@ export function PowerPlanningSettings({
           </label>
           <div className="flex justify-end border-t pt-3">
             <SheetClose asChild>
-              <Button type="button" disabled={!reserveValid}>
+              <Button type="button" disabled={!reserveValid || !factorValid}>
                 {w("完成设置", "Done")}
               </Button>
             </SheetClose>
@@ -190,7 +217,9 @@ export function EngineeringConstraints({
   value: InputModel;
   effectiveSolution?: Pick<
     components["schemas"]["KickoffPlanningSolution"],
-    "effective_network_requirements" | "effective_storage_requirements"
+    | "effective_network_requirements"
+    | "effective_storage_requirements"
+    | "power_estimates"
   >;
   w: NetworkWords;
 }) {
@@ -210,6 +239,25 @@ export function EngineeringConstraints({
     ]),
   );
   const rackLabel = (key: string) => rackLabels.get(key) ?? key;
+  const power = (watts: number) =>
+    watts >= 1000
+      ? `${Number((watts / 1000).toFixed(3))} kW`
+      : `${Number(watts.toFixed(2))} W`;
+  const powerEstimates = (effectiveSolution?.power_estimates ?? []).map(
+    (item) => {
+      const perDevice = w(
+        `${power(item.planning_w)}/台 · ${item.quantity} 台`,
+        `${power(item.planning_w)} per unit · ${item.quantity} units`,
+      );
+      return {
+        label: item.group_key,
+        details:
+          item.basis === "scaled_typical"
+            ? `${w("典型功耗", "Typical power")} ${power(item.reference_w)} × ${Number(item.factor.toFixed(3))} = ${perDevice}`
+            : `${item.basis === "project_budget" ? w("项目指定", "Project design input") : w("厂商参考预算", "Vendor reference budget")} · ${perDevice}`,
+      };
+    },
+  );
   const rowLabel = (row: string) => row.split("/").filter(Boolean).join(" / ");
   const mountingFace = {
     front: w("正面", "Front"),
@@ -442,6 +490,14 @@ export function EngineeringConstraints({
               : w("未启用单路失效核算", "Single-feed loss check off")}
           </p>
         </div>
+        {powerEstimates.length > 0 && (
+          <div className={rowStyle}>
+            <h3 className={titleStyle}>
+              {w("规划功耗估算", "Planning power estimates")}
+            </h3>
+            {scopedValues(powerEstimates)}
+          </div>
+        )}
         <div className={rowStyle}>
           <h3 className={titleStyle}>{w("设备落位", "Device placement")}</h3>
           {scopedValues(placements)}

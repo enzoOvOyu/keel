@@ -432,7 +432,11 @@ export function PlanningInputs({
               ...patch,
               ...("model_revision_id" in patch &&
               patch.model_revision_id !== r.model_revision_id
-                ? { port_modes: undefined, storage_bond_ports: undefined }
+                ? {
+                    port_modes: undefined,
+                    storage_bond_ports: undefined,
+                    planning_power_override_w: undefined,
+                  }
                 : {}),
             }
           : r,
@@ -1846,6 +1850,29 @@ export function PlanningInputs({
                         });
                     }}
                   />
+                )}
+                {edit.kind === "group" && editedGroup?.model_revision_id && (
+                  <Field
+                    label={w(
+                      "项目设计功耗（W/台，可选）",
+                      "Project design power (W per unit, optional)",
+                    )}
+                  >
+                    <Input
+                      type="number"
+                      min="0.01"
+                      step="any"
+                      value={editedGroup.planning_power_override_w ?? ""}
+                      onChange={(event) =>
+                        group(edit.index, {
+                          planning_power_override_w:
+                            event.target.value === ""
+                              ? undefined
+                              : Number(event.target.value),
+                        })
+                      }
+                    />
+                  </Field>
                 )}
                 {edit.kind === "group" &&
                   value.device_groups[edit.index].asset_type !== "switch" && (

@@ -362,7 +362,7 @@ export function ModelConfigurationPicker({
             <p className="text-xs text-muted-foreground">
               {maximumPower
                 ? w("整机最大功耗", "Maximum system power")
-                : w("规划功耗参考", "Planning power reference")}{" "}
+                : w("型号功耗参考", "Catalog power reference")}{" "}
               {powerText} {shownPower >= 1000 ? "kW" : "W"}
             </p>
           )}

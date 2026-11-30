@@ -2023,6 +2023,27 @@ func (e KickoffPlanningPolicyPowerBasis) Valid() bool {
 	}
 }
 
+// Defines values for KickoffPlanningPowerEstimateBasis.
+const (
+	ProjectBudget   KickoffPlanningPowerEstimateBasis = "project_budget"
+	ScaledTypical   KickoffPlanningPowerEstimateBasis = "scaled_typical"
+	VendorReference KickoffPlanningPowerEstimateBasis = "vendor_reference"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningPowerEstimateBasis enum.
+func (e KickoffPlanningPowerEstimateBasis) Valid() bool {
+	switch e {
+	case ProjectBudget:
+		return true
+	case ScaledTypical:
+		return true
+	case VendorReference:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffPlanningRecordKind.
 const (
 	KickoffPlanningRecordKindAssembly        KickoffPlanningRecordKind = "assembly"
@@ -4097,6 +4118,7 @@ type KickoffDeviceDemandCheck struct {
 	ComputeNetworks              *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
 	EffectiveNetworkRequirements *[]KickoffSiteNetworkRequirement  `json:"effective_network_requirements,omitempty"`
 	EffectiveStorageRequirements *[]KickoffSiteStorageGroup        `json:"effective_storage_requirements,omitempty"`
+	PowerEstimates               *[]KickoffPlanningPowerEstimate   `json:"power_estimates,omitempty"`
 	Sections                     *[]KickoffDeviceDemandSection     `json:"sections,omitempty"`
 }
 
@@ -4671,6 +4693,9 @@ type KickoffInteractiveDeviceGroup struct {
 	ModelRevisionId   *openapi_types.UUID                        `json:"model_revision_id,omitempty"`
 	MountingFace      *KickoffInteractiveDeviceGroupMountingFace `json:"mounting_face,omitempty"`
 	NetworkGroup      *string                                    `json:"network_group,omitempty"`
+
+	// PlanningPowerOverrideW Confirmed project design power per device or integrated rack, in watts. Used when the selected revision has no verified maximum. Never modifies the catalog.
+	PlanningPowerOverrideW *float32 `json:"planning_power_override_w,omitempty"`
 
 	// Platform One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
 	Platform *KickoffInteractiveDeviceGroupPlatform `json:"platform,omitempty"`
@@ -5374,6 +5399,7 @@ type KickoffPlanningPath struct {
 
 // KickoffPlanningPolicy defines model for KickoffPlanningPolicy.
 type KickoffPlanningPolicy struct {
+	// DesignPowerFactor Multiplier for planning from typical device power when no verified maximum or applicable vendor reference exists. Omitted uses 1.25. Values below 1 are treated as 1 for legacy inputs. Rack reserve is applied separately.
 	DesignPowerFactor  *float32                        `json:"design_power_factor,omitempty"`
 	InternalLengthMaxM *float32                        `json:"internal_length_max_m,omitempty"`
 	InternalLengthMinM *float32                        `json:"internal_length_min_m,omitempty"`
@@ -5396,6 +5422,20 @@ type KickoffPlanningPortMode struct {
 	ModeName     string `json:"mode_name"`
 	TemplatePath string `json:"template_path"`
 }
+
+// KickoffPlanningPowerEstimate defines model for KickoffPlanningPowerEstimate.
+type KickoffPlanningPowerEstimate struct {
+	Basis           KickoffPlanningPowerEstimateBasis `json:"basis"`
+	Factor          float32                           `json:"factor"`
+	GroupKey        string                            `json:"group_key"`
+	ModelRevisionId openapi_types.UUID                `json:"model_revision_id"`
+	PlanningW       float32                           `json:"planning_w"`
+	Quantity        int                               `json:"quantity"`
+	ReferenceW      float32                           `json:"reference_w"`
+}
+
+// KickoffPlanningPowerEstimateBasis defines model for KickoffPlanningPowerEstimate.Basis.
+type KickoffPlanningPowerEstimateBasis string
 
 // KickoffPlanningRackReuseRequest defines model for KickoffPlanningRackReuseRequest.
 type KickoffPlanningRackReuseRequest struct {
@@ -5560,19 +5600,20 @@ type KickoffPlanningSolution struct {
 	Issues                       []KickoffPlanningIssue            `json:"issues"`
 
 	// Objective Engineering metrics for the generated revision. Catalog coverage, orderable length and SKU count are reported separately.
-	Objective            []float32               `json:"objective"`
-	PeakRackPowerRatio   *float32                `json:"peak_rack_power_ratio,omitempty"`
-	ProcurementLengthM   *float32                `json:"procurement_length_m"`
-	RackCount            int                     `json:"rack_count"`
-	Racks                []KickoffPlanningMetric `json:"racks"`
-	SkuCount             int                     `json:"sku_count"`
-	SlackM               *float32                `json:"slack_m"`
-	SolutionKey          string                  `json:"solution_key"`
-	Title                string                  `json:"title"`
-	UnconnectedEndpoints *int                    `json:"unconnected_endpoints,omitempty"`
-	UnplacedCount        int                     `json:"unplaced_count"`
-	UnroutedConnections  *int                    `json:"unrouted_connections,omitempty"`
-	UnselectedCables     *int                    `json:"unselected_cables,omitempty"`
+	Objective            []float32                       `json:"objective"`
+	PeakRackPowerRatio   *float32                        `json:"peak_rack_power_ratio,omitempty"`
+	PowerEstimates       *[]KickoffPlanningPowerEstimate `json:"power_estimates,omitempty"`
+	ProcurementLengthM   *float32                        `json:"procurement_length_m"`
+	RackCount            int                             `json:"rack_count"`
+	Racks                []KickoffPlanningMetric         `json:"racks"`
+	SkuCount             int                             `json:"sku_count"`
+	SlackM               *float32                        `json:"slack_m"`
+	SolutionKey          string                          `json:"solution_key"`
+	Title                string                          `json:"title"`
+	UnconnectedEndpoints *int                            `json:"unconnected_endpoints,omitempty"`
+	UnplacedCount        int                             `json:"unplaced_count"`
+	UnroutedConnections  *int                            `json:"unrouted_connections,omitempty"`
+	UnselectedCables     *int                            `json:"unselected_cables,omitempty"`
 }
 
 // KickoffPlanningUpload defines model for KickoffPlanningUpload.

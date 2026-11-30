@@ -37,7 +37,7 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 		if name == "" {
 			name = group.GroupKey
 		}
-		power, basis := planningPower(models[value(group.ModelRevisionId)], policy)
+		power, basis := planningGroupPower(group, models[value(group.ModelRevisionId)], policy)
 		if power == nil {
 			missingModelGroups = append(missingModelGroups, group.GroupKey)
 			unknownDevices += group.Quantity
@@ -117,8 +117,8 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 		room(local("电力：请先添加机柜并填写单柜可用功率。", "Power: add racks and enter their available power first."))
 	case estimatedDevices > 0:
 		summary := local(
-			"电力估算：已知机柜扣除 %.1f%% 预留后可用 %s kW，已纳入核算的设备预计需要 %s kW（含 %d 台设备的型号参考功耗）。",
-			"Power estimate: known racks with %.1f%% reserve have %s kW; devices included in the calculation are estimated to need %s kW (includes catalog estimates for %d devices).")
+			"电力估算：已知机柜扣除 %.1f%% 预留后可用 %s kW，已纳入核算的设备预计需要 %s kW（含 %d 台设备的规划估算功耗）。",
+			"Power estimate: known racks with %.1f%% reserve have %s kW; devices included in the calculation are estimated to need %s kW (includes planning estimates for %d devices).")
 		add(fmt.Sprintf(summary, float64(value(policy.PowerReserveRatio))*100, demandKW(supplied), demandKW(needed), estimatedDevices))
 		if unknownRacks == 0 && needed > supplied {
 			room(fmt.Sprintf(local(

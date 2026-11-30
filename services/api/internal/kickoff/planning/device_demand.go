@@ -134,6 +134,7 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 			report("oob", "带外接入缺交换机。带外汇聚设备不能替代 BMC 接入交换机。", "Add an OOB access switch. An aggregation switch does not replace BMC access.")
 		}
 	}
+	result.PowerEstimates = planningPowerEstimates(in, models, Policy(in))
 	checkDevicePower(in, models, local, func(check, focus, subject string) {
 		if focus == "" {
 			add("power", check)

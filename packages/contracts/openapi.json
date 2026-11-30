@@ -56002,6 +56002,11 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "planning_power_override_w": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Confirmed project design power per device or integrated rack, in watts. Used when the selected revision has no verified maximum. Never modifies the catalog."
+          },
           "platform": {
             "type": "string",
             "enum": [
@@ -56255,6 +56260,52 @@
           "solution_key",
           "expected_input_version"
         ]
+      },
+      "KickoffPlanningPowerEstimate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "group_key",
+          "quantity",
+          "model_revision_id",
+          "basis",
+          "reference_w",
+          "factor",
+          "planning_w"
+        ],
+        "properties": {
+          "group_key": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "scaled_typical",
+              "vendor_reference",
+              "project_budget"
+            ]
+          },
+          "reference_w": {
+            "type": "number",
+            "minimum": 0
+          },
+          "factor": {
+            "type": "number",
+            "minimum": 1
+          },
+          "planning_w": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
       },
       "KickoffComputeUnitPlane": {
         "type": "object",
@@ -56639,6 +56690,12 @@
           },
           "title": {
             "type": "string"
+          },
+          "power_estimates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningPowerEstimate"
+            }
           },
           "rack_count": {
             "type": "integer",
@@ -59001,7 +59058,8 @@
           "design_power_factor": {
             "type": "number",
             "minimum": 0.1,
-            "maximum": 2
+            "maximum": 2,
+            "description": "Multiplier for planning from typical device power when no verified maximum or applicable vendor reference exists. Omitted uses 1.25. Values below 1 are treated as 1 for legacy inputs. Rack reserve is applied separately."
           },
           "power_reserve_ratio": {
             "description": "Fraction of site-declared available cabinet power kept unused by this plan. New planning load must be <= available_power_w * (1 - ratio); independent from A/B N-1 checks. Omitted uses 0.30.",
@@ -91105,6 +91163,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/KickoffSiteStorageGroup"
+            }
+          },
+          "power_estimates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningPowerEstimate"
             }
           },
           "actions": {
