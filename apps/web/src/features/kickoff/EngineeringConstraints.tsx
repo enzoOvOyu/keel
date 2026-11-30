@@ -537,11 +537,13 @@ export function CustomerPlanningNotes({
   value,
   change,
   disabled,
+  showPrior = false,
   w,
 }: {
   value: InputModel;
   change: (input: InputModel) => void;
   disabled: boolean;
+  showPrior?: boolean;
   w: NetworkWords;
 }) {
   const notes = value.customer_notes ?? [];
@@ -558,7 +560,11 @@ export function CustomerPlanningNotes({
     })),
   ].filter(({ note }) => note.trim());
   return (
-    <div className="rounded-xl border bg-card px-5 py-3">
+    <div
+      id="interactive-customer-notes"
+      tabIndex={-1}
+      className="scroll-mt-20 rounded-xl border bg-card px-5 py-3 focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <Field label={w("客户说明（选填）", "Customer notes (optional)")}>
         <Textarea
           disabled={disabled}
@@ -573,7 +579,7 @@ export function CustomerPlanningNotes({
         />
       </Field>
       {legacy.length > 0 && (
-        <Sheet>
+        <Sheet defaultOpen={showPrior && !disabled}>
           <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <p>
               {w(

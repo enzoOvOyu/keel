@@ -513,12 +513,16 @@ func siteFacilityIssues(in c.KickoffInteractiveInput, ds []device) []c.KickoffPl
 		}
 		capacityMissing := group.AvailableW == nil ||
 			(group.Kind == "power" && policy.RequireNMinusOne && group.AvailableAfterFailureW == nil)
-		if capacityMissing || unknown > 0 {
-			message := "请补充分区可用容量或单路失效后的容量 / Enter the available zone capacity or capacity after a feed failure"
-			if !capacityMissing {
-				message = fmt.Sprintf("分区容量已登记，有 %d 台设备缺少可用于核算的功耗 / Zone capacity is recorded; %d devices lack usable power data", unknown, unknown)
+		if capacityMissing {
+			message := "请补充分区可用容量 / Enter the available zone capacity"
+			if group.AvailableW != nil {
+				message = "请补充供电分区单路失效后的可用容量 / Enter the power zone capacity after a feed failure"
 			}
 			issues = append(issues, issue("power", "SITE_FACILITY_CAPACITY_UNKNOWN", group.Label, message, 1))
+			continue
+		}
+		// 缺功耗由设备型号缺项统一呈现，同一设备可能同时处于供电和液冷分区。
+		if unknown > 0 {
 			continue
 		}
 		if group.Kind == "liquid_cooling" && load > *group.AvailableW {

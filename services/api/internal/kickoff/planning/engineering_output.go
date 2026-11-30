@@ -3,8 +3,10 @@ package planning
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
+	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
 )
@@ -199,7 +201,7 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 			solution.Issues = append(solution.Issues, i)
 		}
 	}
-	missingPower := "型号缺少最大功耗 / Model maximum power is missing"
+	missingPower := "设备型号缺少可用于核算的功耗 / Device model has no usable power data"
 	if policy.PowerBasis == "typical" {
 		missingPower = "型号缺少典型功耗 / Model typical power is missing"
 	}
@@ -213,9 +215,18 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 			key := d.model.ModelRevisionId.String() + ":" + label
 			if i, exists := powerIssueByModel[key]; exists {
 				solution.Issues[i].Count++
+				groups := solution.Issues[i].Detail.GroupKeys
+				if !slices.Contains(*groups, d.group) {
+					*groups = append(*groups, d.group)
+				}
 			} else {
 				powerIssueByModel[key] = len(solution.Issues)
-				solution.Issues = append(solution.Issues, issue("power", "POWER_UNKNOWN", label, missingPower, 1))
+				finding := issue("power", "POWER_UNKNOWN", label, missingPower, 1)
+				finding.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{d.group})}
+				if d.model.ModelRevisionId != uuid.Nil {
+					finding.Detail.ModelRevisionId = ptr(d.model.ModelRevisionId)
+				}
+				solution.Issues = append(solution.Issues, finding)
 			}
 		}
 		attrs := map[string]interface{}{"display_name": d.key, "asset_type": d.kind, "model_name": d.groupInput.ModelDescription}

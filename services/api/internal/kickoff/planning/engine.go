@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-30.15"
+const Version = "planning-2026-11-30.16"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -2348,7 +2348,7 @@ func groupIssues(input []c.KickoffPlanningIssue) []c.KickoffPlanningIssue {
 	index := map[string]int{}
 	for _, i := range input {
 		key := i.Code + string(i.Scope)
-		if i.Code == "POWER_UNKNOWN" || i.Code == "PLACEMENT_POWER_LIMIT" {
+		if i.Code == "POWER_UNKNOWN" || i.Code == "PLACEMENT_POWER_LIMIT" || i.Code == "SITE_FACILITY_CAPACITY_UNKNOWN" {
 			key += ":" + i.Subject + ":" + i.Message
 		}
 		if i.Detail != nil {

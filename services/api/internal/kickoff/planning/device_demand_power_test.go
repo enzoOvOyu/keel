@@ -1,6 +1,7 @@
 package planning
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -65,6 +66,33 @@ func TestPlanningKeepsPowerWarningsPerModel(t *testing.T) {
 	got := groupIssues(input)
 	if len(got) != 2 || got[0].Subject != "SN5610" || got[0].Count != 36 || got[1].Subject != "SN2201" || got[1].Count != 3 {
 		t.Fatalf("unexpected power warnings: %+v", got)
+	}
+}
+
+func TestUnknownDevicePowerDoesNotDuplicateZoneFindings(t *testing.T) {
+	in, models := fixture(2, 1)
+	group := in.DeviceGroups[0]
+	model := models[*group.ModelRevisionId]
+	model.Specification.Infrastructure.MaximumPowerW = nil
+	in.SiteConstraints = &c.KickoffSitePlanningConstraints{FacilityGroups: ptr([]c.KickoffSiteFacilityGroup{
+		{Kind: "power", Label: "feed", RackKeys: []string{in.Resources[0].ResourceKey}, AvailableW: ptr(float32(80000))},
+		{Kind: "liquid_cooling", Label: "cooling", RackKeys: []string{in.Resources[0].ResourceKey}, AvailableW: ptr(float32(80000))},
+	})}
+	solution := Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil).Solutions[0]
+	unknown := 0
+	for _, finding := range solution.Issues {
+		switch finding.Code {
+		case "SITE_FACILITY_CAPACITY_UNKNOWN":
+			t.Fatalf("registered capacity was reported missing: %+v", finding)
+		case "POWER_UNKNOWN":
+			unknown += finding.Count
+			if value(finding.Detail.ModelRevisionId) != *group.ModelRevisionId || !slices.Contains(value(finding.Detail.GroupKeys), group.GroupKey) {
+				t.Fatalf("expected exact model and group in power finding: %+v", finding)
+			}
+		}
+	}
+	if unknown != 2 {
+		t.Fatalf("expected two devices missing power, got %d", unknown)
 	}
 }
 

@@ -11,6 +11,7 @@ export type PlanningInputFocus =
   | "placement"
   | "network"
   | "requirements"
+  | "customer-notes"
   | "power-reserve"
   | "cabling"
   | "site";
@@ -21,7 +22,7 @@ export type PlanningInputTarget = {
 type Tab = "room" | "devices" | "connections" | "cables";
 type Rule = {
   tab: Tab;
-  impact: Copy;
+  impact?: Copy;
   focus?: PlanningInputFocus;
   advisory?: true;
 };
@@ -182,8 +183,16 @@ const rules: Record<string, Rule> = {
     tab: "room",
     focus: "model",
     impact: [
-      "这些设备尚未完整计入负载。选择有功耗资料的型号配置，再重新生成。",
-      "These devices are missing from the power calculation. Select a revision with power data, then regenerate.",
+      "这些设备尚未计入负载。请核对已选型号版本。型号库有新版时重新选择，缺资料时补齐型号功耗后再生成。",
+      "These devices are missing from the load calculation. Review the selected revision. Choose an updated version or complete its catalog power data, then regenerate.",
+    ],
+  },
+  SITE_FACILITY_CAPACITY_UNKNOWN: {
+    tab: "room",
+    focus: "room",
+    impact: [
+      "在机房资源核对分区容量。涉及供电单路失效时，补充失效后的可用容量。",
+      "Review zone capacity in Room Resources. If feed loss is in scope, enter the available capacity after failure.",
     ],
   },
   ASSEMBLY_TEMPLATE_REQUIRED: modelPorts,
@@ -426,6 +435,7 @@ export const inputAnchors: Record<PlanningInputFocus, string> = {
   placement: "interactive-device-demand",
   network: "interactive-network",
   requirements: "interactive-resilience",
+  "customer-notes": "interactive-customer-notes",
   "power-reserve": "interactive-power-reserve",
   cabling: "interactive-cabling",
   site: "interactive-room-resources",
@@ -439,6 +449,7 @@ export const inputAction: Record<PlanningInputFocus, Copy> = {
   placement: ["修改落位限制", "Edit placement constraints"],
   network: ["修改网络要求", "Edit network requirements"],
   requirements: ["修改工程约束", "Edit engineering requirements"],
+  "customer-notes": ["核对历史目标", "Review prior objectives"],
   "power-reserve": ["核对电力预留", "Review power reserve"],
   cabling: ["修改线缆方案", "Edit cabling method"],
   site: ["修改现场条件", "Edit site conditions"],
@@ -482,10 +493,12 @@ export function engineeringRequirementFindings(
           target = { focus: "cabling" };
           break;
         default:
-          target = {
-            focus: "site",
-            subject: `network_requirements:${plane}:${subject}`,
-          };
+          target = plane
+            ? {
+                focus: "site",
+                subject: `network_requirements:${plane}:${subject}`,
+              }
+            : { focus: "network" };
       }
       return {
         code: issue.code,
@@ -502,11 +515,19 @@ export function reviewFindings(
   groups: Group[] = [],
   racks: string[] = [],
 ) {
+  const isLegacyFacilityLoad = (issue: Issue) =>
+    issue.code === "SITE_FACILITY_CAPACITY_UNKNOWN" &&
+    (issue.message.includes("缺少可用于核算的功耗") ||
+      issue.message.includes("lack usable power data"));
+  const hasDevicePowerFinding = issues.some(
+    (issue) => issue.code === "POWER_UNKNOWN",
+  );
   return issues
     .filter(
       (issue) =>
         !issue.code.startsWith("SITE_REQUIREMENT_") &&
         !issue.code.startsWith("SITE_BOOT_") &&
+        !(hasDevicePowerFinding && isLegacyFacilityLoad(issue)) &&
         ![
           "POWER_REFERENCE_ESTIMATE",
           "PLACEMENT_TEXT_APPLIED",
@@ -522,7 +543,9 @@ export function reviewFindings(
             ? "facility_groups"
             : undefined;
       const rule: Rule =
-        rules[issue.code] ??
+        (isLegacyFacilityLoad(issue)
+          ? rules.POWER_UNKNOWN
+          : rules[issue.code]) ??
         (issue.code === "SITE_STORAGE_SWITCH_CAPABILITY"
           ? sizing
           : undefined) ??
@@ -536,7 +559,7 @@ export function reviewFindings(
               ],
             }
           : undefined) ??
-        (issue.code.startsWith("SITE_")
+        (siteSection
           ? {
               tab:
                 issue.scope === "cable"
@@ -559,10 +582,6 @@ export function reviewFindings(
                     ? "connections"
                     : "room",
               advisory: issue.severity === "info" || undefined,
-              impact: [
-                "当前没有对应的工程输入可修复，请由平台核对这条规划诊断。",
-                "No engineering input fixes this finding. Ask the platform team to investigate this planning diagnostic.",
-              ],
             });
       const fields = issue.subject.split(/\s+\/\s+|\//);
       const exactGroup = groups.find(
@@ -612,6 +631,13 @@ export function reviewFindings(
                 : subject),
           }
         : undefined;
+      if (
+        target?.focus === "model" &&
+        !groups.some((group) => group.group_key === target.subject)
+      ) {
+        target.focus = "devices";
+        target.subject = undefined;
+      }
       return { issue, ...rule, target, reason: issueReason(issue.message) };
     });
 }

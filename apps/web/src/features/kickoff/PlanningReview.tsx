@@ -504,6 +504,19 @@ export function PlanningReview({
     savedInput?.resources.map((rack) => rack.resource_key),
   );
   const engineeringChecks = engineeringRequirementFindings(solution.issues);
+  const siteSuggestions = (generation.proposal?.site_suggestions ?? []).flatMap(
+    (suggestion) => {
+      if (suggestion.category === "expansion" || suggestion.category === "boot")
+        return [];
+      const section = {
+        external_handoff: "external_links",
+        storage: "storage_groups",
+        facilities: "facility_groups",
+        cabling: "paths",
+      }[suggestion.category];
+      return [{ ...suggestion, section }];
+    },
+  );
   const pending = findings.filter((finding) => !finding.advisory);
   const historical =
     currentInputVersion != null &&
@@ -627,9 +640,9 @@ export function PlanningReview({
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => onAdjust({ focus: "requirements" })}
+                onClick={() => onAdjust({ focus: "customer-notes" })}
               >
-                {w("修改目标描述", "Edit project objective")}
+                {w(...inputAction["customer-notes"])}
               </Button>
               <Button
                 size="sm"
@@ -850,16 +863,19 @@ export function PlanningReview({
                   {issue.subject && (
                     <div className="mt-1 break-words text-xs text-muted-foreground">
                       {issue.subject} · {issue.count}
+                      {issue.code === "POWER_UNKNOWN" && w(" 台", " devices")}
                     </div>
                   )}
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {advisory && (
-                      <span className="mr-2 font-medium">
-                        {w("说明", "Note")}
-                      </span>
-                    )}
-                    {w(...impact)}
-                  </div>
+                  {impact && (
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {advisory && (
+                        <span className="mr-2 font-medium">
+                          {w("说明", "Note")}
+                        </span>
+                      )}
+                      {w(...impact)}
+                    </div>
+                  )}
                 </div>
                 {target && (
                   <Button
@@ -1358,51 +1374,36 @@ export function PlanningReview({
             <p className="mt-4 max-w-5xl text-sm leading-6 text-muted-foreground">
               {generation.proposal?.rationale}
             </p>
-            {!!generation.proposal?.site_suggestions?.length && (
+            {siteSuggestions.length > 0 && (
               <ul className="mt-4 divide-y border-y">
-                {generation.proposal.site_suggestions
-                  .filter(
-                    (suggestion) =>
-                      suggestion.category !== "expansion" &&
-                      suggestion.category !== "boot",
-                  )
-                  .map((suggestion) => {
-                    const focus = {
-                      external_handoff: "external_links",
-                      storage: "storage_groups",
-                      expansion: undefined,
-                      facilities: "facility_groups",
-                      cabling: "paths",
-                    } as const;
-                    return (
-                      <li
-                        key={
-                          suggestion.category + ":" + suggestion.source_index
+                {siteSuggestions.map((suggestion) => {
+                  return (
+                    <li
+                      key={suggestion.category + ":" + suggestion.source_index}
+                      className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+                    >
+                      <div>
+                        <p>{suggestion.action}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {suggestion.source_excerpt}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          onAdjust({
+                            focus: "site",
+                            subject: suggestion.section,
+                          })
                         }
-                        className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
                       >
-                        <div>
-                          <p>{suggestion.action}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {suggestion.source_excerpt}
-                          </p>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            onAdjust({
-                              focus: "site",
-                              subject: focus[suggestion.category],
-                            })
-                          }
-                        >
-                          {w("打开对应输入", "Open relevant input")}
-                        </Button>
-                      </li>
-                    );
-                  })}
+                        {w("打开对应输入", "Open relevant input")}
+                      </Button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             <div className="mt-4 divide-y border-y">

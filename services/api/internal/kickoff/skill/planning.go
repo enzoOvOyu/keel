@@ -431,7 +431,7 @@ func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms
 		seen := map[string]bool{}
 		kept := (*p.SiteSuggestions)[:0]
 		for _, item := range *p.SiteSuggestions {
-			if item.Category == "expansion" {
+			if item.Category == "expansion" || item.Category == "boot" {
 				continue
 			}
 			if item.SourceIndex < 0 || item.SourceIndex >= len(lines) ||

@@ -1191,6 +1191,7 @@ export function NetworkPlanningInputs({
         value={value}
         change={change}
         disabled={disabled}
+        showPrior={focus?.focus === "customer-notes"}
         w={w}
       />
     </>
