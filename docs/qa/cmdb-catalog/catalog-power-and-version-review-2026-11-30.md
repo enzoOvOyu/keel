@@ -32,3 +32,16 @@
 ## 浏览器验证
 
 在 H100 小型 DDN 测试项目打开「设备需求」，由设备组进入型号抽屉，搜索并选择 Dell PowerScale F710。切换型号时显示「选择已发布版本」。继续选择 25 GbE 前端／100 GbE 后端第 3 版，配置详情没有最大功耗缺项。点击设备需求核查，浏览器发出的请求实际包含精确修订 ID `de4d8740-9d06-4b7f-bdb0-8f26a3c1e648`。验证用改动未保存到测试草稿。
+
+## 第二轮原厂资料复核
+
+| 型号和范围 | 本次发布内容 | 修订 ID |
+| --- | --- | --- |
+| H3C UniServer R4900 G7，Ecodesign 5PW101 高性能测试配置 | 整机最大功耗 1,334.84 W，单独配置。通用机型和 AP 配置保留原规格。 | `eccf28c4-39a5-4697-a2b4-dd4f04e8f7d7` |
+| SN2201 AC | SuperPOD 预期峰值 135 W，录入规划参考配额。保留 98 W 典型值及原绑定。 | `a3e9db9f-7e51-4f54-ad4d-91a34e62ca6b` |
+| DGX GB200 NVL72，两种已发布整柜配置 | MaxLPS 参考拓扑的 125 kW 单柜供电预算可用于预估。 | `9b90c846-e8b9-47a2-b6d6-0a7435a95d8f`／`1f31ed25-531e-45ef-a77b-e379ade90dcd` |
+| DGX GB300 NVL72，两种已发布整柜配置 | Mission Control 18 节点满理论负载场景的 135 kW 设计供电预算可用于预估。 | `9111dd16-3274-4dc6-936a-4dc28bedfc25`／`9e144b34-4f1b-4973-93f5-7a325241d1f4` |
+
+上述六个版本已通过 CMDB 发布并精确回读，适用的最大功耗或参考功耗字段都有获批来源。Kickoff 已有的规划功耗逻辑会读取这些参考值并标为估算。原草稿和历史快照继续引用原修订。 [H3C Ecodesign 5PW101](https://www.h3c.com/en/Support/Resource_Center/EN/Severs/Catalog/Rack_Server/R4900_G7/Technical_Documents/Install___Upgrade/Compliance_and_Safety_Information/H3C-26201/) · [NVIDIA SN2201 预期峰值](https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/planning.html#power-and-heat-dissipation) · [NVIDIA MaxLPS](https://docs.nvidia.com/datacenter/dps/versions/latest/guides/runbooks/maxlps-simple-mode-pilot.html) · [NVIDIA Mission Control 2.2](https://docs.nvidia.com/mission-control/docs/systems-administration-guide/2.2.0/prs/faq.html#example-1-configuring-a-pd-for-a-gb200gb300-nvl72-rack)
+
+H3C R4300 G6 报告中标为最大功耗的数据与同一报告的空闲功耗相同。R4900 G6 的最大功耗行与额外空闲功耗允许值合计相同。两条均无法用于确认整机满载上限。DDN 的 2.5 kW 来自明确的 400 GbE 参考配置组额定用电。SFA400X3 数据表另述的是另一产品标识的供电规格。Enterprise GB300 文件的 142 kW 对应文件给出的直流带外交换机整柜配置。原先缺精确最大功耗的 18 个配置依然按各自适用证据核查。 [R4300 G6 合规报告](https://www.h3c.com/en/Support/Resource_Center/EN/Severs/Catalog/Rack_Server/R4300_G6/Technical_Documents/Install___Upgrade/Compliance_and_Safety_Information/H3C-16713/) · [R4900 G6 合规报告](https://www.h3c.com/en/Support/Resource_Center/EN/Severs/Catalog/Rack_Server/R4900_G6/Technical_Documents/Install___Upgrade/Compliance_and_Safety_Information/H3C-13569/202401/2026124_294551_0.htm) · [DDN AI400X3](https://ddn.co.jp/wp/wp-content/uploads/2025/08/DDN-A3I-AI400X3-NVIDIA-GB200-NCP-Reference-Architecture-ja.pdf) · [NVIDIA Enterprise GB300](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/components.html)
