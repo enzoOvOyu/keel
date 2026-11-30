@@ -97,10 +97,6 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 		case !demand.gpu:
 		case sw["leaf"]+sw[""]+sw["unassigned"] == 0:
 			report("compute", "缺计算接入交换机，请在设备需求选择计算网型号和数量。", "Add a compute access switch model and quantity in Device Demand.")
-		case in.ComputePattern == nil:
-			report("compute", "计算网架构为自动推荐，Leaf／Spine 数量将在确定架构后核算。", "Compute architecture is automatic; Leaf and Spine quantities are sized once the pattern is selected.")
-		case sw["spine"]+sw[""]+sw["unassigned"] == 0 && (string(*in.ComputePattern) != "ethernet-dual-plane" || sw["leaf"] > 2):
-			report("compute", "当前架构需核对 Spine 上联，请在设备需求补充对应型号和数量。", "Add the Spine model and quantity required to check uplinks for this pattern.")
 		}
 		mode, specified := storageModes[key]
 		if !specified && value(in.IncludeStorage) {
@@ -148,8 +144,39 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 		if len(references) > 0 {
 			proposal.ReferenceId, proposal.ReferenceIds = references[0], &references
 		}
+		draft, effective := ApplyReferenceRequirements(draft, proposal, models)
 		sized, modeIssues := ApplyProposalModes(draft, proposal, models)
 		sized, suggestions := SizeSwitches(sized, proposal, models)
+		for _, network := range effective {
+			index := slices.IndexFunc(skill.EngineeringCatalog().References, func(ref c.KickoffEngineeringReference) bool {
+				return ref.ReferenceId == network.ReferenceId
+			})
+			if index < 0 {
+				continue
+			}
+			var quantity int
+			var kind string
+			for _, g := range draft.DeviceGroups {
+				if value(g.NetworkGroup) == network.NetworkGroup && (g.AssetType == "server" || g.AssetType == "rack_scale_system") && usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
+					quantity += g.Quantity
+					kind = g.AssetType
+				}
+			}
+			ref := skill.EngineeringCatalog().References[index]
+			if finding := computeScaleShortfall(ref, quantity, kind, network.NetworkGroup, ref.ReferenceId); finding != nil {
+				suggestions = append(suggestions, *finding)
+			} else if quantity > 0 {
+				unit := local("台 GPU 服务器", "GPU servers")
+				if kind == "rack_scale_system" {
+					unit = local("个 NVL72 整柜", "NVL72 racks")
+				}
+				label := network.NetworkGroup
+				if label == "" {
+					label = local("默认网络组", "Default network group")
+				}
+				add("compute", fmt.Sprintf(local("%s · %d %s，满足所选参考规模。", "%s · %d %s meet the selected reference size."), label, quantity, unit))
+			}
+		}
 		if in.ComputePattern != nil {
 			for _, group := range sized.DeviceGroups {
 				if scopes[value(group.NetworkGroup)].gpu && switchRolePending(group) {
@@ -200,7 +227,7 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 			if subject == "" {
 				subject = local("默认网络组", "Default network group")
 			}
-			if item.Count > 1 && item.Code != "SWITCH_QUANTITY_RECOMMENDED" {
+			if item.Count > 1 && item.Code != "SWITCH_QUANTITY_RECOMMENDED" && item.Code != "COMPUTE_SU_DEVICE_SHORTFALL" && item.Code != "COMPUTE_SWITCH_SPARES" {
 				message = fmt.Sprintf("%s (%d)", message, item.Count)
 			}
 			add(area, subject+" · "+message)

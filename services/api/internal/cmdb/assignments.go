@@ -123,6 +123,10 @@ func (s *Service) closeAssignment(w http.ResponseWriter, r *http.Request) error 
 }
 
 func (s *Service) applyAssignment(r *http.Request, tx pgx.Tx, id uuid.UUID, revision int64, in contract.CmdbProjectCIAssignmentCreate) (commandResult, error) {
+	return s.applyProjectAssignment(r, tx, id, revision, in, "engineering")
+}
+
+func (s *Service) applyProjectAssignment(r *http.Request, tx pgx.Tx, id uuid.UUID, revision int64, in contract.CmdbProjectCIAssignmentCreate, role string) (commandResult, error) {
 	q := database.New(tx)
 	c, e := q.CMDBLockCI(r.Context(), database.CMDBLockCIParams{TenantID: *iam.Current(r).TenantID, CiID: id})
 	if e != nil {
@@ -140,8 +144,8 @@ func (s *Service) applyAssignment(r *http.Request, tx pgx.Tx, id uuid.UUID, revi
 	if e = s.writeScope(r, tx, id); e != nil {
 		return commandResult{}, e
 	}
-	a := contract.CmdbProjectCIAssignment{AssignmentId: uuid.New(), CiId: id, ProjectId: in.ProjectId, DeploymentId: in.DeploymentId, AssignmentRole: "engineering", ValidFrom: in.ValidFrom, Revision: 1}
-	e = tx.QueryRow(r.Context(), `INSERT INTO cmdb.project_ci_assignment(assignment_id,tenant_id,ci_id,project_id,deployment_id,valid_from,reason) VALUES($1,$2,$3,$4,$5,$6,coalesce($7,'')) RETURNING recorded_from`, a.AssignmentId, iam.Current(r).TenantID, id, in.ProjectId, in.DeploymentId, in.ValidFrom, in.Reason).Scan(&a.RecordedFrom)
+	a := contract.CmdbProjectCIAssignment{AssignmentId: uuid.New(), CiId: id, ProjectId: in.ProjectId, DeploymentId: in.DeploymentId, AssignmentRole: role, ValidFrom: in.ValidFrom, Revision: 1}
+	e = tx.QueryRow(r.Context(), `INSERT INTO cmdb.project_ci_assignment(assignment_id,tenant_id,ci_id,project_id,deployment_id,valid_from,reason,assignment_role) VALUES($1,$2,$3,$4,$5,$6,coalesce($7,''),$8) RETURNING recorded_from`, a.AssignmentId, iam.Current(r).TenantID, id, in.ProjectId, in.DeploymentId, in.ValidFrom, in.Reason, role).Scan(&a.RecordedFrom)
 	if e != nil {
 		return commandResult{}, e
 	}

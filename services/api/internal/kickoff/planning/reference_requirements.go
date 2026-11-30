@@ -22,6 +22,7 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 	site := value(in.SiteConstraints)
 	storage := slices.Clone(value(site.StorageGroups))
 	profiles := map[string]*skill.WiringProfile{}
+	nodes := map[string]int{}
 	oob := map[string]bool{}
 	for _, g := range in.DeviceGroups {
 		group := value(g.NetworkGroup)
@@ -33,6 +34,7 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 		}
 		r := recipes[group]
 		profiles[group] = skill.ReferenceWiringForModel(scopeComputeProposal(proposal, r), string(value(g.Platform)), models[*g.ModelRevisionId].ModelId)
+		nodes[group] += g.Quantity
 	}
 	var out []c.KickoffEffectiveComputeNetwork
 	for _, group := range slices.Sorted(maps.Keys(recipes)) {
@@ -71,9 +73,12 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 			req.ComputeReference = ptr(recipe.reference)
 			defaults = append(defaults, "compute_reference")
 		}
-		if recipe.reference == "dgx-b300-spectrum" && req.CompactReferenceSu == nil {
-			req.CompactReferenceSu = ptr(false)
-			defaults = append(defaults, "compact_reference_su")
+		if recipe.reference == "dgx-b300-spectrum" {
+			compact := nodes[group] < dgxB300ReferenceNodes
+			if req.CompactReferenceSu == nil || *req.CompactReferenceSu != compact {
+				req.CompactReferenceSu = &compact
+				defaults = append(defaults, "compact_reference_su")
+			}
 		}
 		if req.MaxInterSuOversubscription == nil && recipe.reference != "" {
 			req.MaxInterSuOversubscription = ptr(float32(1))

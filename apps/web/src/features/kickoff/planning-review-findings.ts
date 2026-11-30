@@ -213,6 +213,23 @@ const rules: Record<string, Rule> = {
     ],
   },
   SWITCH_QUANTITY_RECOMMENDED: { ...sizing, tab: "devices" },
+  COMPUTE_SU_DEVICE_SHORTFALL: {
+    tab: "devices",
+    focus: "devices",
+    advisory: true,
+    impact: [
+      "可保留本期规模，或在设备需求补齐计算设备。",
+      "Keep the current scale or add compute devices in Device Demand.",
+    ],
+  },
+  COMPUTE_SWITCH_SPARES: {
+    tab: "devices",
+    advisory: true,
+    impact: [
+      "确认入库后，多余的交换机按项目备件登记。",
+      "Plan approval records excess switches as project spares.",
+    ],
+  },
   UPLINK_CAPACITY_GAP: sizing,
   OOB_UPLINK_CAPACITY_GAP: sizing,
   SPINE_GROUP_REQUIRED: sizing,

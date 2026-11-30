@@ -113,6 +113,27 @@ func TestImportDomainTransaction(t *testing.T) {
 		t.Fatal("HTTP accepted trusted producer")
 	}
 	tx.Rollback(ctx)
+	t.Run("ApprovedPlanningSpare", func(t *testing.T) {
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx)
+		key := "kickoff:test:leaf-spare"
+		spare, err := svc.ApplyImport(ctx, tx, p, evidence, ports.ImportChange{ProjectID: pr, Assign: true,
+			PlanningSpare: true, Asset: &c.CmdbAssetCreate{DisplayName: "leaf-spare", AssetType: "switch", FactState: "planned", PlannedAssetKey: &key}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		revision, err := svc.CaptureImportBaseline(ctx, tx, p, pr, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var excluded uuid.UUID
+		if err := tx.QueryRow(ctx, fabricSnapshotSpareIDs, tenant, revision).Scan(&excluded); err != nil || excluded != spare.CIID {
+			t.Fatalf("planned spare was not excluded from implementation in its first snapshot: %v, %v", excluded, err)
+		}
+	})
 	t.Run("CandidateSerialAndTypedRelations", func(t *testing.T) {
 		manufacturer, model, variant, modelRevision := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 		exec(`INSERT INTO cmdb.manufacturer(manufacturer_id,name,normalized_name) VALUES($1,$2,$2)`, manufacturer, "P4-Lab-"+manufacturer.String())

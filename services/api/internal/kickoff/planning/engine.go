@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-29.1"
+const Version = "planning-2026-11-30.1"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -1841,16 +1841,23 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 	minimumSpines, minimumCore := 0, 0
 	if !referenceConflict && structured && len(referenceDemand) > 0 {
 		if reference.NativeRailPorts && reference.ReferenceID == "gb200-nvl72" {
-			units := (referenceNodes + 7) / 8
-			leafDemand = make([]int64, units*32)
+			units := (referenceNodes + gb200ReferenceRacks - 1) / gb200ReferenceRacks
+			rackSlots := units * gb200ReferenceRacks
+			if referenceNodes < gb200ReferenceRacks {
+				rackSlots = referenceNodes
+			}
+			leafDemand = make([]int64, rackSlots*4)
 			for i := range leafDemand {
 				leafDemand[i] = 18
 			}
 			spineDemand = make([]int64, units*4)
 			for i := range spineDemand {
-				spineDemand[i] = 8 * 18 * int64(reference.LaneRateBps)
+				spineDemand[i] = int64(min(rackSlots, gb200ReferenceRacks)*18) * int64(reference.LaneRateBps)
 			}
-			minimumSpines = units * 24
+			minimumSpines = 4
+			if referenceNodes >= gb200ReferenceRacks {
+				minimumSpines = units * 24
+			}
 			if units > 1 {
 				// NVIDIA Table 3 sizes the six core groups for the next documented tier.
 				for _, tier := range []struct{ units, core int }{{2, 18}, {4, 36}, {8, 72}, {16, 144}} {
@@ -1864,8 +1871,9 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		} else if reference.SUSize > 0 {
 			units := (referenceNodes + reference.SUSize - 1) / reference.SUSize
 			leafDemand = make([]int64, units*len(reference.RailGroups))
-			for i := range leafDemand {
-				leafDemand[i] = int64(reference.SUSize)
+			nodesPerRail := reference.SUSize
+			if referenceNodes < dgxIBReferenceNodesWithUFM {
+				nodesPerRail = referenceNodes
 			}
 			// 管理端口占用接入侧预算。保留原 SU 上联规模，额外的管理需求不当成 GPU 流量。
 			managerLinks := 0
@@ -1879,14 +1887,14 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			for i := range leafDemand {
 				active := min(reference.SUSize, referenceNodes-(i/len(reference.RailGroups))*reference.SUSize)
 				reserved := (managerLinks + len(leafDemand) - 1 - i) / len(leafDemand)
-				leafDemand[i] = int64(max(reference.SUSize, active+reserved))
+				leafDemand[i] = int64(max(nodesPerRail, active+reserved))
 			}
-			spineDemand = []int64{int64(len(leafDemand)) * int64(reference.SUSize) * int64(reference.LaneRateBps)}
-			if units <= len(reference.SUSpineCounts) {
+			spineDemand = []int64{int64(len(leafDemand)*nodesPerRail) * int64(reference.LaneRateBps)}
+			if referenceNodes >= dgxIBReferenceNodesWithUFM && units <= len(reference.SUSpineCounts) {
 				minimumSpines = reference.SUSpineCounts[units-1]
 			}
 		} else {
-			layout := referenceDualLayout(reference, referenceNodes, value(requirements[networkRequirementKey{group, "compute"}].CompactReferenceSu))
+			layout := referenceDualLayout(reference, referenceNodes)
 			if dual && layout.nodesPerCohort > 0 {
 				leafDemand = make([]int64, layout.leafCount(reference, referenceNodes))
 				for i := range leafDemand {
@@ -2143,6 +2151,25 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			issues = append(issues, issue("network", "SITE_STORAGE_SWITCH_CAPABILITY", group, "带内交换机没有与存储接入口匹配的端口，请调整设备需求中的交换机型号 / Select an in-band switch model with compatible storage access ports", 1))
 		}
 		if unit > 0 {
+			if structured && !referenceConflict && (role == "leaf" || role == "spine") && len(fleet) == 1 &&
+				value(recommendation.Procurement) == "purchase" && recommendation.FixedRack == nil && recommendation.FixedRow == nil &&
+				recommendation.FixedUStart == nil && recommendation.FixedUPositions == nil && len(value(value(in.SiteConstraints).ExternalLinks)) == 0 {
+				required := additionalSwitches(demand, minimum, nil, recommendation.GroupKey, unit)
+				if spare := fleet[0].count - required; required > 0 && spare > 0 {
+					for i := range out {
+						if out[i].GroupKey == recommendation.GroupKey {
+							out[i].Quantity = required
+							break
+						}
+					}
+					finding := issue("network", "COMPUTE_SWITCH_SPARES", recommendation.GroupKey,
+						fmt.Sprintf("本期需 %d 台 %s，已选 %d 台；多出的 %d 台在确认入库时登记为备件 / This plan needs %d %s switches, %d selected; %d will be recorded as spares on approval", required, role, fleet[0].count, spare, required, role, fleet[0].count, spare), spare)
+					finding.Severity = "info"
+					finding.Detail = &c.KickoffPlanningIssueDetail{ModelRevisionId: recommendation.ModelRevisionId, NetworkGroup: &group, Required: &required, Available: &fleet[0].count}
+					issues = append(issues, finding)
+					continue
+				}
+			}
 			// Proposed purchases extend the selected group with its exact port mode.
 			n := additionalSwitches(demand, minimum, fleet, recommendation.GroupKey, unit)
 			if n == 0 {

@@ -187,7 +187,12 @@ func (s *Service) ApplyImport(ctx context.Context, tx pgx.Tx, p iam.Principal, e
 		}
 		if !assigned {
 			reason := "Kickoff approved import " + evidence.DecisionID.String()
-			_, e := s.applyAssignment(r, tx, out.CIID, out.Revision, c.CmdbProjectCIAssignmentCreate{ProjectId: in.ProjectID, DeploymentId: in.DeploymentID, ValidFrom: effective, Reason: &reason})
+			role := "engineering"
+			if in.PlanningSpare && in.Asset != nil {
+				role = "spare"
+				reason = "Kickoff approved planned spare " + evidence.DecisionID.String()
+			}
+			_, e := s.applyProjectAssignment(r, tx, out.CIID, out.Revision, c.CmdbProjectCIAssignmentCreate{ProjectId: in.ProjectID, DeploymentId: in.DeploymentID, ValidFrom: effective, Reason: &reason}, role)
 			if e != nil {
 				return out, e
 			}

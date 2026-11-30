@@ -324,7 +324,11 @@ export function PlanningReview({
     cell: ({ row }) => body(row.original),
   });
   const status = (r: PlanningRecord) => (
-    <Badge variant="outline">{name(r.status)}</Badge>
+    <Badge variant="outline">
+      {r.status === "planned_spare"
+        ? w("计划备件", "Planned spare")
+        : name(r.status)}
+    </Badge>
   );
   const model = (r: PlanningRecord) => r.model_label || r.label;
   const demandColumns = [
@@ -764,11 +768,8 @@ export function PlanningReview({
                   ),
                 network.reference_id === "dgx-b300-spectrum" &&
                   (req?.compact_reference_su
-                    ? w(
-                        "不足一个 SU 时按本期定容",
-                        "Size for this phase below one SU",
-                      )
-                    : w("预留完整 SU 布线", "Reserve full SU wiring")),
+                    ? w("按本期节点定容", "Sized for this phase")
+                    : w("按完整 SU 定容", "Sized for full SUs")),
                 storage?.aggregate_read_gbps != null &&
                   w(
                     `聚合读需求 ${storage.aggregate_read_gbps} Gbps`,

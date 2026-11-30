@@ -92,6 +92,7 @@ type ImportChange struct {
 	ExpectedRevision int64
 	ModelRevisionID  *uuid.UUID
 	Assign           bool
+	PlanningSpare    bool
 }
 type ImportResult struct {
 	ConnectionPlanningApplied bool `json:"-"`

@@ -287,26 +287,17 @@ export function NetworkPlanningInputs({
       {(reference?.reference_id ?? effectiveCompute?.reference_id) ===
         "dgx-b300-spectrum" &&
         dualPlane && (
-          <PlanningChoices
-            label={w("不足一个 SU 时的布线规模", "Fabric size below one SU")}
-            value={
-              selectedRequirement.compact_reference_su ? "compact" : "full"
-            }
-            options={[
-              [
-                "full",
-                w("保留完整 SU（推荐）", "Reserve full SU (recommended)"),
-              ],
-              ["compact", w("按本期规模", "Size for this phase")],
-            ]}
-            onChange={(choice) =>
-              update("compute", {
-                compute_reference: "dgx-b300-spectrum",
-                compute_pattern: "ethernet-dual-plane",
-                compact_reference_su: choice === "compact",
-              })
-            }
-          />
+          <p className="text-sm text-muted-foreground">
+            {demand.compute.reduce(
+              (total, group) => total + group.quantity,
+              0,
+            ) < (reference?.scalable_unit_size ?? 64)
+              ? w(
+                  "按本期节点定容 · 64 台起按完整 SU 定容",
+                  "Sized for this phase · full SU sizing from 64 servers",
+                )
+              : w("按 64 台／SU 定容", "Sized at 64 servers per SU")}
+          </p>
         )}
       {demand.compute.length > 0 && (
         <div className="space-y-3 border-t pt-3">

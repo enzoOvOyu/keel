@@ -395,6 +395,7 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 			if v.Kind == "create" {
 				a := attributes(v)
 				change.Asset = &cm.CmdbAssetCreate{DisplayName: textField(a, "display_name"), AssetType: textField(a, "asset_type"), FactState: "planned", PlannedAssetKey: &v.PlanningKey}
+				change.PlanningSpare = details.GeneratedPlanning && change.Asset.AssetType == "switch" && details.Engineering["planning.inventory_role"] == "spare"
 				if subtype := textField(a, "device_subtype"); subtype != "" {
 					change.Asset.DeviceSubtype = &subtype
 				}

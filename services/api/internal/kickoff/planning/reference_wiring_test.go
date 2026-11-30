@@ -3,6 +3,7 @@ package planning
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -35,7 +36,7 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 		compact               bool
 	}{
 		{"hgx-b300", 32, 8, 4, false}, {"hgx-b300", 48, 16, 6, false}, {"hgx-b300", 64, 16, 8, false}, {"hgx-b300", 128, 32, 16, false},
-		{"dgx-b300-spectrum", 2, 2, 2, true}, {"dgx-b300-spectrum", 2, 16, 8, false}, {"dgx-b300-spectrum", 64, 16, 8, false},
+		{"dgx-b300-spectrum", 2, 2, 2, true}, {"dgx-b300-spectrum", 4, 2, 2, false}, {"dgx-b300-spectrum", 63, 16, 8, false}, {"dgx-b300-spectrum", 64, 16, 8, false},
 	} {
 		t.Run(fmt.Sprintf("%s/%d/compact=%v", tc.reference, tc.nodes, tc.compact), func(t *testing.T) {
 			proposal := c.KickoffEngineeringProposal{ReferenceId: tc.reference, PatternIds: []string{"ethernet-dual-plane"}}
@@ -52,6 +53,27 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 			in, issues := ApplyProposalModes(in, proposal, models)
 			if len(issues) != 0 {
 				t.Fatal(issues)
+			}
+			if tc.reference == "dgx-b300-spectrum" && tc.nodes == 4 {
+				withInventory := in
+				leaf, spine := in.DeviceGroups[1], in.DeviceGroups[1]
+				leaf.GroupKey, leaf.Quantity, leaf.Role, leaf.Procurement = "leaf", 16, ptr("leaf"), ptr(c.KickoffInteractiveDeviceGroupProcurement("purchase"))
+				spine.GroupKey, spine.Quantity, spine.Role, spine.Procurement = "spine", 8, ptr("spine"), leaf.Procurement
+				withInventory.DeviceGroups = []c.KickoffInteractiveDeviceGroup{in.DeviceGroups[0], leaf, spine}
+				checks := strings.Join(CheckDeviceDemand(withInventory, models, "en"), "\n")
+				if !strings.Contains(checks, "add 60 to reach 64") || !strings.Contains(checks, "14 will be recorded as spares") {
+					t.Fatalf("device demand failed to show the SU shortfall and spares: %s", checks)
+				}
+				sized, findings := SizeSwitches(withInventory, proposal, models)
+				spares := PlannedSpareRecords(withInventory, findings)
+				counts := map[string]int{}
+				for _, group := range sized.DeviceGroups {
+					counts[group.GroupKey] = group.Quantity
+				}
+				if len(spares) != 22 || counts["leaf"] != 2 || counts["spine"] != 2 ||
+					spares[1].Status != "planned_spare" || value(spares[1].Item.Attributes.Engineering)["planning.inventory_role"] != "spare" {
+					t.Fatalf("expected 14 Leaf and 6 Spine spares, got %d with findings %+v", len(spares), findings)
+				}
 			}
 			in = AssignSwitches(in, proposal, models)
 			var devices []device
@@ -78,6 +100,7 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 			railsByPlane := map[string]map[int]bool{"A": {}, "B": {}}
 			links := map[string]int{}
 			ports := map[string]bool{}
+			smallDGX := tc.reference == "dgx-b300-spectrum" && tc.nodes < dgxB300ReferenceNodes
 			for _, pair := range pairs {
 				for _, port := range []string{pair.a + "/" + pair.pa, pair.b + "/" + pair.pb} {
 					if ports[port] {
@@ -107,7 +130,7 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 					group := (rail-1)%4 + 1
 					if tc.reference == "dgx-b300-spectrum" {
 						group = rail
-						if tc.compact {
+						if smallDGX {
 							group = 1
 						}
 					}
@@ -118,7 +141,7 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 				}
 			}
 			expectedUplinks := tc.nodes * 16
-			if tc.reference == "dgx-b300-spectrum" && !tc.compact {
+			if tc.reference == "dgx-b300-spectrum" && !smallDGX {
 				expectedUplinks = tc.leaves * 64
 			}
 			if links[""] != tc.nodes*16 || links["leaf"] != expectedUplinks || len(railByLeaf) != tc.leaves {

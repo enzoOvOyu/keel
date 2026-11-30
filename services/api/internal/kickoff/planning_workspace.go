@@ -556,7 +556,9 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	input, constraintIssues := planning.ApplyPlacementConstraints(input, proposal)
 	input, computeNetworks := planning.ApplyReferenceRequirements(input, proposal, models)
 	input, modeIssues := planning.ApplyProposalModes(input, proposal, models)
+	demandInput := input
 	input, sizingIssues := planning.SizeSwitches(input, proposal, models)
+	spareRecords := planning.PlannedSpareRecords(demandInput, sizingIssues)
 	modeIssues = append(append(modeIssues, sizingIssues...), constraintIssues...)
 	if _, e = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET matched_input=$2 WHERE generation_id=$1`, payload.GenerationID, marsh(input)); e != nil {
 		return e
@@ -653,6 +655,8 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		}
 		result.Solutions[i].Issues = append(result.Solutions[i].Issues, modeIssues...)
 		key := result.Solutions[i].SolutionKey
+		result.Records[key] = slices.DeleteFunc(result.Records[key], func(record c.KickoffPlanningRecord) bool { return record.Status == "planned_spare" })
+		result.Records[key] = append(result.Records[key], spareRecords...)
 		for n, issue := range modeIssues {
 			message, count := issue.Code+": "+issue.Message, issue.Count
 			result.Records[key] = append(result.Records[key], c.KickoffPlanningRecord{RecordKey: fmt.Sprintf("90-mode:%05d", n), Kind: "issue", Label: issue.Subject, Status: string(issue.Severity), Message: &message, Quantity: &count})

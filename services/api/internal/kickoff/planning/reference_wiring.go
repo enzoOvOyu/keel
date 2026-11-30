@@ -207,17 +207,23 @@ type dualReferenceLayout struct {
 	minimumSpines  int
 }
 
-func referenceDualLayout(rule *skill.WiringProfile, nodes int, compact bool) dualReferenceLayout {
+const dgxB300ReferenceNodes = 64
+
+const dgxIBReferenceNodesWithUFM = 31
+
+const gb200ReferenceRacks = 8
+
+func referenceDualLayout(rule *skill.WiringProfile, nodes int) dualReferenceLayout {
 	if rule == nil {
 		return dualReferenceLayout{}
 	}
 	switch rule.ReferenceID {
 	case "dgx-b300-spectrum":
-		if compact && nodes < 64 {
+		if nodes < dgxB300ReferenceNodes {
 			return dualReferenceLayout{}
 		}
-		units := (nodes + 63) / 64
-		return dualReferenceLayout{nodesPerCohort: 64, downlinks: 64, minimumSpines: units * 8}
+		units := (nodes + dgxB300ReferenceNodes - 1) / dgxB300ReferenceNodes
+		return dualReferenceLayout{nodesPerCohort: dgxB300ReferenceNodes, downlinks: dgxB300ReferenceNodes, minimumSpines: units * 8}
 	case "gb300-nvl72":
 		return dualReferenceLayout{nodesPerCohort: 2, downlinks: 2 * 18}
 	default:

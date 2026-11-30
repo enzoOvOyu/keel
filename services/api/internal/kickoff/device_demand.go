@@ -35,6 +35,9 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return err
 	}
+	if err := applyPlanningModelProfiles(&input, models); err != nil {
+		return err
+	}
 	if err := loadAssemblyMembers(r.Context(), *actor, reader, models); err != nil {
 		return err
 	}

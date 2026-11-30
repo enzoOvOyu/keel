@@ -433,7 +433,11 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 							}
 							unitByDevice[d.key] = rackOrder[d.parent]
 						}
-						leafCohorts = ((len(rackOrder) + 7) / 8) * 32
+						wiringNodes = len(rackOrder)
+						leafCohorts = ((wiringNodes + gb200ReferenceRacks - 1) / gb200ReferenceRacks) * 32
+						if wiringNodes < gb200ReferenceRacks {
+							leafCohorts = wiringNodes * 4
+						}
 					}
 					if dual {
 						nodes := referenceNodes
@@ -447,7 +451,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 							nodes = len(rackOrder)
 							wiringNodes = nodes
 						}
-						plannedLayout = referenceDualLayout(reference, nodes, value(requirement.CompactReferenceSu))
+						plannedLayout = referenceDualLayout(reference, nodes)
 						if plannedLayout.nodesPerCohort > 0 {
 							leafCohorts = plannedLayout.leafCount(reference, nodes)
 							for _, d := range endpoints {
@@ -464,11 +468,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				}
 			}
 			if structured {
-				if reference.ReferenceID == "dgx-b300-spectrum" && dual && wiringNodes < 64 && plannedLayout.nodesPerCohort > 0 {
-					finding := issue("network", "REFERENCE_SU_WIRING_RESERVED", group, "Leaf 和上联需求按完整 SU 计算，主机接入按本期节点生成 / Leaf and uplink demand uses the full SU; host links cover the current phase", 1)
-					finding.Severity = "info"
-					issues = append(issues, finding)
-				} else if len(reference.ReferenceSizes) > 0 && !slices.Contains(reference.ReferenceSizes, wiringNodes) {
+				if len(reference.ReferenceSizes) > 0 && !slices.Contains(reference.ReferenceSizes, wiringNodes) {
 					issues = append(issues, issue("network", "REFERENCE_SCALE_ADAPTED", group, "当前规模按参考规则和实际端口容量重算 / Project scale sized from reference rules and available ports", wiringNodes))
 				}
 				if dual && (reference.ReferenceID == "dgx-b300-spectrum" || reference.ReferenceID == "gb300-nvl72") {
@@ -523,7 +523,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						reservedUplink[leaf.key] = plannedLayout.downlinks * int64(reference.LaneRateBps)
 					case gb200SLG && i < leafCohorts:
 						reservedUplink[leaf.key] = 18 * int64(reference.LaneRateBps)
-					case reference.SUSize > 0 && i < ((referenceNodes+reference.SUSize-1)/reference.SUSize)*len(reference.RailGroups):
+					case reference.SUSize > 0 && referenceNodes >= dgxIBReferenceNodesWithUFM && i < ((referenceNodes+reference.SUSize-1)/reference.SUSize)*len(reference.RailGroups):
 						reservedUplink[leaf.key] = int64(reference.SUSize) * int64(reference.LaneRateBps)
 					}
 				}
@@ -825,6 +825,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				type spineDomain struct{ unit, rail, plane int }
 				peerDomain := func(index int, leaf bool) spineDomain {
 					if gb200SLG {
+						if wiringNodes < gb200ReferenceRacks {
+							return spineDomain{rail: index % 4}
+						}
 						if leaf {
 							return spineDomain{unit: index / 32, rail: index % 4}
 						}

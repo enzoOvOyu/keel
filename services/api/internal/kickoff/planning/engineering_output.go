@@ -9,6 +9,36 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
+// Spare switches remain in the approved device inventory without consuming
+// rack space, power, ports or implementation connections in this generation.
+func PlannedSpareRecords(in c.KickoffInteractiveInput, findings []c.KickoffPlanningIssue) []c.KickoffPlanningRecord {
+	groups := make(map[string]c.KickoffInteractiveDeviceGroup, len(in.DeviceGroups))
+	for _, group := range in.DeviceGroups {
+		groups[group.GroupKey] = group
+	}
+	var out []c.KickoffPlanningRecord
+	for _, finding := range findings {
+		if finding.Code != "COMPUTE_SWITCH_SPARES" {
+			continue
+		}
+		group := groups[finding.Subject]
+		out = append(out, c.KickoffPlanningRecord{RecordKey: "05-demand:spare:" + group.GroupKey, Kind: "demand", Label: group.GroupKey,
+			Status: "planned_spare", GroupKey: &group.GroupKey, AssetType: ptr("switch"), DeviceRole: group.Role,
+			ModelLabel: &group.ModelDescription, ModelRevisionId: group.ModelRevisionId, Quantity: &finding.Count,
+			PurchaseQuantity: &finding.Count, Procurement: ptr(c.KickoffPlanningRecordProcurement("purchase"))})
+		for i := 0; i < finding.Count; i++ {
+			name := fmt.Sprintf("%s-SPARE-%05d", group.GroupKey, i+1)
+			attrs := map[string]any{"display_name": name, "asset_type": "switch", "device_role": value(group.Role),
+				"engineering": map[string]string{"planning.inventory_role": "spare"}}
+			out = append(out, c.KickoffPlanningRecord{RecordKey: "10-device:" + name, Kind: "device", Label: name,
+				Status: "planned_spare", GroupKey: &group.GroupKey, AssetType: ptr("switch"), DeviceRole: group.Role,
+				ModelLabel: &group.ModelDescription, ModelRevisionId: group.ModelRevisionId,
+				Procurement: ptr(c.KickoffPlanningRecordProcurement("purchase")), Item: item("device:"+name, "device", attrs, group.ModelRevisionId)})
+		}
+	}
+	return out
+}
+
 // 落位完成后统一输出机柜、设备与需求，保留待确认信息和稳定记录键。
 func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*rack, policy c.KickoffPlanningPolicy, site ...*c.KickoffSitePlanningConstraints) []c.KickoffPlanningRecord {
 	bootGroups := map[string]c.KickoffSiteBootGroup{}

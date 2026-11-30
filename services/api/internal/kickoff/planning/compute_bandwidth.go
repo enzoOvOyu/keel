@@ -14,10 +14,36 @@ import (
 
 const bitsPerGb = 1_000_000_000
 
+func computeScaleShortfall(reference c.KickoffEngineeringReference, n int, kind, group, subject string) *c.KickoffPlanningIssue {
+	size := reference.ScalableUnitSize
+	if size <= 1 || n == 0 || n%size == 0 {
+		return nil
+	}
+	minimum := value(reference.MinimumReferenceSize)
+	if minimum == 0 {
+		minimum = size
+	}
+	target := minimum + max(0, (n-minimum+size-1)/size)*size
+	if target <= n {
+		return nil
+	}
+	short := target - n
+	unit, unitEN := "台 GPU 服务器", "GPU servers"
+	if kind == "rack_scale_system" {
+		unit, unitEN = "个 NVL72 整柜", "NVL72 racks"
+	}
+	i := issue("network", "COMPUTE_SU_DEVICE_SHORTFALL", subject,
+		fmt.Sprintf("首个参考规模为 %d %s；当前 %d，补齐到 %d 还差 %d / First reference deployment uses %d %s; %d planned, add %d to reach %d", minimum, unit, n, target, short, minimum, unitEN, n, short, target), short)
+	i.Severity = "info"
+	i.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &group, Required: &target, Available: &n}
+	return &i
+}
+
 func architectureScaleFindings(units map[string]computeUnit, ds []device) []c.KickoffPlanningIssue {
 	type key struct{ group, reference string }
 	counts, gpus := map[key]int{}, map[key]int{}
-	spec := map[key]int{}
+	references := map[key]c.KickoffEngineeringReference{}
+	memberKind := map[key]string{}
 	coreCount := map[string]int{}
 	for _, d := range ds {
 		if networkRole(d.role) == "super_spine" {
@@ -30,10 +56,14 @@ func architectureScaleFindings(units map[string]computeUnit, ds []device) []c.Ki
 		k := key{u.group, u.reference.ReferenceId}
 		counts[k]++
 		gpus[k] += plannedGPUCount(d.model)
-		spec[k] = u.reference.ScalableUnitSize
+		references[k] = u.reference
+		memberKind[k] = d.kind
 	}
 	var issues []c.KickoffPlanningIssue
 	for k, n := range counts {
+		if finding := computeScaleShortfall(references[k], n, memberKind[k], k.group, k.reference); finding != nil {
+			issues = append(issues, *finding)
+		}
 		scale, ok := skill.ArchitectureScale(k.reference)
 		if !ok {
 			continue
@@ -64,7 +94,8 @@ func architectureScaleFindings(units map[string]computeUnit, ds []device) []c.Ki
 				}
 			}
 		}
-		if scale.ReviewFromSU > 0 && (n+spec[k]-1)/spec[k] >= scale.ReviewFromSU {
+		size := references[k].ScalableUnitSize
+		if scale.ReviewFromSU > 0 && (n+size-1)/size >= scale.ReviewFromSU {
 			i := issue("network", "REFERENCE_VENDOR_REVIEW", k.reference,
 				fmt.Sprintf("本参考从 %d 个 SU 起建议厂商复核 / NVIDIA advises architecture review from %d SUs", scale.ReviewFromSU, scale.ReviewFromSU), 1)
 			i.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &k.group}
