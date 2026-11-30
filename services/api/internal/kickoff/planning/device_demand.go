@@ -156,23 +156,36 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 			}
 			var quantity int
 			var kind string
+			var model uuid.UUID
 			for _, g := range draft.DeviceGroups {
 				if value(g.NetworkGroup) == network.NetworkGroup && (g.AssetType == "server" || g.AssetType == "rack_scale_system") && usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
 					quantity += g.Quantity
 					kind = g.AssetType
+					model = models[value(g.ModelRevisionId)].ModelId
 				}
 			}
 			ref := skill.EngineeringCatalog().References[index]
+			label := network.NetworkGroup
+			if label == "" {
+				label = local("默认网络组", "Default network group")
+			}
+			if network.ReferenceId == "gb300-nvl72" && quantity > 0 {
+				scoped := c.KickoffEngineeringProposal{ReferenceId: ref.ReferenceId, PatternIds: []string{network.PatternId}}
+				if rule := skill.ReferenceWiringForModel(scoped, "gb300", model); rule != nil {
+					layout := referenceDualLayout(rule, quantity)
+					add("compute", fmt.Sprintf(local("%s · %d 柜，A/B 各保留四条 Rail，计算网至少需要 %d 台 Leaf、%d 台 Spine。", "%s · %d racks, four rails per plane, at least %d Leaf and %d Spine switches for compute."), label, quantity, layout.leafCount(rule, quantity), layout.minimumSpines))
+				}
+				if scale, ok := skill.ArchitectureScale(ref.ReferenceId); ok && quantity > scale.DetailedNodes {
+					add("compute", fmt.Sprintf(local("%s · %d 柜超过此参考的 %d 柜详细布线范围，请单独核对跨柜容量和上联层。", "%s · %d racks exceed the %d-rack detailed reference. Review inter-rack capacity and uplink tiers separately."), label, quantity, scale.DetailedNodes))
+				}
+				continue
+			}
 			if finding := computeScaleShortfall(ref, quantity, kind, network.NetworkGroup, ref.ReferenceId); finding != nil {
 				suggestions = append(suggestions, *finding)
 			} else if quantity > 0 {
 				unit := local("台 GPU 服务器", "GPU servers")
 				if kind == "rack_scale_system" {
 					unit = local("个 NVL72 整柜", "NVL72 racks")
-				}
-				label := network.NetworkGroup
-				if label == "" {
-					label = local("默认网络组", "Default network group")
 				}
 				add("compute", fmt.Sprintf(local("%s · %d %s，满足所选参考规模。", "%s · %d %s meet the selected reference size."), label, quantity, unit))
 			}

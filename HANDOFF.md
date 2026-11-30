@@ -36,6 +36,7 @@
 
 - 生成器 `planning-2026-11-29.1` 统一 B300 完整 SU／本期缩编、GB300 两整柜 Leaf 分组及 DGX InfiniBand UFM 预留。跨 SU 按端接拓扑计算共享容量，分别核查逐 SU 和并发分组。存储接入线速与聚合读写目标独立保存，后者沿 Kickoff 1.38.0、CMDB 1.24.0 和 Fabric 0.37.0 传递。回归覆盖 B300 两台完整／缩编、GB300 第三柜分组、UFM 争用、跨 SU 并发瓶颈和存储读写目标。B300 既有项目的桌面浏览器检查可更改 SU 策略并录入两个存储目标，未保存测试值。 [定容与存储契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#规划定容和存储读写目标)
 - 生成器 `planning-2026-11-30.1` 将 SU 首档数量和交换机核算接入设备需求的 AI 核查。31 台 UFM 接法适用于精确 DGX H100／H200／B200 SuperPOD，64 台适用于 DGX B300 Spectrum-X，8 柜适用于 DGX GB200 SuperPOD，1 柜适用于 GB300 Enterprise Spectrum-X。小规模按本期定容并保留参考 Rail／Plane。明确多出的计算交换机生成计划备件，用户确认入库时采用现有项目备件关联。六个原模拟项目已补齐需求并重新生成，留在集中检查。 [六项目记录](docs/qa/kickoff-su-sizing/README.md)
+- 生成器 `planning-2026-11-30.2` 为 GB300 Spectrum-X 单柜保留 144 条计算接入，独立 Spine 为 0；多柜按实际 Rail 组和参考档位定容。工程输入的「核查并继续」先按当前草稿调用设备需求核查，用户审阅后进入生成。GB300 原模拟项目已重新生成待确认方案。 [定容和页面复测](docs/qa/kickoff-gb300-sizing/README.md)
 
 - 原六项目新版规划均已生成。B300 测试草稿补足完整 SU 的 16 台 Leaf、8 台 Spine。对已有模拟观测的项目重新入库时，同名 Interface 与 Port 以及并存的 planned／observed 落位触发错误冲突。H100 部分写入 336 项，未产生新 Planning Revision；其余五组停在确认清单。原下游快照继续可读，模拟数据保留原版本。 [逐项目复核](docs/qa/fabric-consumption-completion/six-model-replan-2026-11-29.md)
 

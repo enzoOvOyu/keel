@@ -505,8 +505,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			leafLoad := map[string]int64{}
 			spineLoad := map[string]int64{}
 			leafUnit := map[string]string{}
+			usesLocalSpines := plannedLayout.nodesPerCohort == 0 || plannedLayout.usesLocalSpines
 			availableBandwidth := make(map[string]int64, len(leaves))
-			if (rail || dual) && len(spines) > 0 {
+			if (rail || dual) && usesLocalSpines && len(spines) > 0 {
 				for _, leaf := range leaves {
 					for _, p := range ports[leaf.key] {
 						if !used[leaf.key+"/"+p.Name] && networkPort(p, groupTechnology) {
@@ -519,8 +520,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			if structured {
 				for i, leaf := range leaves {
 					switch {
-					case plannedLayout.nodesPerCohort > 0 && i < leafCohorts:
-						reservedUplink[leaf.key] = plannedLayout.downlinks * int64(reference.LaneRateBps)
+					case plannedLayout.usesLocalSpines && i < leafCohorts:
+						reservedUplink[leaf.key] = plannedLayout.leafDownlinks(reference, wiringNodes, i) * int64(reference.LaneRateBps)
 					case gb200SLG && i < leafCohorts:
 						reservedUplink[leaf.key] = 18 * int64(reference.LaneRateBps)
 					case reference.SUSize > 0 && referenceNodes >= dgxIBReferenceNodesWithUFM && i < ((referenceNodes+reference.SUSize-1)/reference.SUSize)*len(reference.RailGroups):
@@ -751,7 +752,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 									}
 								}
 							}
-							if (rail || dual) && len(spines) > 0 &&
+							if (rail || dual) && usesLocalSpines && len(spines) > 0 &&
 								availableBandwidth[leaf.key]-int64(speed(bp)) < max(reservedUplink[leaf.key], leafLoad[leaf.key]+int64(commonSpeed(ap, bp))) {
 								continue
 							}
@@ -820,7 +821,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					issues = append(issues, oobRequirementIssue(requirement, leaves, oobAggregation, out[firstUplink:]))
 				}
 			}
-			if rail || dual {
+			if (rail || dual) && usesLocalSpines {
 				// Build eligible peer lists once. Ports never scan other planes or SLGs.
 				type spineDomain struct{ unit, rail, plane int }
 				peerDomain := func(index int, leaf bool) spineDomain {

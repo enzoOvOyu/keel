@@ -316,6 +316,57 @@ function InteractiveProject() {
           (input.include_oob && p === "oob-fanout") ||
           (dedicatedStorage && p === "storage-fanout"),
       );
+  const demandCheck = useMutation({
+    mutationFn: async (submittedInput: PlanningInput) =>
+      unwrap(
+        await api.POST("/kickoff/interactive/device-demand/check", {
+          params: {
+            header: { ...planningHeaders(), "Accept-Language": i18n.language },
+          },
+          body: submittedInput,
+        }),
+      ),
+    onSettled: () => {
+      requestAnimationFrame(() => {
+        const result = document.getElementById(
+          "interactive-device-demand-check",
+        );
+        result?.focus({ preventScroll: true });
+        result?.scrollIntoView({ block: "nearest" });
+      });
+    },
+  });
+  const reviewedInput = useRef<{ plan: string; version: number } | null>(null);
+  const demandChecked =
+    demandCheck.isSuccess && demandCheck.variables === input;
+  const canWrite = !!scope.data?.permissions.includes("kickoff.import.create");
+  const canAdvanceInput =
+    canWrite &&
+    !busy(run.data) &&
+    !demandCheck.isPending &&
+    !roomLayoutPending &&
+    input.resources.length > 0 &&
+    input.resources.every(
+      (r) => r.available_power_w != null && r.available_power_w > 0,
+    ) &&
+    input.device_groups.length > 0 &&
+    !!input.display_name &&
+    input.device_groups.every(
+      (g) =>
+        !g.fixed_u_positions ||
+        (g.fixed_u_positions.every((u) => u >= 1 && Number.isInteger(u * 2)) &&
+          new Set(g.fixed_u_positions).size === g.quantity),
+    );
+  const openGeneration = (planId: string, version: number) => {
+    reviewedInput.current = { plan: planId, version };
+    action({
+      plan: planId,
+      generation: undefined,
+      step: "generate",
+      input_focus: undefined,
+      input_subject: undefined,
+    });
+  };
   const save = useMutation({
     mutationFn: async () => {
       const submittedInput = input;
@@ -341,13 +392,7 @@ function InteractiveProject() {
     },
     onSuccess: (data) => {
       savedPlanToOpen.current = data.plan_id;
-      action({
-        plan: data.plan_id,
-        generation: undefined,
-        step: "generate",
-        input_focus: undefined,
-        input_subject: undefined,
-      });
+      openGeneration(data.plan_id, data.input_version ?? 1);
       cache.setQueryData([...rootKey, "plan", data.plan_id], data);
       setDraft(null);
       setFresh(false);
@@ -356,6 +401,35 @@ function InteractiveProject() {
       void cache.invalidateQueries({ queryKey: [...rootKey, "plans"] });
     },
   });
+  const advanceInput = () => {
+    if (
+      !canAdvanceInput ||
+      save.isPending ||
+      !(
+        document.getElementById(
+          "interactive-input-form",
+        ) as HTMLFormElement | null
+      )?.reportValidity()
+    )
+      return;
+    if (!demandChecked) {
+      demandCheck.mutate(input);
+      return;
+    }
+    if (
+      id &&
+      selected &&
+      !draft &&
+      clearUnsupportedComputeNetwork(selected.input) === selected.input
+    ) {
+      openGeneration(id, selected.input_version ?? 1);
+      return;
+    }
+    save.mutate();
+  };
+  const savedInputReviewed =
+    reviewedInput.current?.plan === id &&
+    reviewedInput.current?.version === selected?.input_version;
   const generate = useMutation({
     mutationFn: async () =>
       unwrap(
@@ -419,7 +493,6 @@ function InteractiveProject() {
     onSuccess: (data) =>
       cache.setQueryData([...rootKey, "run", id, generation], data),
   });
-  const canWrite = !!scope.data?.permissions.includes("kickoff.import.create");
   const canReview = !!scope.data?.permissions.includes(
     "kickoff.review.approve",
   );
@@ -498,17 +571,25 @@ function InteractiveProject() {
         {["input", "generate", "review", "scenarios"].map((s, n) => (
           <div key={s} className="flex min-w-0 flex-1 items-center gap-2">
             <button
-              onClick={() =>
+              onClick={() => {
+                if (s === "generate" && step === "input" && canWrite) {
+                  advanceInput();
+                  return;
+                }
                 action({
                   step: s,
                   panel: undefined,
                   input_focus: undefined,
                   input_subject: undefined,
-                })
-              }
+                });
+              }}
               disabled={
                 roomLayoutPending ||
                 (s !== "input" && !id) ||
+                (s === "generate" &&
+                  step === "input" &&
+                  canWrite &&
+                  (!canAdvanceInput || save.isPending)) ||
                 (s === "review" && !run.data)
               }
               className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 ${step === s ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-accent"}`}
@@ -653,6 +734,7 @@ function InteractiveProject() {
                 ? run.data?.solutions[0]
                 : undefined
             }
+            demandCheck={demandCheck}
             onChange={setDraft}
             roomLayoutPending={roomLayoutPending}
             setRoomLayoutPending={setRoomLayoutPending}
@@ -677,40 +759,30 @@ function InteractiveProject() {
               </p>
             )}
 
+            {demandChecked && (
+              <a
+                href="#interactive-device-demand-check"
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                {i18n.language.startsWith("zh")
+                  ? "查看设备需求核查"
+                  : "View device demand review"}
+              </a>
+            )}
             <Button
-              disabled={
-                !canWrite ||
-                busy(run.data) ||
-                save.isPending ||
-                roomLayoutPending ||
-                !input.resources.length ||
-                input.resources.some(
-                  (r) => !r.available_power_w || r.available_power_w <= 0,
-                ) ||
-                input.device_groups.some(
-                  (group) =>
-                    !!group.fixed_u_positions &&
-                    (group.fixed_u_positions.some(
-                      (u) => u < 1 || !Number.isInteger(u * 2),
-                    ) ||
-                      new Set(group.fixed_u_positions).size !== group.quantity),
-                ) ||
-                !input.device_groups.length ||
-                !input.display_name
-              }
-              onClick={() => {
-                if (
-                  (
-                    document.getElementById(
-                      "interactive-input-form",
-                    ) as HTMLFormElement
-                  )?.reportValidity()
-                )
-                  save.mutate();
-              }}
+              disabled={!canAdvanceInput || save.isPending}
+              onClick={advanceInput}
             >
-              {save.isPending && <Loader2 className="size-4 animate-spin" />}
-              {tr("next")}
+              {(save.isPending || demandCheck.isPending) && (
+                <Loader2 className="size-4 animate-spin" />
+              )}
+              {demandChecked
+                ? i18n.language.startsWith("zh")
+                  ? "确认并进入规划生成"
+                  : "Confirm and open plan generation"
+                : i18n.language.startsWith("zh")
+                  ? "核查并继续"
+                  : "Review and continue"}
               <ArrowRight className="size-4" />
             </Button>
           </div>
@@ -864,12 +936,24 @@ function InteractiveProject() {
                   !canWrite ||
                   busy(run.data) ||
                   generate.isPending ||
+                  demandCheck.isPending ||
                   !!draft ||
                   (manual &&
                     input.equipment_profiles.length > 0 &&
                     (!currentReference || !currentPatterns.length))
                 }
-                onClick={() => generate.mutate()}
+                onClick={() => {
+                  if (!savedInputReviewed) {
+                    action({
+                      step: "input",
+                      input_focus: undefined,
+                      input_subject: undefined,
+                    });
+                    demandCheck.mutate(input);
+                    return;
+                  }
+                  generate.mutate();
+                }}
               >
                 {busy(run.data) || generate.isPending ? (
                   <Loader2 className="size-4 animate-spin" />

@@ -213,6 +213,7 @@ const rules: Record<string, Rule> = {
     ],
   },
   SWITCH_QUANTITY_RECOMMENDED: { ...sizing, tab: "devices" },
+  COMPUTE_SWITCH_MODEL_REQUIRED: { ...sizing, tab: "devices" },
   COMPUTE_SU_DEVICE_SHORTFALL: {
     tab: "devices",
     focus: "devices",

@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-30.1"
+const Version = "planning-2026-11-30.2"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -1839,6 +1839,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 	leafDemand := []int64{}
 	spineDemand := []int64{}
 	minimumSpines, minimumCore := 0, 0
+	singleRackGB300 := false
 	if !referenceConflict && structured && len(referenceDemand) > 0 {
 		if reference.NativeRailPorts && reference.ReferenceID == "gb200-nvl72" {
 			units := (referenceNodes + gb200ReferenceRacks - 1) / gb200ReferenceRacks
@@ -1897,11 +1898,17 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			layout := referenceDualLayout(reference, referenceNodes)
 			if dual && layout.nodesPerCohort > 0 {
 				leafDemand = make([]int64, layout.leafCount(reference, referenceNodes))
+				var perPlane int64
 				for i := range leafDemand {
-					leafDemand[i] = layout.downlinks
+					leafDemand[i] = layout.leafDownlinks(reference, referenceNodes, i)
+					if i%2 == 0 {
+						perPlane += leafDemand[i] * int64(reference.LaneRateBps)
+					}
 				}
-				perPlane := int64(len(leafDemand)/2) * layout.downlinks * int64(reference.LaneRateBps)
-				spineDemand = []int64{perPlane, perPlane}
+				singleRackGB300 = !layout.usesLocalSpines
+				if layout.usesLocalSpines {
+					spineDemand = []int64{perPlane, perPlane}
+				}
 				minimumSpines = layout.minimumSpines
 			} else {
 				leafDemand = make([]int64, referenceLeafCohortCount(reference, referenceNodes, dual))
@@ -1981,6 +1988,9 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			rate = reference.LaneRateBps
 		}
 		if role == "leaf" {
+			if singleRackGB300 {
+				return int64(len(ports))
+			}
 			return int64(downlinkCapacity(ports, rate))
 		}
 		var total int64
@@ -2005,7 +2015,9 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		case "spine":
 			demand = spineDemand
 			minimum = minimumSpines
-			if len(demand) == 0 && len(leafDemand) > 0 && (structured || !dual || existing["leaf"] > 2) {
+			if singleRackGB300 {
+				demand = []int64{0, 0}
+			} else if len(demand) == 0 && len(leafDemand) > 0 && (structured || !dual || existing["leaf"] > 2) {
 				demand = []int64{computeBps}
 				if dual {
 					demand = planeBandwidth[:]
@@ -2150,12 +2162,18 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			group := value(groups[0].NetworkGroup)
 			issues = append(issues, issue("network", "SITE_STORAGE_SWITCH_CAPABILITY", group, "带内交换机没有与存储接入口匹配的端口，请调整设备需求中的交换机型号 / Select an in-band switch model with compatible storage access ports", 1))
 		}
+		if unit == 0 && structured && (role == "leaf" || role == "spine") && slices.ContainsFunc(demand, func(n int64) bool { return n > 0 }) {
+			finding := issue("network", "COMPUTE_SWITCH_MODEL_REQUIRED", group+"/"+role,
+				fmt.Sprintf("缺少可用于 %s 的交换机型号或端口配置，请在设备需求中调整 / Select a compatible %s switch model and port configuration in Device Demand", role, role), 1)
+			finding.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &group}
+			issues = append(issues, finding)
+		}
 		if unit > 0 {
 			if structured && !referenceConflict && (role == "leaf" || role == "spine") && len(fleet) == 1 &&
 				value(recommendation.Procurement) == "purchase" && recommendation.FixedRack == nil && recommendation.FixedRow == nil &&
 				recommendation.FixedUStart == nil && recommendation.FixedUPositions == nil && len(value(value(in.SiteConstraints).ExternalLinks)) == 0 {
 				required := additionalSwitches(demand, minimum, nil, recommendation.GroupKey, unit)
-				if spare := fleet[0].count - required; required > 0 && spare > 0 {
+				if spare := fleet[0].count - required; spare > 0 && (required > 0 || singleRackGB300 && role == "spine") {
 					for i := range out {
 						if out[i].GroupKey == recommendation.GroupKey {
 							out[i].Quantity = required

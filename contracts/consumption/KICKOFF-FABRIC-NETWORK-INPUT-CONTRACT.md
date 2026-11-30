@@ -318,6 +318,7 @@ Kickoff 在型号和参考方案匹配后补齐未设置的设计值，用户输
 
 - 完整参考规模随选定参考和网络组确定。DGX H100／H200／B200 SuperPOD 名义 SU 为 32 台，使用官方 UFM 接法的首档为 31 台 GPU 服务器；DGX B300 Spectrum-X 为 64 台，DGX GB200 SuperPOD 为 8 个 NVL72 整柜，GB300 Enterprise Spectrum-X 为 1 个 NVL72 整柜。设备需求核查和生成共用型号及定容规则，按 GPU 服务器或整柜计算下限差额，保留用户输入数量。低于首档时，机架式 InfiniBand 保留 Rail 并按本期端点和 UFM 定容，DGX B300 按本期 A/B 端口预算定容并保留 Rail，GB200 按实际整柜数保留四条 Rail。`compact_reference_su` 记录 DGX B300 实际定容模式。GB300 按最多两个整柜组织每条 Rail/Plane 的 Leaf，独立核算参考上联。
 - 设备需求核查按容量核算多余的计算交换机。型号和端口模式明确且没有专用落位或外联约束时，多出的同组选购 Leaf／Spine 以计划备件保留型号和数量，从实施端接及落位清单排除。只在正常确认入库时登记为 CMDB 项目备件，既有 Fabric 排除规则沿用原契约。核查操作本身只读。
+- GB300 Enterprise Spectrum-X 单柜保留四条 Rail × A/B 的托盘接入，不生成独立 GPU Spine 或 Leaf–Spine 上联。独立存储、带内、OOB 和明确填写的外联仍按各自范围布线。两柜、四柜、八柜分别沿官方 Spine 档位 4、8、12 台核算；每组 Leaf 最多两柜，奇数规模末组按实际一柜端口和带宽计算。实际型号不足时报告缺失，不创建设备。超过八柜属于项目适配，需复核上联层和跨柜容量。工程输入进入生成前先以当前草稿发起设备需求核查，结果留在设备需求区供用户调整或确认继续，AI 解释缺席时保留确定性结果。 [NVIDIA 双平面规划](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html#compute-node-east-west-fabric-table)
 - 跨 SU 按同一网络组、同一平面的端接构建 Leaf→Spine→Core 后再下行的路径，使用源接入、共享链路和对端接入的最大流。逐 SU 容量与连续、交替两种 SU 分组的并发切面分别核查。这些结果表示对应流量分布的规划物理上界。
 - 存储的 `minimum_host_gbps` 是每主机合计接入线速。可选 `aggregate_read_gbps` 和 `aggregate_write_gbps` 是整个存储网络组的并发需求，单位均为 Gbit/s。聚合目标沿有效规划、固定 CMDB 存储规划和 Fabric 消费输入传递。未设置聚合目标时只核查主机端接，已有外部存储在接入容量待确认时保留目标与核查缺口。存储侧文件系统吞吐须单独验证。 [NVIDIA DGX B300 存储规划](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/storage-architecture.html)
 

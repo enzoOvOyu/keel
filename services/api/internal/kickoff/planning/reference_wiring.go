@@ -202,9 +202,10 @@ func referenceLeafCohortCount(rule *skill.WiringProfile, nodes int, dual bool) i
 // A cohort owns one Leaf per Rail and plane. Its full uplink budget is
 // reserved even when the final cohort is only partially populated.
 type dualReferenceLayout struct {
-	nodesPerCohort int
-	downlinks      int64
-	minimumSpines  int
+	nodesPerCohort  int
+	downlinks       int64
+	minimumSpines   int
+	usesLocalSpines bool
 }
 
 const dgxB300ReferenceNodes = 64
@@ -223,12 +224,31 @@ func referenceDualLayout(rule *skill.WiringProfile, nodes int) dualReferenceLayo
 			return dualReferenceLayout{}
 		}
 		units := (nodes + dgxB300ReferenceNodes - 1) / dgxB300ReferenceNodes
-		return dualReferenceLayout{nodesPerCohort: dgxB300ReferenceNodes, downlinks: dgxB300ReferenceNodes, minimumSpines: units * 8}
+		return dualReferenceLayout{nodesPerCohort: dgxB300ReferenceNodes, downlinks: dgxB300ReferenceNodes, minimumSpines: units * 8, usesLocalSpines: true}
 	case "gb300-nvl72":
-		return dualReferenceLayout{nodesPerCohort: 2, downlinks: 2 * 18}
+		layout := dualReferenceLayout{nodesPerCohort: 2, downlinks: 18, usesLocalSpines: nodes > 1}
+		switch {
+		case nodes <= 1:
+		case nodes == 2:
+			layout.minimumSpines = 4
+		case nodes <= 4:
+			layout.minimumSpines = 8
+		default:
+			layout.minimumSpines = 12
+		}
+		return layout
 	default:
 		return dualReferenceLayout{}
 	}
+}
+
+// 每组 Leaf 最多服务两柜。奇数规模的最后一组按一柜的实际接入核算。
+func (l dualReferenceLayout) leafDownlinks(rule *skill.WiringProfile, nodes, index int) int64 {
+	if rule.ReferenceID != "gb300-nvl72" {
+		return l.downlinks
+	}
+	cohort := index / (2 * len(rule.RailGroups))
+	return int64(min(l.nodesPerCohort, nodes-cohort*l.nodesPerCohort)) * l.downlinks
 }
 
 func (l dualReferenceLayout) leafCount(rule *skill.WiringProfile, nodes int) int {

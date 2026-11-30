@@ -19,7 +19,7 @@ import {
 import { newPlanningID, planningHeaders } from "./interactive-api";
 import { useState, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, type UseMutationResult } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -157,6 +157,7 @@ export function PlanningInputs({
   references,
   computeModels,
   effectiveSolution,
+  demandCheck,
   onChange,
   roomLayoutPending,
   setRoomLayoutPending,
@@ -168,6 +169,11 @@ export function PlanningInputs({
   references?: S["KickoffEngineeringReference"][];
   computeModels?: S["CmdbModelRevision"][];
   effectiveSolution?: S["KickoffPlanningSolution"];
+  demandCheck: UseMutationResult<
+    S["KickoffDeviceDemandCheck"],
+    Error,
+    PlanningInput
+  >;
   onChange: (v: PlanningInput) => void;
   roomLayoutPending: boolean;
   setRoomLayoutPending: (pending: boolean) => void;
@@ -188,20 +194,6 @@ export function PlanningInputs({
     useState<ReturnType<typeof roomDraft>>();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
-  const demandCheck = useMutation({
-    mutationFn: async (input: PlanningInput) =>
-      unwrap(
-        await api.POST("/kickoff/interactive/device-demand/check", {
-          params: {
-            header: {
-              ...planningHeaders(),
-              "Accept-Language": i18n.language,
-            },
-          },
-          body: input,
-        }),
-      ),
-  });
   const currentDemandCheck = demandCheck.variables === value;
   const demandAreas = {
     equipment: w("型号与数量", "Models and quantities"),
@@ -1613,8 +1605,10 @@ export function PlanningInputs({
           </div>
           {demandCheck.variables && (
             <div
-              className="space-y-3 border-t px-5 py-4 text-sm"
+              id="interactive-device-demand-check"
+              className="scroll-mt-20 space-y-3 border-t px-5 py-4 text-sm"
               aria-live="polite"
+              tabIndex={-1}
             >
               <h3 className="font-semibold">
                 {w("设备需求核查", "Device demand review")}

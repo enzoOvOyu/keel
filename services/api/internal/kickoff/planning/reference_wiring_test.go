@@ -353,7 +353,7 @@ func TestGB300ReferenceLimitsEachRailLeafToTwoRacks(t *testing.T) {
 	}
 	trayModel := cm.CmdbModelRevision{PortTemplates: &trayPorts}
 	parentByTray := map[string]string{}
-	for n := 1; n <= 3; n++ {
+	for n := 1; n <= 8; n++ {
 		root := fmt.Sprintf("rack-%d", n)
 		devices = append(devices, device{key: root, kind: "rack_scale_system", model: rack, groupInput: group})
 		for t := 1; t <= 18; t++ {
@@ -367,35 +367,84 @@ func TestGB300ReferenceLimitsEachRailLeafToTwoRacks(t *testing.T) {
 		switchPorts = append(switchPorts, port(fmt.Sprintf("port-%03d", p)))
 	}
 	switchModel := cm.CmdbModelRevision{PortTemplates: &switchPorts}
-	for n := 1; n <= 16; n++ {
+	for n := 1; n <= 32; n++ {
 		devices = append(devices, device{key: fmt.Sprintf("leaf-%02d", n), kind: "switch", role: "leaf", model: switchModel, groupInput: group})
 	}
-	for n := 1; n <= 6; n++ {
+	for n := 1; n <= 12; n++ {
 		devices = append(devices, device{key: fmt.Sprintf("spine-%02d", n), kind: "switch", role: "spine", model: switchModel, groupInput: group})
 	}
-	pairs, issues := network(devices, proposal)
-	if slices.ContainsFunc(issues, func(i c.KickoffPlanningIssue) bool { return i.Code == "REFERENCE_DUAL_PLANE_ADAPTED" }) {
-		t.Fatal("NVL72 must not use the generic eight-link 4+4 description")
-	}
-	racksByLeaf := map[string]map[string]bool{}
-	access, uplinks := 0, 0
-	for _, pair := range pairs {
-		if root := parentByTray[pair.a]; root != "" {
-			if racksByLeaf[pair.b] == nil {
-				racksByLeaf[pair.b] = map[string]bool{}
+	rule := skill.ReferenceWiringForModel(proposal, "gb300", rack.ModelId)
+	for _, want := range []struct{ racks, leaves, spines int }{{1, 8, 0}, {2, 8, 4}, {3, 16, 8}, {4, 16, 8}, {5, 24, 12}, {8, 32, 12}} {
+		layout := referenceDualLayout(rule, want.racks)
+		if layout.leafCount(rule, want.racks) != want.leaves || layout.minimumSpines != want.spines {
+			t.Fatalf("wrong GB300 tier for %d racks: %+v", want.racks, layout)
+		}
+		active := slices.DeleteFunc(slices.Clone(devices), func(d device) bool {
+			key := d.key
+			if d.parent != "" {
+				key = d.parent
 			}
-			racksByLeaf[pair.b][root] = true
-			access++
-		} else if pair.plane == "compute" {
-			uplinks++
+			_, ordinal, _ := strings.Cut(key, "-")
+			var n int
+			_, _ = fmt.Sscan(ordinal, &n)
+			switch d.role {
+			case "leaf":
+				return n > want.leaves
+			case "spine":
+				return n > max(want.spines, 2) // An unused Spine must not affect single-rack wiring.
+			default:
+				return n > want.racks
+			}
+		})
+		pairs, issues := network(active, proposal)
+		if slices.ContainsFunc(issues, func(i c.KickoffPlanningIssue) bool { return i.Code == "REFERENCE_DUAL_PLANE_ADAPTED" }) {
+			t.Fatal("NVL72 must not use the generic eight-link 4+4 description")
 		}
-	}
-	for leaf, racks := range racksByLeaf {
-		if len(racks) > 2 {
-			t.Fatalf("%s serves more than two racks: %v", leaf, racks)
+		racksByLeaf := map[string]map[string]bool{}
+		access, uplinks := 0, 0
+		planes := map[string]string{}
+		for _, p := range pairs {
+			for _, key := range []string{p.a, p.b} {
+				if strings.HasPrefix(key, "leaf-") || strings.HasPrefix(key, "spine-") {
+					if planes[key] != "" && planes[key] != p.planningPlane {
+						t.Fatalf("switch %s joined both planes", key)
+					}
+					planes[key] = p.planningPlane
+				}
+			}
+			if root := parentByTray[p.a]; root != "" {
+				if racksByLeaf[p.b] == nil {
+					racksByLeaf[p.b] = map[string]bool{}
+				}
+				racksByLeaf[p.b][root] = true
+				access++
+			} else if p.plane == "compute" {
+				uplinks++
+			}
 		}
-	}
-	if access != 3*18*8 || uplinks != 16*36 || len(racksByLeaf) != 16 {
-		t.Fatalf("expected two distinct rack cohorts, got %d access and %d uplinks on %d leaves, issues: %+v", access, uplinks, len(racksByLeaf), issues)
+		for leaf, racks := range racksByLeaf {
+			if len(racks) > 2 {
+				t.Fatalf("%s serves more than two racks: %v", leaf, racks)
+			}
+		}
+		wantUplinks := 0
+		if want.racks > 1 {
+			wantUplinks = want.racks * 18 * 8
+		}
+		if access != want.racks*18*8 || uplinks != wantUplinks || len(racksByLeaf) != want.leaves {
+			t.Fatalf("%d racks: got %d access and %d uplinks on %d leaves, issues: %+v", want.racks, access, uplinks, len(racksByLeaf), issues)
+		}
+		if want.racks == 1 {
+			for i := range active {
+				active[i].rack = "placement:" + active[i].key
+			}
+			site := &c.KickoffSitePlanningConstraints{NetworkRequirements: ptr([]c.KickoffSiteNetworkRequirement{{
+				NetworkGroup: "GB300", Plane: "compute", ComputeReference: ptr("gb300-nvl72"), MinimumSurvivingGbps: ptr(1600),
+			}})}
+			checks := computeRequirementIssues(c.KickoffInteractiveInput{SiteConstraints: site}, active, pairs, placementRouting{}, proposal.PatternIds)
+			if len(checks) != 1 || checks[0].Severity != "info" || value(checks[0].Detail.Available) != 2800 {
+				t.Fatalf("single-rack access must count the seven intact channels after one leaf fails: %+v", checks)
+			}
+		}
 	}
 }

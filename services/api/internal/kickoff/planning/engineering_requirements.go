@@ -65,6 +65,7 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 	peers := map[fabricTierKey]map[string]bool{}
 	corePeers := map[fabricTierKey]map[string]bool{}
 	hasCore := map[string]bool{}
+	gb300Racks := map[string]int{}
 	domains := map[string]map[string]string{}
 	for _, d := range ds {
 		group := value(d.groupInput.NetworkGroup)
@@ -73,6 +74,9 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 			continue
 		}
 		nodes[d.key] = d
+		if value(req.ComputeReference) == "gb300-nvl72" && d.kind == "rack_scale_system" {
+			gb300Racks[group]++
+		}
 		if networkRole(d.role) == "super_spine" {
 			hasCore[group] = true
 		}
@@ -130,7 +134,7 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 		to := peers[fabricTierKey{e.group, e.planningPlane, e.b}]
 		switches := domains[e.group]
 		singlePlaneRail := rail && e.planningPlane != "A" && e.planningPlane != "B"
-		needsUplink := spines[e.group] || singlePlaneRail || len(switches) > 2 || hasCore[e.group]
+		needsUplink := gb300Racks[e.group] != 1 && (spines[e.group] || singlePlaneRail || len(switches) > 2 || hasCore[e.group])
 		if needsUplink && len(to) == 0 || nodes[e.a].rack == "" || nodes[e.b].rack == "" {
 			continue
 		}
