@@ -212,7 +212,7 @@ func demandSlots(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, mode
 	}
 	if g.AssetType != "rack_scale_system" {
 		ports := externalSlots(m, g.AssetType == "switch")
-		if purpose == "storage" {
+		if purpose == "storage" && storagePlanningTarget(g.AssetType) {
 			ports = filteredStorageSlots(ports, value(g.StorageBondPorts))
 		}
 		return ports

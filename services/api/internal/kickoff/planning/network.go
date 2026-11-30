@@ -1035,7 +1035,7 @@ func sortedStringKeys(m map[string]bool) []string {
 
 func deviceEndpointSlots(d device, plane string) []cm.CmdbPortTemplate {
 	ports := endpointSlots(d.model, plane, d.kind == "switch")
-	if plane == "storage" {
+	if plane == "storage" && storagePlanningTarget(d.kind) {
 		return filteredStorageSlots(ports, value(d.groupInput.StorageBondPorts))
 	}
 	return ports

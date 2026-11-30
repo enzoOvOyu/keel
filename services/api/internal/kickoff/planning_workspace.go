@@ -133,7 +133,7 @@ func validatePlanningInput(in c.KickoffInteractiveInput) error {
 		if g.MaxDevicesPerRack != nil && (*g.MaxDevicesPerRack < 1 || *g.MaxDevicesPerRack > 100000 || g.AssetType == "rack_scale_system") {
 			return planningError("INVALID_RACK_DENSITY", g.GroupKey+": 核对同组设备每柜上限 / Check the maximum devices in this group per rack")
 		}
-		if paths := deref(g.StorageBondPorts); len(paths) == 1 {
+		if paths := deref(g.StorageBondPorts); g.AssetType != "switch" && len(paths) == 1 {
 			return planningError("STORAGE_BOND_REQUIRES_MEMBERS", g.GroupKey+": Bond 至少选择两个成员，独立链路可留空 / A Bond requires at least two members; leave empty for independent links")
 		}
 		keys[g.GroupKey] = true

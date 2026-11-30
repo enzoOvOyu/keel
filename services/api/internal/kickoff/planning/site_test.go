@@ -11,6 +11,19 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
+func TestStorageSwitchKeepsPortsWithLegacyHostBondSelection(t *testing.T) {
+	model := cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{
+		{TemplatePath: "storage/uplink1", PortKind: "ethernet", SupportedSpeedBps: []int{400_000_000_000}},
+		{TemplatePath: "storage/uplink2", PortKind: "ethernet", SupportedSpeedBps: []int{400_000_000_000}},
+	})}
+	input := c.KickoffInteractiveDeviceGroup{AssetType: "switch", StorageBondPorts: ptr([]string{"storage/host1", "storage/host2"})}
+	actual := deviceEndpointSlots(device{kind: "switch", groupInput: input, model: model}, "storage")
+	demand := demandSlots(input, model, nil, "storage")
+	if len(actual) != 2 || len(demand) != 2 {
+		t.Fatalf("host Bond filtered storage switch ports: pairing=%d sizing=%d", len(actual), len(demand))
+	}
+}
+
 func TestStorageBreakoutDemandCountsEveryRackTray(t *testing.T) {
 	const rate = 200_000_000_000
 	model := cm.CmdbModelRevision{

@@ -118,10 +118,56 @@ export function ModelConfigurationPicker({
     getNextPageParam: (p) => p.next_cursor || undefined,
   });
   const matching = models.data?.pages.flatMap((p) => p.items) || [];
-  const selectedRevision = revisions.data?.pages
-    .flatMap((p) => p.items)
-    .find((r) => r.model_revision_id === value);
+  const publishedRevisions =
+    revisions.data?.pages.flatMap((p) => p.items) ?? [];
+  const selectedRevision = publishedRevisions.find(
+    (r) => r.model_revision_id === value,
+  );
+  const eligibleRevisions = publishedRevisions
+    .filter(
+      (r) =>
+        !computePlatform ||
+        r.specification.infrastructure?.compute_platform === computePlatform,
+    )
+    .sort(revisionChoiceOrder);
+  const latestByVariant = new Map<string, string>();
+  for (const revision of eligibleRevisions) {
+    if (!latestByVariant.has(revision.variant_id))
+      latestByVariant.set(revision.variant_id, revision.model_revision_id);
+  }
+  const choices = planningCheck
+    ? eligibleRevisions.filter(
+        (revision) =>
+          revision.model_revision_id === value ||
+          revision.model_revision_id ===
+            latestByVariant.get(revision.variant_id),
+      )
+    : eligibleRevisions;
   const spec = selectedRevision?.specification;
+  const profile = spec?.infrastructure;
+  const powerProfiles = spec?.extensions?.power_profiles;
+  const referencePower =
+    profile &&
+    ["switch", "server", "rack_scale_system", "other"].includes(
+      profile.category,
+    )
+      ? Math.max(
+          profile.typical_power_w ?? 0,
+          ...(Array.isArray(powerProfiles)
+            ? powerProfiles.flatMap((item) =>
+                (item?.basis === "typical" || item?.basis === "approximate") &&
+                typeof item.power_w === "number"
+                  ? [item.power_w]
+                  : [],
+              )
+            : []),
+        )
+      : 0;
+  const maximumPower = profile?.maximum_power_w ?? 0;
+  const shownPower = maximumPower || referencePower;
+  const powerText = new Intl.NumberFormat(i18n.language, {
+    maximumFractionDigits: shownPower >= 1000 ? 3 : 2,
+  }).format(shownPower >= 1000 ? shownPower / 1000 : shownPower);
   const missing =
     spec && planningCheck
       ? [
@@ -139,8 +185,8 @@ export function ModelConfigurationPicker({
             !spec.u_height &&
             w("U 高", "U height"),
           modelType !== "rack" &&
-            !spec.infrastructure?.maximum_power_w &&
-            w("整机最大功耗", "maximum system power"),
+            !shownPower &&
+            w("规划核算功耗", "power for capacity planning"),
           ["server", "switch", "rack_scale_system", "storage"].includes(
             modelType,
           ) &&
@@ -259,9 +305,9 @@ export function ModelConfigurationPicker({
           <Select
             value={selectedRevision?.model_revision_id ?? ""}
             onValueChange={(id) => {
-              const revision = revisions.data?.pages
-                .flatMap((p) => p.items)
-                .find((r) => r.model_revision_id === id);
+              const revision = publishedRevisions.find(
+                (r) => r.model_revision_id === id,
+              );
               const variant = variants.data?.pages
                 .flatMap((p) => p.items)
                 .find((v) => v.variant_id === revision?.variant_id);
@@ -291,33 +337,35 @@ export function ModelConfigurationPicker({
               />
             </SelectTrigger>
             <SelectContent>
-              {revisions.data?.pages
-                .flatMap((p) => p.items)
-                .filter(
-                  (r) =>
-                    !computePlatform ||
-                    r.specification.infrastructure?.compute_platform ===
-                      computePlatform,
-                )
-                .sort(revisionChoiceOrder)
-                .map((r) => (
-                  <SelectItem
-                    key={r.model_revision_id}
-                    value={r.model_revision_id}
-                  >
-                    {variants.data?.pages
-                      .flatMap((p) => p.items)
-                      .find((v) => v.variant_id === r.variant_id)?.name ||
-                      w("配置", "Configuration")}{" "}
-                    · {publicationLabel(r, i18n.language)}
-                    {planningCheck &&
-                      modelType === "rack_scale_system" &&
-                      !r.assembly_templates?.length &&
-                      w(" · 缺装配清单", " · No assembly templates")}
-                  </SelectItem>
-                ))}
+              {choices.map((r) => (
+                <SelectItem
+                  key={r.model_revision_id}
+                  value={r.model_revision_id}
+                >
+                  {variants.data?.pages
+                    .flatMap((p) => p.items)
+                    .find((v) => v.variant_id === r.variant_id)?.name ||
+                    w("配置", "Configuration")}{" "}
+                  · {publicationLabel(r, i18n.language)}
+                  {planningCheck &&
+                    r.model_revision_id !== latestByVariant.get(r.variant_id) &&
+                    w(" · 当前绑定", " · Current binding")}
+                  {planningCheck &&
+                    modelType === "rack_scale_system" &&
+                    !r.assembly_templates?.length &&
+                    w(" · 缺装配清单", " · No assembly templates")}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
+          {planningCheck && shownPower > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {maximumPower
+                ? w("整机最大功耗", "Maximum system power")
+                : w("规划功耗参考", "Planning power reference")}{" "}
+              {powerText} {shownPower >= 1000 ? "kW" : "W"}
+            </p>
+          )}
           {missing.length ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
               <p role="status" className="text-warning">

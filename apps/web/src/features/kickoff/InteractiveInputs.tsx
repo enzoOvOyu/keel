@@ -61,7 +61,7 @@ import { Field, Choice } from "./InteractiveFields";
 import { BootRequirements } from "./SitePlanningInputs";
 import { updateRoomPowerGroups } from "./RoomPowerSettings";
 import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
-import { reconcileStorageScopes } from "./network-demand";
+import { reconcileStorageScopes, storageMode } from "./network-demand";
 import {
   inputAction,
   type PlanningInputTarget,
@@ -387,13 +387,19 @@ export function PlanningInputs({
     onGlobalFilterChange: setGroupFilter,
     onRowSelectionChange: setGroupSelection,
   });
-  const editedNetworkGroup =
-    edit?.kind === "group"
-      ? (value.device_groups[edit.index]?.network_group ?? "")
-      : "";
-  const editedStorageMode = value.site_constraints?.storage_groups?.find(
-    (item) => item.network_group === editedNetworkGroup,
-  )?.mode;
+  const editedGroup =
+    edit?.kind === "group" ? value.device_groups[edit.index] : undefined;
+  const showStorageBond =
+    editedGroup &&
+    [
+      "server",
+      "management_server",
+      "compute_tray",
+      "rack_scale_system",
+      "storage",
+      "storage_appliance",
+    ].includes(editedGroup.asset_type) &&
+    storageMode(value, editedGroup.network_group ?? "") !== "none";
   const change = (v: PlanningInput) => {
     setGroupSelection({});
     setHistory((h) => [...h.slice(-19), value]);
@@ -1767,10 +1773,7 @@ export function PlanningInputs({
                   <ModelConfigurationPicker
                     planningCheck
                     storagePorts={
-                      edit.kind === "group" &&
-                      (editedStorageMode
-                        ? editedStorageMode !== "none"
-                        : value.include_storage)
+                      edit.kind === "group" && showStorageBond
                         ? {
                             value:
                               value.device_groups[edit.index]
