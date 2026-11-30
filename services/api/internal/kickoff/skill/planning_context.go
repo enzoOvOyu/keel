@@ -13,7 +13,13 @@ import (
 
 // The model selects architecture; it does not need every port instance, U interval,
 // cable path or future placement. Full source snapshots stay pinned server-side.
-func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map[string]any {
+func PlanningContext(input c.KickoffInteractiveInput, models map[string]any, reviewed ...c.KickoffEffectiveComputeNetwork) map[string]any {
+	referencesByGroup := make(map[string]string, len(reviewed))
+	for _, network := range reviewed {
+		if network.ReferenceId != "" {
+			referencesByGroup[network.NetworkGroup] = network.ReferenceId
+		}
+	}
 	selected := map[string]bool{}
 	networkGroups := map[string]bool{}
 	for _, group := range input.DeviceGroups {
@@ -85,7 +91,8 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 	nodeCounts := map[scaleKey]int{}
 	references := EngineeringCatalog().References
 	for _, g := range input.DeviceGroups {
-		if g.Platform == nil || g.ModelRevisionId == nil || (g.AssetType != "server" && g.AssetType != "rack_scale_system") {
+		if g.Platform == nil || g.ModelRevisionId == nil || (g.AssetType != "server" && g.AssetType != "rack_scale_system") ||
+			g.Purpose == "cpu_compute" || g.Purpose == "management" || g.Purpose == "storage" {
 			continue
 		}
 		platform := string(*g.Platform)
@@ -94,7 +101,9 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 		if g.NetworkGroup != nil {
 			group = *g.NetworkGroup
 		}
-		if ref := PreferredReference(platform, m.ModelId); ref != "" {
+		if ref := referencesByGroup[group]; ref != "" {
+			nodeCounts[scaleKey{group, ref}] += g.Quantity
+		} else if ref := PreferredReference(platform, m.ModelId); ref != "" {
 			preferred[platform] = ref
 			nodeCounts[scaleKey{group, ref}] += g.Quantity
 		} else {

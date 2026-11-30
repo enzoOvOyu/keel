@@ -10,12 +10,13 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, local func(string, string) string) []string {
+func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, local func(string, string) string, report func(check, focus, subject string)) {
 	policy := Policy(in)
 	var supplied, needed float64
 	racks := make([]*float32, len(in.Resources))
 	unknownRacks, unknownDevices := 0, 0
 	unknownGroups, oversizedGroups := []string{}, []string{}
+	var missingModelGroups []string
 	knownDevices, estimatedDevices := 0, 0
 	for i, rack := range in.Resources {
 		if value(rack.AvailablePowerW) > 0 {
@@ -36,6 +37,7 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 		}
 		power, basis := planningPower(models[value(group.ModelRevisionId)], policy)
 		if power == nil {
+			missingModelGroups = append(missingModelGroups, group.GroupKey)
 			unknownDevices += group.Quantity
 			if !slices.Contains(unknownGroups, name) {
 				unknownGroups = append(unknownGroups, name)
@@ -69,22 +71,23 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 		}
 	}
 
-	checks := []string{}
+	add := func(check string) { report(check, "", "") }
+	room := func(check string) { report(check, "room", "") }
 	switch {
 	case len(racks) == 0:
-		checks = append(checks, local("电力：请先添加机柜并填写单柜可用功率。", "Power: add racks and enter their available power first."))
+		room(local("电力：请先添加机柜并填写单柜可用功率。", "Power: add racks and enter their available power first."))
 	case estimatedDevices > 0:
 		summary := local(
 			"电力估算：已知机柜扣除 %.1f%% 预留后可用 %s kW，已纳入核算的设备预计需要 %s kW（含 %d 台设备的型号参考功耗）。",
 			"Power estimate: known racks with %.1f%% reserve have %s kW; devices included in the calculation are estimated to need %s kW (includes catalog estimates for %d devices).")
-		checks = append(checks, fmt.Sprintf(summary, float64(value(policy.PowerReserveRatio))*100, demandKW(supplied), demandKW(needed), estimatedDevices))
+		add(fmt.Sprintf(summary, float64(value(policy.PowerReserveRatio))*100, demandKW(supplied), demandKW(needed), estimatedDevices))
 		if unknownRacks == 0 && needed > supplied {
-			checks = append(checks, fmt.Sprintf(local(
+			room(fmt.Sprintf(local(
 				"估算超出 %s kW，请调整机柜数量或可用功率。",
 				"Estimated shortfall is %s kW. Adjust rack count or available power."), demandKW(needed-supplied)))
 		}
 	case unknownRacks == 0 && knownDevices > 0 && needed > supplied:
-		checks = append(checks, fmt.Sprintf(local(
+		room(fmt.Sprintf(local(
 			"电力不足：%d 个机柜扣除 %.1f%% 预留后可用 %s kW，已知设备需 %s kW，至少缺 %s kW。请调整机柜数量或可用功率。",
 			"Power shortfall: %d racks with %.1f%% reserve have %s kW; known demand is %s kW, at least %s kW short. Adjust rack count or available power."),
 			len(racks), float64(value(policy.PowerReserveRatio))*100, demandKW(supplied), demandKW(needed), demandKW(needed-supplied)))
@@ -102,31 +105,35 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 				"电力容量上界：%d 个机柜按 %.1f%% 预留及已登记的共享供电核算，上界 %s kW，设备需 %s kW。各分区实际负载在落位时核对。",
 				"Power upper bound: %d racks with %.1f%% reserve and declared shared supply have up to %s kW; demand is %s kW. Zone loads are checked during placement.")
 		}
-		checks = append(checks, fmt.Sprintf(summary,
+		add(fmt.Sprintf(summary,
 			len(racks), float64(value(policy.PowerReserveRatio))*100, demandKW(supplied), demandKW(needed)))
 	default:
-		checks = append(checks, fmt.Sprintf(local(
+		add(fmt.Sprintf(local(
 			"电力核算未齐：已知机柜扣除 %.1f%% 预留后可用 %s kW，已知设备需 %s kW。",
 			"Power check incomplete: known racks with %.1f%% reserve have %s kW; known demand is %s kW."),
 			float64(value(policy.PowerReserveRatio))*100, demandKW(supplied), demandKW(needed)))
 	}
 	if unknownRacks > 0 {
-		checks = append(checks, fmt.Sprintf(local("请补充 %d 个机柜的可用功率。", "Enter available power for %d racks."), unknownRacks))
+		room(fmt.Sprintf(local("请补充 %d 个机柜的可用功率。", "Enter available power for %d racks."), unknownRacks))
 	}
 	if unknownDevices > 0 {
-		checks = append(checks, fmt.Sprintf(local("%d 台设备缺少所用口径的型号功耗（%s）。", "%d devices lack model power for the selected basis (%s)."),
-			unknownDevices, firstDemandGroups(unknownGroups, local)))
+		check := fmt.Sprintf(local("%d 台设备缺少所用口径的型号功耗（%s）。", "%d devices lack model power for the selected basis (%s)."),
+			unknownDevices, firstDemandGroups(unknownGroups, local))
+		if len(missingModelGroups) == 1 {
+			report(check, "model", missingModelGroups[0])
+		} else {
+			report(check, "devices", "")
+		}
 	}
 	if len(oversizedGroups) > 0 {
-		checks = append(checks, fmt.Sprintf(local("单柜电力不足：%s。请调整落位限制或增加符合要求的机柜。", "Cabinet power is insufficient for %s. Adjust placement constraints or add suitable racks."),
+		room(fmt.Sprintf(local("单柜电力不足：%s。请调整落位限制或增加符合要求的机柜。", "Cabinet power is insufficient for %s. Adjust placement constraints or add suitable racks."),
 			firstDemandGroups(oversizedGroups, local)))
 	}
 	if shared {
-		checks = append(checks, local(
+		add(local(
 			"已计入机房共享供电；启用 N−1 时采用已填写的故障后上限。",
 			"Shared room supply is included. When N−1 is enabled, recorded failover limits apply."))
 	}
-	return checks
 }
 
 // Sum disjoint shared zones with their actual limits. For overlapping zones an

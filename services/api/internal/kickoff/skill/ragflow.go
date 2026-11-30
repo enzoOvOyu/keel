@@ -26,6 +26,7 @@ type KnowledgeInjection struct {
 
 type RetrievalEvidence struct {
 	Profiles              []string                    `json:"equipment_profiles"`
+	RelatedResults        []ragflow.Result            `json:"related_retrievals,omitempty"`
 	Result                ragflow.Result              `json:"retrieval"`
 	Injected              []KnowledgeInjection        `json:"injected"`
 	Status                string                      `json:"status"`
@@ -243,24 +244,26 @@ func (e *RetrievalEvidence) References(refs []uuid.UUID) []RegionKnowledge {
 			matches = append(matches, ref)
 		}
 	}
-	for _, injection := range e.Injected {
-		if !slices.Contains(refs, injection.Ref) {
-			continue
-		}
-		for _, chunk := range e.Result.Chunks {
-			if retrievalReference(e.Result.ID, chunk) == injection.Ref {
-				ref := RegionKnowledge{
-					Ref: injection.Ref, DatasetID: chunk.DatasetID, DocumentID: chunk.DocumentID, ChunkID: chunk.ID,
-					Title: chunk.Title, Version: e.Result.KnowledgeVersion,
-				}
-				if raw, ok := chunk.Metadata["source_url"].(string); ok {
-					if source, err := url.Parse(raw); err == nil && source.Hostname() != "" && source.User == nil &&
-						(source.Scheme == "https" || source.Scheme == "http") {
-						ref.SourceURL = source.String()
+	for _, result := range append([]ragflow.Result{e.Result}, e.RelatedResults...) {
+		for _, injection := range e.Injected {
+			if !slices.Contains(refs, injection.Ref) {
+				continue
+			}
+			for _, chunk := range result.Chunks {
+				if retrievalReference(result.ID, chunk) == injection.Ref {
+					ref := RegionKnowledge{
+						Ref: injection.Ref, DatasetID: chunk.DatasetID, DocumentID: chunk.DocumentID, ChunkID: chunk.ID,
+						Title: chunk.Title, Version: result.KnowledgeVersion,
 					}
+					if raw, ok := chunk.Metadata["source_url"].(string); ok {
+						if source, err := url.Parse(raw); err == nil && source.Hostname() != "" && source.User == nil &&
+							(source.Scheme == "https" || source.Scheme == "http") {
+							ref.SourceURL = source.String()
+						}
+					}
+					matches = append(matches, ref)
+					break
 				}
-				matches = append(matches, ref)
-				break
 			}
 		}
 	}

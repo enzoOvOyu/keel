@@ -26,11 +26,11 @@ func switchRolePendingMessage(quantity int, language string) string {
 // DeviceDemand checks a draft with the selected revisions and the same finite
 // network rules used by generation. Findings remain independent of AI advice.
 func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string) []c.KickoffDeviceDemandSection {
-	sections, _ := DeviceDemandReview(in, models, language)
-	return sections
+	return value(DeviceDemandReview(in, models, language).Sections)
 }
 
-func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string) ([]c.KickoffDeviceDemandSection, []c.KickoffEffectiveComputeNetwork) {
+func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string) c.KickoffDeviceDemandCheck {
+	result := c.KickoffDeviceDemandCheck{}
 	local := func(zh, en string) string {
 		if language == "en" {
 			return en
@@ -42,6 +42,20 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 		if !slices.Contains(findings[area], message) {
 			findings[area] = append(findings[area], message)
 		}
+	}
+	var actions []c.KickoffDeviceDemandAction
+	action := func(area, message string, focus c.KickoffDeviceDemandActionFocus, subject string) {
+		add(area, message)
+		if slices.ContainsFunc(actions, func(previous c.KickoffDeviceDemandAction) bool {
+			return previous.Check == message
+		}) {
+			return
+		}
+		entry := c.KickoffDeviceDemandAction{Check: message, Focus: focus}
+		if subject != "" {
+			entry.Subject = &subject
+		}
+		actions = append(actions, entry)
 	}
 	type scope struct {
 		gpu, hosts, accessHosts, oobClients, storageTarget, incomplete bool
@@ -60,7 +74,7 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 		model := models[value(group.ModelRevisionId)]
 		if model.ModelRevisionId == uuid.Nil || group.Quantity <= 0 {
 			demand.incomplete = true
-			add("equipment", fmt.Sprintf(local("%s：请核对已发布型号及设备数量。", "%s: select a published model and verify the quantity."), group.GroupKey))
+			action("equipment", fmt.Sprintf(local("%s：请核对已发布型号及设备数量。", "%s: select a published model and verify the quantity."), group.GroupKey), "model", group.GroupKey)
 		}
 		role := hostPlanningRole(group)
 		if group.AssetType == "switch" {
@@ -77,7 +91,7 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 		demand.storageTarget = demand.storageTarget || role == "storage_server" || group.AssetType == "storage" || group.AssetType == "storage_appliance"
 	}
 	if len(keys) == 0 {
-		add("equipment", local("先添加设备并选择型号。", "Add devices and select their models first."))
+		action("equipment", local("先添加设备并选择型号。", "Add devices and select their models first."), "devices", "")
 	}
 	storageModes := siteStorageModes(in.SiteConstraints)
 	storageSources := map[string]string{}
@@ -96,7 +110,7 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 		if label == "" {
 			label = local("默认网络组", "Default network group")
 		}
-		report := func(area, zh, en string) { add(area, label+" · "+local(zh, en)) }
+		report := func(area, zh, en string) { action(area, label+" · "+local(zh, en), "devices", "") }
 		sw := demand.switches
 		switch {
 		case !demand.gpu:
@@ -120,13 +134,26 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 			report("oob", "带外接入缺交换机。带外汇聚设备不能替代 BMC 接入交换机。", "Add an OOB access switch. An aggregation switch does not replace BMC access.")
 		}
 	}
-	for _, message := range checkDevicePower(in, models, local) {
-		add("power", message)
-	}
+	checkDevicePower(in, models, local, func(check, focus, subject string) {
+		if focus == "" {
+			add("power", check)
+		} else {
+			action("power", check, c.KickoffDeviceDemandActionFocus(focus), subject)
+		}
+	})
 
+	// A missing switch or appliance affects sizing, but the selected GPU
+	// revisions are enough to recommend their compute reference.
+	current, networks := ApplyReferenceRequirements(in, RecommendComputeProposal(in, models), models)
+	if len(networks) > 0 {
+		result.ComputeNetworks = &networks
+	}
+	if current.SiteConstraints != nil {
+		result.EffectiveNetworkRequirements = current.SiteConstraints.NetworkRequirements
+		result.EffectiveStorageRequirements = current.SiteConstraints.StorageGroups
+	}
 	// A model missing in one group must not hide findings for other groups.
 	draft := in
-	var effective []c.KickoffEffectiveComputeNetwork
 	draft.DeviceGroups = slices.DeleteFunc(slices.Clone(in.DeviceGroups), func(g c.KickoffInteractiveDeviceGroup) bool {
 		return scopes[value(g.NetworkGroup)].incomplete
 	})
@@ -140,53 +167,27 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 			site.StorageGroups = &storage
 			draft.SiteConstraints = &site
 		}
-		var proposal c.KickoffEngineeringProposal
-		var references []string
 		catalog := skill.EngineeringCatalog()
-		requirements := networkRequirements(draft.SiteConstraints)
-		for _, g := range draft.DeviceGroups {
-			if !usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
+		proposal := RecommendComputeProposal(draft, models)
+		draft, scopedNetworks := ApplyReferenceRequirements(draft, proposal, models)
+		for _, key := range keys {
+			if !scopes[key].gpu || scopes[key].incomplete || slices.ContainsFunc(networks, func(n c.KickoffEffectiveComputeNetwork) bool {
+				return n.NetworkGroup == key && n.ReferenceId != ""
+			}) {
 				continue
 			}
-			req := requirements[networkRequirementKey{value(g.NetworkGroup), "compute"}]
-			candidate := value(req.ComputeReference)
-			if candidate == "" {
-				candidate = skill.PreferredReference(string(value(g.Platform)), models[value(g.ModelRevisionId)].ModelId)
+			label := key
+			if label == "" {
+				label = local("默认网络组", "Default network group")
 			}
-			if candidate == "" {
-				tech := string(draft.NetworkTechnology)
-				if req.ComputeTechnology != nil {
-					tech = string(*req.ComputeTechnology)
-				}
-				pattern := value(req.ComputePattern)
-				var compatible []string
-				for _, ref := range catalog.References {
-					if ref.FormFactor != g.AssetType || !slices.Contains(ref.Platforms, string(value(g.Platform))) ||
-						len(value(ref.PreferredModelIds)) > 0 {
-						continue
-					}
-					if slices.ContainsFunc(ref.PatternIds, func(id string) bool {
-						return isComputePattern(id) && (pattern == "" || string(pattern) == id) && patternSupportsTechnology(id, tech)
-					}) {
-						compatible = append(compatible, ref.ReferenceId)
-					}
-				}
-				if len(compatible) == 1 {
-					candidate = compatible[0]
-				}
-			}
-			if candidate != "" && !slices.Contains(references, candidate) {
-				references = append(references, candidate)
-			}
+			action("compute", label+" · "+local(
+				"当前型号与组网要求没有得出唯一适用的参考。请核对计算网技术、架构及设备组。",
+				"The selected hardware and network requirements do not resolve to a single applicable reference. Review compute technology, architecture and device groups."),
+				"site", "network_requirements:compute:"+key)
 		}
-		if len(references) > 0 {
-			proposal.ReferenceId, proposal.ReferenceIds = references[0], &references
-		}
-		proposal = ApplyNetworkIntent(draft, proposal)
-		draft, effective = ApplyReferenceRequirements(draft, proposal, models)
 		sized, modeIssues := ApplyProposalModes(draft, proposal, models)
 		sized, suggestions := SizeSwitches(sized, proposal, models)
-		for _, network := range effective {
+		for _, network := range scopedNetworks {
 			label := network.NetworkGroup
 			if label == "" {
 				label = local("默认网络组", "Default network group")
@@ -238,7 +239,7 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 		if in.ComputePattern != nil {
 			for _, group := range sized.DeviceGroups {
 				if scopes[value(group.NetworkGroup)].gpu && switchRolePending(group) {
-					add("compute", group.GroupKey+" · "+switchRolePendingMessage(group.Quantity, language))
+					action("compute", group.GroupKey+" · "+switchRolePendingMessage(group.Quantity, language), "devices", group.GroupKey)
 				}
 			}
 		}
@@ -293,7 +294,29 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 			if item.Count > 1 && item.Code != "SWITCH_QUANTITY_RECOMMENDED" && item.Code != "COMPUTE_SU_DEVICE_SHORTFALL" && item.Code != "COMPUTE_SWITCH_SPARES" {
 				message = fmt.Sprintf("%s (%d)", message, item.Count)
 			}
-			add(area, subject+" · "+message)
+			check := subject + " · " + message
+			if item.Severity == "info" {
+				add(area, check)
+				continue
+			}
+			switch {
+			case item.Detail != nil && item.Detail.NetworkGroup != nil && plane != "" && strings.HasPrefix(item.Code, "SITE_REQUIREMENT_"):
+				action(area, check, "site", "network_requirements:"+plane+":"+*item.Detail.NetworkGroup)
+			case strings.HasPrefix(item.Code, "SITE_HANDOFF_"):
+				target := "external_links"
+				if area == "oob" {
+					target = "external_links_oob"
+				}
+				action(area, check, "site", target)
+			case area == "equipment" || strings.Contains(item.Code, "PORT_UNKNOWN"):
+				if item.Detail != nil && len(value(item.Detail.GroupKeys)) == 1 {
+					action(area, check, "model", (*item.Detail.GroupKeys)[0])
+				} else {
+					action(area, check, "devices", "")
+				}
+			default:
+				action(area, check, "devices", deviceGroups[item.Subject])
+			}
 		}
 	}
 	var sections []c.KickoffDeviceDemandSection
@@ -302,7 +325,11 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 			sections = append(sections, c.KickoffDeviceDemandSection{Area: c.KickoffDeviceDemandSectionArea(area), Checks: checks})
 		}
 	}
-	return sections, effective
+	result.Checks, result.Sections = FlattenDeviceDemand(sections), &sections
+	if len(actions) > 0 {
+		result.Actions = &actions
+	}
+	return result
 }
 
 // CheckDeviceDemand preserves the flat findings used by older clients.

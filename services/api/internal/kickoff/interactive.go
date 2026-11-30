@@ -289,9 +289,6 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 		proposal.PatternIds = *in.PatternIds
 		proposal.Rationale = "工程师选择已有参考与规则；具体能力由型号修订和确定性计算提供。"
 	} else if in.Mode == "ai" {
-		if s.Skill == nil {
-			return iam.Unavailable
-		}
 		modelIDs := []uuid.UUID{}
 		for _, group := range input.DeviceGroups {
 			if group.ModelRevisionId != nil {
@@ -299,6 +296,7 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 			}
 		}
 		modelContext := map[string]any{}
+		templates := make(map[uuid.UUID]cm.CmdbModelRevision, len(modelIDs))
 		if candidates, ok := r.Context().Value(planningCatalogKey{}).([]cm.CmdbModelRevision); ok {
 			for _, m := range candidates {
 				if m.Specification.Infrastructure != nil && m.Specification.Infrastructure.Category == "switch" {
@@ -310,6 +308,7 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 			for _, id := range modelIDs {
 				if model, ok := cached[id]; ok {
 					modelContext[id.String()] = model
+					templates[id] = model
 				}
 			}
 		} else if len(modelIDs) > 0 {
@@ -323,35 +322,64 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 			}
 			for id, model := range models {
 				modelContext[id.String()] = model
+				templates[id] = model
+			}
+			if e = applyPlanningModelProfiles(&input, templates); e != nil {
+				return e
 			}
 		}
-		aiContext := skill.PlanningContext(input, modelContext)
+		recommended, networks, resolved := planning.ResolveReviewedCompute(input, templates)
+		aiContext := skill.PlanningContext(input, modelContext, networks...)
+		aiContext["reviewed_compute_networks"] = networks
+		aiContext["compute_review_complete"] = resolved
 		if planning.HasComputeOverrides(input.SiteConstraints) {
 			summary := aiContext["input"].(map[string]any)
 			summary["project_default_network_technology"] = summary["network_technology"]
 			summary["project_default_compute_pattern"] = summary["compute_pattern"]
 			summary["network_technology"], summary["compute_pattern"] = "recommend", nil
 		}
-		result, p, e := s.Skill.Propose(r.Context(), skill.Input{TenantID: *iam.Current(r).TenantID, ActorID: iam.Current(r).UserID, ProjectID: project, ImportID: id, SourceID: source, PackRevision: pack, Authorized: true, AIAllowed: s.SkillEnabled, Context: aiContext, Evidence: []skill.Evidence{{ID: uuid.NewSHA1(source, []byte("input")), ImportID: id, ProjectID: project, SourceID: source, Kind: "project_input", Text: "Pinned project input snapshot " + inputHash + "; project engineering summary is supplied in context.", Locator: map[string]any{"kind": "json_pointer", "pointer": ""}}}}, families)
+		var result skill.Result
+		var p *c.KickoffEngineeringProposal
+		e := skill.ErrDisabled
+		if s.Skill != nil {
+			result, p, e = s.Skill.Propose(r.Context(), skill.Input{TenantID: *iam.Current(r).TenantID, ActorID: iam.Current(r).UserID, ProjectID: project, ImportID: id, SourceID: source, PackRevision: pack, Authorized: true, AIAllowed: s.SkillEnabled, Context: aiContext, Evidence: []skill.Evidence{{ID: uuid.NewSHA1(source, []byte("input")), ImportID: id, ProjectID: project, SourceID: source, Kind: "project_input", Text: "Pinned project input snapshot " + inputHash + "; project engineering summary is supplied in context.", Locator: map[string]any{"kind": "json_pointer", "pointer": ""}}}}, families)
+		}
 		metadata["provider_id"] = result.ProviderID
 		metadata["model_id"] = result.ModelID
 		metadata["attempts"] = result.Attempts
-		if e != nil {
+		if e != nil && !resolved {
 			var conflict *skill.PlanningReferenceIntentConflict
 			if errors.As(e, &conflict) {
 				return planningError("ENGINEERING_REFERENCE_INTENT_CONFLICT", conflict.Error())
 			}
 			return &iam.Failure{Status: 503, Code: "ENGINEERING_PROPOSAL_UNAVAILABLE", Message: e.Error()}
 		}
-		if retrieval := result.Knowledge; retrieval != nil {
+		if p != nil {
+			proposal = *p
+		} else {
+			metadata["mode"] = "catalog"
+			metadata["ai_unavailable"] = e != nil
+			proposal.Rationale = "按设备型号与工程输入匹配参考架构，并按项目端口及容量核算。"
+		}
+		if resolved {
+			// The review and generation use the same compute references. AI
+			// remains responsible for advice and applicable candidate details.
+			proposal.ReferenceId, proposal.ReferenceIds = recommended.ReferenceId, recommended.ReferenceIds
+			proposal.PatternIds = recommended.PatternIds
+		}
+		if retrieval := result.Knowledge; retrieval != nil && p != nil {
+			ids, count := []uuid.UUID{retrieval.Result.ID}, len(retrieval.Result.Chunks)
+			for _, related := range retrieval.RelatedResults {
+				ids = append(ids, related.ID)
+				count += len(related.Chunks)
+			}
 			metadata["retrieval"] = map[string]any{
 				"status": retrieval.Status, "retrieval_id": retrieval.Result.ID,
 				"knowledge_version": retrieval.Result.KnowledgeVersion,
-				"retrieved":         len(retrieval.Result.Chunks), "used_in_context": len(retrieval.Injected),
+				"retrieved":         count, "retrieval_ids": ids, "used_in_context": len(retrieval.Injected),
 				"citations": retrieval.References(p.KnowledgeEvidenceRefs),
 			}
 		}
-		proposal = *p
 	} else {
 		return iam.Invalid
 	}

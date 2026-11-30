@@ -18683,9 +18683,20 @@ export interface components {
             area: "equipment" | "compute" | "access" | "oob" | "power";
             checks: string[];
         };
+        KickoffDeviceDemandAction: {
+            check: string;
+            /** @enum {string} */
+            focus: "devices" | "model" | "room" | "power-reserve" | "site";
+            subject?: string;
+        };
         KickoffDeviceDemandCheck: {
             checks: string[];
             sections?: components["schemas"]["KickoffDeviceDemandSection"][];
+            compute_networks?: components["schemas"]["KickoffEffectiveComputeNetwork"][];
+            effective_network_requirements?: components["schemas"]["KickoffSiteNetworkRequirement"][];
+            effective_storage_requirements?: components["schemas"]["KickoffSiteStorageGroup"][];
+            /** @description Optional input targets keyed by the corresponding localized check. */
+            actions?: components["schemas"]["KickoffDeviceDemandAction"][];
             advice?: string;
         };
         KickoffNetworkPreviewInput: {

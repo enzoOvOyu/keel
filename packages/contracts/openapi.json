@@ -91041,6 +91041,32 @@
           }
         }
       },
+      "KickoffDeviceDemandAction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check",
+          "focus"
+        ],
+        "properties": {
+          "check": {
+            "type": "string"
+          },
+          "focus": {
+            "type": "string",
+            "enum": [
+              "devices",
+              "model",
+              "room",
+              "power-reserve",
+              "site"
+            ]
+          },
+          "subject": {
+            "type": "string"
+          }
+        }
+      },
       "KickoffDeviceDemandCheck": {
         "type": "object",
         "required": [
@@ -91057,6 +91083,31 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/KickoffDeviceDemandSection"
+            }
+          },
+          "compute_networks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffEffectiveComputeNetwork"
+            }
+          },
+          "effective_network_requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteNetworkRequirement"
+            }
+          },
+          "effective_storage_requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffSiteStorageGroup"
+            }
+          },
+          "actions": {
+            "description": "Optional input targets keyed by the corresponding localized check.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDeviceDemandAction"
             }
           },
           "advice": {

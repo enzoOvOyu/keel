@@ -40,6 +40,12 @@ func matchComputeRecipes(p c.KickoffEngineeringProposal, groups []c.KickoffInter
 		model := models[value(g.ModelRevisionId)].ModelId
 		req := requirements[networkRequirementKey{key, "compute"}]
 		var exact, generic *c.KickoffEngineeringReference
+		preferred := skill.PreferredReference(string(value(g.Platform)), model)
+		compatible := func(ref c.KickoffEngineeringReference, pattern string) bool {
+			return isComputePattern(pattern) && slices.Contains(ref.PatternIds, pattern) &&
+				(req.ComputePattern == nil || string(*req.ComputePattern) == pattern) &&
+				(req.ComputeTechnology == nil || patternSupportsTechnology(pattern, string(*req.ComputeTechnology)))
+		}
 		for i := range references {
 			ref := &references[i]
 			if value(req.ComputeReference) != "" && value(req.ComputeReference) != ref.ReferenceId {
@@ -48,14 +54,19 @@ func matchComputeRecipes(p c.KickoffEngineeringProposal, groups []c.KickoffInter
 			if !slices.Contains(selected, ref.ReferenceId) || ref.FormFactor != g.AssetType || !slices.Contains(ref.Platforms, string(value(g.Platform))) {
 				continue
 			}
+			if !slices.ContainsFunc(p.PatternIds, func(id string) bool { return compatible(*ref, id) }) {
+				continue
+			}
 			if slices.Contains(value(ref.PreferredModelIds), model) {
-				exact = ref
+				if exact == nil || ref.ReferenceId == preferred {
+					exact = ref
+				}
 			} else if len(value(ref.PreferredModelIds)) == 0 {
 				generic = ref
 			}
 		}
 		ref := exact
-		if ref == nil {
+		if ref == nil && (!slices.Contains(selected, preferred) || preferred == "") {
 			ref = generic
 		}
 		recipe := computeRecipe{}
@@ -69,11 +80,24 @@ func matchComputeRecipes(p c.KickoffEngineeringProposal, groups []c.KickoffInter
 				continue
 			}
 			if recipe.pattern != "" && recipe.pattern != pattern {
-				recipe.conflict = true
+				// When other groups contribute another mode, keep this reference's
+				// recommendation unless this group pinned a different mode.
+				recommended := ""
+				if ref != nil {
+					recommended = value(ref.RecommendedComputePattern)
+				}
+				switch recommended {
+				case recipe.pattern:
+					continue
+				case pattern:
+					recipe.conflict = false
+				default:
+					recipe.conflict = true
+				}
 			}
 			recipe.pattern = pattern
 		}
-		if req.ComputeReference != nil && ref == nil || recipe.pattern == "" &&
+		if (req.ComputeReference != nil || slices.Contains(selected, preferred) && preferred != "") && ref == nil || recipe.pattern == "" &&
 			(req.ComputePattern != nil || req.ComputeTechnology != nil || slices.ContainsFunc(p.PatternIds, isComputePattern)) {
 			recipe.conflict = true
 		}
@@ -142,4 +166,84 @@ func HasComputeOverrides(site *c.KickoffSitePlanningConstraints) bool {
 func patternSupportsTechnology(pattern, technology string) bool {
 	return technology == "" || technology == "recommend" ||
 		(pattern == "ib-rail-leaf-spine") == (technology == "infiniband")
+}
+
+// RecommendComputeProposal resolves catalog defaults from the exact selected
+// products. Multiple applicable references remain a choice for the project.
+func RecommendComputeProposal(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) c.KickoffEngineeringProposal {
+	catalog := skill.EngineeringCatalog()
+	requirements := networkRequirements(in.SiteConstraints)
+	var references []string
+	for _, group := range in.DeviceGroups {
+		model := models[value(group.ModelRevisionId)].ModelId
+		if !usesGPUFabric(group.AssetType, hostPlanningRole(group)) || model == uuid.Nil {
+			continue
+		}
+		req := requirements[networkRequirementKey{value(group.NetworkGroup), "compute"}]
+		if id := value(req.ComputeReference); id != "" {
+			if !slices.Contains(references, id) {
+				references = append(references, id)
+			}
+			continue
+		}
+		tech, pattern := string(in.NetworkTechnology), string(value(in.ComputePattern))
+		if req.ComputeTechnology != nil || req.ComputePattern != nil {
+			tech, pattern = string(value(req.ComputeTechnology)), string(value(req.ComputePattern))
+		}
+		preferred := skill.PreferredReference(string(value(group.Platform)), model)
+		var exact, generic []string
+		for _, ref := range catalog.References {
+			if ref.FormFactor != group.AssetType || !slices.Contains(ref.Platforms, string(value(group.Platform))) ||
+				!slices.ContainsFunc(ref.PatternIds, func(id string) bool {
+					return isComputePattern(id) && (pattern == "" || pattern == id) && patternSupportsTechnology(id, tech)
+				}) {
+				continue
+			}
+			if slices.Contains(value(ref.PreferredModelIds), model) {
+				exact = append(exact, ref.ReferenceId)
+			} else if len(value(ref.PreferredModelIds)) == 0 {
+				generic = append(generic, ref.ReferenceId)
+			}
+		}
+		candidate := ""
+		switch {
+		case slices.Contains(exact, preferred):
+			candidate = preferred
+		case len(exact) == 1:
+			candidate = exact[0]
+		case len(exact) == 0 && preferred == "" && len(generic) == 1:
+			candidate = generic[0]
+		}
+		if candidate != "" && !slices.Contains(references, candidate) {
+			references = append(references, candidate)
+		}
+	}
+	var proposal c.KickoffEngineeringProposal
+	if len(references) > 0 {
+		proposal.ReferenceId = references[0]
+		if len(references) > 1 {
+			extra := references[1:]
+			proposal.ReferenceIds = &extra
+		}
+	}
+	return ApplyNetworkIntent(in, proposal)
+}
+
+// ResolveReviewedCompute binds deterministic references only when every
+// compute group has an applicable reference. Otherwise AI or the engineer
+// still needs to select an architecture for the unresolved groups.
+func ResolveReviewedCompute(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffEngineeringProposal, []c.KickoffEffectiveComputeNetwork, bool) {
+	proposal := RecommendComputeProposal(in, models)
+	_, networks := ApplyReferenceRequirements(in, proposal, models)
+	resolved := map[string]bool{}
+	for _, n := range networks {
+		resolved[n.NetworkGroup] = n.ReferenceId != ""
+	}
+	for _, group := range in.DeviceGroups {
+		if usesGPUFabric(group.AssetType, hostPlanningRole(group)) &&
+			(models[value(group.ModelRevisionId)].ModelId == uuid.Nil || !resolved[value(group.NetworkGroup)]) {
+			return proposal, networks, false
+		}
+	}
+	return proposal, networks, len(networks) > 0
 }

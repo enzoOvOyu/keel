@@ -73,6 +73,7 @@ export function NetworkPlanningInputs({
   references,
   computeModels,
   effectiveSolution,
+  review,
   change,
   focus,
   disabled,
@@ -82,6 +83,7 @@ export function NetworkPlanningInputs({
   references?: components["schemas"]["KickoffEngineeringReference"][];
   computeModels?: components["schemas"]["CmdbModelRevision"][];
   effectiveSolution?: components["schemas"]["KickoffPlanningSolution"];
+  review?: components["schemas"]["KickoffDeviceDemandCheck"];
   change: (value: InputModel) => void;
   focus?: PlanningInputTarget;
   disabled: boolean;
@@ -99,15 +101,26 @@ export function NetworkPlanningInputs({
     ? requestedGroup
     : (groupKeys[0] ?? "");
   const selectedRequirement = requirementFor(value, activeGroup, "compute");
+  const hasScopedArchitecture = !!(
+    selectedRequirement.compute_technology ||
+    selectedRequirement.compute_reference ||
+    selectedRequirement.compute_pattern
+  );
   const selectedTechnology =
-    selectedRequirement.compute_technology ?? value.network_technology;
+    selectedRequirement.compute_technology ??
+    (hasScopedArchitecture ? "recommend" : value.network_technology);
   const selectedPatternId =
-    selectedRequirement.compute_pattern ?? value.compute_pattern;
-  const effectiveCompute = effectiveSolution?.compute_networks?.find(
+    selectedRequirement.compute_pattern ??
+    (hasScopedArchitecture ? undefined : value.compute_pattern);
+  const checkedCompute = review?.compute_networks?.find(
+    (item) => item.network_group === activeGroup,
+  );
+  const effective = review ?? effectiveSolution;
+  const effectiveCompute = effective?.compute_networks?.find(
     (item) => item.network_group === activeGroup,
   );
   const effectiveRequirement = (plane: NetworkRequirement["plane"]) =>
-    effectiveSolution?.effective_network_requirements?.find(
+    effective?.effective_network_requirements?.find(
       (item) => item.network_group === activeGroup && item.plane === plane,
     );
   const demand = networkDemand(
@@ -123,11 +136,36 @@ export function NetworkPlanningInputs({
     computeModels ?? [],
     selectedPatternId,
   );
-  const reference = selectedRequirement.compute_reference
-    ? references?.find(
-        (item) => item.reference_id === selectedRequirement.compute_reference,
-      )
-    : scopeReferences.length === 1
+  const modelIdsByRevision = new Map(
+    computeModels?.map((model) => [model.model_revision_id, model.model_id]),
+  );
+  const scopedReferences = (references ?? []).filter(
+    (candidate) =>
+      demand.compute.length > 0 &&
+      demand.compute.every((group) => {
+        const modelId = modelIdsByRevision.get(group.model_revision_id ?? "");
+        return (
+          modelId != null &&
+          candidate.form_factor === group.asset_type &&
+          candidate.platforms.includes(group.platform ?? "") &&
+          (candidate.preferred_model_ids?.includes(modelId) ||
+            (!candidate.preferred_model_ids?.length &&
+              !references?.some((ref) =>
+                ref.preferred_model_ids?.includes(modelId),
+              )))
+        );
+      }),
+  );
+  const activeReference =
+    selectedRequirement.compute_reference ?? effectiveCompute?.reference_id;
+  const reference = activeReference
+    ? references?.find((item) => item.reference_id === activeReference)
+    : scopeReferences.length === 1 &&
+        scopedReferences.some(
+          (candidate) =>
+            candidate.reference_id ===
+            scopeReferences[0].reference.reference_id,
+        )
       ? scopeReferences[0].reference
       : undefined;
   const referencePattern = [
@@ -145,16 +183,34 @@ export function NetworkPlanningInputs({
     ),
   );
   const computePattern =
-    selectedPatternId || effectiveCompute?.pattern_id || referencePattern;
+    selectedPatternId ||
+    effectiveCompute?.pattern_id ||
+    (!review ? referencePattern : undefined);
+  const specified = !!(
+    selectedTechnology !== "recommend" ||
+    selectedPatternId ||
+    selectedRequirement.compute_reference
+  );
+  const recommendationState = specified
+    ? w("项目指定", "Project setting")
+    : effectiveCompute || computePattern
+      ? w("系统推荐", "Recommended")
+      : w("待确认", "Needs review");
   const dualPlane = computePattern === "ethernet-dual-plane";
   const recommendedTechnology =
     effectiveCompute?.technology ??
     (computePattern &&
       (computePattern === "ib-rail-leaf-spine" ? "infiniband" : "roce"));
   const defaultSurvivingRate =
-    dualPlane && computePattern === reference?.recommended_compute_pattern
+    effectiveRequirement("compute")?.minimum_surviving_gbps ??
+    (!review &&
+    dualPlane &&
+    computePattern === reference?.recommended_compute_pattern
       ? reference?.minimum_surviving_gbps
-      : undefined;
+      : undefined);
+  const defaultNodeRate =
+    effectiveRequirement("compute")?.minimum_node_access_gbps ??
+    (defaultSurvivingRate == null ? undefined : 2 * defaultSurvivingRate);
   const [editing, setEditing] = useState<NetworkArea | undefined>(() => {
     if (focus?.focus === "cabling") return "cabling";
     if (requirementFocus) {
@@ -178,6 +234,9 @@ export function NetworkPlanningInputs({
   const computePatterns = (patterns || []).filter(
     (pattern) =>
       pattern.network_plane === "compute" &&
+      (!selectedRequirement.compute_reference ||
+        !reference ||
+        reference.pattern_ids.includes(pattern.pattern_id)) &&
       (allowInfiniBand || !pattern.technologies.includes("infiniband")) &&
       (selectedTechnology === "recommend" ||
         pattern.technologies.includes(selectedTechnology) ||
@@ -249,20 +308,70 @@ export function NetworkPlanningInputs({
             compute_technology:
               technology === "recommend" ? undefined : technology,
             compute_pattern: undefined,
+            ...(selectedRequirement.compute_reference &&
+            !patterns?.some(
+              (pattern) =>
+                reference?.pattern_ids.includes(pattern.pattern_id) &&
+                pattern.network_plane === "compute" &&
+                (technology === "recommend" ||
+                  pattern.technologies.includes(technology) ||
+                  (technology === "ethernet" &&
+                    pattern.technologies.includes("roce"))),
+            )
+              ? { compute_reference: undefined }
+              : {}),
           })
         }
       />
-      {selectedTechnology === "recommend" && recommendedTechnology && (
-        <p className="text-sm text-muted-foreground">
-          {effectiveCompute
-            ? w("上次规划采用", "Last plan used")
-            : w("当前推荐", "Recommended for this group")}{" "}
-          {recommendedTechnology === "infiniband"
-            ? "InfiniBand"
-            : recommendedTechnology === "roce"
-              ? "Ethernet / RoCE"
-              : "Ethernet"}
-        </p>
+      <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+        <span className="font-medium">{recommendationState}</span>
+        <span className="text-muted-foreground">
+          {selectedTechnology !== "recommend" || recommendedTechnology
+            ? technology
+            : w(
+                "请选择型号或核对本组组网要求",
+                "Select a model or review this group's requirements",
+              )}
+          {selectedPattern && ` · ${w(...selectedPattern)}`}
+        </span>
+        {checkedCompute?.source_url && (
+          <a
+            className="text-xs font-medium text-primary hover:underline"
+            href={checkedCompute.source_url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {w("参考架构", "Reference architecture")}
+          </a>
+        )}
+      </div>
+      {(scopedReferences.length > 1 ||
+        selectedRequirement.compute_reference) && (
+        <Field label={w("本组参考架构", "Reference for this group")}>
+          <Choice
+            label={w("本组参考架构", "Reference for this group")}
+            value={selectedRequirement.compute_reference ?? "__auto__"}
+            options={[
+              ["__auto__", w("按型号推荐", "Recommend from model")],
+              ...scopedReferences.map((candidate): [string, string] => [
+                candidate.reference_id,
+                candidate.reference_id,
+              ]),
+            ]}
+            onChange={(id) =>
+              update("compute", {
+                compute_reference: id === "__auto__" ? undefined : id,
+                ...(id !== "__auto__" &&
+                selectedRequirement.compute_pattern &&
+                !scopedReferences
+                  .find((candidate) => candidate.reference_id === id)
+                  ?.pattern_ids.includes(selectedRequirement.compute_pattern)
+                  ? { compute_pattern: undefined }
+                  : {}),
+              })
+            }
+          />
+        </Field>
       )}
       {architectures.length > 0 && (
         <PlanningChoices
@@ -330,24 +439,27 @@ export function NetworkPlanningInputs({
               }
             />
           </Field>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={
-                req("compute").independent_failure_domains ??
-                effectiveRequirement("compute")?.independent_failure_domains ??
-                dualPlane
-              }
-              onCheckedChange={(checked) =>
-                update("compute", {
-                  independent_failure_domains: checked === true,
-                })
-              }
-            />
-            {w(
-              "A/B 平面使用独立故障域",
-              "Require disjoint A/B failure domains",
-            )}
-          </label>
+          {dualPlane && (
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={
+                  req("compute").independent_failure_domains ??
+                  effectiveRequirement("compute")
+                    ?.independent_failure_domains ??
+                  dualPlane
+                }
+                onCheckedChange={(checked) =>
+                  update("compute", {
+                    independent_failure_domains: checked === true,
+                  })
+                }
+              />
+              {w(
+                "A/B 平面使用独立故障域",
+                "Require disjoint A/B failure domains",
+              )}
+            </label>
+          )}
           <Field
             label={w(
               "每节点／托盘单向计算接入下限（Gbps）",
@@ -359,8 +471,8 @@ export function NetworkPlanningInputs({
               min={1}
               step={1}
               placeholder={
-                defaultSurvivingRate != null
-                  ? String(2 * defaultSurvivingRate)
+                defaultNodeRate != null
+                  ? String(defaultNodeRate)
                   : w(
                       "按所选型号端口能力核算",
                       "Use the selected model's port budget",
@@ -393,13 +505,14 @@ export function NetworkPlanningInputs({
               type="number"
               min={1}
               step={1}
-              placeholder={w("由参考架构填写", "From reference architecture")}
-              value={
-                req("compute").minimum_surviving_gbps ??
-                effectiveRequirement("compute")?.minimum_surviving_gbps ??
-                defaultSurvivingRate ??
-                ""
+              placeholder={
+                defaultSurvivingRate?.toString() ??
+                w(
+                  "按型号及故障条件核算",
+                  "Calculated from model and failure conditions",
+                )
               }
+              value={req("compute").minimum_surviving_gbps ?? ""}
               onChange={(event) => {
                 const n = event.target.valueAsNumber;
                 update("compute", {
@@ -420,13 +533,13 @@ export function NetworkPlanningInputs({
               min={1}
               max={64}
               step={0.1}
-              placeholder="1"
-              value={
-                req("compute").max_inter_su_oversubscription ??
-                effectiveRequirement("compute")
-                  ?.max_inter_su_oversubscription ??
-                ""
+              placeholder={
+                effectiveRequirement(
+                  "compute",
+                )?.max_inter_su_oversubscription?.toString() ??
+                (reference ? "1" : undefined)
               }
+              value={req("compute").max_inter_su_oversubscription ?? ""}
               onChange={(event) => {
                 const rate = event.target.valueAsNumber;
                 update("compute", {
@@ -532,7 +645,8 @@ export function NetworkPlanningInputs({
       (group) => group.network_group === activeGroup,
     ),
     include_oob: value.include_oob,
-    include_storage: value.include_storage,
+    include_storage:
+      !value.site_constraints?.storage_groups?.length && value.include_storage,
     storage_groups: value.site_constraints?.storage_groups
       ?.filter((g) => g.network_group === activeGroup)
       .map((group) => ({
@@ -643,14 +757,14 @@ export function NetworkPlanningInputs({
       area: "compute",
       icon: Cpu,
       title: w("GPU 东西向", "GPU east–west"),
-      summary: projectDemand.compute.length
-        ? technology
+      summary: demand.compute.length
+        ? `${technology} · ${recommendationState}`
         : w("尚无 GPU 计算设备组", "No GPU compute group"),
       description: w(
         "为当前网络组的 GPU 服务器和整柜系统设置计算网。",
         "Set the compute fabric for GPU servers and rack-scale systems in this network group.",
       ),
-      content: projectDemand.compute.length ? (
+      content: demand.compute.length ? (
         computeSettings
       ) : (
         <a
@@ -710,7 +824,7 @@ export function NetworkPlanningInputs({
                   change={change}
                   w={w}
                   networkGroup={activeGroup}
-                  effective={effectiveSolution?.effective_storage_requirements?.find(
+                  effective={effective?.effective_storage_requirements?.find(
                     (item) => item.network_group === activeGroup,
                   )}
                   hasHosts={
@@ -1069,7 +1183,7 @@ export function NetworkPlanningInputs({
       </section>
       <EngineeringConstraints
         value={value}
-        effectiveSolution={effectiveSolution}
+        effectiveSolution={effective}
         w={w}
       />
       <CustomerPlanningNotes

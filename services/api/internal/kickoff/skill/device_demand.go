@@ -48,6 +48,7 @@ func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in 
 		return nil, refs, ""
 	}
 	in.Context["review_reference_ids"], in.Context["review_reference_scale"] = refs, targets
+	in.Context["reviewed_compute_networks"], in.Context["compute_review_complete"] = networks, true
 	// Explicit per-group decisions are already matched by Go. Do not apply a
 	// project-wide transport filter to independent RoCE and IB groups.
 	input["network_technology"], input["compute_pattern"] = "recommend", nil

@@ -44,6 +44,47 @@ func TestReferenceRequirementsKeepExplicitValuesAndUsePerGroupProfiles(t *testin
 	}
 }
 
+func TestDemandPreviewAndGenerationUseTheSameReviewedNetwork(t *testing.T) {
+	input, models := fixture(2, 2)
+	id := *input.DeviceGroups[0].ModelRevisionId
+	model := models[id]
+	model.ModelId = uuid.MustParse("22d2d008-7f9a-53a9-be9d-9c204bb69193")
+	model.ModelRevisionId = id
+	models[id] = model
+	input.NetworkTechnology = "recommend"
+	input.DeviceGroups[0].Platform = ptr(c.KickoffInteractiveDeviceGroupPlatform("b300"))
+	input.DeviceGroups[0].NetworkGroup = ptr("compute-a")
+	input.DeviceGroups[0].Purpose = "compute"
+	input.SiteConstraints = &c.KickoffSitePlanningConstraints{
+		NetworkRequirements: ptr([]c.KickoffSiteNetworkRequirement{
+			{NetworkGroup: "compute-a", Plane: "compute", MinimumNodeAccessGbps: ptr(7000)},
+		}),
+	}
+	for i := range input.Resources {
+		input.Resources[i].AvailablePowerW = nil
+	}
+	review := DeviceDemandReview(input, models, "en")
+	proposal, planned, complete := ResolveReviewedCompute(input, models)
+	reviewed := value(review.ComputeNetworks)
+	if !complete || len(reviewed) != 1 || len(planned) != 1 ||
+		reviewed[0].ReferenceId != planned[0].ReferenceId ||
+		reviewed[0].PatternId != planned[0].PatternId ||
+		proposal.ReferenceId != "dgx-b300-spectrum" {
+		t.Fatalf("review and generation disagree: %+v, %+v", reviewed, planned)
+	}
+	requirements := value(review.EffectiveNetworkRequirements)
+	if len(requirements) != 1 || value(requirements[0].MinimumNodeAccessGbps) != 7000 ||
+		value(requirements[0].MinimumSurvivingGbps) != 3200 ||
+		!value(requirements[0].IndependentFailureDomains) {
+		t.Fatalf("explicit target or architecture defaults were lost: %+v", requirements)
+	}
+	if !slices.ContainsFunc(value(review.Actions), func(action c.KickoffDeviceDemandAction) bool {
+		return action.Focus == "room"
+	}) {
+		t.Fatalf("missing power did not link to room resources: %+v", review.Actions)
+	}
+}
+
 func TestPlacementPrefersDisjointDeclaredComputeDomains(t *testing.T) {
 	input, models := fixture(1, 2)
 	input.Resources[0].FailureDomain = ptr("feed-1")

@@ -130,6 +130,15 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 			}
 		}
 	}
+	reviewed, _ := in.Context["reviewed_compute_networks"].([]c.KickoffEffectiveComputeNetwork)
+	reviewComplete, _ := in.Context["compute_review_complete"].(bool)
+	if reviewComplete {
+		for _, network := range reviewed {
+			if !contains(reviewRefs, network.ReferenceId) {
+				reviewRefs = append(reviewRefs, network.ReferenceId)
+			}
+		}
+	}
 	compatible := func(ref c.KickoffEngineeringReference) bool {
 		if requested != "" {
 			return contains(ref.PatternIds, requested)
@@ -228,6 +237,7 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 	})
 	remaining := 32000
 	used := map[uuid.UUID]bool{}
+	var published []RegionKnowledge
 	// Guarantee a fair opportunity for every applicable reference before filling topics.
 	for _, ref := range state.Catalog.References {
 		topics := map[string]bool{}
@@ -269,6 +279,10 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 				refBudget -= len([]rune(text))
 				used[chunk.ChunkId] = true
 				in.Evidence = append(in.Evidence, Evidence{ID: chunk.ChunkId, Kind: "knowledge_pack", PackRevision: *in.PackRevision, Approved: true, Text: text, Locator: map[string]any{"source_revision_id": chunk.SourceRevisionId, "page": chunk.Page, "section": chunk.Section, "content_hash": chunk.ContentHash, "title": chunk.Title, "publisher": chunk.Publisher, "canonical_url": chunk.CanonicalURL, "applicability": sourceMetadata[chunk.SourceRevisionId].Applicability, "document_version": chunk.DocumentVersion, "topic": chunk.Topic, "excerpt_start_rune": start, "excerpt_end_rune": end}})
+				published = append(published, RegionKnowledge{
+					Ref: chunk.ChunkId, ChunkID: chunk.ChunkId.String(), DocumentID: chunk.SourceRevisionId.String(),
+					Title: chunk.Title, Version: in.PackRevision.String(), SourceURL: chunk.CanonicalURL,
+				})
 			}
 			topics[key] = true
 			state.Support[ref.ReferenceId] = append(state.Support[ref.ReferenceId], chunk.ChunkId)
@@ -294,6 +308,12 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 		return !hasPublishedSizingEvidence(state, ref)
 	}) {
 		state.Retrieval = r.addPlanningRAGFlow(retrievalCtx, in, platforms, sourceMetadata, &state)
+	}
+	if len(published) > 0 {
+		if state.Retrieval == nil {
+			state.Retrieval = &RetrievalEvidence{Profiles: platforms, Status: "published_pack"}
+		}
+		state.Retrieval.ApprovedPack = published
 	}
 	storageEvidence := <-storage
 	if len(storageTargets) > 0 {
@@ -362,47 +382,118 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 	}
 	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
-	result, err := r.Retriever.Retrieve(ctx, query)
-	audit := &RetrievalEvidence{Profiles: platforms, Status: "no_match", Result: result}
-	if err != nil {
-		audit.Status = "degraded"
-		audit.Error = "PLANNING_RETRIEVAL_UNAVAILABLE"
-		return audit
+	audit := &RetrievalEvidence{Profiles: platforms, Status: "no_match"}
+	reviewed, _ := in.Context["reviewed_compute_networks"].([]c.KickoffEffectiveComputeNetwork)
+	type search struct {
+		query ragflow.Query
+		ref   string
 	}
-	seen := map[uuid.UUID]bool{}
-	for _, chunk := range result.Chunks {
-		sourceID, _ := chunk.Metadata["keel_source_revision_id"].(string)
-		id, err := uuid.Parse(sourceID)
-		source, ok := sources[id]
-		if err != nil || !ok {
-			continue
-		}
-		chunkRef := retrievalReference(result.ID, chunk)
-		if seen[chunkRef] {
-			continue
-		}
-		text, _, _ := documentKnowledgeExcerpt(redact(chunk.Text), "", 1000)
-		if text == "" {
-			continue
-		}
-		use := false
-		for _, ref := range state.Catalog.References {
-			if slices.ContainsFunc(ref.SourceUrls, func(v string) bool { return sameReferenceDocument(v, source.URL) }) {
-				state.Support[ref.ReferenceId] = append(state.Support[ref.ReferenceId], chunkRef)
-				use = true
+	var searches []search
+	for _, ref := range state.Catalog.References {
+		var modes []string
+		for _, network := range reviewed {
+			if network.ReferenceId == ref.ReferenceId && !contains(modes, network.PatternId) {
+				modes = append(modes, network.PatternId)
 			}
 		}
-		if !use {
+		if len(modes) == 0 || len(searches) == 6 {
 			continue
 		}
-		seen[chunkRef] = true
-		in.Evidence = append(in.Evidence, Evidence{
-			ID: chunkRef, Kind: "knowledge_pack", PackRevision: *in.PackRevision, Approved: true, Text: text,
-			Locator: map[string]any{"origin": "ragflow", "source_revision_id": id, "canonical_url": source.URL,
-				"title": source.Title, "applicability": source.Applicability, "knowledge_version": result.KnowledgeVersion,
-				"retrieval_id": result.ID, "chunk_id": chunk.ID, "document_id": chunk.DocumentID},
-		})
-		audit.Injected = append(audit.Injected, KnowledgeInjection{Ref: chunkRef, ChunkID: chunk.ID, Text: text})
+		targeted := query
+		targeted.Profiles = ref.Platforms
+		targeted.Limit = 4
+		targeted.Question = strings.ReplaceAll(ref.ReferenceId, "-", " ") + " " + strings.Join(modes, " ") +
+			" applicable SU scale table node count footnotes, rails, per-plane access rates, breakout and uplinks"
+		if summary, ok := in.Context["input"].(map[string]any); ok {
+			if scope, ok := summary["site_scope"].(map[string]any); ok {
+				if rows, ok := scope["reference_scale_review"].([]map[string]any); ok {
+					var counts []string
+					for _, row := range rows {
+						if row["reference_id"] == ref.ReferenceId {
+							count := fmt.Sprint(row["selected_nodes"])
+							if !contains(counts, count) {
+								counts = append(counts, count)
+							}
+						}
+					}
+					if len(counts) > 0 {
+						targeted.Question += " selected node or rack quantities " + strings.Join(counts, ", ")
+					}
+				}
+			}
+		}
+		searches = append(searches, search{query: targeted, ref: ref.ReferenceId})
+	}
+	complete, _ := in.Context["compute_review_complete"].(bool)
+	if len(searches) == 0 || !complete {
+		searches = append(searches, search{query: query})
+	}
+	type receipt struct {
+		result ragflow.Result
+		err    error
+	}
+	results := make([]chan receipt, len(searches))
+	for i, request := range searches {
+		results[i] = make(chan receipt, 1)
+		go func(request search, done chan receipt) {
+			result, err := r.Retriever.Retrieve(ctx, request.query)
+			done <- receipt{result, err}
+		}(request, results[i])
+	}
+	seen := map[uuid.UUID]bool{}
+	failed := 0
+	for i, request := range searches {
+		response := <-results[i]
+		if response.err != nil {
+			failed++
+			continue
+		}
+		result := response.result
+		if audit.Result.ID == uuid.Nil {
+			audit.Result = result
+		} else if audit.Result.ID != result.ID {
+			audit.RelatedResults = append(audit.RelatedResults, result)
+		}
+		for _, chunk := range result.Chunks {
+			sourceID, _ := chunk.Metadata["keel_source_revision_id"].(string)
+			id, err := uuid.Parse(sourceID)
+			source, ok := sources[id]
+			if err != nil || !ok {
+				continue
+			}
+			chunkRef := retrievalReference(result.ID, chunk)
+			if seen[chunkRef] {
+				continue
+			}
+			text, _, _ := documentKnowledgeExcerpt(redact(chunk.Text), "", 1000)
+			if text == "" {
+				continue
+			}
+			use := false
+			for _, ref := range state.Catalog.References {
+				if request.ref != "" && ref.ReferenceId != request.ref {
+					continue
+				}
+				if slices.ContainsFunc(ref.SourceUrls, func(v string) bool { return sameReferenceDocument(v, source.URL) }) {
+					state.Support[ref.ReferenceId] = append(state.Support[ref.ReferenceId], chunkRef)
+					use = true
+				}
+			}
+			if !use {
+				continue
+			}
+			seen[chunkRef] = true
+			in.Evidence = append(in.Evidence, Evidence{
+				ID: chunkRef, Kind: "knowledge_pack", PackRevision: *in.PackRevision, Approved: true, Text: text,
+				Locator: map[string]any{"origin": "ragflow", "source_revision_id": id, "canonical_url": source.URL,
+					"title": source.Title, "applicability": source.Applicability, "knowledge_version": result.KnowledgeVersion,
+					"retrieval_id": result.ID, "chunk_id": chunk.ID, "document_id": chunk.DocumentID},
+			})
+			audit.Injected = append(audit.Injected, KnowledgeInjection{Ref: chunkRef, ChunkID: chunk.ID, Text: text})
+		}
+	}
+	if failed == len(searches) {
+		audit.Status, audit.Error = "degraded", "PLANNING_RETRIEVAL_UNAVAILABLE"
 	}
 	if len(audit.Injected) > 0 {
 		audit.Status = "retrieved"

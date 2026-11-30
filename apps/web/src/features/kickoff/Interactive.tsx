@@ -71,6 +71,7 @@ function InteractiveProject() {
   const [params, setParams] = useSearchParams();
   const id = params.get("plan") || "";
   const savedPlanToOpen = useRef<string | null>(null);
+  const [focusVisit, setFocusVisit] = useState(0);
   const [draft, setDraft] = useState<PlanningInput | null>(null);
   const [roomLayoutPending, setRoomLayoutPending] = useState(false);
   const [fresh, setFresh] = useState(false);
@@ -260,6 +261,7 @@ function InteractiveProject() {
     inputSubject,
     groupTarget,
     plan.isPending,
+    focusVisit,
   ]);
   const exactReferences = computeReferences(
     input.device_groups,
@@ -720,7 +722,7 @@ function InteractiveProject() {
       ) : step === "input" ? (
         <>
           <PlanningInputs
-            key={`${fresh ? "new" : id}:${selected?.input_version || 0}:${inputFocus || ""}:${inputSubject || ""}`}
+            key={`${fresh ? "new" : id}:${selected?.input_version || 0}:${inputFocus || ""}:${inputSubject || ""}:${focusVisit}`}
             focus={
               focusAnchor && inputFocus
                 ? { focus: inputFocus, subject: inputSubject }
@@ -735,6 +737,13 @@ function InteractiveProject() {
                 ? run.data?.solutions[0]
                 : undefined
             }
+            onReviewFocus={({ focus, subject }) => {
+              if (focus === inputFocus && subject === inputSubject) {
+                setFocusVisit((visit) => visit + 1);
+              } else {
+                action({ input_focus: focus, input_subject: subject });
+              }
+            }}
             demandCheck={demandCheck}
             onChange={setDraft}
             roomLayoutPending={roomLayoutPending}

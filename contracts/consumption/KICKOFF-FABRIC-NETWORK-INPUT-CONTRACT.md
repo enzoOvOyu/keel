@@ -326,6 +326,12 @@ Kickoff 1.39.0 的设备需求核查接收当前草稿。编辑已有方案时�
 - 跨 SU 按同一网络组、同一平面的端接构建 Leaf→Spine→Core 后再下行的路径，使用源接入、共享链路和对端接入的最大流。逐 SU 容量与连续、交替两种 SU 分组的并发切面分别核查。这些结果表示对应流量分布的规划物理上界。
 - 存储的 `minimum_host_gbps` 是每主机合计接入线速。可选 `aggregate_read_gbps` 和 `aggregate_write_gbps` 是整个存储网络组的并发需求，单位均为 Gbit/s。聚合目标沿有效规划、固定 CMDB 存储规划和 Fabric 消费输入传递。未设置聚合目标时只核查主机端接，已有外部存储在接入容量待确认时保留目标与核查缺口。存储侧文件系统吞吐须单独验证。 [NVIDIA DGX B300 存储规划](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/storage-architecture.html)
 
+#### 工程输入核查与参考选择
+
+Kickoff 1.40.0 在已有设备需求核查响应上增加 `compute_networks`、`effective_network_requirements`、`effective_storage_requirements` 及核查条目对应的修改入口。读取当前工程输入时，先按所选产品和型号修订、形态、网络组及明确的技术／架构意图匹配参考。组级架构选择优先于项目级默认。核查响应不保存输入；未设置的值在现有工程约束中预览，正式生成沿所用方案保存有效值。
+
+AI 自动生成与核查复用参考匹配。所有计算组都有适用的已知参考时，沿这些参考进入确定性定容，AI 补充证据、端口模式建议和工程取舍。尚未得出唯一参考的组回到当前计算网的型号、技术与架构设置。知识检索按识别出的参考、模式和实际组规模组织，RAGFlow 只补入草稿固定知识包允许的来源修订。不同网络组保留独立端口和容量预算。已有手动方案以及历史生成版本沿原可追溯入口保留。
+
 ### 17.6 按网络组确认实施输入
 
 Kickoff 1.36.0 按计算组保存 `compute_technology`、`compute_pattern` 和 `compute_reference`。项目级选项作为缺省，适用的型号参考补齐未明确的设置。网络预览、AI 建议和确认方案共享这些参数。匹配参考后，确认方案的有效计算约束也保留采用的技术、模式和参考，缺省值与显式输入均可核对。纯 CPU、管理及存储项目可提交空的 `equipment_profiles`。

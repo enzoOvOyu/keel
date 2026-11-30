@@ -23,8 +23,9 @@ func (p *previewPool) add(ports []cm.CmdbPortTemplate) {
 // endpoint capabilities, before any port reservation, placement or cable matching.
 func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffNetworkLinkPreview {
 	var compute, leaves, spines, cores, managed, managementSwitches, storageHosts, storageSystems, storageSwitches, storageShared, bmc, oob, oobAccessUplinks, oobCore previewPool
-	mode, exists := siteStorageModes(in.SiteConstraints)[group]
-	if !exists && value(in.IncludeStorage) {
+	modes := siteStorageModes(in.SiteConstraints)
+	mode := modes[group]
+	if len(modes) == 0 && value(in.IncludeStorage) {
 		mode = "dedicated"
 	}
 	storage := storagePlans(in.SiteConstraints)
@@ -140,52 +141,21 @@ func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uu
 	in.DeviceGroups = slices.DeleteFunc(slices.Clone(in.DeviceGroups), func(device c.KickoffInteractiveDeviceGroup) bool {
 		return value(device.NetworkGroup) != group || device.Quantity < 1
 	})
-	req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]
-	if req.ComputeTechnology != nil {
-		in.NetworkTechnology = c.KickoffInteractiveInputNetworkTechnology(*req.ComputeTechnology)
-	}
-	if req.ComputePattern != nil {
-		pattern := c.KickoffInteractiveInputComputePattern(*req.ComputePattern)
-		in.ComputePattern = &pattern
-	}
-	var reference string
-	for _, device := range in.DeviceGroups {
-		if !usesGPUFabric(device.AssetType, hostPlanningRole(device)) {
-			continue
+	proposal := RecommendComputeProposal(in, models)
+	resolved, networks := ApplyReferenceRequirements(in, proposal, models)
+	if len(networks) == 0 {
+		req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]
+		if req.ComputeTechnology != nil {
+			in.NetworkTechnology = c.KickoffInteractiveInputNetworkTechnology(*req.ComputeTechnology)
 		}
-		id := skill.PreferredReference(string(value(device.Platform)), models[value(device.ModelRevisionId)].ModelId)
-		if id == "" || reference != "" && reference != id {
-			return in, nil
-		}
-		reference = id
+		return in, nil
 	}
-	if req.ComputeReference != nil {
-		reference = *req.ComputeReference
-	}
-	for _, ref := range skill.EngineeringCatalog().References {
-		if ref.ReferenceId != reference {
-			continue
-		}
-		mode := string(value(in.ComputePattern))
-		if mode == "" {
-			for _, pattern := range append([]string{value(ref.RecommendedComputePattern)}, ref.PatternIds...) {
-				if isComputePattern(pattern) && patternSupportsTechnology(pattern, string(in.NetworkTechnology)) {
-					mode = pattern
-					break
-				}
-			}
-		}
-		if !slices.Contains(ref.PatternIds, mode) || !patternSupportsTechnology(mode, string(in.NetworkTechnology)) {
-			return in, nil
-		}
-		selected := c.KickoffInteractiveInputComputePattern(mode)
-		in.ComputePattern = &selected
-		proposal := c.KickoffEngineeringProposal{ReferenceId: reference, PatternIds: []string{mode}}
-		result, _ := ApplyProposalModes(in, proposal, models)
-		rule, _ := referenceForGroups(proposal, result.DeviceGroups, models)
-		return result, rule
-	}
-	return in, nil
+	pattern := c.KickoffInteractiveInputComputePattern(networks[0].PatternId)
+	resolved.ComputePattern = &pattern
+	resolved.NetworkTechnology = c.KickoffInteractiveInputNetworkTechnology(networks[0].Technology)
+	result, _ := ApplyProposalModes(resolved, proposal, models)
+	rule, _ := referenceForGroups(proposal, result.DeviceGroups, models)
+	return result, rule
 }
 
 func previewStorageRates(link c.KickoffNetworkLinkPreviewLink, host, switches previewPool, intent *c.StorageNetworkIntent) c.KickoffNetworkLinkPreview {

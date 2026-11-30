@@ -188,7 +188,10 @@ export function EngineeringConstraints({
   w,
 }: {
   value: InputModel;
-  effectiveSolution?: components["schemas"]["KickoffPlanningSolution"];
+  effectiveSolution?: Pick<
+    components["schemas"]["KickoffPlanningSolution"],
+    "effective_network_requirements" | "effective_storage_requirements"
+  >;
   w: NetworkWords;
 }) {
   const site = value.site_constraints;

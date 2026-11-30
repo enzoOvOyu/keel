@@ -7051,6 +7051,33 @@ func (e KickoffChunkState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffDeviceDemandActionFocus.
+const (
+	KickoffDeviceDemandActionFocusDevices      KickoffDeviceDemandActionFocus = "devices"
+	KickoffDeviceDemandActionFocusModel        KickoffDeviceDemandActionFocus = "model"
+	KickoffDeviceDemandActionFocusPowerReserve KickoffDeviceDemandActionFocus = "power-reserve"
+	KickoffDeviceDemandActionFocusRoom         KickoffDeviceDemandActionFocus = "room"
+	KickoffDeviceDemandActionFocusSite         KickoffDeviceDemandActionFocus = "site"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDeviceDemandActionFocus enum.
+func (e KickoffDeviceDemandActionFocus) Valid() bool {
+	switch e {
+	case KickoffDeviceDemandActionFocusDevices:
+		return true
+	case KickoffDeviceDemandActionFocusModel:
+		return true
+	case KickoffDeviceDemandActionFocusPowerReserve:
+		return true
+	case KickoffDeviceDemandActionFocusRoom:
+		return true
+	case KickoffDeviceDemandActionFocusSite:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffDeviceDemandSectionArea.
 const (
 	KickoffDeviceDemandSectionAreaAccess    KickoffDeviceDemandSectionArea = "access"
@@ -22518,11 +22545,26 @@ type KickoffCounts struct {
 	Updated     int  `json:"updated"`
 }
 
+// KickoffDeviceDemandAction defines model for KickoffDeviceDemandAction.
+type KickoffDeviceDemandAction struct {
+	Check   string                         `json:"check"`
+	Focus   KickoffDeviceDemandActionFocus `json:"focus"`
+	Subject *string                        `json:"subject,omitempty"`
+}
+
+// KickoffDeviceDemandActionFocus defines model for KickoffDeviceDemandAction.Focus.
+type KickoffDeviceDemandActionFocus string
+
 // KickoffDeviceDemandCheck defines model for KickoffDeviceDemandCheck.
 type KickoffDeviceDemandCheck struct {
-	Advice   *string                       `json:"advice,omitempty"`
-	Checks   []string                      `json:"checks"`
-	Sections *[]KickoffDeviceDemandSection `json:"sections,omitempty"`
+	// Actions Optional input targets keyed by the corresponding localized check.
+	Actions                      *[]KickoffDeviceDemandAction      `json:"actions,omitempty"`
+	Advice                       *string                           `json:"advice,omitempty"`
+	Checks                       []string                          `json:"checks"`
+	ComputeNetworks              *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
+	EffectiveNetworkRequirements *[]KickoffSiteNetworkRequirement  `json:"effective_network_requirements,omitempty"`
+	EffectiveStorageRequirements *[]KickoffSiteStorageGroup        `json:"effective_storage_requirements,omitempty"`
+	Sections                     *[]KickoffDeviceDemandSection     `json:"sections,omitempty"`
 }
 
 // KickoffDeviceDemandSection defines model for KickoffDeviceDemandSection.

@@ -14,6 +14,7 @@ import (
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/knowledge"
 	c "keel/services/api/internal/kickoffclient"
+	"keel/services/api/internal/platform/ragflow"
 )
 
 func TestPlanningReferenceDocumentScope(t *testing.T) {
@@ -217,5 +218,53 @@ func TestDemandKnowledgeReviewUsesResolvedReferences(t *testing.T) {
 	})
 	if len(missing) != 1 || missing[0] != "gb300-nvl72" {
 		t.Fatalf("missing knowledge pack must retain the known reference and report the gap: %v", missing)
+	}
+}
+
+func TestPlanningRetrievalKeepsEachReviewedReferenceInScope(t *testing.T) {
+	pack, ib, roce, other := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	sources := map[uuid.UUID]knowledge.PlanningSource{
+		ib:   {URL: "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html"},
+		roce: {URL: "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html"},
+	}
+	in := Input{PackRevision: &pack, Context: map[string]any{
+		"reviewed_compute_networks": []c.KickoffEffectiveComputeNetwork{
+			{NetworkGroup: "north", ReferenceId: "gb200-nvl72", PatternId: "ib-rail-leaf-spine"},
+			{NetworkGroup: "south", ReferenceId: "gb300-nvl72", PatternId: "ethernet-dual-plane"},
+		},
+		"compute_review_complete": true,
+	}}
+	state := planningKnowledge{Support: map[string][]uuid.UUID{}}
+	for _, ref := range EngineeringCatalog().References {
+		if ref.ReferenceId == "gb200-nvl72" || ref.ReferenceId == "gb300-nvl72" {
+			state.Catalog.References = append(state.Catalog.References, ref)
+		}
+	}
+	runner := Runner{Retriever: retrieveFunc(func(_ context.Context, query ragflow.Query) (ragflow.Result, error) {
+		id := ib
+		if len(query.Profiles) != 1 {
+			return ragflow.Result{}, errors.New("expected one product per lookup")
+		}
+		if query.Profiles[0] == "gb300" {
+			id = roce
+		}
+		return ragflow.Result{ID: uuid.New(), Chunks: []ragflow.Chunk{
+			{ID: "supported", Text: "Documented uplinks for this product.", Metadata: map[string]any{"keel_source_revision_id": id.String()}},
+			{ID: "unapproved", Text: "Unrelated excerpt.", Metadata: map[string]any{"keel_source_revision_id": other.String()}},
+		}}, nil
+	})}
+	audit := runner.addPlanningRAGFlow(context.Background(), &in, []string{"gb200", "gb300"}, sources, &state)
+	if audit.Status != "retrieved" || len(audit.RelatedResults) != 1 || len(audit.Injected) != 2 {
+		t.Fatalf("unexpected lookup outcome: %+v", audit)
+	}
+	var refs []uuid.UUID
+	for _, id := range []string{"gb200-nvl72", "gb300-nvl72"} {
+		if len(state.Support[id]) != 1 {
+			t.Fatalf("source scope for %s: %+v", id, state.Support)
+		}
+		refs = append(refs, state.Support[id][0])
+	}
+	if len(audit.References(refs)) != 2 {
+		t.Fatalf("could not trace citations from both lookups: %+v", audit.References(refs))
 	}
 }

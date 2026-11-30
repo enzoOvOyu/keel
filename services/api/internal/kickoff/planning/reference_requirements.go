@@ -14,12 +14,43 @@ import (
 // references provide reference-specific targets.
 func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffEffectiveComputeNetwork) {
 	proposal = ApplyNetworkIntent(in, proposal)
-	recipes := matchComputeRecipes(proposal, in.DeviceGroups, models, in.SiteConstraints)
+	requirements := networkRequirements(in.SiteConstraints)
+	site := value(in.SiteConstraints)
+	// Resolve project defaults only for groups that did not override them.
+	// Keep the original requirements for distinguishing project values from defaults.
+	matching := slices.Clone(value(site.NetworkRequirements))
+	indices := make(map[string]int, len(matching))
+	for i, req := range matching {
+		if req.Plane == c.KickoffRequirementCompute {
+			indices[req.NetworkGroup] = i
+		}
+	}
+	for _, g := range in.DeviceGroups {
+		if !usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
+			continue
+		}
+		group := value(g.NetworkGroup)
+		i, exists := indices[group]
+		if !exists {
+			i = len(matching)
+			indices[group] = i
+			matching = append(matching, c.KickoffSiteNetworkRequirement{NetworkGroup: group, Plane: c.KickoffRequirementCompute})
+		}
+		req := &matching[i]
+		if req.ComputeTechnology == nil && req.ComputeReference == nil && req.ComputePattern == nil {
+			if in.NetworkTechnology != "" && in.NetworkTechnology != "recommend" {
+				req.ComputeTechnology = ptr(c.KickoffSiteNetworkRequirementComputeTechnology(in.NetworkTechnology))
+			}
+			if in.ComputePattern != nil {
+				req.ComputePattern = ptr(c.KickoffSiteNetworkRequirementComputePattern(*in.ComputePattern))
+			}
+		}
+	}
+	matchSite := c.KickoffSitePlanningConstraints{NetworkRequirements: &matching}
+	recipes := matchComputeRecipes(proposal, in.DeviceGroups, models, &matchSite)
 	if len(recipes) == 0 {
 		return in, nil
 	}
-	requirements := networkRequirements(in.SiteConstraints)
-	site := value(in.SiteConstraints)
 	storage := slices.Clone(value(site.StorageGroups))
 	profiles := map[string]*skill.WiringProfile{}
 	nodes := map[string]int{}
@@ -48,7 +79,7 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 			network.Technology = "infiniband"
 		case "roce-rail-leaf-spine", "ethernet-dual-plane":
 			network.Technology = "roce"
-			if in.NetworkTechnology == "ethernet" {
+			if index, ok := indices[group]; ok && value(matching[index].ComputeTechnology) == c.KickoffGroupEthernet {
 				network.Technology = "ethernet"
 			}
 		default:

@@ -46,8 +46,8 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 	if strings.HasPrefix(r.Header.Get("Accept-Language"), "en") {
 		language = "en"
 	}
-	sections, networks := planning.DeviceDemandReview(input, models, language)
-	result := c.KickoffDeviceDemandCheck{}
+	result := planning.DeviceDemandReview(input, models, language)
+	sections, networks := deref(result.Sections), deref(result.ComputeNetworks)
 	if s.SkillEnabled && s.Skill != nil {
 		var pack *uuid.UUID
 		if plan := r.URL.Query().Get("plan_id"); plan != "" {
@@ -77,7 +77,7 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 			profiles = append(profiles, string(platform))
 		}
 		evidence, missing, candidate := s.Skill.DemandReferenceEvidence(r.Context(), skill.Input{
-			PackRevision: pack, Context: skill.PlanningContext(input, modelContext), EquipmentProfiles: profiles,
+			PackRevision: pack, Context: skill.PlanningContext(input, modelContext, networks...), EquipmentProfiles: profiles,
 		}, networks)
 		if len(missing) > 0 {
 			msg := "已按型号和定容规则核算；知识包缺少适用条款：" + strings.Join(missing, "、")

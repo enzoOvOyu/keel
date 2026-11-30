@@ -62,7 +62,10 @@ import { BootRequirements } from "./SitePlanningInputs";
 import { updateRoomPowerGroups } from "./RoomPowerSettings";
 import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
 import { reconcileStorageScopes } from "./network-demand";
-import type { PlanningInputTarget } from "./planning-review-findings";
+import {
+  inputAction,
+  type PlanningInputTarget,
+} from "./planning-review-findings";
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
 import { RoomDrawingImport } from "./RoomDrawingImport";
@@ -158,6 +161,7 @@ export function PlanningInputs({
   computeModels,
   effectiveSolution,
   demandCheck,
+  onReviewFocus,
   onChange,
   roomLayoutPending,
   setRoomLayoutPending,
@@ -174,6 +178,7 @@ export function PlanningInputs({
     Error,
     PlanningInput
   >;
+  onReviewFocus: (target: PlanningInputTarget) => void;
   onChange: (v: PlanningInput) => void;
   roomLayoutPending: boolean;
   setRoomLayoutPending: (pending: boolean) => void;
@@ -195,6 +200,11 @@ export function PlanningInputs({
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const currentDemandCheck = demandCheck.variables === value;
+  const review =
+    currentDemandCheck && demandCheck.isSuccess ? demandCheck.data : undefined;
+  const reviewActions = new Map(
+    review?.actions?.map((action) => [action.check, action]),
+  );
   const demandAreas = {
     equipment: w("型号与数量", "Models and quantities"),
     compute: w("GPU 东西向", "GPU east–west"),
@@ -1648,9 +1658,31 @@ export function PlanningInputs({
                           <dt className="font-medium">{demandAreas[area]}</dt>
                           <dd>
                             <ul className="space-y-1 text-muted-foreground">
-                              {checks.map((check) => (
-                                <li key={check}>{check}</li>
-                              ))}
+                              {checks.map((check) => {
+                                const action = reviewActions.get(check);
+                                return (
+                                  <li
+                                    key={check}
+                                    className="flex flex-wrap items-baseline justify-between gap-x-3"
+                                  >
+                                    <span>{check}</span>
+                                    {action && (
+                                      <button
+                                        type="button"
+                                        className="rounded text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2"
+                                        onClick={() => onReviewFocus(action)}
+                                      >
+                                        {action.focus === "site"
+                                          ? w(
+                                              "核对网络设置",
+                                              "Review network settings",
+                                            )
+                                          : w(...inputAction[action.focus])}
+                                      </button>
+                                    )}
+                                  </li>
+                                );
+                              })}
                             </ul>
                           </dd>
                         </div>
@@ -1677,6 +1709,7 @@ export function PlanningInputs({
           references={references}
           computeModels={computeModels}
           effectiveSolution={effectiveSolution}
+          review={review}
           focus={focus}
           disabled={disabled}
           change={change}

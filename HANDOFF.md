@@ -35,6 +35,9 @@
 ### 交互式工程开局
 
 - 生成器 `planning-2026-11-29.1` 统一 B300 完整 SU／本期缩编、GB300 两整柜 Leaf 分组及 DGX InfiniBand UFM 预留。跨 SU 按端接拓扑计算共享容量，分别核查逐 SU 和并发分组。存储接入线速与聚合读写目标独立保存，后者沿 Kickoff 1.38.0、CMDB 1.24.0 和 Fabric 0.37.0 传递。回归覆盖 B300 两台完整／缩编、GB300 第三柜分组、UFM 争用、跨 SU 并发瓶颈和存储读写目标。B300 既有项目的桌面浏览器检查可更改 SU 策略并录入两个存储目标，未保存测试值。 [定容与存储契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#规划定容和存储读写目标)
+- Kickoff API 1.40.0、生成器 `planning-2026-11-30.6`。设备需求核查增加按网络组解析出的计算参考、有效网络和存储要求，以及具体修改入口。机房容量和型号缺项回到原输入，计算接入缺口回到对应组的设置。编辑后的草稿需重新核查；推荐值不写成用户输入。画布端口速率预览、设备核查与 AI 自动生成复用计算参考匹配规则，独立存储、带内管理和带外按各自已选设备与规则核算。AI 读取当前型号、规模和批准知识；RAGFlow 按已解析的不同参考检索，引用仍须匹配固定包中的来源修订。全组有适用参考时，AI 不可用也能按已匹配的规则生成。 [消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#工程输入核查与参考选择)
+- 桌面浏览器在 GB300 NVL72 校验草稿输入 3,500 Gb/s，核查后通过提示回到本组设置，保留 3,500 Gb/s 和参考的 1,600 Gb/s 单交换机故障目标。新验证项目 `5965a6da-3e53-47f3-8fe3-ecca56e83acb` 的 AI 生成 `01a22a99-106e-7490-ba78-cbd8ab558a46` 与同稿核查的参考、模式、技术及有效网络要求一致，生成 70 台设备和 291 条端接，留在集中检查。RAGFlow 返回一个片段，来源版本过滤后实际使用 0 个，AI 用了固定包条款。 [桌面验收](docs/qa/kickoff-input-workspace/scoped-compute-review-1440.png)
+
 - 生成器 `planning-2026-11-30.1` 将 SU 首档数量和交换机核算接入设备需求的 AI 核查。31 台 UFM 接法适用于精确 DGX H100／H200／B200 SuperPOD，64 台适用于 DGX B300 Spectrum-X，8 柜适用于 DGX GB200 SuperPOD，1 柜适用于 GB300 Enterprise Spectrum-X。小规模按本期定容并保留参考 Rail／Plane。明确多出的计算交换机生成计划备件，用户确认入库时采用现有项目备件关联。六个原模拟项目已补齐需求并重新生成，留在集中检查。 [六项目记录](docs/qa/kickoff-su-sizing/README.md)
 - 生成器 `planning-2026-11-30.2` 为 GB300 Spectrum-X 单柜保留 144 条计算接入，独立 Spine 为 0；多柜按实际 Rail 组和参考档位定容。工程输入的「核查并继续」先按当前草稿调用设备需求核查，用户审阅后进入生成。GB300 原模拟项目已重新生成待确认方案。 [定容和页面复测](docs/qa/kickoff-gb300-sizing/README.md)
 
