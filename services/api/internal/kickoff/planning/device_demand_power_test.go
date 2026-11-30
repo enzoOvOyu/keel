@@ -143,3 +143,16 @@ func TestPlanningPowerReserveExactBoundary(t *testing.T) {
 	}
 	t.Fatalf("expected one real power limit with the affected group: %+v", solution.Issues)
 }
+
+func TestReferenceStoragePowerRemainsAnEstimate(t *testing.T) {
+	model := cm.CmdbModelRevision{Specification: cm.CmdbModelSpecification{
+		Infrastructure: &cm.CmdbInfrastructureProfile{Category: "other"},
+		Extensions: ptr(map[string]interface{}{"power_profiles": []interface{}{
+			map[string]interface{}{"basis": "approximate", "power_w": float64(2500)},
+		}}),
+	}}
+	watts, basis := planningPower(model, c.KickoffPlanningPolicy{PowerBasis: "maximum"})
+	if value(watts) != 2500 || basis != referencePowerBasis {
+		t.Fatalf("expected a 2500 W reference estimate, got %v W (%s)", watts, basis)
+	}
+}

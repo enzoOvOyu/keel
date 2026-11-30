@@ -1,6 +1,7 @@
 package planning
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -152,7 +153,8 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 				}
 				linked := false
 				for _, bp := range ports[b.key] {
-					if rate > 0 && (!slices.Contains(a.SupportedSpeedBps, rate) || !slices.Contains(bp.SupportedSpeedBps, rate)) {
+					if isCopperAccess(a) != isCopperAccess(bp) ||
+						rate > 0 && (!slices.Contains(a.SupportedSpeedBps, rate) || !slices.Contains(bp.SupportedSpeedBps, rate)) {
 						continue
 					}
 					if add(leaf, b, a, bp) {
@@ -175,8 +177,20 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 			expected = target
 		}
 		if count < expected {
-			i := issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, "带外交换机和汇聚设备缺少共同支持的上联端口 / The OOB switch and aggregation lack a compatible uplink", expected-count)
-			i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{leaf.group}), ModelRevisionId: leaf.groupInput.ModelRevisionId, Required: ptr(expected), Available: ptr(count)}
+			groups := []string{leaf.group}
+			for _, peer := range aggregation {
+				if !slices.Contains(groups, peer.group) {
+					groups = append(groups, peer.group)
+				}
+			}
+			rateName := ""
+			if rate > 0 {
+				rateName = fmt.Sprintf(" %d Gbps", rate/bitsPerGb)
+			}
+			message := fmt.Sprintf("带外上联需要 %d 个对端，已接 %d 个。请核对接入和汇聚两端剩余的%s 兼容端口 / OOB uplinks have %d of %d peers. Review unused compatible%s ports on both the access and aggregation switches.", expected, count, rateName, count, expected, rateName)
+			i := issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, message, expected-count)
+			i.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: leaf.groupInput.NetworkGroup, Plane: ptr("oob"),
+				GroupKeys: &groups, ModelRevisionId: leaf.groupInput.ModelRevisionId, Required: ptr(expected), Available: ptr(count)}
 			issues = append(issues, i)
 		}
 	}

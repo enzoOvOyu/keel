@@ -191,8 +191,15 @@ func memberStorageBondPorts(g c.KickoffInteractiveDeviceGroup, member cm.CmdbAss
 
 // 整柜容量估算与端接展开使用同一个成员型号及外联端口定义。
 func demandSlots(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, models map[uuid.UUID]cm.CmdbModelRevision, purpose string) []cm.CmdbPortTemplate {
+	externalSlots := func(model cm.CmdbModelRevision, isSwitch bool) []cm.CmdbPortTemplate {
+		ports := endpointSlots(model, purpose, isSwitch)
+		if purpose == "oob" {
+			ports = append(ports, endpointSlots(model, "shared_management_ipmi", isSwitch)...)
+		}
+		return ports
+	}
 	if g.AssetType != "rack_scale_system" {
-		ports := endpointSlots(m, purpose, g.AssetType == "switch")
+		ports := externalSlots(m, g.AssetType == "switch")
 		if purpose == "storage" {
 			ports = filteredStorageSlots(ports, value(g.StorageBondPorts))
 		}
@@ -200,10 +207,10 @@ func demandSlots(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, mode
 	}
 	var out []cm.CmdbPortTemplate
 	for _, member := range value(m.AssemblyTemplates) {
-		if !templateAllowsPurpose(member, purpose) {
+		if !templateAllowsPurpose(member, purpose) || purpose == "oob" && member.AssetType == "switch" {
 			continue
 		}
-		ports := endpointSlots(assemblyMemberModel(m, member, models), purpose, member.AssetType == "switch")
+		ports := externalSlots(assemblyMemberModel(m, member, models), member.AssetType == "switch")
 		if purpose == "storage" {
 			ports = filteredStorageSlots(ports, value(memberStorageBondPorts(g, member)))
 		}

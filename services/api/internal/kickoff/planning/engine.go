@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-30.3"
+const Version = "planning-2026-11-30.4"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -179,7 +179,7 @@ func planningPower(m cm.CmdbModelRevision, p c.KickoffPlanningPolicy) (*float32,
 	}
 
 	switch i.Category {
-	case "switch", "server", "rack_scale_system":
+	case "switch", "server", "rack_scale_system", "other":
 	default:
 		return nil, basis
 	}
@@ -2031,7 +2031,8 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			if role == ManagementSwitchRole {
 				plane = "management"
 			}
-			if plane == "storage" && (storageMode == "converged" || storageMode == "none") {
+			if plane == "storage" && (storageMode == "converged" || storageMode == "none" ||
+				storageMode == "" && len(siteStorageModes(in.SiteConstraints)) > 0) {
 				continue
 			}
 			if !patterns[plane+"-fanout"] && (plane != "management" ||
