@@ -756,6 +756,11 @@ export function PlanningReview({
                   w("要求独立故障域", "Separate failure domains required"),
                 req?.independent_failure_domains === false &&
                   w("未要求独立故障域", "Separate failure domains optional"),
+                req?.minimum_node_access_gbps != null &&
+                  w(
+                    `单向接入 ≥ ${req.minimum_node_access_gbps.toLocaleString()} Gbps / ${accessUnit}`,
+                    `One-way access ≥ ${req.minimum_node_access_gbps.toLocaleString()} Gbps / ${accessUnit}`,
+                  ),
                 req?.minimum_surviving_gbps != null &&
                   w(
                     `单交换机失效后 ≥ ${req.minimum_surviving_gbps.toLocaleString()} Gbps / ${accessUnit}`,

@@ -24684,7 +24684,7 @@ type KickoffSiteFacilityGroupKind string
 
 // KickoffSiteNetworkRequirement defines model for KickoffSiteNetworkRequirement.
 type KickoffSiteNetworkRequirement struct {
-	// CompactReferenceSu For DGX B300 Spectrum-X below one SU, size the fabric for the current phase. Omission reserves the full reference SU.
+	// CompactReferenceSu Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable.
 	CompactReferenceSu *bool `json:"compact_reference_su,omitempty"`
 
 	// ComputeCluster Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown.
@@ -24710,6 +24710,9 @@ type KickoffSiteNetworkRequirement struct {
 
 	// MaxInterSuOversubscription Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target.
 	MaxInterSuOversubscription *float32 `json:"max_inter_su_oversubscription,omitempty"`
+
+	// MinimumNodeAccessGbps Minimum one-way compute access per GPU server or NVL72 compute tray across the configured planes before failure, in Gbit/s. Omission uses the selected model's compute port budget.
+	MinimumNodeAccessGbps *int `json:"minimum_node_access_gbps,omitempty"`
 
 	// MinimumSurvivingGbps Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s.
 	MinimumSurvivingGbps *int `json:"minimum_surviving_gbps,omitempty"`
@@ -31504,9 +31507,11 @@ type KickoffStartImportParams struct {
 
 // KickoffCheckDeviceDemandParams defines parameters for KickoffCheckDeviceDemand.
 type KickoffCheckDeviceDemandParams struct {
-	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
-	XCSRFToken     string             `json:"X-CSRF-Token"`
-	AcceptLanguage *string            `json:"Accept-Language,omitempty"`
+	// PlanId Use the selected plan's pinned knowledge pack while checking the current unsaved draft.
+	PlanId         *openapi_types.UUID `form:"plan_id,omitempty" json:"plan_id,omitempty"`
+	XProjectID     openapi_types.UUID  `json:"X-Project-ID"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	AcceptLanguage *string             `json:"Accept-Language,omitempty"`
 }
 
 // KickoffPreviewNetworkLinksParams defines parameters for KickoffPreviewNetworkLinks.
@@ -62030,6 +62035,19 @@ func (siw *ServerInterfaceWrapper) KickoffCheckDeviceDemand(w http.ResponseWrite
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params KickoffCheckDeviceDemandParams
+
+	// ------------- Optional query parameter "plan_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "plan_id", r.URL.Query(), &params.PlanId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "plan_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "plan_id", Err: err})
+		}
+		return
+	}
 
 	headers := r.Header
 

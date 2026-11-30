@@ -52,6 +52,7 @@ export function setRequirement(
     max_inter_su_oversubscription,
     independent_failure_domains,
     compact_reference_su,
+    minimum_node_access_gbps,
     minimum_surviving_gbps,
     minimum_uplink_peers,
     existing_switches_only,
@@ -69,6 +70,7 @@ export function setRequirement(
     max_inter_su_oversubscription ||
     independent_failure_domains !== undefined ||
     compact_reference_su !== undefined ||
+    minimum_node_access_gbps ||
     minimum_surviving_gbps ||
     minimum_uplink_peers ||
     existing_switches_only !== undefined
@@ -275,6 +277,11 @@ export function EngineeringConstraints({
         w("允许共用故障域", "Shared failure domains allowed"),
       item.existing_switches_only &&
         w("仅用已有交换机", "Existing switches only"),
+      item.minimum_node_access_gbps != null &&
+        w(
+          `节点或托盘单向接入 ≥ ${item.minimum_node_access_gbps} Gbps`,
+          `One-way access ≥ ${item.minimum_node_access_gbps} Gbps per server or tray`,
+        ),
       item.minimum_surviving_gbps != null &&
         w(
           `单台交换机失效后每节点 ≥ ${item.minimum_surviving_gbps} Gbps`,

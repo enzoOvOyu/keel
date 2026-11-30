@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.38.0
+  version: 1.39.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -4545,6 +4545,10 @@ paths:
         - name: Accept-Language
           in: header
           schema: {type: string}
+        - name: plan_id
+          in: query
+          description: Use the selected plan's pinned knowledge pack while checking the current unsaved draft.
+          schema: {type: string, format: uuid}
       x-permission: kickoff.import.create
       x-permission-code: kickoff.import.create
       x-implementation-status: implemented
@@ -8409,7 +8413,7 @@ components:
           description: User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location.
         compact_reference_su:
           type: boolean
-          description: For DGX B300 Spectrum-X below one SU, size the fabric for the current phase. Omission reserves the full reference SU.
+          description: Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable.
         independent_failure_domains:
           type: boolean
           description: Compute A/B switches must use disjoint declared site failure domains.
@@ -8422,6 +8426,10 @@ components:
           type: integer
           minimum: 1
           description: Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s.
+        minimum_node_access_gbps:
+          type: integer
+          minimum: 1
+          description: Minimum one-way compute access per GPU server or NVL72 compute tray across the configured planes before failure, in Gbit/s. Omission uses the selected model's compute port budget.
         minimum_uplink_peers:
           type: integer
           minimum: 1

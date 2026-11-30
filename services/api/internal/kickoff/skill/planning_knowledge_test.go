@@ -90,7 +90,7 @@ func TestPlanningKnowledgePublishedSourcesAndReferenceCitations(t *testing.T) {
 		{"b200", "infiniband", "dgx-b200-superpod-ib", "ib-rail-leaf-spine"},
 		{"b300", "roce", "hgx-b300", "roce-rail-leaf-spine"},
 		{"gb200", "infiniband", "gb200-nvl72", "ib-rail-leaf-spine"},
-		{"gb300", "roce", "gb300-nvl72", "roce-rail-leaf-spine"},
+		{"gb300", "roce", "gb300-nvl72", "ethernet-dual-plane"},
 	} {
 		t.Run(test.family, func(t *testing.T) {
 			in := Input{ImportID: uuid.New(), ProjectID: uuid.New(), SourceID: uuid.New(), PackRevision: &pack, Authorized: true, AIAllowed: true, Context: map[string]any{"input": map[string]any{"network_technology": test.technology}}}
@@ -195,5 +195,27 @@ func TestMixedPlanningReferencesKeepTheirOwnEvidence(t *testing.T) {
 		if !matched {
 			t.Fatal("one platform's citation incorrectly substituted for another", ref)
 		}
+	}
+}
+
+func TestDemandKnowledgeReviewUsesResolvedReferences(t *testing.T) {
+	approved := knowledge.PlanningSource{Revision: uuid.New(), URL: "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html"}
+	unrelated := knowledge.PlanningSource{Revision: uuid.New(), URL: "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html"}
+	in := Input{Context: PlanningContext(c.KickoffInteractiveInput{}, nil)}
+	in.Context["review_reference_ids"] = []string{"gb300-nvl72"}
+	state, queries, err := planningKnowledgeQueries(in, []string{"gb200", "gb300"}, []knowledge.PlanningSource{approved, unrelated})
+	if err != nil || len(state.Catalog.References) != 1 || state.Catalog.References[0].ReferenceId != "gb300-nvl72" || len(queries) == 0 {
+		t.Fatalf("expected the resolved GB300 reference only: %v %v %v", state.Catalog.References, queries, err)
+	}
+	for _, query := range queries {
+		if query.Source != approved.Revision {
+			t.Fatalf("a different product source entered the review: %v", query)
+		}
+	}
+	_, missing, _ := (EngineeringSkillRunner{}).DemandReferenceEvidence(context.Background(), in, []c.KickoffEffectiveComputeNetwork{
+		{ReferenceId: "gb300-nvl72"},
+	})
+	if len(missing) != 1 || missing[0] != "gb300-nvl72" {
+		t.Fatalf("missing knowledge pack must retain the known reference and report the gap: %v", missing)
 	}
 }

@@ -125,29 +125,16 @@ func modeParent(p cm.CmdbPortTemplate) (string, string) {
 }
 func ApplyNetworkIntent(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal) c.KickoffEngineeringProposal {
 	requested := string(value(in.ComputePattern))
-	if in.IncludeOob == nil && in.SiteConstraints != nil {
-		for _, r := range value(in.SiteConstraints.NetworkRequirements) {
-			if r.Plane == c.KickoffRequirementOOB && r.MinimumUplinkPeers != nil {
-				in.IncludeOob = ptr(true)
-				break
-			}
-		}
-	}
-	for _, mode := range siteStorageModes(in.SiteConstraints) {
-		if mode == "dedicated" {
-			in.IncludeStorage = ptr(true)
-			break
-		}
-	}
+	oobRequested, storageRequested := skill.RequestedOOB(in), skill.RequestedStorage(in)
 	patterns := []string{}
 	for _, id := range p.PatternIds {
 		if requested != "" && (id == "roce-rail-leaf-spine" || id == "ib-rail-leaf-spine" || id == "ethernet-dual-plane") {
 			continue
 		}
-		if id == "oob-fanout" && in.IncludeOob != nil && !*in.IncludeOob {
+		if id == "oob-fanout" && !oobRequested {
 			continue
 		}
-		if id == "storage-fanout" && in.IncludeStorage != nil && !*in.IncludeStorage {
+		if id == "storage-fanout" && !storageRequested {
 			continue
 		}
 		patterns = append(patterns, id)
@@ -181,9 +168,9 @@ func ApplyNetworkIntent(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 	}
 	for _, flag := range []struct {
 		id      string
-		enabled *bool
-	}{{"oob-fanout", in.IncludeOob}, {"storage-fanout", in.IncludeStorage}} {
-		if flag.enabled == nil || !*flag.enabled {
+		enabled bool
+	}{{"oob-fanout", oobRequested}, {"storage-fanout", storageRequested}} {
+		if !flag.enabled {
 			continue
 		}
 		exists := false

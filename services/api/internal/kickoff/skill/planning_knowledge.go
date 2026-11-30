@@ -96,9 +96,13 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 	if enabled("include_storage") {
 		topics["storage"] = `"storage network" OR "storage fabric" OR storage`
 	}
+	reviewRefs, _ := in.Context["review_reference_ids"].([]string)
+	if len(reviewRefs) > 0 {
+		topics["scale_out"] = `"component counts" OR "scale out" OR "scalable unit" OR "uplinks per leaf"`
+	}
 	if scope, ok := input["site_scope"].(map[string]any); ok {
 		for _, topic := range []struct{ key, name, query string }{
-			{"reference_scale_review", "scale_out", `"component counts" OR "scale out" OR "spine-leaf group" OR "oversubscription" OR "non-blocking"`},
+			{"reference_scale_review", "scale_out", `"component counts" OR "scale out" OR "spine-leaf group" OR "scalable unit" OR "uplinks per leaf" OR "oversubscription" OR "non-blocking"`},
 			{"external_handoff_count", "customer_edge", `"customer edge" OR "customer gateway" OR border`},
 			{"storage_groups", "site_storage", `"storage fabric" OR "converged network" OR "user storage"`},
 			{"facility_group_count", "facility", `"liquid cooling" OR CDU OR "power distribution"`},
@@ -144,7 +148,10 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 	queries := []knowledge.PlanningQuery{}
 	seen := map[string]bool{}
 	for _, ref := range catalog.References {
-		applicable := false
+		if len(reviewRefs) > 0 && !contains(reviewRefs, ref.ReferenceId) {
+			continue
+		}
+		applicable := len(reviewRefs) > 0 // the generator has already selected these references
 		for _, family := range platforms {
 			if contains(ref.Platforms, family) && (preferred[family] == "" || preferred[family] == ref.ReferenceId) {
 				applicable = true
@@ -282,7 +289,12 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 	} else {
 		storage <- storageRetrieval{status: "not_configured"}
 	}
-	state.Retrieval = r.addPlanningRAGFlow(retrievalCtx, in, platforms, sourceMetadata, &state)
+	reviewRefs, _ := in.Context["review_reference_ids"].([]string)
+	if len(reviewRefs) == 0 || slices.ContainsFunc(reviewRefs, func(ref string) bool {
+		return !hasPublishedSizingEvidence(state, ref)
+	}) {
+		state.Retrieval = r.addPlanningRAGFlow(retrievalCtx, in, platforms, sourceMetadata, &state)
+	}
 	storageEvidence := <-storage
 	if len(storageTargets) > 0 {
 		in.Context["storage_knowledge_support"] = storageEvidence.support
@@ -310,6 +322,11 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 	return state, nil
 }
 
+func hasPublishedSizingEvidence(state planningKnowledge, ref string) bool {
+	return len(state.Support[ref]) > 0 && !slices.Contains(state.Missing, ref+":compute") &&
+		!slices.Contains(state.Missing, ref+":scale_out")
+}
+
 func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []string, sources map[uuid.UUID]knowledge.PlanningSource, state *planningKnowledge) *RetrievalEvidence {
 	if r.Retriever == nil || len(state.Catalog.References) == 0 {
 		return nil
@@ -322,6 +339,9 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 		Profiles: platforms, Domains: []string{"gpu-platform", "network-infrastructure", "device-specifications"},
 		Limit: 8, Question: strings.Join(names, " ") + " " + strings.Join(state.Topics, " ") +
 			" reference architecture scalable unit rails uplink breakout management port and optical compatibility",
+	}
+	if targets, ok := in.Context["review_reference_scale"].([]string); ok && len(targets) > 0 {
+		query.Question += " " + strings.Join(targets, "; ") + " exact size table row, footnotes, compute uplinks and minimum deployment conditions"
 	}
 	if input, ok := in.Context["input"].(map[string]any); ok {
 		if scope, ok := input["site_scope"].(map[string]any); ok && len(scope) > 0 {

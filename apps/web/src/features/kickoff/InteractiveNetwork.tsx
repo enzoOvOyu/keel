@@ -349,6 +349,34 @@ export function NetworkPlanningInputs({
             )}
           </label>
           <Field
+            label={w(
+              "每节点／托盘单向计算接入下限（Gbps）",
+              "Minimum one-way compute access per server or tray (Gbps)",
+            )}
+          >
+            <Input
+              type="number"
+              min={1}
+              step={1}
+              placeholder={
+                defaultSurvivingRate != null
+                  ? String(2 * defaultSurvivingRate)
+                  : w(
+                      "按所选型号端口能力核算",
+                      "Use the selected model's port budget",
+                    )
+              }
+              value={req("compute").minimum_node_access_gbps ?? ""}
+              onChange={(event) => {
+                const n = event.target.valueAsNumber;
+                update("compute", {
+                  minimum_node_access_gbps:
+                    Number.isSafeInteger(n) && n > 0 ? n : undefined,
+                });
+              }}
+            />
+          </Field>
+          <Field
             label={
               reference?.form_factor === "rack_scale_system"
                 ? w(

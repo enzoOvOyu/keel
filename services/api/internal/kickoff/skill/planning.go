@@ -51,27 +51,35 @@ func EngineeringCatalog() c.KickoffEngineeringCatalog {
 
 // WiringProfile is the executable subset of a reviewed reference.
 type WiringProfile struct {
-	ReferenceID     string      `json:"reference_id"`
-	ReferenceIDs    []string    `json:"reference_ids"`
-	PatternID       string      `json:"pattern_id"`
-	Patterns        []string    `json:"patterns"`
-	Platform        string      `json:"platform"`
-	Platforms       []string    `json:"platforms"`
-	ModelIDs        []uuid.UUID `json:"model_ids"`
-	Source          string      `json:"source"`
-	RailGroups      [][]int     `json:"rail_groups"`
-	RailPortPaths   []string    `json:"rail_port_paths"`
-	PortRails       [][]int     `json:"port_rails"`
-	NativeRailPorts bool        `json:"native_rail_ports"`
-	SUSize          int         `json:"su_size"`
-	SUSpineCounts   []int       `json:"su_spine_counts"`
-	SwitchASIC      string      `json:"switch_asic"`
-	ReferenceSizes  []int       `json:"reference_sizes"`
-	LaneRateBps     int         `json:"lane_rate_bps"`
-	OOBUplinks      int         `json:"oob_uplinks"`
-	OOBRateBps      int         `json:"oob_rate_bps"`
+	ReferenceID        string      `json:"reference_id"`
+	ReferenceIDs       []string    `json:"reference_ids"`
+	PatternID          string      `json:"pattern_id"`
+	Patterns           []string    `json:"patterns"`
+	Platform           string      `json:"platform"`
+	Platforms          []string    `json:"platforms"`
+	ModelIDs           []uuid.UUID `json:"model_ids"`
+	Source             string      `json:"source"`
+	RailGroups         [][]int     `json:"rail_groups"`
+	RailPortPaths      []string    `json:"rail_port_paths"`
+	PortRails          [][]int     `json:"port_rails"`
+	NativeRailPorts    bool        `json:"native_rail_ports"`
+	SUSize             int         `json:"su_size"`
+	SUSpineCounts      []int       `json:"su_spine_counts"`
+	SwitchASIC         string      `json:"switch_asic"`
+	NodesPerLeafCohort int         `json:"nodes_per_leaf_cohort"`
+	DownlinksPerNode   int64       `json:"downlinks_per_node_per_leaf"`
+	SpineTiers         []SpineTier `json:"spine_tiers"`
+	ReferenceSizes     []int       `json:"reference_sizes"`
+	LaneRateBps        int         `json:"lane_rate_bps"`
+	OOBUplinks         int         `json:"oob_uplinks"`
+	OOBRateBps         int         `json:"oob_rate_bps"`
 
 	ShareLeafBelowReferenceSize bool `json:"share_leaf_below_reference_size"`
+}
+
+type SpineTier struct {
+	MaxNodes int `json:"max_nodes"`
+	Spines   int `json:"spines"`
 }
 
 // MinimumSurvivingGbps uses the line rate of a full surviving plane, per

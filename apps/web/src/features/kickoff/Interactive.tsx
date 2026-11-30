@@ -322,6 +322,7 @@ function InteractiveProject() {
         await api.POST("/kickoff/interactive/device-demand/check", {
           params: {
             header: { ...planningHeaders(), "Accept-Language": i18n.language },
+            query: !fresh && id ? { plan_id: id } : undefined,
           },
           body: submittedInput,
         }),

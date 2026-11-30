@@ -118,6 +118,10 @@ type nodeCapacity struct {
 
 func computeNodeBandwidthFindings(p c.KickoffEngineeringProposal, ds []device, pairs []pair, site ...*c.KickoffSitePlanningConstraints) []c.KickoffPlanningIssue {
 	recipes := deviceComputeRecipes(p, ds, site...)
+	var requirements map[networkRequirementKey]c.KickoffSiteNetworkRequirement
+	if len(site) > 0 {
+		requirements = networkRequirements(site[0])
+	}
 	type groupKey struct {
 		group, deviceGroup, plane string
 		model                     uuid.UUID
@@ -227,6 +231,15 @@ func computeNodeBandwidthFindings(p c.KickoffEngineeringProposal, ds []device, p
 			i.Detail.ModelRevisionId = &k.model
 		}
 		out = append(out, i)
+		if k.plane == "total" || k.plane == "compute" {
+			req := requirements[networkRequirementKey{k.group, "compute"}]
+			if minimum := req.MinimumNodeAccessGbps; minimum != nil {
+				msg := fmt.Sprintf("每节点或托盘单向计算接入要求 ≥ %d Gbps，最弱端点已配 %d Gbps / One-way compute access per server or tray requires ≥ %d Gbps; minimum wired access is %d Gbps", *minimum, available, *minimum, available)
+				check := requirementIssue("SITE_REQUIREMENT_COMPUTE_ACCESS", k.deviceGroup, msg, req, *minimum, available, available >= *minimum)
+				check.Detail.GroupKeys = ptr([]string{k.deviceGroup})
+				out = append(out, check)
+			}
+		}
 	}
 	sortComputeFindings(out)
 	return out

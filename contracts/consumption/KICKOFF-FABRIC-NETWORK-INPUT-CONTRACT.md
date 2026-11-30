@@ -316,6 +316,10 @@ Kickoff 在型号和参考方案匹配后补齐未设置的设计值，用户输
 
 #### 规划定容和存储读写目标
 
+Kickoff 1.39.0 的设备需求核查接收当前草稿。编辑已有方案时可传 `plan_id`，同项目及部署范围内复用方案固定的知识包修订。新草稿使用当前发布的修订。用户选择的型号修订与设备台数／整柜数是定容输入。型号定义单台／整柜 GPU 数。Go 核查型号、规模、角色、端口与端接，AI 用批准的本地资料或同一知识包来源修订下的 RAGFlow 片段解释问题。实时查询仅发现待审核的官方资料。设备需求核查不修改方案。
+
+`minimum_node_access_gbps` 是节点或计算托盘在故障前所有配置平面的单向最低接入线速，单位 Gbit/s。它与 `minimum_surviving_gbps` 各自核算。精确匹配 DGX B300 Spectrum-X 和 GB300 NVL72 双平面时，缺省分别为每台 6,400 Gbit/s 和每托盘 3,200 Gbit/s。其他型号未填目标时继续按型号计算口预算核算。该值沿 `effective_network_requirements` 和既有 `network.planning_requirements` JSON 工程事实保存。存储和管理设备、端口不计入 GPU 计算定容。明确的独立／共网／不用存储设置按网络组应用；老草稿仅在没有组级存储设置时使用项目级开关。带内接入与 OOB 按各自设备用途和明确选择计算。
+
 - 完整参考规模随选定参考和网络组确定。DGX H100／H200／B200 SuperPOD 名义 SU 为 32 台，使用官方 UFM 接法的首档为 31 台 GPU 服务器；DGX B300 Spectrum-X 为 64 台，DGX GB200 SuperPOD 为 8 个 NVL72 整柜，GB300 Enterprise Spectrum-X 为 1 个 NVL72 整柜。设备需求核查和生成共用型号及定容规则，按 GPU 服务器或整柜计算下限差额，保留用户输入数量。低于首档时，机架式 InfiniBand 保留 Rail 并按本期端点和 UFM 定容，DGX B300 按本期 A/B 端口预算定容并保留 Rail，GB200 按实际整柜数保留四条 Rail。`compact_reference_su` 记录 DGX B300 实际定容模式。GB300 按最多两个整柜组织每条 Rail/Plane 的 Leaf，独立核算参考上联。
 - 设备需求核查按容量核算多余的计算交换机。型号和端口模式明确且没有专用落位或外联约束时，多出的同组选购 Leaf／Spine 以计划备件保留型号和数量，从实施端接及落位清单排除。只在正常确认入库时登记为 CMDB 项目备件，既有 Fabric 排除规则沿用原契约。核查操作本身只读。
 - GB300 Enterprise Spectrum-X 单柜保留四条 Rail × A/B 的托盘接入，不生成独立 GPU Spine 或 Leaf–Spine 上联。独立存储、带内、OOB 和明确填写的外联仍按各自范围布线。两柜、四柜、八柜分别沿官方 Spine 档位 4、8、12 台核算；每组 Leaf 最多两柜，奇数规模末组按实际一柜端口和带宽计算。实际型号不足时报告缺失，不创建设备。超过八柜属于项目适配，需复核上联层和跨柜容量。工程输入进入生成前先以当前草稿发起设备需求核查，结果留在设备需求区供用户调整或确认继续，AI 解释缺席时保留确定性结果。 [NVIDIA 双平面规划](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html#compute-node-east-west-fabric-table)

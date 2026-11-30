@@ -26,6 +26,11 @@ func switchRolePendingMessage(quantity int, language string) string {
 // DeviceDemand checks a draft with the selected revisions and the same finite
 // network rules used by generation. Findings remain independent of AI advice.
 func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string) []c.KickoffDeviceDemandSection {
+	sections, _ := DeviceDemandReview(in, models, language)
+	return sections
+}
+
+func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string) ([]c.KickoffDeviceDemandSection, []c.KickoffEffectiveComputeNetwork) {
 	local := func(zh, en string) string {
 		if language == "en" {
 			return en
@@ -99,7 +104,7 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 			report("compute", "缺计算接入交换机，请在设备需求选择计算网型号和数量。", "Add a compute access switch model and quantity in Device Demand.")
 		}
 		mode, specified := storageModes[key]
-		if !specified && value(in.IncludeStorage) {
+		if !specified && len(storageModes) == 0 && value(in.IncludeStorage) {
 			mode = "dedicated"
 		}
 		if demand.hosts && mode == "dedicated" && sw["storage_switch"] == 0 {
@@ -111,7 +116,7 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 		if mode != "" && mode != "none" && storageSources[key] == "project" && !demand.storageTarget {
 			report("access", "已选项目内存储，设备需求缺存储服务器或存储设备。", "Project storage selected; add a storage server or appliance in Device Demand.")
 		}
-		if value(in.IncludeOob) && demand.oobClients && sw["oob_switch"] == 0 {
+		if skill.RequestedOOB(in) && demand.oobClients && sw["oob_switch"] == 0 {
 			report("oob", "带外接入缺交换机。带外汇聚设备不能替代 BMC 接入交换机。", "Add an OOB access switch. An aggregation switch does not replace BMC access.")
 		}
 	}
@@ -121,6 +126,7 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 
 	// A model missing in one group must not hide findings for other groups.
 	draft := in
+	var effective []c.KickoffEffectiveComputeNetwork
 	draft.DeviceGroups = slices.DeleteFunc(slices.Clone(in.DeviceGroups), func(g c.KickoffInteractiveDeviceGroup) bool {
 		return scopes[value(g.NetworkGroup)].incomplete
 	})
@@ -134,21 +140,64 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 			site.StorageGroups = &storage
 			draft.SiteConstraints = &site
 		}
-		proposal := ApplyNetworkIntent(draft, c.KickoffEngineeringProposal{})
+		var proposal c.KickoffEngineeringProposal
 		var references []string
+		catalog := skill.EngineeringCatalog()
+		requirements := networkRequirements(draft.SiteConstraints)
 		for _, g := range draft.DeviceGroups {
-			if candidate := skill.PreferredReference(string(value(g.Platform)), models[value(g.ModelRevisionId)].ModelId); candidate != "" && !slices.Contains(references, candidate) {
+			if !usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
+				continue
+			}
+			req := requirements[networkRequirementKey{value(g.NetworkGroup), "compute"}]
+			candidate := value(req.ComputeReference)
+			if candidate == "" {
+				candidate = skill.PreferredReference(string(value(g.Platform)), models[value(g.ModelRevisionId)].ModelId)
+			}
+			if candidate == "" {
+				tech := string(draft.NetworkTechnology)
+				if req.ComputeTechnology != nil {
+					tech = string(*req.ComputeTechnology)
+				}
+				pattern := value(req.ComputePattern)
+				var compatible []string
+				for _, ref := range catalog.References {
+					if ref.FormFactor != g.AssetType || !slices.Contains(ref.Platforms, string(value(g.Platform))) ||
+						len(value(ref.PreferredModelIds)) > 0 {
+						continue
+					}
+					if slices.ContainsFunc(ref.PatternIds, func(id string) bool {
+						return isComputePattern(id) && (pattern == "" || string(pattern) == id) && patternSupportsTechnology(id, tech)
+					}) {
+						compatible = append(compatible, ref.ReferenceId)
+					}
+				}
+				if len(compatible) == 1 {
+					candidate = compatible[0]
+				}
+			}
+			if candidate != "" && !slices.Contains(references, candidate) {
 				references = append(references, candidate)
 			}
 		}
 		if len(references) > 0 {
 			proposal.ReferenceId, proposal.ReferenceIds = references[0], &references
 		}
-		draft, effective := ApplyReferenceRequirements(draft, proposal, models)
+		proposal = ApplyNetworkIntent(draft, proposal)
+		draft, effective = ApplyReferenceRequirements(draft, proposal, models)
 		sized, modeIssues := ApplyProposalModes(draft, proposal, models)
 		sized, suggestions := SizeSwitches(sized, proposal, models)
 		for _, network := range effective {
-			index := slices.IndexFunc(skill.EngineeringCatalog().References, func(ref c.KickoffEngineeringReference) bool {
+			label := network.NetworkGroup
+			if label == "" {
+				label = local("默认网络组", "Default network group")
+			}
+			technology := map[string]string{"roce": "RoCE", "ethernet": "Ethernet", "infiniband": "InfiniBand"}[string(network.Technology)]
+			pattern := local("Rail 优化 Leaf–Spine", "Rail-optimized Leaf–Spine")
+			if network.PatternId == "ethernet-dual-plane" {
+				pattern = local("A/B 双平面", "A/B dual plane")
+			}
+			add("compute", fmt.Sprintf(local("%s · 核算方案 %s · %s", "%s · Sizing basis %s · %s"), label, technology, pattern))
+			index := slices.IndexFunc(catalog.References, func(ref c.KickoffEngineeringReference) bool {
 				return ref.ReferenceId == network.ReferenceId
 			})
 			if index < 0 {
@@ -164,11 +213,7 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 					model = models[value(g.ModelRevisionId)].ModelId
 				}
 			}
-			ref := skill.EngineeringCatalog().References[index]
-			label := network.NetworkGroup
-			if label == "" {
-				label = local("默认网络组", "Default network group")
-			}
+			ref := catalog.References[index]
 			if network.ReferenceId == "gb300-nvl72" && quantity > 0 {
 				scoped := c.KickoffEngineeringProposal{ReferenceId: ref.ReferenceId, PatternIds: []string{network.PatternId}}
 				if rule := skill.ReferenceWiringForModel(scoped, "gb300", model); rule != nil {
@@ -198,7 +243,12 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 			}
 		}
 		devices, _ := planningDevices(sized, models, Policy(sized))
-		_, networkIssues := networkWithSite(devices, proposal, sized.SiteConstraints)
+		draftPairs, networkIssues := networkWithSite(devices, proposal, sized.SiteConstraints)
+		for _, check := range computeNodeBandwidthFindings(proposal, devices, draftPairs, sized.SiteConstraints) {
+			if check.Code == "SITE_REQUIREMENT_COMPUTE_ACCESS" {
+				networkIssues = append(networkIssues, check)
+			}
+		}
 		deviceGroups := make(map[string]string, len(devices))
 		for _, d := range devices {
 			deviceGroups[d.key] = d.group
@@ -225,7 +275,7 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 			case plane == "oob" || strings.Contains(item.Code, "OOB") || strings.HasSuffix(item.Subject, "oob_switch") ||
 				strings.HasPrefix(item.Code, "SITE_HANDOFF_") && handoffPlanes[item.Subject] == "oob":
 				area = "oob"
-			case plane == "storage" || plane == "management" || strings.HasPrefix(item.Code, "SITE_") ||
+			case plane == "storage" || plane == "management" || strings.HasPrefix(item.Code, "SITE_") && plane != "compute" ||
 				strings.HasPrefix(item.Code, "HOST_MANAGEMENT") || strings.Contains(item.Code, "STORAGE") ||
 				strings.HasSuffix(item.Subject, ManagementSwitchRole) || strings.HasSuffix(item.Subject, "storage_switch"):
 				area = "access"
@@ -252,7 +302,7 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 			sections = append(sections, c.KickoffDeviceDemandSection{Area: c.KickoffDeviceDemandSectionArea(area), Checks: checks})
 		}
 	}
-	return sections
+	return sections, effective
 }
 
 // CheckDeviceDemand preserves the flat findings used by older clients.

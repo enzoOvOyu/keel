@@ -226,20 +226,16 @@ func referenceDualLayout(rule *skill.WiringProfile, nodes int) dualReferenceLayo
 		units := (nodes + dgxB300ReferenceNodes - 1) / dgxB300ReferenceNodes
 		return dualReferenceLayout{nodesPerCohort: dgxB300ReferenceNodes, downlinks: dgxB300ReferenceNodes, minimumSpines: units * 8, usesLocalSpines: true}
 	case "gb300-nvl72":
-		layout := dualReferenceLayout{nodesPerCohort: 2, downlinks: 18, usesLocalSpines: nodes > 1}
-		switch {
-		case nodes <= 1:
-		case nodes == 2:
-			layout.minimumSpines = 4
-		case nodes <= 4:
-			layout.minimumSpines = 8
-		default:
-			layout.minimumSpines = 12
+		for _, tier := range rule.SpineTiers {
+			if tier.MaxNodes == 0 || nodes <= tier.MaxNodes {
+				return dualReferenceLayout{
+					nodesPerCohort: rule.NodesPerLeafCohort, downlinks: rule.DownlinksPerNode,
+					minimumSpines: tier.Spines, usesLocalSpines: tier.Spines > 0,
+				}
+			}
 		}
-		return layout
-	default:
-		return dualReferenceLayout{}
 	}
+	return dualReferenceLayout{}
 }
 
 // 每组 Leaf 最多服务两柜。奇数规模的最后一组按一柜的实际接入核算。

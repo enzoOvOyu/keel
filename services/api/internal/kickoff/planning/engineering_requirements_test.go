@@ -2,6 +2,7 @@ package planning
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -198,6 +199,15 @@ func TestComputeBandwidthCountsOneDirectionAndOnlyComputePorts(t *testing.T) {
 		if value(finding.Detail.Available) != want[value(finding.Detail.Plane)] || finding.Code != "COMPUTE_NODE_LINK_BUDGET" {
 			t.Fatalf("duplicate or storage port counted: %+v", finding)
 		}
+	}
+	site := &c.KickoffSitePlanningConstraints{NetworkRequirements: ptr([]c.KickoffSiteNetworkRequirement{
+		{Plane: c.KickoffRequirementCompute, MinimumNodeAccessGbps: ptr(4000)},
+	})}
+	findings = computeNodeBandwidthFindings(proposal, []device{d}, links, site)
+	if !slices.ContainsFunc(findings, func(f c.KickoffPlanningIssue) bool {
+		return f.Code == "SITE_REQUIREMENT_COMPUTE_ACCESS" && value(f.Detail.Available) == 3200 && value(f.Detail.Required) == 4000 && f.Severity != "info"
+	}) {
+		t.Fatalf("expected a 4000 Gbps minimum to fail on a 3200 Gbps node: %+v", findings)
 	}
 	// Each plane has the same four ports, but one switch port can only negotiate 200G.
 	links[0].bp.SupportedSpeedBps = []int{200_000_000_000}

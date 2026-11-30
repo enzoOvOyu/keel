@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-26.1",
+  "version": "2026-11-30.1",
   "wiring_profiles": [
     {
       "reference_id": "gb300-nvl72",
@@ -11,6 +11,9 @@
       "rail_port_paths": ["cluster/OSFP1", "cluster/OSFP2", "cluster/OSFP3", "cluster/OSFP4"],
       "lane_rate_bps": 400000000000,
       "reference_sizes": [2, 4, 8],
+      "nodes_per_leaf_cohort": 2,
+      "downlinks_per_node_per_leaf": 18,
+      "spine_tiers": [{"max_nodes": 1, "spines": 0}, {"max_nodes": 2, "spines": 4}, {"max_nodes": 4, "spines": 8}, {"spines": 12}],
       "oob_uplinks": 2,
       "oob_rate_bps": 100000000000
     },
@@ -144,10 +147,10 @@
       ],
       "form_factor": "rack_scale_system",
       "source_urls": [
-        "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory-with-gb300-nvl72-dual-plane-networking-architecture.pdf"
+        "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory-with-gb300-nvl72-dual-plane-networking-architecture.pdf",
+        "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html"
       ],
       "pattern_ids": [
-        "roce-rail-leaf-spine",
         "ethernet-dual-plane",
         "oob-fanout",
         "host-management-fanout",

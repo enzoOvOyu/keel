@@ -10876,7 +10876,7 @@ export interface components {
             compute_cluster?: string;
             /** @description User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location. */
             compute_pod?: string;
-            /** @description For DGX B300 Spectrum-X below one SU, size the fabric for the current phase. Omission reserves the full reference SU. */
+            /** @description Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable. */
             compact_reference_su?: boolean;
             /** @description Compute A/B switches must use disjoint declared site failure domains. */
             independent_failure_domains?: boolean;
@@ -10884,6 +10884,8 @@ export interface components {
             max_inter_su_oversubscription?: number;
             /** @description Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s. */
             minimum_surviving_gbps?: number;
+            /** @description Minimum one-way compute access per GPU server or NVL72 compute tray across the configured planes before failure, in Gbit/s. Omission uses the selected model's compute port budget. */
+            minimum_node_access_gbps?: number;
             /** @description Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count. */
             minimum_uplink_peers?: number;
             /** @description Use only switch groups declared as existing in the given scope and do not suggest purchases. */
@@ -40499,7 +40501,10 @@ export interface operations {
     };
     kickoffCheckDeviceDemand: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Use the selected plan's pinned knowledge pack while checking the current unsaved draft. */
+                plan_id?: string;
+            };
             header: {
                 "X-Project-ID": string;
                 "X-CSRF-Token": string;

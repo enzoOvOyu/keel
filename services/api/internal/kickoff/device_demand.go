@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/planning"
 	"keel/services/api/internal/kickoff/skill"
@@ -45,16 +46,65 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 	if strings.HasPrefix(r.Header.Get("Accept-Language"), "en") {
 		language = "en"
 	}
-	sections := planning.DeviceDemand(input, models, language)
-	result := c.KickoffDeviceDemandCheck{Checks: planning.FlattenDeviceDemand(sections), Sections: &sections}
+	sections, networks := planning.DeviceDemandReview(input, models, language)
+	result := c.KickoffDeviceDemandCheck{}
 	if s.SkillEnabled && s.Skill != nil {
+		var pack *uuid.UUID
+		if plan := r.URL.Query().Get("plan_id"); plan != "" {
+			id, err := uuid.Parse(plan)
+			if err != nil || id == uuid.Nil {
+				return iam.Invalid
+			}
+			err = s.IAM.Pool.QueryRow(r.Context(), `SELECT (j.versions->>'knowledge_pack_revision')::uuid
+ FROM kickoff.interactive_plan p JOIN kickoff.import_job j ON j.import_id=p.plan_id
+ WHERE p.plan_id=$1 AND j.tenant_id=$2 AND j.project_id=$3 AND j.deployment_id IS NOT DISTINCT FROM $4::uuid`,
+				id, actor.TenantID, project, actor.DeploymentID).Scan(&pack)
+			if err == pgx.ErrNoRows {
+				return iam.Missing
+			}
+			if err != nil {
+				return err
+			}
+		} else if err := s.IAM.Pool.QueryRow(r.Context(), `SELECT (SELECT revision_id FROM platform.knowledge_active WHERE singleton)`).Scan(&pack); err != nil {
+			return err
+		}
+		modelContext := make(map[string]any, len(models))
+		for id, model := range models {
+			modelContext[id.String()] = model
+		}
+		profiles := make([]string, 0, len(input.EquipmentProfiles))
+		for _, platform := range input.EquipmentProfiles {
+			profiles = append(profiles, string(platform))
+		}
+		evidence, missing, candidate := s.Skill.DemandReferenceEvidence(r.Context(), skill.Input{
+			PackRevision: pack, Context: skill.PlanningContext(input, modelContext), EquipmentProfiles: profiles,
+		}, networks)
+		if len(missing) > 0 {
+			msg := "已按型号和定容规则核算；知识包缺少适用条款：" + strings.Join(missing, "、")
+			if language == "en" {
+				msg = "Calculated from catalog and sizing rules. Applicable clauses are missing from the knowledge pack: " + strings.Join(missing, ", ")
+			}
+			if candidate != "" {
+				if language == "en" {
+					msg += ". Official source to review: " + candidate
+				} else {
+					msg += "。发现待核对的官方资料：" + candidate
+				}
+			}
+			if len(sections) > 0 && sections[0].Area == "equipment" {
+				sections[0].Checks = append(sections[0].Checks, msg)
+			} else {
+				sections = append([]c.KickoffDeviceDemandSection{{Area: "equipment", Checks: []string{msg}}}, sections...)
+			}
+		}
 		advice, err := s.Skill.ExplainDeviceDemand(r.Context(), skill.Request{
-			TenantID: *actor.TenantID, ActorID: actor.UserID, ProjectID: project,
-		}, sections, language)
+			TenantID: *actor.TenantID, ActorID: actor.UserID, ProjectID: project, PackRevision: pack,
+		}, sections, language, evidence)
 		if err == nil && advice != "" {
 			result.Advice = &advice
 		}
 	}
+	result.Checks, result.Sections = planning.FlattenDeviceDemand(sections), &sections
 	iam.JSON(w, http.StatusOK, result)
 	return nil
 }

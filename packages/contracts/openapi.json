@@ -42741,6 +42741,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "plan_id",
+            "in": "query",
+            "description": "Use the selected plan's pinned knowledge pack while checking the current unsaved draft.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "x-permission": "kickoff.import.create",
@@ -56485,7 +56494,7 @@
           },
           "compact_reference_su": {
             "type": "boolean",
-            "description": "For DGX B300 Spectrum-X below one SU, size the fabric for the current phase. Omission reserves the full reference SU."
+            "description": "Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable."
           },
           "independent_failure_domains": {
             "type": "boolean",
@@ -56501,6 +56510,11 @@
             "type": "integer",
             "minimum": 1,
             "description": "Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s."
+          },
+          "minimum_node_access_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimum one-way compute access per GPU server or NVL72 compute tray across the configured planes before failure, in Gbit/s. Omission uses the selected model's compute port budget."
           },
           "minimum_uplink_peers": {
             "type": "integer",

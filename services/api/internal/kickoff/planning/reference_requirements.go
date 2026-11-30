@@ -101,6 +101,12 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 					defaults = append(defaults, "minimum_surviving_gbps")
 				}
 			}
+			if req.MinimumNodeAccessGbps == nil {
+				if rate := rule.MinimumSurvivingGbps(); rate != nil {
+					req.MinimumNodeAccessGbps = ptr(2 * *rate)
+					defaults = append(defaults, "minimum_node_access_gbps")
+				}
+			}
 		}
 		requirements[reqKey] = req
 		if recipe.reference == "gb300-nvl72" && oob[group] && (in.IncludeOob == nil || *in.IncludeOob) && rule != nil && rule.OOBUplinks > 0 {

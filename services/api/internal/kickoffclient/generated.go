@@ -6217,7 +6217,7 @@ type KickoffSiteFacilityGroupKind string
 
 // KickoffSiteNetworkRequirement defines model for KickoffSiteNetworkRequirement.
 type KickoffSiteNetworkRequirement struct {
-	// CompactReferenceSu For DGX B300 Spectrum-X below one SU, size the fabric for the current phase. Omission reserves the full reference SU.
+	// CompactReferenceSu Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable.
 	CompactReferenceSu *bool `json:"compact_reference_su,omitempty"`
 
 	// ComputeCluster Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown.
@@ -6243,6 +6243,9 @@ type KickoffSiteNetworkRequirement struct {
 
 	// MaxInterSuOversubscription Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target.
 	MaxInterSuOversubscription *float32 `json:"max_inter_su_oversubscription,omitempty"`
+
+	// MinimumNodeAccessGbps Minimum one-way compute access per GPU server or NVL72 compute tray across the configured planes before failure, in Gbit/s. Omission uses the selected model's compute port budget.
+	MinimumNodeAccessGbps *int `json:"minimum_node_access_gbps,omitempty"`
 
 	// MinimumSurvivingGbps Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s.
 	MinimumSurvivingGbps *int `json:"minimum_surviving_gbps,omitempty"`
@@ -6837,9 +6840,11 @@ type KickoffStartImportParams struct {
 
 // KickoffCheckDeviceDemandParams defines parameters for KickoffCheckDeviceDemand.
 type KickoffCheckDeviceDemandParams struct {
-	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
-	XCSRFToken     string             `json:"X-CSRF-Token"`
-	AcceptLanguage *string            `json:"Accept-Language,omitempty"`
+	// PlanId Use the selected plan's pinned knowledge pack while checking the current unsaved draft.
+	PlanId         *openapi_types.UUID `form:"plan_id,omitempty" json:"plan_id,omitempty"`
+	XProjectID     openapi_types.UUID  `json:"X-Project-ID"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	AcceptLanguage *string             `json:"Accept-Language,omitempty"`
 }
 
 // KickoffPreviewNetworkLinksParams defines parameters for KickoffPreviewNetworkLinks.
@@ -13718,6 +13723,33 @@ func NewKickoffCheckDeviceDemandRequestWithBody(server string, params *KickoffCh
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PlanId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "plan_id", *params.PlanId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)

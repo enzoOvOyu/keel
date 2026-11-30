@@ -1,10 +1,13 @@
 package planning
 
 import (
+	"slices"
+	"testing"
+
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
-	"testing"
 )
 
 func channelFixture() (c.KickoffInteractiveDeviceGroup, cm.CmdbModelRevision) {
@@ -167,6 +170,7 @@ func TestNetworkIntentAndInformationalNotes(t *testing.T) {
 	in, models := fixture(2, 1)
 	in.Constraints = []string{"Use the approved customer implementation standard"}
 	in.ComputePattern = ptr(c.EthernetDualPlane)
+	in.IncludeOob = ptr(true)
 	p := ApplyNetworkIntent(in, c.KickoffEngineeringProposal{PatternIds: []string{"roce-rail-leaf-spine", "oob-fanout"}})
 	if len(p.PatternIds) != 2 || p.PatternIds[0] != "ethernet-dual-plane" || p.PatternIds[1] != "oob-fanout" {
 		t.Fatal("explicit pattern ignored")
@@ -190,5 +194,20 @@ func TestPlaneCheckboxesControlActualPatternExpansion(t *testing.T) {
 	p := ApplyNetworkIntent(in, c.KickoffEngineeringProposal{PatternIds: []string{"roce-rail-leaf-spine", "oob-fanout"}, NetworkPlanes: []string{"compute", "oob"}})
 	if len(p.PatternIds) != 2 || p.PatternIds[1] != "storage-fanout" || len(p.NetworkPlanes) != 2 || p.NetworkPlanes[1] != "storage" {
 		t.Fatal("network scope checkbox did not control generated planes")
+	}
+}
+
+func TestNetworkIntentDoesNotInventOptionalNetworks(t *testing.T) {
+	proposal := c.KickoffEngineeringProposal{PatternIds: []string{"ethernet-dual-plane", "oob-fanout", "storage-fanout", skill.HostManagementPattern}}
+	in := c.KickoffInteractiveInput{}
+	got := ApplyNetworkIntent(in, proposal)
+	if len(got.PatternIds) != 1 || got.PatternIds[0] != "ethernet-dual-plane" {
+		t.Fatalf("AI enabled optional networks not requested by the user: %v", got.PatternIds)
+	}
+	in.DeviceGroups = []c.KickoffInteractiveDeviceGroup{{AssetType: "switch", Purpose: "management", Quantity: 2}}
+	in.SiteConstraints = &c.KickoffSitePlanningConstraints{StorageGroups: ptr([]c.KickoffSiteStorageGroup{{NetworkGroup: "storage", Mode: "dedicated"}})}
+	got = ApplyNetworkIntent(in, proposal)
+	if !slices.Contains(got.PatternIds, skill.HostManagementPattern) || !slices.Contains(got.PatternIds, "storage-fanout") || slices.Contains(got.PatternIds, "oob-fanout") {
+		t.Fatalf("explicit storage and management selections did not retain their own modes: %v", got.PatternIds)
 	}
 }

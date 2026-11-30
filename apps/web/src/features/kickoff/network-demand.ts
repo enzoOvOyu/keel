@@ -180,10 +180,10 @@ export function deviceCount(groups: Group[]) {
 }
 
 export function storageMode(input: Input, group: string) {
+  const plans = input.site_constraints?.storage_groups;
   return (
-    input.site_constraints?.storage_groups?.find(
-      (row) => row.network_group === group,
-    )?.mode ?? (input.include_storage ? "dedicated" : "none")
+    plans?.find((row) => row.network_group === group)?.mode ??
+    (!plans?.length && input.include_storage ? "dedicated" : "none")
   );
 }
 

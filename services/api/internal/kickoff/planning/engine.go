@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-30.2"
+const Version = "planning-2026-11-30.3"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }

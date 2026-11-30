@@ -3,6 +3,7 @@ package skill
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -177,7 +178,7 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 		notes = *input.CustomerNotes
 	}
 	siteNotes := append(append([]string(nil), input.Constraints...), notes...)
-	return map[string]any{"input": map[string]any{"site_scope": siteScope, "display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": input.IncludeOob, "include_host_management": HasManagementSwitch(input.DeviceGroups), "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "site_notes": siteNotes, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms, "rack_locations": rackLocations, "preferred_references": preferred, "multiple_network_groups": multipleNetworks}, "matched_model_revisions": summaries}
+	return map[string]any{"input": map[string]any{"site_scope": siteScope, "display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": RequestedOOB(input), "include_host_management": HasManagementSwitch(input.DeviceGroups), "include_storage": RequestedStorage(input), "objectives": input.Objectives, "constraints": input.Constraints, "site_notes": siteNotes, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms, "rack_locations": rackLocations, "preferred_references": preferred, "multiple_network_groups": multipleNetworks}, "matched_model_revisions": summaries}
 }
 
 func valuePlanningModes(p cm.CmdbPortTemplate) []cm.CmdbBreakoutMode {
@@ -233,10 +234,29 @@ func PlanningPortPurpose(path string, isSwitch bool) string {
 }
 
 func HasManagementSwitch(groups []c.KickoffInteractiveDeviceGroup) bool {
-	for _, g := range groups {
-		if g.AssetType == "switch" && g.Role != nil && *g.Role == HostManagementRole {
-			return true
-		}
+	return hasPlanningSwitch(groups, "management", HostManagementRole)
+}
+
+func hasPlanningSwitch(groups []c.KickoffInteractiveDeviceGroup, purpose, role string) bool {
+	return slices.ContainsFunc(groups, func(g c.KickoffInteractiveDeviceGroup) bool {
+		return g.AssetType == "switch" && g.Quantity > 0 &&
+			(g.Role != nil && *g.Role == role || (g.Role == nil || *g.Role == "" || *g.Role == "unassigned") && g.Purpose == purpose)
+	})
+}
+
+func RequestedOOB(in c.KickoffInteractiveInput) bool {
+	if in.IncludeOob != nil {
+		return *in.IncludeOob
 	}
-	return false
+	return hasPlanningSwitch(in.DeviceGroups, "oob", "oob_switch") || in.SiteConstraints != nil && in.SiteConstraints.NetworkRequirements != nil &&
+		slices.ContainsFunc(*in.SiteConstraints.NetworkRequirements, func(req c.KickoffSiteNetworkRequirement) bool {
+			return req.Plane == c.KickoffRequirementOOB && req.MinimumUplinkPeers != nil
+		})
+}
+
+func RequestedStorage(in c.KickoffInteractiveInput) bool {
+	if in.SiteConstraints != nil && in.SiteConstraints.StorageGroups != nil && len(*in.SiteConstraints.StorageGroups) > 0 {
+		return slices.ContainsFunc(*in.SiteConstraints.StorageGroups, func(g c.KickoffSiteStorageGroup) bool { return g.Mode == "dedicated" })
+	}
+	return in.IncludeStorage != nil && *in.IncludeStorage
 }
