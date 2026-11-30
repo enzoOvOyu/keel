@@ -213,7 +213,7 @@ func TestDemandKnowledgeReviewUsesResolvedReferences(t *testing.T) {
 			t.Fatalf("a different product source entered the review: %v", query)
 		}
 	}
-	_, missing, _ := (EngineeringSkillRunner{}).DemandReferenceEvidence(context.Background(), in, []c.KickoffEffectiveComputeNetwork{
+	_, missing, _, _ := (EngineeringSkillRunner{}).DemandReferenceEvidence(context.Background(), in, []c.KickoffEffectiveComputeNetwork{
 		{ReferenceId: "gb300-nvl72"},
 	})
 	if len(missing) != 1 || missing[0] != "gb300-nvl72" {

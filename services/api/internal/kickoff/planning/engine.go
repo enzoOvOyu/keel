@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-30.6"
+const Version = "planning-2026-11-30.7"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -1885,9 +1885,11 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				model, _ := planningModel(g, models[value(g.ModelRevisionId)])
 				managerLinks += g.Quantity * len(infiniBandManagementPorts(model))
 			}
+			start := ufmLeafStart(referenceNodes, reference.SUSize, len(reference.RailGroups))
 			for i := range leafDemand {
 				active := min(reference.SUSize, referenceNodes-(i/len(reference.RailGroups))*reference.SUSize)
-				reserved := (managerLinks + len(leafDemand) - 1 - i) / len(leafDemand)
+				ordinal := (i - start + len(leafDemand)) % len(leafDemand)
+				reserved := (managerLinks + len(leafDemand) - 1 - ordinal) / len(leafDemand)
 				leafDemand[i] = int64(max(nodesPerRail, active+reserved))
 			}
 			spineDemand = []int64{int64(len(leafDemand)*nodesPerRail) * int64(reference.LaneRateBps)}
@@ -2439,12 +2441,23 @@ func groupIssues(input []c.KickoffPlanningIssue) []c.KickoffPlanningIssue {
 			key += ":" + i.Subject + ":" + i.Message
 		}
 		if i.Detail != nil {
-			ref, _ := json.Marshal(i.Detail)
+			detail := *i.Detail
+			if i.Code == "ENDPOINT_SPEED_UNKNOWN" && value(detail.Plane) == "oob" {
+				detail.RackKeys = nil
+			}
+			ref, _ := json.Marshal(detail)
 			key += string(ref)
 		}
 		if n, ok := index[key]; ok {
 			out[n].Count += i.Count
-			if !strings.Contains(out[n].Subject, i.Subject) {
+			if i.Code == "ENDPOINT_SPEED_UNKNOWN" && i.Detail != nil && value(i.Detail.Plane) == "oob" {
+				for _, rack := range value(i.Detail.RackKeys) {
+					all := value(out[n].Detail.RackKeys)
+					if !slices.Contains(all, rack) {
+						out[n].Detail.RackKeys = ptr(append(slices.Clone(all), rack))
+					}
+				}
+			} else if !strings.Contains(out[n].Subject, i.Subject) {
 				out[n].Subject += " / " + i.Subject
 			}
 		} else {

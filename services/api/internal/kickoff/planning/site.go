@@ -233,7 +233,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 	}
 	type coverage struct {
 		gbps  float32
-		peers map[string]bool
+		peers map[string]int64
 	}
 	links := map[string]coverage{}
 	type storageCapacity struct {
@@ -242,6 +242,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 	}
 	capacity := map[string]*storageCapacity{}
 	handoffs := map[string]bool{}
+	externalSwitches := map[string]map[string]int64{}
 	modes := siteStorageModes(site)
 	devices := make(map[string]device, len(ds))
 	for _, d := range ds {
@@ -251,6 +252,10 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		if e.purpose == "site_handoff" {
 			if e.plane == "storage" || e.plane == "management" && modes[e.group] == "converged" {
 				handoffs[e.group] = true
+				if externalSwitches[e.group] == nil {
+					externalSwitches[e.group] = map[string]int64{}
+				}
+				externalSwitches[e.group][e.a] += int64(pairRate(e))
 			}
 			continue
 		}
@@ -282,9 +287,9 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 			entry := links[end.key]
 			entry.gbps += float32(pairRate(e)) / 1e9
 			if entry.peers == nil {
-				entry.peers = map[string]bool{}
+				entry.peers = map[string]int64{}
 			}
-			entry.peers[end.peer] = true
+			entry.peers[end.peer] += rate
 			links[end.key] = entry
 			if budget := capacity[e.group]; storageLink && budget != nil && devices[end.peer].kind == "switch" {
 				if storageAppliance(d) {
@@ -307,6 +312,20 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		if plan.Mode != "dedicated" {
 			plane = "management"
 		}
+		var reachable map[string]bool
+		budget := capacity[plan.NetworkGroup]
+		external := value(plan.Source) == "existing"
+		if budget != nil {
+			targets := budget.array
+			if external {
+				targets = externalSwitches[plan.NetworkGroup]
+			}
+			reachable = storageReachableSwitches(budget.fabric, targets)
+		}
+		checkPath := value(plan.Source) == "project" || external && handoffs[plan.NetworkGroup] ||
+			!external && budget != nil && len(budget.array) != 0
+		var disconnected, incompatible int
+		var disconnectedGroups, incompatibleGroups []string
 		missing, appliances, backend := 0, 0, 0
 		for _, d := range ds {
 			if value(d.groupInput.NetworkGroup) != plan.NetworkGroup || !storagePlanningTarget(d.kind) ||
@@ -335,7 +354,38 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 					continue
 				}
 			}
-			if link.gbps < value(plan.MinimumHostGbps) || len(link.peers) < max(1, value(plan.MinimumMemberCount)) {
+			if storageAppliance(d) {
+				continue
+			}
+			if plan.Mode == "dedicated" && plan.Intent != nil {
+				slots := deviceEndpointSlots(d, "storage")
+				rate := storageSideRate(plan.Intent, false) * 1_000_000_000
+				if !slices.ContainsFunc(slots, func(port cm.CmdbPortTemplate) bool {
+					return networkPort(port, storageTechnology(plan.Intent)) && slices.Contains(port.SupportedSpeedBps, rate)
+				}) {
+					incompatible++
+					if !slices.Contains(incompatibleGroups, d.group) {
+						incompatibleGroups = append(incompatibleGroups, d.group)
+					}
+				}
+			}
+			peerCount, reachableRate := len(link.peers), link.gbps
+			if checkPath {
+				peerCount, reachableRate = 0, 0
+				for peer, rate := range link.peers {
+					if reachable[peer] {
+						peerCount++
+						reachableRate += float32(rate) / 1e9
+					}
+				}
+				if peerCount == 0 {
+					disconnected++
+					if !slices.Contains(disconnectedGroups, d.group) {
+						disconnectedGroups = append(disconnectedGroups, d.group)
+					}
+				}
+			}
+			if reachableRate < value(plan.MinimumHostGbps) || peerCount < max(1, value(plan.MinimumMemberCount)) {
 				missing++
 			}
 		}
@@ -352,8 +402,25 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 				issues = append(issues, notice)
 			}
 		}
+		storageIssue := func(code, message string, groups []string, count int) {
+			finding := issue("network", code, plan.NetworkGroup, message, count)
+			finding.Detail = &c.KickoffPlanningIssueDetail{
+				NetworkGroup: ptr(plan.NetworkGroup), Plane: ptr("storage"), GroupKeys: &groups,
+			}
+			issues = append(issues, finding)
+		}
+		if incompatible > 0 {
+			rate := storageSideRate(plan.Intent, false)
+			storageIssue("SITE_STORAGE_HOST_PORT_MODE",
+				fmt.Sprintf("所选主机或整柜型号没有可用于专用存储的 %d Gbps 端口；核对端口用途、速率或选择共网 / Selected hardware has no dedicated %d Gbps storage port; review port purpose, rate or converged storage", rate, rate),
+				incompatibleGroups, incompatible)
+		}
+		if disconnected > 0 {
+			storageIssue("SITE_STORAGE_HOST_UNREACHABLE",
+				"部分主机无路径到存储阵列或确认的外联，请核对接入和存储交换机互联 / Some hosts cannot reach the array or confirmed handoff; review access and switch interconnects",
+				disconnectedGroups, disconnected)
+		}
 		if plan.AggregateReadGbps != nil || plan.AggregateWriteGbps != nil {
-			budget := capacity[plan.NetworkGroup]
 			var providedGbps float64
 			if budget != nil {
 				providedGbps = float64(budget.fabric.capacityBetween(budget.clients, budget.array)) / bitsPerGb
@@ -377,7 +444,11 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 					fmt.Sprintf("聚合%s目标 %.2f Gbps，规划网络上界 %.2f Gbps / Aggregate %s demand %.2f Gbps, planned network limit %.2f Gbps",
 						demand.label, *demand.rate, providedGbps, demand.labelEn, *demand.rate, providedGbps), 1)
 				if float64(*demand.rate) <= providedGbps {
-					i.Code, i.Severity = "SITE_STORAGE_CONCURRENT_CAPACITY", "info"
+					if missing == 0 {
+						i.Code, i.Severity = "SITE_STORAGE_CONCURRENT_CAPACITY", "info"
+					} else {
+						i.Code = "SITE_STORAGE_CONCURRENT_PARTIAL"
+					}
 				}
 				i.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &group, Required: ptr(int(math.Ceil(float64(*demand.rate)))), Available: ptr(int(math.Floor(providedGbps)))}
 				issues = append(issues, i)

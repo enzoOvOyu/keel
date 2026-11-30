@@ -18715,6 +18715,8 @@ export interface components {
             link: "compute_access" | "compute_uplink" | "compute_core_uplink" | "management_access" | "storage_access" | "storage_appliance_access" | "storage_converged" | "oob_access" | "oob_uplink";
             /** @enum {string} */
             state: "compatible" | "endpoint_missing" | "rate_unknown" | "incompatible";
+            /** @description Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links. */
+            compatible_speeds_bps?: number[];
             /** @description Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds. */
             speeds_bps: number[];
         };

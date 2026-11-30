@@ -219,7 +219,9 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 				scoped := c.KickoffEngineeringProposal{ReferenceId: ref.ReferenceId, PatternIds: []string{network.PatternId}}
 				if rule := skill.ReferenceWiringForModel(scoped, "gb300", model); rule != nil {
 					layout := referenceDualLayout(rule, quantity)
-					add("compute", fmt.Sprintf(local("%s · %d 柜，A/B 各保留四条 Rail，计算网至少需要 %d 台 Leaf、%d 台 Spine。", "%s · %d racks, four rails per plane, at least %d Leaf and %d Spine switches for compute."), label, quantity, layout.leafCount(rule, quantity), layout.minimumSpines))
+					if !layout.usesLocalSpines || layout.minimumSpines > 0 {
+						add("compute", fmt.Sprintf(local("%s · %d 柜，A/B 各保留四条 Rail，计算网至少需要 %d 台 Leaf、%d 台 Spine。", "%s · %d racks, four rails per plane, at least %d Leaf and %d Spine switches for compute."), label, quantity, layout.leafCount(rule, quantity), layout.minimumSpines))
+					}
 				}
 				if scale, ok := skill.ArchitectureScale(ref.ReferenceId); ok && quantity > scale.DetailedNodes {
 					add("compute", fmt.Sprintf(local("%s · %d 柜超过此参考的 %d 柜详细布线范围，请单独核对跨柜容量和上联层。", "%s · %d racks exceed the %d-rack detailed reference. Review inter-rack capacity and uplink tiers separately."), label, quantity, scale.DetailedNodes))
@@ -233,7 +235,12 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 				if kind == "rack_scale_system" {
 					unit = local("个 NVL72 整柜", "NVL72 racks")
 				}
-				add("compute", fmt.Sprintf(local("%s · %d %s，满足所选参考规模。", "%s · %d %s meet the selected reference size."), label, quantity, unit))
+				scale, known := skill.ArchitectureScale(ref.ReferenceId)
+				if known && quantity > scale.DetailedNodes {
+					add("compute", fmt.Sprintf(local("%s · %d %s，详细布线覆盖 %d，公开规模表覆盖 %d；本期上联按实际端口核算。", "%s · %d %s; detailed wiring covers %d and the published component table covers %d. Uplinks are sized from actual ports."), label, quantity, unit, scale.DetailedNodes, scale.PublishedNodes))
+				} else {
+					add("compute", fmt.Sprintf(local("%s · %d %s，满足所选参考规模。", "%s · %d %s meet the selected reference size."), label, quantity, unit))
+				}
 			}
 		}
 		if in.ComputePattern != nil {
@@ -302,6 +309,8 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 			switch {
 			case item.Detail != nil && item.Detail.NetworkGroup != nil && plane != "" && strings.HasPrefix(item.Code, "SITE_REQUIREMENT_"):
 				action(area, check, "site", "network_requirements:"+plane+":"+*item.Detail.NetworkGroup)
+			case item.Detail != nil && item.Detail.NetworkGroup != nil && strings.HasPrefix(item.Code, "SITE_STORAGE_"):
+				action(area, check, "site", "network_requirements:storage:"+*item.Detail.NetworkGroup)
 			case strings.HasPrefix(item.Code, "SITE_HANDOFF_"):
 				target := "external_links"
 				if area == "oob" {

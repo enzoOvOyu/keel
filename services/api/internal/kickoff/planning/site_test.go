@@ -2,6 +2,7 @@ package planning
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -402,5 +403,48 @@ func TestStorageBreakoutReservesDisabledCageAcrossRates(t *testing.T) {
 	got := selectedStorageSwitchModes(group, model, &intent, map[int]int{applianceRate: 4, hostRate: 2})
 	if len(got) != 2 || got[0].TemplatePath != "data/1" || got[1].TemplatePath != "data/3" {
 		t.Fatalf("expected 8x100G on cage 1 and 2x400G on cage 3, got %+v", got)
+	}
+}
+
+func TestDedicatedStorageRequiresReachabilityBeforeReportingCapacity(t *testing.T) {
+	const rate = 400_000_000_000
+	port := func(name string) cm.CmdbPortTemplate {
+		return cm.CmdbPortTemplate{Name: name, TemplatePath: name, PortKind: "ethernet",
+			Connector: ptr("OSFP"), SupportedSpeedBps: []int{rate}}
+	}
+	group := c.KickoffInteractiveDeviceGroup{NetworkGroup: ptr("storage")}
+	node := func(key, kind, role string, ports ...cm.CmdbPortTemplate) device {
+		return device{key: key, group: key, kind: kind, role: role, groupInput: group,
+			model: cm.CmdbModelRevision{PortTemplates: &ports}}
+	}
+	ds := []device{
+		node("client-a", "server", "gpu_compute", port("storage/front")),
+		node("client-b", "server", "gpu_compute", port("storage/front")),
+		node("array", "storage", "storage_server", port("storage/client")),
+		node("leaf-a", "switch", "storage_switch", port("ports/1"), port("ports/2"), port("ports/3")),
+		node("leaf-b", "switch", "storage_switch", port("ports/1"), port("ports/2"), port("ports/3")),
+	}
+	site := &c.KickoffSitePlanningConstraints{StorageGroups: ptr([]c.KickoffSiteStorageGroup{{
+		NetworkGroup: "storage", Mode: "dedicated", Source: ptr(c.KickoffSiteStorageGroupSource("project")),
+		MinimumMemberCount: ptr(2), AggregateReadGbps: ptr(float32(200)),
+		Intent: &c.StorageNetworkIntent{Solution: "custom", Transport: "roce", LinkGbps: 400},
+	}})}
+	link := func(a, b string) pair {
+		return pair{a: a, b: b, ap: port("p1"), bp: port("p1"), plane: "storage", group: "storage", linkRateBPS: rate}
+	}
+	incomplete := []pair{link("client-a", "leaf-a"), link("client-b", "leaf-b"), link("array", "leaf-a")}
+	found := checkSiteStorage(ds, site, incomplete)
+	if !slices.ContainsFunc(found, func(i c.KickoffPlanningIssue) bool {
+		return i.Code == "SITE_STORAGE_HOST_UNREACHABLE" && i.Count == 1 && slices.Contains(value(i.Detail.GroupKeys), "client-b")
+	}) || !slices.ContainsFunc(found, func(i c.KickoffPlanningIssue) bool {
+		return i.Code == "SITE_STORAGE_CONCURRENT_PARTIAL" && i.Severity != "info"
+	}) {
+		t.Fatalf("expected missing host reachability despite enough aggregate bandwidth: %+v", found)
+	}
+	(*site.StorageGroups)[0].MinimumMemberCount = ptr(1)
+	wired, found := networkWithSite(ds, c.KickoffEngineeringProposal{PatternIds: []string{"storage-fanout"}}, site)
+	if !slices.ContainsFunc(wired, func(p pair) bool { return p.a == "leaf-a" && p.b == "leaf-b" }) ||
+		slices.ContainsFunc(found, func(i c.KickoffPlanningIssue) bool { return i.Code == "SITE_STORAGE_HOST_UNREACHABLE" }) {
+		t.Fatalf("expected real switch ports to connect the storage fabric: %+v %+v", wired, found)
 	}
 }

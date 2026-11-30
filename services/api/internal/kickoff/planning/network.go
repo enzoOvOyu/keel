@@ -570,10 +570,31 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			if plane == "compute" && groupTechnology == "infiniband" &&
 				(len(fabricManagers) > 0 || structured && reference.SUSize > 0) {
 				start := len(out)
-				issues = append(issues, connectInfiniBandManagers(group, fabricManagers, leaves, ports, add)...)
+				managerLeaves := leaves
+				if structured && reference.SUSize > 0 {
+					start := ufmLeafStart(referenceNodes, reference.SUSize, len(reference.RailGroups))
+					if start < len(leaves) && start > 0 {
+						managerLeaves = append(slices.Clone(leaves[start:]), leaves[:start]...)
+					}
+				}
+				issues = append(issues, connectInfiniBandManagers(group, fabricManagers, managerLeaves, ports, add)...)
 				for _, link := range out[start:] {
 					availableBandwidth[link.b] -= int64(speed(link.bp))
 				}
+			}
+			if plane == "storage" && mode == "dedicated" && storagePlan.Intent != nil {
+				connectStorageFabric(leaves, ports, used,
+					func(a, b cm.CmdbPortTemplate) int {
+						if !networkPort(a, groupTechnology) || !networkPort(b, groupTechnology) ||
+							value(a.Connector) == "" || value(b.Connector) == "" || isCopperAccess(a) != isCopperAccess(b) {
+							return 0
+						}
+						return commonSpeed(a, b)
+					},
+					func(a, b device, ap, bp cm.CmdbPortTemplate, rate int) {
+						storageRate = rate
+						add(a, b, ap, bp)
+					})
 			}
 			for _, d := range endpoints {
 				if plane == "storage" {
@@ -811,6 +832,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					}
 				}
 			}
+
 			if unmapped > 0 {
 				issues = append(issues, issue("network", "REFERENCE_RAIL_PORT_UNMAPPED", group, "部分计算端口缺少参考 Rail 映射或 2×400G 模式；已保留可匹配端接 / Some compute ports lack a reference rail or compatible breakout", unmapped))
 			}

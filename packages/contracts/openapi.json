@@ -91210,6 +91210,15 @@
               "incompatible"
             ]
           },
+          "compatible_speeds_bps": {
+            "description": "Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links.",
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
           "speeds_bps": {
             "description": "Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.",
             "type": "array",

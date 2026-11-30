@@ -1,6 +1,7 @@
 package kickoff
 
 import (
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -76,7 +77,7 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 		for _, platform := range input.EquipmentProfiles {
 			profiles = append(profiles, string(platform))
 		}
-		evidence, missing, candidate := s.Skill.DemandReferenceEvidence(r.Context(), skill.Input{
+		evidence, missing, candidate, retrieval := s.Skill.DemandReferenceEvidence(r.Context(), skill.Input{
 			PackRevision: pack, Context: skill.PlanningContext(input, modelContext, networks...), EquipmentProfiles: profiles,
 		}, networks)
 		if len(missing) > 0 {
@@ -100,6 +101,19 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 		advice, err := s.Skill.ExplainDeviceDemand(r.Context(), skill.Request{
 			TenantID: *actor.TenantID, ActorID: actor.UserID, ProjectID: project, PackRevision: pack,
 		}, sections, language, evidence)
+		audit := map[string]any{"knowledge_pack_revision": pack, "reference_gaps": missing,
+			"retrieval": retrieval.PlanningReceipt(nil), "ai_status": "succeeded"}
+		if err != nil {
+			audit["ai_status"] = planningAIFailure(err)
+		}
+		auditTarget := r.URL.Query().Get("plan_id")
+		if auditTarget == "" {
+			auditTarget = project.String()
+		}
+		iam.Audit(r, nil, audit)
+		if auditErr := s.IAM.Transaction(r, "kickoff.device_demand_check", auditTarget, func(pgx.Tx) error { return nil }); auditErr != nil {
+			slog.WarnContext(r.Context(), "kickoff device demand audit unavailable", "project_id", project)
+		}
 		if err == nil && advice != "" {
 			result.Advice = &advice
 		}

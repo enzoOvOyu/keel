@@ -319,6 +319,14 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 	if len(storageTargets) > 0 {
 		in.Context["storage_knowledge_support"] = storageEvidence.support
 		in.Context["storage_knowledge_status"] = storageEvidence.status
+		if state.Retrieval == nil {
+			state.Retrieval = &RetrievalEvidence{Profiles: platforms, Status: "not_configured"}
+		}
+		state.Retrieval.Storage = map[string]any{
+			"status": storageEvidence.status, "retrieved": storageEvidence.retrieved,
+			"used_in_context": len(storageEvidence.evidence), "product_support": storageEvidence.support,
+		}
+		state.Retrieval.ApprovedPack = append(state.Retrieval.ApprovedPack, storageEvidence.references...)
 		for _, evidence := range storageEvidence.evidence {
 			evidence.PackRevision = *in.PackRevision
 			in.Evidence = append(in.Evidence, evidence)
@@ -382,7 +390,7 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 	}
 	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
-	audit := &RetrievalEvidence{Profiles: platforms, Status: "no_match"}
+	audit := &RetrievalEvidence{Profiles: platforms, Status: "no_match", Rejected: map[string]int{}}
 	reviewed, _ := in.Context["reviewed_compute_networks"].([]c.KickoffEffectiveComputeNetwork)
 	type search struct {
 		query ragflow.Query
@@ -459,6 +467,7 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 			id, err := uuid.Parse(sourceID)
 			source, ok := sources[id]
 			if err != nil || !ok {
+				audit.Rejected["source_revision_outside_pack"]++
 				continue
 			}
 			chunkRef := retrievalReference(result.ID, chunk)
@@ -467,6 +476,7 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 			}
 			text, _, _ := documentKnowledgeExcerpt(redact(chunk.Text), "", 1000)
 			if text == "" {
+				audit.Rejected["empty_excerpt"]++
 				continue
 			}
 			use := false
@@ -480,6 +490,7 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 				}
 			}
 			if !use {
+				audit.Rejected["reference_scope_mismatch"]++
 				continue
 			}
 			seen[chunkRef] = true
@@ -535,9 +546,11 @@ func storageKnowledgeTargets(in Input) []storageKnowledgeTarget {
 }
 
 type storageRetrieval struct {
-	evidence []Evidence
-	support  map[string][]uuid.UUID
-	status   string
+	evidence   []Evidence
+	references []RegionKnowledge
+	retrieved  int
+	support    map[string][]uuid.UUID
+	status     string
 }
 
 func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.UUID]knowledge.PlanningSource, targets []storageKnowledgeTarget) storageRetrieval {
@@ -549,7 +562,7 @@ func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.U
 		Domains: []string{"network-infrastructure", "device-specifications", "deployment"},
 		Limit:   8, Question: strings.Join(terms, "; ") + " storage fabric reference architecture client NIC controller uplink switch port speed and topology",
 	})
-	out := storageRetrieval{status: "no_match", support: map[string][]uuid.UUID{}}
+	out := storageRetrieval{status: "no_match", support: map[string][]uuid.UUID{}, retrieved: len(result.Chunks)}
 	if err != nil {
 		out.status = "degraded"
 		return out
@@ -592,6 +605,10 @@ func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.U
 			}
 		}
 		if matched && !slices.ContainsFunc(out.evidence, func(e Evidence) bool { return e.ID == ref }) {
+			out.references = append(out.references, RegionKnowledge{
+				Ref: ref, ChunkID: chunk.ID, DocumentID: chunk.DocumentID, DatasetID: chunk.DatasetID,
+				Title: source.Title, Version: result.KnowledgeVersion, SourceURL: source.URL,
+			})
 			out.evidence = append(out.evidence, Evidence{ID: ref, Kind: "knowledge_pack", Approved: true, Text: text,
 				Locator: map[string]any{"origin": "ragflow", "topic": "dedicated_storage", "source_revision_id": id,
 					"canonical_url": source.URL, "title": source.Title, "applicability": source.Applicability,

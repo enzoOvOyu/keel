@@ -87,6 +87,22 @@ const rules: Record<string, Rule> = {
   SITE_STORAGE_APPLIANCE_LINK_MISSING: modelPorts,
   SITE_STORAGE_APPLIANCE_MISSING: sizing,
   SITE_STORAGE_CLUSTER_SIZE: sizing,
+  SITE_STORAGE_HOST_UNREACHABLE: {
+    tab: "connections",
+    focus: "site",
+    impact: [
+      "核对主机接入、存储交换机互联及阵列端口，再生成端到端路径。",
+      "Review host access, switch interconnects and appliance ports, then regenerate the paths.",
+    ],
+  },
+  SITE_STORAGE_HOST_PORT_MODE: {
+    tab: "connections",
+    focus: "site",
+    impact: [
+      "核对当前型号的端口用途、线速和存储接入方案。",
+      "Review the selected model's port purpose, rate and storage access design.",
+    ],
+  },
   SITE_STORAGE_CONCURRENT_CUT: {
     ...network,
     focus: "site",

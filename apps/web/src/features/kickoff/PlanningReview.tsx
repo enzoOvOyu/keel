@@ -574,34 +574,94 @@ export function PlanningReview({
               {new Date(generation.created_at).toLocaleString()}
             </p>
           </div>
-          {generation.solutions.length > 1 && (
-            <Choice
-              label={w("查看方案", "View solution")}
-              value={selectedSolution}
-              onChange={(key) => {
-                setSolution(key);
-                setExported("");
-              }}
-              options={generation.solutions
-                .filter(
-                  (s) =>
-                    !generation.staged_solution ||
-                    s.solution_key === generation.staged_solution,
-                )
-                .map((s) => [
-                  s.solution_key,
-                  [
-                    name(s.solution_key),
-                    `${s.cross_row_count} ${w("跨排", "cross-row")}`,
-                    s.procurement_length_m == null
-                      ? w("采购长度待补", "Length pending")
-                      : `${Math.round(s.procurement_length_m).toLocaleString()} m`,
-                    `${s.sku_count} SKU`,
-                  ].join(" · "),
-                ])}
-            />
-          )}
         </div>
+        {!generation.staged_solution && generation.solutions.length > 1 && (
+          <div className="overflow-x-auto border-t">
+            <table className="w-full min-w-[44rem] text-left text-sm tabular-nums">
+              <thead className="bg-muted/35 text-xs text-muted-foreground">
+                <tr>
+                  {[
+                    w("方案", "Solution"),
+                    w("跨排", "Cross-row"),
+                    w("采购长度", "Procurement length"),
+                    "SKU",
+                    w("峰值功率占比", "Peak power utilization"),
+                    w("待处理", "Open items"),
+                  ].map((label) => (
+                    <th
+                      key={label}
+                      scope="col"
+                      className="px-4 py-2 font-medium"
+                    >
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {generation.solutions.map((candidate) => {
+                  const selected = selectedSolution === candidate.solution_key;
+                  const open = candidate.issues.filter(
+                    (issue) => issue.severity !== "info",
+                  ).length;
+                  const storageGap = candidate.issues.reduce(
+                    (count, issue) =>
+                      issue.code === "SITE_STORAGE_HOST_UNREACHABLE"
+                        ? count + issue.count
+                        : count,
+                    0,
+                  );
+                  return (
+                    <tr
+                      key={candidate.solution_key}
+                      className={
+                        selected ? "bg-primary/5" : "hover:bg-muted/50"
+                      }
+                    >
+                      <th scope="row" className="px-4 py-2">
+                        <Button
+                          type="button"
+                          variant={selected ? "secondary" : "ghost"}
+                          size="sm"
+                          aria-pressed={selected}
+                          onClick={() => {
+                            setSolution(candidate.solution_key);
+                            setExported("");
+                          }}
+                        >
+                          {name(candidate.solution_key)}
+                        </Button>
+                      </th>
+                      <td className="px-4">
+                        {candidate.cross_row_count.toLocaleString()}
+                      </td>
+                      <td className="px-4">
+                        {candidate.procurement_length_m == null
+                          ? "—"
+                          : `${Math.round(candidate.procurement_length_m).toLocaleString()} m`}
+                      </td>
+                      <td className="px-4">{candidate.sku_count}</td>
+                      <td className="px-4">
+                        {candidate.peak_rack_power_ratio == null
+                          ? "—"
+                          : `${(100 * candidate.peak_rack_power_ratio).toFixed(1)}%`}
+                      </td>
+                      <td className="px-4">
+                        {open}
+                        {storageGap > 0 && (
+                          <span className="ms-2 text-xs text-warning">
+                            {w("存储不可达", "Storage unreachable")} ·{" "}
+                            {storageGap}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
         <dl className="grid grid-cols-2 gap-4 border-t px-5 py-4 sm:grid-cols-4">
           {[
             [w("规划资产", "Planned assets"), solution.device_count],

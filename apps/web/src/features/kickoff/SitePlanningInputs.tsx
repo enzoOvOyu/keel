@@ -246,9 +246,11 @@ export function StorageRequirements({
   networkGroup: key,
   hasHosts,
   effective,
+  linkRates,
 }: EditorProps & {
   networkGroup: string;
   hasHosts: boolean;
+  linkRates?: S["KickoffNetworkLinkPreview"][];
   effective?: S["KickoffSiteStorageGroup"];
 }) {
   const site = value.site_constraints ?? {};
@@ -270,6 +272,31 @@ export function StorageRequirements({
         ],
       },
     });
+  };
+
+  const rateHint = (key: "storage_access" | "storage_appliance_access") => {
+    const preview = linkRates?.find((item) => item.link === key);
+    if (!preview) return null;
+    const speeds = preview.compatible_speeds_bps ?? preview.speeds_bps;
+    return (
+      <span
+        className={
+          preview.state === "incompatible"
+            ? "text-xs text-warning"
+            : "text-xs text-muted-foreground"
+        }
+      >
+        {speeds.length
+          ? w(
+              `所选端口共同支持 ${speeds.map((bps) => bps / 1e9).join(" / ")} Gbps`,
+              `Selected ports share ${speeds.map((bps) => bps / 1e9).join(" / ")} Gbps`,
+            )
+          : w(
+              "当前型号和端口模式没有可用的共同线速",
+              "The selected models and port modes have no compatible rate",
+            )}
+      </span>
+    );
   };
 
   if (!hasHosts && mode === "none")
@@ -364,6 +391,7 @@ export function StorageRequirements({
                   });
               }}
             />
+            {rateHint("storage_appliance_access")}
           </label>
           <label className="grid w-fit gap-1 text-sm">
             {w("主机接入线速（Gbps）", "Host storage link rate (Gbps)")}
@@ -386,6 +414,7 @@ export function StorageRequirements({
                 })
               }
             />
+            {rateHint("storage_access")}
           </label>
           {existing?.source === "project" && (
             <label className="grid w-fit gap-1 text-sm">

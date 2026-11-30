@@ -824,6 +824,7 @@ export function NetworkPlanningInputs({
                   change={change}
                   w={w}
                   networkGroup={activeGroup}
+                  linkRates={updatingRates ? undefined : rates.data}
                   effective={effective?.effective_storage_requirements?.find(
                     (item) => item.network_group === activeGroup,
                   )}

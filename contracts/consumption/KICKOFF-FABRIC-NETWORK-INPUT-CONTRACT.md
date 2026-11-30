@@ -301,7 +301,7 @@ AI Skill 从已选型号修订、工程输入和审核知识包读取参考。�
 | 网络实施 | RoCE 的 PFC、ECN、MTU、队列与路由，InfiniBand 的 UFM、端口速率和路由，由 Fabric 配置与采集确认。单向线速只计端接容量。 |
 | 验收与大规模性能 | 模型不写 CMDB，不发布交付。规划确认后生成固定 Revision。千卡、万卡按产品原型和工作负载分别验收，记录实际耗时、内存、未配端口、割上界及 NCCL 行为。 |
 
-DGX B300 Spectrum-X 的详细示例覆盖 512 台，公开 BOM 有 1,024 台档位；DGX B300 Quantum-X800 是独立 72 台/SU 的参考。DGX B200 架构表 8 SU 档位采用两层，16/32/64 SU 档位给出 Core；布线章节详细展示 127 台。GB200 SuperPOD 四 Rail 的详细扩展覆盖 16 SU、9,216 GPU。GB300 Enterprise Spectrum-X 与 DGX GB300 SuperPOD Quantum-X800 分属不同参考，其中后者公开覆盖 128 整柜、9,216 GPU。H100/H200 的公开布线表为 127 台，含 UFM 预留要求。按同一架构将多个独立组并列放置不会自动生成跨组链路。
+DGX B300 Spectrum-X 的详细示例覆盖 512 台，公开 BOM 有 1,024 台档位；DGX B300 Quantum-X800 是独立 72 台/SU 的参考。DGX B200 架构表 8 SU 档位采用两层，16/32/64 SU 档位给出 Core；布线章节详细展示 127 台。GB200 SuperPOD 四 Rail 的详细扩展覆盖 16 SU、9,216 GPU。GB300 Enterprise Spectrum-X 与 DGX GB300 SuperPOD Quantum-X800 分属不同参考，其中后者公开覆盖 128 整柜、9,216 GPU。H100/H200 的详细布线覆盖至 127 台，含 UFM 预留。公开规模表另有 256、512、1,024 和 2,048 台档位，超过 4 SU 的部署须联系 NVIDIA 复核。按同一架构将多个独立组并列放置不会自动生成跨组链路。
 
 [NVIDIA DGX B300 架构](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/dgx-superpod-architecture.html) · [NVIDIA DGX B300 Spectrum-X 布线](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) · [NVIDIA DGX B300 Quantum-X800](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/dgx-superpod-architecture.html) · [NVIDIA DGX B200 规模表](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-architecture.html) · [NVIDIA GB200 SLG](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html) · [NVIDIA GB300 SuperPOD](https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf) · [NVIDIA H100](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html) · [NVIDIA H200](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h200/latest/network-fabrics.html) · [NVIDIA Enterprise Design Tenets](https://docs.nvidia.com/enterprise-reference-architectures/white-paper/latest/design-tenets.html) · [NVIDIA 高性能存储规划](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/storage-architecture.html)
 
@@ -375,3 +375,12 @@ Fabric OpenAPI `0.33.0` 的方案审查可返回 `compute_capacity`。容量来�
 固定端接的线速随对应 Port CI 补齐。Cumulus 5.16 父口模式取固定型号目录与规划通道，命令使用实际已识别的父口 CI。存在相抵触的固定父口或相邻笼口用途时，由编制定位对应端口。初次拆分目标只配置父口模式。重新发现后才以真实子口证据编译该通道的速率和其他设置。原命令工件继续按其冻结的 Port CI 执行和回采。 [Cumulus 5.16 交换端口文档](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/)
 
 失败的 Cumulus 引导可对当前输入下的单设备重新发起。重试固定原纳管档案版本、设备身份和管理地址，生成新批次和签名工件。Kea 对该 MAC 更新本次启动路径，原失败记录可查。
+
+
+### 17.9 独立存储连通与设备预检
+
+Kickoff OpenAPI `1.41.0` 的 `POST /kickoff/interactive/network-preview` 可在每条存储示意链路的 `compatible_speeds_bps` 返回两端已选型号的登记速率交集。主机侧和阵列侧分别核算，未能确定时省略字段。推荐值不覆盖项目明确输入，已登记速率也不能证明接口用途或固件配置。
+
+独立存储使用实际已选交换机、预留端口和兼容线速生成交换机间端接。同一存储组的互联沿既有 Storage Fabric / Plane 和规划端接入库映射处理。只有已配对的物理端口参与计算。已登记项目内阵列或已确认外联为目的地，逐主机核算可达性、可达对端数量及接入线速。聚合上界仍按物理图计算，主机覆盖不完整时返回部分覆盖。物理可达、转发配置、故障域独立性及存储吞吐各自验收。
+
+参考架构档位与已选设备端口定容分别显示。超出 GB300 Enterprise Spectrum-X 详细档位时标为项目定容待复核，末档 Spine 数不外推。InfiniBand 的 UFM 优先在保留同 Rail 余量的计算分组接入。预检审计记录固定知识包、RAGFlow 检索计数、纳入与过滤原因。AI 回退到确定性参考时保留检索回执和模型失败分类。

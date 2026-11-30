@@ -1,6 +1,7 @@
 package planning
 
 import (
+	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
 )
@@ -48,6 +49,13 @@ func connectRackOOB(ds []device, access map[string][]rackOOBAccess, used map[str
 			end := d.key + "/" + port.Name
 			if value(port.Connector) == "" || speed(port) == 0 {
 				report("ENDPOINT_SPEED_UNKNOWN", end, "柜内带外口缺接头或速率，端接待补 / Rack OOB port has no connector or speed")
+				detail := issues[len(issues)-1].Detail
+				if d.model.ModelRevisionId != uuid.Nil {
+					detail.ModelRevisionId = &d.model.ModelRevisionId
+				}
+				if d.rack != "" {
+					detail.RackKeys = ptr([]string{d.rack})
+				}
 				continue
 			}
 			var selected *rackOOBAccess

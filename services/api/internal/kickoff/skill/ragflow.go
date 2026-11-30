@@ -26,6 +26,8 @@ type KnowledgeInjection struct {
 
 type RetrievalEvidence struct {
 	Profiles              []string                    `json:"equipment_profiles"`
+	Rejected              map[string]int              `json:"rejected,omitempty"`
+	Storage               map[string]any              `json:"storage,omitempty"`
 	RelatedResults        []ragflow.Result            `json:"related_retrievals,omitempty"`
 	Result                ragflow.Result              `json:"retrieval"`
 	Injected              []KnowledgeInjection        `json:"injected"`
@@ -232,6 +234,27 @@ type RegionKnowledge struct {
 
 func retrievalReference(id uuid.UUID, chunk ragflow.Chunk) uuid.UUID {
 	return uuid.NewSHA1(id, []byte(chunk.DatasetID+"/"+chunk.DocumentID+"/"+chunk.ID))
+}
+
+// PlanningReceipt keeps the audit bounded to receipt IDs, counts and approved citations.
+func (e *RetrievalEvidence) PlanningReceipt(refs []uuid.UUID) map[string]any {
+	if e == nil {
+		return nil
+	}
+	var ids []uuid.UUID
+	count := 0
+	for _, result := range append([]ragflow.Result{e.Result}, e.RelatedResults...) {
+		if result.ID != uuid.Nil {
+			ids = append(ids, result.ID)
+		}
+		count += len(result.Chunks)
+	}
+	return map[string]any{
+		"status": e.Status, "retrieval_id": e.Result.ID, "retrieval_ids": ids,
+		"knowledge_version": e.Result.KnowledgeVersion, "retrieved": count,
+		"used_in_context": len(e.Injected), "rejected": e.Rejected, "storage": e.Storage,
+		"approved_pack_available": len(e.ApprovedPack), "citations": e.References(refs),
+	}
 }
 
 func (e *RetrievalEvidence) References(refs []uuid.UUID) []RegionKnowledge {

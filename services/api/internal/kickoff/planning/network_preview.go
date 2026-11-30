@@ -160,6 +160,9 @@ func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uu
 
 func previewStorageRates(link c.KickoffNetworkLinkPreviewLink, host, switches previewPool, intent *c.StorageNetworkIntent) c.KickoffNetworkLinkPreview {
 	preview := previewRates(link, host, switches, storageTechnology(intent), false)
+	if link == "storage_access" || link == "storage_appliance_access" {
+		preview.CompatibleSpeedsBps = ptr(preview.SpeedsBps)
+	}
 	if intent != nil && preview.State == "compatible" {
 		target := int64(storageSideRate(intent, link == "storage_appliance_access")) * 1_000_000_000
 		if slices.Contains(preview.SpeedsBps, target) {

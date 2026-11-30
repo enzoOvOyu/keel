@@ -18,6 +18,8 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 	unknownGroups, oversizedGroups := []string{}, []string{}
 	var missingModelGroups []string
 	knownDevices, estimatedDevices := 0, 0
+	geometry, _ := makeRacks(in, models, policy)
+	capacityByGroup := map[string]int{}
 	for i, rack := range in.Resources {
 		if value(rack.AvailablePowerW) > 0 {
 			racks[i] = planningPowerLimit(rack, policy)
@@ -49,6 +51,43 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 		}
 		knownDevices += group.Quantity
 		needed += float64(*power) * float64(group.Quantity)
+
+		model := models[value(group.ModelRevisionId)]
+		height := value(model.Specification.UHeight)
+		if height > 0 && group.AssetType != "rack_scale_system" && len(geometry) > 0 &&
+			!value(group.SameRack) && group.FixedUStart == nil && len(value(group.FixedUPositions)) == 0 {
+			face := string(value(group.MountingFace))
+			if face == "" {
+				face = "both"
+			}
+			d := device{group: group.GroupKey, model: model, kind: group.AssetType, height: height, face: face, power: power, groupInput: group}
+			capacity := 0
+			for _, candidate := range geometry {
+				if !rackAllowed(group, candidate.input) {
+					continue
+				}
+				rack := candidate.copyOccupancy()
+				rack.sharedPower = nil // 分区总容量在独立检查中核算。
+				for capacity < group.Quantity {
+					start, _ := feasible(rack, d, policy)
+					if start == 0 {
+						break
+					}
+					d.start = start
+					occupy(rack, d)
+					capacity++
+					if value(group.SeparateRacks) {
+						break
+					}
+				}
+				if capacity == group.Quantity {
+					break
+				}
+			}
+			if capacity < group.Quantity {
+				capacityByGroup[group.GroupKey] = capacity
+			}
+		}
 
 		// A site-wide surplus can still leave no single eligible cabinet for a device.
 		minimum := *power
@@ -128,6 +167,12 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 	if len(oversizedGroups) > 0 {
 		room(fmt.Sprintf(local("单柜电力不足：%s。请调整落位限制或增加符合要求的机柜。", "Cabinet power is insufficient for %s. Adjust placement constraints or add suitable racks."),
 			firstDemandGroups(oversizedGroups, local)))
+	}
+	for _, group := range in.DeviceGroups {
+		if capacity, short := capacityByGroup[group.GroupKey]; short {
+			room(fmt.Sprintf(local("%s：按当前 U 位、每柜上限、回路和预留，单独落位最多 %d/%d 台；请核对单柜功率、可用柜位或限密。",
+				"%s: current U space, density and power can fit at most %d/%d devices from this group. Review rack power, free rack space or density."), group.GroupKey, capacity, group.Quantity))
+		}
 	}
 	if shared {
 		add(local(

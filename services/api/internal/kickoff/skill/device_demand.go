@@ -16,9 +16,9 @@ const deviceDemandPrompt = `Review the deterministic findings for this Keel proj
 
 // DemandReferenceEvidence reuses the published planning knowledge pipeline.
 // Official search can help locate a missing source, but does not approve it or change planning facts.
-func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in Input, networks []c.KickoffEffectiveComputeNetwork) ([]Evidence, []string, string) {
+func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in Input, networks []c.KickoffEffectiveComputeNetwork) ([]Evidence, []string, string, *RetrievalEvidence) {
 	if len(networks) == 0 {
-		return nil, nil, ""
+		return nil, nil, "", nil
 	}
 	var refs, targets []string
 	input, _ := in.Context["input"].(map[string]any)
@@ -42,10 +42,10 @@ func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in 
 		}
 	}
 	if len(refs) == 0 {
-		return nil, nil, ""
+		return nil, nil, "", nil
 	}
 	if r.Knowledge == nil || in.PackRevision == nil {
-		return nil, refs, ""
+		return nil, refs, "", nil
 	}
 	in.Context["review_reference_ids"], in.Context["review_reference_scale"] = refs, targets
 	in.Context["reviewed_compute_networks"], in.Context["compute_review_complete"] = networks, true
@@ -69,7 +69,7 @@ func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in 
 			candidate = found[0].Title
 		}
 	}
-	return in.Evidence, missing, candidate
+	return in.Evidence, missing, candidate, state.Retrieval
 }
 
 func (r EngineeringSkillRunner) ExplainDeviceDemand(ctx context.Context, req Request, sections []c.KickoffDeviceDemandSection, language string, evidence []Evidence) (string, error) {

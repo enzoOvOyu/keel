@@ -19,8 +19,24 @@ import (
 	"keel/services/api/internal/kickoff/planning"
 	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
+	"keel/services/api/internal/platform/aigateway"
 	"keel/services/api/internal/platform/database"
 )
+
+func planningAIFailure(err error) string {
+	for _, cause := range []error{
+		aigateway.ErrDisabled, aigateway.ErrUnavailable, aigateway.ErrInvalidOutput,
+		aigateway.ErrBudget, aigateway.ErrContext, aigateway.ErrBusy, context.DeadlineExceeded, context.Canceled,
+	} {
+		if errors.Is(err, cause) {
+			return cause.Error()
+		}
+	}
+	if strings.Contains(err.Error(), "KNOWLEDGE_EVIDENCE_REQUIRED") {
+		return "KNOWLEDGE_EVIDENCE_REQUIRED"
+	}
+	return "ENGINEERING_PROPOSAL_UNAVAILABLE"
+}
 
 type importOriginKey struct{}
 type planningStageGenerationKey struct{}
@@ -359,6 +375,9 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 		} else {
 			metadata["mode"] = "catalog"
 			metadata["ai_unavailable"] = e != nil
+			if e != nil {
+				metadata["ai_failure"] = planningAIFailure(e)
+			}
 			proposal.Rationale = "按设备型号与工程输入匹配参考架构，并按项目端口及容量核算。"
 		}
 		if resolved {
@@ -367,18 +386,8 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 			proposal.ReferenceId, proposal.ReferenceIds = recommended.ReferenceId, recommended.ReferenceIds
 			proposal.PatternIds = recommended.PatternIds
 		}
-		if retrieval := result.Knowledge; retrieval != nil && p != nil {
-			ids, count := []uuid.UUID{retrieval.Result.ID}, len(retrieval.Result.Chunks)
-			for _, related := range retrieval.RelatedResults {
-				ids = append(ids, related.ID)
-				count += len(related.Chunks)
-			}
-			metadata["retrieval"] = map[string]any{
-				"status": retrieval.Status, "retrieval_id": retrieval.Result.ID,
-				"knowledge_version": retrieval.Result.KnowledgeVersion,
-				"retrieved":         count, "retrieval_ids": ids, "used_in_context": len(retrieval.Injected),
-				"citations": retrieval.References(p.KnowledgeEvidenceRefs),
-			}
+		if receipt := result.Knowledge.PlanningReceipt(proposal.KnowledgeEvidenceRefs); receipt != nil {
+			metadata["retrieval"] = receipt
 		}
 	} else {
 		return iam.Invalid

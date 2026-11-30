@@ -226,6 +226,14 @@ const dgxB300ReferenceNodes = 64
 
 const dgxIBReferenceNodesWithUFM = 31
 
+// 优先占用未满 SU 同一 Rail 的剩余口，避免挤占前面满组的 GPU 接入。
+func ufmLeafStart(nodes, unitSize, rails int) int {
+	if nodes > 0 && nodes%unitSize != 0 {
+		return nodes / unitSize * rails
+	}
+	return 0
+}
+
 const gb200ReferenceRacks = 8
 
 func referenceDualLayout(rule *skill.WiringProfile, nodes int) dualReferenceLayout {
@@ -248,6 +256,8 @@ func referenceDualLayout(rule *skill.WiringProfile, nodes int) dualReferenceLayo
 				}
 			}
 		}
+		// 超出公开档位后按实际 Leaf、Spine 和 Core 端口预算核算。
+		return dualReferenceLayout{nodesPerCohort: rule.NodesPerLeafCohort, downlinks: rule.DownlinksPerNode, usesLocalSpines: true}
 	}
 	return dualReferenceLayout{}
 }

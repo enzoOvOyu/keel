@@ -23640,7 +23640,9 @@ type KickoffNamingInference_Value struct {
 
 // KickoffNetworkLinkPreview defines model for KickoffNetworkLinkPreview.
 type KickoffNetworkLinkPreview struct {
-	Link KickoffNetworkLinkPreviewLink `json:"link"`
+	// CompatibleSpeedsBps Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links.
+	CompatibleSpeedsBps *[]int64                      `json:"compatible_speeds_bps,omitempty"`
+	Link                KickoffNetworkLinkPreviewLink `json:"link"`
 
 	// SpeedsBps Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.
 	SpeedsBps []int64                        `json:"speeds_bps"`
