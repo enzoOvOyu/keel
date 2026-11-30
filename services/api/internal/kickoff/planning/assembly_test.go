@@ -37,7 +37,7 @@ func TestRackScalePositionsMembersAndExternalDemand(t *testing.T) {
 	if len(out.Solutions) == 0 {
 		t.Fatal("no solution")
 	}
-	replan := RecalculateCables(in, models, nil, out.Solutions, out.Records, nil)
+	replan := RecalculateCables(in, models, nil, out.Solutions[0], out.Records[out.Solutions[0].SolutionKey], nil)
 	for _, s := range replan.Solutions {
 		n := 0
 		for _, r := range replan.Records[s.SolutionKey] {

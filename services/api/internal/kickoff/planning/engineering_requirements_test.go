@@ -93,30 +93,28 @@ func TestPlacementPrefersDisjointDeclaredComputeDomains(t *testing.T) {
 		{NetworkGroup: "compute", Plane: c.KickoffRequirementCompute, IndependentFailureDomains: ptr(true)},
 	})}
 	policy := Policy(input)
-	for _, strategy := range []string{"balanced", "cable_optimized", "power_balanced"} {
-		racks, _ := makeRacks(input, models, policy)
-		switchInput := c.KickoffInteractiveDeviceGroup{NetworkGroup: ptr("compute")}
-		ds := []device{
-			{key: "leaf-a", group: "leaf", role: "leaf", kind: "switch", height: 1, groupInput: switchInput},
-			{key: "leaf-b", group: "leaf", role: "leaf", kind: "switch", height: 1, groupInput: switchInput},
-			{key: "spine-a", group: "spine", role: "spine", kind: "switch", height: 1, groupInput: switchInput},
-			{key: "spine-b", group: "spine", role: "spine", kind: "switch", height: 1, groupInput: switchInput},
-		}
-		pairs := []pair{
-			{a: "leaf-a", b: "spine-a", plane: "compute", planningPlane: "A"},
-			{a: "leaf-b", b: "spine-b", plane: "compute", planningPlane: "B"},
-		}
-		allocate(ds, racks, pairs, policy, strategy, input, map[string]computePlaneMask{
-			"leaf-a": 1, "leaf-b": 2, "spine-a": 1, "spine-b": 2,
-		})
-		if ds[0].rack == "" || ds[1].rack == "" || ds[0].rack == ds[1].rack ||
-			ds[0].rack != ds[2].rack || ds[1].rack != ds[3].rack {
-			t.Fatalf("%s placed A and B together or separated switches on one plane: %+v", strategy, ds)
-		}
+	racks, _ := makeRacks(input, models, policy)
+	switchInput := c.KickoffInteractiveDeviceGroup{NetworkGroup: ptr("compute")}
+	ds := []device{
+		{key: "leaf-a", group: "leaf", role: "leaf", kind: "switch", height: 1, groupInput: switchInput},
+		{key: "leaf-b", group: "leaf", role: "leaf", kind: "switch", height: 1, groupInput: switchInput},
+		{key: "spine-a", group: "spine", role: "spine", kind: "switch", height: 1, groupInput: switchInput},
+		{key: "spine-b", group: "spine", role: "spine", kind: "switch", height: 1, groupInput: switchInput},
+	}
+	pairs := []pair{
+		{a: "leaf-a", b: "spine-a", plane: "compute", planningPlane: "A"},
+		{a: "leaf-b", b: "spine-b", plane: "compute", planningPlane: "B"},
+	}
+	allocate(ds, racks, pairs, policy, input, map[string]computePlaneMask{
+		"leaf-a": 1, "leaf-b": 2, "spine-a": 1, "spine-b": 2,
+	})
+	if ds[0].rack == "" || ds[1].rack == "" || ds[0].rack == ds[1].rack ||
+		ds[0].rack != ds[2].rack || ds[1].rack != ds[3].rack {
+		t.Fatalf("placed A and B together or separated switches on one plane: %+v", ds)
 	}
 }
 
-func TestEngineeringDensityConstrainsAllSolutions(t *testing.T) {
+func TestEngineeringDensityConstrainsPlacement(t *testing.T) {
 	input, models := fixture(3, 2)
 	input.DeviceGroups[0].MaxDevicesPerRack = ptr(1)
 	result := Compute(input, c.KickoffEngineeringProposal{}, models, nil, nil)

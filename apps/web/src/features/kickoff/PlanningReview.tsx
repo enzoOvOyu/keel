@@ -566,7 +566,9 @@ export function PlanningReview({
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div>
             <h2 className="font-semibold">
-              {w("当前生成结果", "Current planning result")}
+              {generation.solutions.length === 1
+                ? w("本期工程方案", "Current engineering plan")
+                : w("历史规划结果", "Previous planning results")}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
               {w("输入版本", "Input version")} {generation.input_version} ·{" "}
@@ -1674,7 +1676,11 @@ export function PlanningReview({
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-lg bg-muted/40 p-4 text-sm">
-            <b>{name(selectedSolution)}</b>
+            <b>
+              {generation.solutions.length === 1
+                ? w("本期工程方案", "Current engineering plan")
+                : name(selectedSolution)}
+            </b>
             <p className="mt-2 text-muted-foreground">
               {solution.device_count} {w("个规划资产", "planned assets")} ·{" "}
               {solution.rack_count} {w("个使用机柜", "racks used")} ·{" "}

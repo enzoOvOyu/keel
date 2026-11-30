@@ -23971,14 +23971,16 @@ type KickoffPlanningRun struct {
 	Proposal         *KickoffEngineeringProposal      `json:"proposal,omitempty"`
 	ProposalRevision int                              `json:"proposal_revision"`
 	RecordCount      int                              `json:"record_count"`
-	Solutions        []KickoffPlanningSolution        `json:"solutions"`
-	Stage            string                           `json:"stage"`
-	StageError       *string                          `json:"stage_error"`
-	StagedCount      int                              `json:"staged_count"`
-	StagedSolution   *string                          `json:"staged_solution"`
-	StagingImportId  *openapi_types.UUID              `json:"staging_import_id,omitempty"`
-	StagingState     *KickoffPlanningRunStagingState  `json:"staging_state"`
-	State            KickoffPlanningRunState          `json:"state"`
+
+	// Solutions A successful new generation contains one engineering plan, keyed as balanced. Historical generations may contain multiple plans.
+	Solutions       []KickoffPlanningSolution       `json:"solutions"`
+	Stage           string                          `json:"stage"`
+	StageError      *string                         `json:"stage_error"`
+	StagedCount     int                             `json:"staged_count"`
+	StagedSolution  *string                         `json:"staged_solution"`
+	StagingImportId *openapi_types.UUID             `json:"staging_import_id,omitempty"`
+	StagingState    *KickoffPlanningRunStagingState `json:"staging_state"`
+	State           KickoffPlanningRunState         `json:"state"`
 }
 
 // KickoffPlanningRunStagingState defines model for KickoffPlanningRun.StagingState.

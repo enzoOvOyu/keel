@@ -471,7 +471,9 @@ function InteractiveProject() {
   });
   const selectedSolution =
     run.data?.staged_solution ||
-    params.get("solution") ||
+    run.data?.solutions.find(
+      (item) => item.solution_key === params.get("solution"),
+    )?.solution_key ||
     run.data?.solutions[0]?.solution_key ||
     "";
   const stage = useMutation({

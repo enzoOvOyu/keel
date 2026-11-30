@@ -11011,6 +11011,7 @@ export interface components {
             state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
             stage: string;
             error: string | null;
+            /** @description A successful new generation contains one engineering plan, keyed as balanced. Historical generations may contain multiple plans. */
             solutions: components["schemas"]["KickoffPlanningSolution"][];
             metrics: {
                 [key: string]: number;

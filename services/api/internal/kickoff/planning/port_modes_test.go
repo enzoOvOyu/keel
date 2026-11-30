@@ -66,7 +66,7 @@ func TestCableRecalculationUsesEachGroupsEffectivePortTemplates(t *testing.T) {
 		cm.CmdbPortTemplate{Name: "uplink", TemplatePath: "cluster/p2", PortKind: "ethernet", SupportedSpeedBps: []int{100000000000}},
 	)
 	in := c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{split, native}}
-	prior := []c.KickoffPlanningSolution{{SolutionKey: "balanced", ConnectionCount: 2}}
+	prior := c.KickoffPlanningSolution{SolutionKey: engineeringSolutionKey, ConnectionCount: 2}
 	rows := []c.KickoffPlanningRecord{
 		{Kind: "device", Label: "a", GroupKey: &split.GroupKey, AssetType: ptr("server"), ModelRevisionId: &model.ModelRevisionId},
 		{Kind: "device", Label: "b", GroupKey: &native.GroupKey, AssetType: ptr("server"), ModelRevisionId: &model.ModelRevisionId},
@@ -74,9 +74,9 @@ func TestCableRecalculationUsesEachGroupsEffectivePortTemplates(t *testing.T) {
 		{Kind: "connection", Plane: ptr("compute"), Technology: ptr("ethernet"), Item: connectionItem("split-link", pair{a: "a", pa: "cage1[2x400G:1]", b: "b", pb: "uplink"}, nil)},
 		{Kind: "connection", Plane: ptr("compute"), Technology: ptr("ethernet"), Item: connectionItem("native-link", pair{a: "b", pa: "cage1", b: "c", pb: "cage1"}, nil)},
 	}
-	result := RecalculateCables(in, map[uuid.UUID]cm.CmdbModelRevision{model.ModelRevisionId: model}, nil, prior, map[string][]c.KickoffPlanningRecord{"balanced": rows}, nil)
+	result := RecalculateCables(in, map[uuid.UUID]cm.CmdbModelRevision{model.ModelRevisionId: model}, nil, prior, rows, nil)
 	want := map[string]int{"a/cage1[2x400G:1]": 400000000000, "b/uplink": 400000000000, "b/cage1": 800000000000, "c/cage1": 800000000000}
-	for _, record := range result.Records["balanced"] {
+	for _, record := range result.Records[engineeringSolutionKey] {
 		if record.Kind != "port" {
 			continue
 		}

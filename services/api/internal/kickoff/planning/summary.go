@@ -1,9 +1,7 @@
 package planning
 
 import (
-	"crypto/sha256"
 	"fmt"
-	"io"
 
 	c "keel/services/api/internal/kickoffclient"
 )
@@ -46,27 +44,6 @@ func summarizeCoverage(s *c.KickoffPlanningSolution, records []c.KickoffPlanning
 		float32(s.UnplacedCount), float32(missingPorts), float32(unrouted),
 		float32(s.CrossRowCount), float32(s.RackCount),
 	}
-}
-
-// Only the generated engineering and purchasing decisions identify a solution.
-// Omitting repeated candidate descriptions avoids encoding each full result again.
-func solutionSignature(records []c.KickoffPlanningRecord) string {
-	h := sha256.New()
-	for _, r := range records {
-		switch r.Kind {
-		case "device", "assembly", "placement", "connection", "bom":
-			io.WriteString(h, r.RecordKey)
-			fmt.Fprintf(h, "|%s|%g|%g|%s|%s|%d|%g\n", value(r.RackKey), value(r.UStart), value(r.UHeight), value(r.MountingFace), value(r.ModelRevisionId), value(r.Quantity), value(r.LengthM))
-			if r.Kind == "connection" && r.Item != nil {
-				for _, key := range []string{"optics.a.model_revision_id", "optics.b.model_revision_id", "expected.cable_assembly.model_revision_id"} {
-					io.WriteString(h, value(r.Item.Attributes.Engineering)[key])
-					io.WriteString(h, "|")
-				}
-				io.WriteString(h, "\n")
-			}
-		}
-	}
-	return string(h.Sum(nil))
 }
 
 func placeIssue(d device, racks []*rack, p c.KickoffPlanningPolicy) c.KickoffPlanningIssue {

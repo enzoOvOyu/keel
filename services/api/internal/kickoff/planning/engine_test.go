@@ -50,6 +50,9 @@ func TestSpacePowerAndDeterminism(t *testing.T) {
 		in, models := fixture(v[0], v[1])
 		p := c.KickoffEngineeringProposal{PatternIds: []string{}}
 		a, b := Compute(in, p, models, nil, nil), Compute(in, p, models, nil, nil)
+		if len(a.Solutions) != 1 || len(a.Records) != 1 || a.Solutions[0].SolutionKey != engineeringSolutionKey {
+			t.Fatalf("expected one persisted engineering result, got %d summaries and %d record sets", len(a.Solutions), len(a.Records))
+		}
 		aa, _ := json.Marshal(a.Records)
 		bb, _ := json.Marshal(b.Records)
 		if string(aa) != string(bb) {

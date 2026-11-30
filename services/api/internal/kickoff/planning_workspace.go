@@ -578,17 +578,19 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	_ = json.Unmarshal(priorInputRaw, &priorInput)
 	if priorID != nil && priorAlgorithm == planning.Version && priorProposalRev == proposalRev && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
 		priorSolutions := []c.KickoffPlanningSolution{}
-		_ = json.Unmarshal(priorSolutionsRaw, &priorSolutions)
-		priorRecords := map[string][]c.KickoffPlanningRecord{}
-		rows, e := s.IAM.Pool.Query(ctx, `SELECT solution_key,record FROM kickoff.planning_record WHERE generation_id=$1 ORDER BY solution_key,record_key`, priorID)
+		if e = json.Unmarshal(priorSolutionsRaw, &priorSolutions); e != nil {
+			return e
+		}
+		priorSolution := priorSolutions[0] // 当前算法版本只持久化一套工程方案。
+		var priorRecords []c.KickoffPlanningRecord
+		rows, e := s.IAM.Pool.Query(ctx, `SELECT record FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 ORDER BY record_key`, priorID, priorSolution.SolutionKey)
 		if e != nil {
 			return e
 		}
 		for rows.Next() {
-			var key string
 			var raw []byte
 			var rec c.KickoffPlanningRecord
-			if e = rows.Scan(&key, &raw); e != nil {
+			if e = rows.Scan(&raw); e != nil {
 				rows.Close()
 				return e
 			}
@@ -596,7 +598,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 				rows.Close()
 				return e
 			}
-			priorRecords[key] = append(priorRecords[key], rec)
+			priorRecords = append(priorRecords, rec)
 		}
 		e = rows.Err()
 		rows.Close()
@@ -638,7 +640,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		if planning.CableRoutingChanged(priorInput, input) {
 			rewire = append(rewire, proposal)
 		}
-		result = planning.RecalculateCables(input, models, cables, priorSolutions, priorRecords, modelTypes, rewire...)
+		result = planning.RecalculateCables(input, models, cables, priorSolution, priorRecords, modelTypes, rewire...)
 	} else {
 		result, e = planning.ComputeWithProgress(input, proposal, models, cables, modelTypes, stage)
 		if e != nil {
@@ -676,7 +678,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	result.Metrics["proposal_ms"] = ms(proposalTime)
 	persistStarted := time.Now()
 	// The indexed planning_record rows are persisted atomically with this manifest.
-	// Duplicating all solutions in one JSON object can exceed the upload limit.
+	// Duplicating engineering records in the manifest can exceed the upload limit.
 	snapshot := map[string]any{"generation_id": payload.GenerationID, "input_version": req.ExpectedInputVersion, "proposal_revision": proposalRev, "input": input, "proposal": proposal, "algorithm_version": planning.Version, "engineering_catalog": skill.EngineeringCatalog(), "models": models, "cable_model_revisions": cables, "model_types": modelTypes, "solutions": result.Solutions, "metrics": result.Metrics}
 	source, e := s.planningSnapshot(r, tx, j.ProjectID, payload.ImportID, snapshot)
 	if e != nil {

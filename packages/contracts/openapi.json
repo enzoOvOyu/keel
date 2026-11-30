@@ -57049,6 +57049,7 @@
           },
           "solutions": {
             "type": "array",
+            "description": "A successful new generation contains one engineering plan, keyed as balanced. Historical generations may contain multiple plans.",
             "items": {
               "$ref": "#/components/schemas/KickoffPlanningSolution"
             }

@@ -22,7 +22,8 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-30.10"
+const Version = "planning-2026-11-30.11"
+const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -430,91 +431,80 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	validationStart := time.Now()
 	baseIssues := append(ValidateResources(in, models), siteInputIssues(in)...)
 	out.Metrics["validation_ms"] = float32(time.Since(validationStart).Microseconds()) / 1000
-	devices, deviceIssues := planningDevices(in, models, policy)
+	ds, deviceIssues := planningDevices(in, models, policy)
 	baseIssues = append(baseIssues, deviceIssues...)
-	// 初始配对只提供组级邻近性权重；每个落位候选随后按实际位置重排规划端接。
+	// 初始配对用于估算组间邻近性；最终端接按同一套方案的实际落位确定。
 	draftPlanes := map[string]computePlaneMask{}
-	demandPairs, _ := networkWithSite(append([]device{}, devices...), proposal, in.SiteConstraints, placementRouting{recordSwitchPlane: func(key string, plane computePlaneMask) {
+	demandPairs, _ := networkWithSite(slices.Clone(ds), proposal, in.SiteConstraints, placementRouting{recordSwitchPlane: func(key string, plane computePlaneMask) {
 		draftPlanes[key] = plane
 	}})
 	cableIndex := makeCableIndex(cables, kinds)
-	signatures := map[string]bool{}
-	for _, strategy := range []string{"balanced", "cable_optimized", "power_balanced"} {
-		ds := append([]device(nil), devices...)
-		rs, rackIssues := makeRacks(in, models, policy)
-		issues := append(append([]c.KickoffPlanningIssue{}, baseIssues...), rackIssues...)
-		issues = append(issues, reserveAssemblies(ds, rs, policy)...)
-		refreshAssemblyGeometry(in, rs, models)
-		if err := notify("placement/" + strategy); err != nil {
-			return out, err
-		}
-		placeStart := time.Now()
-		allocate(ds, rs, demandPairs, policy, strategy, in, draftPlanes)
-		repairPlacement(ds, in, models, policy)
-		rs, _ = rebuildRacks(ds, in, models, policy)
-		routing := routingForPlacement(rs, in, policy)
-		placedPlanes := map[string]computePlaneMask{}
-		routing.recordSwitchPlane = func(key string, plane computePlaneMask) { placedPlanes[key] = plane }
-		reservations := map[string][]sitePortReservation{}
-		pairs, networkIssues := networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
-		if improve(ds, in, models, pairs, policy, strategy, placedPlanes) {
-			rs, _ = rebuildRacks(ds, in, models, policy)
-			routing = routingForPlacement(rs, in, policy)
-			clear(reservations)
-			pairs, networkIssues = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
-		}
-		issues = append(issues, networkIssues...)
-		issues = append(issues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
-		issues = append(issues, densityRequirementIssues(in, ds)...)
-		issues = append(issues, siteFacilityIssues(in, ds)...)
-		assignments := computeUnitAssignments(ds, proposal, in.SiteConstraints)
-		issues = append(issues, architectureScaleFindings(assignments, ds)...)
-		issues = append(issues, computeNodeBandwidthFindings(proposal, ds, pairs, in.SiteConstraints)...)
-		units, unitIssues := computeUnitAssessment(in, ds, pairs, assignments, proposal.PatternIds...)
-		solution := c.KickoffPlanningSolution{SolutionKey: strategy, Title: strategy, Issues: append(issues, unitIssues...), Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
-		if len(units) > 0 {
-			solution.ComputeUnits = &units
-		}
-		records := placementRecords(&solution, ds, rs, policy, in.SiteConstraints)
-		records = recordComputeMembership(records, assignments, in.SiteConstraints)
-		records = appendSiteReservations(records, reservations)
-		out.Metrics["allocation_ms"] += float32(time.Since(placeStart).Microseconds()) / 1000
-		if err := notify("cables/" + strategy); err != nil {
-			return out, err
-		}
-		cableStart := time.Now()
-		connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, pairs, cables, in, policy, kinds, cableIndex)
-		retainOpticSelections(records, connections)
-		records = append(records, connections...)
-		records = append(records, bom...)
-		solution.ConnectionCount = len(pairs)
-		setCableSummary(&solution, bom, cross, procurement, slack)
-		solution.Issues = append(solution.Issues, extraIssues...)
-		solution.Issues = append(solution.Issues, sitePathIssues(in, ds, pairs, connections, cables)...)
-		out.Metrics["cable_ms"] += float32(time.Since(cableStart).Microseconds()) / 1000
-		solution.Issues = groupIssues(solution.Issues)
-		summarizeCoverage(&solution, records, rs, policy)
-		for n, i := range solution.Issues {
-			records = append(records, c.KickoffPlanningRecord{RecordKey: fmt.Sprintf("90-issue:%05d", n), Kind: "issue", Label: i.Subject, Status: string(i.Severity), Message: ptr(i.Code + ": " + i.Message), Quantity: ptr(i.Count)})
-		}
-		sort.Slice(records, func(i, j int) bool { return records[i].RecordKey < records[j].RecordKey })
-		signature := solutionSignature(records)
-		if signatures[signature] {
-			continue
-		}
-		signatures[signature] = true
-
-		out.Records[strategy] = records
-		out.Solutions = append(out.Solutions, solution)
+	rs, rackIssues := makeRacks(in, models, policy)
+	issues := append(baseIssues, rackIssues...)
+	issues = append(issues, reserveAssemblies(ds, rs, policy)...)
+	refreshAssemblyGeometry(in, rs, models)
+	if err := notify("placement/" + engineeringSolutionKey); err != nil {
+		return out, err
 	}
+	placeStart := time.Now()
+	allocate(ds, rs, demandPairs, policy, in, draftPlanes)
+	repairPlacement(ds, in, models, policy)
+	rs, _ = rebuildRacks(ds, in, models, policy)
+	routing := routingForPlacement(rs, in, policy)
+	placedPlanes := map[string]computePlaneMask{}
+	routing.recordSwitchPlane = func(key string, plane computePlaneMask) { placedPlanes[key] = plane }
+	reservations := map[string][]sitePortReservation{}
+	pairs, networkIssues := networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
+	if improve(ds, in, models, pairs, policy, placedPlanes) {
+		rs, _ = rebuildRacks(ds, in, models, policy)
+		routing = routingForPlacement(rs, in, policy)
+		clear(reservations)
+		pairs, networkIssues = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
+	}
+	issues = append(issues, networkIssues...)
+	issues = append(issues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
+	issues = append(issues, densityRequirementIssues(in, ds)...)
+	issues = append(issues, siteFacilityIssues(in, ds)...)
+	assignments := computeUnitAssignments(ds, proposal, in.SiteConstraints)
+	issues = append(issues, architectureScaleFindings(assignments, ds)...)
+	issues = append(issues, computeNodeBandwidthFindings(proposal, ds, pairs, in.SiteConstraints)...)
+	units, unitIssues := computeUnitAssessment(in, ds, pairs, assignments, proposal.PatternIds...)
+	solution := c.KickoffPlanningSolution{SolutionKey: engineeringSolutionKey, Title: "Engineering plan", Issues: append(issues, unitIssues...), Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
+	if len(units) > 0 {
+		solution.ComputeUnits = &units
+	}
+	records := placementRecords(&solution, ds, rs, policy, in.SiteConstraints)
+	records = recordComputeMembership(records, assignments, in.SiteConstraints)
+	records = appendSiteReservations(records, reservations)
+	out.Metrics["allocation_ms"] = float32(time.Since(placeStart).Microseconds()) / 1000
+	if err := notify("cables/" + engineeringSolutionKey); err != nil {
+		return out, err
+	}
+	cableStart := time.Now()
+	connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, pairs, cables, in, policy, kinds, cableIndex)
+	retainOpticSelections(records, connections)
+	records = append(records, connections...)
+	records = append(records, bom...)
+	solution.ConnectionCount = len(pairs)
+	setCableSummary(&solution, bom, cross, procurement, slack)
+	solution.Issues = append(solution.Issues, extraIssues...)
+	solution.Issues = append(solution.Issues, sitePathIssues(in, ds, pairs, connections, cables)...)
+	out.Metrics["cable_ms"] = float32(time.Since(cableStart).Microseconds()) / 1000
+	solution.Issues = groupIssues(solution.Issues)
+	summarizeCoverage(&solution, records, rs, policy)
+	for n, i := range solution.Issues {
+		records = append(records, c.KickoffPlanningRecord{RecordKey: fmt.Sprintf("90-issue:%05d", n), Kind: "issue", Label: i.Subject, Status: string(i.Severity), Message: ptr(i.Code + ": " + i.Message), Quantity: ptr(i.Count)})
+	}
+	sort.Slice(records, func(i, j int) bool { return records[i].RecordKey < records[j].RecordKey })
+	out.Records[engineeringSolutionKey] = records
+	out.Solutions = append(out.Solutions, solution)
 	out.Metrics["total_ms"] = float32(time.Since(start).Microseconds()) / 1000
 	var memoryAfter runtime.MemStats
 	runtime.ReadMemStats(&memoryAfter)
 	out.Metrics["process_allocated_bytes_delta"] = float32(memoryAfter.TotalAlloc - memoryBefore.TotalAlloc)
 	out.Metrics["process_heap_bytes"] = float32(memoryAfter.HeapAlloc)
-	out.Metrics["candidate_solutions"] = float32(len(out.Solutions))
-	out.Metrics["devices"] = float32(len(devices))
-	out.Metrics["connections"] = float32(len(demandPairs))
+	out.Metrics["devices"] = float32(len(ds))
+	out.Metrics["connections"] = float32(solution.ConnectionCount)
 	return out, nil
 }
 func makeRacks(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, p c.KickoffPlanningPolicy) ([]*rack, []c.KickoffPlanningIssue) {
@@ -694,7 +684,7 @@ func occupy(r *rack, d device) {
 	}
 	r.addDevicePower(d)
 }
-func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, strategy string, in c.KickoffInteractiveInput, switchPlanes map[string]computePlaneMask) {
+func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, in c.KickoffInteractiveInput, switchPlanes map[string]computePlaneMask) {
 	rank := func(d device) int {
 		if value(d.groupInput.FixedRack) != "" || d.groupInput.FixedUStart != nil {
 			return 0
@@ -822,12 +812,6 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 				balance = load / *limit
 			}
 			candidate := []float32{networkCost, float32(waste), r.used, balance}
-			if strategy == "cable_optimized" {
-				candidate = []float32{networkCost, r.used, float32(waste), balance}
-			}
-			if strategy == "power_balanced" {
-				candidate = []float32{networkCost, balance, r.used, float32(waste)}
-			}
 			if plane := switchPlanes[d.key]; plane != 0 {
 				domain := rackFailureDomain(r.input)
 				conflict := float32(0)
@@ -859,8 +843,8 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 				separate[d.group] = map[string]bool{}
 			}
 			separate[d.group][d.rack] = true
-		} // 对同组同型设备按当前柜剩余连续空间/功率批量填充；分柜和功率均衡策略逐台评分。
-		if chosen != nil && d.kind != "switch" && !value(d.groupInput.SeparateRacks) && strategy != "power_balanced" {
+		} // 对同组同型设备按当前柜剩余连续空间/功率批量填充；要求分柜时逐台评分。
+		if chosen != nil && d.kind != "switch" && !value(d.groupInput.SeparateRacks) {
 			for oi+1 < len(order) {
 				next := &ds[order[oi+1]]
 				if next.group != d.group || next.height != d.height || next.face != d.face || next.model.ModelRevisionId != d.model.ModelRevisionId {
@@ -1425,7 +1409,7 @@ func rebuildRacks(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUI
 	}
 	return rs, true
 }
-func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, pairs []pair, p c.KickoffPlanningPolicy, strategy string, switchPlanes map[string]computePlaneMask) bool {
+func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, pairs []pair, p c.KickoffPlanningPolicy, switchPlanes map[string]computePlaneMask) bool {
 	if len(ds) > 20000 {
 		return false
 	} // Resource-bounded batch repair; no device permutation search.
@@ -1522,9 +1506,6 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 			}
 		}
 		// No distance data => no invented cable cost. Ties remain deterministic.
-		if strategy == "power_balanced" {
-			return []float32{unplaced, domainGaps, unknownPath, cross, peak, dist, float32(len(loads))}
-		}
 		return []float32{unplaced, domainGaps, unknownPath, cross, dist, float32(len(loads)), peak}
 	}
 	best := score(ds)
@@ -2169,7 +2150,7 @@ func CableRoutingChanged(a, b c.KickoffInteractiveInput) bool {
 	return preferredMedium(a) != preferredMedium(b) || !bytes.Equal(as, bs)
 }
 
-func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, catalog []cm.CmdbModelRevision, prior []c.KickoffPlanningSolution, records map[string][]c.KickoffPlanningRecord, kinds ModelKinds, rewire ...c.KickoffEngineeringProposal) Result {
+func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, catalog []cm.CmdbModelRevision, solution c.KickoffPlanningSolution, records []c.KickoffPlanningRecord, kinds ModelKinds, rewire ...c.KickoffEngineeringProposal) Result {
 	result := Result{Solutions: []c.KickoffPlanningSolution{}, Records: map[string][]c.KickoffPlanningRecord{}, Metrics: map[string]float32{}}
 	start := time.Now()
 	index := makeCableIndex(catalog, kinds)
@@ -2182,129 +2163,124 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 			groupInputs[g.GroupKey] = g
 		}
 	}
-	for _, solution := range prior {
-		policy := Policy(in)
-		roots := []device{}
-		for _, r := range records[solution.SolutionKey] {
-			if r.Kind == "device" && value(r.AssetType) == "rack_scale_system" {
-				g := groupInputs[value(r.GroupKey)]
-				roots = append(roots, device{key: r.Label, group: value(r.GroupKey), kind: "rack_scale_system", model: groupModels[value(r.GroupKey)], groupInput: g, parent: value(r.RackKey), rack: value(r.RackKey), assemblyPath: value(r.AssemblyTemplatePath), power: r.PlanningPowerW, powerBasis: value(r.PowerBasis)})
+	policy := Policy(in)
+	roots := []device{}
+	for _, r := range records {
+		if r.Kind == "device" && value(r.AssetType) == "rack_scale_system" {
+			g := groupInputs[value(r.GroupKey)]
+			roots = append(roots, device{key: r.Label, group: value(r.GroupKey), kind: "rack_scale_system", model: groupModels[value(r.GroupKey)], groupInput: g, parent: value(r.RackKey), rack: value(r.RackKey), assemblyPath: value(r.AssemblyTemplatePath), power: r.PlanningPowerW, powerBasis: value(r.PowerBasis)})
+		}
+	}
+	expanded, _ := expandAssemblyDevices(roots, models)
+	assembly := map[string]device{}
+	for _, d := range expanded {
+		assembly[d.key] = d
+	}
+	ds := []device{}
+	byKey := map[string]int{}
+	kept := []c.KickoffPlanningRecord{}
+	for _, r := range records {
+		if r.Kind == "device" {
+			d := device{key: r.Label, kind: value(r.AssetType), role: value(r.DeviceRole), rack: value(r.RackKey), parent: value(r.ParentLabel), assemblyPath: value(r.AssemblyTemplatePath), group: value(r.GroupKey), model: models[value(r.ModelRevisionId)], height: value(models[value(r.ModelRevisionId)].Specification.UHeight), power: r.PlanningPowerW, powerBasis: value(r.PowerBasis)}
+			if model, ok := groupModels[d.group]; ok {
+				d.model = model
+				d.groupInput = groupInputs[d.group]
+			}
+			if member, ok := assembly[d.key]; ok {
+				member.rack = d.rack
+				d = member
+			}
+			ds = append(ds, d)
+			byKey[d.key] = len(ds) - 1
+		}
+		if r.Kind == "resource" || r.Kind == "demand" || r.Kind == "device" || r.Kind == "placement" || r.Kind == "assembly" ||
+			(len(rewire) == 0 && r.Kind == "port" && r.Status == "reserved") {
+			kept = append(kept, r)
+		}
+	}
+	for _, r := range records {
+		if r.Kind == "placement" {
+			if n, ok := byKey[r.Label]; ok {
+				ds[n].rack = value(r.RackKey)
+				ds[n].start = value(r.UStart)
+				ds[n].height = value(r.UHeight)
+				ds[n].face = value(r.MountingFace)
 			}
 		}
-		expanded, _ := expandAssemblyDevices(roots, models)
-		assembly := map[string]device{}
-		for _, d := range expanded {
-			assembly[d.key] = d
+	}
+	rs, _ := rebuildRacks(ds, in, models, policy)
+	pairs := []pair{}
+	var wiringIssues []c.KickoffPlanningIssue
+	if len(rewire) > 0 {
+		proposal := ApplyNetworkIntent(in, rewire[0])
+		routing := routingForPlacement(rs, in, policy)
+		reservations := map[string][]sitePortReservation{}
+		pairs, wiringIssues = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
+		kept = appendSiteReservations(kept, reservations)
+		wiringIssues = append(wiringIssues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
+		assignments := computeUnitAssignments(ds, proposal, in.SiteConstraints)
+		wiringIssues = append(wiringIssues, architectureScaleFindings(assignments, ds)...)
+		wiringIssues = append(wiringIssues, computeNodeBandwidthFindings(proposal, ds, pairs, in.SiteConstraints)...)
+		units, issues := computeUnitAssessment(in, ds, pairs, assignments, proposal.PatternIds...)
+		if len(units) > 0 {
+			solution.ComputeUnits = &units
 		}
-		ds := []device{}
-		byKey := map[string]int{}
-		kept := []c.KickoffPlanningRecord{}
-		for _, r := range records[solution.SolutionKey] {
-			if r.Kind == "device" {
-				d := device{key: r.Label, kind: value(r.AssetType), role: value(r.DeviceRole), rack: value(r.RackKey), parent: value(r.ParentLabel), assemblyPath: value(r.AssemblyTemplatePath), group: value(r.GroupKey), model: models[value(r.ModelRevisionId)], height: value(models[value(r.ModelRevisionId)].Specification.UHeight), power: r.PlanningPowerW, powerBasis: value(r.PowerBasis)}
-				if model, ok := groupModels[d.group]; ok {
-					d.model = model
-					d.groupInput = groupInputs[d.group]
-				}
-				if member, ok := assembly[d.key]; ok {
-					member.rack = d.rack
-					d = member
-				}
-				ds = append(ds, d)
-				byKey[d.key] = len(ds) - 1
-			}
-			if r.Kind == "resource" || r.Kind == "demand" || r.Kind == "device" || r.Kind == "placement" || r.Kind == "assembly" ||
-				(len(rewire) == 0 && r.Kind == "port" && r.Status == "reserved") {
-				kept = append(kept, r)
-			}
-		}
-		for _, r := range records[solution.SolutionKey] {
-			if r.Kind == "placement" {
-				if n, ok := byKey[r.Label]; ok {
-					ds[n].rack = value(r.RackKey)
-					ds[n].start = value(r.UStart)
-					ds[n].height = value(r.UHeight)
-					ds[n].face = value(r.MountingFace)
-				}
-			}
-		}
-		rs, _ := rebuildRacks(ds, in, models, policy)
-		pairs := []pair{}
-		var wiringIssues []c.KickoffPlanningIssue
-		if len(rewire) > 0 {
-			proposal := ApplyNetworkIntent(in, rewire[0])
-			routing := routingForPlacement(rs, in, policy)
-			reservations := map[string][]sitePortReservation{}
-			pairs, wiringIssues = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
-			kept = appendSiteReservations(kept, reservations)
-			wiringIssues = append(wiringIssues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
-			solution.ConnectionCount = len(pairs)
-			assignments := computeUnitAssignments(ds, proposal, in.SiteConstraints)
-			wiringIssues = append(wiringIssues, architectureScaleFindings(assignments, ds)...)
-			wiringIssues = append(wiringIssues, computeNodeBandwidthFindings(proposal, ds, pairs, in.SiteConstraints)...)
-			units, issues := computeUnitAssessment(in, ds, pairs, assignments, proposal.PatternIds...)
-			if len(units) > 0 {
-				solution.ComputeUnits = &units
-			}
-			wiringIssues = append(wiringIssues, issues...)
-		} else {
-			storage := storagePlans(in.SiteConstraints)
-			for _, r := range records[solution.SolutionKey] {
-				if r.Item == nil || r.Item.EntityType != "physical_connection" {
-					continue
-				}
-				a, b := value(r.Item.Attributes.EndpointADevice), value(r.Item.Attributes.EndpointBDevice)
-				pa, pb := value(r.Item.Attributes.EndpointAPort), value(r.Item.Attributes.EndpointBPort)
-				ai, aok := byKey[a]
-				bi, bok := byKey[b]
-				if !aok || !bok {
-					continue
-				}
-				ap := ports.lookup(ds[ai].model, pa)
-				bp := ports.lookup(ds[bi].model, pb)
-				engineering := value(r.Item.Attributes.Engineering)
-				group := engineering["network.group"]
-				e := pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: group, technology: value(r.Technology), purpose: connectionIntent(engineering), ap: ap, bp: bp, planningPlane: engineering["network.planning_plane"], planningUnit: engineering["network.planning_unit"], rail: engineering["network.planning_rail"]}
-				if intent := storage[group].Intent; e.plane == "storage" && e.purpose != "site_handoff" && intent != nil {
-					e.linkRateBPS = intent.LinkGbps * 1_000_000_000
-				}
-				pairs = append(pairs, e)
-			}
-		}
-		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, policy, kinds, index)
-		issues = append(issues, sitePathIssues(in, ds, pairs, connections, catalog)...)
-		retainOpticSelections(kept, connections)
-		kept = append(kept, connections...)
-		kept = append(kept, bom...)
-		type issueKey struct{ subject, message string }
-		priorModeIssues := map[issueKey]bool{}
-		for _, record := range records[solution.SolutionKey] {
-			if strings.HasPrefix(record.RecordKey, "90-mode:") {
-				priorModeIssues[issueKey{record.Label, value(record.Message)}] = true
-			}
-		}
-		remaining := []c.KickoffPlanningIssue{}
-		for _, i := range solution.Issues {
-			if i.Code == "CABLE_ASSEMBLY_DRAFT_ONLY" || (len(rewire) > 0 && i.Scope == "network") {
+		wiringIssues = append(wiringIssues, issues...)
+	} else {
+		for _, r := range records {
+			if r.Item == nil || r.Item.EntityType != "physical_connection" {
 				continue
 			}
-			if i.Scope != "cable" && i.Code != "POWER_REFERENCE_ESTIMATE" && !priorModeIssues[issueKey{i.Subject, i.Code + ": " + i.Message}] {
-				remaining = append(remaining, i)
+			a, b := value(r.Item.Attributes.EndpointADevice), value(r.Item.Attributes.EndpointBDevice)
+			pa, pb := value(r.Item.Attributes.EndpointAPort), value(r.Item.Attributes.EndpointBPort)
+			ai, aok := byKey[a]
+			bi, bok := byKey[b]
+			if !aok || !bok {
+				continue
 			}
+			ap := ports.lookup(ds[ai].model, pa)
+			bp := ports.lookup(ds[bi].model, pb)
+			engineering := value(r.Item.Attributes.Engineering)
+			rate, _ := strconv.Atoi(engineering["network.planning_line_rate_bps"])
+			e := pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: engineering["network.group"], technology: value(r.Technology), purpose: connectionIntent(engineering), ap: ap, bp: bp, planningPlane: engineering["network.planning_plane"], planningUnit: engineering["network.planning_unit"], rail: engineering["network.planning_rail"], linkRateBPS: rate}
+			pairs = append(pairs, e)
 		}
-		solution.Issues = append(append(remaining, wiringIssues...), issues...)
-		setCableSummary(&solution, bom, cross, procurement, slack)
-		solution.AlgorithmVersion = Version
-		solution.Issues = groupIssues(solution.Issues)
-		summarizeCoverage(&solution, connections, rs, policy)
-		for n, i := range solution.Issues {
-			kept = append(kept, c.KickoffPlanningRecord{RecordKey: fmt.Sprintf("90-issue:%05d", n), Kind: "issue", Label: i.Subject, Status: string(i.Severity), Message: ptr(i.Code + ": " + i.Message), Quantity: ptr(i.Count)})
-		}
-
-		sort.Slice(kept, func(i, j int) bool { return kept[i].RecordKey < kept[j].RecordKey })
-		result.Records[solution.SolutionKey] = kept
-		result.Solutions = append(result.Solutions, solution)
 	}
+	connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, policy, kinds, index)
+	issues = append(issues, sitePathIssues(in, ds, pairs, connections, catalog)...)
+	retainOpticSelections(kept, connections)
+	kept = append(kept, connections...)
+	kept = append(kept, bom...)
+	type issueKey struct{ subject, message string }
+	priorModeIssues := map[issueKey]bool{}
+	for _, record := range records {
+		if strings.HasPrefix(record.RecordKey, "90-mode:") {
+			priorModeIssues[issueKey{record.Label, value(record.Message)}] = true
+		}
+	}
+	remaining := []c.KickoffPlanningIssue{}
+	for _, i := range solution.Issues {
+		if i.Code == "CABLE_ASSEMBLY_DRAFT_ONLY" || (len(rewire) > 0 && i.Scope == "network") {
+			continue
+		}
+		if i.Scope != "cable" && i.Code != "POWER_REFERENCE_ESTIMATE" && !priorModeIssues[issueKey{i.Subject, i.Code + ": " + i.Message}] {
+			remaining = append(remaining, i)
+		}
+	}
+	solution.Issues = append(append(remaining, wiringIssues...), issues...)
+	setCableSummary(&solution, bom, cross, procurement, slack)
+	solution.AlgorithmVersion = Version
+	solution.Issues = groupIssues(solution.Issues)
+	summarizeCoverage(&solution, connections, rs, policy)
+	for n, i := range solution.Issues {
+		kept = append(kept, c.KickoffPlanningRecord{RecordKey: fmt.Sprintf("90-issue:%05d", n), Kind: "issue", Label: i.Subject, Status: string(i.Severity), Message: ptr(i.Code + ": " + i.Message), Quantity: ptr(i.Count)})
+	}
+
+	sort.Slice(kept, func(i, j int) bool { return kept[i].RecordKey < kept[j].RecordKey })
+	result.Records[solution.SolutionKey] = kept
+	solution.ConnectionCount = len(pairs)
+	result.Solutions = append(result.Solutions, solution)
+	result.Metrics["connections"] = float32(solution.ConnectionCount)
 	result.Metrics["cable_ms"] = float32(time.Since(start).Microseconds()) / 1000
 	result.Metrics["total_ms"] = result.Metrics["cable_ms"]
 	result.Metrics["reused_placement"] = 1
