@@ -2025,7 +2025,6 @@ func (e KickoffPlanningPolicyPowerBasis) Valid() bool {
 
 // Defines values for KickoffPlanningPowerEstimateBasis.
 const (
-	ProjectBudget   KickoffPlanningPowerEstimateBasis = "project_budget"
 	ScaledTypical   KickoffPlanningPowerEstimateBasis = "scaled_typical"
 	VendorReference KickoffPlanningPowerEstimateBasis = "vendor_reference"
 )
@@ -2033,8 +2032,6 @@ const (
 // Valid indicates whether the value is a known member of the KickoffPlanningPowerEstimateBasis enum.
 func (e KickoffPlanningPowerEstimateBasis) Valid() bool {
 	switch e {
-	case ProjectBudget:
-		return true
 	case ScaledTypical:
 		return true
 	case VendorReference:
@@ -4693,9 +4690,6 @@ type KickoffInteractiveDeviceGroup struct {
 	ModelRevisionId   *openapi_types.UUID                        `json:"model_revision_id,omitempty"`
 	MountingFace      *KickoffInteractiveDeviceGroupMountingFace `json:"mounting_face,omitempty"`
 	NetworkGroup      *string                                    `json:"network_group,omitempty"`
-
-	// PlanningPowerOverrideW Confirmed project design power per device or integrated rack, in watts. Used when the selected revision has no verified maximum. Never modifies the catalog.
-	PlanningPowerOverrideW *float32 `json:"planning_power_override_w,omitempty"`
 
 	// Platform One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
 	Platform *KickoffInteractiveDeviceGroupPlatform `json:"platform,omitempty"`

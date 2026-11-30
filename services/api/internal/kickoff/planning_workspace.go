@@ -130,9 +130,6 @@ func validatePlanningInput(in c.KickoffInteractiveInput) error {
 		if strings.TrimSpace(g.GroupKey) == "" || keys[g.GroupKey] || g.Quantity < 1 || g.Quantity > 100000 {
 			return iam.Invalid
 		}
-		if g.PlanningPowerOverrideW != nil && *g.PlanningPowerOverrideW <= 0 {
-			return planningError("INVALID_PROJECT_DESIGN_POWER", g.GroupKey+": 项目设计功耗必须大于零 / Project design power must be positive")
-		}
 		if g.MaxDevicesPerRack != nil && (*g.MaxDevicesPerRack < 1 || *g.MaxDevicesPerRack > 100000 || g.AssetType == "rack_scale_system") {
 			return planningError("INVALID_RACK_DENSITY", g.GroupKey+": 核对同组设备每柜上限 / Check the maximum devices in this group per rack")
 		}

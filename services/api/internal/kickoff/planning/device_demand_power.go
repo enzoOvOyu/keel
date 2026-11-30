@@ -37,7 +37,7 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 		if name == "" {
 			name = group.GroupKey
 		}
-		power, basis := planningGroupPower(group, models[value(group.ModelRevisionId)], policy)
+		power, basis := planningPower(models[value(group.ModelRevisionId)], policy)
 		if power == nil {
 			missingModelGroups = append(missingModelGroups, group.GroupKey)
 			unknownDevices += group.Quantity

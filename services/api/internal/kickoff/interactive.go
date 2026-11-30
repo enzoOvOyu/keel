@@ -70,7 +70,14 @@ func (s *Service) interactiveScope(r *http.Request, db database.DBTX, permission
 	return *p.ProjectID, nil
 }
 
-const interactiveJSON = `jsonb_build_object('plan_id',p.plan_id,'import_id',p.plan_id,'source_document_id',p.source_document_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'input',p.input,'input_hash',p.input_hash,'knowledge_pack_revision',j.versions->'knowledge_pack_revision','proposal_revision',p.proposal_revision,'proposal',p.proposal,'created_at',p.created_at,'input_version',p.input_version,'latest_generation_id',(SELECT generation_id FROM kickoff.planning_run WHERE plan_id=p.plan_id ORDER BY created_at DESC LIMIT 1))`
+// 旧输入版本继续用于审计；工作台读取草稿时移除已废弃的组级功耗，避免随表单回传。
+const interactiveDraftInput = `CASE
+ WHEN p.input @? '$.device_groups[*].planning_power_override_w' THEN
+ jsonb_set(p.input, '{device_groups}', (SELECT jsonb_agg(entry - 'planning_power_override_w' ORDER BY position)
+ FROM jsonb_array_elements(p.input->'device_groups') WITH ORDINALITY AS groups(entry, position)))
+ ELSE p.input END`
+
+const interactiveJSON = `jsonb_build_object('plan_id',p.plan_id,'import_id',p.plan_id,'source_document_id',p.source_document_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'input',` + interactiveDraftInput + `,'input_hash',p.input_hash,'knowledge_pack_revision',j.versions->'knowledge_pack_revision','proposal_revision',p.proposal_revision,'proposal',p.proposal,'created_at',p.created_at,'input_version',p.input_version,'latest_generation_id',(SELECT generation_id FROM kickoff.planning_run WHERE plan_id=p.plan_id ORDER BY created_at DESC LIMIT 1))`
 
 func (s *Service) patterns(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.interactiveScope(r, s.IAM.Pool, "kickoff.import.read"); err != nil {

@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-30.13"
+const Version = "planning-2026-11-30.14"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -155,8 +155,8 @@ func planningPowerLimit(r c.KickoffInteractiveRackResource, p c.KickoffPlanningP
 	return ptr(float32(float64(*r.AvailablePowerW) * (1 - fraction)))
 }
 
-// 规划值来自精确型号或项目设计输入，估算不会改写型号最大功耗。
-func planningGroupPower(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, p c.KickoffPlanningPolicy) (*float32, string) {
+// 规划值始终由已选型号修订提供，估算不改写型号最大功耗。
+func planningPower(m cm.CmdbModelRevision, p c.KickoffPlanningPolicy) (*float32, string) {
 	profile := value(m.Specification.Infrastructure)
 	if p.PowerBasis == "typical" {
 		if value(profile.TypicalPowerW) > 0 {
@@ -167,22 +167,18 @@ func planningGroupPower(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevisio
 	if value(profile.MaximumPowerW) > 0 {
 		return profile.MaximumPowerW, "maximum"
 	}
-	if estimate, ok := planningPowerEstimate(g, m, p); ok {
+	if estimate, ok := planningPowerEstimate(m, p); ok {
 		return ptr(estimate.PlanningW), referencePowerBasis
 	}
 	return nil, string(p.PowerBasis)
 }
 
-func planningPowerEstimate(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, p c.KickoffPlanningPolicy) (c.KickoffPlanningPowerEstimate, bool) {
+func planningPowerEstimate(m cm.CmdbModelRevision, p c.KickoffPlanningPolicy) (c.KickoffPlanningPowerEstimate, bool) {
 	profile := value(m.Specification.Infrastructure)
 	if (p.PowerBasis != "maximum" && p.PowerBasis != "design") || value(profile.MaximumPowerW) > 0 {
 		return c.KickoffPlanningPowerEstimate{}, false
 	}
-	row := c.KickoffPlanningPowerEstimate{GroupKey: g.GroupKey, Quantity: g.Quantity, ModelRevisionId: m.ModelRevisionId, Factor: 1}
-	if watts := value(g.PlanningPowerOverrideW); g.ModelRevisionId != nil && m.ModelRevisionId != uuid.Nil && watts > 0 {
-		row.Basis, row.ReferenceW, row.PlanningW = "project_budget", watts, watts
-		return row, true
-	}
+	row := c.KickoffPlanningPowerEstimate{ModelRevisionId: m.ModelRevisionId, Factor: 1}
 	switch profile.Category {
 	case "switch", "server", "rack_scale_system", "other":
 	default:
@@ -215,7 +211,8 @@ func planningPowerEstimate(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevi
 func planningPowerEstimates(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, p c.KickoffPlanningPolicy) *[]c.KickoffPlanningPowerEstimate {
 	var rows []c.KickoffPlanningPowerEstimate
 	for _, group := range in.DeviceGroups {
-		if row, ok := planningPowerEstimate(group, models[value(group.ModelRevisionId)], p); ok && group.Quantity > 0 && row.ModelRevisionId != uuid.Nil {
+		if row, ok := planningPowerEstimate(models[value(group.ModelRevisionId)], p); ok && group.Quantity > 0 && row.ModelRevisionId != uuid.Nil {
+			row.GroupKey, row.Quantity = group.GroupKey, group.Quantity
 			rows = append(rows, row)
 		}
 	}
@@ -414,7 +411,7 @@ func planningDevices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbM
 		if face == "" {
 			face = "both"
 		}
-		power, powerBasis := planningGroupPower(g, m, policy)
+		power, powerBasis := planningPower(m, policy)
 		for n := 0; n < g.Quantity; n++ {
 			individual := g
 			if n < len(value(g.FixedUPositions)) {

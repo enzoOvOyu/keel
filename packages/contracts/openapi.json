@@ -56002,11 +56002,6 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "planning_power_override_w": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "description": "Confirmed project design power per device or integrated rack, in watts. Used when the selected revision has no verified maximum. Never modifies the catalog."
-          },
           "platform": {
             "type": "string",
             "enum": [
@@ -56289,8 +56284,7 @@
             "type": "string",
             "enum": [
               "scaled_typical",
-              "vendor_reference",
-              "project_budget"
+              "vendor_reference"
             ]
           },
           "reference_w": {

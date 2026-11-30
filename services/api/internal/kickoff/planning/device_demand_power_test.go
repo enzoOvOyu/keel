@@ -113,11 +113,11 @@ func TestPlanningPowerPrefersMaximum(t *testing.T) {
 	i := &cm.CmdbInfrastructureProfile{Category: "switch", TypicalPowerW: ptr(float32(98)), MaximumPowerW: ptr(float32(170))}
 	m := cm.CmdbModelRevision{Specification: cm.CmdbModelSpecification{Infrastructure: i}}
 	p := c.KickoffPlanningPolicy{PowerBasis: "maximum"}
-	if watts, basis := planningGroupPower(c.KickoffInteractiveDeviceGroup{}, m, p); value(watts) != 170 || basis != "maximum" {
+	if watts, basis := planningPower(m, p); value(watts) != 170 || basis != "maximum" {
 		t.Fatalf("watts=%v basis=%s", value(watts), basis)
 	}
 	i.MaximumPowerW = nil
-	if watts, basis := planningGroupPower(c.KickoffInteractiveDeviceGroup{}, m, p); value(watts) != 122.5 || basis != referencePowerBasis {
+	if watts, basis := planningPower(m, p); value(watts) != 122.5 || basis != referencePowerBasis {
 		t.Fatalf("watts=%v basis=%s", value(watts), basis)
 	}
 }
@@ -154,13 +154,13 @@ func TestReferenceStoragePowerRemainsAnEstimate(t *testing.T) {
 			map[string]interface{}{"basis": "approximate", "power_w": float64(2500)},
 		}}),
 	}}
-	watts, basis := planningGroupPower(c.KickoffInteractiveDeviceGroup{}, model, c.KickoffPlanningPolicy{PowerBasis: "maximum"})
+	watts, basis := planningPower(model, c.KickoffPlanningPolicy{PowerBasis: "maximum"})
 	if value(watts) != 2500 || basis != referencePowerBasis {
 		t.Fatalf("expected a 2500 W reference estimate, got %v W (%s)", watts, basis)
 	}
 }
 
-func TestPlanningPowerProjectBudgetAndVendorReference(t *testing.T) {
+func TestPlanningPowerUsesVendorReferenceBeforeScalingTypical(t *testing.T) {
 	in, models := fixture(2, 1)
 	group := &in.DeviceGroups[0]
 	model := models[*group.ModelRevisionId]
@@ -169,22 +169,17 @@ func TestPlanningPowerProjectBudgetAndVendorReference(t *testing.T) {
 	profile.MaximumPowerW = nil
 	profile.TypicalPowerW = ptr(float32(1000))
 	in.Policy.DesignPowerFactor = ptr(float32(1.4))
-	if watts, _ := planningGroupPower(*group, model, Policy(in)); value(watts) != 1400 {
+	if watts, _ := planningPower(model, Policy(in)); value(watts) != 1400 {
 		t.Fatalf("expected configurable typical-power estimate, got %g", value(watts))
 	}
 	model.Specification.Extensions = ptr(map[string]interface{}{"power_profiles": []interface{}{
 		map[string]interface{}{"basis": "approximate", "power_w": float64(1200)},
 	}})
-	if watts, _ := planningGroupPower(*group, model, Policy(in)); value(watts) != 1200 {
+	if watts, _ := planningPower(model, Policy(in)); value(watts) != 1200 {
 		t.Fatalf("expected vendor reference without a second multiplier, got %g", value(watts))
 	}
-	group.PlanningPowerOverrideW = ptr(float32(1500))
-	model.Specification.Infrastructure = nil
-	if watts, basis := planningGroupPower(*group, model, Policy(in)); value(watts) != 1500 || basis != referencePowerBasis {
-		t.Fatalf("expected project design load with no catalog power, got %g (%s)", value(watts), basis)
-	}
 	model.Specification.Infrastructure = &cm.CmdbInfrastructureProfile{MaximumPowerW: ptr(float32(1600))}
-	if watts, basis := planningGroupPower(*group, model, Policy(in)); value(watts) != 1600 || basis != "maximum" {
+	if watts, basis := planningPower(model, Policy(in)); value(watts) != 1600 || basis != "maximum" {
 		t.Fatalf("expected verified maximum to take precedence, got %g (%s)", value(watts), basis)
 	}
 }

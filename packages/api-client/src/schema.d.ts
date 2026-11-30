@@ -10748,8 +10748,6 @@ export interface components {
             mode_name: string;
         };
         KickoffInteractiveDeviceGroup: {
-            /** @description Confirmed project design power per device or integrated rack, in watts. Used when the selected revision has no verified maximum. Never modifies the catalog. */
-            planning_power_override_w?: number;
             /**
              * @description One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
              * @enum {string}
@@ -10825,7 +10823,7 @@ export interface components {
             /** Format: uuid */
             model_revision_id: string;
             /** @enum {string} */
-            basis: "scaled_typical" | "vendor_reference" | "project_budget";
+            basis: "scaled_typical" | "vendor_reference";
             reference_w: number;
             factor: number;
             planning_w: number;

@@ -254,7 +254,7 @@ export function EngineeringConstraints({
         details:
           item.basis === "scaled_typical"
             ? `${w("典型功耗", "Typical power")} ${power(item.reference_w)} × ${Number(item.factor.toFixed(3))} = ${perDevice}`
-            : `${item.basis === "project_budget" ? w("项目指定", "Project design input") : w("厂商参考预算", "Vendor reference budget")} · ${perDevice}`,
+            : `${w("厂商参考预算", "Vendor reference budget")} · ${perDevice}`,
       };
     },
   );

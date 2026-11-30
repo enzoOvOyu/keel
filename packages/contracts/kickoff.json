@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.44.0",
+    "version": "1.45.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -12020,7 +12020,7 @@
           },
           "basis": {
             "type": "string",
-            "enum": ["scaled_typical", "vendor_reference", "project_budget"]
+            "enum": ["scaled_typical", "vendor_reference"]
           },
           "reference_w": {
             "type": "number",
@@ -12629,11 +12629,6 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "planning_power_override_w": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "description": "Confirmed project design power per device or integrated rack, in watts. Used when the selected revision has no verified maximum. Never modifies the catalog."
-          },
           "platform": {
             "type": "string",
             "enum": ["h100", "h200", "b200", "b300", "gb200", "gb300"],
