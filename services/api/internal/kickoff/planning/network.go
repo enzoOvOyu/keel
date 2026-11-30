@@ -141,10 +141,10 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		if d.kind == "switch" && d.role == ManagementSwitchRole {
 			managementGroups[value(d.groupInput.NetworkGroup)] = true
 		}
-		if d.kind == "switch" && d.role == "oob_switch" {
+		if d.kind == "switch" && d.role == "oob_switch" && !rackOOBSwitch(d) {
 			oobAccessGroups[value(d.groupInput.NetworkGroup)] = true
 		}
-		if d.kind == "switch" && d.parent != "" && hasAssemblyPurpose(d.externalPurposes, "oob") && len(Slots(d.model, "all")) > 0 {
+		if rackOOBSwitch(d) && len(oobUplinkSlots(d.model, true)) > 0 {
 			oobAssemblyUplinks[d.parent] = true
 		}
 	}
@@ -175,6 +175,12 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		issues = append(issues, i)
 	}
 	sort.SliceStable(ds, func(i, j int) bool { return ds[i].key < ds[j].key })
+	var rackOOB map[string][]rackOOBAccess
+	if slices.Contains(patterns, "oob-fanout") {
+		rackOOB = rackOOBAccessByAssembly(ds)
+		links, missing := connectRackOOB(ds, rackOOB, used)
+		out, issues = append(out, links...), append(issues, missing...)
+	}
 	computeUnits := computeUnitAssignments(ds, p, site)
 	byGroup := make(map[string][]device)
 	for _, d := range ds {
@@ -258,6 +264,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			ports := map[string][]cm.CmdbPortTemplate{}
 			rails := 1
 			for _, d := range byGroup[group] {
+				if plane == "oob" && len(rackOOB[d.parent]) > 0 && !rackOOBSwitch(d) {
+					continue
+				}
 				if d.parent != "" && d.kind != "rack_scale_system" && !hasAssemblyPurpose(d.externalPurposes, plane) &&
 					!(plane == "management" && mode == "converged" && hasAssemblyPurpose(d.externalPurposes, "storage")) {
 					continue
@@ -273,7 +282,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				target := d.kind == "switch" && (plane == "compute" && role == "leaf" || plane == "oob" && role == "oob_switch" || plane == "storage" && role == "storage_switch" || plane == "storage_backend" && role == "storage_backend_switch" || plane == "management" && role == ManagementSwitchRole)
 				if target {
 					leaves = append(leaves, d)
-					ports[d.key] = planningSwitchSlots(d.model, plane)
+					if plane != "oob" || !rackOOBSwitch(d) {
+						ports[d.key] = planningSwitchSlots(d.model, plane)
+					}
 					if plane == "storage" {
 						slices.SortStableFunc(ports[d.key], func(a, b cm.CmdbPortTemplate) int {
 							switch {

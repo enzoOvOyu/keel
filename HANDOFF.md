@@ -40,6 +40,8 @@
 
 - 生成器 `planning-2026-11-30.3` 和工程规则 `2026-11-30.1` 将设备需求核查与生成的型号、规模和端口规则对齐。Kickoff 1.39.0 支持以草稿固定知识包核查，计算组保存故障前单向最低接入线速。独立存储、带内和 OOB 按实际选项各自生成。知识片段走现有发布与 RAGFlow 路径，官方发现结果保留待核对状态，官方网页和 PDF 可用 `scripts/knowledge/fetch-nvidia.py --check-updates` 只读检查差异。 GB300 单柜真实浏览器核查保留 8 台 Leaf、0 台 Spine，输入 3,500 Gbit/s 时返回实际配对 3,200 Gbit/s；AI Gateway 记录 `device-demand-v3` 使用草稿固定知识包成功完成。该次使用发布条款，没有触发缺项检索。 [消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#规划定容和存储读写目标) · [桌面验收](docs/qa/kickoff-device-preflight/preflight-1440.png)
 
+- `planning-2026-11-30.5` 按整柜实例计算柜内带外端接，装配专用上联端口保留，SN2201 柜内铜接入口来自所绑发布型号。按型号生成 GB200 八柜 648 条、GB300 单柜 63 条柜内端接，跨柜和端口复用均为 0。两组分别保留 16、4 条柜外上联。缺接头或速率的 64、8 个电源架管理口计入未连接，等待精确电源架资料。生成 ID 分别为 `01a22a71-faa7-79aa-9ff4-d62ede5ccaf5` 与 `01a22a71-fabf-7c75-9f32-6c8c0985aff7`，均留在集中检查。 [柜内端接生成](services/api/internal/kickoff/planning/rack_oob.go)
+
 - `planning-2026-11-30.4` 已发布 Cisco 93108TC-FX 铜管理、DGX GB200／GB300 标准 MGX 几何、DDN AI400X3 参考功耗四个目录修订。六个测试草稿已采用新修订，GB200 增加一台带外汇聚解决 100G 缺口。复测 6,014 条端接，六组未连接端点为 0，留在集中检查。采购配置、现场装机和精确厂内 NVLink 配对的剩余信息见 [补录和复测结果](docs/qa/kickoff-generator-replan/catalog-closure-2026-11-30.md)。
 
 - 六个交付模拟项目已用 `planning-2026-11-30.3` 全量重跑，待集中检查。逐条核对 6,005 条端接、型号修订和 GPU 数量。主要剩余缺口是 GB200 带外汇聚 100G 端口不足、H100／H200／B200 所选带内交换机型号缺带外端口模板、NVL72 整柜宽深及现场设施输入。新方案未入库或发布。 [六项目结果](docs/qa/kickoff-generator-replan/2026-11-30.md)

@@ -2,11 +2,12 @@ package planning
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
-	"strings"
 )
 
 // 模板定义子资产和端口归属；只展开明确成员，不按NVL名称补数量/硬件身份。
@@ -164,6 +165,17 @@ func assemblyMemberModel(parent cm.CmdbModelRevision, member cm.CmdbAssemblyTemp
 		}
 	}
 	if len(ports) > 0 {
+		// The assembly overlay pins this member's uplinks. Its published
+		// switch revision still owns the rack-local copper access ports.
+		if member.AssetType == "switch" && templateAllowsPurpose(member, "oob") {
+			for _, access := range switchSlots(model, "oob") {
+				if !slices.ContainsFunc(ports, func(p cm.CmdbPortTemplate) bool {
+					return p.Name == access.Name || p.TemplatePath == access.TemplatePath
+				}) {
+					ports = append(ports, access)
+				}
+			}
+		}
 		model.PortTemplates = &ports
 	}
 	return model
@@ -204,6 +216,11 @@ func demandSlots(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, mode
 			ports = filteredStorageSlots(ports, value(g.StorageBondPorts))
 		}
 		return ports
+	}
+	if purpose == "oob" && slices.ContainsFunc(value(m.AssemblyTemplates), func(member cm.CmdbAssemblyTemplate) bool {
+		return member.AssetType == "switch" && templateAllowsPurpose(member, "oob")
+	}) {
+		return nil // Rack OOB endpoints use the cabinet's own access budget.
 	}
 	var out []cm.CmdbPortTemplate
 	for _, member := range value(m.AssemblyTemplates) {

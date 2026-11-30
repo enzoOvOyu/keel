@@ -449,7 +449,7 @@ func TestGB300ReferenceLimitsEachRailLeafToTwoRacks(t *testing.T) {
 	}
 }
 
-func TestOOBSizingDoesNotCountRackAccessSwitchAsBMCClient(t *testing.T) {
+func TestOOBSizingReservesRackClientsForLocalSwitches(t *testing.T) {
 	group := c.KickoffInteractiveDeviceGroup{AssetType: "rack_scale_system"}
 	purpose := []cm.CmdbAssemblyTemplateExternalNetworkPurposes{"oob"}
 	model := cm.CmdbModelRevision{
@@ -462,7 +462,7 @@ func TestOOBSizingDoesNotCountRackAccessSwitchAsBMCClient(t *testing.T) {
 			{TemplatePath: "tray/oob/management/bmc", PortKind: "ethernet"},
 		},
 	}
-	if got := len(demandSlots(group, model, nil, "oob")); got != 3 {
-		t.Fatalf("expected one BMC demand per tray, got %d", got)
+	if got := len(demandSlots(group, model, nil, "oob")); got != 0 {
+		t.Fatalf("rack clients must not increase the site access demand, got %d", got)
 	}
 }
