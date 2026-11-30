@@ -1,0 +1,98 @@
+{
+  "model_id": "e1225982-5eda-52e5-853b-8b6e37320a63",
+  "variant_id": "e6d75ff2-8060-4eab-a09d-b3191f89791a",
+  "configuration_key": "mgx-48u-200gbe-inband-dedicated-storage",
+  "base_revision_id": "db0d0a62-03ab-4ba1-a500-3feb92c78ec1",
+  "model_revision_id": "97469a31-c77b-4eb2-82a6-e7e19e983a8a",
+  "source": "https://docs.nvidia.com/mission-control/docs/north-south-network-deployment-guide/latest/nsnetcfg-input-file-format-manifest.html#gb200-compute-tray-connections",
+  "superseded_paths": [
+    "compute-tray/storage-inband/BF1-P1",
+    "compute-tray/storage-inband/BF1-P2",
+    "compute-tray/storage-inband/BF2-P1",
+    "compute-tray/storage-inband/BF2-P2"
+  ],
+  "port_templates": [
+    {
+      "component_template_ref": null,
+      "connector": "QSFP112",
+      "name": "M1",
+      "port_kind": "ethernet",
+      "supported_speed_bps": [
+        200000000000
+      ],
+      "template_path": "compute-tray/inband/M1"
+    },
+    {
+      "component_template_ref": null,
+      "connector": "QSFP112",
+      "name": "M2",
+      "port_kind": "ethernet",
+      "supported_speed_bps": [
+        200000000000
+      ],
+      "template_path": "compute-tray/inband/M2"
+    },
+    {
+      "component_template_ref": null,
+      "connector": "QSFP112",
+      "name": "S1",
+      "port_kind": "ethernet",
+      "supported_speed_bps": [
+        200000000000
+      ],
+      "template_path": "compute-tray/storage/S1"
+    },
+    {
+      "component_template_ref": null,
+      "connector": "QSFP112",
+      "name": "S2",
+      "port_kind": "ethernet",
+      "supported_speed_bps": [
+        200000000000
+      ],
+      "template_path": "compute-tray/storage/S2"
+    }
+  ],
+  "source_evidence": [
+    {
+      "field_path": "port_templates.compute-tray/inband/M1",
+      "source_url": "https://docs.nvidia.com/mission-control/docs/north-south-network-deployment-guide/latest/nsnetcfg-input-file-format-manifest.html",
+      "source_title": "NVIDIA Mission Control north-south manifest Table 10; NVIDIA DGX GB200 SuperPOD 200GbE BlueField-3",
+      "source_revision": "Mission Control 2.3.0 Table 10",
+      "applicable_variant_id": "e6d75ff2-8060-4eab-a09d-b3191f89791a",
+      "captured_at": "2026-11-30T05:45:55.344Z",
+      "review_state": "approved",
+      "unit": null
+    },
+    {
+      "field_path": "port_templates.compute-tray/inband/M2",
+      "source_url": "https://docs.nvidia.com/mission-control/docs/north-south-network-deployment-guide/latest/nsnetcfg-input-file-format-manifest.html",
+      "source_title": "NVIDIA Mission Control north-south manifest Table 10; NVIDIA DGX GB200 SuperPOD 200GbE BlueField-3",
+      "source_revision": "Mission Control 2.3.0 Table 10",
+      "applicable_variant_id": "e6d75ff2-8060-4eab-a09d-b3191f89791a",
+      "captured_at": "2026-11-30T05:45:55.344Z",
+      "review_state": "approved",
+      "unit": null
+    },
+    {
+      "field_path": "port_templates.compute-tray/storage/S1",
+      "source_url": "https://docs.nvidia.com/mission-control/docs/north-south-network-deployment-guide/latest/nsnetcfg-input-file-format-manifest.html",
+      "source_title": "NVIDIA Mission Control north-south manifest Table 10; NVIDIA DGX GB200 SuperPOD 200GbE BlueField-3",
+      "source_revision": "Mission Control 2.3.0 Table 10",
+      "applicable_variant_id": "e6d75ff2-8060-4eab-a09d-b3191f89791a",
+      "captured_at": "2026-11-30T05:45:55.344Z",
+      "review_state": "approved",
+      "unit": null
+    },
+    {
+      "field_path": "port_templates.compute-tray/storage/S2",
+      "source_url": "https://docs.nvidia.com/mission-control/docs/north-south-network-deployment-guide/latest/nsnetcfg-input-file-format-manifest.html",
+      "source_title": "NVIDIA Mission Control north-south manifest Table 10; NVIDIA DGX GB200 SuperPOD 200GbE BlueField-3",
+      "source_revision": "Mission Control 2.3.0 Table 10",
+      "applicable_variant_id": "e6d75ff2-8060-4eab-a09d-b3191f89791a",
+      "captured_at": "2026-11-30T05:45:55.344Z",
+      "review_state": "approved",
+      "unit": null
+    }
+  ]
+}

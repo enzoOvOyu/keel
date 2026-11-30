@@ -35,10 +35,11 @@ type Config struct {
 }
 
 type Query struct {
-	Question string   `json:"question"`
-	Domains  []string `json:"domains,omitempty"`
-	Profiles []string `json:"equipment_profiles,omitempty"`
-	Limit    int      `json:"limit,omitempty"`
+	Question       string    `json:"question"`
+	Domains        []string  `json:"domains,omitempty"`
+	Profiles       []string  `json:"equipment_profiles,omitempty"`
+	Limit          int       `json:"limit,omitempty"`
+	SourceRevision uuid.UUID `json:"-"`
 }
 
 type Chunk struct {
@@ -155,13 +156,19 @@ func (c *Client) Retrieve(ctx context.Context, q Query) (Result, error) {
 	if len(q.Profiles) > 0 {
 		pageSize = min(2*limit, 10)
 	}
+	conditions := []map[string]string{
+		{"name": "approval_status", "comparison_operator": "=", "value": "approved"},
+		{"name": "effective_version", "comparison_operator": "=", "value": c.cfg.KnowledgeVersion},
+	}
+	if q.SourceRevision != uuid.Nil {
+		conditions = append(conditions, map[string]string{
+			"name": "keel_source_revision_id", "comparison_operator": "=", "value": q.SourceRevision.String(),
+		})
+	}
 	payload := map[string]any{
 		"question": q.Question, "dataset_ids": ids, "page": 1, "page_size": pageSize, "keyword": true,
 		"rerank_id": c.cfg.Reranker, "include_knowledge_compilation": false,
-		"metadata_condition": map[string]any{"logic": "and", "conditions": []map[string]string{
-			{"name": "approval_status", "comparison_operator": "=", "value": "approved"},
-			{"name": "effective_version", "comparison_operator": "=", "value": c.cfg.KnowledgeVersion},
-		}},
+		"metadata_condition": map[string]any{"logic": "and", "conditions": conditions},
 	}
 	body, _ := json.Marshal(payload)
 	key := string(body) + "\n" + strings.Join(q.Profiles, ",") + "\n" + strconv.Itoa(limit)

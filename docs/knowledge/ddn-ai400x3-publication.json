@@ -1,0 +1,16 @@
+{
+  "publisher": "DDN",
+  "product": "DDN AI400X3",
+  "canonical_url": "https://ddn.co.jp/wp/wp-content/uploads/2025/08/DDN-A3I-AI400X3-NVIDIA-GB200-NCP-Reference-Architecture-ja.pdf",
+  "checksum": "8fc45a092ca75f6d8f0b7eba24711e95653c18fa4f4deb2da20a1b6fb019d17c",
+  "source_revision_id": "256479a7-8863-4464-8e08-23e8fc4811a4",
+  "knowledge_pack_revision_id": "01a22af7-51a7-7710-8432-3549108d3f33",
+  "previous_knowledge_pack_revision_id": "01a1f1fb-6a21-7269-a8e2-45520d8d80d6",
+  "ragflow": {
+    "domain": "network-infrastructure",
+    "dataset_id": "077182c03fda4d73a1c1e5b69c572e11",
+    "document_id": "3d23ab5cbe4745c0aac836227c719727",
+    "source_revision_id": "256479a7-8863-4464-8e08-23e8fc4811a4",
+    "indexed_chunks": 46
+  }
+}

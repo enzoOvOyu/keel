@@ -39,6 +39,8 @@
 - 桌面浏览器在 GB300 NVL72 校验草稿输入 3,500 Gb/s，核查后通过提示回到本组设置，保留 3,500 Gb/s 和参考的 1,600 Gb/s 单交换机故障目标。新验证项目 `5965a6da-3e53-47f3-8fe3-ecca56e83acb` 的 AI 生成 `01a22a99-106e-7490-ba78-cbd8ab558a46` 与同稿核查的参考、模式、技术及有效网络要求一致，生成 70 台设备和 291 条端接，留在集中检查。RAGFlow 返回一个片段，来源版本过滤后实际使用 0 个，AI 用了固定包条款。 [桌面验收](docs/qa/kickoff-input-workspace/scoped-compute-review-1440.png)
 
 - Kickoff 1.41.0、生成器 `planning-2026-11-30.7` 沿用 12 个项目的原工程输入重跑，36 个候选逐条核对 139,920 条规划端接，仍在集中检查。独立存储增加交换机互联和逐主机可达核查，10 个项目的三套方案均可在规划图追溯到阵列。GB200 原草稿的 200G 输入仍与当前发布型号冲突，页面明确给出修改入口。H100／H200 大型 UFM 留位调整后每台恢复 8×400G，B200 满配仍明确报告缺口。GB300 超详细档位按实际端口核算，机柜容量前移预检，AI 回退保留检索回执，集中检查可直接比较三套候选。 [整改复测](docs/qa/kickoff-six-gpu-scale/repair-retest.md) · [初始审计](docs/qa/kickoff-six-gpu-scale/README.md)
+- 生成器 `planning-2026-11-30.9` 补齐 GB200 200GbE 独立型号配置和逐托盘的存储拆分定容，18／576 个托盘复测均获得 2×200G 到阵列的规划接入。B200 用 68 台 Leaf 保留 256 台设备的全部 8×400G 和四条 UFM 链路。28 柜 GB300 预检按平面给出 Spine/Core 需求，64／32 台测试输入使 112 台 Leaf 都达到 14.4 Tb/s。DDN 已发布至新知识包并建立真实向量索引，8 个精确片段进入成功的 AI 核查。规划留在集中检查，200G 线材与光模块采购缺口另有记录。 [四项根因复测](docs/qa/kickoff-six-gpu-scale/remaining-four-retest.md)
+
 
 - 生成器 `planning-2026-11-30.1` 将 SU 首档数量和交换机核算接入设备需求的 AI 核查。31 台 UFM 接法适用于精确 DGX H100／H200／B200 SuperPOD，64 台适用于 DGX B300 Spectrum-X，8 柜适用于 DGX GB200 SuperPOD，1 柜适用于 GB300 Enterprise Spectrum-X。小规模按本期定容并保留参考 Rail／Plane。明确多出的计算交换机生成计划备件，用户确认入库时采用现有项目备件关联。六个原模拟项目已补齐需求并重新生成，留在集中检查。 [六项目记录](docs/qa/kickoff-su-sizing/README.md)
 - 生成器 `planning-2026-11-30.2` 为 GB300 Spectrum-X 单柜保留 144 条计算接入，独立 Spine 为 0；多柜按实际 Rail 组和参考档位定容。工程输入的「核查并继续」先按当前草稿调用设备需求核查，用户审阅后进入生成。GB300 原模拟项目已重新生成待确认方案。 [定容和页面复测](docs/qa/kickoff-gb300-sizing/README.md)

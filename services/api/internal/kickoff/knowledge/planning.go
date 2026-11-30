@@ -15,7 +15,7 @@ type PlanningSource struct {
 func (s *Service) PlanningSources(ctx context.Context, pack uuid.UUID) ([]PlanningSource, error) {
 	rows, err := s.IAM.Pool.Query(ctx, `SELECT s.source_revision_id,s.canonical_url,s.title,s.applicability
  FROM platform.knowledge_source s JOIN platform.knowledge_pack p ON s.source_revision_id=ANY(p.source_revision_ids)
- WHERE p.revision_id=$1 AND p.state='passed' AND s.state IN ('approved','superseded') AND s.publisher='NVIDIA' ORDER BY s.canonical_url,s.source_revision_id`, pack)
+ WHERE p.revision_id=$1 AND p.state='passed' AND s.state IN ('approved','superseded') AND s.publisher IN ('NVIDIA','DDN') ORDER BY s.canonical_url,s.source_revision_id`, pack)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +51,8 @@ func (s *Service) PlanningSearch(ctx context.Context, pack uuid.UUID, queries []
  CROSS JOIN LATERAL (SELECT c.* FROM platform.knowledge_chunk c
  WHERE c.source_revision_id=q.source AND c.search_vector @@ websearch_to_tsquery('english',q.query)
  ORDER BY ts_rank_cd(c.search_vector,websearch_to_tsquery('english',q.query)) DESC,c.ordinal LIMIT 2) c
- WHERE p.state='passed' AND s.state IN ('approved','superseded') AND s.publisher='NVIDIA'
+ WHERE p.state='passed' AND s.state IN ('approved','superseded')
+   AND (s.publisher='NVIDIA' OR (s.publisher='DDN' AND q.topic='dedicated_storage'))
  ORDER BY q.topic,s.canonical_url,c.ordinal`, pack, marshal(queries))
 	if err != nil {
 		return nil, err

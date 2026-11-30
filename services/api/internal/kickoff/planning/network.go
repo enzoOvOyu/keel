@@ -433,6 +433,10 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					}
 				}
 				wiringNodes = referenceNodes
+				if reference.SUSize > 0 && !dual {
+					// 增配的 Leaf 继续按同一 SU/Rail 顺序接入，不形成空组。
+					leafCohorts = ((referenceNodes + reference.SUSize - 1) / reference.SUSize) * len(reference.RailGroups)
+				}
 				if reference.SUSize == 0 {
 					tranche := referenceNodes
 					if reference.NativeRailPorts && reference.ReferenceID == "gb200-nvl72" {
@@ -535,7 +539,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						reservedUplink[leaf.key] = plannedLayout.leafDownlinks(reference, wiringNodes, i) * int64(reference.LaneRateBps)
 					case gb200SLG && i < leafCohorts:
 						reservedUplink[leaf.key] = 18 * int64(reference.LaneRateBps)
-					case reference.SUSize > 0 && referenceNodes >= dgxIBReferenceNodesWithUFM && i < ((referenceNodes+reference.SUSize-1)/reference.SUSize)*len(reference.RailGroups):
+					case reference.SUSize > 0 && referenceNodes >= dgxIBReferenceNodesWithUFM &&
+						(dual && i < ((referenceNodes+reference.SUSize-1)/reference.SUSize)*len(reference.RailGroups) ||
+							!dual && i < leafCohorts && i+leafCohorts >= len(leaves)):
 						reservedUplink[leaf.key] = int64(reference.SUSize) * int64(reference.LaneRateBps)
 					}
 				}
@@ -878,7 +884,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				for si := range spines {
 					key := peerDomain(si, false)
 					spinesByDomain[key] = append(spinesByDomain[key], si)
-					if len(cores) == 0 {
+					if len(cores) == 0 && !(dual && structured) {
 						continue
 					}
 					spine := spines[si].key
@@ -888,6 +894,12 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						}
 					}
 				}
+				demandByDomain := make(map[spineDomain]int64)
+				if dual && structured {
+					for li, leaf := range leaves {
+						demandByDomain[peerDomain(li, true)] += max(leafLoad[leaf.key], reservedUplink[leaf.key])
+					}
+				}
 				for li, leaf := range leaves {
 					needed := max(leafLoad[leaf.key], reservedUplink[leaf.key])
 					if needed == 0 {
@@ -895,10 +907,28 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					}
 					// Reference wiring balances each leaf across same-plane peers before proximity.
 					peerLinks := make(map[string]int)
-					eligible := spinesByDomain[peerDomain(li, true)]
+					domain := peerDomain(li, true)
+					eligible := spinesByDomain[domain]
+					target := needed
+					if dual && structured {
+						var capacity int64
+						for _, si := range eligible {
+							spine := spines[si].key
+							available := spineRemaining[spine]
+							if len(cores) > 0 {
+								available = int64(math.Floor((float64(available)*coreRatio - float64(spineLoad[spine])) / (1 + coreRatio)))
+							}
+							capacity += max(0, available) / int64(reference.LaneRateBps) * int64(reference.LaneRateBps)
+						}
+						lane := int64(reference.LaneRateBps)
+						if remaining := demandByDomain[domain]; capacity < remaining {
+							target = min(needed, int64(math.Ceil(float64(capacity)*float64(needed)/float64(remaining)/float64(lane)))*lane)
+						}
+						demandByDomain[domain] -= needed
+					}
 					order := make([]int, len(eligible))
 					for n, ap := range ports[leaf.key] {
-						if needed <= 0 {
+						if target <= 0 {
 							break
 						}
 						if used[leaf.key+"/"+ap.Name] {
@@ -945,6 +975,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 									spineRemaining[spine.key] -= int64(speed(bp))
 									spineLoad[spine.key] += bandwidth
 									needed -= bandwidth
+									target -= bandwidth
 									connected = true
 									break
 								}

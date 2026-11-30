@@ -11,6 +11,29 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
+func TestStorageBreakoutDemandCountsEveryRackTray(t *testing.T) {
+	const rate = 200_000_000_000
+	model := cm.CmdbModelRevision{
+		AssemblyTemplates: ptr([]cm.CmdbAssemblyTemplate{{
+			AssetType: "compute_tray", Quantity: 18, PortTemplatePrefix: ptr("compute-tray"),
+			ExternalNetworkPurposes: ptr([]cm.CmdbAssemblyTemplateExternalNetworkPurposes{"storage"}),
+		}}),
+		PortTemplates: ptr([]cm.CmdbPortTemplate{
+			{TemplatePath: "compute-tray/storage/S1", PortKind: "ethernet", SupportedSpeedBps: []int{rate}},
+			{TemplatePath: "compute-tray/storage/S2", PortKind: "ethernet", SupportedSpeedBps: []int{rate}},
+			{TemplatePath: "compute-tray/inband/M1", PortKind: "ethernet", SupportedSpeedBps: []int{rate}},
+		}),
+	}
+	plan := c.KickoffSiteStorageGroup{
+		Mode: "dedicated", MinimumMemberCount: ptr(2), MinimumHostGbps: ptr(float32(400)),
+		Intent: &c.StorageNetworkIntent{LinkGbps: 400, HostLinkGbps: ptr(200)},
+	}
+	group := c.KickoffInteractiveDeviceGroup{AssetType: "rack_scale_system"}
+	if got := storageFrontLinkDemand(group, model, nil, plan, rate); got != 36 {
+		t.Fatalf("got %d 200G switch links, want 36 across the 18 trays", got)
+	}
+}
+
 func TestSiteSharedPowerUsesOneCapacityForAllRacks(t *testing.T) {
 	site := &c.KickoffSitePlanningConstraints{FacilityGroups: ptr([]c.KickoffSiteFacilityGroup{
 		{Kind: "power", Label: "electrical zone", RackKeys: []string{"a", "b"}, AvailableW: ptr(float32(20000)), AvailableAfterFailureW: ptr(float32(16000))},

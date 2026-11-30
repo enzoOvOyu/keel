@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-30.7"
+const Version = "planning-2026-11-30.9"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -1968,9 +1968,11 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			})
 		}
 		if plane == "storage" && storagePlan.Intent != nil {
+			clientRate := storageSideRate(storagePlan.Intent, false) * 1_000_000_000
+			arrayRate := storagePlan.Intent.LinkGbps * 1_000_000_000
 			ports = slices.DeleteFunc(slices.Clone(ports), func(port cm.CmdbPortTemplate) bool {
 				return !networkPort(port, storageTechnology(storagePlan.Intent)) ||
-					!slices.Contains(port.SupportedSpeedBps, storagePlan.Intent.LinkGbps*1_000_000_000)
+					(!slices.Contains(port.SupportedSpeedBps, arrayRate) && !slices.Contains(port.SupportedSpeedBps, clientRate))
 			})
 		}
 		if role == ManagementSwitchRole && len(convergedPorts) > 0 &&
@@ -2007,7 +2009,9 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		item.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &group, Required: &minimumCore, Available: ptr(existing["super_spine"])}
 		issues = append(issues, item)
 	}
-	for _, role := range []string{"leaf", "spine", "oob_switch", ManagementSwitchRole, "storage_switch"} {
+	computeRequirement := requirements[networkRequirementKey{group, "compute"}]
+	coreRatio := max(float64(1), float64(value(computeRequirement.MaxInterSuOversubscription)))
+	for _, role := range []string{"leaf", "spine", "super_spine", "oob_switch", ManagementSwitchRole, "storage_switch"} {
 		demand := leafDemand
 		minimum := 0
 		if dual && role == "leaf" && len(demand) > 0 {
@@ -2024,6 +2028,20 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				if dual {
 					demand = planeBandwidth[:]
 				}
+			}
+			if dual && existing["super_spine"] > 0 {
+				demand = slices.Clone(demand)
+				for i, downstream := range demand {
+					demand[i] += int64(math.Ceil(float64(downstream) / coreRatio))
+				}
+			}
+		case "super_spine":
+			if !dual || existing[role] == 0 || len(spineDemand) == 0 {
+				continue
+			}
+			demand = slices.Clone(spineDemand)
+			for i, downstream := range demand {
+				demand[i] = int64(math.Ceil(float64(downstream) / coreRatio))
 			}
 		case "oob_switch", ManagementSwitchRole, "storage_switch":
 			plane := "storage"
@@ -2056,11 +2074,9 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				}
 				count := len(slots)
 				if plane == "storage" && storagePlan.Intent != nil {
-					d := device{kind: g.AssetType, role: hostPlanningRole(g), groupInput: g}
-					if !dedicatedStorageTarget(d, slots) && g.AssetType != "rack_scale_system" {
-						continue
-					}
-					count = dedicatedStorageLinkDemand(d, storagePlan, slots)
+					d := device{kind: g.AssetType, role: hostPlanningRole(g), groupInput: g, model: m}
+					rate := storageSideRate(storagePlan.Intent, storageAppliance(d)) * 1_000_000_000
+					count = storageFrontLinkDemand(g, m, models, storagePlan, rate)
 				}
 				endpoints += int64(g.Quantity) * int64(count)
 			}

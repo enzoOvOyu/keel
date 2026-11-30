@@ -201,19 +201,9 @@ func storageFrontDemands(groups []c.KickoffInteractiveDeviceGroup, models map[uu
 		}
 		model, _ := planningModel(group, models[value(group.ModelRevisionId)])
 		device := device{kind: group.AssetType, role: hostPlanningRole(group), model: model, groupInput: group}
-		ports := demandSlots(group, model, models, "storage")
-		if !dedicatedStorageTarget(device, ports) {
-			continue
-		}
 		appliance := storageAppliance(device)
 		rate := storageSideRate(intent, appliance) * 1_000_000_000
-		count := 0
-		for _, port := range ports {
-			if slices.Contains(port.SupportedSpeedBps, rate) {
-				count++
-			}
-		}
-		count = min(count, dedicatedStorageLinkDemand(device, plans[key], ports))
+		count := storageFrontLinkDemand(group, model, models, plans[key], rate)
 		if totals[key] == nil {
 			totals[key] = map[int]int{}
 		}
@@ -227,6 +217,40 @@ func storageFrontDemands(groups []c.KickoffInteractiveDeviceGroup, models map[uu
 		}
 	}
 	return totals
+}
+
+// NVL72 的最小链路数属于每个计算托盘。按成员计算后再乘柜数，
+// 使交换机拆分模式与最终逐托盘布线使用同一份需求。
+func storageFrontLinkDemand(group c.KickoffInteractiveDeviceGroup, model cm.CmdbModelRevision, models map[uuid.UUID]cm.CmdbModelRevision, plan c.KickoffSiteStorageGroup, rate int) int {
+	count := func(d device, ports []cm.CmdbPortTemplate) int {
+		if !dedicatedStorageTarget(d, ports) {
+			return 0
+		}
+		compatible := 0
+		for _, port := range ports {
+			if rate == 0 || slices.Contains(port.SupportedSpeedBps, rate) {
+				compatible++
+			}
+		}
+		return min(compatible, dedicatedStorageLinkDemand(d, plan, ports))
+	}
+	if group.AssetType != "rack_scale_system" {
+		d := device{kind: group.AssetType, role: hostPlanningRole(group), model: model, groupInput: group}
+		return count(d, demandSlots(group, model, models, "storage"))
+	}
+	total := 0
+	for _, member := range value(model.AssemblyTemplates) {
+		if !templateAllowsPurpose(member, "storage") {
+			continue
+		}
+		memberModel := assemblyMemberModel(model, member, models)
+		memberInput := group
+		memberInput.StorageBondPorts = memberStorageBondPorts(group, member)
+		d := device{kind: string(member.AssetType), model: memberModel, groupInput: memberInput}
+		ports := filteredStorageSlots(Slots(memberModel, "storage"), value(memberInput.StorageBondPorts))
+		total += member.Quantity * count(d, ports)
+	}
+	return total
 }
 
 func compatibleSwitchModes(model cm.CmdbModelRevision, rates map[int]bool) []c.KickoffPlanningPortMode {

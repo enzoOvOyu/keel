@@ -317,6 +317,9 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 	}
 	storageEvidence := <-storage
 	if len(storageTargets) > 0 {
+		if err := r.addPublishedStorageKnowledge(ctx, *in.PackRevision, sources, storageTargets, &storageEvidence); err != nil {
+			return state, err
+		}
 		in.Context["storage_knowledge_support"] = storageEvidence.support
 		in.Context["storage_knowledge_status"] = storageEvidence.status
 		if state.Retrieval == nil {
@@ -325,6 +328,7 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 		state.Retrieval.Storage = map[string]any{
 			"status": storageEvidence.status, "retrieved": storageEvidence.retrieved,
 			"used_in_context": len(storageEvidence.evidence), "product_support": storageEvidence.support,
+			"rag_used_in_context": len(storageEvidence.evidence) - storageEvidence.published, "rejected": storageEvidence.rejected,
 		}
 		state.Retrieval.ApprovedPack = append(state.Retrieval.ApprovedPack, storageEvidence.references...)
 		for _, evidence := range storageEvidence.evidence {
@@ -551,6 +555,64 @@ type storageRetrieval struct {
 	retrieved  int
 	support    map[string][]uuid.UUID
 	status     string
+	published  int
+	rejected   map[string]int
+}
+
+func storageProductToken(text, product string) bool {
+	return slices.Contains(strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
+		return (r < 'a' || r > 'z') && (r < '0' || r > '9')
+	}), product)
+}
+
+func ddnPlanningSource(source knowledge.PlanningSource) bool {
+	u, err := url.Parse(source.URL)
+	return err == nil && u.Scheme == "https" && slices.Contains([]string{"www.ddn.com", "ddn.com", "ddn.co.jp"}, u.Hostname()) &&
+		storageProductToken(source.Title+" "+u.Path, "ai400x3")
+}
+
+func (r Runner) addPublishedStorageKnowledge(ctx context.Context, pack uuid.UUID, sources []knowledge.PlanningSource, targets []storageKnowledgeTarget, out *storageRetrieval) error {
+	var queries []knowledge.PlanningQuery
+	for _, target := range targets {
+		if target.solution != "ddn_ai400x3" || len(out.support[target.solution]) > 0 {
+			continue
+		}
+		for _, source := range sources {
+			if ddnPlanningSource(source) {
+				queries = append(queries, knowledge.PlanningQuery{Source: source.Revision, Topic: "dedicated_storage",
+					Query: `"AI400X3" OR "RoCE" OR "400GbE" OR "GB200"`})
+			}
+		}
+	}
+	if len(queries) == 0 {
+		return nil
+	}
+	chunks, err := r.Knowledge.PlanningSearch(ctx, pack, queries)
+	if err != nil {
+		return err
+	}
+	if out.support == nil {
+		out.support = map[string][]uuid.UUID{}
+	}
+	for _, chunk := range chunks {
+		if containsUUID(out.support["ddn_ai400x3"], chunk.ChunkId) {
+			continue
+		}
+		excerpt, _, _ := documentKnowledgeExcerpt(redact(chunk.Text), "", 1400)
+		if excerpt == "" {
+			continue
+		}
+		out.support["ddn_ai400x3"] = append(out.support["ddn_ai400x3"], chunk.ChunkId)
+		out.references = append(out.references, RegionKnowledge{Ref: chunk.ChunkId, Title: chunk.Title, SourceURL: chunk.CanonicalURL, Version: chunk.DocumentVersion})
+		out.evidence = append(out.evidence, Evidence{ID: chunk.ChunkId, Kind: "knowledge_pack", Approved: true, Text: excerpt,
+			Locator: map[string]any{"origin": "published_pack", "topic": "dedicated_storage", "source_revision_id": chunk.SourceRevisionId,
+				"canonical_url": chunk.CanonicalURL, "title": chunk.Title, "version": chunk.DocumentVersion}})
+		out.published++
+	}
+	if out.published > 0 {
+		out.status = "published_pack"
+	}
+	return nil
 }
 
 func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.UUID]knowledge.PlanningSource, targets []storageKnowledgeTarget) storageRetrieval {
@@ -558,11 +620,23 @@ func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.U
 	for _, target := range targets {
 		terms = append(terms, target.product+" "+target.transport)
 	}
-	result, err := r.Retriever.Retrieve(ctx, ragflow.Query{
+	query := ragflow.Query{
 		Domains: []string{"network-infrastructure", "device-specifications", "deployment"},
 		Limit:   8, Question: strings.Join(terms, "; ") + " storage fabric reference architecture client NIC controller uplink switch port speed and topology",
-	})
-	out := storageRetrieval{status: "no_match", support: map[string][]uuid.UUID{}, retrieved: len(result.Chunks)}
+	}
+	if len(targets) == 1 && targets[0].solution == "ddn_ai400x3" {
+		var refs []uuid.UUID
+		for id, source := range sources {
+			if ddnPlanningSource(source) {
+				refs = append(refs, id)
+			}
+		}
+		if len(refs) == 1 {
+			query.SourceRevision = refs[0]
+		}
+	}
+	result, err := r.Retriever.Retrieve(ctx, query)
+	out := storageRetrieval{status: "no_match", support: map[string][]uuid.UUID{}, retrieved: len(result.Chunks), rejected: map[string]int{}}
 	if err != nil {
 		out.status = "degraded"
 		return out
@@ -570,17 +644,16 @@ func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.U
 	for _, chunk := range result.Chunks {
 		id, _ := uuid.Parse(fmt.Sprint(chunk.Metadata["keel_source_revision_id"]))
 		source, ok := sources[id]
-		if !ok {
+		if !ok || query.SourceRevision != uuid.Nil && id != query.SourceRevision {
+			out.rejected["source_revision_outside_pack"]++
 			continue
 		}
 		text, _, _ := documentKnowledgeExcerpt(redact(chunk.Text), "", 1400)
 		if text == "" {
+			out.rejected["empty_excerpt"]++
 			continue
 		}
 		material := strings.ToLower(source.Title + " " + source.URL + " " + text)
-		words := strings.FieldsFunc(material, func(r rune) bool {
-			return (r < 'a' || r > 'z') && (r < '0' || r > '9')
-		})
 		// Only exact product or generic NVIDIA storage architecture evidence
 		// belongs in the dedicated storage context. An adjacent SKU is not evidence.
 		ref := retrievalReference(result.ID, chunk)
@@ -589,12 +662,12 @@ func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.U
 			applies := false
 			switch target.solution {
 			case "ddn_ai400x3":
-				applies = slices.Contains(words, "ai400x3")
+				applies = storageProductToken(material, "ai400x3")
 			case "vast_dase":
 				applies = strings.Contains(material, "vast") &&
 					(strings.Contains(material, "dase") || strings.Contains(material, "c-node") && strings.Contains(material, "d-box"))
 			case "dell_powerscale_f710":
-				applies = strings.Contains(material, "powerscale") && slices.Contains(words, "f710")
+				applies = strings.Contains(material, "powerscale") && storageProductToken(material, "f710")
 			case "custom":
 				applies = strings.Contains(source.URL, "docs.nvidia.com/") &&
 					(strings.Contains(material, "storage fabric") || strings.Contains(material, "storage architecture"))
@@ -603,6 +676,9 @@ func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.U
 				out.support[target.solution] = append(out.support[target.solution], ref)
 				matched = true
 			}
+		}
+		if !matched {
+			out.rejected["product_scope_mismatch"]++
 		}
 		if matched && !slices.ContainsFunc(out.evidence, func(e Evidence) bool { return e.ID == ref }) {
 			out.references = append(out.references, RegionKnowledge{
