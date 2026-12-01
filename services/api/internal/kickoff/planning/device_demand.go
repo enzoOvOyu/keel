@@ -135,7 +135,7 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 		}
 	}
 	result.PowerEstimates = planningPowerEstimates(in, models, Policy(in))
-	checkDevicePower(in, models, local, func(check, focus, subject string) {
+	shortOnPlacement := checkDevicePower(in, models, local, func(check, focus, subject string) {
 		if focus == "" {
 			add("power", check)
 		} else {
@@ -252,7 +252,25 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 			}
 		}
 		devices, _ := planningDevices(sized, models, Policy(sized))
-		draftPairs, networkIssues := networkWithSite(devices, proposal, sized.SiteConstraints)
+		planes := map[string]computePlaneMask{}
+		draftPairs, networkIssues := networkWithSite(devices, proposal, sized.SiteConstraints, placementRouting{recordSwitchPlane: func(key string, plane computePlaneMask) {
+			planes[key] = plane
+		}})
+		if shortOnPlacement && len(sized.DeviceGroups) > 0 && len(draft.DeviceGroups) == len(in.DeviceGroups) {
+			trialDevices := slices.Clone(devices)
+			policy := Policy(sized)
+			racks, _ := makeRacks(sized, models, policy)
+			reserveAssemblies(trialDevices, racks, policy)
+			refreshAssemblyGeometry(sized, racks, models)
+			allocate(trialDevices, racks, draftPairs, policy, sized, planes)
+			repairPlacement(trialDevices, sized, models, policy)
+			if racks, ok := rebuildRacks(trialDevices, sized, models, policy); ok {
+				if finding := rackExpansionFinding(trialDevices, racks, sized, models, policy); finding != nil {
+					zh, en, _ := strings.Cut(finding.Message, " / ")
+					action("power", local(zh, en), "room", "")
+				}
+			}
+		}
 		for _, check := range computeNodeBandwidthFindings(proposal, devices, draftPairs, sized.SiteConstraints) {
 			if check.Code == "SITE_REQUIREMENT_COMPUTE_ACCESS" {
 				networkIssues = append(networkIssues, check)

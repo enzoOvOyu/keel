@@ -48,6 +48,7 @@ export function RoomResourceWorkspace({
   disabled,
   active = true,
   initialLayoutId,
+  initialRackKey,
   children,
   pending,
   onPendingChange,
@@ -57,6 +58,7 @@ export function RoomResourceWorkspace({
   disabled: boolean;
   active?: boolean;
   initialLayoutId?: string;
+  initialRackKey?: string;
   children?: ReactNode;
   pending: boolean;
   onPendingChange: (pending: boolean) => void;
@@ -84,9 +86,10 @@ export function RoomResourceWorkspace({
   );
   const firstRoom =
     rooms.find(
-      ({ target }) =>
-        target.room === initialLayout?.room &&
-        target.site === (initialLayout?.site || ""),
+      ({ target, members }) =>
+        members.some((rack) => rack.resource_key === initialRackKey) ||
+        (target.room === initialLayout?.room &&
+          target.site === (initialLayout?.site || "")),
     ) || rooms[0];
   const [target, setTarget] = useState<Target | null>(
     () => firstRoom?.target || null,
@@ -101,7 +104,7 @@ export function RoomResourceWorkspace({
       ),
     ),
   );
-  const [layoutOpen, setLayoutOpen] = useState(false);
+  const [layoutOpen, setLayoutOpen] = useState(!!initialRackKey && active);
   const [picker, setPicker] = useState(false);
   const [applied, setApplied] = useState(
     () =>

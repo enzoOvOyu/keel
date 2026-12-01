@@ -966,6 +966,9 @@ export function PlanningInputs({
                   <RoomResourceWorkspace
                     key={(value.resource_source_ids || []).join(",")}
                     active={roomMode === "manual"}
+                    initialRackKey={
+                      focus?.focus === "rack-layout" ? focus.subject : undefined
+                    }
                     value={value}
                     onChange={change}
                     pending={roomLayoutPending}

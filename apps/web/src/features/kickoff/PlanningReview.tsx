@@ -862,7 +862,9 @@ export function PlanningReview({
                   <div className="font-medium">{w(...reason)}</div>
                   {issue.subject && (
                     <div className="mt-1 break-words text-xs text-muted-foreground">
-                      {issue.subject} · {issue.count}
+                      {issue.subject}
+                      {issue.code !== "RACK_EXPANSION_RECOMMENDED" &&
+                        ` · ${issue.count}`}
                       {issue.code === "POWER_UNKNOWN" && w(" 台", " devices")}
                     </div>
                   )}

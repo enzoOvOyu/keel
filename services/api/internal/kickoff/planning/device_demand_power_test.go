@@ -211,3 +211,43 @@ func TestPlanningPowerUsesVendorReferenceBeforeScalingTypical(t *testing.T) {
 		t.Fatalf("expected verified maximum to take precedence, got %g (%s)", value(watts), basis)
 	}
 }
+
+func TestRackExpansionUsesRemainingPlacementAndSharedSupply(t *testing.T) {
+	input := c.KickoffInteractiveInput{
+		Resources: []c.KickoffInteractiveRackResource{{
+			ResourceKey: "R1", Room: ptr("GPU"), AvailablePowerW: ptr(float32(80000)),
+		}},
+	}
+	input.Resources[0].AvailableU = append(input.Resources[0].AvailableU, struct {
+		Height float32 `json:"height"`
+		Start  float32 `json:"start"`
+	}{Height: 42, Start: 1})
+	policy := Policy(input)
+	devices := make([]device, 18)
+	for idx := range devices {
+		devices[idx] = device{group: "GPU", kind: "server", face: "both", height: 8, power: ptr(float32(14500))}
+	}
+	racks, _ := makeRacks(input, nil, policy)
+	racks[0].power = 43500
+
+	got := rackExpansionFinding(devices, racks, input, nil, policy)
+	if got == nil || got.Code != "RACK_EXPANSION_RECOMMENDED" || got.Count != 6 {
+		t.Fatalf("18 devices require six cabinets at three per cabinet: %+v", got)
+	}
+	budget := &sitePowerBudget{limit: 300000, load: 43500}
+	racks[0].sharedPower = []*sitePowerBudget{budget}
+	got = rackExpansionFinding(devices, racks, input, nil, policy)
+	if got == nil || got.Code != "RACK_EXPANSION_SHARED_POWER_SHORTFALL" || !strings.Contains(got.Message, "4.5 kW") {
+		t.Fatalf("shared supply shortfall: %+v", got)
+	}
+	if budget.load != 43500 || devices[0].rack != "" || devices[0].start != 0 {
+		t.Fatal("the estimate changed the saved placement")
+	}
+
+	devices = devices[:1]
+	devices[0].power = ptr(float32(57000))
+	got = rackExpansionFinding(devices, racks, input, nil, policy)
+	if got == nil || got.Code != "RACK_EXPANSION_SUPPLY_REQUIRED" {
+		t.Fatalf("same-spec rack cannot supply one device: %+v", got)
+	}
+}

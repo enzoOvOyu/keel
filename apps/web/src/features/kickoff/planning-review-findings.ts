@@ -5,6 +5,7 @@ type Group = components["schemas"]["KickoffInteractiveDeviceGroup"];
 type Copy = [string, string];
 export type PlanningInputFocus =
   | "room"
+  | "rack-layout"
   | "rack"
   | "devices"
   | "model"
@@ -154,6 +155,16 @@ const rules: Record<string, Rule> = {
   PLACEMENT_UNAVAILABLE: room,
   PLACEMENT_U_CAPACITY_GAP: placement,
   PLACEMENT_SUPPLY_LIMIT: rack,
+  RACK_EXPANSION_RECOMMENDED: {
+    tab: "room",
+    focus: "rack-layout",
+    impact: [
+      "数量按当前待落位设备试排。请在机房布局确认新增柜位及可用供电，再重新生成。",
+      "The count is based on a trial placement of the remaining equipment. Confirm space and power for the new cabinets, then regenerate.",
+    ],
+  },
+  RACK_EXPANSION_SHARED_POWER_SHORTFALL: { tab: "room", focus: "room" },
+  RACK_EXPANSION_SUPPLY_REQUIRED: { tab: "room", focus: "room" },
   DEVICE_HEIGHT_UNKNOWN: { ...modelPorts, tab: "room" },
   DEVICE_DEPTH_EXCEEDS_RACK: { ...modelPorts, tab: "room" },
   ASSEMBLY_FOOTPRINT_EXCEEDS_POSITION: room,
@@ -429,6 +440,7 @@ const rules: Record<string, Rule> = {
 
 export const inputAnchors: Record<PlanningInputFocus, string> = {
   room: "interactive-room-resources",
+  "rack-layout": "interactive-room-resources",
   rack: "interactive-room-resources",
   devices: "interactive-device-demand",
   model: "interactive-device-demand",
@@ -443,6 +455,7 @@ export const inputAnchors: Record<PlanningInputFocus, string> = {
 
 export const inputAction: Record<PlanningInputFocus, Copy> = {
   room: ["修改机房资源", "Edit room resources"],
+  "rack-layout": ["调整机柜数量", "Change rack quantity"],
   rack: ["修改机柜条件", "Edit rack conditions"],
   devices: ["修改设备需求", "Edit device demand"],
   model: ["核对型号配置", "Review model configuration"],
@@ -611,7 +624,8 @@ export function reviewFindings(
         ),
       );
       const subject =
-        (rule.focus === "rack" && issue.detail?.rack_keys?.length === 1
+        ((rule.focus === "rack" || rule.focus === "rack-layout") &&
+        issue.detail?.rack_keys?.length === 1
           ? issue.detail.rack_keys[0]
           : undefined) ||
         (rule.focus !== "rack" && issue.detail?.group_keys?.length === 1

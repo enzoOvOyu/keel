@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-30.16"
+const Version = "planning-2026-12-01.1"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -495,6 +495,9 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		solution.ComputeUnits = &units
 	}
 	records := placementRecords(&solution, ds, rs, policy, in.SiteConstraints)
+	if finding := rackExpansionFinding(ds, rs, in, models, policy); finding != nil {
+		solution.Issues = append(solution.Issues, *finding)
+	}
 	records = recordComputeMembership(records, assignments, in.SiteConstraints)
 	records = appendSiteReservations(records, reservations)
 	out.Metrics["allocation_ms"] = float32(time.Since(placeStart).Microseconds()) / 1000
