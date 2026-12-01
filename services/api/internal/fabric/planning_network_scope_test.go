@@ -139,6 +139,32 @@ func TestFixedFabricIdentityKeepsSameNamedScopesAndSharedPhysicalMembers(t *test
 	}
 }
 
+func TestFixedFabricWithoutPlaneConsumesOnlyItsWiredRoleMembers(t *testing.T) {
+	wired := scopeDevice("switch", "management_switch", "")
+	unwired := scopeDevice("switch", "management_switch", "")
+	host := scopeDevice("server", "cpu_server", "")
+	link := scopeWire(wired, host, "management", "management", "ethernet")
+	link.PlanningFabricID, link.PlanningFabricType = uuid.New(), "management"
+	facts := scopeFacts(wired, unwired, host)
+	facts.Links = []cmdb.FabricPlanningLink{link}
+	var topology planningTopology
+	workspace := uuid.New()
+	topology.populateNetworkScope(workspace, []uuid.UUID{wired.AssetID, unwired.AssetID}, nil, f.FabricPlan{}, facts)
+	scopes := topology.planScopes(workspace)
+	if len(scopes) != 2 {
+		t.Fatalf("expected one fixed and one role-only scope, got %#v", scopes)
+	}
+	for _, scope := range scopes {
+		want := wired.AssetID
+		if scope.FabricId == nil {
+			want = unwired.AssetID
+		}
+		if !slices.Equal(scope.AssetIds, []uuid.UUID{want}) {
+			t.Fatalf("unexpected members for scope %s: %v", scope.ScopeKey, scope.AssetIds)
+		}
+	}
+}
+
 func TestPlanningNetworkKeepsMultiplePurposesAndConfiguredSpeedEvidence(t *testing.T) {
 	leaf := scopeDevice("switch", "leaf", "")
 	storage := scopeDevice("switch", "storage_switch", "")

@@ -205,3 +205,22 @@ func TestPlanningScopeSeedsAuthorizedLegacyOverrides(t *testing.T) {
 		t.Fatal("old site routing was copied despite ambiguous membership")
 	}
 }
+
+func TestConfirmFabricRetainsUnwiredRoleTargets(t *testing.T) {
+	wired, unwired, fabricID := uuid.New(), uuid.New(), uuid.New()
+	ids := []uuid.UUID{wired, unwired}
+	fallback := f.FabricPlanScope{ScopeKey: "role", Purpose: "storage", AssetIds: ids,
+		NetworkGroups: []f.FabricReviewNetworkGroup{{AssetIds: ids}}}
+	previous := f.FabricPlan{WorkspaceRevision: 1, ScopePlans: &[]f.FabricScopedImplementation{
+		{ScopeKey: "role", Scope: &fallback, Implementation: f.FabricImplementationPlan{TargetAssetIds: ids}},
+	}}
+	explicit := f.FabricPlanScope{ScopeKey: "fabric", Purpose: "storage", FabricId: &fabricID, AssetIds: []uuid.UUID{wired}}
+	branches := nextScopedImplementations(previous, f.FabricWorkspace{Revision: 1}, &explicit,
+		&f.FabricImplementationPlan{TargetAssetIds: explicit.AssetIds}, 2)
+	if len(branches) != 2 || !slices.Equal(branches[1].Scope.AssetIds, []uuid.UUID{unwired}) ||
+		!slices.Equal(branches[1].Scope.NetworkGroups[0].AssetIds, []uuid.UUID{unwired}) ||
+		!slices.Equal(branches[1].Implementation.TargetAssetIds, []uuid.UUID{unwired}) ||
+		len(fallback.AssetIds) != 2 {
+		t.Fatalf("overlap or lost role-only target: %#v", branches)
+	}
+}

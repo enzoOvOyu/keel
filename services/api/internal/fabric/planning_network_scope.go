@@ -695,9 +695,9 @@ func (t *planningTopology) finishNetworkScope(workspace uuid.UUID, plan f.Fabric
 			continue
 		}
 		for _, m := range d.memberships {
-			if m.planeName == "" && m.planeID == uuid.Nil && coverage[id][m] == nil &&
+			if m.fabricID == uuid.Nil && m.planeName == "" && m.planeID == uuid.Nil && coverage[id][m] == nil &&
 				slices.ContainsFunc(d.memberships, func(candidate planningNetworkMembership) bool {
-					return candidate.purpose == m.purpose && candidate.planeName != "" && coverage[id][candidate] != nil
+					return candidate.purpose == m.purpose && (candidate.fabricID != uuid.Nil || candidate.planeID != uuid.Nil || candidate.planeName != "") && coverage[id][candidate] != nil
 				}) {
 				continue
 			}

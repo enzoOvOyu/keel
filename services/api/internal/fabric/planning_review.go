@@ -281,17 +281,29 @@ func fixedComputeSegments(links []cmdb.FabricPlanningLink) []f.FabricComputeSegm
 }
 
 func scopedComputeCapacity(segments []f.FabricComputeSegment, units []k.KickoffComputeUnitPlan) []f.FabricComputeCapacity {
-	type scope struct{ group, plane string }
+	type scope struct{ group, plane, unit string }
 	matched := map[scope]bool{}
 	for _, segment := range segments {
-		if nonempty(segment.NetworkGroup) && nonempty(segment.Plane) {
-			matched[scope{*segment.NetworkGroup, *segment.Plane}] = true
+		if !nonempty(segment.Plane) {
+			continue
+		}
+		var key scope
+		key.plane = *segment.Plane
+		if nonempty(segment.NetworkGroup) {
+			key.group = *segment.NetworkGroup
+		}
+		if nonempty(segment.Unit) {
+			key.unit = *segment.Unit
+		}
+		// 默认网络组允许为空，仍可沿固定端接上的 SU 标识还原该单元的容量。
+		if key.group != "" || key.unit != "" {
+			matched[key] = true
 		}
 	}
 	var out []f.FabricComputeCapacity
 	for _, unit := range units {
 		for _, plane := range unit.Planes {
-			if !matched[scope{unit.NetworkGroup, plane.Plane}] {
+			if !matched[scope{unit.NetworkGroup, plane.Plane, unit.UnitKey}] && !matched[scope{unit.NetworkGroup, plane.Plane, ""}] {
 				continue
 			}
 			out = append(out, f.FabricComputeCapacity{

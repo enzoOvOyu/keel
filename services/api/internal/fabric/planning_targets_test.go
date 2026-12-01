@@ -100,6 +100,19 @@ func TestComputeCapacityPreservesMatchingPlaneAndZeroReach(t *testing.T) {
 	}
 }
 
+func TestDefaultGroupCapacityMatchesFixedUnitAndPlane(t *testing.T) {
+	segments := []f.FabricComputeSegment{{Unit: textPointer("SU-1"), Plane: textPointer("A")}}
+	units := []k.KickoffComputeUnitPlan{
+		{UnitKey: "SU-1", Planes: []k.KickoffComputeUnitPlane{{Plane: "A", AccessGbps: 1600}, {Plane: "B"}}},
+		{UnitKey: "SU-2", Planes: []k.KickoffComputeUnitPlane{{Plane: "A"}}},
+		{NetworkGroup: "other", UnitKey: "SU-1", Planes: []k.KickoffComputeUnitPlane{{Plane: "A"}}},
+	}
+	got := scopedComputeCapacity(segments, units)
+	if len(got) != 1 || got[0].Unit != "SU-1" || got[0].AccessGbps != 1600 {
+		t.Fatalf("incorrect default-group capacity: %#v", got)
+	}
+}
+
 func TestFixedOOBUplinksCountDistinctAggregationPeersNotBMCPorts(t *testing.T) {
 	switchRole := "oob-switch"
 	source := map[string]string{"network.planning_requirements": `{"network_group":"rack-group","plane":"oob","minimum_uplink_peers":2}`}

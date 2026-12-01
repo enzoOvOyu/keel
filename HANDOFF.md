@@ -95,6 +95,8 @@
 
 ## Fabric
 
+- 2026-12-01 全部 13 个本地项目已接收各自固定的 Kickoff 网络规划。Fabric 按设备与用途收敛角色候选和已登记 Fabric 成员，已确认方案更新时同步收敛本期目标。默认网络组按端接记录的 SU 和平面读取容量。70 个配置范围覆盖 1,400 台交换机，55,462 条规划端接按项目和网络用途核对数量一致；当前项目均尚未具备现场下发条件。 [逐项目核查与剩余问题](docs/qa/fabric-planning-handoff-2026-12-01/README.md)
+
 - Fabric 0.36.0 为已匹配型号修订的 QM9700 和 N9K-C93108TC-FX 增加 MLNX-OS／NX-OS 原生命令，沿用配置审批、Flows 工程任务、回采和固定交付快照。支持主机名、管理 IPv4、已确认端口管理启停，地址变更保留设备当前 VRF。六个新项目逐项核对 12,776 条规划记录及 2,390 条双端端接，35 个范围均可生成预览，13 台模拟交换机完成基线实施和交付快照读回。 [六型号网络交付复测](docs/qa/fabric-consumption-completion/six-gpu-native-retest-2026-11-28.md)
 
 - 同用途旧范围不会替换固定 Fabric。未绑定端口不影响其他设备事实的只读回采，已解决的连接、身份和 NOS 待办随实际回采更新。Topology 按各自固定快照读取设备序列号与基线。UFM、现场链路和协议运行核查仍须单独采集。 [此前的 Cumulus 验收](docs/qa/fabric-consumption-completion/six-gpu-projects-2026-11-28.md)

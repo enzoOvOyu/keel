@@ -545,12 +545,32 @@ func nextScopedImplementations(previous f.FabricPlan, workspace f.FabricWorkspac
 		if branch.ScopeKey == key {
 			continue
 		}
-		if scope != nil && branch.ScopeKey == legacyPlanScope {
+		// 无端接的旧角色范围在确认有 Fabric 身份的同用途方案后，只保留尚未归属的设备。
+		roleFallback := scope != nil && scope.FabricId != nil && branch.Scope != nil &&
+			branch.Scope.Purpose == scope.Purpose && branch.Scope.FabricId == nil &&
+			branch.Scope.PlaneId == nil && !nonempty(branch.Scope.PlaneName) &&
+			len(branch.Scope.NetworkGroups) > 0 && !slices.ContainsFunc(branch.Scope.NetworkGroups, func(g f.FabricReviewNetworkGroup) bool {
+			return g.ConnectionCount != 0
+		})
+		if scope != nil && (branch.ScopeKey == legacyPlanScope || roleFallback) {
 			selected := make(map[uuid.UUID]bool, len(scope.AssetIds))
 			for _, id := range scope.AssetIds {
 				selected[id] = true
 			}
-			branch.Implementation = residualImplementation(branch.Implementation, func(id uuid.UUID) bool { return !selected[id] })
+			keep := func(id uuid.UUID) bool { return !selected[id] }
+			branch.Implementation = residualImplementation(branch.Implementation, keep)
+			if roleFallback && len(branch.Implementation.TargetAssetIds) != len(branch.Scope.AssetIds) {
+				rest := *branch.Scope
+				rest.AssetIds = branch.Implementation.TargetAssetIds
+				rest.NetworkGroups = nil
+				for _, group := range branch.Scope.NetworkGroups {
+					group.AssetIds = slices.DeleteFunc(slices.Clone(group.AssetIds), func(id uuid.UUID) bool { return selected[id] })
+					if len(group.AssetIds) > 0 {
+						rest.NetworkGroups = append(rest.NetworkGroups, group)
+					}
+				}
+				branch.Scope = &rest
+			}
 			if len(branch.Implementation.TargetAssetIds) == 0 {
 				continue
 			}
