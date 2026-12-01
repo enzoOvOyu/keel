@@ -47,6 +47,17 @@ func TestStorageBreakoutDemandCountsEveryRackTray(t *testing.T) {
 	}
 }
 
+func TestSitePowerWithoutZoneReportsOnlyOccupiedUncoveredRacks(t *testing.T) {
+	ds := []device{{rack: "R1"}, {rack: "R1"}, {rack: "R2"}, {rack: ""}}
+	in := c.KickoffInteractiveInput{SiteConstraints: &c.KickoffSitePlanningConstraints{
+		FacilityGroups: ptr([]c.KickoffSiteFacilityGroup{{Kind: "power", Label: "Declared supply", RackKeys: []string{"R1"}, AvailableW: ptr(float32(8000))}}),
+	}}
+	got := siteFacilityIssues(in, ds)
+	if len(got) != 1 || got[0].Code != "SITE_POWER_ZONE_UNCONFIRMED" || got[0].Severity != "info" || got[0].Count != 1 {
+		t.Fatalf("expected an advisory for the uncovered occupied rack only: %+v", got)
+	}
+}
+
 func TestSiteSharedPowerUsesOneCapacityForAllRacks(t *testing.T) {
 	site := &c.KickoffSitePlanningConstraints{FacilityGroups: ptr([]c.KickoffSiteFacilityGroup{
 		{Kind: "power", Label: "electrical zone", RackKeys: []string{"a", "b"}, AvailableW: ptr(float32(20000)), AvailableAfterFailureW: ptr(float32(16000))},

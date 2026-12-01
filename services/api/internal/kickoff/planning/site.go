@@ -486,8 +486,9 @@ func bindSitePower(site *c.KickoffSitePlanningConstraints, racks []*rack, nMinus
 }
 
 func siteFacilityIssues(in c.KickoffInteractiveInput, ds []device) []c.KickoffPlanningIssue {
-	if in.SiteConstraints == nil || len(value(in.SiteConstraints.FacilityGroups)) == 0 {
-		return nil
+	var groups []c.KickoffSiteFacilityGroup
+	if in.SiteConstraints != nil {
+		groups = value(in.SiteConstraints.FacilityGroups)
 	}
 	byRack := map[string][]device{}
 	policy := Policy(in)
@@ -497,12 +498,16 @@ func siteFacilityIssues(in c.KickoffInteractiveInput, ds []device) []c.KickoffPl
 		}
 	}
 	cooling := map[string]bool{}
+	power := map[string]bool{}
 	var issues []c.KickoffPlanningIssue
-	for _, group := range value(in.SiteConstraints.FacilityGroups) {
+	for _, group := range groups {
 		unknown, load := 0, float32(0)
 		for _, key := range group.RackKeys {
 			if group.Kind == "liquid_cooling" {
 				cooling[key] = true
+			}
+			if group.Kind == "power" {
+				power[key] = true
 			}
 			for _, d := range byRack[key] {
 				if d.power == nil {
@@ -528,6 +533,18 @@ func siteFacilityIssues(in c.KickoffInteractiveInput, ds []device) []c.KickoffPl
 		if group.Kind == "liquid_cooling" && load > *group.AvailableW {
 			issues = append(issues, issue("power", "SITE_COOLING_HEAT_SPLIT_REQUIRED", group.Label, "整柜电功率上界超过冷却容量，需确认液冷与风冷分担 / IT power envelope exceeds cooling capacity; confirm the liquid and air heat split", 1))
 		}
+	}
+	uncovered := 0
+	for key := range byRack {
+		if !power[key] {
+			uncovered++
+		}
+	}
+	if uncovered > 0 {
+		message := fmt.Sprintf("%d 个已落位机柜的供电分区总容量待确认 / Zone supply capacity is unconfirmed for %d occupied racks", uncovered, uncovered)
+		i := issue("power", "SITE_POWER_ZONE_UNCONFIRMED", "", message, uncovered)
+		i.Severity = "info"
+		issues = append(issues, i)
 	}
 	for _, d := range ds {
 		if len(cooling) > 0 && d.kind == "rack_scale_system" && d.rack != "" && !cooling[d.rack] &&

@@ -12,6 +12,16 @@ import (
 // BuildRoom plans local floor coordinates from explicit row parameters and exact
 // catalog geometry. It does not write installation coordinates or infer a cable route.
 func BuildRoom(spec c.KickoffRoomLayoutSpecification, existing []c.KickoffInteractiveRackResource, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffRoomLayoutPreview, error) {
+	return buildRoom(spec, existing, models, false)
+}
+
+// PreviewRoom may add proposed racks when an operator expands a manual layout.
+// Reading a saved layout for planning continues to use only its saved resources.
+func PreviewRoom(spec c.KickoffRoomLayoutSpecification, existing []c.KickoffInteractiveRackResource, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffRoomLayoutPreview, error) {
+	return buildRoom(spec, existing, models, true)
+}
+
+func buildRoom(spec c.KickoffRoomLayoutSpecification, existing []c.KickoffInteractiveRackResource, models map[uuid.UUID]cm.CmdbModelRevision, allowExpansion bool) (c.KickoffRoomLayoutPreview, error) {
 	if spec.Drawing != nil {
 		return buildDrawingRoom(spec, existing, models)
 	}
@@ -43,7 +53,7 @@ func BuildRoom(spec c.KickoffRoomLayoutSpecification, existing []c.KickoffIntera
 	if spec.FirstRowFacing != "positive_y" && spec.FirstRowFacing != "negative_y" {
 		return out, fmt.Errorf("机柜朝向无效 / Invalid row facing")
 	}
-	if len(existing) > 0 {
+	if len(existing) > 0 && !allowExpansion {
 		total = len(existing)
 		counts := []int{}
 		remaining := total
@@ -57,6 +67,18 @@ func BuildRoom(spec c.KickoffRoomLayoutSpecification, existing []c.KickoffIntera
 		}
 		spec.RowCounts = counts
 		out.Specification = spec
+	}
+	items := existing
+	var keys map[string]bool
+	if total > len(existing) {
+		if len(existing) > 0 && spec.ModelRevisionId == nil {
+			return out, fmt.Errorf("请选择新增柜位使用的机柜型号 / Select a rack model for the new positions")
+		}
+		items = roomExpansionSlots(spec, existing, total)
+		keys = make(map[string]bool, total)
+		for _, rack := range existing {
+			keys[rack.ResourceKey] = true
+		}
 	}
 	front := func(row int) string {
 		if fs := value(spec.RowFacings); row < len(fs) {
@@ -78,10 +100,7 @@ func BuildRoom(spec c.KickoffRoomLayoutSpecification, existing []c.KickoffIntera
 	widthKnown := true
 	missingGeometry := 0
 	for row, count := range spec.RowCounts {
-		label := rowLabel(row)
-		if names := value(spec.RowNames); row < len(names) && strings.TrimSpace(names[row]) != "" {
-			label = names[row]
-		}
+		label := roomRowName(spec, row)
 		facing := front(row)
 		depth := float32(0)
 		depthKnown := true
@@ -89,15 +108,10 @@ func BuildRoom(spec c.KickoffRoomLayoutSpecification, existing []c.KickoffIntera
 		x := value(spec.OffsetXM)
 		xKnown := true
 		for slot := 0; slot < count; slot++ {
-			var resource c.KickoffInteractiveRackResource
-			if len(existing) > 0 {
-				resource = existing[next]
-			} else {
-				prefix := value(spec.RackPrefix)
-				if prefix == "" {
-					prefix = spec.Room
-				}
-				resource.ResourceKey = fmt.Sprintf("%s-%s%02d", prefix, label, slot+1)
+			resource := items[next]
+			isNew := keys != nil && resource.ResourceKey == ""
+			if isNew {
+				resource.ResourceKey = newRoomRackKey(spec, label, slot, keys)
 				resource.AvailableU = []struct {
 					Height float32 `json:"height"`
 					Start  float32 `json:"start"`
@@ -124,7 +138,7 @@ func BuildRoom(spec c.KickoffRoomLayoutSpecification, existing []c.KickoffIntera
 			if infra := model.Specification.Infrastructure; infra != nil {
 				rack.HeightU = infra.RackHeightU
 			}
-			if len(existing) == 0 && value(rack.HeightU) > 0 {
+			if isNew && value(rack.HeightU) > 0 {
 				resource.AvailableU = append(resource.AvailableU, struct {
 					Height float32 `json:"height"`
 					Start  float32 `json:"start"`
@@ -215,6 +229,57 @@ func BuildRoom(spec c.KickoffRoomLayoutSpecification, existing []c.KickoffIntera
 		out.RoomFit = "fits"
 	}
 	return out, nil
+}
+
+func roomRowName(spec c.KickoffRoomLayoutSpecification, row int) string {
+	if names := value(spec.RowNames); row < len(names) && strings.TrimSpace(names[row]) != "" {
+		return names[row]
+	}
+	return rowLabel(row)
+}
+
+// 扩柜优先保留已登记的排和柜位。同排插入空柜时，后续排的身份和位置不随列表前移。
+func roomExpansionSlots(spec c.KickoffRoomLayoutSpecification, existing []c.KickoffInteractiveRackResource, total int) []c.KickoffInteractiveRackResource {
+	items := make([]c.KickoffInteractiveRackResource, total)
+	rows := make(map[string][2]int, len(spec.RowCounts))
+	offset := 0
+	for row, count := range spec.RowCounts {
+		rows[roomRowName(spec, row)] = [2]int{offset, count}
+		offset += count
+	}
+	pending := make([]c.KickoffInteractiveRackResource, 0)
+	for _, rack := range existing {
+		row, ok := rows[value(rack.Row)]
+		slot := value(rack.RowOrder)
+		if ok && slot > 0 && slot <= row[1] && items[row[0]+slot-1].ResourceKey == "" {
+			items[row[0]+slot-1] = rack
+		} else {
+			pending = append(pending, rack)
+		}
+	}
+	for i := range items {
+		if len(pending) == 0 {
+			break
+		}
+		if items[i].ResourceKey == "" {
+			items[i], pending = pending[0], pending[1:]
+		}
+	}
+	return items
+}
+
+func newRoomRackKey(spec c.KickoffRoomLayoutSpecification, row string, slot int, keys map[string]bool) string {
+	prefix := value(spec.RackPrefix)
+	if prefix == "" {
+		prefix = spec.Room
+	}
+	base := fmt.Sprintf("%s-%s%02d", prefix, row, slot+1)
+	key := base
+	for suffix := 2; keys[key]; suffix++ {
+		key = fmt.Sprintf("%s (%d)", base, suffix)
+	}
+	keys[key] = true
+	return key
 }
 func rowLabel(n int) string {
 	label := ""

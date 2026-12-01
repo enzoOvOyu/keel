@@ -39,7 +39,7 @@ func (s *Service) previewRoomLayout(w http.ResponseWriter, r *http.Request) erro
 			return planningError("ROOM_MODEL_UNAVAILABLE", "机柜型号配置不存在、未发布或无权读取 / Rack model revision is unavailable")
 		}
 	}
-	out, e := planning.BuildRoom(in.Specification, deref(in.Resources), models)
+	out, e := planning.PreviewRoom(in.Specification, deref(in.Resources), models)
 	if e != nil {
 		return planningError("ROOM_LAYOUT_INVALID", e.Error())
 	}

@@ -26,10 +26,12 @@ export type RoomSharedPowerUpdate = (
   power?: SharedCapacity,
 ) => void;
 
-function roomPowerLabel(racks: Rack[]) {
-  return ["Room supply", racks[0]?.site, racks[0]?.room]
-    .filter(Boolean)
-    .join(" / ");
+function roomPowerLabel(room?: Pick<Rack, "site" | "room">) {
+  return ["Room supply", room?.site, room?.room].filter(Boolean).join(" / ");
+}
+
+function roomKey(room: Pick<Rack, "site" | "room">) {
+  return JSON.stringify([room.site || "", room.room || ""]);
 }
 
 function roomPowerGroup(groups: FacilityGroup[], racks: Rack[]) {
@@ -37,7 +39,9 @@ function roomPowerGroup(groups: FacilityGroup[], racks: Rack[]) {
   return (
     groups.find(
       (group) =>
-        group.kind === "power" && group.label === roomPowerLabel(racks),
+        group.kind === "power" &&
+        group.label === roomPowerLabel(racks[0]) &&
+        group.rack_keys.some((key) => keys.has(key)),
     ) ??
     groups.find(
       (group) =>
@@ -59,13 +63,77 @@ export function updateRoomPowerGroups(
   const next = groups.filter((group) => group !== current);
   if (power && racks.length) {
     next.push({
-      label: current?.label ?? roomPowerLabel(racks),
+      label: roomPowerLabel(racks[0]),
       kind: "power",
       rack_keys: racks.map((rack) => rack.resource_key),
       ...power,
     });
   }
   return { ...input, site_constraints: { ...site, facility_groups: next } };
+}
+
+export function syncRoomPowerMembership(
+  input: PlanningInput,
+  previous: PlanningInput,
+): PlanningInput {
+  const groups = input.site_constraints?.facility_groups;
+  if (!groups?.some((group) => group.kind === "power")) return input;
+
+  const keysByRoom = new Map<string, string[]>();
+  for (const rack of input.resources) {
+    const room = roomKey(rack);
+    const members = keysByRoom.get(room) ?? [];
+    members.push(rack.resource_key);
+    keysByRoom.set(room, members);
+  }
+  const racks = new Map(
+    input.resources.map((rack) => [rack.resource_key, rack]),
+  );
+  const oldRacks =
+    input.resources === previous.resources
+      ? racks
+      : new Map(previous.resources.map((rack) => [rack.resource_key, rack]));
+  const layouts = new Map(
+    input.room_layouts?.map((room) => [room.layout_id, room]),
+  );
+  const renamed = new Map(
+    previous.room_layouts?.flatMap((room) => {
+      const next = layouts.get(room.layout_id);
+      return next ? [[roomKey(room), next] as const] : [];
+    }),
+  );
+  let changed = false;
+  const updated = groups.map((group) => {
+    // 只有电力设置创建的全机房分区跟随布局。独立馈电分区沿用登记成员。
+    if (group.kind !== "power") return group;
+    const oldRoom = group.rack_keys
+      .map((key) => oldRacks.get(key) ?? racks.get(key))
+      .find((rack) => rack && roomPowerLabel(rack) === group.label);
+    if (!oldRoom) return group;
+    const room = renamed.get(roomKey(oldRoom)) ?? oldRoom;
+    const label = roomPowerLabel(room);
+    const keys = keysByRoom.get(roomKey(room));
+    if (!keys) return group;
+    const assigned = new Set(group.rack_keys);
+    if (
+      label === group.label &&
+      keys.length === assigned.size &&
+      keys.every((key) => assigned.has(key))
+    ) {
+      return group;
+    }
+    changed = true;
+    return { ...group, label, rack_keys: keys };
+  });
+  return changed
+    ? {
+        ...input,
+        site_constraints: {
+          ...input.site_constraints,
+          facility_groups: updated,
+        },
+      }
+    : input;
 }
 export type RackPower = Pick<
   Rack,
@@ -154,8 +222,8 @@ export function RoomPowerSettings({
       title={w("机房电力", "Room power")}
       action={w("设置电力", "Set power")}
       description={w(
-        "设备落位同时遵守单柜可用上限和已登记的机房共享容量。",
-        "Device placement honors rack limits and any documented shared capacity.",
+        "单柜上限用于设备落位。已知上游配电总容量时可以一并登记。",
+        "Rack limits guide placement. Enter the upstream supply limit when known.",
       )}
       open={open}
       onOpenChange={setOpen}
@@ -171,8 +239,10 @@ export function RoomPowerSettings({
                 "应用机柜布局后可设置",
                 "Available after applying the rack layout",
               )}
-          {shared?.available_w != null &&
-            ` · ${w("共享容量", "Shared capacity")} ${shared.available_w / 1000} kW`}
+          {hasSharedEditor &&
+            (shared?.available_w != null
+              ? ` · ${w("分区总容量", "Zone capacity")} ${shared.available_w / 1000} kW`
+              : ` · ${w("分区总容量待确认", "Zone capacity unconfirmed")}`)}
         </>
       }
     >
@@ -183,7 +253,7 @@ export function RoomPowerSettings({
               {w("单柜上限", "Rack limits")}
             </TabsTrigger>
             <TabsTrigger value="shared">
-              {w("共享容量", "Shared capacity")}
+              {w("分区总容量（选填）", "Zone capacity (optional)")}
             </TabsTrigger>
           </TabsList>
           <TabsContent value="rack" className="mt-3">
@@ -233,12 +303,12 @@ function SharedPowerForm({
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
         {w(
-          `本机房 ${racks.length} 柜共用。填写可分配给本项目的总容量。`,
-          `Shared by ${racks.length} racks. Enter the total available to this project.`,
+          `本机房 ${racks.length} 柜共用同一供电额度时，填写上游配电确认的总容量。未知可留空，仍可按单柜上限规划。`,
+          `If all ${racks.length} racks share a supply limit, enter the confirmed upstream capacity. Leave blank to plan with rack limits.`,
         )}
       </p>
       <label className="grid gap-1 text-sm">
-        {w("共享可用功率（kW）", "Shared available power (kW)")}
+        {w("分区可用总功率（kW）", "Total available zone power (kW)")}
         <Input
           type="number"
           min={0}

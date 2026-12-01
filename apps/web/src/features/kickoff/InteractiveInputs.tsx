@@ -58,7 +58,10 @@ import { PowerPlanningSettings } from "./EngineeringConstraints";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
-import { updateRoomPowerGroups } from "./RoomPowerSettings";
+import {
+  syncRoomPowerMembership,
+  updateRoomPowerGroups,
+} from "./RoomPowerSettings";
 import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
 import { reconcileStorageScopes, storageMode } from "./network-demand";
 import {
@@ -396,6 +399,11 @@ export function PlanningInputs({
   const change = (v: PlanningInput) => {
     setGroupSelection({});
     setHistory((h) => [...h.slice(-19), value]);
+    if (
+      v.resources !== value.resources ||
+      v.room_layouts !== value.room_layouts
+    )
+      v = syncRoomPowerMembership(v, value);
     v = computeProfiles(reconcileStorageScopes(v, value));
     onChange(
       v.device_groups !== value.device_groups && !hasStorageDemand(v)

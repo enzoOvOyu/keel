@@ -206,6 +206,15 @@ const rules: Record<string, Rule> = {
       "Review zone capacity in Room Resources. If feed loss is in scope, enter the available capacity after failure.",
     ],
   },
+  SITE_POWER_ZONE_UNCONFIRMED: {
+    tab: "room",
+    focus: "room",
+    advisory: true,
+    impact: [
+      "已按单柜上限做落位。上游配电容量明确后，可在机房电力补填分区总容量。",
+      "Placement uses rack limits. Once the upstream capacity is confirmed, enter it under Room power.",
+    ],
+  },
   ASSEMBLY_TEMPLATE_REQUIRED: modelPorts,
   ASSEMBLY_OOB_UPLINK_UNKNOWN: modelPorts,
   ASSEMBLY_RACK_GEOMETRY_UNKNOWN: {

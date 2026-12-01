@@ -33,6 +33,7 @@ import { KickoffLayout } from "./Layout";
 import { useEngineering } from "../project/context";
 import { ErrorNotice } from "../admin/common";
 import { PlanningReview } from "./PlanningReview";
+import { syncRoomPowerMembership } from "./RoomPowerSettings";
 import { siteInputAnchor } from "./SitePlanningInputs";
 import {
   inputAnchors,
@@ -111,15 +112,19 @@ function InteractiveProject() {
       ),
   });
   const selected = plan.data;
+  const savedInput = useMemo(() => {
+    const current = selected?.input;
+    return current && syncRoomPowerMembership(current, current);
+  }, [selected?.input]);
   const input = useMemo(() => {
     const current = clearUnsupportedComputeNetwork(
-      draft || selected?.input || initialPlanningInput(),
+      draft || savedInput || initialPlanningInput(),
     );
     return {
       ...current,
       policy: { ...initialPlanningInput().policy!, ...current.policy },
     };
-  }, [draft, selected?.input]);
+  }, [draft, savedInput]);
   const generation =
     params.get("generation") || selected?.latest_generation_id || "";
   const run = useQuery({
@@ -420,6 +425,7 @@ function InteractiveProject() {
       id &&
       selected &&
       !draft &&
+      savedInput === selected.input &&
       clearUnsupportedComputeNetwork(selected.input) === selected.input
     ) {
       openGeneration(id, selected.input_version ?? 1);

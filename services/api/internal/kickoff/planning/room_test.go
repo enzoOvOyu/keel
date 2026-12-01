@@ -63,6 +63,30 @@ func TestRoomRelayoutPreservesIdentityAndSiteResourceFacts(t *testing.T) {
 		t.Fatal("existing unknown free U was invented from model capacity")
 	}
 }
+
+func TestRoomPreviewExpandsWithoutMovingExistingRacks(t *testing.T) {
+	id := uuid.New()
+	models := map[uuid.UUID]cm.CmdbModelRevision{id: roomModel(id, .6, 1.2)}
+	spec := c.KickoffRoomLayoutSpecification{LayoutId: uuid.New(), Room: "R1", ModelRevisionId: &id, RowCounts: []int{2, 1}, FirstRowFacing: "positive_y"}
+	existing := []c.KickoffInteractiveRackResource{
+		{ResourceKey: "R1-A01", Row: ptr("A"), RowOrder: ptr(1), AvailablePowerW: ptr(float32(7000))},
+		{ResourceKey: "R1-B01", Row: ptr("B"), RowOrder: ptr(1)},
+	}
+	preview, err := PreviewRoom(spec, existing, models)
+	if err != nil || len(preview.Resources) != 3 {
+		t.Fatalf("expected three preview racks, got %d: %v", len(preview.Resources), err)
+	}
+	if rack := preview.Resources[1]; rack.ResourceKey != "R1-A02" || len(rack.AvailableU) != 1 || rack.AvailablePowerW != nil {
+		t.Fatalf("expected the new rack to use its model geometry and unknown single-rack power: %+v", rack)
+	}
+	if preview.Resources[2].ResourceKey != "R1-B01" || value(preview.Resources[2].Row) != "B" || value(preview.Resources[0].AvailablePowerW) != 7000 {
+		t.Fatal("the expansion changed existing rack positions or power")
+	}
+	saved, err := BuildRoom(spec, existing, models)
+	if err != nil || len(saved.Resources) != len(existing) {
+		t.Fatalf("saved layout reading inferred unsaved rack resources: %v", err)
+	}
+}
 func TestRoomUnknownClearanceIsNotZero(t *testing.T) {
 	id := uuid.New()
 	models := map[uuid.UUID]cm.CmdbModelRevision{id: roomModel(id, .6, 1.2)}
