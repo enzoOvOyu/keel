@@ -412,7 +412,7 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 	}
 	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+targetColumns+`,last.result,d.cmdb_revision_id,
 		v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),nullif(v.attributes#>>'{reviewed_import,device_role}',''),nullif(v.attributes#>>'{reviewed_import,engineering,device.role}','')),v.parent_asset_id,v.assembly_template_path,model.model_name,
-		t.expires_at,coalesce(t.expected_serial,t.installed_serial),t.config->'profile',
+		t.expires_at,coalesce(t.expected_serial,t.installed_serial),t.config-'host_links',coalesce(jsonb_array_length(t.config->'host_links'),0),
 		t.installed_at,t.installed_serial,host(t.report_address),
 		CASE WHEN t.boot_prepare_message IS NOT NULL OR j.status IN ('failed','cancelled') THEN 'failed'
 		 WHEN j.status IN ('queued','running') THEN j.status END,
@@ -437,15 +437,21 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 	for rows.Next() {
 		var item h.ProvisionInstallTarget
 		var raw json.RawMessage
-		var profile Profile
+		var config InstallConfig
 		var serial *string
 		if err = rows.Scan(targetDest(&item, &raw, &item.DeliveredRevisionId,
 			&item.AssetType, &item.DeviceRole, &item.ParentAssetId, &item.AssemblyTemplatePath, &item.ModelName,
-			&item.BootExpiresAt, &serial, &profile,
+			&item.BootExpiresAt, &serial, &config, &item.HostLinkCount,
 			&item.InstalledAt, &item.InstalledSerialNumber, &item.InstalledManagementAddress,
 			&item.BootPreparationState, &item.BootPreparationMessage)...); err != nil {
 			return err
 		}
+		profile := config.Profile
+		item.ParameterRevisionId = config.ParameterRevision
+		if len(config.ApprovedSettings) > 0 {
+			item.ApprovedSettings = &config.ApprovedSettings
+		}
+
 		item.ProfileName, item.ImageDigest = nonempty(profile.Name), nonempty(profile.ImageDigest)
 		item.TargetDisk, item.BootMethod, item.BootNetwork = nonempty(profile.TargetDisk), nonempty(profile.BootMethod), nonempty(profile.BootNetwork)
 		if len(profile.Baseline) > 0 {
@@ -562,5 +568,23 @@ func (s *Service) cancelTarget(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	iam.JSON(w, 200, out)
+	return nil
+}
+
+func (s *Service) targetNetworkPlan(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.read")
+	if err != nil {
+		return err
+	}
+	id, err := iam.ID(r, "target_id")
+	if err != nil {
+		return err
+	}
+	var links json.RawMessage
+	err = s.IAM.Pool.QueryRow(r.Context(), `SELECT coalesce(t.config->'host_links','[]'::jsonb)`+targetJoins+` WHERE `+scopedManifest+` AND t.target_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, id).Scan(&links)
+	if err != nil {
+		return visibleRowError(err)
+	}
+	iam.JSON(w, 200, links)
 	return nil
 }

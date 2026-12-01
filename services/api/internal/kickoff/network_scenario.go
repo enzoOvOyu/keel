@@ -340,46 +340,20 @@ func (s *Service) publishNetwork(w http.ResponseWriter, r *http.Request) error {
 		id := uuid.New()
 		out := k.NetworkInput{ReleaseId: id, ReleaseType: "network_input", SchemaVersion: "1.0.0", TenantId: *iam.Current(r).TenantID, ProjectId: p, DeploymentId: d, SourceModule: "kickoff", SourceObjectId: v.ID, CmdbRevisionId: in.CmdbRevisionId, SnapshotHash: m.CmdbRevision.SnapshotHash, CreatedAt: time.Now().UTC(), CreatedBy: iam.Current(r).UserID, SourceRevisionIds: append(append([]string{}, m.SourceRevisionIds...), v.Version.String()), ProvenanceRefs: []string{"kickoff/readiness/" + in.ReadinessId.String()}}
 		out.Payload.DeviceSetHash = hash
-		// Bind the storage intent to the generation actually committed to this CMDB revision.
-		// A later draft edit must never change the release handed to Fabric.
-		var storageRaw, computeRaw []byte
-		err = tx.QueryRow(r.Context(), `SELECT coalesce(solution.value->'effective_storage_requirements', run.matched_input->'site_constraints'->'storage_groups'), solution.value->'compute_networks'
-          FROM kickoff.import_job job
-          JOIN kickoff.planning_run run ON run.staging_import_id=job.import_id
-          CROSS JOIN LATERAL jsonb_array_elements(run.solutions) solution
-          WHERE solution.value->>'solution_key'=run.staged_solution AND job.tenant_id=$1 AND job.project_id=$2 AND job.deployment_id IS NOT DISTINCT FROM $3::uuid
-            AND job.import_id::text=ANY($4) AND job.state='completed' AND run.staging_state='succeeded'
-            AND (job.versions->>'committed_cmdb_revision_id'=$5 OR job.versions->>'committed_cmdb_revision_id'=ANY($4))
-          ORDER BY (job.versions->>'committed_cmdb_revision_id'=$5) DESC NULLS LAST, run.created_at DESC
-          LIMIT 1`,
-			iam.Current(r).TenantID, p, d, m.SourceRevisionIds, in.CmdbRevisionId.String()).Scan(&storageRaw, &computeRaw)
-		if err != nil && err != pgx.ErrNoRows {
-			return uuid.Nil, nil, err
+		if err := s.loadCommittedNetworks(r, tx, p, d, m, in.CmdbRevisionId, &out); err != nil {
+			return id, nil, err
 		}
-		if len(computeRaw) > 0 {
-			if err = json.Unmarshal(computeRaw, &out.Payload.ComputeNetworks); err != nil {
-				return uuid.Nil, nil, err
-			}
+		policy, err := implementationParameters(r.Context(), tx, *iam.Current(r), p, d, in.CmdbRevisionId)
+		if err != nil {
+			return id, nil, err
 		}
-		if len(storageRaw) > 0 {
-			var storage []k.KickoffSiteStorageGroup
-			if err = json.Unmarshal(storageRaw, &storage); err != nil {
-				return uuid.Nil, nil, err
+		if policy.RevisionId != nil {
+			if err = checkReleasedNetworks(policy, out); err != nil {
+				return id, nil, err
 			}
-			var handoff []k.StorageNetworkHandoff
-			for _, group := range storage {
-				if group.Mode == "converged" || group.Mode == "dedicated" && group.Intent != nil {
-					mode := k.StorageNetworkHandoffMode(group.Mode)
-					handoff = append(handoff, k.StorageNetworkHandoff{
-						NetworkGroup: group.NetworkGroup, Mode: &mode, Intent: group.Intent,
-						MinimumHostGbps: group.MinimumHostGbps, MinimumMemberCount: group.MinimumMemberCount,
-						AggregateReadGbps: group.AggregateReadGbps, AggregateWriteGbps: group.AggregateWriteGbps,
-					})
-				}
-			}
-			if len(handoff) > 0 {
-				out.Payload.StorageNetworks = &handoff
-			}
+			policy.HostSettings = []k.KickoffHostSetting{}
+			out.Payload.ImplementationParameters = &policy
+			out.SourceRevisionIds = append(out.SourceRevisionIds, policy.RevisionId.String())
 		}
 		out.ReadinessSummary.State = "ready"
 		out.ReadinessSummary.WarningRefs = []string{}
@@ -440,8 +414,8 @@ func (s *Service) ReadNetworkPlanning(ctx context.Context, actor iam.Principal, 
 	  ORDER BY run.created_at DESC,run.generation_id DESC LIMIT 1`,
 		release.TenantId, release.ProjectId, release.DeploymentId, release.SourceRevisionIds, release.CmdbRevisionId.String()).Scan(&raw)
 	if err == pgx.ErrNoRows || err == nil && len(raw) == 0 {
-		if release.Payload.ComputeNetworks != nil {
-			return storage, &k.KickoffPlanningSolution{ComputeNetworks: release.Payload.ComputeNetworks}, nil
+		if release.Payload.ComputeNetworks != nil || release.Payload.ImplementationParameters != nil {
+			return storage, &k.KickoffPlanningSolution{ComputeNetworks: release.Payload.ComputeNetworks, ImplementationParameters: release.Payload.ImplementationParameters}, nil
 		}
 		return storage, nil, nil
 	}
@@ -455,6 +429,7 @@ func (s *Service) ReadNetworkPlanning(ctx context.Context, actor iam.Principal, 
 	if release.Payload.ComputeNetworks != nil {
 		plan.ComputeNetworks = release.Payload.ComputeNetworks
 	}
+	plan.ImplementationParameters = release.Payload.ImplementationParameters
 	byGroup := make(map[string]int, len(storage))
 	for i, group := range storage {
 		byGroup[group.NetworkGroup] = i
@@ -581,4 +556,50 @@ func (s *Service) recordNetworkReceipt(ctx context.Context, p iam.Principal, key
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+func (s *Service) loadCommittedNetworks(r *http.Request, db parameterReader, p uuid.UUID, d *uuid.UUID, m cm.CmdbRevisionManifest, revision uuid.UUID, out *k.NetworkInput) error {
+	// Bind the storage intent to the generation actually committed to this CMDB revision.
+	// A later draft edit must never change the release handed to Fabric.
+	var storageRaw, computeRaw []byte
+	err := db.QueryRow(r.Context(), `SELECT coalesce(solution.value->'effective_storage_requirements', run.matched_input->'site_constraints'->'storage_groups'), solution.value->'compute_networks'
+          FROM kickoff.import_job job
+          JOIN kickoff.planning_run run ON run.staging_import_id=job.import_id
+          CROSS JOIN LATERAL jsonb_array_elements(run.solutions) solution
+          WHERE solution.value->>'solution_key'=run.staged_solution AND job.tenant_id=$1 AND job.project_id=$2 AND job.deployment_id IS NOT DISTINCT FROM $3::uuid
+            AND job.import_id::text=ANY($4) AND job.state='completed' AND run.staging_state='succeeded'
+            AND (job.versions->>'committed_cmdb_revision_id'=$5 OR job.versions->>'committed_cmdb_revision_id'=ANY($4))
+          ORDER BY (job.versions->>'committed_cmdb_revision_id'=$5) DESC NULLS LAST, run.created_at DESC
+          LIMIT 1`,
+		iam.Current(r).TenantID, p, d, m.SourceRevisionIds, revision.String()).Scan(&storageRaw, &computeRaw)
+	if err != nil && err != pgx.ErrNoRows {
+		return err
+	}
+	if len(computeRaw) > 0 {
+		if err = json.Unmarshal(computeRaw, &out.Payload.ComputeNetworks); err != nil {
+			return err
+		}
+	}
+	if len(storageRaw) > 0 {
+		var storage []k.KickoffSiteStorageGroup
+		if err = json.Unmarshal(storageRaw, &storage); err != nil {
+			return err
+		}
+		var handoff []k.StorageNetworkHandoff
+		for _, group := range storage {
+			if group.Mode == "converged" || group.Mode == "dedicated" && group.Intent != nil {
+				mode := k.StorageNetworkHandoffMode(group.Mode)
+				handoff = append(handoff, k.StorageNetworkHandoff{
+					NetworkGroup: group.NetworkGroup, Mode: &mode, Intent: group.Intent,
+					MinimumHostGbps: group.MinimumHostGbps, MinimumMemberCount: group.MinimumMemberCount,
+					AggregateReadGbps: group.AggregateReadGbps, AggregateWriteGbps: group.AggregateWriteGbps,
+				})
+			}
+		}
+		if len(handoff) > 0 {
+			out.Payload.StorageNetworks = &handoff
+		}
+	}
+
+	return nil
 }

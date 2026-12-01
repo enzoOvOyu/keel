@@ -274,6 +274,9 @@ func assignmentDeviceConfiguration(a f.FabricPlanAssignment, p f.FabricConfigPro
 	if a.DeviceTargets != nil {
 		for _, v := range *a.DeviceTargets {
 			if v.AssetId == asset {
+				if v.PolicyConflict != nil {
+					return c, name, *v.PolicyConflict
+				}
 				if v.PortIds != nil {
 					ports = *v.PortIds
 				}

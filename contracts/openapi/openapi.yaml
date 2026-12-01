@@ -795,6 +795,8 @@ paths:
   /kickoff/interactive/network-preview:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1network-preview
 
+  /kickoff/implementation-parameters:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1implementation-parameters
   /kickoff/scenario-input:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1scenario-input
   /kickoff/scenarios/provisioning/handoff:
@@ -826,6 +828,8 @@ paths:
     $ref: ./provision.yaml#/paths/~1provision~1batches~1{batch_id}~1boot-reservations
   /provision/batches/{batch_id}/baseline:
     $ref: './provision.yaml#/paths/~1provision~1batches~1{batch_id}~1baseline'
+  /provision/targets/{target_id}/network-plan:
+    $ref: ./provision.yaml#/paths/~1provision~1targets~1{target_id}~1network-plan
   /provision/targets/{target_id}/events:
     $ref: ./provision.yaml#/paths/~1provision~1targets~1{target_id}~1events
   /provision/targets/{target_id}/arm:

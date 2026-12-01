@@ -562,6 +562,9 @@
               "$ref": "#/components/schemas/FabricTrafficMapping"
             },
             "type": "array"
+          },
+          "traffic_mark": {
+            "$ref": "#/components/schemas/KickoffTrafficMark"
           }
         },
         "required": [
@@ -699,6 +702,34 @@
         "required": [
           "priority",
           "traffic_class"
+        ],
+        "type": "object"
+      },
+      "KickoffTrafficMark": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "enum": [
+              "dscp",
+              "pcp"
+            ],
+            "type": "string"
+          },
+          "priority": {
+            "maximum": 7,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "value": {
+            "maximum": 63,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "field",
+          "value",
+          "priority"
         ],
         "type": "object"
       }

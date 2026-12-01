@@ -238,6 +238,7 @@ func run() error {
 		}
 	}
 	fabricService := &fabric.Service{Kea: &fabric.KeaAdapter{URL: keaURL, Username: "keel", Password: keaPassword}, Worker: worker, IAM: identity, Projects: projects, CMDB: cmdbService, Releases: kickoffService, Receipts: kickoffService, Gateway: gateway, Knowledge: knowledgeService, Execution: flowService.ReadExecution, ExecutionOutputs: flowService.ReadExecutionOutputs, Jobs: flowService, Engineering: flowService, Files: flowService, ZTPKeys: secrets, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
+	kickoffService.NetworkProfiles = fabricService.KickoffNetworkProfiles
 	projects.PurgeResources = func(ctx context.Context, tenant, id uuid.UUID, resources project.PurgeResources) error {
 		if err := flowService.PurgeProject(ctx, id); err != nil {
 			return err

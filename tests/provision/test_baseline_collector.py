@@ -1,3 +1,8 @@
+import csv
+import io
+import json
+import os
+import tarfile
 import importlib.util
 from pathlib import Path
 import subprocess
@@ -29,6 +34,46 @@ class BaselineCollectorTest(unittest.TestCase):
         self.assertEqual(gpus[0]["pci_bdf"], "0000:03:00.0")
         self.assertEqual(gpus[0]["slot"], "PCIe4")
 
+    @unittest.skipUnless(os.getenv("KEEL_B300_EVIDENCE"), "optional B300 field package")
+    def test_b300_field_replay(self):
+        with tarfile.open(os.environ["KEEL_B300_EVIDENCE"]) as archive:
+            files = {m.name.rsplit("/", 1)[-1]: m for m in archive if m.isfile()}
+            def load(name):
+                return archive.extractfile(files[name]).read().decode()
+            manifest = json.loads(load("manifest.json"))
+            checks = {v["id"]: v["status"] for v in manifest["checks"]}
+            self.assertEqual(checks["dcgm_discovery"], "failed")
+            cli = io.StringIO()
+            for raw in csv.DictReader(io.StringIO(load("gpu_identity.out")), skipinitialspace=True):
+                csv.writer(cli).writerow([raw[k] for k in ("uuid","pci.bus_id","name","driver_version")])
+            with patch.object(collector.subprocess,"check_output",return_value=cli.getvalue()):
+                gpus, drivers, state = collector.gpu_inventory({}, {})
+            self.assertEqual((len(gpus), drivers, state), (8, {"595.112.07"}, "observed"))
+            ports = [json.loads(load(name)) for name in files if name.startswith("eth_p") and name.endswith("_sysfs.out")]
+            self.assertEqual(len(ports), 16)
+            self.assertTrue(all(p["speed"]["value"]=="400000" and p["operstate"]["value"]=="up" for p in ports))
+            bond = json.loads(load("bond0_sysfs.out"))
+            self.assertEqual(bond["bonding/slaves"]["value"],"eth0 eth1")
+            self.assertEqual(bond["bonding/mode"]["value"].split()[0],"active-backup")
+            self.assertIn("bond0.3310_sysfs.out", files)
+
+    def test_host_qos_respects_planned_port_priority_and_rechecks(self):
+        desired = {"kind":"host_roce","name":"port-1","value":json.dumps({"priority":3,"mac":"02:00:00:00:00:01","ecn":True})}
+        values = {"pfc":"off","roce_np":"0","roce_rp":"1"}
+        def probe(args):
+            if "show" in args:
+                return "prio-pfc 0:off 3:"+values["pfc"]+" 7:on",""
+            self.assertEqual(args,["dcb","pfc","set","dev","ens7","prio-pfc","3:on"])
+            values["pfc"]="on"
+            return "",""
+        def write(path, value):
+            values[path.parts[-3]]=value
+        with patch.object(collector,"physical_interface",return_value="ens7"), patch.object(collector,"probe",side_effect=probe), patch.object(collector,"read",side_effect=lambda p:values[p.parts[-3]]), patch.object(Path,"write_text",write):
+            self.assertEqual(collector.align_roce(desired,False)["status"],"drift")
+            self.assertEqual(values["pfc"],"off")
+            self.assertEqual(collector.align_roce(desired,True)["status"],"aligned")
+            self.assertEqual(values,{"pfc":"on","roce_np":"1","roce_rp":"1"})
+
     def test_dimm_capacity_and_placeholders(self):
         with patch.object(collector, "dmi_entries", return_value=[
             {"Size": "32 GB", "Manufacturer": "Fixture", "Serial Number": "00000000", "Part Number": "X3", "Locator": "DIMM A1"},
@@ -43,3 +88,23 @@ class BaselineCollectorTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class TrafficMarkingTest(unittest.TestCase):
+    def test_dscp_mapping_preview_apply_and_readback(self):
+        table = {"24": 1, "32": 4}
+        def run(args):
+            if "show" in args:
+                return "dscp-prio " + " ".join(f"{k}:{v}" for k, v in table.items()), ""
+            if "replace" in args:
+                key, priority = args[-1].split(":")
+                table[key] = int(priority)
+                return "", ""
+            self.fail(args)
+        item = {"kind": "host_roce", "name": "planned-port", "value": json.dumps({
+            "mac": "02:00:00:00:00:01", "traffic_mark": {"field": "dscp", "value": 24, "priority": 3}
+        })}
+        with patch.object(collector, "physical_interface", return_value="eth1"), patch.object(collector, "probe", side_effect=run):
+            self.assertEqual(collector.align_roce(item, False)["status"], "drift")
+            self.assertEqual(table["24"], 1)
+            self.assertEqual(collector.align_roce(item, True)["status"], "aligned")
+            self.assertEqual(table, {"24": 3, "32": 4})

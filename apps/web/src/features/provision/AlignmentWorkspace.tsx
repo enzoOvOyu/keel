@@ -1,3 +1,4 @@
+import { ImplementationParameters } from "../kickoff/ImplementationParameters";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -31,10 +32,12 @@ import {
 import { Skeleton } from "@keel/ui/components/skeleton";
 import { Link, useSearchParams } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
+import { AlignmentNetworkPlan } from "./AlignmentNetworkPlan";
 import { AlignmentCollection } from "./AlignmentCollection";
 import { AlignmentDelivery } from "./AlignmentDelivery";
 import { AlignmentExecution } from "./AlignmentExecution";
 import {
+  settingLabel,
   alignmentState,
   canCollectAlignment,
   isSimulation,
@@ -119,6 +122,11 @@ export function AlignmentWorkspace({
         <h1 className="text-2xl font-semibold tracking-tight">
           {w("配置拉齐", "Configuration alignment")}
         </h1>
+        {batch?.cmdb_revision_id && (
+          <ImplementationParameters
+            input={{ cmdb_revision_id: batch.cmdb_revision_id }}
+          />
+        )}
         <Button
           variant={delivery ? "secondary" : "outline"}
           size="sm"
@@ -252,8 +260,16 @@ function AlignmentReview({
     const state = alignmentState(item);
     counts.set(state, (counts.get(state) ?? 0) + 1);
   }
+  const issue = params.get("issue");
+  const differences = new Map<string, number>();
+  for (const t of targets) {
+    for (const field of Object.keys(t.baseline?.differences ?? {})) {
+      differences.set(field, (differences.get(field) ?? 0) + 1);
+    }
+  }
   const rows = targets.filter(
     (item) =>
+      (!issue || issue in (item.baseline?.differences ?? {})) &&
       (filter === "all" || alignmentState(item) === filter) &&
       [
         item.display_name,
@@ -283,7 +299,7 @@ function AlignmentReview({
         if (value) next.set(key, value);
         else next.delete(key);
         if (key !== "target_id") next.delete("target_id");
-        next.delete("issue");
+        if (key === "alignment_state") next.delete("issue");
         return next;
       },
       { replace: key === "q" },
@@ -292,6 +308,20 @@ function AlignmentReview({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
+        {Array.from(differences, ([key, count]) => (
+          <Button
+            key={key}
+            size="sm"
+            variant={issue === key ? "secondary" : "outline"}
+            aria-pressed={issue === key}
+            onClick={() => update("issue", issue === key ? undefined : key)}
+          >
+            {softwareFields[key]
+              ? w(...softwareFields[key])
+              : key.replace(/^alignment\//, "")}{" "}
+            · {count}
+          </Button>
+        ))}
         {(["all", ...Object.keys(statuses)] as const)
           .filter(
             (state) => state === "all" || state === filter || counts.has(state),
@@ -346,14 +376,14 @@ function AlignmentReview({
                       setSelected(checked === true ? [...selectableIDs] : [])
                     }
                   />
-                  {w("选择本组可采集设备", "Select collectible devices")}
+                  {w("选择本组设备", "Select eligible devices")}
                 </label>
                 <Button
                   size="sm"
                   disabled={!chosen.length}
                   onClick={() => setCollection(chosen)}
                 >
-                  <Play /> {w("批量采集", "Collect selected")}
+                  <Play /> {w("批量配置", "Configure selected")}
                   {chosen.length > 0 ? ` · ${chosen.length}` : ""}
                 </Button>
               </div>
@@ -494,7 +524,9 @@ function AlignmentDevice({
   const fieldSet = new Set([...Object.keys(desired), ...Object.keys(observed)]);
   const fields = [
     ...new Set([
-      ...Object.keys(differences),
+      ...Object.keys(differences).filter(
+        (key) => !key.startsWith("alignment/"),
+      ),
       ...Object.keys(softwareFields).filter((key) => fieldSet.has(key)),
       ...fieldSet,
     ]),
@@ -553,9 +585,9 @@ function AlignmentDevice({
             >
               {statusLabel(state, w)}
             </Badge>
-            {simulated && target.delivered_revision_id && (
+            {simulated && (
               <span className="text-xs text-muted-foreground">
-                {w("演示交付", "Simulated delivery")}
+                {w("模拟设备", "Simulated target")}
               </span>
             )}
           </div>
@@ -563,10 +595,7 @@ function AlignmentDevice({
         <div className="flex flex-wrap gap-2">
           {mayExecute && canCollectAlignment(target) && (
             <Button size="sm" onClick={collect}>
-              <Play />{" "}
-              {baseline
-                ? w("重新采集", "Collect again")
-                : w("发起采集", "Collect")}
+              <Play /> {w("配置与采集", "Configure and collect")}
             </Button>
           )}
           {canReconcileLegacy && (
@@ -620,6 +649,7 @@ function AlignmentDevice({
             </div>
           ))}
         </dl>
+        <AlignmentNetworkPlan target={target} cacheKey={cacheKey} w={w} />
         {state === "pending" && (
           <p role="status" className="text-sm text-muted-foreground">
             {w(
@@ -670,6 +700,73 @@ function AlignmentDevice({
           </p>
         )}
         <ErrorNotice error={boot.error} retry={() => boot.refetch()} />
+        {!!baseline?.alignment_results?.length && (
+          <section className="space-y-2">
+            <h3 className="font-semibold">
+              {baseline.alignment_mode === "apply"
+                ? w("实施与复采结果", "Changes and readback")
+                : baseline.alignment_mode === "preview"
+                  ? w("逐项变更预览", "Configuration preview")
+                  : w("配置核查结果", "Configuration checks")}
+            </h3>
+            {baseline.alignment_results.map((r) => (
+              <div
+                className="rounded-md border p-3 text-sm"
+                key={r.setting.kind + r.setting.name}
+              >
+                <strong>{settingLabel(r.setting, w)[0]}</strong> ·{" "}
+                {
+                  {
+                    aligned: w("已一致", "Aligned"),
+                    drift: w("有差异", "Different"),
+                    failed: w("失败", "Failed"),
+                    unavailable: w("无法核查", "Unavailable"),
+                  }[r.status]
+                }
+                <div>
+                  {w("变更前", "Before")} {r.before || "—"} ·{" "}
+                  {w("目标", "Target")} {settingLabel(r.setting, w)[1]}
+                  {baseline.alignment_mode === "apply" && (
+                    <>
+                      {" "}
+                      · {w("复采", "Readback")} {r.after || "—"}
+                    </>
+                  )}
+                </div>
+                <code className="break-all">{r.command}</code>
+                {r.detail && <p>{r.detail}</p>}
+              </div>
+            ))}
+          </section>
+        )}
+        {!!Object.keys(baseline?.host_network ?? {}).length && (
+          <section>
+            <h3 className="font-semibold">
+              {w("主机 Bond 与 VLAN", "Host bonds and VLANs")}
+            </h3>
+            {Object.entries(baseline?.host_network ?? {}).map(([k, v]) => (
+              <div
+                key={k}
+                className="flex justify-between border-b py-1 text-sm"
+              >
+                <span>{k}</span>
+                <code>{v}</code>
+              </div>
+            ))}
+          </section>
+        )}
+        {!!Object.keys(baseline?.probe_issues ?? {}).length && (
+          <section>
+            <h3 className="font-semibold">
+              {w("未取得的观测", "Unavailable observations")}
+            </h3>
+            {Object.entries(baseline?.probe_issues ?? {}).map(([k, v]) => (
+              <p key={k} className="break-words py-1 text-sm">
+                <strong>{k}</strong> · {v}
+              </p>
+            ))}
+          </section>
+        )}
         {fields.length > 0 && (
           <div className="overflow-auto rounded-lg border">
             <table className="w-full min-w-[25rem] text-left text-sm">

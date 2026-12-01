@@ -64,7 +64,8 @@ export function InteractiveFabricHandoff({
         ))
           throw error;
       }
-      return { target, workspace };
+      const scenario = unwrap(await api.GET("/kickoff/scenarios/{scenarioKey}",{signal,params:{path:{scenarioKey:"fabric"},query:{project_id:project!,deployment_id:deployment}}}));
+      return { target, workspace, currentRelease:scenario.current_release_id };
     },
   });
   const submit = useMutation({
@@ -95,13 +96,13 @@ export function InteractiveFabricHandoff({
         workspace,
         existing?.release_type === "network_input" ? existing : undefined,
       );
-      cache.setQueryData(key, { target, workspace: accepted });
+      cache.setQueryData(key, { target, workspace: accepted,currentRelease:accepted.kickoff_release_id });
       await cache.invalidateQueries({ queryKey: ["fabric"] });
     },
   });
   const accepted =
     binding.data?.workspace &&
-    binding.data.workspace.cmdb_revision_id === binding.data.target;
+    binding.data.workspace.cmdb_revision_id === binding.data.target && binding.data.workspace.kickoff_release_id===binding.data.currentRelease;
   const devices = useQuery({
     queryKey: [...key, binding.data?.workspace?.revision, cursor],
     enabled: !!accepted,

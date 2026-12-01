@@ -11,15 +11,16 @@ export async function acceptNetworkInput(
   matched?: S["network_input"],
 ) {
   let chosen = matched;
-  if (!chosen) {
-    const draft = unwrap(
-      await api.GET("/kickoff/scenarios/{scenarioKey}", {
-        params: {
-          path: { scenarioKey: "fabric" },
-          query: { project_id: project, deployment_id: deployment },
-        },
-      }),
-    );
+
+  const draft = unwrap(
+    await api.GET("/kickoff/scenarios/{scenarioKey}", {
+      params: {
+        path: { scenarioKey: "fabric" },
+        query: { project_id: project, deployment_id: deployment },
+      },
+    }),
+  );
+  if (!chosen || draft.current_release_id !== chosen.release_id) {
     const check = unwrap(
       await api.POST("/kickoff/scenarios/{scenarioKey}/validate", {
         params: {

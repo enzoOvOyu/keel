@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.49.0
+  version: 1.50.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -4652,6 +4652,54 @@ paths:
           $ref: ./platform.yaml#/components/responses/Error
         '422':
           $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/implementation-parameters:
+    get:
+      operationId: kickoffGetImplementationParameters
+      summary: Read implementation parameters for the committed plan
+      tags: [kickoff]
+      security: [{sessionCookie: []}]
+      x-permission-code: kickoff.scenario.read
+      parameters:
+        - *id003
+        - *id004
+        - {name: generation_id, in: query, schema: {type: string, format: uuid}}
+        - {name: cmdb_revision_id, in: query, schema: {type: string, format: uuid}}
+        - {name: import_id, in: query, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Confirmed project parameters and version
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KickoffImplementationParameters'}
+        '409': {$ref: ./platform.yaml#/components/responses/Error}
+        '422': {$ref: ./platform.yaml#/components/responses/Error}
+    put:
+      operationId: kickoffPutImplementationParameters
+      summary: Publish implementation parameters for the committed plan
+      tags: [kickoff]
+      security: [{sessionCookie: []}]
+      x-permission-code: kickoff.release.publish
+      parameters:
+        - *id003
+        - *id004
+        - {name: generation_id, in: query, schema: {type: string, format: uuid}}
+        - {name: cmdb_revision_id, in: query, schema: {type: string, format: uuid}}
+        - {name: import_id, in: query, schema: {type: string, format: uuid}}
+        - {name: X-CSRF-Token, in: header, required: true, schema: {type: string}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/KickoffImplementationParameters'}
+      responses:
+        '200':
+          description: Confirmed project parameters and version
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KickoffImplementationParameters'}
+        '409': {$ref: ./platform.yaml#/components/responses/Error}
+        '422': {$ref: ./platform.yaml#/components/responses/Error}
   /kickoff/scenarios/provisioning/handoff:
     post:
       operationId: kickoffHandoffProvisionPlanning
@@ -6500,6 +6548,8 @@ components:
         - value
         - reason
         - evidence_refs
+    KickoffImplementationParameters:
+      $ref: ../schemas/cmdb-consumer-release.schema.json#/$defs/KickoffImplementationParameters
     KickoffProvisionHandoff:
       type: object
       additionalProperties: false
@@ -9541,6 +9591,7 @@ components:
       type: object
       additionalProperties: false
       properties:
+        implementation_parameters: {$ref: '#/components/schemas/KickoffImplementationParameters'}
         solution_key:
           type: string
         title:

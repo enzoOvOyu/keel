@@ -354,3 +354,30 @@ func TestCommandSuggestionCannotBroadenRoCE(t *testing.T) {
 		t.Fatal("suggestion escaped or lost the confirmed RoCE target")
 	}
 }
+
+func TestReleasedHostMarkingMatchesSwitchAndIsolatesConflict(t *testing.T) {
+	a, b, host := scopeDevice("switch", "leaf", ""), scopeDevice("switch", "leaf", ""), scopeDevice("server", "gpu_server", "")
+	first, second := scopeWire(a, host, "roce", "roce", "ethernet"), scopeWire(b, host, "roce", "roce", "ethernet")
+	first.PlanningFabricType, second.PlanningFabricType = "compute", "compute"
+	second.PlanningNetworkGroup = "separate"
+	n := k.KickoffRoceSetting{Purpose: "gpu_compute", Mode: "lossless", TrafficMark: &k.KickoffTrafficMark{Field: "dscp", Value: 24, Priority: 3}}
+	m := n
+	m.NetworkGroup = "separate"
+	m.TrafficMark = &k.KickoffTrafficMark{Field: "pcp", Value: 2, Priority: 2}
+	top := planningTopology{scope: &f.FabricPlanScope{Purpose: "gpu_compute"}, connectionFacts: []cmdb.FabricPlanningLink{first, second}, confirmedPlan: &k.KickoffPlanningSolution{ImplementationParameters: &k.KickoffImplementationParameters{Networks: []k.KickoffRoceSetting{n, m}}}}
+	as := f.FabricPlanAssignment{Domain: "roce", AssetIds: []uuid.UUID{a.AssetID, b.AssetID}}
+	applyReleasedRoce(&as, top)
+	for i, field := range []string{"dscp", "pcp"} {
+		target := (*as.DeviceTargets)[i]
+		cmds, e := configurationCommands(*target.Configuration, nil)
+		if e != nil || len(cmds) != 3 || cmds[2][5] != field || target.PolicyConflict != nil {
+			t.Fatalf("target %s: %v %v", field, cmds, e)
+		}
+	}
+	second.A = first.A
+	top.connectionFacts = append(top.connectionFacts, second)
+	applyReleasedRoce(&as, top)
+	if (*as.DeviceTargets)[0].PolicyConflict == nil || (*as.DeviceTargets)[1].PolicyConflict != nil {
+		t.Fatal("conflict must be scoped to shared switch")
+	}
+}

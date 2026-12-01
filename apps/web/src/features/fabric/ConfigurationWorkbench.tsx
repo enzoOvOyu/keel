@@ -1,3 +1,4 @@
+import { ImplementationParameters } from "../kickoff/ImplementationParameters";
 import { useState, useEffect, useMemo } from "react";
 import type { editor as MonacoEditor } from "monaco-editor";
 import {
@@ -239,6 +240,11 @@ export function ConfigurationWorkbench(props: Props) {
         <div className="flex flex-wrap justify-end gap-2">{resultActions}</div>
       )}
       {view === "results" && <ErrorNotice error={latestExecution.error} />}
+      {view !== "results" && props.workspace.cmdb_revision_id && (
+        <ImplementationParameters
+          input={{ cmdb_revision_id: props.workspace.cmdb_revision_id }}
+        />
+      )}
       <ConfigurationStart
         {...props}
         view={view}

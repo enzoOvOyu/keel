@@ -906,16 +906,16 @@ func (e KickoffDrawingSpatialFeatureKind) Valid() bool {
 
 // Defines values for KickoffEffectiveComputeNetworkRoceMode.
 const (
-	Lossless KickoffEffectiveComputeNetworkRoceMode = "lossless"
-	Lossy    KickoffEffectiveComputeNetworkRoceMode = "lossy"
+	KickoffEffectiveComputeNetworkRoceModeLossless KickoffEffectiveComputeNetworkRoceMode = "lossless"
+	KickoffEffectiveComputeNetworkRoceModeLossy    KickoffEffectiveComputeNetworkRoceMode = "lossy"
 )
 
 // Valid indicates whether the value is a known member of the KickoffEffectiveComputeNetworkRoceMode enum.
 func (e KickoffEffectiveComputeNetworkRoceMode) Valid() bool {
 	switch e {
-	case Lossless:
+	case KickoffEffectiveComputeNetworkRoceModeLossless:
 		return true
-	case Lossy:
+	case KickoffEffectiveComputeNetworkRoceModeLossy:
 		return true
 	default:
 		return false
@@ -1147,6 +1147,72 @@ func (e KickoffFieldDiffFactState) Valid() bool {
 	case KickoffFieldDiffFactStatePlanned:
 		return true
 	case KickoffFieldDiffFactStateVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffHostNetworkBondMode.
+const (
+	ActiveBackup KickoffHostNetworkBondMode = "active-backup"
+	N8023ad      KickoffHostNetworkBondMode = "802.3ad"
+)
+
+// Valid indicates whether the value is a known member of the KickoffHostNetworkBondMode enum.
+func (e KickoffHostNetworkBondMode) Valid() bool {
+	switch e {
+	case ActiveBackup:
+		return true
+	case N8023ad:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffHostNetworkPurpose.
+const (
+	KickoffHostNetworkPurposeGpuCompute KickoffHostNetworkPurpose = "gpu_compute"
+	KickoffHostNetworkPurposeInband     KickoffHostNetworkPurpose = "inband"
+	KickoffHostNetworkPurposeStorage    KickoffHostNetworkPurpose = "storage"
+)
+
+// Valid indicates whether the value is a known member of the KickoffHostNetworkPurpose enum.
+func (e KickoffHostNetworkPurpose) Valid() bool {
+	switch e {
+	case KickoffHostNetworkPurposeGpuCompute:
+		return true
+	case KickoffHostNetworkPurposeInband:
+		return true
+	case KickoffHostNetworkPurposeStorage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffHostSettingKind.
+const (
+	DriverPackage   KickoffHostSettingKind = "driver_package"
+	RuntimeVersion  KickoffHostSettingKind = "runtime_version"
+	ServiceState    KickoffHostSettingKind = "service_state"
+	SoftwarePackage KickoffHostSettingKind = "software_package"
+	Timezone        KickoffHostSettingKind = "timezone"
+)
+
+// Valid indicates whether the value is a known member of the KickoffHostSettingKind enum.
+func (e KickoffHostSettingKind) Valid() bool {
+	switch e {
+	case DriverPackage:
+		return true
+	case RuntimeVersion:
+		return true
+	case ServiceState:
+		return true
+	case SoftwarePackage:
+		return true
+	case Timezone:
 		return true
 	default:
 		return false
@@ -2590,6 +2656,42 @@ func (e KickoffReviewTaskCreateAction) Valid() bool {
 	}
 }
 
+// Defines values for KickoffRoceSettingMode.
+const (
+	KickoffRoceSettingModeLossless KickoffRoceSettingMode = "lossless"
+	KickoffRoceSettingModeLossy    KickoffRoceSettingMode = "lossy"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoceSettingMode enum.
+func (e KickoffRoceSettingMode) Valid() bool {
+	switch e {
+	case KickoffRoceSettingModeLossless:
+		return true
+	case KickoffRoceSettingModeLossy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoceSettingPurpose.
+const (
+	KickoffRoceSettingPurposeGpuCompute KickoffRoceSettingPurpose = "gpu_compute"
+	KickoffRoceSettingPurposeStorage    KickoffRoceSettingPurpose = "storage"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoceSettingPurpose enum.
+func (e KickoffRoceSettingPurpose) Valid() bool {
+	switch e {
+	case KickoffRoceSettingPurposeGpuCompute:
+		return true
+	case KickoffRoceSettingPurposeStorage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffRoomDrawingAiStatus.
 const (
 	Completed KickoffRoomDrawingAiStatus = "completed"
@@ -3265,6 +3367,24 @@ func (e KickoffTopologyPreparationViewScope) Valid() bool {
 	case KickoffTopologyPreparationViewScopePhysicalCabling:
 		return true
 	case KickoffTopologyPreparationViewScopeRackDetail:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffTrafficMarkField.
+const (
+	Dscp KickoffTrafficMarkField = "dscp"
+	Pcp  KickoffTrafficMarkField = "pcp"
+)
+
+// Valid indicates whether the value is a known member of the KickoffTrafficMarkField enum.
+func (e KickoffTrafficMarkField) Valid() bool {
+	switch e {
+	case Dscp:
+		return true
+	case Pcp:
 		return true
 	default:
 		return false
@@ -4567,6 +4687,17 @@ type KickoffFabricPreparation struct {
 // KickoffFabricPreparationScenarioKey defines model for KickoffFabricPreparation.ScenarioKey.
 type KickoffFabricPreparationScenarioKey string
 
+// KickoffFabricProfileSource defines model for KickoffFabricProfileSource.
+type KickoffFabricProfileSource struct {
+	AssetId          openapi_types.UUID  `json:"asset_id"`
+	IpPlanRevisionId *openapi_types.UUID `json:"ip_plan_revision_id,omitempty"`
+	PlanRevision     int                 `json:"plan_revision"`
+	ProfileId        openapi_types.UUID  `json:"profile_id"`
+	ProfileRevision  int                 `json:"profile_revision"`
+	ScopeKey         string              `json:"scope_key"`
+	WorkspaceId      openapi_types.UUID  `json:"workspace_id"`
+}
+
 // KickoffFabricSpareCandidate defines model for KickoffFabricSpareCandidate.
 type KickoffFabricSpareCandidate struct {
 	AssetId               openapi_types.UUID `json:"asset_id"`
@@ -4626,6 +4757,55 @@ type KickoffFileUpload struct {
 	DeploymentId *openapi_types.UUID `json:"deployment_id,omitempty"`
 	File         openapi_types.File  `json:"file"`
 	ProjectId    openapi_types.UUID  `json:"project_id"`
+}
+
+// KickoffHostNetwork defines model for KickoffHostNetwork.
+type KickoffHostNetwork struct {
+	BondMode *KickoffHostNetworkBondMode `json:"bond_mode,omitempty"`
+	BondName *string                     `json:"bond_name,omitempty"`
+	Mtu      *int                        `json:"mtu,omitempty"`
+
+	// NetworkGroup Empty denotes the confirmed default group for this purpose.
+	NetworkGroup string                    `json:"network_group"`
+	Purpose      KickoffHostNetworkPurpose `json:"purpose"`
+	VlanId       *int                      `json:"vlan_id,omitempty"`
+}
+
+// KickoffHostNetworkBondMode defines model for KickoffHostNetwork.BondMode.
+type KickoffHostNetworkBondMode string
+
+// KickoffHostNetworkPurpose defines model for KickoffHostNetwork.Purpose.
+type KickoffHostNetworkPurpose string
+
+// KickoffHostSetting defines model for KickoffHostSetting.
+type KickoffHostSetting struct {
+	AssetId    *openapi_types.UUID    `json:"asset_id,omitempty"`
+	DeviceRole *string                `json:"device_role,omitempty"`
+	Kind       KickoffHostSettingKind `json:"kind"`
+	Name       string                 `json:"name"`
+	Value      string                 `json:"value"`
+}
+
+// KickoffHostSettingKind defines model for KickoffHostSetting.Kind.
+type KickoffHostSettingKind string
+
+// KickoffImplementationParameters defines model for KickoffImplementationParameters.
+type KickoffImplementationParameters struct {
+	ApprovedNetworkProfiles *[]KickoffRoceSetting `json:"approved_network_profiles,omitempty"`
+	AvailableHostNetworks   *[]KickoffHostNetwork `json:"available_host_networks,omitempty"`
+
+	// AvailableNetworks Read-only eligible RoCE groups for the editor; excluded from published parameters.
+	AvailableNetworks *[]struct {
+		NetworkGroup string  `json:"network_group"`
+		PlannedMode  *string `json:"planned_mode,omitempty"`
+		Purpose      string  `json:"purpose"`
+	} `json:"available_networks,omitempty"`
+	AvailableRoles *[]string             `json:"available_roles,omitempty"`
+	CmdbRevisionId openapi_types.UUID    `json:"cmdb_revision_id"`
+	HostNetworks   *[]KickoffHostNetwork `json:"host_networks,omitempty"`
+	HostSettings   []KickoffHostSetting  `json:"host_settings"`
+	Networks       []KickoffRoceSetting  `json:"networks"`
+	RevisionId     *openapi_types.UUID   `json:"revision_id,omitempty"`
 }
 
 // KickoffImport defines model for KickoffImport.
@@ -5626,6 +5806,7 @@ type KickoffPlanningSolution struct {
 	EffectiveNetworkRequirements *[]KickoffSiteNetworkRequirement  `json:"effective_network_requirements,omitempty"`
 	EffectiveStorageRequirements *[]KickoffSiteStorageGroup        `json:"effective_storage_requirements,omitempty"`
 	EstimatedRoutes              *int                              `json:"estimated_routes,omitempty"`
+	ImplementationParameters     *KickoffImplementationParameters  `json:"implementation_parameters,omitempty"`
 	Issues                       []KickoffPlanningIssue            `json:"issues"`
 
 	// Objective Engineering metrics for the generated revision. Catalog coverage, orderable length and SKU count are reported separately.
@@ -6048,6 +6229,25 @@ type KickoffReviewTaskPage struct {
 type KickoffRevisionCommand struct {
 	ExpectedRevision int64 `json:"expected_revision"`
 }
+
+// KickoffRoceSetting defines model for KickoffRoceSetting.
+type KickoffRoceSetting struct {
+	EcnEnabled *bool                  `json:"ecn_enabled,omitempty"`
+	Mode       KickoffRoceSettingMode `json:"mode"`
+
+	// NetworkGroup Empty denotes the confirmed default group for this purpose.
+	NetworkGroup  string                      `json:"network_group"`
+	PfcPriority   *int                        `json:"pfc_priority,omitempty"`
+	Purpose       KickoffRoceSettingPurpose   `json:"purpose"`
+	SourceProfile *KickoffFabricProfileSource `json:"source_profile,omitempty"`
+	TrafficMark   *KickoffTrafficMark         `json:"traffic_mark,omitempty"`
+}
+
+// KickoffRoceSettingMode defines model for KickoffRoceSetting.Mode.
+type KickoffRoceSettingMode string
+
+// KickoffRoceSettingPurpose defines model for KickoffRoceSetting.Purpose.
+type KickoffRoceSettingPurpose string
 
 // KickoffRoomDrawing defines model for KickoffRoomDrawing.
 type KickoffRoomDrawing struct {
@@ -6550,6 +6750,16 @@ type KickoffTopologyPreparationScenarioKey string
 // KickoffTopologyPreparationViewScope defines model for KickoffTopologyPreparation.ViewScope.
 type KickoffTopologyPreparationViewScope string
 
+// KickoffTrafficMark defines model for KickoffTrafficMark.
+type KickoffTrafficMark struct {
+	Field    KickoffTrafficMarkField `json:"field"`
+	Priority int                     `json:"priority"`
+	Value    int                     `json:"value"`
+}
+
+// KickoffTrafficMarkField defines model for KickoffTrafficMark.Field.
+type KickoffTrafficMarkField string
+
 // KickoffValidateScenario defines model for KickoffValidateScenario.
 type KickoffValidateScenario struct {
 	CmdbRevisionId   openapi_types.UUID `json:"cmdb_revision_id"`
@@ -6600,11 +6810,12 @@ type NetworkInput struct {
 	CreatedBy      openapi_types.UUID  `json:"created_by"`
 	DeploymentId   *openapi_types.UUID `json:"deployment_id"`
 	Payload        struct {
-		ComputeNetworks  *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
-		DeviceSetHash    string                            `json:"device_set_hash"`
-		IpPlanRevisionId *openapi_types.UUID               `json:"ip_plan_revision_id"`
-		RequiresIpPlan   bool                              `json:"requires_ip_plan"`
-		StorageNetworks  *[]StorageNetworkHandoff          `json:"storage_networks,omitempty"`
+		ComputeNetworks          *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
+		DeviceSetHash            string                            `json:"device_set_hash"`
+		ImplementationParameters *KickoffImplementationParameters  `json:"implementation_parameters,omitempty"`
+		IpPlanRevisionId         *openapi_types.UUID               `json:"ip_plan_revision_id"`
+		RequiresIpPlan           bool                              `json:"requires_ip_plan"`
+		StorageNetworks          *[]StorageNetworkHandoff          `json:"storage_networks,omitempty"`
 	} `json:"payload"`
 	ProjectId        openapi_types.UUID `json:"project_id"`
 	ProvenanceRefs   []string           `json:"provenance_refs"`
@@ -6672,10 +6883,11 @@ type ProvisionInput struct {
 	CreatedBy      openapi_types.UUID  `json:"created_by"`
 	DeploymentId   *openapi_types.UUID `json:"deployment_id"`
 	Payload        struct {
-		CompatibilityMatrixRevision *openapi_types.UUID  `json:"compatibility_matrix_revision"`
-		DeviceSetHash               string               `json:"device_set_hash"`
-		NetworkDependencyReleaseIds []openapi_types.UUID `json:"network_dependency_release_ids"`
-		ProfileCatalogRevision      openapi_types.UUID   `json:"profile_catalog_revision"`
+		CompatibilityMatrixRevision *openapi_types.UUID              `json:"compatibility_matrix_revision"`
+		DeviceSetHash               string                           `json:"device_set_hash"`
+		ImplementationParameters    *KickoffImplementationParameters `json:"implementation_parameters,omitempty"`
+		NetworkDependencyReleaseIds []openapi_types.UUID             `json:"network_dependency_release_ids"`
+		ProfileCatalogRevision      openapi_types.UUID               `json:"profile_catalog_revision"`
 		Targets                     []struct {
 			AssetId                openapi_types.UUID   `json:"asset_id"`
 			GroupId                *openapi_types.UUID  `json:"group_id"`
@@ -6866,6 +7078,26 @@ type KickoffResolveCandidateParams struct {
 type KickoffUploadFileParams struct {
 	XCSRFToken     string `json:"X-CSRF-Token"`
 	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffGetImplementationParametersParams defines parameters for KickoffGetImplementationParameters.
+type KickoffGetImplementationParametersParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	GenerationId   *openapi_types.UUID `form:"generation_id,omitempty" json:"generation_id,omitempty"`
+	CmdbRevisionId *openapi_types.UUID `form:"cmdb_revision_id,omitempty" json:"cmdb_revision_id,omitempty"`
+	ImportId       *openapi_types.UUID `form:"import_id,omitempty" json:"import_id,omitempty"`
+}
+
+// KickoffPutImplementationParametersParams defines parameters for KickoffPutImplementationParameters.
+type KickoffPutImplementationParametersParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	GenerationId   *openapi_types.UUID `form:"generation_id,omitempty" json:"generation_id,omitempty"`
+	CmdbRevisionId *openapi_types.UUID `form:"cmdb_revision_id,omitempty" json:"cmdb_revision_id,omitempty"`
+	ImportId       *openapi_types.UUID `form:"import_id,omitempty" json:"import_id,omitempty"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	IdempotencyKey string              `json:"Idempotency-Key"`
 }
 
 // KickoffListImportsParams defines parameters for KickoffListImports.
@@ -7441,6 +7673,9 @@ type KickoffResolveCandidateJSONRequestBody = KickoffResolve
 
 // KickoffUploadFileMultipartRequestBody defines body for KickoffUploadFile for multipart/form-data ContentType.
 type KickoffUploadFileMultipartRequestBody = KickoffFileUpload
+
+// KickoffPutImplementationParametersJSONRequestBody defines body for KickoffPutImplementationParameters for application/json ContentType.
+type KickoffPutImplementationParametersJSONRequestBody = KickoffImplementationParameters
 
 // KickoffCreateImportJSONRequestBody defines body for KickoffCreateImport for application/json ContentType.
 type KickoffCreateImportJSONRequestBody = KickoffImportCreate
@@ -8274,6 +8509,25 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /kickoff/files/{fileId} (the `KickoffGetFile` operationId).
 	KickoffGetFile(ctx context.Context, fileId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffGetImplementationParameters Read implementation parameters for the committed plan
+	//
+	// Corresponds with GET /kickoff/implementation-parameters (the `KickoffGetImplementationParameters` operationId).
+	KickoffGetImplementationParameters(ctx context.Context, params *KickoffGetImplementationParametersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffPutImplementationParametersWithBody Publish implementation parameters for the committed plan
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /kickoff/implementation-parameters (the `KickoffPutImplementationParameters` operationId).
+	KickoffPutImplementationParametersWithBody(ctx context.Context, params *KickoffPutImplementationParametersParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffPutImplementationParameters Publish implementation parameters for the committed plan
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /kickoff/implementation-parameters (the `KickoffPutImplementationParameters` operationId).
+	KickoffPutImplementationParameters(ctx context.Context, params *KickoffPutImplementationParametersParams, body KickoffPutImplementationParametersJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffListImports kickoffListImports / 查询
 	//
@@ -9658,6 +9912,55 @@ func (c *Client) KickoffUploadFileWithBody(ctx context.Context, params *KickoffU
 // Corresponds with GET /kickoff/files/{fileId} (the `KickoffGetFile` operationId).
 func (c *Client) KickoffGetFile(ctx context.Context, fileId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffGetFileRequest(c.Server, fileId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffGetImplementationParameters Read implementation parameters for the committed plan
+//
+// Corresponds with GET /kickoff/implementation-parameters (the `KickoffGetImplementationParameters` operationId).
+func (c *Client) KickoffGetImplementationParameters(ctx context.Context, params *KickoffGetImplementationParametersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffGetImplementationParametersRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffPutImplementationParametersWithBody Publish implementation parameters for the committed plan
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /kickoff/implementation-parameters (the `KickoffPutImplementationParameters` operationId).
+func (c *Client) KickoffPutImplementationParametersWithBody(ctx context.Context, params *KickoffPutImplementationParametersParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffPutImplementationParametersRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffPutImplementationParameters Publish implementation parameters for the committed plan
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /kickoff/implementation-parameters (the `KickoffPutImplementationParameters` operationId).
+func (c *Client) KickoffPutImplementationParameters(ctx context.Context, params *KickoffPutImplementationParametersParams, body KickoffPutImplementationParametersJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffPutImplementationParametersRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -12692,6 +12995,237 @@ func NewKickoffGetFileRequest(server string, fileId openapi_types.UUID) (*http.R
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewKickoffGetImplementationParametersRequest constructs an http.Request for the KickoffGetImplementationParameters method
+func NewKickoffGetImplementationParametersRequest(server string, params *KickoffGetImplementationParametersParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/implementation-parameters")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.GenerationId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "generation_id", *params.GenerationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.CmdbRevisionId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cmdb_revision_id", *params.CmdbRevisionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ImportId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "import_id", *params.ImportId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewKickoffPutImplementationParametersRequest calls the generic KickoffPutImplementationParameters builder with application/json body
+func NewKickoffPutImplementationParametersRequest(server string, params *KickoffPutImplementationParametersParams, body KickoffPutImplementationParametersJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffPutImplementationParametersRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewKickoffPutImplementationParametersRequestWithBody constructs an http.Request for the KickoffPutImplementationParameters method, with any body, and a specified content type
+func NewKickoffPutImplementationParametersRequestWithBody(server string, params *KickoffPutImplementationParametersParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/implementation-parameters")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.GenerationId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "generation_id", *params.GenerationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.CmdbRevisionId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cmdb_revision_id", *params.CmdbRevisionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ImportId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "import_id", *params.ImportId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
 	}
 
 	return req, nil
@@ -18434,6 +18968,27 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /kickoff/files/{fileId} (the `KickoffGetFile` operationId).
 	KickoffGetFileWithResponse(ctx context.Context, fileId openapi_types.UUID, reqEditors ...RequestEditorFn) (*KickoffGetFileResponse, error)
 
+	// KickoffGetImplementationParametersWithResponse Read implementation parameters for the committed plan
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/implementation-parameters (the `KickoffGetImplementationParameters` operationId).
+	KickoffGetImplementationParametersWithResponse(ctx context.Context, params *KickoffGetImplementationParametersParams, reqEditors ...RequestEditorFn) (*KickoffGetImplementationParametersResponse, error)
+
+	// KickoffPutImplementationParametersWithBodyWithResponse Publish implementation parameters for the committed plan
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /kickoff/implementation-parameters (the `KickoffPutImplementationParameters` operationId).
+	KickoffPutImplementationParametersWithBodyWithResponse(ctx context.Context, params *KickoffPutImplementationParametersParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffPutImplementationParametersResponse, error)
+
+	// KickoffPutImplementationParametersWithResponse Publish implementation parameters for the committed plan
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /kickoff/implementation-parameters (the `KickoffPutImplementationParameters` operationId).
+	KickoffPutImplementationParametersWithResponse(ctx context.Context, params *KickoffPutImplementationParametersParams, body KickoffPutImplementationParametersJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffPutImplementationParametersResponse, error)
+
 	// KickoffListImportsWithResponse kickoffListImports / 查询
 	//
 	// 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -21172,6 +21727,116 @@ func (r KickoffGetFileResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r KickoffGetFileResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffGetImplementationParametersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffImplementationParameters
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffGetImplementationParametersResponse) GetJSON200() *KickoffImplementationParameters {
+	return r.JSON200
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffGetImplementationParametersResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffGetImplementationParametersResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffGetImplementationParametersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffGetImplementationParametersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffGetImplementationParametersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffGetImplementationParametersResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffPutImplementationParametersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffImplementationParameters
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffPutImplementationParametersResponse) GetJSON200() *KickoffImplementationParameters {
+	return r.JSON200
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffPutImplementationParametersResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffPutImplementationParametersResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffPutImplementationParametersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffPutImplementationParametersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffPutImplementationParametersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffPutImplementationParametersResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -27557,6 +28222,45 @@ func (c *ClientWithResponses) KickoffGetFileWithResponse(ctx context.Context, fi
 	return ParseKickoffGetFileResponse(rsp)
 }
 
+// KickoffGetImplementationParametersWithResponse Read implementation parameters for the committed plan
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/implementation-parameters (the `KickoffGetImplementationParameters` operationId).
+func (c *ClientWithResponses) KickoffGetImplementationParametersWithResponse(ctx context.Context, params *KickoffGetImplementationParametersParams, reqEditors ...RequestEditorFn) (*KickoffGetImplementationParametersResponse, error) {
+	rsp, err := c.KickoffGetImplementationParameters(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffGetImplementationParametersResponse(rsp)
+}
+
+// KickoffPutImplementationParametersWithBodyWithResponse Publish implementation parameters for the committed plan
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /kickoff/implementation-parameters (the `KickoffPutImplementationParameters` operationId).
+func (c *ClientWithResponses) KickoffPutImplementationParametersWithBodyWithResponse(ctx context.Context, params *KickoffPutImplementationParametersParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffPutImplementationParametersResponse, error) {
+	rsp, err := c.KickoffPutImplementationParametersWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffPutImplementationParametersResponse(rsp)
+}
+
+// KickoffPutImplementationParametersWithResponse Publish implementation parameters for the committed plan
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /kickoff/implementation-parameters (the `KickoffPutImplementationParameters` operationId).
+func (c *ClientWithResponses) KickoffPutImplementationParametersWithResponse(ctx context.Context, params *KickoffPutImplementationParametersParams, body KickoffPutImplementationParametersJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffPutImplementationParametersResponse, error) {
+	rsp, err := c.KickoffPutImplementationParameters(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffPutImplementationParametersResponse(rsp)
+}
+
 // KickoffListImportsWithResponse kickoffListImports / 查询
 //
 // 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -30615,6 +31319,86 @@ func ParseKickoffGetFileResponse(rsp *http.Response) (*KickoffGetFileResponse, e
 			return nil, err
 		}
 		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffGetImplementationParametersResponse parses an HTTP response from a KickoffGetImplementationParametersWithResponse call
+func ParseKickoffGetImplementationParametersResponse(rsp *http.Response) (*KickoffGetImplementationParametersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffGetImplementationParametersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffImplementationParameters
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffPutImplementationParametersResponse parses an HTTP response from a KickoffPutImplementationParametersWithResponse call
+func ParseKickoffPutImplementationParametersResponse(rsp *http.Response) (*KickoffPutImplementationParametersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffPutImplementationParametersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffImplementationParameters
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 

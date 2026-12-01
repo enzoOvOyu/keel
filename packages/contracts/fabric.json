@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.38.0",
+    "version": "0.39.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -9056,6 +9056,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "policy_conflict": {
+            "type": "string",
+            "description": "Published network groups disagree on switch-wide RoCE configuration."
+          },
           "configuration": {
             "$ref": "#/components/schemas/FabricNetworkConfiguration",
             "description": "Explicit per-device fields override group settings; omitted fields inherit. Arrays replace, empty arrays explicitly clear."
@@ -13094,6 +13098,9 @@
             "type": "string",
             "enum": ["lossless", "lossless-single-ipool", "lossy"]
           },
+          "traffic_mark": {
+            "$ref": "#/components/schemas/KickoffTrafficMark"
+          },
           "pfc_priorities": {
             "type": "array",
             "items": {
@@ -13742,6 +13749,27 @@
           "message": "Service unavailable",
           "details": {},
           "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+        }
+      },
+      "KickoffTrafficMark": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "value", "priority"],
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": ["dscp", "pcp"]
+          },
+          "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 63
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          }
         }
       },
       "KickoffEffectiveComputeNetwork": {

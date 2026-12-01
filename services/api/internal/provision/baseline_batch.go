@@ -51,9 +51,25 @@ func (s *Service) startBatchBaseline(w http.ResponseWriter, r *http.Request) err
 	if !sortedIDs(in.TargetIds) || !normalizeBaselineAccess(&access) {
 		return iam.Invalid
 	}
+	mode := ""
+	if in.PreviewConfig != nil && *in.PreviewConfig {
+		mode = "preview"
+	}
+	if in.ApplyPreviewId != nil {
+		if mode != "" {
+			return iam.Invalid
+		}
+		mode = "apply"
+	}
+	if in.SelectedChanges != nil && (mode != "apply" || len(*in.SelectedChanges) != len(in.TargetIds)) {
+		return iam.Invalid
+	}
 	requestID := uuid.NewSHA1(batch, []byte(p.UserID.String()+":"+key))
 	collection := baselineCollection{
-		Actor: p.UserID, Deployment: p.DeploymentID, Batch: batch, Baselines: make([]uuid.UUID, len(in.TargetIds)), Hash: fingerprintJSON(access),
+		Actor: p.UserID, Deployment: p.DeploymentID, Batch: batch, Baselines: make([]uuid.UUID, len(in.TargetIds)), Hash: fingerprintJSON(in),
+	}
+	if mode == "" {
+		collection.Hash = fingerprintJSON(access)
 	}
 	for i, target := range in.TargetIds {
 		collection.Baselines[i] = uuid.NewSHA1(requestID, target[:])
@@ -76,7 +92,7 @@ func (s *Service) startBatchBaseline(w http.ResponseWriter, r *http.Request) err
 		if err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT t.target_id,t.state,host(t.report_address),t.installed_serial,t.installed_at IS NOT NULL,t.display_name
+		rows, err := tx.Query(ctx, `SELECT t.target_id,t.state,host(t.report_address),t.installed_serial,t.installed_at IS NOT NULL,t.display_name,t.config->'approved_settings'
  FROM provision.install_target t WHERE t.batch_id=$1 AND t.target_id=ANY($2) ORDER BY t.target_id FOR UPDATE`, batch, in.TargetIds)
 		if err != nil {
 			return err
@@ -88,10 +104,11 @@ func (s *Service) startBatchBaseline(w http.ResponseWriter, r *http.Request) err
 			serial   *string
 			reported bool
 			label    string
+			settings []h.ProvisionAlignmentSetting
 		}
 		targets, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (target, error) {
 			var t target
-			err := row.Scan(&t.id, &t.state, &t.host, &t.serial, &t.reported, &t.label)
+			err := row.Scan(&t.id, &t.state, &t.host, &t.serial, &t.reported, &t.label, &t.settings)
 			return t, err
 		})
 		if err != nil {
@@ -146,7 +163,55 @@ func (s *Service) startBatchBaseline(w http.ResponseWriter, r *http.Request) err
 				}
 				record = freshBaseline(collection.Baselines[i])
 				record.CollectionId = &job
-				dispatch, _ := json.Marshal(baselineCommand{Host: *t.host, Options: access})
+				settings := t.settings
+				var apply []h.ProvisionAlignmentSetting
+				if mode == "preview" && len(settings) == 0 {
+					return businessFailure(422, "NO_RELEASED_SETTINGS", "当前设备没有已发布的可实施配置项："+t.label)
+				}
+				if mode == "apply" {
+					var raw json.RawMessage
+					err := tx.QueryRow(ctx, `SELECT result->'alignment_results' FROM provision.baseline_run
+ WHERE target_id=$1 AND result->>'collection_id'=$2 AND result->>'alignment_mode'='preview'
+ AND result->>'state' IN ('passed','mismatch','recorded') AND jsonb_array_length(result->'alignment_results')>0`, t.id, in.ApplyPreviewId.String()).Scan(&raw)
+					if errors.Is(err, pgx.ErrNoRows) {
+						return businessFailure(409, "ALIGNMENT_PREVIEW_REQUIRED", "This device has no completed configuration preview in the selected run")
+					}
+					if err != nil {
+						return err
+					}
+					if len(raw) == 0 {
+						return businessFailure(422, "NO_PREVIEWED_CHANGES", "该设备无已预览的可实施差异")
+					}
+					var preview []h.ProvisionAlignmentResult
+					if err = json.Unmarshal(raw, &preview); err != nil {
+						return err
+					}
+					if in.SelectedChanges == nil {
+						for _, r := range preview {
+							if r.Status == "drift" {
+								apply = append(apply, r.Setting)
+							}
+						}
+					} else {
+						indices := (*in.SelectedChanges)[t.id.String()]
+						used := map[int]bool{}
+						for _, idx := range indices {
+							if idx < 0 || idx >= len(preview) || used[idx] || preview[idx].Status != "drift" {
+								return iam.Invalid
+							}
+							used[idx] = true
+							apply = append(apply, preview[idx].Setting)
+						}
+					}
+					if len(apply) == 0 {
+						return iam.Invalid
+					}
+				}
+				if mode != "" {
+					m := h.ProvisionBaselineRecordAlignmentMode(mode)
+					record.AlignmentMode = &m
+				}
+				dispatch, _ := json.Marshal(baselineCommand{Host: *t.host, Options: access, Mode: mode, Settings: settings, Apply: apply})
 				result, _ := json.Marshal(record)
 				writes.Queue(`INSERT INTO provision.baseline_run(baseline_id,target_id,created_by,request_hash,dispatch,result)
  VALUES($1,$2,$3,$4,$5,$6)`, record.BaselineId, t.id, p.UserID, collection.Hash, dispatch, result)
@@ -198,7 +263,9 @@ func (s *Service) HandleBaselineCollection(ctx context.Context, job jobs.Job, ch
 		nodes := make([]f.ScriptBatchNode, 0, len(runs))
 		for _, run := range runs {
 			options := run.Command.Options
-			nodes = append(nodes, f.ScriptBatchNode{AssetId: run.AssetID, DisplayName: nonempty(run.DisplayName), Host: run.Command.Host, Username: options.Username, Port: options.Port})
+			node := f.ScriptBatchNode{AssetId: run.AssetID, DisplayName: nonempty(run.DisplayName), Host: run.Command.Host, Username: options.Username, Port: options.Port}
+			node.Input = run.Command.nodeInput(run.InstalledSerial)
+			nodes = append(nodes, node)
 		}
 		if err := checkpoint(json.RawMessage(`{"stage":"dispatch"}`)); err != nil {
 			return err

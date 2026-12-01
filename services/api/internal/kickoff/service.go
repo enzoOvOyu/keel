@@ -31,6 +31,7 @@ import (
 )
 
 type Service struct {
+	NetworkProfiles         func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID) ([]c.KickoffRoceSetting, error)
 	ProvisionCatalog        *provision.Catalog
 	ProvisionBootDeliveries func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, []uuid.UUID) (map[uuid.UUID]uuid.UUID, error)
 	CMDB                    ports.CMDBImports
@@ -176,6 +177,8 @@ func (s *Service) Register(m *http.ServeMux) {
 		"POST /kickoff/scenarios/{scenarioKey}/validate":          s.topologyScenario,
 		"GET /kickoff/scenarios/{scenarioKey}/preparation":        s.topologyScenario,
 		"POST /kickoff/scenario-input":                            s.prepareScenarioInput,
+		"GET /kickoff/implementation-parameters":                  s.projectImplementationParameters,
+		"PUT /kickoff/implementation-parameters":                  s.projectImplementationParameters,
 		"POST /kickoff/scenarios/provisioning/handoff":            s.handoffProvisionPlanning,
 		"POST /kickoff/scenarios/fabric/gaps":                     s.calculateFabricGaps,
 		"POST /kickoff/scenarios/fabric/spares":                   s.confirmFabricSpares,

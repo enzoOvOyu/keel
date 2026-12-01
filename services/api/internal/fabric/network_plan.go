@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	k "keel/services/api/internal/kickoffclient"
 	"net/http"
 	"reflect"
 	"slices"
@@ -441,7 +442,10 @@ func preparePlanningAssignments(implementation *f.FabricImplementationPlan, deci
 				a.Configuration.Roce.Mode = mode
 			}
 		}
-		if a.Domain == "port" && topology.scope != nil && len(topology.plannedLineRates) != 0 {
+		if a.Domain == "roce" && topology.scope != nil && topology.confirmedPlan != nil && topology.confirmedPlan.ImplementationParameters != nil {
+			applyReleasedRoce(a, topology)
+		}
+		if a.Domain == "port" && topology.scope != nil {
 			profile := profiles[a.ProfileId.String()+":"+strconv.Itoa(a.ProfileRevision)]
 			if !nativeCLI(string(profile.Adapter)) {
 				applyFixedPortLineRates(a, profile, topology)
@@ -456,6 +460,20 @@ func applyFixedPortLineRates(assignment *f.FabricPlanAssignment, profile f.Fabri
 	if assignment.DeviceTargets != nil {
 		targets = slices.Clone(*assignment.DeviceTargets)
 	}
+	mtus := map[uuid.UUID]int{}
+	if topology.confirmedPlan != nil && topology.confirmedPlan.ImplementationParameters != nil && topology.confirmedPlan.ImplementationParameters.HostNetworks != nil {
+		for _, n := range *topology.confirmedPlan.ImplementationParameters.HostNetworks {
+			if n.Mtu == nil {
+				continue
+			}
+			for _, link := range topology.connectionFacts {
+				if link.PlanningNetworkGroup == n.NetworkGroup && fixedLinkPurpose(link) == string(n.Purpose) {
+					mtus[link.A.PortID] = *n.Mtu
+					mtus[link.B.PortID] = *n.Mtu
+				}
+			}
+		}
+	}
 	for _, asset := range assignment.AssetIds {
 		config, _, issue := assignmentDeviceConfiguration(*assignment, profile, asset, topology.Ports[asset])
 		if issue != "" || config.Ports == nil {
@@ -464,6 +482,10 @@ func applyFixedPortLineRates(assignment *f.FabricPlanAssignment, profile f.Fabri
 		changed := false
 		for i := range *config.Ports {
 			port := &(*config.Ports)[i]
+			if mtu, ok := mtus[port.PortId]; ok && (port.Mtu == nil || *port.Mtu != mtu) {
+				port.Mtu = &mtu
+				changed = true
+			}
 			rate := topology.plannedLineRates[port.PortId]
 			if port.Speed != nil || rate <= 0 || rate%1_000_000_000 != 0 {
 				continue
@@ -884,4 +906,88 @@ func scopedComputeRoCEMode(t planningTopology) f.FabricRoCEConfigMode {
 		return ""
 	}
 	return mode
+}
+
+func implementationLinkPurpose(l cmdb.FabricPlanningLink) string {
+	if l.PlanningPurpose == "storage_inband" {
+		return "storage"
+	}
+	return fixedLinkPurpose(l)
+}
+
+func applyReleasedRoce(a *f.FabricPlanAssignment, t planningTopology) {
+	byGroup := map[string]k.KickoffRoceSetting{}
+	for _, n := range t.confirmedPlan.ImplementationParameters.Networks {
+		if string(n.Purpose) == string(t.scope.Purpose) {
+			byGroup[n.NetworkGroup] = n
+		}
+	}
+	if len(byGroup) == 0 {
+		return
+	}
+	byAsset := map[uuid.UUID]k.KickoffRoceSetting{}
+	conflict := map[uuid.UUID]bool{}
+	for _, l := range t.connectionFacts {
+		if implementationLinkPurpose(l) != string(t.scope.Purpose) {
+			continue
+		}
+		n, ok := byGroup[l.PlanningNetworkGroup]
+		if !ok {
+			continue
+		}
+		for _, id := range []uuid.UUID{l.A.AssetID, l.B.AssetID} {
+			if prev, found := byAsset[id]; found && (prev.Mode != n.Mode || !sameOptionalValue(prev.PfcPriority, n.PfcPriority) || !sameOptionalValue(prev.EcnEnabled, n.EcnEnabled) || !sameOptionalValue(prev.TrafficMark, n.TrafficMark)) {
+				conflict[id] = true
+			}
+			byAsset[id] = n
+		}
+	}
+	targets := []f.FabricPlanDeviceTarget{}
+	if a.DeviceTargets != nil {
+		targets = *a.DeviceTargets
+	}
+	index := map[uuid.UUID]int{}
+	for i := range targets {
+		index[targets[i].AssetId] = i
+		targets[i].PolicyConflict = nil
+	}
+	for _, asset := range a.AssetIds {
+		policy, ok := byAsset[asset]
+		if !ok {
+			continue
+		}
+		i, found := index[asset]
+		if !found {
+			i = len(targets)
+			targets = append(targets, f.FabricPlanDeviceTarget{AssetId: asset})
+		}
+		target := &targets[i]
+		if conflict[asset] {
+			message := "本交换机已发布网络组的全局 RoCE 参数冲突，请在实施参数中核对"
+			target.PolicyConflict = &message
+			continue
+		}
+		if target.Configuration == nil {
+			target.Configuration = &f.FabricNetworkConfiguration{}
+		}
+		if target.Configuration.Roce == nil {
+			target.Configuration.Roce = &f.FabricRoCEConfig{}
+		}
+		q := target.Configuration.Roce
+		q.Mode = f.FabricRoCEConfigMode(policy.Mode)
+		if m := policy.TrafficMark; m != nil {
+			q.TrafficMark = &f.KickoffTrafficMark{Field: f.KickoffTrafficMarkField(m.Field), Value: m.Value, Priority: m.Priority}
+		}
+		if policy.PfcPriority != nil {
+			pr := []int{*policy.PfcPriority}
+			q.PfcPriorities = &pr
+		}
+		if policy.EcnEnabled != nil {
+			q.EcnEnabled = policy.EcnEnabled
+		}
+	}
+	a.DeviceTargets = &targets
+}
+func sameOptionalValue[T comparable](a, b *T) bool {
+	return a == nil && b == nil || a != nil && b != nil && *a == *b
 }

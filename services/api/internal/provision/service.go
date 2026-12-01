@@ -51,6 +51,7 @@ type provisionReceipts interface {
 
 func (s *Service) Register(mux *http.ServeMux) {
 	s.registerHardware(mux)
+ s.IAM.Route(mux,"GET /api/v1/provision/targets/{target_id}/network-plan","",s.targetNetworkPlan)
 	s.IAM.Route(mux, "GET /api/v1/provision/batches", "", s.listBatches)
 	s.IAM.Route(mux, "POST /api/v1/provision/batches", "", s.createBatch)
 	s.IAM.Route(mux, "GET /api/v1/provision/batches/{batch_id}/progress", "", s.batchProgress)

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	h "keel/services/api/internal/platform/httpapi"
 )
 
 // Catalog is deployment-supplied installation metadata. No credentials or image
@@ -44,15 +45,18 @@ type Profile struct {
 }
 
 type InstallConfig struct {
-	Ref       uuid.UUID         `json:"ref"`
-	Revision  uuid.UUID         `json:"revision"`
-	Asset     uuid.UUID         `json:"asset_id"`
-	Model     uuid.UUID         `json:"model_revision_id"`
-	Group     *uuid.UUID        `json:"group_id"`
-	Hostname  string            `json:"hostname"`
-	BootMAC   string            `json:"boot_mac,omitempty"`
-	BootPaths []InstallBootPath `json:"boot_paths,omitempty"`
-	Profile   Profile           `json:"profile"`
+	ParameterRevision *uuid.UUID                    `json:"parameter_revision_id,omitempty"`
+	ApprovedSettings  []h.ProvisionAlignmentSetting `json:"approved_settings,omitempty"`
+	HostLinks         []h.ProvisionHostLink         `json:"host_links,omitempty"`
+	Ref               uuid.UUID                     `json:"ref"`
+	Revision          uuid.UUID                     `json:"revision"`
+	Asset             uuid.UUID                     `json:"asset_id"`
+	Model             uuid.UUID                     `json:"model_revision_id"`
+	Group             *uuid.UUID                    `json:"group_id"`
+	Hostname          string                        `json:"hostname"`
+	BootMAC           string                        `json:"boot_mac,omitempty"`
+	BootPaths         []InstallBootPath             `json:"boot_paths,omitempty"`
+	Profile           Profile                       `json:"profile"`
 }
 
 type InstallBootPath struct {
@@ -152,4 +156,9 @@ func (config *InstallConfig) freezeRevision() {
 	raw, _ := json.Marshal(config)
 	sum := sha256.Sum256(raw)
 	config.Revision = uuid.NewSHA1(config.Ref, sum[:])
+}
+
+func (config *InstallConfig) BindImplementation(revision *uuid.UUID, settings []h.ProvisionAlignmentSetting, links []h.ProvisionHostLink) {
+	config.ParameterRevision, config.ApprovedSettings, config.HostLinks = revision, settings, links
+	config.freezeRevision()
 }

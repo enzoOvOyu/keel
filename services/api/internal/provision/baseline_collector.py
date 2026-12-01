@@ -1,6 +1,8 @@
 """Read system and accelerator facts on an authenticated installed node."""
 import csv
 import json
+import os
+import shlex
 from itertools import chain
 import platform
 from pathlib import Path
@@ -313,14 +315,295 @@ def host_interfaces():
         yield row
 
 
+def probe(args, timeout=15):
+    try:
+        result = subprocess.run(args, capture_output=True, text=True, timeout=timeout, errors="replace")
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return None, str(exc)[:240]
+    if result.returncode:
+        return None, (result.stderr.strip() or result.stdout.strip() or f"exit {result.returncode}")[-240:]
+    return result.stdout.strip(), ""
+
+
+def physical_interface(mac):
+    if not mac:
+        raise ValueError("规划端口尚未绑定网卡 MAC")
+    matches = []
+    for dev in Path("/sys/class/net").glob("*"):
+        if not (dev / "device").exists():
+            continue
+        permanent = read(dev / "bonding_slave/perm_hwaddr")
+        if not permanent and read(dev / "addr_assign_type") == "0":
+            permanent = read(dev / "address")
+        if permanent.lower() == mac.lower():
+            matches.append(dev.name)
+    if len(matches) != 1:
+        raise ValueError("无法以永久 MAC 唯一定位网卡")
+    return matches[0]
+
+
+def align_roce(item, apply):
+    desired = json.loads(item["value"])
+    row = dict(setting=item, before="", after="", command="", status="unavailable")
+    try:
+        dev = physical_interface(desired.get("mac"))
+        priority = desired.get("priority")
+        mark = desired.get("traffic_mark")
+        if priority is None and "ecn" in desired:
+            raise ValueError("已发布 ECN 意图缺少主机侧适用优先级")
+        changes = []
+        selectors = []
+        if mark:
+            field, value = mark["field"], mark["value"]
+            selectors = [str(value)] if field == "dscp" else [f"{value}nd", f"{value}de"]
+        def snapshot():
+            state = {}
+            if mark:
+                field = mark["field"]+"-prio"
+                output, error = probe(["dcb", "-N", "app", "show", "dev", dev, field])
+                if error:
+                    raise ValueError(error)
+                entries = re.findall(r"(0x[0-9a-fA-F]+|[0-9]+(?:nd|de)?):([0-7])\b", output)
+                table = {}
+                for label, prio in entries:
+                    key = str(int(label, 16)) if label.startswith("0x") else label
+                    table.setdefault(key, []).append(int(prio))
+                state[field] = {v: sorted(table.get(v, [])) for v in selectors}
+            if priority is not None:
+                value, error = probe(["dcb", "pfc", "show", "dev", dev, "prio-pfc"])
+                if error:
+                    raise ValueError(error)
+                match = re.search(r"\b"+str(priority)+r":(on|off)\b", value)
+                if not match:
+                    raise ValueError("网卡未提供该优先级的 PFC 回读")
+                state["pfc"] = match[1]
+            if "ecn" in desired:
+                for protocol in ("roce_np", "roce_rp"):
+                    file = Path("/sys/class/net")/dev/"ecn"/protocol/"enable"/str(priority)
+                    bit = read(file)
+                    if bit not in ("0","1"):
+                        raise ValueError("网卡未提供 " + protocol + " ECN 回读")
+                    state[protocol] = bit
+            return state
+        actual = snapshot()
+        row["before"] = json.dumps(actual)
+        want = {}
+        if mark:
+            field = mark["field"]+"-prio"
+            want[field] = {v:[mark["priority"]] for v in selectors}
+            if actual[field] != want[field]:
+                cmd = ["dcb", "app", "replace", "dev", dev, field] + [f"{v}:{mark['priority']}" for v in selectors]
+                changes.append((shlex.join(cmd), lambda c=cmd: probe(c)[1]))
+        if priority is not None:
+            want["pfc"] = "on"
+        command = ["dcb","pfc","set","dev",dev,"prio-pfc",f"{priority}:on"]
+        if priority is not None and actual["pfc"] != "on":
+            changes.append((shlex.join(command), lambda: probe(command)[1]))
+        if "ecn" in desired:
+            bit = "1" if desired["ecn"] else "0"
+            for protocol in ("roce_np", "roce_rp"):
+                want[protocol] = bit
+                if actual[protocol] != bit:
+                    path = Path("/sys/class/net")/dev/"ecn"/protocol/"enable"/str(priority)
+                    def set_bit(p=path):
+                        p.write_text(bit)
+                    changes.append((str(path)+" ← "+bit,set_bit))
+        row["command"] = "\n".join(label for label,_ in changes)
+        if apply:
+            for _, change in changes:
+                error = change()
+                if error:
+                    raise ValueError(error)
+        actual = snapshot()
+        row.update(after=json.dumps(actual),status="aligned" if actual==want else "drift",
+                   detail="主机网卡运行配置；重启后需要重新核验")
+    except (ValueError, OSError) as exc:
+        row.update(status="failed" if apply else "unavailable",detail=str(exc)[:300])
+    return row
+
+
+def align_network(item, apply):
+    target = json.loads(item["value"])
+    policy = target["policy"]
+    members = target["members"]
+    row = dict(setting=item, before="", after="", command="", status="unavailable")
+    try:
+        import yaml
+        import tempfile
+        if len(members) != target["expected_members"] or not all(m["port_id"] and m["mac"] for m in members):
+            raise ValueError("需先确认全部规划端口的物理网卡 MAC 与 Bond 成员")
+        current, err = probe(["netplan", "get"])
+        if err:
+            raise ValueError(err)
+        config = (yaml.safe_load(current) or {}).get("network", {})
+        definitions, devices = [], []
+        want = {"version": 2, "ethernets": {}}
+        for member in members:
+            mac = member["mac"].lower()
+            name = physical_interface(mac)
+            if name in devices:
+                raise ValueError("同一网卡不能重复用作两个成员")
+            candidates = [key for key, attrs in (config.get("ethernets") or {}).items()
+                          if key == name or (attrs or {}).get("set-name") == name or
+                          str(((attrs or {}).get("match") or {}).get("macaddress", "")).lower() == mac]
+            if len(candidates) != 1:
+                raise ValueError("未找到唯一 Netplan 接口定义：" + name)
+            devices.append(name)
+            definitions.append(candidates[0])
+            if "mtu" in policy:
+                want["ethernets"][candidates[0]] = {"mtu": policy["mtu"]}
+        bond = policy.get("bond_name")
+        if bond:
+            if not target["planned_bond"] or len(devices)<2:
+                raise ValueError("此端接组没有完整的规划 Bond")
+            want["bonds"] = {bond: {"interfaces": sorted(definitions), "parameters": {"mode": policy["bond_mode"]}}}
+        vlan = policy.get("vlan_id")
+        if vlan:
+            if len(devices)>1 and not bond:
+                raise ValueError("VLAN 需要明确的父接口")
+            tag = f"{bond or devices[0]}.{vlan}"
+            if len(tag)>15:
+                raise ValueError("VLAN 接口名超过 Linux 限制")
+            want["vlans"] = {tag: {"id": vlan, "link": bond or definitions[0]}}
+        if not want["ethernets"]:
+            want.pop("ethernets")
+        def subset(wanted, actual):
+            if isinstance(wanted, dict):
+                return isinstance(actual,dict) and all(subset(v,actual.get(k)) for k,v in wanted.items())
+            if isinstance(wanted,list):
+                return isinstance(actual,list) and sorted(wanted)==sorted(actual)
+            return wanted == actual
+        def observed():
+            net, error = probe(["netplan","get"])
+            if error:
+                raise ValueError(error)
+            persisted = subset(want, (yaml.safe_load(net) or {}).get("network",{}))
+            runtime = network_configuration()
+            actual = {n:read(Path("/sys/class/net")/n/"mtu") for n in devices}
+            aligned = all(v == str(policy["mtu"]) for v in actual.values()) if "mtu" in policy else True
+            if bond:
+                actual["members"] = runtime.get(bond+"/members","")
+                actual["mode"] = runtime.get(bond+"/mode","")
+                aligned = aligned and actual["members"] == " ".join(sorted(devices)) and actual["mode"] == policy["bond_mode"]
+            if vlan:
+                actual["vlan"] = runtime.get(tag+"/vlan","")
+                actual["parent"] = runtime.get(tag+"/parent","")
+                aligned = aligned and actual["vlan"] == str(vlan) and actual["parent"] == (bond or devices[0])
+            actual["persistent"] = persisted
+            return aligned and persisted, json.dumps(actual,ensure_ascii=False)
+        correct, row["before"] = observed()
+        row["after"] = row["before"]
+        dest = Path("/etc/netplan") / ("99-keel-" + item["name"] + ".yaml")
+        body = yaml.safe_dump({"network":want},sort_keys=True)
+        row["command"] = str(dest) + "\n" + body + "\nnetplan generate && netplan apply"
+        if apply and not correct:
+            previous = dest.read_bytes() if dest.exists() else None
+            with tempfile.NamedTemporaryFile(dir=dest.parent,delete=False) as f:
+                f.write(body.encode())
+            os.replace(f.name,dest)
+            try:
+                for action in ("generate","apply"):
+                    _,error = probe(["netplan",action],60)
+                    if error:
+                        raise ValueError(error)
+                correct,row["after"] = observed()
+                if not correct:
+                    raise ValueError("网络回采仍与目标不同")
+            except (ValueError,OSError) as exc:
+                if previous is None:
+                    dest.unlink(missing_ok=True)
+                else:
+                    dest.write_bytes(previous)
+                _,rollback_error = probe(["netplan","apply"],60)
+                _,row["after"] = observed()
+                raise ValueError(str(exc) + ("; rollback: " + rollback_error if rollback_error else "; prior configuration restored"))
+        row["status"] = "aligned" if correct else "drift"
+    except (ImportError,ValueError,OSError) as exc:
+        row.update(status="failed" if apply else "unavailable",detail=str(exc)[:300])
+    return row
+
+
+def alignment_settings(request, identity):
+    if not request.get("settings"):
+        return []
+    if not identity or identity.casefold() != request.get("serial", "").strip().casefold():
+        raise ValueError("SSH target serial differs from the installed device")
+    results = []
+    for item in request["settings"]:
+        kind, name, value = item["kind"], item["name"], item["value"]
+        allowed = request["mode"] == "apply" and item in (request.get("apply") or [])
+        if kind == "host_roce":
+            results.append(align_roce(item, allowed))
+            continue
+        if kind == "host_network":
+            results.append(align_network(item, allowed))
+            continue
+        if kind == "timezone":
+            inspect = ["timedatectl", "show", "-p", "Timezone", "--value"]
+            change = ["timedatectl", "set-timezone", value]
+        elif kind == "service_state":
+            inspect = ["systemctl","show","--property=ActiveState","--value",name]
+            change = ["systemctl", "start" if value=="active" else "stop",name]
+        elif kind in {"driver_package", "software_package"}:
+            inspect = ["dpkg-query", "-W", "-f=" + "${db:Status-Abbrev} " + "${Version}", name]
+            change = ["apt-get", "-y", "--no-remove", "install", name + "=" + value]
+        else:
+            raise ValueError("Unsupported alignment setting")
+        package = kind.endswith("_package")
+        def observe():
+            current, error = probe(inspect)
+            if package:
+                if current is None and "no packages found matching" in error.lower():
+                    return "(absent)", ""
+                if current is not None:
+                    return (current[3:].strip() if current.startswith("ii ") else "(absent)"), ""
+            return current, error
+        before, error = observe()
+        after = before
+        if request["mode"] and before is not None and before != value and package:
+            _, error = probe(["apt-get", "--simulate", "--no-remove", "install", name + "=" + value], 60)
+        if not error and before != value and allowed:
+            _, error = probe(change, 300)
+            after, read_error = observe()
+            error = error or read_error
+        status = "aligned" if after == value else "drift"
+        if error:
+            status = "failed" if request["mode"] == "apply" else "unavailable"
+        results.append({"setting": item, "before": before or "", "after": after or "",
+                        "command": shlex.join(change), "status": status, "detail": error})
+    return results
+
+
+def network_configuration():
+    network = {}
+    for dev in sorted(Path("/sys/class/net").glob("*")):
+        if (dev / "bonding").is_dir():
+            network[dev.name + "/members"] = " ".join(sorted(read(dev / "bonding/slaves").split()))
+            network[dev.name + "/mode"] = read(dev / "bonding/mode").split(" ")[0]
+    for line in read("/proc/net/vlan/config").splitlines()[2:]:
+        fields = [field.strip() for field in line.split("|")]
+        if len(fields) == 3 and fields[1].isdigit():
+            network[fields[0] + "/vlan"] = fields[1]
+            network[fields[0] + "/parent"] = fields[2]
+    return network
+
+
 def main():
+    request = json.loads(os.environ.get("KEEL_TARGET_INPUT") or "{}")
+    alignment = alignment_settings(request, read("/sys/class/dmi/id/product_serial"))
+    issues = {}
     versions = {"os": os_release(), "kernel": platform.release(), "bios": read("/sys/class/dmi/id/bios_version")}
     for name, args in {
         "ofed": ("ofed_info", "-s"),
         "doca": ("dpkg-query", "-W", "-f=${Version}", "doca-runtime"),
+        **{k: ("dpkg-query", "-W", "-f=" + "${Version}",pkg) for k,pkg in (("dcgm","datacenter-gpu-manager"),("container_runtime","containerd"))},
         "nccl": ("dpkg-query", "-W", "-f=${Version}", "libnccl2"),
     }.items():
-        versions[name] = command(*args)[:512]
+        value, issue = probe(args)
+        if issue:
+            issues[name] = issue
+        elif value:
+            versions[name] = value[:512]
 
     cuda = re.search(r"release ([0-9.]+)", command("nvcc", "--version"))
     if cuda:
@@ -328,6 +611,10 @@ def main():
 
     labels, slots = pci_labels(), pci_slots()
     gpus, drivers, gpu_state = gpu_inventory(labels, slots)
+    if gpus:
+        _, issue = probe(["dcgmi", "discovery", "-l"])
+        if issue:
+            issues["dcgm_discovery"] = issue
     if len(drivers) == 1:
         versions["gpu_driver"] = drivers.pop()
     if gpu_state in {"observed", "empty"}:
@@ -341,6 +628,9 @@ def main():
         "software": {key: value for key, value in versions.items() if value},
         "gpu": gpus,
         "gpu_inventory_state": gpu_state,
+        "alignment": alignment,
+        "host_network": network_configuration(),
+        "probe_issues": issues,
         "hardware": [],
         "interfaces": [],
     }

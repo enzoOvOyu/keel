@@ -216,6 +216,17 @@ func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]s
 		// NVUE owns ASIC-specific buffer derivation. Advanced fields are explicit
 		// readback expectations; never substitute invented queue/buffer values.
 		set([]string{"qos", "roce", "mode"}, q.Mode)
+		if m := q.TrafficMark; m != nil {
+			trust := "l3"
+			if m.Field == "pcp" {
+				trust = "l2"
+			}
+			if (m.Field != "pcp" && m.Field != "dscp") || m.Priority < 0 || m.Priority > 7 || m.Value < 0 || m.Value > 63 || m.Field == "pcp" && m.Value > 7 {
+				return nil, taskError("INVALID_TRAFFIC_MARK", "Invalid DSCP or PCP classification")
+			}
+			set([]string{"qos", "mapping", "default-global", "trust"}, trust)
+			set([]string{"qos", "mapping", "default-global", string(m.Field), fmt.Sprint(m.Value), "switch-priority"}, m.Priority)
+		}
 	}
 	return out, nil
 }

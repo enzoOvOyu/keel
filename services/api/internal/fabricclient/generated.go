@@ -2421,6 +2421,24 @@ func (e KickoffEffectiveComputeNetworkTechnology) Valid() bool {
 	}
 }
 
+// Defines values for KickoffTrafficMarkField.
+const (
+	Dscp KickoffTrafficMarkField = "dscp"
+	Pcp  KickoffTrafficMarkField = "pcp"
+)
+
+// Valid indicates whether the value is a known member of the KickoffTrafficMarkField enum.
+func (e KickoffTrafficMarkField) Valid() bool {
+	switch e {
+	case Dscp:
+		return true
+	case Pcp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StorageNetworkHandoffMode.
 const (
 	Converged StorageNetworkHandoffMode = "converged"
@@ -3926,6 +3944,9 @@ type FabricPlanDeviceTarget struct {
 	// Configuration Explicit per-device fields override group settings; omitted fields inherit. Arrays replace, empty arrays explicitly clear.
 	Configuration *FabricNetworkConfiguration `json:"configuration,omitempty"`
 
+	// PolicyConflict Published network groups disagree on switch-wide RoCE configuration.
+	PolicyConflict *string `json:"policy_conflict,omitempty"`
+
 	// PortIds Explicit stable port selection; empty means no ports, omission inherits confirmed port intent.
 	PortIds *[]openapi_types.UUID `json:"port_ids,omitempty"`
 }
@@ -4272,6 +4293,7 @@ type FabricRoCEConfig struct {
 	PfcTxEnabled   *bool                   `json:"pfc_tx_enabled,omitempty"`
 	RoceQueue      *int                    `json:"roce_queue,omitempty"`
 	TrafficMapping *[]FabricTrafficMapping `json:"traffic_mapping,omitempty"`
+	TrafficMark    *KickoffTrafficMark     `json:"traffic_mark,omitempty"`
 }
 
 // FabricRoCEConfigMode defines model for FabricRoCEConfig.Mode.
@@ -4710,6 +4732,16 @@ type KickoffEffectiveComputeNetworkRoceMode string
 
 // KickoffEffectiveComputeNetworkTechnology defines model for KickoffEffectiveComputeNetwork.Technology.
 type KickoffEffectiveComputeNetworkTechnology string
+
+// KickoffTrafficMark defines model for KickoffTrafficMark.
+type KickoffTrafficMark struct {
+	Field    KickoffTrafficMarkField `json:"field"`
+	Priority int                     `json:"priority"`
+	Value    int                     `json:"value"`
+}
+
+// KickoffTrafficMarkField defines model for KickoffTrafficMark.Field.
+type KickoffTrafficMarkField string
 
 // StorageNetworkHandoff defines model for storage_network_handoff.
 type StorageNetworkHandoff struct {

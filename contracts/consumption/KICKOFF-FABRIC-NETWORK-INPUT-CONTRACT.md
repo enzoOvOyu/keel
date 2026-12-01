@@ -424,3 +424,16 @@ Kickoff 1.45.0 在设备需求核查和生成结果中返回按设备组和固�
 Kickoff 1.48.0 将已确认入库方案的 `compute_networks` 和 `storage_networks` 随 network_input Release 交接。计算组保留选定技术、参考架构及可选的 `spine_required`。该值由生成端最终采用的拓扑决定。旧 Release 缺失的参数从同项目、同 CMDB Revision 的已入库方案读取；旧方案没有声明 Spine 需求时，仅有对应组的上联容量证据才触发上联要求。
 
 Fabric 0.38.0 的方案核查按组返回计算网络及当前选择范围的 `roce_port_ids`。计算组和专用存储前端的 RoCE 目标沿已确认技术、网络组和实际规划端接选择。已选 Spectrum-X 双平面无损计算方案随 Release 发布 `roce_mode`，Fabric 直接编译为设备目标。旧方案或未声明模式的存储方案由实施人员确认实施参数，Cumulus 的全局 RoCE 命令作用于交换机。方案中的端口集合描述规划覆盖。IB 原生回读按稳定端口 ID 对比协商速率和逻辑状态，报告未采集或偏差。
+
+### 统一实施参数与服务器端对照
+
+场景准备的实施参数按项目、部署及已入库规划版本保存。编辑请求带所读的参数修订；保存产生新修订。已发布的网络与装机输入分别固定该修订。已创建批次持续使用建批时的目标。新发布和旧批次可并存。
+
+| 字段 | 所属对象与使用方式 |
+|---|---|
+| cmdb_revision_id、revision_id | 规划快照与已确认参数版本。Fabric 因备件产生的派生快照沿同一导入回执关联。 |
+| networks | 按用途及网络组记录已确认 RoCE 模式、PFC 优先级、ECN 开关与可选的 traffic_mark（DSCP 0–63 或 PCP 0–7 映射到优先级 0–7）。Fabric 0.39.0 的 Cumulus 适配器生成设备全局分类和 trust 命令；Provision 0.12.0 对已绑定的主机物理端口预览、执行及回读 DCB 映射。可选组取自正式规划。 |
+| host_networks | 按网络组补定 MTU（字节）、Bond 名称及模式、VLAN ID。已确认的端接成员来自固定快照。 |
+| host_settings | 装机输入按项目、设备角色、CI 依次解析运行版本、时区、服务和精确包版本。网络输入只投影网络侧参数。 |
+| host_links | 装机配置按主机 CI 固定连接 ID、两端物理端口与对端 CI、网络组、SU、Plane、Rail、线速（bit/s）、Bond 身份和成员数。设备详情按目标单独读取。 |
+| approved_settings、selected_changes | 装机目标携带已确认的逐机配置。实施按原预览的目标 ID 和差异项序号选择，执行后由同一主机重新采集。 |

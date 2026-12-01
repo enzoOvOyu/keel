@@ -1,3 +1,4 @@
+import { ImplementationParameters } from "./ImplementationParameters";
 import { InteractiveProvisionHandoff } from "./InteractiveProvisionHandoff";
 import { ProvisionReleasePreparation } from "../provision/ReleasePreparation";
 import { Navigate, useSearchParams } from "@/routing";
@@ -162,6 +163,9 @@ export function ScenarioPreparationWorkspace({
           value={s.key}
           className="mt-0 min-w-0 space-y-5"
         >
+          {s.key !== "topology" && (sourceImport || (params.has("plan") && committedInput.generation_id)) && (
+            <ImplementationParameters input={committedInput} />
+          )}
           {s.key === "provisioning" && sourceImport && (
             <section className="rounded-xl border bg-card px-5 py-4">
               <div className="flex flex-wrap items-center justify-between gap-3">

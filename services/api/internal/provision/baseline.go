@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -58,15 +59,18 @@ type DiscoveryInterface struct {
 }
 
 type DiscoveryResult struct {
-	BootID            string               `json:"boot_id"`
-	Serial            string               `json:"serial_number"`
-	Manufacturer      string               `json:"manufacturer"`
-	Software          map[string]string    `json:"software"`
-	GPU               []DiscoveryGPU       `json:"gpu"`
-	GPUInventoryState string               `json:"gpu_inventory_state,omitempty"`
-	Hardware          []DiscoveryHardware  `json:"hardware,omitempty"`
-	Interfaces        []DiscoveryInterface `json:"interfaces,omitempty"`
-	HardwareTruncated bool                 `json:"hardware_truncated,omitempty"`
+	Alignment         []h.ProvisionAlignmentResult `json:"alignment,omitempty"`
+	HostNetwork       map[string]string            `json:"host_network,omitempty"`
+	ProbeIssues       map[string]string            `json:"probe_issues,omitempty"`
+	BootID            string                       `json:"boot_id"`
+	Serial            string                       `json:"serial_number"`
+	Manufacturer      string                       `json:"manufacturer"`
+	Software          map[string]string            `json:"software"`
+	GPU               []DiscoveryGPU               `json:"gpu"`
+	GPUInventoryState string                       `json:"gpu_inventory_state,omitempty"`
+	Hardware          []DiscoveryHardware          `json:"hardware,omitempty"`
+	Interfaces        []DiscoveryInterface         `json:"interfaces,omitempty"`
+	HardwareTruncated bool                         `json:"hardware_truncated,omitempty"`
 }
 
 type BaselineFacts struct {
@@ -78,8 +82,20 @@ type BaselineFacts struct {
 }
 
 type baselineCommand struct {
-	Host    string                   `json:"host"`
-	Options h.ProvisionBaselineStart `json:"options"`
+	Serial   string                        `json:"serial,omitempty"`
+	Apply    []h.ProvisionAlignmentSetting `json:"apply,omitempty"`
+	Settings []h.ProvisionAlignmentSetting `json:"settings,omitempty"`
+	Mode     string                        `json:"mode,omitempty"`
+	Host     string                        `json:"host"`
+	Options  h.ProvisionBaselineStart      `json:"options"`
+}
+
+func (c baselineCommand) nodeInput(serial string) *map[string]interface{} {
+	if len(c.Settings) == 0 {
+		return nil
+	}
+	values := map[string]interface{}{"mode": c.Mode, "settings": c.Settings, "serial": serial, "apply": c.Apply}
+	return &values
 }
 
 func freshBaseline(id uuid.UUID) h.ProvisionBaselineRecord {
@@ -245,7 +261,7 @@ func (s *Service) startBaseline(w http.ResponseWriter, r *http.Request) error {
 	id := uuid.NewSHA1(target, []byte(p.UserID.String()+":"+key))
 	hash := fingerprintJSON(in)
 	record := freshBaseline(id)
-	req := baselineCommand{Host: *row.ReportAddress, Options: in}
+	req := baselineCommand{Host: *row.ReportAddress, Options: in, Serial: *row.InstalledSerial, Settings: row.Config.ApprovedSettings}
 	raw, _ := json.Marshal(record)
 	dispatch, _ := json.Marshal(req)
 	err = s.IAM.Transaction(r, "provision.baseline.request", id.String(), func(tx pgx.Tx) error {
@@ -288,6 +304,7 @@ func (s *Service) dispatchBaseline(r *http.Request, p *iam.Principal, id, asset 
 	out := freshBaseline(id)
 	ref := "provision/baselines/" + id.String()
 	nodes := []f.ScriptBatchNode{{AssetId: asset, Host: request.Host, Username: request.Options.Username, Port: request.Options.Port}}
+	nodes[0].Input = request.nodeInput(request.Serial)
 	summary, err := s.submitBaseline(r.Context(), *p, id, ref, request.Options.CredentialRef, nodes)
 	if err != nil {
 		return out, err
@@ -464,6 +481,33 @@ func evaluateBaseline(run baselineState, collected DiscoveryResult, endedAt *tim
 		out.Actual = map[string]string{}
 	}
 	out.Differences = map[string]string{}
+	if len(collected.HostNetwork) > 0 {
+		out.HostNetwork = &collected.HostNetwork
+	}
+	if len(collected.ProbeIssues) > 0 {
+		out.ProbeIssues = &collected.ProbeIssues
+	}
+	if len(run.Command.Settings) > 0 {
+		if len(collected.Alignment) != len(run.Command.Settings) {
+			return out, fmt.Errorf("incomplete configuration readback")
+		}
+		out.AlignmentResults = &collected.Alignment
+		for i, item := range collected.Alignment {
+			if item.Setting != run.Command.Settings[i] {
+				return out, fmt.Errorf("configuration readback target mismatch")
+			}
+			switch item.Status {
+			case "aligned":
+				if item.Setting.Kind != "host_network" && item.Setting.Kind != "host_roce" && item.After != item.Setting.Value {
+					return out, fmt.Errorf("configuration readback value mismatch")
+				}
+			case "drift", "unavailable", "failed":
+				out.Differences["alignment/"+string(item.Setting.Kind)+"/"+item.Setting.Name] = string(item.Status)
+			default:
+				return out, fmt.Errorf("unknown configuration readback status")
+			}
+		}
+	}
 	out.ExpectedGpuCount = run.ExpectedGPU
 	gpus, probe := discoveryGPUInventory(collected)
 	count := len(gpus)

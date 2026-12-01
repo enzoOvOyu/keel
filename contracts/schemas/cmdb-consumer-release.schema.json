@@ -28,6 +28,137 @@
       },
       "required": ["solution", "transport", "link_gbps"]
     },
+    "KickoffHostSetting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "timezone",
+            "service_state",
+            "runtime_version",
+            "driver_package",
+            "software_package"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "device_role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "asset_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "value"
+      ]
+    },
+    "KickoffFabricProfileSource": {
+      "type":"object","additionalProperties":false,"required":["workspace_id","plan_revision","profile_id","profile_revision","scope_key","asset_id"],
+      "properties":{"workspace_id":{"type":"string","format":"uuid"},"plan_revision":{"type":"integer"},"profile_id":{"type":"string","format":"uuid"},"profile_revision":{"type":"integer"},"scope_key":{"type":"string"},"asset_id":{"type":"string","format":"uuid"},"ip_plan_revision_id":{"type":"string","format":"uuid"}}
+    },
+    "KickoffTrafficMark": {
+      "type":"object","additionalProperties":false,"required":["field","value","priority"],
+      "properties":{"field":{"type":"string","enum":["dscp","pcp"]},"value":{"type":"integer","minimum":0,"maximum":63},"priority":{"type":"integer","minimum":0,"maximum":7}}
+    },
+    "KickoffRoceSetting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "traffic_mark":{"$ref":"#/$defs/KickoffTrafficMark"},
+        "source_profile":{"$ref":"#/$defs/KickoffFabricProfileSource"},
+        "network_group": {
+          "type": "string",
+          "description":"Empty denotes the confirmed default group for this purpose.",
+          "maxLength": 120
+        },
+        "purpose": {
+          "type": "string",
+          "enum": [
+            "gpu_compute",
+            "storage"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "lossless",
+            "lossy"
+          ]
+        },
+        "pfc_priority": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "ecn_enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "network_group",
+        "purpose",
+        "mode"
+      ]
+    },
+    "KickoffHostNetwork": {
+      "type":"object","additionalProperties":false,"required":["network_group","purpose"],
+      "properties":{"network_group":{"type":"string","description":"Empty denotes the confirmed default group for this purpose."},"purpose":{"type":"string","enum":["storage","inband","gpu_compute"]},
+        "mtu":{"type":"integer","minimum":576,"maximum":9216},"bond_name":{"type":"string","maxLength":15},
+        "bond_mode":{"type":"string","enum":["active-backup","802.3ad"]},"vlan_id":{"type":"integer","minimum":1,"maximum":4094}}
+    },
+    "KickoffImplementationParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cmdb_revision_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "revision_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "approved_network_profiles":{"type":"array","items":{"$ref":"#/$defs/KickoffRoceSetting"}},
+        "available_host_networks":{"type":"array","items":{"$ref":"#/$defs/KickoffHostNetwork"}},
+        "available_roles":{"type":"array","items":{"type":"string"}},
+        "available_networks": {"type":"array","description":"Read-only eligible RoCE groups for the editor; excluded from published parameters.","items":{"type":"object","required":["network_group","purpose"],"properties":{"network_group":{"type":"string"},"purpose":{"type":"string"},"planned_mode":{"type":"string"}}}},
+        "host_networks": {"type":"array","maxItems":200,"items":{"$ref":"#/$defs/KickoffHostNetwork"}},
+        "host_settings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KickoffHostSetting"
+          },
+          "maxItems": 200
+        },
+        "networks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KickoffRoceSetting"
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "cmdb_revision_id",
+        "host_settings",
+        "networks"
+      ]
+    },
     "KickoffEffectiveComputeNetwork": {
       "type": "object",
       "additionalProperties": false,
@@ -307,6 +438,7 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "implementation_parameters": {"$ref":"#/$defs/KickoffImplementationParameters"},
             "device_set_hash": {
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
@@ -484,6 +616,7 @@
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
             },
+            "implementation_parameters": {"$ref":"#/$defs/KickoffImplementationParameters"},
             "profile_catalog_revision": {
               "type": "string",
               "format": "uuid"

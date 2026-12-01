@@ -22,7 +22,12 @@ export function isSimulation(target: Target) {
 }
 
 export function alignmentState(target: Target) {
-  if (isSimulation(target)) return "simulated";
+  if (
+    isSimulation(target) &&
+    !target.baseline?.collection_id &&
+    (!target.installed_management_address || !target.installed_serial_number)
+  )
+    return "simulated";
   if (target.delivered_revision_id) return "delivered";
   if (target.state !== "installed") return "preinstall";
   if (
@@ -42,8 +47,56 @@ export function canCollectAlignment(target: Target) {
   return (
     !!target.installed_management_address &&
     !!target.installed_serial_number &&
-    ["uncollected", "failed", "mismatch", "recordIssues"].includes(
-      alignmentState(target),
-    )
+    [
+      "uncollected",
+      "failed",
+      "mismatch",
+      "recordIssues",
+      "passed",
+      "recorded",
+    ].includes(alignmentState(target))
   );
+}
+
+export function settingLabel(
+  setting: S["ProvisionAlignmentSetting"],
+  w: (zh: string, en: string) => string,
+) {
+  if (setting.kind !== "host_network" && setting.kind !== "host_roce")
+    return [setting.name || w("系统时区", "Time zone"), setting.value];
+  try {
+    const spec = JSON.parse(setting.value);
+    if (setting.kind === "host_roce")
+      return [
+        spec.group || spec.purpose,
+        [
+          "RoCE",
+          spec.traffic_mark &&
+            `${spec.traffic_mark.field.toUpperCase()} ${spec.traffic_mark.value} → ${spec.traffic_mark.priority}`,
+          spec.priority != null ? "PFC " + spec.priority : null,
+          spec.ecn != null ? "ECN " + (spec.ecn ? "✓" : "−") : null,
+          spec.mac || w("网口 MAC 待绑定", "Port MAC pending"),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      ];
+    const { policy, expected_members } = spec;
+    return [
+      policy.network_group || policy.purpose,
+      [
+        policy.bond_name,
+        policy.bond_mode,
+        policy.mtu && "MTU " + policy.mtu,
+        policy.vlan_id && "VLAN " + policy.vlan_id,
+        w(expected_members + " 个端口", expected_members + " ports"),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ];
+  } catch {
+    return [
+      w("主机网络", "Host network"),
+      w("目标格式无法读取", "Unreadable target"),
+    ];
+  }
 }

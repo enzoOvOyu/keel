@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.38.0
+  version: 0.39.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -5822,6 +5822,7 @@ components:
       required: [asset_id]
       properties:
         asset_id: {type: string, format: uuid}
+        policy_conflict: {type: string, description: Published network groups disagree on switch-wide RoCE configuration.}
         configuration:
           $ref: '#/components/schemas/FabricNetworkConfiguration'
           description: Explicit per-device fields override group settings; omitted fields inherit. Arrays replace, empty arrays explicitly clear.
@@ -8813,6 +8814,8 @@ components:
           - lossless
           - lossless-single-ipool
           - lossy
+        traffic_mark:
+          $ref: '../schemas/cmdb-consumer-release.schema.json#/$defs/KickoffTrafficMark'
         pfc_priorities:
           type: array
           items:

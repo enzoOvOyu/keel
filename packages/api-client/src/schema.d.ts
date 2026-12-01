@@ -7309,6 +7309,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/implementation-parameters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read implementation parameters for the committed plan */
+        get: operations["kickoffGetImplementationParameters"];
+        /** Publish implementation parameters for the committed plan */
+        put: operations["kickoffPutImplementationParameters"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/scenario-input": {
         parameters: {
             query?: never;
@@ -7582,10 +7600,27 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 批量发起只读基线采集 / Start batch read-only baseline collection
+         * 批量配置预览、实施与基线回采 / Collect, preview released settings or apply a saved preview
          * @description 同一装机批次的已安装目标共享一次 Flows 提交，逐设备保存回采和基线比较。 后台自动回收，正式记录观测仍经单独审核。 Installed targets in the same installation batch share one Flows execution. Provision applies each node result to its own baseline in the background. Recording reviewed observations remains a separate operation.
          */
         post: operations["provisionStartBatchBaselineCollection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/targets/{target_id}/network-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the target's released physical endpoints and network configuration */
+        get: operations["provisionReadTargetNetworkPlan"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9074,6 +9109,12 @@ export interface components {
             peers: components["schemas"]["FabricBGPPeer"][];
             bfd_profiles?: components["schemas"]["FabricBFDProfile"][];
         };
+        KickoffTrafficMark: {
+            /** @enum {string} */
+            field: "dscp" | "pcp";
+            value: number;
+            priority: number;
+        };
         FabricTrafficMapping: {
             priority: number;
             traffic_class: number;
@@ -9090,6 +9131,7 @@ export interface components {
         FabricRoCEConfig: {
             /** @enum {string} */
             mode: "lossless" | "lossless-single-ipool" | "lossy";
+            traffic_mark?: components["schemas"]["KickoffTrafficMark"];
             pfc_priorities?: number[];
             ecn_enabled?: boolean;
             ecn_min_bytes?: number;
@@ -9599,6 +9641,8 @@ export interface components {
         FabricPlanDeviceTarget: {
             /** Format: uuid */
             asset_id: string;
+            /** @description Published network groups disagree on switch-wide RoCE configuration. */
+            policy_conflict?: string;
             /** @description Explicit per-device fields override group settings; omitted fields inherit. Arrays replace, empty arrays explicitly clear. */
             configuration?: components["schemas"]["FabricNetworkConfiguration"];
             /** @description Explicit stable port selection; empty means no ports, omission inherits confirmed port intent. */
@@ -10877,6 +10921,69 @@ export interface components {
             confirm_commit: boolean;
             expected_input_version: number;
         };
+        KickoffFabricProfileSource: {
+            /** Format: uuid */
+            workspace_id: string;
+            plan_revision: number;
+            /** Format: uuid */
+            profile_id: string;
+            profile_revision: number;
+            scope_key: string;
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            ip_plan_revision_id?: string;
+        };
+        KickoffRoceSetting: {
+            traffic_mark?: components["schemas"]["KickoffTrafficMark"];
+            source_profile?: components["schemas"]["KickoffFabricProfileSource"];
+            /** @description Empty denotes the confirmed default group for this purpose. */
+            network_group: string;
+            /** @enum {string} */
+            purpose: "gpu_compute" | "storage";
+            /** @enum {string} */
+            mode: "lossless" | "lossy";
+            pfc_priority?: number;
+            ecn_enabled?: boolean;
+        };
+        KickoffHostNetwork: {
+            /** @description Empty denotes the confirmed default group for this purpose. */
+            network_group: string;
+            /** @enum {string} */
+            purpose: "storage" | "inband" | "gpu_compute";
+            mtu?: number;
+            bond_name?: string;
+            /** @enum {string} */
+            bond_mode?: "active-backup" | "802.3ad";
+            vlan_id?: number;
+        };
+        KickoffHostSetting: {
+            /** @enum {string} */
+            kind: "timezone" | "service_state" | "runtime_version" | "driver_package" | "software_package";
+            name: string;
+            value: string;
+            device_role?: string;
+            /** Format: uuid */
+            asset_id?: string;
+        };
+        KickoffImplementationParameters: {
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            /** Format: uuid */
+            revision_id?: string;
+            approved_network_profiles?: components["schemas"]["KickoffRoceSetting"][];
+            available_host_networks?: components["schemas"]["KickoffHostNetwork"][];
+            available_roles?: string[];
+            /** @description Read-only eligible RoCE groups for the editor; excluded from published parameters. */
+            available_networks?: {
+                network_group: string;
+                purpose: string;
+                planned_mode?: string;
+            }[];
+            host_networks?: components["schemas"]["KickoffHostNetwork"][];
+            host_settings: components["schemas"]["KickoffHostSetting"][];
+            networks: components["schemas"]["KickoffRoceSetting"][];
+        };
         KickoffPlanningPowerEstimate: {
             group_key: string;
             quantity: number;
@@ -10986,6 +11093,7 @@ export interface components {
             };
         };
         KickoffPlanningSolution: {
+            implementation_parameters?: components["schemas"]["KickoffImplementationParameters"];
             solution_key: string;
             title: string;
             power_estimates?: components["schemas"]["KickoffPlanningPowerEstimate"][];
@@ -13922,6 +14030,7 @@ export interface components {
                 warning_refs: string[];
             };
             payload: {
+                implementation_parameters?: components["schemas"]["KickoffImplementationParameters"];
                 device_set_hash: string;
                 compute_networks?: components["schemas"]["KickoffEffectiveComputeNetwork"][];
                 storage_networks?: components["schemas"]["storage_network_handoff"][];
@@ -13964,6 +14073,7 @@ export interface components {
             };
             payload: {
                 device_set_hash: string;
+                implementation_parameters?: components["schemas"]["KickoffImplementationParameters"];
                 /** Format: uuid */
                 profile_catalog_revision: string;
                 compatibility_matrix_revision: string | null;
@@ -18959,6 +19069,21 @@ export interface components {
                 boot_mac: string;
             }[];
         };
+        ProvisionAlignmentSetting: {
+            /** @enum {string} */
+            kind: "timezone" | "host_network" | "host_roce" | "driver_package" | "software_package" | "service_state";
+            name: string;
+            value: string;
+        };
+        ProvisionAlignmentResult: {
+            setting: components["schemas"]["ProvisionAlignmentSetting"];
+            before: string;
+            after: string;
+            command: string;
+            /** @enum {string} */
+            status: "aligned" | "drift" | "unavailable" | "failed";
+            detail?: string;
+        };
         ProvisionObservationDisposition: {
             item_id: string;
             status: string;
@@ -18967,6 +19092,16 @@ export interface components {
             observation_id: string | null;
         };
         ProvisionBaselineRecord: {
+            /** @enum {string} */
+            alignment_mode?: "preview" | "apply";
+            alignment_results?: components["schemas"]["ProvisionAlignmentResult"][];
+            /** @description Observed runtime bond and VLAN attributes by interface. */
+            host_network?: {
+                [key: string]: string;
+            };
+            probe_issues?: {
+                [key: string]: string;
+            };
             /** Format: uuid */
             baseline_id: string;
             /**
@@ -19040,6 +19175,10 @@ export interface components {
             installed_serial_number?: string;
             /** @description Management address reported after the successful OS boot. */
             installed_management_address?: string;
+            /** Format: uuid */
+            parameter_revision_id?: string;
+            approved_settings?: components["schemas"]["ProvisionAlignmentSetting"][];
+            host_link_count?: number;
             /** @description Software targets from the installation configuration frozen for this device. */
             desired_software?: {
                 [key: string]: string;
@@ -19106,6 +19245,17 @@ export interface components {
             };
         };
         ProvisionBaselineBatchStart: {
+            /** @description Preview settings frozen in each selected installation target. */
+            preview_config?: boolean;
+            /** @description Map of selected target UUIDs to zero-based result indexes from the frozen preview. */
+            selected_changes?: {
+                [key: string]: number[];
+            };
+            /**
+             * Format: uuid
+             * @description Apply the saved settings from this completed preview collection to the selected members.
+             */
+            apply_preview_id?: string;
             target_ids: string[];
             credential_ref: string;
             username: string;
@@ -19118,6 +19268,40 @@ export interface components {
         };
         ProvisionBaselineBatchReceipt: {
             items: components["schemas"]["ProvisionBaselineBatchItem"][];
+        };
+        ProvisionHostLink: {
+            /** Format: uuid */
+            connection_id: string;
+            peer_name?: string;
+            peer_port_name?: string;
+            local_port_name?: string;
+            permanent_mac?: string;
+            fabric_type?: string;
+            /** Format: uuid */
+            local_port_id?: string;
+            /** Format: uuid */
+            peer_asset_id: string;
+            /** Format: uuid */
+            peer_port_id?: string;
+            technology: string;
+            network_group?: string;
+            purpose?: string;
+            /** Format: uuid */
+            fabric_id?: string;
+            plane?: string;
+            rail?: string;
+            unit?: string;
+            pod?: string;
+            /** Format: int64 */
+            line_rate_bps?: number;
+            /** Format: uuid */
+            bond_id?: string;
+            bond_member_count?: number;
+            /** Format: uuid */
+            bond_owner_id?: string;
+            roce_mode?: string;
+            pfc_priority?: number;
+            ecn_enabled?: boolean;
         };
         ProvisionInstallerReport: {
             /** Format: uuid */
@@ -40686,6 +40870,69 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
+    kickoffGetImplementationParameters: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+                generation_id?: string;
+                cmdb_revision_id?: string;
+                import_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Confirmed project parameters and version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffImplementationParameters"];
+                };
+            };
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    kickoffPutImplementationParameters: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+                generation_id?: string;
+                cmdb_revision_id?: string;
+                import_id?: string;
+            };
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffImplementationParameters"];
+            };
+        };
+        responses: {
+            /** @description Confirmed project parameters and version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffImplementationParameters"];
+                };
+            };
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
     kickoffPrepareScenarioInput: {
         parameters: {
             query: {
@@ -41182,6 +41429,29 @@ export interface operations {
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    provisionReadTargetNetworkPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: components["parameters"]["ProvisionTargetID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Links frozen for the selected installation target */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionHostLink"][];
+                };
+            };
+            404: components["responses"]["Error"];
         };
     };
     provisionGetInstallTargetEvents: {

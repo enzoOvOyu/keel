@@ -7657,6 +7657,72 @@ func (e KickoffFieldDiffFactState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffHostNetworkBondMode.
+const (
+	ActiveBackup KickoffHostNetworkBondMode = "active-backup"
+	N8023ad      KickoffHostNetworkBondMode = "802.3ad"
+)
+
+// Valid indicates whether the value is a known member of the KickoffHostNetworkBondMode enum.
+func (e KickoffHostNetworkBondMode) Valid() bool {
+	switch e {
+	case ActiveBackup:
+		return true
+	case N8023ad:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffHostNetworkPurpose.
+const (
+	KickoffHostNetworkPurposeGpuCompute KickoffHostNetworkPurpose = "gpu_compute"
+	KickoffHostNetworkPurposeInband     KickoffHostNetworkPurpose = "inband"
+	KickoffHostNetworkPurposeStorage    KickoffHostNetworkPurpose = "storage"
+)
+
+// Valid indicates whether the value is a known member of the KickoffHostNetworkPurpose enum.
+func (e KickoffHostNetworkPurpose) Valid() bool {
+	switch e {
+	case KickoffHostNetworkPurposeGpuCompute:
+		return true
+	case KickoffHostNetworkPurposeInband:
+		return true
+	case KickoffHostNetworkPurposeStorage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffHostSettingKind.
+const (
+	KickoffHostSettingKindDriverPackage   KickoffHostSettingKind = "driver_package"
+	KickoffHostSettingKindRuntimeVersion  KickoffHostSettingKind = "runtime_version"
+	KickoffHostSettingKindServiceState    KickoffHostSettingKind = "service_state"
+	KickoffHostSettingKindSoftwarePackage KickoffHostSettingKind = "software_package"
+	KickoffHostSettingKindTimezone        KickoffHostSettingKind = "timezone"
+)
+
+// Valid indicates whether the value is a known member of the KickoffHostSettingKind enum.
+func (e KickoffHostSettingKind) Valid() bool {
+	switch e {
+	case KickoffHostSettingKindDriverPackage:
+		return true
+	case KickoffHostSettingKindRuntimeVersion:
+		return true
+	case KickoffHostSettingKindServiceState:
+		return true
+	case KickoffHostSettingKindSoftwarePackage:
+		return true
+	case KickoffHostSettingKindTimezone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffImportAiState.
 const (
 	KickoffImportAiStateAvailable   KickoffImportAiState = "available"
@@ -9094,6 +9160,42 @@ func (e KickoffReviewTaskCreateAction) Valid() bool {
 	}
 }
 
+// Defines values for KickoffRoceSettingMode.
+const (
+	KickoffRoceSettingModeLossless KickoffRoceSettingMode = "lossless"
+	KickoffRoceSettingModeLossy    KickoffRoceSettingMode = "lossy"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoceSettingMode enum.
+func (e KickoffRoceSettingMode) Valid() bool {
+	switch e {
+	case KickoffRoceSettingModeLossless:
+		return true
+	case KickoffRoceSettingModeLossy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoceSettingPurpose.
+const (
+	KickoffRoceSettingPurposeGpuCompute KickoffRoceSettingPurpose = "gpu_compute"
+	KickoffRoceSettingPurposeStorage    KickoffRoceSettingPurpose = "storage"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoceSettingPurpose enum.
+func (e KickoffRoceSettingPurpose) Valid() bool {
+	switch e {
+	case KickoffRoceSettingPurposeGpuCompute:
+		return true
+	case KickoffRoceSettingPurposeStorage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffRoomDrawingAiStatus.
 const (
 	KickoffRoomDrawingAiStatusCompleted KickoffRoomDrawingAiStatus = "completed"
@@ -9769,6 +9871,24 @@ func (e KickoffTopologyPreparationViewScope) Valid() bool {
 	case KickoffTopologyPreparationViewScopePhysicalCabling:
 		return true
 	case KickoffTopologyPreparationViewScopeRackDetail:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffTrafficMarkField.
+const (
+	Dscp KickoffTrafficMarkField = "dscp"
+	Pcp  KickoffTrafficMarkField = "pcp"
+)
+
+// Valid indicates whether the value is a known member of the KickoffTrafficMarkField enum.
+func (e KickoffTrafficMarkField) Valid() bool {
+	switch e {
+	case Dscp:
+		return true
+	case Pcp:
 		return true
 	default:
 		return false
@@ -10999,6 +11119,78 @@ func (e ProviderWriteProtocol) Valid() bool {
 	case ProviderWriteProtocolOpenaiChatCompletions:
 		return true
 	case ProviderWriteProtocolOpenaiResponses:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionAlignmentResultStatus.
+const (
+	ProvisionAlignmentResultStatusAligned     ProvisionAlignmentResultStatus = "aligned"
+	ProvisionAlignmentResultStatusDrift       ProvisionAlignmentResultStatus = "drift"
+	ProvisionAlignmentResultStatusFailed      ProvisionAlignmentResultStatus = "failed"
+	ProvisionAlignmentResultStatusUnavailable ProvisionAlignmentResultStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionAlignmentResultStatus enum.
+func (e ProvisionAlignmentResultStatus) Valid() bool {
+	switch e {
+	case ProvisionAlignmentResultStatusAligned:
+		return true
+	case ProvisionAlignmentResultStatusDrift:
+		return true
+	case ProvisionAlignmentResultStatusFailed:
+		return true
+	case ProvisionAlignmentResultStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionAlignmentSettingKind.
+const (
+	ProvisionAlignmentSettingKindDriverPackage   ProvisionAlignmentSettingKind = "driver_package"
+	ProvisionAlignmentSettingKindHostNetwork     ProvisionAlignmentSettingKind = "host_network"
+	ProvisionAlignmentSettingKindHostRoce        ProvisionAlignmentSettingKind = "host_roce"
+	ProvisionAlignmentSettingKindServiceState    ProvisionAlignmentSettingKind = "service_state"
+	ProvisionAlignmentSettingKindSoftwarePackage ProvisionAlignmentSettingKind = "software_package"
+	ProvisionAlignmentSettingKindTimezone        ProvisionAlignmentSettingKind = "timezone"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionAlignmentSettingKind enum.
+func (e ProvisionAlignmentSettingKind) Valid() bool {
+	switch e {
+	case ProvisionAlignmentSettingKindDriverPackage:
+		return true
+	case ProvisionAlignmentSettingKindHostNetwork:
+		return true
+	case ProvisionAlignmentSettingKindHostRoce:
+		return true
+	case ProvisionAlignmentSettingKindServiceState:
+		return true
+	case ProvisionAlignmentSettingKindSoftwarePackage:
+		return true
+	case ProvisionAlignmentSettingKindTimezone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionBaselineRecordAlignmentMode.
+const (
+	ProvisionBaselineRecordAlignmentModeApply   ProvisionBaselineRecordAlignmentMode = "apply"
+	ProvisionBaselineRecordAlignmentModePreview ProvisionBaselineRecordAlignmentMode = "preview"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionBaselineRecordAlignmentMode enum.
+func (e ProvisionBaselineRecordAlignmentMode) Valid() bool {
+	switch e {
+	case ProvisionBaselineRecordAlignmentModeApply:
+		return true
+	case ProvisionBaselineRecordAlignmentModePreview:
 		return true
 	default:
 		return false
@@ -21341,6 +21533,9 @@ type FabricPlanDeviceTarget struct {
 	// Configuration Explicit per-device fields override group settings; omitted fields inherit. Arrays replace, empty arrays explicitly clear.
 	Configuration *FabricNetworkConfiguration `json:"configuration,omitempty"`
 
+	// PolicyConflict Published network groups disagree on switch-wide RoCE configuration.
+	PolicyConflict *string `json:"policy_conflict,omitempty"`
+
 	// PortIds Explicit stable port selection; empty means no ports, omission inherits confirmed port intent.
 	PortIds *[]openapi_types.UUID `json:"port_ids,omitempty"`
 }
@@ -21687,6 +21882,7 @@ type FabricRoCEConfig struct {
 	PfcTxEnabled   *bool                   `json:"pfc_tx_enabled,omitempty"`
 	RoceQueue      *int                    `json:"roce_queue,omitempty"`
 	TrafficMapping *[]FabricTrafficMapping `json:"traffic_mapping,omitempty"`
+	TrafficMark    *KickoffTrafficMark     `json:"traffic_mark,omitempty"`
 }
 
 // FabricRoCEConfigMode defines model for FabricRoCEConfig.Mode.
@@ -23110,6 +23306,17 @@ type KickoffFabricPreparation struct {
 // KickoffFabricPreparationScenarioKey defines model for KickoffFabricPreparation.ScenarioKey.
 type KickoffFabricPreparationScenarioKey string
 
+// KickoffFabricProfileSource defines model for KickoffFabricProfileSource.
+type KickoffFabricProfileSource struct {
+	AssetId          openapi_types.UUID  `json:"asset_id"`
+	IpPlanRevisionId *openapi_types.UUID `json:"ip_plan_revision_id,omitempty"`
+	PlanRevision     int                 `json:"plan_revision"`
+	ProfileId        openapi_types.UUID  `json:"profile_id"`
+	ProfileRevision  int                 `json:"profile_revision"`
+	ScopeKey         string              `json:"scope_key"`
+	WorkspaceId      openapi_types.UUID  `json:"workspace_id"`
+}
+
 // KickoffFabricSpareCandidate defines model for KickoffFabricSpareCandidate.
 type KickoffFabricSpareCandidate struct {
 	AssetId               openapi_types.UUID `json:"asset_id"`
@@ -23169,6 +23376,55 @@ type KickoffFileUpload struct {
 	DeploymentId *openapi_types.UUID `json:"deployment_id,omitempty"`
 	File         openapi_types.File  `json:"file"`
 	ProjectId    openapi_types.UUID  `json:"project_id"`
+}
+
+// KickoffHostNetwork defines model for KickoffHostNetwork.
+type KickoffHostNetwork struct {
+	BondMode *KickoffHostNetworkBondMode `json:"bond_mode,omitempty"`
+	BondName *string                     `json:"bond_name,omitempty"`
+	Mtu      *int                        `json:"mtu,omitempty"`
+
+	// NetworkGroup Empty denotes the confirmed default group for this purpose.
+	NetworkGroup string                    `json:"network_group"`
+	Purpose      KickoffHostNetworkPurpose `json:"purpose"`
+	VlanId       *int                      `json:"vlan_id,omitempty"`
+}
+
+// KickoffHostNetworkBondMode defines model for KickoffHostNetwork.BondMode.
+type KickoffHostNetworkBondMode string
+
+// KickoffHostNetworkPurpose defines model for KickoffHostNetwork.Purpose.
+type KickoffHostNetworkPurpose string
+
+// KickoffHostSetting defines model for KickoffHostSetting.
+type KickoffHostSetting struct {
+	AssetId    *openapi_types.UUID    `json:"asset_id,omitempty"`
+	DeviceRole *string                `json:"device_role,omitempty"`
+	Kind       KickoffHostSettingKind `json:"kind"`
+	Name       string                 `json:"name"`
+	Value      string                 `json:"value"`
+}
+
+// KickoffHostSettingKind defines model for KickoffHostSetting.Kind.
+type KickoffHostSettingKind string
+
+// KickoffImplementationParameters defines model for KickoffImplementationParameters.
+type KickoffImplementationParameters struct {
+	ApprovedNetworkProfiles *[]KickoffRoceSetting `json:"approved_network_profiles,omitempty"`
+	AvailableHostNetworks   *[]KickoffHostNetwork `json:"available_host_networks,omitempty"`
+
+	// AvailableNetworks Read-only eligible RoCE groups for the editor; excluded from published parameters.
+	AvailableNetworks *[]struct {
+		NetworkGroup string  `json:"network_group"`
+		PlannedMode  *string `json:"planned_mode,omitempty"`
+		Purpose      string  `json:"purpose"`
+	} `json:"available_networks,omitempty"`
+	AvailableRoles *[]string             `json:"available_roles,omitempty"`
+	CmdbRevisionId openapi_types.UUID    `json:"cmdb_revision_id"`
+	HostNetworks   *[]KickoffHostNetwork `json:"host_networks,omitempty"`
+	HostSettings   []KickoffHostSetting  `json:"host_settings"`
+	Networks       []KickoffRoceSetting  `json:"networks"`
+	RevisionId     *openapi_types.UUID   `json:"revision_id,omitempty"`
 }
 
 // KickoffImport defines model for KickoffImport.
@@ -24169,6 +24425,7 @@ type KickoffPlanningSolution struct {
 	EffectiveNetworkRequirements *[]KickoffSiteNetworkRequirement  `json:"effective_network_requirements,omitempty"`
 	EffectiveStorageRequirements *[]KickoffSiteStorageGroup        `json:"effective_storage_requirements,omitempty"`
 	EstimatedRoutes              *int                              `json:"estimated_routes,omitempty"`
+	ImplementationParameters     *KickoffImplementationParameters  `json:"implementation_parameters,omitempty"`
 	Issues                       []KickoffPlanningIssue            `json:"issues"`
 
 	// Objective Engineering metrics for the generated revision. Catalog coverage, orderable length and SKU count are reported separately.
@@ -24591,6 +24848,25 @@ type KickoffReviewTaskPage struct {
 type KickoffRevisionCommand struct {
 	ExpectedRevision int64 `json:"expected_revision"`
 }
+
+// KickoffRoceSetting defines model for KickoffRoceSetting.
+type KickoffRoceSetting struct {
+	EcnEnabled *bool                  `json:"ecn_enabled,omitempty"`
+	Mode       KickoffRoceSettingMode `json:"mode"`
+
+	// NetworkGroup Empty denotes the confirmed default group for this purpose.
+	NetworkGroup  string                      `json:"network_group"`
+	PfcPriority   *int                        `json:"pfc_priority,omitempty"`
+	Purpose       KickoffRoceSettingPurpose   `json:"purpose"`
+	SourceProfile *KickoffFabricProfileSource `json:"source_profile,omitempty"`
+	TrafficMark   *KickoffTrafficMark         `json:"traffic_mark,omitempty"`
+}
+
+// KickoffRoceSettingMode defines model for KickoffRoceSetting.Mode.
+type KickoffRoceSettingMode string
+
+// KickoffRoceSettingPurpose defines model for KickoffRoceSetting.Purpose.
+type KickoffRoceSettingPurpose string
 
 // KickoffRoomDrawing defines model for KickoffRoomDrawing.
 type KickoffRoomDrawing struct {
@@ -25092,6 +25368,16 @@ type KickoffTopologyPreparationScenarioKey string
 
 // KickoffTopologyPreparationViewScope defines model for KickoffTopologyPreparation.ViewScope.
 type KickoffTopologyPreparationViewScope string
+
+// KickoffTrafficMark defines model for KickoffTrafficMark.
+type KickoffTrafficMark struct {
+	Field    KickoffTrafficMarkField `json:"field"`
+	Priority int                     `json:"priority"`
+	Value    int                     `json:"value"`
+}
+
+// KickoffTrafficMarkField defines model for KickoffTrafficMark.Field.
+type KickoffTrafficMarkField string
 
 // KickoffValidateScenario defines model for KickoffValidateScenario.
 type KickoffValidateScenario struct {
@@ -26351,6 +26637,29 @@ type ProviderWrite struct {
 // ProviderWriteProtocol defines model for ProviderWrite.Protocol.
 type ProviderWriteProtocol string
 
+// ProvisionAlignmentResult defines model for ProvisionAlignmentResult.
+type ProvisionAlignmentResult struct {
+	After   string                         `json:"after"`
+	Before  string                         `json:"before"`
+	Command string                         `json:"command"`
+	Detail  *string                        `json:"detail,omitempty"`
+	Setting ProvisionAlignmentSetting      `json:"setting"`
+	Status  ProvisionAlignmentResultStatus `json:"status"`
+}
+
+// ProvisionAlignmentResultStatus defines model for ProvisionAlignmentResult.Status.
+type ProvisionAlignmentResultStatus string
+
+// ProvisionAlignmentSetting defines model for ProvisionAlignmentSetting.
+type ProvisionAlignmentSetting struct {
+	Kind  ProvisionAlignmentSettingKind `json:"kind"`
+	Name  string                        `json:"name"`
+	Value string                        `json:"value"`
+}
+
+// ProvisionAlignmentSettingKind defines model for ProvisionAlignmentSetting.Kind.
+type ProvisionAlignmentSettingKind string
+
 // ProvisionArmTarget defines model for ProvisionArmTarget.
 type ProvisionArmTarget struct {
 	BootMac string `json:"boot_mac"`
@@ -26369,34 +26678,51 @@ type ProvisionBaselineBatchReceipt struct {
 
 // ProvisionBaselineBatchStart defines model for ProvisionBaselineBatchStart.
 type ProvisionBaselineBatchStart struct {
-	CredentialRef string               `json:"credential_ref"`
-	Port          *int                 `json:"port,omitempty"`
-	TargetIds     []openapi_types.UUID `json:"target_ids"`
-	Username      string               `json:"username"`
+	// ApplyPreviewId Apply the saved settings from this completed preview collection to the selected members.
+	ApplyPreviewId *openapi_types.UUID `json:"apply_preview_id,omitempty"`
+	CredentialRef  string              `json:"credential_ref"`
+	Port           *int                `json:"port,omitempty"`
+
+	// PreviewConfig Preview settings frozen in each selected installation target.
+	PreviewConfig *bool `json:"preview_config,omitempty"`
+
+	// SelectedChanges Map of selected target UUIDs to zero-based result indexes from the frozen preview.
+	SelectedChanges *map[string][]int    `json:"selected_changes,omitempty"`
+	TargetIds       []openapi_types.UUID `json:"target_ids"`
+	Username        string               `json:"username"`
 }
 
 // ProvisionBaselineRecord defines model for ProvisionBaselineRecord.
 type ProvisionBaselineRecord struct {
-	Actual      map[string]string  `json:"actual"`
-	BaselineId  openapi_types.UUID `json:"baseline_id"`
-	CollectedAt *time.Time         `json:"collected_at"`
+	Actual           map[string]string                     `json:"actual"`
+	AlignmentMode    *ProvisionBaselineRecordAlignmentMode `json:"alignment_mode,omitempty"`
+	AlignmentResults *[]ProvisionAlignmentResult           `json:"alignment_results,omitempty"`
+	BaselineId       openapi_types.UUID                    `json:"baseline_id"`
+	CollectedAt      *time.Time                            `json:"collected_at"`
 
 	// CollectionId Persisted background Provision collection shared by all selected nodes.
-	CollectionId       *openapi_types.UUID                       `json:"collection_id,omitempty"`
-	Differences        map[string]string                         `json:"differences"`
-	ExpectedGpuCount   *int                                      `json:"expected_gpu_count,omitempty"`
-	FlowBatchId        *openapi_types.UUID                       `json:"flow_batch_id,omitempty"`
-	GpuInventoryState  *ProvisionBaselineRecordGpuInventoryState `json:"gpu_inventory_state,omitempty"`
-	Inventory          *[]ProvisionInventoryComponent            `json:"inventory,omitempty"`
-	InventoryCoverage  *ProvisionInventoryCoverage               `json:"inventory_coverage,omitempty"`
-	InventoryTruncated *bool                                     `json:"inventory_truncated,omitempty"`
-	Message            *string                                   `json:"message,omitempty"`
-	ObservationBatchId *openapi_types.UUID                       `json:"observation_batch_id,omitempty"`
-	ObservationIds     *[]openapi_types.UUID                     `json:"observation_ids,omitempty"`
-	Observations       *[]ProvisionObservationDisposition        `json:"observations,omitempty"`
-	ObservedGpuCount   *int                                      `json:"observed_gpu_count,omitempty"`
-	State              ProvisionBaselineRecordState              `json:"state"`
+	CollectionId      *openapi_types.UUID                       `json:"collection_id,omitempty"`
+	Differences       map[string]string                         `json:"differences"`
+	ExpectedGpuCount  *int                                      `json:"expected_gpu_count,omitempty"`
+	FlowBatchId       *openapi_types.UUID                       `json:"flow_batch_id,omitempty"`
+	GpuInventoryState *ProvisionBaselineRecordGpuInventoryState `json:"gpu_inventory_state,omitempty"`
+
+	// HostNetwork Observed runtime bond and VLAN attributes by interface.
+	HostNetwork        *map[string]string                 `json:"host_network,omitempty"`
+	Inventory          *[]ProvisionInventoryComponent     `json:"inventory,omitempty"`
+	InventoryCoverage  *ProvisionInventoryCoverage        `json:"inventory_coverage,omitempty"`
+	InventoryTruncated *bool                              `json:"inventory_truncated,omitempty"`
+	Message            *string                            `json:"message,omitempty"`
+	ObservationBatchId *openapi_types.UUID                `json:"observation_batch_id,omitempty"`
+	ObservationIds     *[]openapi_types.UUID              `json:"observation_ids,omitempty"`
+	Observations       *[]ProvisionObservationDisposition `json:"observations,omitempty"`
+	ObservedGpuCount   *int                               `json:"observed_gpu_count,omitempty"`
+	ProbeIssues        *map[string]string                 `json:"probe_issues,omitempty"`
+	State              ProvisionBaselineRecordState       `json:"state"`
 }
+
+// ProvisionBaselineRecordAlignmentMode defines model for ProvisionBaselineRecord.AlignmentMode.
+type ProvisionBaselineRecordAlignmentMode string
 
 // ProvisionBaselineRecordGpuInventoryState defines model for ProvisionBaselineRecord.GpuInventoryState.
 type ProvisionBaselineRecordGpuInventoryState string
@@ -26787,6 +27113,34 @@ type ProvisionHardwareTarget struct {
 	Wave         int                             `json:"wave"`
 }
 
+// ProvisionHostLink defines model for ProvisionHostLink.
+type ProvisionHostLink struct {
+	BondId          *openapi_types.UUID `json:"bond_id,omitempty"`
+	BondMemberCount *int                `json:"bond_member_count,omitempty"`
+	BondOwnerId     *openapi_types.UUID `json:"bond_owner_id,omitempty"`
+	ConnectionId    openapi_types.UUID  `json:"connection_id"`
+	EcnEnabled      *bool               `json:"ecn_enabled,omitempty"`
+	FabricId        *openapi_types.UUID `json:"fabric_id,omitempty"`
+	FabricType      *string             `json:"fabric_type,omitempty"`
+	LineRateBps     *int64              `json:"line_rate_bps,omitempty"`
+	LocalPortId     *openapi_types.UUID `json:"local_port_id,omitempty"`
+	LocalPortName   *string             `json:"local_port_name,omitempty"`
+	NetworkGroup    *string             `json:"network_group,omitempty"`
+	PeerAssetId     openapi_types.UUID  `json:"peer_asset_id"`
+	PeerName        *string             `json:"peer_name,omitempty"`
+	PeerPortId      *openapi_types.UUID `json:"peer_port_id,omitempty"`
+	PeerPortName    *string             `json:"peer_port_name,omitempty"`
+	PermanentMac    *string             `json:"permanent_mac,omitempty"`
+	PfcPriority     *int                `json:"pfc_priority,omitempty"`
+	Plane           *string             `json:"plane,omitempty"`
+	Pod             *string             `json:"pod,omitempty"`
+	Purpose         *string             `json:"purpose,omitempty"`
+	Rail            *string             `json:"rail,omitempty"`
+	RoceMode        *string             `json:"roce_mode,omitempty"`
+	Technology      string              `json:"technology"`
+	Unit            *string             `json:"unit,omitempty"`
+}
+
 // ProvisionInstallBmcPreparation defines model for ProvisionInstallBmcPreparation.
 type ProvisionInstallBmcPreparation struct {
 	Credential *ProvisionOobCredentialWrite `json:"credential,omitempty"`
@@ -26814,6 +27168,7 @@ type ProvisionInstallBmcTarget struct {
 
 // ProvisionInstallTarget defines model for ProvisionInstallTarget.
 type ProvisionInstallTarget struct {
+	ApprovedSettings       *[]ProvisionAlignmentSetting                `json:"approved_settings,omitempty"`
 	AssemblyTemplatePath   *string                                     `json:"assembly_template_path,omitempty"`
 	AssetId                openapi_types.UUID                          `json:"asset_id"`
 	AssetType              *string                                     `json:"asset_type,omitempty"`
@@ -26832,6 +27187,7 @@ type ProvisionInstallTarget struct {
 	DesiredSoftware *map[string]string `json:"desired_software,omitempty"`
 	DeviceRole      *string            `json:"device_role,omitempty"`
 	DisplayName     string             `json:"display_name"`
+	HostLinkCount   *int               `json:"host_link_count,omitempty"`
 	ImageDigest     *string            `json:"image_digest,omitempty"`
 
 	// InstalledAt Time the first successful OS boot report was accepted.
@@ -26845,14 +27201,15 @@ type ProvisionInstallTarget struct {
 	Message               *string `json:"message,omitempty"`
 
 	// ModelName Model name from the target binding in the frozen CMDB revision.
-	ModelName     *string                     `json:"model_name,omitempty"`
-	ParentAssetId *openapi_types.UUID         `json:"parent_asset_id,omitempty"`
-	ProfileName   *string                     `json:"profile_name,omitempty"`
-	RequiresBmc   *bool                       `json:"requires_bmc,omitempty"`
-	State         ProvisionInstallTargetState `json:"state"`
-	TargetDisk    *string                     `json:"target_disk,omitempty"`
-	TargetId      openapi_types.UUID          `json:"target_id"`
-	UpdatedAt     time.Time                   `json:"updated_at"`
+	ModelName           *string                     `json:"model_name,omitempty"`
+	ParameterRevisionId *openapi_types.UUID         `json:"parameter_revision_id,omitempty"`
+	ParentAssetId       *openapi_types.UUID         `json:"parent_asset_id,omitempty"`
+	ProfileName         *string                     `json:"profile_name,omitempty"`
+	RequiresBmc         *bool                       `json:"requires_bmc,omitempty"`
+	State               ProvisionInstallTargetState `json:"state"`
+	TargetDisk          *string                     `json:"target_disk,omitempty"`
+	TargetId            openapi_types.UUID          `json:"target_id"`
+	UpdatedAt           time.Time                   `json:"updated_at"`
 }
 
 // ProvisionInstallTargetBootPreparationState defines model for ProvisionInstallTarget.BootPreparationState.
@@ -28915,11 +29272,12 @@ type NetworkInput struct {
 	CreatedBy      openapi_types.UUID  `json:"created_by"`
 	DeploymentId   *openapi_types.UUID `json:"deployment_id"`
 	Payload        struct {
-		ComputeNetworks  *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
-		DeviceSetHash    string                            `json:"device_set_hash"`
-		IpPlanRevisionId *openapi_types.UUID               `json:"ip_plan_revision_id"`
-		RequiresIpPlan   bool                              `json:"requires_ip_plan"`
-		StorageNetworks  *[]StorageNetworkHandoff          `json:"storage_networks,omitempty"`
+		ComputeNetworks          *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
+		DeviceSetHash            string                            `json:"device_set_hash"`
+		ImplementationParameters *KickoffImplementationParameters  `json:"implementation_parameters,omitempty"`
+		IpPlanRevisionId         *openapi_types.UUID               `json:"ip_plan_revision_id"`
+		RequiresIpPlan           bool                              `json:"requires_ip_plan"`
+		StorageNetworks          *[]StorageNetworkHandoff          `json:"storage_networks,omitempty"`
 	} `json:"payload"`
 	ProjectId        openapi_types.UUID `json:"project_id"`
 	ProvenanceRefs   []string           `json:"provenance_refs"`
@@ -28990,10 +29348,11 @@ type ProvisionInput struct {
 	CreatedBy      openapi_types.UUID  `json:"created_by"`
 	DeploymentId   *openapi_types.UUID `json:"deployment_id"`
 	Payload        struct {
-		CompatibilityMatrixRevision *openapi_types.UUID  `json:"compatibility_matrix_revision"`
-		DeviceSetHash               string               `json:"device_set_hash"`
-		NetworkDependencyReleaseIds []openapi_types.UUID `json:"network_dependency_release_ids"`
-		ProfileCatalogRevision      openapi_types.UUID   `json:"profile_catalog_revision"`
+		CompatibilityMatrixRevision *openapi_types.UUID              `json:"compatibility_matrix_revision"`
+		DeviceSetHash               string                           `json:"device_set_hash"`
+		ImplementationParameters    *KickoffImplementationParameters `json:"implementation_parameters,omitempty"`
+		NetworkDependencyReleaseIds []openapi_types.UUID             `json:"network_dependency_release_ids"`
+		ProfileCatalogRevision      openapi_types.UUID               `json:"profile_catalog_revision"`
 		Targets                     []struct {
 			AssetId                openapi_types.UUID   `json:"asset_id"`
 			GroupId                *openapi_types.UUID  `json:"group_id"`
@@ -31640,6 +31999,26 @@ type KickoffUploadFileParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffGetImplementationParametersParams defines parameters for KickoffGetImplementationParameters.
+type KickoffGetImplementationParametersParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	GenerationId   *openapi_types.UUID `form:"generation_id,omitempty" json:"generation_id,omitempty"`
+	CmdbRevisionId *openapi_types.UUID `form:"cmdb_revision_id,omitempty" json:"cmdb_revision_id,omitempty"`
+	ImportId       *openapi_types.UUID `form:"import_id,omitempty" json:"import_id,omitempty"`
+}
+
+// KickoffPutImplementationParametersParams defines parameters for KickoffPutImplementationParameters.
+type KickoffPutImplementationParametersParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	GenerationId   *openapi_types.UUID `form:"generation_id,omitempty" json:"generation_id,omitempty"`
+	CmdbRevisionId *openapi_types.UUID `form:"cmdb_revision_id,omitempty" json:"cmdb_revision_id,omitempty"`
+	ImportId       *openapi_types.UUID `form:"import_id,omitempty" json:"import_id,omitempty"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	IdempotencyKey string              `json:"Idempotency-Key"`
+}
+
 // KickoffListImportsParams defines parameters for KickoffListImports.
 type KickoffListImportsParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -33786,6 +34165,9 @@ type KickoffResolveCandidateJSONRequestBody = KickoffResolve
 
 // KickoffUploadFileMultipartRequestBody defines body for KickoffUploadFile for multipart/form-data ContentType.
 type KickoffUploadFileMultipartRequestBody = KickoffFileUpload
+
+// KickoffPutImplementationParametersJSONRequestBody defines body for KickoffPutImplementationParameters for application/json ContentType.
+type KickoffPutImplementationParametersJSONRequestBody = KickoffImplementationParameters
 
 // KickoffCreateImportJSONRequestBody defines body for KickoffCreateImport for application/json ContentType.
 type KickoffCreateImportJSONRequestBody = KickoffImportCreate
@@ -37817,6 +38199,12 @@ type ServerInterface interface {
 	// KickoffGetFile kickoffGetFile / 查询
 	// (GET /kickoff/files/{fileId})
 	KickoffGetFile(w http.ResponseWriter, r *http.Request, fileId openapi_types.UUID)
+	// KickoffGetImplementationParameters Read implementation parameters for the committed plan
+	// (GET /kickoff/implementation-parameters)
+	KickoffGetImplementationParameters(w http.ResponseWriter, r *http.Request, params KickoffGetImplementationParametersParams)
+	// KickoffPutImplementationParameters Publish implementation parameters for the committed plan
+	// (PUT /kickoff/implementation-parameters)
+	KickoffPutImplementationParameters(w http.ResponseWriter, r *http.Request, params KickoffPutImplementationParametersParams)
 	// KickoffListImports kickoffListImports / 查询
 	// (GET /kickoff/imports)
 	KickoffListImports(w http.ResponseWriter, r *http.Request, params KickoffListImportsParams)
@@ -38132,7 +38520,7 @@ type ServerInterface interface {
 	// ProvisionPrepareInstallBatch 保存启动参数、准备或重试 PXE 引导 / Save boot inputs, queue or retry PXE preparation
 	// (POST /provision/batches/{batch_id}/arm)
 	ProvisionPrepareInstallBatch(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID, params ProvisionPrepareInstallBatchParams)
-	// ProvisionStartBatchBaselineCollection 批量发起只读基线采集 / Start batch read-only baseline collection
+	// ProvisionStartBatchBaselineCollection 批量配置预览、实施与基线回采 / Collect, preview released settings or apply a saved preview
 	// (POST /provision/batches/{batch_id}/baseline)
 	ProvisionStartBatchBaselineCollection(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID, params ProvisionStartBatchBaselineCollectionParams)
 	// ProvisionGetBatchBootReservations 读取仍有效的批次引导交接 / Read active boot handoff for an installation batch
@@ -38222,6 +38610,9 @@ type ServerInterface interface {
 	// ProvisionGetInstallTargetEvents 装机目标最近的设备回报 / Latest installer reports for a target
 	// (GET /provision/targets/{target_id}/events)
 	ProvisionGetInstallTargetEvents(w http.ResponseWriter, r *http.Request, targetId ProvisionTargetID)
+	// ProvisionReadTargetNetworkPlan Read the target's released physical endpoints and network configuration
+	// (GET /provision/targets/{target_id}/network-plan)
+	ProvisionReadTargetNetworkPlan(w http.ResponseWriter, r *http.Request, targetId ProvisionTargetID)
 	// ProvisionGetWorkspace 装机工作区 / Read installation workspace
 	// (GET /provision/workspace)
 	ProvisionGetWorkspace(w http.ResponseWriter, r *http.Request, params ProvisionGetWorkspaceParams)
@@ -61183,6 +61574,224 @@ func (siw *ServerInterfaceWrapper) KickoffGetFile(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffGetImplementationParameters operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetImplementationParameters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffGetImplementationParametersParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "generation_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "generation_id", r.URL.Query(), &params.GenerationId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "generation_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "generation_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cmdb_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cmdb_revision_id", r.URL.Query(), &params.CmdbRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cmdb_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cmdb_revision_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "import_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "import_id", r.URL.Query(), &params.ImportId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "import_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "import_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetImplementationParameters(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffPutImplementationParameters operation middleware
+func (siw *ServerInterfaceWrapper) KickoffPutImplementationParameters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffPutImplementationParametersParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "generation_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "generation_id", r.URL.Query(), &params.GenerationId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "generation_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "generation_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cmdb_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cmdb_revision_id", r.URL.Query(), &params.CmdbRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cmdb_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cmdb_revision_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "import_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "import_id", r.URL.Query(), &params.ImportId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "import_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "import_id", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffPutImplementationParameters(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffListImports operation middleware
 func (siw *ServerInterfaceWrapper) KickoffListImports(w http.ResponseWriter, r *http.Request) {
 
@@ -70174,6 +70783,32 @@ func (siw *ServerInterfaceWrapper) ProvisionGetInstallTargetEvents(w http.Respon
 	handler.ServeHTTP(w, r)
 }
 
+// ProvisionReadTargetNetworkPlan operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionReadTargetNetworkPlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "target_id" -------------
+	var targetId ProvisionTargetID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "target_id", r.PathValue("target_id"), &targetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "target_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionReadTargetNetworkPlan(w, r, targetId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProvisionGetWorkspace operation middleware
 func (siw *ServerInterfaceWrapper) ProvisionGetWorkspace(w http.ResponseWriter, r *http.Request) {
 
@@ -76408,6 +77043,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/evidence/{evidenceId}", wrapper.KickoffGetEvidence)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/files", wrapper.KickoffUploadFile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/files/{fileId}", wrapper.KickoffGetFile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/implementation-parameters", wrapper.KickoffGetImplementationParameters)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/kickoff/implementation-parameters", wrapper.KickoffPutImplementationParameters)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports", wrapper.KickoffListImports)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports", wrapper.KickoffCreateImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}", wrapper.KickoffGetImport)
@@ -76543,6 +77180,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/targets/{target_id}/baseline", wrapper.ProvisionStartBaselineCollection)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/targets/{target_id}/cancel", wrapper.ProvisionCancelInstallTarget)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/targets/{target_id}/events", wrapper.ProvisionGetInstallTargetEvents)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/targets/{target_id}/network-plan", wrapper.ProvisionReadTargetNetworkPlan)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/workspace", wrapper.ProvisionGetWorkspace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/readiness", wrapper.GetReadiness)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tenants/{tenant_id}", wrapper.GetCurrentTenant)

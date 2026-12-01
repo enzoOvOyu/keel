@@ -1,0 +1,94 @@
+[
+  {
+    "project": "925b04e7-9df7-45d3-83b6-c162c47e66af",
+    "model": "B300",
+    "target_id": "5654f43f-0780-498b-858b-564c11f735dd",
+    "baseline_id": "75bfe480-3eab-5567-bb6f-b880836129a7",
+    "collection_id": "f5a62cf4-4adc-486b-af86-504384d1c591",
+    "collected_at": "2026-12-01T16:43:55.926518Z",
+    "state": "mismatch",
+    "timezone_target": "UTC",
+    "timezone_observed": "UTC",
+    "timezone_result": "aligned",
+    "runtime_differences": {
+      "alignment/host_network/2d5e7a25-55d9-465c-a9c1-f97d31a3abc0": "unavailable",
+      "alignment/host_network/db10e299-178e-400f-8285-99b627d24b09": "unavailable",
+      "gpu_driver": "not_observed",
+      "gpu_inventory": "0"
+    }
+  },
+  {
+    "project": "925b04e7-9df7-45d3-83b6-c162c47e66af",
+    "model": "B300",
+    "target_id": "bfcb50cb-3deb-4a24-a59e-30f21d1ab535",
+    "baseline_id": "25e64438-47af-5182-bb5a-105a039c1097",
+    "collection_id": "f5a62cf4-4adc-486b-af86-504384d1c591",
+    "collected_at": "2026-12-01T16:43:55.90759Z",
+    "state": "passed",
+    "timezone_target": "UTC",
+    "timezone_observed": "UTC",
+    "timezone_result": "aligned",
+    "runtime_differences": {}
+  },
+  {
+    "project": "de3759ca-72df-48f1-b966-9046815bbdd1",
+    "model": "H200",
+    "target_id": "b141b520-fa0a-43b1-bb4e-c56fcf476bce",
+    "baseline_id": "580b9a37-3c72-53b3-a177-d9842ee5ded9",
+    "collection_id": "471c062c-461a-4b2d-b467-229215ce7f03",
+    "collected_at": "2026-12-01T16:44:01.782721Z",
+    "state": "mismatch",
+    "timezone_target": "UTC",
+    "timezone_observed": "UTC",
+    "timezone_result": "aligned",
+    "runtime_differences": {
+      "alignment/host_network/661660ed-04fa-48a4-9f96-557f240fd7f1": "unavailable",
+      "alignment/host_network/fdde9b2f-d40f-49d1-94a7-5f6f559d6d54": "unavailable",
+      "gpu_driver": "not_observed",
+      "gpu_inventory": "0"
+    }
+  },
+  {
+    "project": "de3759ca-72df-48f1-b966-9046815bbdd1",
+    "model": "H200",
+    "target_id": "ee24230e-7ebf-4bfa-a4c9-6a7dbc9e1d6f",
+    "baseline_id": "af20dcc9-0b34-5bbb-b205-1522b87e0b14",
+    "collection_id": "471c062c-461a-4b2d-b467-229215ce7f03",
+    "collected_at": "2026-12-01T16:44:01.769172Z",
+    "state": "passed",
+    "timezone_target": "UTC",
+    "timezone_observed": "UTC",
+    "timezone_result": "aligned",
+    "runtime_differences": {}
+  },
+  {
+    "project": "d3543594-9875-4adf-ac08-73ad9089b320",
+    "model": "GB300",
+    "target_id": "953a7546-838c-4673-9f77-34a383fa533f",
+    "baseline_id": "3da90eaa-b0fa-50e7-87ce-836aba02f582",
+    "collection_id": "ee4f4cd2-8f5b-4ea3-a74f-49405126e06f",
+    "collected_at": "2026-12-01T16:44:08.602172Z",
+    "state": "passed",
+    "timezone_target": "Etc/GMT",
+    "timezone_observed": "Etc/GMT",
+    "timezone_result": "aligned",
+    "runtime_differences": {}
+  },
+  {
+    "project": "d3543594-9875-4adf-ac08-73ad9089b320",
+    "model": "GB300",
+    "target_id": "b8476ab3-cc0b-44f9-82ed-5fdfc35a20ed",
+    "baseline_id": "c1d8b32e-46a6-5a3e-82c4-ad067c46b3c7",
+    "collection_id": "ee4f4cd2-8f5b-4ea3-a74f-49405126e06f",
+    "collected_at": "2026-12-01T16:44:08.676637Z",
+    "state": "mismatch",
+    "timezone_target": "UTC",
+    "timezone_observed": "UTC",
+    "timezone_result": "aligned",
+    "runtime_differences": {
+      "alignment/host_network/f4273621-15e9-45f4-b7c6-71aa5788bc99": "unavailable",
+      "gpu_driver": "not_observed",
+      "gpu_inventory": "0"
+    }
+  }
+]

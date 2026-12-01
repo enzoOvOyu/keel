@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@keel/ui/components/select";
+import { settingLabel } from "./AlignmentModel";
 import { ErrorNotice } from "../admin/common";
 import { newPlanningID } from "../kickoff/interactive-api";
 import { executeHeaders } from "./ExecutionShared";
@@ -44,6 +45,26 @@ export function AlignmentCollection({
 }) {
   const [requestID] = useState(newPlanningID);
   const [credential, setCredential] = useState("");
+  const [mode, setMode] = useState<"collect" | "preview" | "apply">("collect");
+  const preview = targets[0]?.baseline?.collection_id;
+  const [changes, setChanges] = useState<Record<string, number[]>>(() =>
+    Object.fromEntries(
+      targets.map((t) => [
+        t.target_id,
+        (t.baseline?.alignment_results ?? []).flatMap((r, i) =>
+          r.status === "drift" ? [i] : [],
+        ),
+      ]),
+    ),
+  );
+  const canApply =
+    !!preview &&
+    targets.every(
+      (t) =>
+        t.baseline?.alignment_mode === "preview" &&
+        t.baseline.collection_id === preview &&
+        t.baseline.alignment_results?.some((r) => r.status === "drift"),
+    );
   const [username, setUsername] = useState("");
   const [port, setPort] = useState("22");
   const options = useQuery({
@@ -68,7 +89,19 @@ export function AlignmentCollection({
             header: executeHeaders(requestID),
           },
           body: {
-            target_ids: targets.map((target) => target.target_id),
+            ...(mode === "preview"
+              ? { preview_config: true }
+              : mode === "apply"
+                ? {
+                    apply_preview_id: preview,
+                    selected_changes: Object.fromEntries(
+                      Object.entries(changes).filter(([, v]) => v.length),
+                    ),
+                  }
+                : {}),
+            target_ids: targets
+              .filter((t) => mode !== "apply" || changes[t.target_id]?.length)
+              .map((target) => target.target_id),
             credential_ref: credentialRef,
             username: username.trim(),
             port: Number(port),
@@ -85,11 +118,11 @@ export function AlignmentCollection({
         if (!open && !submit.isPending) onClose();
       }}
     >
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {w("批量采集实际配置", "Collect installed configuration")} ·{" "}
-            {targets.length} {w("台", "devices")}
+            {w("配置操作", "Configuration operation")} · {targets.length}{" "}
+            {w("台", "devices")}
           </DialogTitle>
           <DialogDescription>
             {w(
@@ -105,6 +138,84 @@ export function AlignmentCollection({
             submit.mutate();
           }}
         >
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                "collect",
+                "preview",
+                ...(canApply ? ["apply" as const] : []),
+              ] as const
+            ).map((k) => (
+              <Button
+                type="button"
+                key={k}
+                size="sm"
+                variant={mode === k ? "secondary" : "outline"}
+                aria-pressed={mode === k}
+                onClick={() => setMode(k)}
+              >
+                {k === "collect"
+                  ? w("仅采集", "Collect")
+                  : k === "preview"
+                    ? w("预览规划变更", "Preview planned changes")
+                    : w("应用已预览变更", "Apply preview")}
+              </Button>
+            ))}
+          </div>
+          {mode === "preview" && (
+            <div className="max-h-56 overflow-auto divide-y">
+              {targets.map((t) => (
+                <section key={t.target_id} className="py-2">
+                  <strong>{t.display_name}</strong>
+                  {t.approved_settings?.length ? (
+                    t.approved_settings.map((v) => (
+                      <div key={v.kind + v.name}>
+                        {settingLabel(v, w).join(" · ")}
+                      </div>
+                    ))
+                  ) : (
+                    <p>
+                      {w(
+                        "此设备没有从 Kickoff 发布可实施参数。",
+                        "No actionable settings were released for this device.",
+                      )}
+                    </p>
+                  )}
+                </section>
+              ))}
+            </div>
+          )}
+          {mode === "apply" && (
+            <div className="max-h-48 overflow-auto rounded-md border p-3 text-sm">
+              {targets.map((t) => (
+                <div key={t.target_id}>
+                  <strong>{t.display_name}</strong>
+                  {t.baseline?.alignment_results?.map(
+                    (r, i) =>
+                      r.status === "drift" && (
+                        <label className="block py-1" key={i}>
+                          <input
+                            type="checkbox"
+                            checked={changes[t.target_id]?.includes(i) ?? false}
+                            onChange={(e) =>
+                              setChanges({
+                                ...changes,
+                                [t.target_id]: e.target.checked
+                                  ? [...changes[t.target_id], i]
+                                  : changes[t.target_id].filter((x) => x !== i),
+                              })
+                            }
+                          />{" "}
+                          <code className="whitespace-pre-wrap">
+                            {r.command}
+                          </code>
+                        </label>
+                      ),
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
           <div className="grid gap-2">
             <Label htmlFor="alignment-profile">
               {w("SSH 执行配置", "SSH execution profile")}
@@ -182,10 +293,20 @@ export function AlignmentCollection({
             <Button
               type="submit"
               disabled={
-                !credentialRef || !username.trim() || !port || submit.isPending
+                (mode === "preview" &&
+                  targets.some((t) => !t.approved_settings?.length)) ||
+                !credentialRef ||
+                !username.trim() ||
+                !port ||
+                submit.isPending
               }
             >
-              <Play /> {w("发起采集", "Start collection")}
+              <Play />{" "}
+              {mode === "collect"
+                ? w("发起采集", "Start collection")
+                : mode === "preview"
+                  ? w("生成逐机预览", "Preview per device")
+                  : w("确认实施并复采", "Apply and verify")}
             </Button>
           </DialogFooter>
         </form>

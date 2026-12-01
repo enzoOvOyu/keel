@@ -106,6 +106,10 @@ func newProvisionRelease(manifest cm.CmdbRevisionManifest, actor iam.Principal, 
 	out.ReadinessSummary.State = "ready"
 	out.ReadinessSummary.WarningRefs = []string{}
 	out.Payload.DeviceSetHash = networkDeviceHash(v.Preparation.DeviceIds)
+	out.Payload.ImplementationParameters = resolved.Parameters
+	if resolved.Parameters != nil && resolved.Parameters.RevisionId != nil {
+		out.SourceRevisionIds = append(out.SourceRevisionIds, resolved.Parameters.RevisionId.String())
+	}
 	out.Payload.ProfileCatalogRevision = resolved.Catalog
 	out.Payload.CompatibilityMatrixRevision = resolved.Compatibility
 	out.Payload.NetworkDependencyReleaseIds = append([]uuid.UUID{}, v.Preparation.NetworkDependencyReleaseIds...)

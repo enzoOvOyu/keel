@@ -25,7 +25,7 @@ type provisionFacts interface {
 	ProvisionRackCompatibility(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) (map[uuid.UUID]uuid.UUID, error)
 }
 
-const provisionRuleRevision = "provision-input-v4"
+const provisionRuleRevision = "provision-input-v5"
 
 type provisionDraft struct {
 	ID          uuid.UUID
@@ -34,10 +34,11 @@ type provisionDraft struct {
 }
 
 type provisionResolution struct {
-	Catalog               uuid.UUID                 `json:"catalog"`
-	Compatibility         *uuid.UUID                `json:"compatibility"`
-	Configs               []provision.InstallConfig `json:"configs"`
-	BootDeliveryRevisions map[uuid.UUID]uuid.UUID   `json:"boot_delivery_revisions,omitempty"`
+	Parameters            *k.KickoffImplementationParameters `json:"implementation_parameters,omitempty"`
+	Catalog               uuid.UUID                          `json:"catalog"`
+	Compatibility         *uuid.UUID                         `json:"compatibility"`
+	Configs               []provision.InstallConfig          `json:"configs"`
+	BootDeliveryRevisions map[uuid.UUID]uuid.UUID            `json:"boot_delivery_revisions,omitempty"`
 }
 
 func (s *Service) loadProvision(r *http.Request, project uuid.UUID, deployment *uuid.UUID, tx pgx.Tx) (v provisionDraft, err error) {
@@ -503,6 +504,9 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 			}
 		}
 		out.Configs = append(out.Configs, provision.Freeze(id, model, group, hostname, bootMAC, profile))
+	}
+	if err := s.bindHostImplementation(r, revision, v, assets, &out); err != nil {
+		return out, findings, err
 	}
 	if err := s.checkProductionBoot(r.Context(), *iam.Current(r), revision, networks, &out, add); err != nil {
 		return out, findings, err
