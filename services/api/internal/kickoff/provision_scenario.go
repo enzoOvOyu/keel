@@ -268,7 +268,7 @@ func mergeProvisionPreparation(old, in k.KickoffProvisionPreparation, remove *[]
 					return in, iam.Invalid
 				}
 				key := override.AssetId.String() + ":" + override.FieldPath
-				if override.Value == nil && (override.FieldPath == "target_disk" || override.FieldPath == "boot_mac") {
+				if override.Value == nil && (override.FieldPath == "target_disk" || override.FieldPath == "boot_mac" || override.FieldPath == "profile_revision_id") {
 					delete(overrides, key)
 				} else {
 					overrides[key] = override
@@ -443,6 +443,18 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 			profile = profiles[gid]
 			group = &gid
 		}
+		for _, o := range overrides[id] {
+			if o.FieldPath == "profile_revision_id" {
+				value, _ := o.Value.(string)
+				revision, err := uuid.Parse(value)
+				selected, ok := catalog.Profile(revision, project, dep)
+				if err != nil || !ok {
+					add(id, "PROVISION_PROFILE_UNAVAILABLE", "project_profile_revision_id", "Choose a registered installation profile")
+					continue
+				}
+				profile = selected
+			}
+		}
 		model := rackModels[id]
 		if asset.ModelRevisionId != nil {
 			model = *asset.ModelRevisionId
@@ -464,6 +476,8 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 				continue
 			}
 			switch override.FieldPath {
+			case "profile_revision_id":
+				// Already resolved before checking the exact model.
 			case "hostname":
 				hostname = value
 			case "boot_network":

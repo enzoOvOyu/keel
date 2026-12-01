@@ -1,5 +1,5 @@
 import "./i18n";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight, ClipboardCheck } from "lucide-react";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
-import { Link } from "@/routing";
+import { Link, useSearchParams } from "@/routing";
 import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
 import { Checkbox } from "@keel/ui/components/checkbox";
@@ -36,13 +36,18 @@ import { DateValue, ErrorNotice } from "../admin/common";
 import { useSession } from "../auth/session";
 import { newPlanningID } from "../kickoff/interactive-api";
 import { useEngineering } from "../project/context";
-import { supportsNetworkBoot, TargetKind } from "./TargetKind";
+import {
+  supportsNetworkBoot,
+  TargetKind,
+  TargetFilters,
+  type InstallationKind,
+} from "./TargetKind";
 import { isBootMAC, normalizeBootMAC } from "./PxeBoot";
 
 type S = components["schemas"];
 type Scope = { project_id: string; deployment_id?: string };
 type Profile = S["ProvisionProfileOption"];
-type BootField = "boot_mac" | "target_disk";
+type BootField = "boot_mac" | "target_disk" | "profile_revision_id";
 type DeviceInputs = Record<string, Partial<Record<BootField, string>>>;
 const path = { scenarioKey: "provisioning" } as const;
 const deviceTypes = new Set([
@@ -67,11 +72,18 @@ function targetEligibility(asset: S["CmdbAsset"], profile?: Profile) {
   return compatible ? undefined : "selectCompatible";
 }
 
+type BatchSelection = (release: string, ids: string[]) => void;
 type CommittedInput = { import_id?: string; generation_id?: string };
 
 export function ProvisionReleasePreparation({
   committedInput,
-}: { committedInput?: CommittedInput } = {}) {
+  initialTargets,
+  onBatch,
+}: {
+  committedInput?: CommittedInput;
+  initialTargets?: string[];
+  onBatch?: BatchSelection;
+} = {}) {
   const context = useEngineering();
   const { session } = useSession();
   const { t } = useTranslation();
@@ -98,9 +110,11 @@ export function ProvisionReleasePreparation({
   ];
   return (
     <ScopedPreparation
+      onBatch={onBatch}
       key={project + ":" + (deployment ?? "")}
       query={{ project_id: project, deployment_id: deployment }}
       permissions={permissions}
+      initialTargets={initialTargets}
       committedInput={committedInput}
       cacheKey={key}
     />
@@ -112,11 +126,15 @@ function ScopedPreparation({
   permissions,
   cacheKey,
   committedInput,
+  initialTargets,
+  onBatch,
 }: {
   query: Scope;
   permissions: string[];
   cacheKey: unknown[];
   committedInput?: CommittedInput;
+  initialTargets?: string[];
+  onBatch?: BatchSelection;
 }) {
   const { t } = useTranslation();
   const scenario = useQuery({
@@ -213,8 +231,13 @@ function ScopedPreparation({
     return <p role="alert">{t("provisionUI.denied")}</p>;
   return (
     <InputForm
+      onBatch={onBatch}
+      initialTargets={initialTargets}
       key={inputSnapshot.data?.cmdb_revision_id}
-      committedRevision={inputSnapshot.data?.cmdb_revision_id ?? state.planning_handoff?.cmdb_revision_id}
+      committedRevision={
+        inputSnapshot.data?.cmdb_revision_id ??
+        state.planning_handoff?.cmdb_revision_id
+      }
       query={query}
       permissions={permissions}
       cacheKey={cacheKey}
@@ -228,6 +251,8 @@ function ScopedPreparation({
 }
 
 function InputForm({
+  initialTargets,
+  onBatch,
   query,
   permissions,
   cacheKey,
@@ -238,6 +263,8 @@ function InputForm({
   bootService,
   committedRevision,
 }: {
+  initialTargets?: string[];
+  onBatch?: BatchSelection;
   query: Scope;
   permissions: string[];
   cacheKey: unknown[];
@@ -261,27 +288,39 @@ function InputForm({
     overrides: DeviceInputs;
   }>();
   const [editing, setEditing] = useState<{ id: string; label: string }>();
+  const [params] = useSearchParams();
+  const requestedProfile = profiles.find(
+    (p) => p.revision_id === params.get("profile"),
+  )?.revision_id;
   const savedInputs: DeviceInputs = {};
   for (const item of saved?.device_overrides ?? []) {
     if (
-      (item.field_path === "boot_mac" || item.field_path === "target_disk") &&
+      (item.field_path === "boot_mac" ||
+        item.field_path === "target_disk" ||
+        item.field_path === "profile_revision_id") &&
       typeof item.value === "string"
     ) {
       const fields = (savedInputs[item.asset_id] ??= {});
       fields[item.field_path] = item.value;
     }
   }
+  const [initialScope, setInitialScope] = useState(initialTargets);
   const current = edited || {
     revision: committedRevision ?? scenario.cmdb_revision_id ?? "",
-    profile: saved?.project_profile_revision_id ?? "",
+    profile: requestedProfile ?? saved?.project_profile_revision_id ?? "",
     network: saved?.network_dependency_release_ids[0] ?? "",
     ids:
-      !committedRevision || committedRevision === scenario.cmdb_revision_id
+      initialScope ??
+      (!committedRevision || committedRevision === scenario.cmdb_revision_id
         ? (saved?.device_ids ?? [])
-        : [],
+        : []),
     overrides: savedInputs,
   };
   const [assetCursor, setAssetCursor] = useState<string>();
+  const [search, setSearch] = useState("");
+  const term = useDeferredValue(search.trim());
+  const [kind, setKind] = useState<InstallationKind | "">("");
+  const [bulkProfile, setBulkProfile] = useState("");
   const chosen = profiles.find((x) => x.revision_id === current.profile);
   const canEdit = permissions.includes("kickoff.scenario.prepare");
   const canPublish = permissions.includes("kickoff.release.publish");
@@ -317,7 +356,14 @@ function InputForm({
         .then(unwrap),
   });
   const assets = useQuery({
-    queryKey: [...cacheKey, "targets", current.revision, assetCursor],
+    queryKey: [
+      ...cacheKey,
+      "targets",
+      current.revision,
+      assetCursor,
+      term,
+      kind,
+    ],
     enabled: !!current.revision,
     queryFn: ({ signal }) =>
       api
@@ -325,14 +371,28 @@ function InputForm({
           signal,
           params: {
             path: { revisionId: current.revision },
-            query: { limit: 50, cursor: assetCursor, provision_targets: true },
+            query: {
+              limit: 50,
+              cursor: assetCursor,
+              provision_targets: true,
+              target_kind: kind || undefined,
+              target_search: term || undefined,
+            },
           },
         })
         .then(unwrap),
   });
   const devices = (assets.data?.items ?? [])
     .filter((asset) => deviceTypes.has(asset.asset_type))
-    .map((asset) => ({ asset, reason: targetEligibility(asset, chosen) }));
+    .map((asset) => {
+      const profile =
+        profiles.find(
+          (p) =>
+            p.revision_id ===
+            current.overrides[asset.asset_id]?.profile_revision_id,
+        ) ?? chosen;
+      return { asset, profile, reason: targetEligibility(asset, profile) };
+    });
   const siteBootGroups = new Map<string, Record<string, string>>();
   const chosenIDs = new Set(current.ids);
   for (const { asset } of devices) {
@@ -348,9 +408,17 @@ function InputForm({
   const matches = devices
     .filter(({ reason }) => !reason)
     .map(({ asset }) => asset);
+  const usesProductionBoot =
+    chosen?.production_network_boot ||
+    Object.values(current.overrides).some((o) =>
+      profiles.some(
+        (p) =>
+          p.revision_id === o.profile_revision_id && p.production_network_boot,
+      ),
+    );
   const network = useInfiniteQuery({
     queryKey: [...cacheKey, "network-inputs"],
-    enabled: canEdit && !!chosen?.production_network_boot,
+    enabled: canEdit && !!usesProductionBoot,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }) =>
       api
@@ -419,14 +487,24 @@ function InputForm({
   const check = useMutation({
     mutationFn: async () => {
       let state = scenario;
-      if (edited || scenario.state === "not_started") {
+      if (
+        edited ||
+        initialScope ||
+        (requestedProfile &&
+          requestedProfile !== saved?.project_profile_revision_id) ||
+        scenario.state === "not_started"
+      ) {
         const existing = new Set(saved?.device_ids ?? []);
         const desired = new Set(current.ids);
         const add = current.ids.filter((id) => !existing.has(id));
         const remove = [...existing].filter((id) => !desired.has(id));
         const overrides: S["KickoffOverride"][] = [];
         for (const id of current.ids) {
-          for (const field of ["boot_mac", "target_disk"] as const) {
+          for (const field of [
+            "boot_mac",
+            "target_disk",
+            "profile_revision_id",
+          ] as const) {
             const before = savedInputs[id]?.[field] ?? "";
             const raw = current.overrides[id]?.[field] ?? "";
             const after =
@@ -516,6 +594,7 @@ function InputForm({
         result,
       );
       await invalidate();
+      setInitialScope(undefined);
       setEdited(undefined);
     },
   });
@@ -656,7 +735,7 @@ function InputForm({
     !chosen && w("缺适用装机配置", "Compatible installation profile missing"),
     !current.ids.length &&
       w("未选择装机目标", "Installation targets not selected"),
-    chosen?.production_network_boot &&
+    usesProductionBoot &&
       !current.network &&
       w("缺生产网络发布", "Production network release missing"),
     invalidMACs > 0 &&
@@ -671,7 +750,7 @@ function InputForm({
     !!chosen &&
     current.ids.length > 0 &&
     invalidMACs === 0 &&
-    (!chosen.production_network_boot || !!current.network);
+    (!usesProductionBoot || !!current.network);
   const canStartBatch =
     permissions.includes("provision.execute") &&
     ((manifest?.release_id === published && !!manifest?.confirmed_at) ||
@@ -712,31 +791,43 @@ function InputForm({
   }
 
   return (
-    <section className="space-y-4">
-      {published && !edited && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <ClipboardCheck className="size-5 text-primary" />
-            {tr("published")}
+    <section className="flex flex-col gap-4">
+      {published &&
+        !edited &&
+        !initialScope &&
+        !(
+          requestedProfile &&
+          requestedProfile !== saved?.project_profile_revision_id
+        ) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <ClipboardCheck className="size-5 text-primary" />
+              {tr("published")}
+            </div>
+            <Button asChild>
+              <Link
+                onClick={() => {
+                  if (canStartBatch) onBatch?.(published, current.ids);
+                }}
+                to={
+                  "/provision/pxe?" +
+                  new URLSearchParams({
+                    ...(query.deployment_id
+                      ? { deployment_id: query.deployment_id }
+                      : {}),
+                    release_id: published,
+                    [canStartBatch ? "new" : "prepare"]: "1",
+                  })
+                }
+              >
+                {canStartBatch
+                  ? w("创建装机批次", "Create installation batch")
+                  : tr("openPreparation")}
+                <ArrowRight />
+              </Link>
+            </Button>
           </div>
-          <Button asChild>
-            <Link
-              to={
-                "/provision/pxe?" +
-                new URLSearchParams({
-                  release_id: published,
-                  [canStartBatch ? "new" : "prepare"]: "1",
-                })
-              }
-            >
-              {canStartBatch
-                ? w("创建装机批次", "Create installation batch")
-                : tr("openPreparation")}
-              <ArrowRight />
-            </Link>
-          </Button>
-        </div>
-      )}
+        )}
       <>
         {canEdit &&
           (profiles.length === 0 ? (
@@ -810,7 +901,11 @@ function InputForm({
                 <Select
                   value={current.profile}
                   onValueChange={(profile) =>
-                    edit({ profile, network: "", ids: scenario.planning_handoff ? current.ids : [] })
+                    edit({
+                      profile,
+                      network: "",
+                      ids: scenario.planning_handoff ? current.ids : [],
+                    })
                   }
                   disabled={busy}
                 >
@@ -869,7 +964,7 @@ function InputForm({
                   </p>
                 )}
               </div>
-              {chosen?.production_network_boot && (
+              {usesProductionBoot && (
                 <div className="space-y-1.5">
                   <Label htmlFor="provision-network-release">
                     {tr("networkRelease")}
@@ -961,22 +1056,96 @@ function InputForm({
             </div>
           ))}
         {assets.isEnabled && (
-          <div className="overflow-hidden rounded-xl border bg-card">
+          <div className="order-first overflow-hidden rounded-xl border bg-card">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
               <div>
                 <h3 className="text-sm font-semibold">
-                  {tr(chosen ? "selectTargets" : "plannedTargets")}
+                  {w("装机目标", "Installation targets")} ·{" "}
+                  {scenario.planning_handoff?.target_count ??
+                    current.ids.length}
                 </h3>
-                {chosen && (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {tr("targetHint")}
-                  </p>
-                )}
               </div>
-              {chosen && (
+              {current.ids.length > 0 && (
                 <Badge variant="secondary">
                   {t("provisionUI.selected", { count: current.ids.length })}
                 </Badge>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2">
+              <TargetFilters
+                search={search}
+                kind={kind}
+                onSearch={(v) => {
+                  setSearch(v);
+                  setAssetCursor(undefined);
+                }}
+                onKind={(v) => {
+                  setKind(v);
+                  setAssetCursor(undefined);
+                }}
+              />
+              {canEdit && profiles.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <select
+                    className="h-8 rounded border bg-background px-2 text-sm"
+                    aria-label={w("组装机配置", "Group profile")}
+                    value={bulkProfile}
+                    onChange={(e) => setBulkProfile(e.target.value)}
+                  >
+                    <option value="">
+                      {w("选择装机配置", "Choose a profile")}
+                    </option>
+                    {profiles.map((p) => (
+                      <option key={p.revision_id} value={p.revision_id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={
+                      busy ||
+                      !bulkProfile ||
+                      !devices.some(
+                        (d) =>
+                          !targetEligibility(
+                            d.asset,
+                            profiles.find((p) => p.revision_id === bulkProfile),
+                          ),
+                      )
+                    }
+                    onClick={() => {
+                      const cfg = profiles.find(
+                        (p) => p.revision_id === bulkProfile,
+                      )!;
+                      const compatible = devices.filter(
+                        (d) => !targetEligibility(d.asset, cfg),
+                      );
+                      const overrides = { ...current.overrides };
+                      for (const { asset } of compatible)
+                        overrides[asset.asset_id] = {
+                          ...overrides[asset.asset_id],
+                          profile_revision_id: cfg.revision_id,
+                        };
+                      edit({
+                        profile: current.profile || cfg.revision_id,
+                        ids: [
+                          ...new Set([
+                            ...current.ids,
+                            ...compatible.map((d) => d.asset.asset_id),
+                          ]),
+                        ],
+                        overrides,
+                      });
+                    }}
+                  >
+                    {w(
+                      "应用至本页兼容设备",
+                      "Apply to compatible devices on this page",
+                    )}
+                  </Button>
+                </div>
               )}
             </div>
             {editing && current.ids.includes(editing.id) && (
@@ -1122,7 +1291,7 @@ function InputForm({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {devices.map(({ asset: a, reason }) => (
+                  {devices.map(({ asset: a, reason, profile }) => (
                     <TableRow
                       key={a.asset_id}
                       data-state={
@@ -1148,6 +1317,25 @@ function InputForm({
                       </TableCell>
                       <TableCell className="font-medium">
                         {a.display_name}
+                        {a.asset_type === "compute_tray" &&
+                          a.parent_asset_id && (
+                            <Button
+                              variant="link"
+                              size="sm"
+                              className="block h-auto p-0"
+                              onClick={() => {
+                                setSearch(a.parent_asset_id!);
+                                setAssetCursor(undefined);
+                              }}
+                            >
+                              {w("同柜托盘", "Trays in this rack")}
+                            </Button>
+                          )}
+                        {a.source_details?.rack_name && (
+                          <span className="block text-xs text-muted-foreground">
+                            {a.source_details?.rack_name}
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <TargetKind
@@ -1175,7 +1363,16 @@ function InputForm({
                           </Button>
                         ) : (
                           <>
-                            {tr(reason ?? "compatibleTarget")}
+                            {reason ? tr(reason) : profile?.name}
+                            <div className="text-xs">
+                              {[
+                                current.overrides[a.asset_id]?.boot_mac,
+                                current.overrides[a.asset_id]?.target_disk ||
+                                  profile?.target_disk,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </div>
                             {canEdit &&
                               !reason &&
                               current.ids.includes(a.asset_id) && (

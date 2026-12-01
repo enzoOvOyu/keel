@@ -1,3 +1,6 @@
+import { PxePlanningTargets } from "./PxePlanningTargets";
+import { PxeConsole, ImageLibrary } from "./PxeConsole";
+import { BatchTargets } from "./BatchCreator";
 import { ProvisionReleasePreparation } from "./ReleasePreparation";
 import "./i18n";
 import { useRef, useState } from "react";
@@ -109,7 +112,22 @@ function ProjectWorkspace(scope: ProjectScope) {
     scope.permissions.join("|"),
   ];
   const query = { project_id: scope.project, deployment_id: scope.deployment };
-  const activePage = page === "pxe" && params.get("prepare") === "1";
+  const creating = params.get("new") === "1";
+  const view = params.get("view");
+  const tab =
+    view === "images"
+      ? "images"
+      : view === "batches" ||
+          (!view &&
+            params.has("batch_id") &&
+            !params.has("prepare") &&
+            !creating)
+        ? "batches"
+        : "targets";
+  const activePage = page === "pxe" && tab === "targets";
+  const { i18n } = useTranslation();
+  const w = (zh: string, en: string) =>
+    i18n.language.startsWith("zh") ? zh : en;
   const releases = useInfiniteQuery({
     queryKey: [...key, "releases"],
     enabled: activePage && scope.permissions.includes("kickoff.scenario.read"),
@@ -131,6 +149,14 @@ function ProjectWorkspace(scope: ProjectScope) {
   ).filter(
     (source): source is Release => source.release_type === "provision_input",
   );
+  const [selection, setSelection] = useState<{
+    generation: string;
+    ids: string[];
+  }>();
+  const [batchSelection, setBatchSelection] = useState<{
+    release: string;
+    ids: string[];
+  }>();
   const explicit = params.get("release_id");
   const scenario = useQuery({
     queryKey: [...key, "scenario"],
@@ -148,6 +174,7 @@ function ProjectWorkspace(scope: ProjectScope) {
     queryKey: [...key, "release", releaseId],
     enabled:
       activePage &&
+      scope.permissions.includes("kickoff.scenario.read") &&
       !!releaseId &&
       !available.some((r) => r.release_id === releaseId),
     queryFn: ({ signal }) =>
@@ -216,10 +243,21 @@ function ProjectWorkspace(scope: ProjectScope) {
   if (page === "os-gpu")
     return <AlignmentWorkspace scope={scope} cacheKey={key} />;
   if (page !== "pxe") return <Navigate to={follow("pxe")} replace />;
-  if (!activePage) return <PxeWorkspace scope={scope} cacheKey={key} />;
-  if (params.get("input") === "1" || (scenario.data?.planning_handoff && !explicit && !scenario.data.current_release_id)) {
-    return <ProvisionReleasePreparation />;
-  }
+  if (tab === "images")
+    return (
+      <PxeConsole tab={tab}>
+        <ImageLibrary
+          cacheKey={key}
+          canEdit={scope.permissions.includes("kickoff.scenario.prepare")}
+        />
+      </PxeConsole>
+    );
+  if (tab === "batches")
+    return (
+      <PxeConsole tab={tab}>
+        <PxeWorkspace scope={scope} cacheKey={key} />
+      </PxeConsole>
+    );
   const error =
     workspace.error || releases.error || singleRelease.error || scenario.error;
   if (error)
@@ -242,31 +280,170 @@ function ProjectWorkspace(scope: ProjectScope) {
   ) {
     return <Skeleton className="h-72" />;
   }
+  const manifest =
+    workspace.data?.selected_manifest ??
+    (!explicit ? workspace.data?.latest_manifest : undefined);
+  const binding =
+    release ??
+    (manifest && (!explicit || manifest.release_id === explicit)
+      ? manifest
+      : undefined);
+  const explicitManifest =
+    (params.get("prepare") === "1" &&
+      params.get("input") !== "1" &&
+      !!release) ||
+    (!scope.permissions.includes("provision.execute") &&
+      !!release &&
+      !params.has("input") &&
+      !scenario.data?.planning_handoff);
+  const handoff =
+    scenario.data?.planning_handoff ?? workspace.data?.planning_handoff;
+  const editing = params.get("input") === "1";
+  const queryFor = (values: Record<string, string>) =>
+    "/provision/pxe?" +
+    new URLSearchParams({
+      ...(scope.deployment && { deployment_id: scope.deployment }),
+      ...values,
+    });
+  if (!explicitManifest) {
+    const released =
+      binding &&
+      (creating ||
+        !handoff ||
+        (binding.release_id === scenario.data?.current_release_id &&
+          binding.cmdb_revision_id === handoff.cmdb_revision_id));
+    return (
+      <PxeConsole tab="targets">
+        {!editing &&
+        released &&
+        scope.permissions.includes("provision.execute") ? (
+          <section className="rounded-xl border bg-card p-4">
+            <header className="mb-4 flex flex-wrap items-center justify-between border-b pb-3">
+              <h2 className="font-semibold">
+                {w("本期装机目标", "Installation targets")}
+              </h2>
+              {scope.permissions.includes("kickoff.scenario.read") && (
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="ghost" asChild>
+                    <Link
+                      to={queryFor({
+                        prepare: "1",
+                        release_id: binding.release_id,
+                      })}
+                    >
+                      {w("查看装机清单", "View installation manifest")}
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSelection(undefined);
+                      setParams(
+                        new URLSearchParams(
+                          queryFor({ view: "targets", input: "1" }).split(
+                            "?",
+                          )[1],
+                        ),
+                      );
+                    }}
+                  >
+                    {w("编辑装机输入", "Edit installation inputs")}
+                  </Button>
+                </div>
+              )}
+            </header>
+            <BatchTargets
+              key={binding.release_id}
+              scope={scope}
+              cacheKey={key}
+              releaseID={binding.release_id}
+              revision={binding.cmdb_revision_id}
+              manifest={
+                manifest?.release_id === binding.release_id
+                  ? manifest
+                  : undefined
+              }
+              bootService={workspace.data?.boot_service}
+              w={w}
+              initialSelection={
+                creating &&
+                batchSelection?.release === binding.release_id &&
+                batchSelection.ids.length <= 200
+                  ? batchSelection.ids
+                  : undefined
+              }
+              preparationHref={queryFor({
+                prepare: "1",
+                release_id: binding.release_id,
+              })}
+              complete={(id) =>
+                setParams(
+                  new URLSearchParams(
+                    queryFor({ view: "batches", batch_id: id }).split("?")[1],
+                  ),
+                )
+              }
+            />
+          </section>
+        ) : !editing && handoff ? (
+          <PxePlanningTargets
+            key={handoff.generation_id}
+            handoff={handoff}
+            cacheKey={key}
+            profiles={workspace.data?.profiles ?? []}
+            canEdit={scope.permissions.includes("kickoff.scenario.prepare")}
+            configure={(ids) => {
+              setSelection(
+                ids ? { generation: handoff.generation_id, ids } : undefined,
+              );
+              setParams(
+                new URLSearchParams(
+                  queryFor({ view: "targets", input: "1" }).split("?")[1],
+                ),
+              );
+            }}
+          />
+        ) : (
+          <ProvisionReleasePreparation
+            onBatch={(release, ids) => setBatchSelection({ release, ids })}
+            initialTargets={
+              handoff && selection?.generation === handoff.generation_id
+                ? selection.ids
+                : undefined
+            }
+          />
+        )}
+      </PxeConsole>
+    );
+  }
   const returnQuery = new URLSearchParams(params);
   returnQuery.delete("prepare");
   const returnHref =
     "/provision/pxe" + (returnQuery.size ? "?" + returnQuery : "");
   return (
-    <Preparation
-      scope={scope}
-      returnHref={returnHref}
-      cacheKey={key}
-      release={release}
-      releases={fallback ? [...available, fallback] : available}
-      manifest={workspace.data?.selected_manifest}
-      moreReleases={
-        releases.hasNextPage ? () => void releases.fetchNextPage() : undefined
-      }
-      gettingReleases={releases.isFetchingNextPage}
-      kickoffLink={kickoffLink}
-      selectRelease={(id) =>
-        setParams((previous) => {
-          const next = new URLSearchParams(previous);
-          next.set("release_id", id);
-          return next;
-        })
-      }
-    />
+    <PxeConsole tab="targets">
+      <Preparation
+        scope={scope}
+        returnHref={returnHref}
+        cacheKey={key}
+        release={release}
+        releases={fallback ? [...available, fallback] : available}
+        manifest={workspace.data?.selected_manifest}
+        moreReleases={
+          releases.hasNextPage ? () => void releases.fetchNextPage() : undefined
+        }
+        gettingReleases={releases.isFetchingNextPage}
+        kickoffLink={kickoffLink}
+        selectRelease={(id) =>
+          setParams((previous) => {
+            const next = new URLSearchParams(previous);
+            next.set("release_id", id);
+            return next;
+          })
+        }
+      />
+    </PxeConsole>
   );
 }
 

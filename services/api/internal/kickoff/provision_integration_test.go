@@ -98,7 +98,7 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	svc := &Service{IAM: identity, Projects: projects, CMDB: facts, ProvisionCatalog: &provision.Catalog{Revision: uuid.New(), Profiles: []provision.Profile{profile}}}
 	facts.ProvisionRelease = svc.VerifyProvisionRelease
 	worker := &jobs.Worker{Pool: pool, Concurrency: 1, Lease: 30 * time.Second}
-	installation := &provision.Service{IAM: identity, Projects: projects, Catalog: svc.ProvisionCatalog, InstallInput: svc.ReadProvisionInstallation, Targets: facts.ProvisionTargets, Receipts: svc, Worker: worker}
+	installation := &provision.Service{IAM: identity, Projects: projects, Catalog: svc.ProvisionCatalog, InstallInput: svc.ReadProvisionInstallation, Targets: facts.ProvisionTargets, FilterTargets: facts.FilterProvisionMembers, Receipts: svc, Worker: worker}
 	worker.Handlers = map[string]jobs.Handler{jobs.KindProvisionBoot: installation.HandleBootPreparation}
 	flow := &fixtureProvisionFlow{t: t, id: uuid.New(), manufacturer: makerName}
 	installation.Boot = &provision.BootArtifacts{Root: artifactRoot, Cache: t.TempDir(), PublicURL: "http://keel.test"}
@@ -211,10 +211,14 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	}
 	macPrefix := fmt.Sprintf("02:%02x:%02x:%02x:%02x:", projectID[0], projectID[1], projectID[2], projectID[3])
 	bootMAC := macPrefix + "01"
+	alternate := profile
+	alternate.Revision = uuid.New()
+	alternate.Name = "Alternate configuration"
+	svc.ProvisionCatalog.Profiles = append(svc.ProvisionCatalog.Profiles, alternate)
 	readyDraft := save(first["revision"], profile.Revision, map[string]any{
 		"asset_id": ids[0], "field_path": "boot_mac", "value": strings.ToUpper(strings.ReplaceAll(bootMAC, ":", "-")),
 		"reason": "Fixture boot port", "evidence_refs": []string{},
-	})
+	}, map[string]any{"asset_id": ids[1], "field_path": "profile_revision_id", "value": alternate.Revision.String(), "reason": "Select compatible profile", "evidence_refs": []string{}})
 	ready := validate(readyDraft)
 	if ready["state"] != "ready" {
 		t.Fatal(ready)
@@ -234,6 +238,14 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	}
 
 	preflight := "/provision/preflight?release_id=" + releaseID + "&cmdb_revision_id=" + revision
+	alternateTarget := call("GET", preflight+"&target_search="+ids[1], nil, "", 200)["items"].([]any)
+	if len(alternateTarget) != 1 || alternateTarget[0].(map[string]any)["profile_name"] != alternate.Name {
+		t.Fatal("per-target installation profile not retained", alternateTarget)
+	}
+	filtered := call("GET", preflight+"&target_search="+ids[0], nil, "", 200)
+	if len(filtered["items"].([]any)) != 1 || filtered["items"].([]any)[0].(map[string]any)["asset_id"] != ids[0] {
+		t.Fatal("filtered preflight returned the wrong CI", filtered)
+	}
 	preview := call("GET", preflight+"&limit=1", nil, "", 200)
 	if preview["target_count"] != float64(2) || preview["hardware_check"] != "not_checked" || len(preview["items"].([]any)) != 1 || preview["next_cursor"] == nil {
 		t.Fatal(preview)
@@ -321,6 +333,10 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		t.Fatal(replay)
 	}
 	batchPath := "/provision/batches/" + batchID
+	progress := call("GET", batchPath+"/progress", nil, "", 200)
+	if progress["updated_at"] == nil || progress["installed"] != float64(0) {
+		t.Fatal("unexpected initial batch progress", progress)
+	}
 	reservationPath := batchPath + "/boot-reservations"
 	list := call("GET", batchPath, nil, "", 200)
 	targets := list["targets"].([]any)
@@ -648,8 +664,13 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		call("POST", "/cmdb/ci/"+peer+"/project-assignments", map[string]any{"project_id": projectID, "valid_from": now}, "", 201)
 		newPort := func(owner, name string) string {
 			match = fmt.Sprint(call("GET", "/cmdb/assets/"+owner, nil, "", 200)["data"].(map[string]any)["revision"])
-			return call("POST", "/cmdb/assets/"+owner+"/ports", map[string]any{"name": name, "port_kind": "ethernet", "fact_state": "observed",
-				"supported_speed_bps": []int64{25_000_000_000}, "valid_from": time.Now().UTC(), "evidence_ref": "fixture:production-boot"}, "", 201)["data"].(map[string]any)["ci_id"].(string)
+			port := map[string]any{"name": name, "port_kind": "ethernet", "fact_state": "planned", "supported_speed_bps": []int64{25_000_000_000}, "valid_from": time.Now().UTC(), "evidence_ref": "fixture:production-boot-plan"}
+			id := call("POST", "/cmdb/assets/"+owner+"/ports", port, "", 201)["data"].(map[string]any)["ci_id"].(string)
+			match = fmt.Sprint(call("GET", "/cmdb/assets/"+owner, nil, "", 200)["data"].(map[string]any)["revision"])
+			port["fact_state"] = "observed"
+			port["evidence_ref"] = "fixture:production-boot-readback"
+			call("PUT", "/cmdb/assets/"+owner+"/ports/"+id, port, "", 200)
+			return id
 		}
 		hostPort, peerPort := newPort(host, "eno7"), newPort(peer, "swp7")
 		mac := macPrefix + "07"

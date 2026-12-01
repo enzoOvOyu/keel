@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.10.0
+  version: 0.11.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -39,6 +39,12 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ProvisionReleaseID'
         - $ref: '#/components/parameters/ProvisionRevisionID'
+        - name: target_search
+          in: query
+          schema: {type: string}
+        - name: target_kind
+          in: query
+          schema: {type: string, enum: [gpuServer, computeTray, cpuServer, managementServer, storageServer, storageAppliance, server]}
         - name: limit
           in: query
           schema: {type: integer, minimum: 1, maximum: 200, default: 50}
@@ -157,6 +163,21 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ProvisionBatchDetail'}
+        '404': {$ref: './platform.yaml#/components/responses/Error'}
+  /provision/batches/{batch_id}/progress:
+    get:
+      operationId: provisionGetBatchProgress
+      summary: Read lightweight installation progress for the selected batch
+      tags: [provision]
+      x-permission-code: provision.read
+      parameters:
+        - {$ref: '#/components/parameters/ProvisionBatchID'}
+      responses:
+        '200':
+          description: Target counts and most recent target or preparation update
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProvisionBatchProgress'}
         '404': {$ref: './platform.yaml#/components/responses/Error'}
   /provision/batches/{batch_id}/oob:
     post:
@@ -1097,6 +1118,11 @@ components:
         architecture: {type: string}
         boot_method: {type: string}
         production_network_boot: {type: boolean}
+        image_name: {type: string, description: File name of the registered deployment image.}
+        image_digest: {type: string}
+        target_disk: {type: string}
+        boot_network: {type: string}
+        baseline: {type: object, additionalProperties: {type: string}}
         model_revision_ids:
           type: array
           items: {type: string, format: uuid}
@@ -1224,6 +1250,16 @@ components:
         cmdb_revision_id: {type: string, format: uuid}
         created_at: {type: string, format: date-time}
         target_count: {type: integer, minimum: 1}
+        installed_count: {type: integer, description: Accepted first-boot reports in the batch list.}
+        failed_count: {type: integer, description: Targets with installation or boot preparation failure in the batch list.}
+    ProvisionBatchProgress:
+      type: object
+      required: [installed, failed, active, updated_at]
+      properties:
+        installed: {type: integer}
+        failed: {type: integer}
+        active: {type: integer}
+        updated_at: {type: string, format: date-time}
     ProvisionBatchPage:
       type: object
       required: [items, next_cursor]

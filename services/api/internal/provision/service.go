@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -34,6 +35,7 @@ type Service struct {
 	CommitBaselineFacts    func(context.Context, iam.Principal, BaselineFacts) (cm.CmdbObservationBulkResponse, error)
 	ResolvedObservationIDs func(context.Context, iam.Principal, []uuid.UUID) ([]uuid.UUID, error)
 	InstallInput           func(context.Context, iam.Principal, ports.ReleaseBinding) (k.ProvisionInput, []InstallConfig, error)
+	FilterTargets          func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID, string, string) (map[uuid.UUID]bool, error)
 	Targets                func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) ([]cm.CmdbAsset, error)
 	Receipts               provisionReceipts
 	ValidateLiveTargets    func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []uuid.UUID, []string) error
@@ -51,6 +53,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	s.registerHardware(mux)
 	s.IAM.Route(mux, "GET /api/v1/provision/batches", "", s.listBatches)
 	s.IAM.Route(mux, "POST /api/v1/provision/batches", "", s.createBatch)
+	s.IAM.Route(mux, "GET /api/v1/provision/batches/{batch_id}/progress", "", s.batchProgress)
 	s.IAM.Route(mux, "GET /api/v1/provision/batches/{batch_id}", "", s.getBatch)
 	s.IAM.Route(mux, "POST /api/v1/provision/batches/{batch_id}/oob", "", s.prepareBatchBMC)
 	s.IAM.Route(mux, "POST /api/v1/provision/batches/{batch_id}/arm", "", s.prepareBatchBoot)
@@ -131,7 +134,12 @@ func (s *Service) workspace(w http.ResponseWriter, r *http.Request) error {
 			if name == "" {
 				name = profile.Architecture + " · " + profile.BootMethod
 			}
+			var baseline *map[string]string
+			if len(profile.Baseline) > 0 {
+				baseline = &profile.Baseline
+			}
 			profiles = append(profiles, h.ProvisionProfileOption{RevisionId: profile.Revision, Name: name, Architecture: profile.Architecture,
+				ImageName: nonempty(filepath.Base(profile.ImageSource)), ImageDigest: nonempty(profile.ImageDigest), TargetDisk: nonempty(profile.TargetDisk), BootNetwork: nonempty(profile.BootNetwork), Baseline: baseline,
 				BootMethod: profile.BootMethod, ProductionNetworkBoot: profile.ProductionBoot, ModelRevisionIds: profile.ModelRevisions})
 		}
 	}
@@ -190,7 +198,8 @@ func (s *Service) preflight(w http.ResponseWriter, r *http.Request) error {
 			return iam.Invalid
 		}
 	}
-	fingerprint := base64.RawURLEncoding.EncodeToString(iam.Digest(fmt.Sprintf("%s:%s:%s:%s:%d", p.TenantID, p.UserID, release, revision, limit)))
+	search, kind := strings.TrimSpace(query.Get("target_search")), query.Get("target_kind")
+	fingerprint := base64.RawURLEncoding.EncodeToString(iam.Digest(fmt.Sprintf("%s:%s:%s:%s:%d", p.TenantID, p.UserID, release, revision, limit) + ":" + search + ":" + kind))
 	after := uuid.Nil
 	if raw := query.Get("cursor"); raw != "" {
 		decoded, e := base64.RawURLEncoding.DecodeString(raw)
@@ -209,6 +218,23 @@ func (s *Service) preflight(w http.ResponseWriter, r *http.Request) error {
 	source, configs, err := s.input(r, p, release, revision)
 	if err != nil {
 		return err
+	}
+	if search != "" || kind != "" {
+		ids := make([]uuid.UUID, 0, len(configs))
+		for _, c := range configs {
+			ids = append(ids, c.Asset)
+		}
+		matches, err := s.FilterTargets(r.Context(), *p, revision, ids, search, kind)
+		if err != nil {
+			return err
+		}
+		filtered := make([]InstallConfig, 0, len(matches))
+		for _, c := range configs {
+			if matches[c.Asset] || kind == "" && strings.Contains(strings.ToLower(c.Hostname), strings.ToLower(search)) {
+				filtered = append(filtered, c)
+			}
+		}
+		configs = filtered
 	}
 	start := sort.Search(len(configs), func(i int) bool { return configs[i].Asset.String() > after.String() })
 	end := min(start+limit, len(configs))

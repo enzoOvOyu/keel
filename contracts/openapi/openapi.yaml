@@ -816,6 +816,8 @@ paths:
     $ref: ./provision.yaml#/paths/~1provision~1batches
   /provision/batches/{batch_id}:
     $ref: ./provision.yaml#/paths/~1provision~1batches~1{batch_id}
+  /provision/batches/{batch_id}/progress:
+    $ref: "./provision.yaml#/paths/~1provision~1batches~1{batch_id}~1progress"
   /provision/batches/{batch_id}/oob:
     $ref: './provision.yaml#/paths/~1provision~1batches~1{batch_id}~1oob'
   /provision/batches/{batch_id}/arm:

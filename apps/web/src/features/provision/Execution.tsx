@@ -35,7 +35,11 @@ export function useProvisionDeliveries(cacheKey: unknown[], enabled = true) {
   });
 }
 
-export function useProvisionBatch(cacheKey: unknown[], batchID?: string) {
+export function useProvisionBatch(
+  cacheKey: unknown[],
+  batchID?: string,
+  poll = true,
+) {
   return useQuery({
     queryKey: [...cacheKey, "batch", batchID],
     enabled: !!batchID,
@@ -47,6 +51,7 @@ export function useProvisionBatch(cacheKey: unknown[], batchID?: string) {
         })
         .then(unwrap),
     refetchInterval: (query) =>
+      poll &&
       query.state.data?.targets.some(
         (target) =>
           (target.state === "armed" &&

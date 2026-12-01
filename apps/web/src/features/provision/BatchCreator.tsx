@@ -1,8 +1,7 @@
-import { useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
-  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
@@ -11,14 +10,6 @@ import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { Input } from "@keel/ui/components/input";
-import { Label } from "@keel/ui/components/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@keel/ui/components/select";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import {
   Table,
@@ -29,210 +20,20 @@ import {
   TableRow,
 } from "@keel/ui/components/table";
 import { Link } from "@/routing";
-import { DateValue, ErrorNotice } from "../admin/common";
+import { ErrorNotice } from "../admin/common";
 import { newPlanningID } from "../kickoff/interactive-api";
 import { executeHeaders, short } from "./ExecutionShared";
 import type { Manifest, S, Scope, Words } from "./ExecutionShared";
 import { hasImageDigest, isBootMAC, normalizeBootMAC } from "./PxeBoot";
-import { PlanTargetKind, supportsNetworkBoot } from "./TargetKind";
+import {
+  PlanTargetKind,
+  TargetFilters,
+  type InstallationKind,
+  supportsNetworkBoot,
+} from "./TargetKind";
 
-type Release = Extract<
-  S["KickoffRelease"],
-  { release_type: "provision_input" }
->;
 const batchLimit = 200;
-
-export function BatchCreator({
-  w,
-  scope,
-  cacheKey,
-  close,
-  complete,
-  releaseID,
-  preparationHref,
-}: {
-  w: Words;
-  scope: Scope;
-  cacheKey: unknown[];
-  close: () => void;
-  complete: (id: string) => void;
-  releaseID?: string;
-  preparationHref: string;
-}) {
-  const [choice, setChoice] = useState(releaseID);
-  const releases = useInfiniteQuery({
-    queryKey: [...cacheKey, "releases"],
-    enabled: scope.permissions.includes("kickoff.scenario.read"),
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ signal, pageParam }) =>
-      api
-        .GET("/kickoff/scenarios/{scenarioKey}/releases", {
-          signal,
-          params: {
-            path: { scenarioKey: "provisioning" },
-            query: {
-              project_id: scope.project,
-              deployment_id: scope.deployment,
-              limit: 25,
-              cursor: pageParam,
-            },
-          },
-        })
-        .then(unwrap),
-    getNextPageParam: (page) => page.next_cursor ?? undefined,
-  });
-  const available = (
-    releases.data?.pages.flatMap((page) => page.items) ?? []
-  ).filter((item): item is Release => item.release_type === "provision_input");
-  const selectedID = choice ?? available[0]?.release_id;
-  const workspace = useQuery({
-    queryKey: [...cacheKey, "workspace", selectedID],
-    queryFn: ({ signal }) =>
-      api
-        .GET("/provision/workspace", {
-          signal,
-          params: { query: { release_id: selectedID } },
-        })
-        .then(unwrap),
-  });
-  const manifest = selectedID
-    ? workspace.data?.selected_manifest
-    : workspace.data?.latest_manifest;
-  const selectedRelease = available.find(
-    (item) => item.release_id === selectedID,
-  );
-  const loadedRelease = useQuery({
-    queryKey: [...cacheKey, "release", selectedID],
-    enabled:
-      !!selectedID &&
-      !manifest &&
-      !selectedRelease &&
-      releases.isEnabled &&
-      !workspace.isPending,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/kickoff/releases/{releaseId}", {
-          signal,
-          params: { path: { releaseId: selectedID! } },
-        }),
-      ),
-  });
-  const fallback =
-    loadedRelease.data?.release_type === "provision_input" &&
-    loadedRelease.data.project_id === scope.project &&
-    (loadedRelease.data.deployment_id ?? undefined) === scope.deployment
-      ? loadedRelease.data
-      : undefined;
-  const source = selectedRelease ?? fallback;
-  const revision = manifest?.cmdb_revision_id ?? source?.cmdb_revision_id;
-  const effectiveID = manifest?.release_id ?? source?.release_id;
-  const [busy, setBusy] = useState(false);
-  const choices =
-    fallback && !selectedRelease ? [...available, fallback] : available;
-  return (
-    <section
-      className="rounded-xl border bg-card"
-      aria-labelledby="create-install-batch"
-    >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-        <h2 id="create-install-batch" className="font-semibold">
-          {w("创建装机批次", "Create installation batch")}
-        </h2>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={busy}
-          onClick={close}
-        >
-          {w("返回批次", "Back to batches")}
-        </Button>
-      </header>
-      <div className="space-y-4 p-4">
-        {!!choices.length && (
-          <div className="space-y-1.5">
-            <Label htmlFor="batch-input-release">
-              {w("装机输入发布", "Installation release")}
-            </Label>
-            <div className="flex flex-wrap items-center gap-2">
-              <Select
-                value={selectedID ?? ""}
-                onValueChange={setChoice}
-                disabled={busy}
-              >
-                <SelectTrigger id="batch-input-release" className="min-w-52">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {choices.map((item) => (
-                    <SelectItem key={item.release_id} value={item.release_id}>
-                      <DateValue value={item.created_at} /> ·{" "}
-                      {short(item.release_id)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {releases.hasNextPage && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={releases.isFetchingNextPage}
-                  onClick={() => void releases.fetchNextPage()}
-                >
-                  {w("查看更多发布", "Load more releases")}
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-        <ErrorNotice
-          error={workspace.error || releases.error || loadedRelease.error}
-          retry={() => {
-            if (workspace.error) void workspace.refetch();
-            if (releases.error) void releases.refetch();
-            if (loadedRelease.error) void loadedRelease.refetch();
-          }}
-        />
-        {workspace.isPending ||
-        (releases.isEnabled && releases.isPending) ||
-        (loadedRelease.isEnabled && loadedRelease.isPending) ? (
-          <Skeleton className="h-40" />
-        ) : effectiveID && revision ? (
-          <BatchTargets
-            key={effectiveID}
-            w={w}
-            scope={scope}
-            cacheKey={cacheKey}
-            releaseID={effectiveID}
-            revision={revision}
-            manifest={manifest}
-            bootService={workspace.data?.boot_service}
-            preparationHref={preparationHref}
-            complete={complete}
-            onBusyChange={setBusy}
-          />
-        ) : (
-          <div className="rounded-lg border p-4">
-            <p className="text-sm text-muted-foreground">
-              {w(
-                "暂无可用装机输入。请在开局发布设备清单和装机配置。",
-                "No installation input is available. Publish the device list and installation profiles in Kickoff.",
-              )}
-            </p>
-            <Button variant="link" className="mt-2 px-0" asChild>
-              <Link to={preparationHref}>
-                {w("查看装机准备", "Review installation preparation")}{" "}
-                <ArrowUpRight />
-              </Link>
-            </Button>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function BatchTargets({
+export function BatchTargets({
   w,
   scope,
   cacheKey,
@@ -242,7 +43,7 @@ function BatchTargets({
   bootService,
   preparationHref,
   complete,
-  onBusyChange,
+  initialSelection,
 }: {
   w: Words;
   scope: Scope;
@@ -253,15 +54,27 @@ function BatchTargets({
   bootService?: S["ProvisionBootService"];
   preparationHref: string;
   complete: (id: string) => void;
-  onBusyChange: (busy: boolean) => void;
+  initialSelection?: string[];
 }) {
   const cache = useQueryClient();
-  const [ids, setIDs] = useState<string[]>([]);
+  const [ids, setIDs] = useState<string[]>(initialSelection ?? []);
   const [macs, setMacs] = useState<Record<string, string>>({});
-  const [prepareBoot, setPrepareBoot] = useState(true);
+  const [kind, setKind] = useState<InstallationKind | "">("");
+  const selectedRecords = useRef(
+    new Map<string, S["ProvisionPreflightTarget"]>(),
+  );
   const [search, setSearch] = useState("");
+  const term = useDeferredValue(search.trim());
   const request = useRef<{ hash: string; key: string } | null>(null);
-  const preflightKey = [...cacheKey, "preflight", releaseID, revision];
+  const preflightKey = [
+    ...cacheKey,
+    "preflight",
+    releaseID,
+    revision,
+    initialSelection?.length ? batchLimit : 50,
+    term,
+    kind,
+  ];
   const targets = useInfiniteQuery({
     queryKey: preflightKey,
     initialPageParam: undefined as string | undefined,
@@ -273,7 +86,9 @@ function BatchTargets({
             query: {
               release_id: releaseID,
               cmdb_revision_id: revision,
-              limit: 50,
+              limit: initialSelection?.length ? batchLimit : 50,
+              target_search: term || undefined,
+              target_kind: kind || undefined,
               cursor: pageParam,
             },
           },
@@ -289,9 +104,9 @@ function BatchTargets({
     !!manifest?.confirmed_at || ((!!manifest || canFreeze) && canApprove);
   const approvalLink = new URL(preparationHref, window.location.origin);
   approvalLink.searchParams.set("release_id", releaseID);
-  const query = search.trim().toLocaleLowerCase();
+
   const chosen = new Set(ids);
-  const rows = records.map((target) => {
+  const toRow = (target: S["ProvisionPreflightTarget"]) => {
     const enteredMac = macs[target.asset_id] ?? target.boot_mac ?? "";
     const mac = normalizeBootMAC(enteredMac);
     const active = !!target.active_install_batch_id;
@@ -311,15 +126,27 @@ function BatchTargets({
       ready: !active && networkBoot && !!disk && validImage && validMAC,
       selected: chosen.has(target.asset_id),
     };
+  };
+  const visible = records.map(toRow);
+  const loaded = new Map(records.map((t) => [t.asset_id, t]));
+  const selected = ids.flatMap((id) => {
+    const t = loaded.get(id) ?? selectedRecords.current.get(id);
+    return t ? [toRow(t)] : [];
   });
-  const visible = rows.filter(
-    ({ target }) =>
-      !query ||
-      `${target.display_name} ${target.serial_number ?? ""}`
-        .toLocaleLowerCase()
-        .includes(query),
-  );
-  const selected = rows.filter((row) => row.selected);
+  useEffect(() => {
+    for (const page of targets.data?.pages ?? []) {
+      for (const target of page.items)
+        if (ids.includes(target.asset_id))
+          selectedRecords.current.set(target.asset_id, target);
+    }
+  }, [ids, targets.data]);
+  function choose(next: string[]) {
+    for (const id of next) {
+      const t = loaded.get(id);
+      if (t) selectedRecords.current.set(id, t);
+    }
+    setIDs(next);
+  }
   const selectedMACs = selected.filter(
     (row) => row.networkBoot && row.validMAC,
   );
@@ -336,7 +163,7 @@ function BatchTargets({
   const missingProfile = selected.filter(
     (row) => row.networkBoot && (!row.disk || !row.validImage),
   ).length;
-  const queueBoot = bootConfigured && prepareBoot && readySelected > 0;
+
   const selectable = visible.filter((row) => !row.active);
   const selectableIDs = selectable.map(({ target }) => target.asset_id);
   const readyIDs = selectable
@@ -348,14 +175,17 @@ function BatchTargets({
   const limitExceeded = combinedCount(selectableIDs) > batchLimit;
   const canSave =
     canCreate &&
+    selected.length === ids.length &&
     ids.length > 0 &&
     !activeSelected &&
     !duplicateMAC &&
     !invalidMAC;
 
   const save = useMutation({
-    mutationFn: async () => {
-      const bootTargets = selectedMACs
+    mutationFn: async (queueBoot: boolean) => {
+      const bootTargets = (
+        queueBoot ? selected.filter((row) => row.ready) : selectedMACs
+      )
         .map(({ target, mac }) => ({
           asset_id: target.asset_id,
           boot_mac: mac,
@@ -379,9 +209,8 @@ function BatchTargets({
         }),
       );
     },
-    onMutate: () => onBusyChange(true),
+
     onSettled: () => {
-      onBusyChange(false);
       void cache.invalidateQueries({ queryKey: [...cacheKey, "workspace"] });
       void cache.invalidateQueries({ queryKey: preflightKey });
     },
@@ -413,9 +242,9 @@ function BatchTargets({
   function toggleVisible() {
     if (allVisible) {
       const visibleIDs = new Set(selectableIDs);
-      setIDs((old) => old.filter((id) => !visibleIDs.has(id)));
+      choose(ids.filter((id) => !visibleIDs.has(id)));
     } else if (!limitExceeded) {
-      setIDs((old) => Array.from(new Set([...old, ...selectableIDs])));
+      choose(Array.from(new Set([...ids, ...selectableIDs])));
     }
   }
 
@@ -425,7 +254,7 @@ function BatchTargets({
       onSubmit={(event) => {
         event.preventDefault();
         if (canSave && !save.isPending)
-          save.mutate(undefined, {
+          save.mutate(false, {
             onSuccess: (batch) => complete(batch.batch_id),
           });
       }}
@@ -460,12 +289,11 @@ function BatchTargets({
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Input
-            className="w-44"
-            aria-label={w("搜索已加载的设备", "Search loaded devices")}
-            placeholder={w("搜索设备或序列号", "Search device or serial")}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+          <TargetFilters
+            search={search}
+            kind={kind}
+            onSearch={setSearch}
+            onKind={setKind}
           />
           {readyIDs.length > 0 &&
             combinedCount(readyIDs) <= batchLimit &&
@@ -476,7 +304,7 @@ function BatchTargets({
                 size="sm"
                 disabled={save.isPending}
                 onClick={() =>
-                  setIDs((old) => Array.from(new Set([...old, ...readyIDs])))
+                  choose(Array.from(new Set([...ids, ...readyIDs])))
                 }
               >
                 {w("选择已有引导参数的设备", "Select devices with boot inputs")}
@@ -530,10 +358,10 @@ function BatchTargets({
                     colSpan={4}
                     className="py-8 text-center text-muted-foreground"
                   >
-                    {query
+                    {term || kind
                       ? w(
-                          "已加载的设备中没有匹配项。",
-                          "No matching loaded devices.",
+                          "当前筛选没有匹配设备。",
+                          "No targets match these filters.",
                         )
                       : w(
                           "当前发布没有装机目标。",
@@ -567,10 +395,10 @@ function BatchTargets({
                           (!checked && (active || ids.length >= batchLimit))
                         }
                         onCheckedChange={(value) =>
-                          setIDs((previous) =>
+                          choose(
                             value === true
-                              ? [...previous, target.asset_id]
-                              : previous.filter((id) => id !== target.asset_id),
+                              ? [...ids, target.asset_id]
+                              : ids.filter((id) => id !== target.asset_id),
                           )
                         }
                       />
@@ -578,6 +406,22 @@ function BatchTargets({
                     <TableCell className="whitespace-normal break-words py-3 align-top">
                       <p className="mb-1 font-medium">{target.display_name}</p>
                       <PlanTargetKind target={target} />
+                      {target.model_name && (
+                        <span className="text-xs text-muted-foreground">
+                          {target.model_name}
+                        </span>
+                      )}
+                      {target.asset_type === "compute_tray" &&
+                        target.parent_asset_id && (
+                          <Button
+                            type="button"
+                            variant="link"
+                            size="sm"
+                            onClick={() => setSearch(target.parent_asset_id!)}
+                          >
+                            {w("同柜托盘", "Sibling trays")}
+                          </Button>
+                        )}
                       {target.active_install_batch_id && (
                         <Link
                           className="mt-1 inline-flex items-center gap-1 text-xs text-primary underline-offset-4 hover:underline"
@@ -733,19 +577,6 @@ function BatchTargets({
                 .join(" · ")}
             </p>
           )}
-          {readySelected > 0 && bootConfigured && (
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Checkbox
-                checked={prepareBoot}
-                disabled={save.isPending}
-                onCheckedChange={(checked) => setPrepareBoot(checked === true)}
-              />
-              {w(
-                "创建后准备具备参数的设备",
-                "Prepare configured targets after creation",
-              )}
-            </label>
-          )}
           {limitExceeded && !allVisible && (
             <p className="text-xs text-muted-foreground">
               {w(
@@ -755,13 +586,28 @@ function BatchTargets({
             </p>
           )}
         </div>
-        <Button type="submit" disabled={save.isPending || !canSave}>
-          {save.isPending
-            ? w("正在创建…", "Creating…")
-            : queueBoot
-              ? w("创建并准备引导", "Create and prepare boot")
-              : w("创建装机批次", "Create installation batch")}
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            type="submit"
+            disabled={save.isPending || !canSave}
+          >
+            {w("保存批次", "Save batch")}
+          </Button>
+          <Button
+            type="button"
+            disabled={
+              save.isPending || !canSave || !bootConfigured || !readySelected
+            }
+            onClick={() =>
+              save.mutate(true, {
+                onSuccess: (batch) => complete(batch.batch_id),
+              })
+            }
+          >
+            {w("创建并准备引导", "Create and prepare boot")} · {readySelected}
+          </Button>
+        </div>
       </div>
     </form>
   );

@@ -14002,6 +14002,39 @@ func (e CmdbGetTopologyInputSnapshotParamsSection) Valid() bool {
 	}
 }
 
+// Defines values for CmdbListRevisionAssetsParamsTargetKind.
+const (
+	CmdbListRevisionAssetsParamsTargetKindComputeTray      CmdbListRevisionAssetsParamsTargetKind = "computeTray"
+	CmdbListRevisionAssetsParamsTargetKindCpuServer        CmdbListRevisionAssetsParamsTargetKind = "cpuServer"
+	CmdbListRevisionAssetsParamsTargetKindGpuServer        CmdbListRevisionAssetsParamsTargetKind = "gpuServer"
+	CmdbListRevisionAssetsParamsTargetKindManagementServer CmdbListRevisionAssetsParamsTargetKind = "managementServer"
+	CmdbListRevisionAssetsParamsTargetKindServer           CmdbListRevisionAssetsParamsTargetKind = "server"
+	CmdbListRevisionAssetsParamsTargetKindStorageAppliance CmdbListRevisionAssetsParamsTargetKind = "storageAppliance"
+	CmdbListRevisionAssetsParamsTargetKindStorageServer    CmdbListRevisionAssetsParamsTargetKind = "storageServer"
+)
+
+// Valid indicates whether the value is a known member of the CmdbListRevisionAssetsParamsTargetKind enum.
+func (e CmdbListRevisionAssetsParamsTargetKind) Valid() bool {
+	switch e {
+	case CmdbListRevisionAssetsParamsTargetKindComputeTray:
+		return true
+	case CmdbListRevisionAssetsParamsTargetKindCpuServer:
+		return true
+	case CmdbListRevisionAssetsParamsTargetKindGpuServer:
+		return true
+	case CmdbListRevisionAssetsParamsTargetKindManagementServer:
+		return true
+	case CmdbListRevisionAssetsParamsTargetKindServer:
+		return true
+	case CmdbListRevisionAssetsParamsTargetKindStorageAppliance:
+		return true
+	case CmdbListRevisionAssetsParamsTargetKindStorageServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbGetRevisionEngineeringParamsSection.
 const (
 	CmdbGetRevisionEngineeringParamsSectionCables                    CmdbGetRevisionEngineeringParamsSection = "cables"
@@ -14743,6 +14776,39 @@ func (e ProvisionGetBootArtifactParamsArtifact) Valid() bool {
 	case ProvisionGetBootArtifactParamsArtifactImage:
 		return true
 	case ProvisionGetBootArtifactParamsArtifactPlanJson:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionGetPreflightParamsTargetKind.
+const (
+	ProvisionGetPreflightParamsTargetKindComputeTray      ProvisionGetPreflightParamsTargetKind = "computeTray"
+	ProvisionGetPreflightParamsTargetKindCpuServer        ProvisionGetPreflightParamsTargetKind = "cpuServer"
+	ProvisionGetPreflightParamsTargetKindGpuServer        ProvisionGetPreflightParamsTargetKind = "gpuServer"
+	ProvisionGetPreflightParamsTargetKindManagementServer ProvisionGetPreflightParamsTargetKind = "managementServer"
+	ProvisionGetPreflightParamsTargetKindServer           ProvisionGetPreflightParamsTargetKind = "server"
+	ProvisionGetPreflightParamsTargetKindStorageAppliance ProvisionGetPreflightParamsTargetKind = "storageAppliance"
+	ProvisionGetPreflightParamsTargetKindStorageServer    ProvisionGetPreflightParamsTargetKind = "storageServer"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionGetPreflightParamsTargetKind enum.
+func (e ProvisionGetPreflightParamsTargetKind) Valid() bool {
+	switch e {
+	case ProvisionGetPreflightParamsTargetKindComputeTray:
+		return true
+	case ProvisionGetPreflightParamsTargetKindCpuServer:
+		return true
+	case ProvisionGetPreflightParamsTargetKindGpuServer:
+		return true
+	case ProvisionGetPreflightParamsTargetKindManagementServer:
+		return true
+	case ProvisionGetPreflightParamsTargetKindServer:
+		return true
+	case ProvisionGetPreflightParamsTargetKindStorageAppliance:
+		return true
+	case ProvisionGetPreflightParamsTargetKindStorageServer:
 		return true
 	default:
 		return false
@@ -26350,6 +26416,12 @@ type ProvisionBatch struct {
 	BatchId        openapi_types.UUID `json:"batch_id"`
 	CmdbRevisionId openapi_types.UUID `json:"cmdb_revision_id"`
 	CreatedAt      time.Time          `json:"created_at"`
+
+	// FailedCount Targets with installation or boot preparation failure in the batch list.
+	FailedCount *int `json:"failed_count,omitempty"`
+
+	// InstalledCount Accepted first-boot reports in the batch list.
+	InstalledCount *int               `json:"installed_count,omitempty"`
 	ManifestId     openapi_types.UUID `json:"manifest_id"`
 	ReleaseId      openapi_types.UUID `json:"release_id"`
 	TargetCount    int                `json:"target_count"`
@@ -26383,6 +26455,14 @@ type ProvisionBatchDetail struct {
 type ProvisionBatchPage struct {
 	Items      []ProvisionBatch `json:"items"`
 	NextCursor *string          `json:"next_cursor"`
+}
+
+// ProvisionBatchProgress defines model for ProvisionBatchProgress.
+type ProvisionBatchProgress struct {
+	Active    int       `json:"active"`
+	Failed    int       `json:"failed"`
+	Installed int       `json:"installed"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // ProvisionBiosAttribute defines model for ProvisionBiosAttribute.
@@ -26971,12 +27051,19 @@ type ProvisionPreflightTargetPendingOnSite string
 
 // ProvisionProfileOption defines model for ProvisionProfileOption.
 type ProvisionProfileOption struct {
-	Architecture          string               `json:"architecture"`
-	BootMethod            string               `json:"boot_method"`
+	Architecture string             `json:"architecture"`
+	Baseline     *map[string]string `json:"baseline,omitempty"`
+	BootMethod   string             `json:"boot_method"`
+	BootNetwork  *string            `json:"boot_network,omitempty"`
+	ImageDigest  *string            `json:"image_digest,omitempty"`
+
+	// ImageName File name of the registered deployment image.
+	ImageName             *string              `json:"image_name,omitempty"`
 	ModelRevisionIds      []openapi_types.UUID `json:"model_revision_ids"`
 	Name                  string               `json:"name"`
 	ProductionNetworkBoot bool                 `json:"production_network_boot"`
 	RevisionId            openapi_types.UUID   `json:"revision_id"`
+	TargetDisk            *string              `json:"target_disk,omitempty"`
 }
 
 // ProvisionWorkspace defines model for ProvisionWorkspace.
@@ -30525,10 +30612,17 @@ type CmdbGetCMDBRevisionParams struct {
 // CmdbListRevisionAssetsParams defines parameters for CmdbListRevisionAssets.
 type CmdbListRevisionAssetsParams struct {
 	// ProvisionTargets Return only potential Provision targets with captured tray compatibility and model GPU expectations.
-	ProvisionTargets *bool   `form:"provision_targets,omitempty" json:"provision_targets,omitempty"`
-	Cursor           *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit            *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	ProvisionTargets *bool `form:"provision_targets,omitempty" json:"provision_targets,omitempty"`
+
+	// TargetSearch Search installation targets in the fixed revision by name, CI, model or assembly path.
+	TargetSearch *string                                 `form:"target_search,omitempty" json:"target_search,omitempty"`
+	TargetKind   *CmdbListRevisionAssetsParamsTargetKind `form:"target_kind,omitempty" json:"target_kind,omitempty"`
+	Cursor       *Cursor                                 `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *Limit                                  `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// CmdbListRevisionAssetsParamsTargetKind defines parameters for CmdbListRevisionAssets.
+type CmdbListRevisionAssetsParamsTargetKind string
 
 // CmdbGetRevisionEngineeringParams defines parameters for CmdbGetRevisionEngineering.
 type CmdbGetRevisionEngineeringParams struct {
@@ -32400,11 +32494,16 @@ type ProvisionConfirmManifestParams struct {
 
 // ProvisionGetPreflightParams defines parameters for ProvisionGetPreflight.
 type ProvisionGetPreflightParams struct {
-	ReleaseId      ProvisionReleaseID  `form:"release_id" json:"release_id"`
-	CmdbRevisionId ProvisionRevisionID `form:"cmdb_revision_id" json:"cmdb_revision_id"`
-	Limit          *int                `form:"limit,omitempty" json:"limit,omitempty"`
-	Cursor         *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	ReleaseId      ProvisionReleaseID                     `form:"release_id" json:"release_id"`
+	CmdbRevisionId ProvisionRevisionID                    `form:"cmdb_revision_id" json:"cmdb_revision_id"`
+	TargetSearch   *string                                `form:"target_search,omitempty" json:"target_search,omitempty"`
+	TargetKind     *ProvisionGetPreflightParamsTargetKind `form:"target_kind,omitempty" json:"target_kind,omitempty"`
+	Limit          *int                                   `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor         *string                                `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
+
+// ProvisionGetPreflightParamsTargetKind defines parameters for ProvisionGetPreflight.
+type ProvisionGetPreflightParamsTargetKind string
 
 // ProvisionArmInstallTargetParams defines parameters for ProvisionArmInstallTarget.
 type ProvisionArmInstallTargetParams struct {
@@ -38042,6 +38141,9 @@ type ServerInterface interface {
 	// ProvisionPrepareBatchOob 装机准备时批量校验并绑定设备带外管理 / Verify and bind out-of-band management for installation targets
 	// (POST /provision/batches/{batch_id}/oob)
 	ProvisionPrepareBatchOob(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID, params ProvisionPrepareBatchOobParams)
+	// ProvisionGetBatchProgress Read lightweight installation progress for the selected batch
+	// (GET /provision/batches/{batch_id}/progress)
+	ProvisionGetBatchProgress(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID)
 	// ProvisionReportInstallation 引导环境和首次启动回报 / Record installer and first-boot events
 	// (POST /provision/boot/{token}/report)
 	ProvisionReportInstallation(w http.ResponseWriter, r *http.Request, token ProvisionBootToken)
@@ -51416,6 +51518,32 @@ func (siw *ServerInterfaceWrapper) CmdbListRevisionAssets(w http.ResponseWriter,
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "provision_targets"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provision_targets", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "target_search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "target_search", r.URL.Query(), &params.TargetSearch, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "target_search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "target_search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "target_kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "target_kind", r.URL.Query(), &params.TargetKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "target_kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "target_kind", Err: err})
 		}
 		return
 	}
@@ -68587,6 +68715,32 @@ func (siw *ServerInterfaceWrapper) ProvisionPrepareBatchOob(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// ProvisionGetBatchProgress operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionGetBatchProgress(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "batch_id" -------------
+	var batchId ProvisionBatchID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "batch_id", r.PathValue("batch_id"), &batchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "batch_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionGetBatchProgress(w, r, batchId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProvisionReportInstallation operation middleware
 func (siw *ServerInterfaceWrapper) ProvisionReportInstallation(w http.ResponseWriter, r *http.Request) {
 
@@ -69719,6 +69873,32 @@ func (siw *ServerInterfaceWrapper) ProvisionGetPreflight(w http.ResponseWriter, 
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cmdb_revision_id"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cmdb_revision_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "target_search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "target_search", r.URL.Query(), &params.TargetSearch, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "target_search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "target_search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "target_kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "target_kind", r.URL.Query(), &params.TargetKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "target_kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "target_kind", Err: err})
 		}
 		return
 	}
@@ -76336,6 +76516,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/batches/{batch_id}/baseline", wrapper.ProvisionStartBatchBaselineCollection)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches/{batch_id}/boot-reservations", wrapper.ProvisionGetBatchBootReservations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/batches/{batch_id}/oob", wrapper.ProvisionPrepareBatchOob)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches/{batch_id}/progress", wrapper.ProvisionGetBatchProgress)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/boot/{token}/report", wrapper.ProvisionReportInstallation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/boot/{token}/{artifact}", wrapper.ProvisionGetBootArtifact)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/command-batches", wrapper.ProvisionSubmitCommandBatch)

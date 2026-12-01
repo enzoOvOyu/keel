@@ -32717,6 +32717,30 @@
             }
           },
           {
+            "name": "target_search",
+            "in": "query",
+            "description": "Search installation targets in the fixed revision by name, CI, model or assembly path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gpuServer",
+                "computeTray",
+                "cpuServer",
+                "managementServer",
+                "storageServer",
+                "storageAppliance",
+                "server"
+              ]
+            }
+          },
+          {
             "$ref": "#/components/parameters/Cursor"
           },
           {
@@ -43277,6 +43301,29 @@
             "$ref": "#/components/parameters/ProvisionRevisionID"
           },
           {
+            "name": "target_search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gpuServer",
+                "computeTray",
+                "cpuServer",
+                "managementServer",
+                "storageServer",
+                "storageAppliance",
+                "server"
+              ]
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "schema": {
@@ -43526,6 +43573,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProvisionBatchDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/batches/{batch_id}/progress": {
+      "get": {
+        "operationId": "provisionGetBatchProgress",
+        "summary": "Read lightweight installation progress for the selected batch",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionBatchID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Target counts and most recent target or preparation update",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionBatchProgress"
                 }
               }
             }
@@ -91549,6 +91626,25 @@
           "production_network_boot": {
             "type": "boolean"
           },
+          "image_name": {
+            "type": "string",
+            "description": "File name of the registered deployment image."
+          },
+          "image_digest": {
+            "type": "string"
+          },
+          "target_disk": {
+            "type": "string"
+          },
+          "boot_network": {
+            "type": "string"
+          },
+          "baseline": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
           "model_revision_ids": {
             "type": "array",
             "items": {
@@ -91883,6 +91979,14 @@
           "target_count": {
             "type": "integer",
             "minimum": 1
+          },
+          "installed_count": {
+            "type": "integer",
+            "description": "Accepted first-boot reports in the batch list."
+          },
+          "failed_count": {
+            "type": "integer",
+            "description": "Targets with installation or boot preparation failure in the batch list."
           }
         }
       },
@@ -92242,6 +92346,30 @@
             "items": {
               "$ref": "#/components/schemas/ProvisionInstallTarget"
             }
+          }
+        }
+      },
+      "ProvisionBatchProgress": {
+        "type": "object",
+        "required": [
+          "installed",
+          "failed",
+          "active",
+          "updated_at"
+        ],
+        "properties": {
+          "installed": {
+            "type": "integer"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "integer"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

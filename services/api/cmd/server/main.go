@@ -261,7 +261,7 @@ func run() error {
 		go fabricService.Run(ctx)
 	}
 	provisionService := &provision.Service{PlanningHandoff: kickoffService.ReadProvisionPlanningHandoff, IAM: identity, Projects: projects, Catalog: kickoffService.ProvisionCatalog, Worker: worker,
-		InstallInput: kickoffService.ReadProvisionInstallation, Targets: cmdbService.ProvisionTargets, Receipts: kickoffService,
+		InstallInput: kickoffService.ReadProvisionInstallation, Targets: cmdbService.ProvisionTargets, FilterTargets: cmdbService.FilterProvisionMembers, Receipts: kickoffService,
 		ValidateLiveTargets:    cmdbService.ValidateExecutionTargets,
 		ResolvedObservationIDs: cmdbService.ProvisionResolvedObservationIDs,
 		Boot:                   &provision.BootArtifacts{Root: os.Getenv("KEEL_PROVISION_ARTIFACT_ROOT"), Cache: os.Getenv("KEEL_PROVISION_ARTIFACT_CACHE"), PublicURL: os.Getenv("KEEL_PROVISION_BOOT_URL")},

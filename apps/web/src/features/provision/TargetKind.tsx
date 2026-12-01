@@ -69,3 +69,54 @@ export function PlanTargetKind({
     />
   );
 }
+
+export type InstallationKind = NonNullable<ReturnType<typeof targetKind>>;
+export function TargetFilters({
+  search,
+  kind,
+  onSearch,
+  onKind,
+}: {
+  search: string;
+  kind: InstallationKind | "";
+  onSearch: (v: string) => void;
+  onKind: (v: InstallationKind | "") => void;
+}) {
+  const { t, i18n } = useTranslation(),
+    zh = i18n.language.startsWith("zh");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <input
+        className="h-9 rounded-md border bg-background px-3 text-sm"
+        type="search"
+        aria-label={zh ? "搜索装机目标" : "Search targets"}
+        placeholder={zh ? "名称、型号或 CI" : "Name, model or CI"}
+        value={search}
+        onChange={(e) => onSearch(e.target.value)}
+      />
+      <select
+        aria-label={zh ? "设备类别" : "Device category"}
+        className="h-9 rounded-md border bg-background px-2 text-sm"
+        value={kind}
+        onChange={(e) => onKind(e.target.value as InstallationKind | "")}
+      >
+        <option value="">{zh ? "全部类别" : "All types"}</option>
+        {(
+          [
+            "gpuServer",
+            "computeTray",
+            "cpuServer",
+            "managementServer",
+            "storageServer",
+            "storageAppliance",
+            "server",
+          ] as const
+        ).map((k) => (
+          <option key={k} value={k}>
+            {t("provisionUI." + k)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}

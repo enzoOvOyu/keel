@@ -78,7 +78,7 @@ export function InteractiveProvisionHandoff({
         })
         .then(unwrap),
   });
-  const next = new URLSearchParams({ prepare: "1", input: "1" });
+  const next = new URLSearchParams({ view: "targets" });
   if (deployment) next.set("deployment_id", deployment);
   return (
     <section className="rounded-xl border bg-card">

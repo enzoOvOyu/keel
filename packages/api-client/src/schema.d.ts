@@ -7498,6 +7498,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/provision/batches/{batch_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read lightweight installation progress for the selected batch */
+        get: operations["provisionGetBatchProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/provision/batches/{batch_id}/oob": {
         parameters: {
             query?: never;
@@ -18810,6 +18827,14 @@ export interface components {
             architecture: string;
             boot_method: string;
             production_network_boot: boolean;
+            /** @description File name of the registered deployment image. */
+            image_name?: string;
+            image_digest?: string;
+            target_disk?: string;
+            boot_network?: string;
+            baseline?: {
+                [key: string]: string;
+            };
             model_revision_ids: string[];
         };
         ProvisionManifest: {
@@ -18907,6 +18932,10 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             target_count: number;
+            /** @description Accepted first-boot reports in the batch list. */
+            installed_count?: number;
+            /** @description Targets with installation or boot preparation failure in the batch list. */
+            failed_count?: number;
         };
         ProvisionBatchPage: {
             items: components["schemas"]["ProvisionBatch"][];
@@ -19023,6 +19052,13 @@ export interface components {
             boot_service?: components["schemas"]["ProvisionBootService"];
             batch: components["schemas"]["ProvisionBatch"];
             targets: components["schemas"]["ProvisionInstallTarget"][];
+        };
+        ProvisionBatchProgress: {
+            installed: number;
+            failed: number;
+            active: number;
+            /** Format: date-time */
+            updated_at: string;
         };
         ProvisionInstallBmcTarget: {
             /** Format: uuid */
@@ -35514,6 +35550,9 @@ export interface operations {
             query?: {
                 /** @description Return only potential Provision targets with captured tray compatibility and model GPU expectations. */
                 provision_targets?: boolean;
+                /** @description Search installation targets in the fixed revision by name, CI, model or assembly path. */
+                target_search?: string;
+                target_kind?: "gpuServer" | "computeTray" | "cpuServer" | "managementServer" | "storageServer" | "storageAppliance" | "server";
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -40827,6 +40866,8 @@ export interface operations {
             query: {
                 release_id: components["parameters"]["ProvisionReleaseID"];
                 cmdb_revision_id: components["parameters"]["ProvisionRevisionID"];
+                target_search?: string;
+                target_kind?: "gpuServer" | "computeTray" | "cpuServer" | "managementServer" | "storageServer" | "storageAppliance" | "server";
                 limit?: number;
                 cursor?: string;
             };
@@ -40986,6 +41027,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProvisionBatchDetail"];
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    provisionGetBatchProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: components["parameters"]["ProvisionBatchID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Target counts and most recent target or preparation update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionBatchProgress"];
                 };
             };
             404: components["responses"]["Error"];

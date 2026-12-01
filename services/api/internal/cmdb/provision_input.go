@@ -148,6 +148,11 @@ const provisionRackCompatibilityJoin = `
    AND (tray.assembly_template_path=assembly.template_path OR starts_with(tray.assembly_template_path,assembly.template_path||'/'))`
 
 const provisionExpectationJSON = `jsonb_build_object(
+ 'locations', (SELECT coalesce(jsonb_agg(jsonb_build_object('rack_id',pl.rack_id,'rack_name',rv.display_name,'u_start',pl.u_start,'u_height',pl.u_height,'fact_state',pl.fact_state) ORDER BY pl.rack_id,pl.u_start),'[]'::jsonb)
+ FROM cmdb.rack_placement_period pl JOIN cmdb.revision_member pm ON pm.tenant_id=pl.tenant_id AND pm.revision_id=rm.revision_id AND pm.section='placements' AND pm.placements_ref=pl.period_id
+ JOIN cmdb.revision_member rack ON rack.tenant_id=pm.tenant_id AND rack.revision_id=pm.revision_id AND rack.section='assets' AND rack.object_id=pl.rack_id
+ JOIN cmdb.asset_version rv ON rv.tenant_id=rack.tenant_id AND rv.ci_id=rack.assets_ref AND rv.revision=rack.version_number
+ WHERE pl.tenant_id=rm.tenant_id AND pl.asset_id=rm.object_id AND pl.fact_state='planned' AND pl.u_start IS NOT NULL AND pl.u_height IS NOT NULL),
  'provision_compatible_model_revision_id',CASE WHEN mb.model_revision_id IS NULL THEN compatibility.model_revision_id END,
  'provision_expected_gpu_count',CASE WHEN mb.model_revision_id IS NOT NULL THEN direct_gpu.quantity ELSE compatibility.gpu_quantity END)`
 

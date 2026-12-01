@@ -5014,6 +5014,39 @@ func (e CmdbGetTopologyInputSnapshotParamsSection) Valid() bool {
 	}
 }
 
+// Defines values for CmdbListRevisionAssetsParamsTargetKind.
+const (
+	CmdbListRevisionAssetsParamsTargetKindComputeTray      CmdbListRevisionAssetsParamsTargetKind = "computeTray"
+	CmdbListRevisionAssetsParamsTargetKindCpuServer        CmdbListRevisionAssetsParamsTargetKind = "cpuServer"
+	CmdbListRevisionAssetsParamsTargetKindGpuServer        CmdbListRevisionAssetsParamsTargetKind = "gpuServer"
+	CmdbListRevisionAssetsParamsTargetKindManagementServer CmdbListRevisionAssetsParamsTargetKind = "managementServer"
+	CmdbListRevisionAssetsParamsTargetKindServer           CmdbListRevisionAssetsParamsTargetKind = "server"
+	CmdbListRevisionAssetsParamsTargetKindStorageAppliance CmdbListRevisionAssetsParamsTargetKind = "storageAppliance"
+	CmdbListRevisionAssetsParamsTargetKindStorageServer    CmdbListRevisionAssetsParamsTargetKind = "storageServer"
+)
+
+// Valid indicates whether the value is a known member of the CmdbListRevisionAssetsParamsTargetKind enum.
+func (e CmdbListRevisionAssetsParamsTargetKind) Valid() bool {
+	switch e {
+	case CmdbListRevisionAssetsParamsTargetKindComputeTray:
+		return true
+	case CmdbListRevisionAssetsParamsTargetKindCpuServer:
+		return true
+	case CmdbListRevisionAssetsParamsTargetKindGpuServer:
+		return true
+	case CmdbListRevisionAssetsParamsTargetKindManagementServer:
+		return true
+	case CmdbListRevisionAssetsParamsTargetKindServer:
+		return true
+	case CmdbListRevisionAssetsParamsTargetKindStorageAppliance:
+		return true
+	case CmdbListRevisionAssetsParamsTargetKindStorageServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbGetRevisionEngineeringParamsSection.
 const (
 	CmdbGetRevisionEngineeringParamsSectionCables                    CmdbGetRevisionEngineeringParamsSection = "cables"
@@ -10617,10 +10650,17 @@ type CmdbGetCMDBRevisionParams struct {
 // CmdbListRevisionAssetsParams defines parameters for CmdbListRevisionAssets.
 type CmdbListRevisionAssetsParams struct {
 	// ProvisionTargets Return only potential Provision targets with captured tray compatibility and model GPU expectations.
-	ProvisionTargets *bool   `form:"provision_targets,omitempty" json:"provision_targets,omitempty"`
-	Cursor           *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit            *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	ProvisionTargets *bool `form:"provision_targets,omitempty" json:"provision_targets,omitempty"`
+
+	// TargetSearch Search installation targets in the fixed revision by name, CI, model or assembly path.
+	TargetSearch *string                                 `form:"target_search,omitempty" json:"target_search,omitempty"`
+	TargetKind   *CmdbListRevisionAssetsParamsTargetKind `form:"target_kind,omitempty" json:"target_kind,omitempty"`
+	Cursor       *Cursor                                 `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *Limit                                  `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// CmdbListRevisionAssetsParamsTargetKind defines parameters for CmdbListRevisionAssets.
+type CmdbListRevisionAssetsParamsTargetKind string
 
 // CmdbGetRevisionEngineeringParams defines parameters for CmdbGetRevisionEngineering.
 type CmdbGetRevisionEngineeringParams struct {
@@ -24919,6 +24959,30 @@ func NewCmdbListRevisionAssetsRequest(server string, revisionId openapi_types.UU
 		if params.ProvisionTargets != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "provision_targets", *params.ProvisionTargets, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TargetSearch != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "target_search", *params.TargetSearch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TargetKind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "target_kind", *params.TargetKind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

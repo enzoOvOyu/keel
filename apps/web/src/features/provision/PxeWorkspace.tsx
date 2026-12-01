@@ -5,7 +5,6 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  ClipboardCheck,
   Download,
   ListChecks,
   Plug,
@@ -32,7 +31,7 @@ import { Confirm, DateValue, ErrorNotice } from "../admin/common";
 import { newPlanningID } from "../kickoff/interactive-api";
 import { isSimulation } from "./AlignmentModel";
 import { BatchBmcPreparation, BmcState } from "./BatchBmcPreparation";
-import { BatchCreator } from "./BatchCreator";
+
 import { useProvisionBatch, useProvisionBatches } from "./Execution";
 import { executeHeaders, short } from "./ExecutionShared";
 import type { Batch, S, Scope, Target, Words } from "./ExecutionShared";
@@ -99,14 +98,34 @@ export function PxeWorkspace({
   const w: Words = (zh, en) => (i18n.language.startsWith("zh") ? zh : en);
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const input = useQuery({
-    queryKey: [...cacheKey, "workspace", undefined],
-    queryFn: ({signal}) => api.GET("/provision/workspace", {signal}).then(unwrap),
-  });
   const list = useProvisionBatches(cacheKey);
   const batches = list.data?.pages.flatMap((page) => page.items) ?? [];
   const batchID = params.get("batch_id") || batches[0]?.batch_id;
-  const detail = useProvisionBatch(cacheKey, batchID);
+  const detail = useProvisionBatch(cacheKey, batchID, false);
+  const progress = useQuery({
+    queryKey: [...cacheKey, "batch-progress", batchID],
+    enabled: !!batchID,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/provision/batches/{batch_id}/progress", {
+          signal,
+          params: { path: { batch_id: batchID! } },
+        })
+        .then(unwrap),
+    refetchInterval: (query) => (query.state.data?.active ? 6000 : false),
+  });
+  const version =
+    progress.data &&
+    batchID + ":" + progress.data.updated_at + ":" + progress.data.active;
+  const prev = useRef(version);
+  useEffect(() => {
+    if (prev.current !== version && version) {
+      void cache.invalidateQueries({
+        queryKey: [...cacheKey, "batch", batchID],
+      });
+    }
+    prev.current = version;
+  }, [version, cache, cacheKey, batchID]);
   const active = detail.data?.batch;
   const targets = detail.data?.targets ?? [];
   const plan = useBatchPlan(cacheKey, active, detail.data?.targets);
@@ -151,11 +170,6 @@ export function PxeWorkspace({
   ).length;
   const bootService = detail.data?.boot_service;
   const simulated = targets.length > 0 && targets.every(isSimulation);
-  const networkTargets = targets.filter((target) =>
-    supportsNetworkBoot(
-      target.boot_method ?? plan.data?.get(target.asset_id)?.boot_method,
-    ),
-  );
   const awaitingSite = targets.filter(
     (target) => target.state === "armed" && !expiredBoot(target, now),
   ).length;
@@ -167,8 +181,7 @@ export function PxeWorkspace({
       target.boot_preparation_state === "queued" ||
       target.boot_preparation_state === "running",
   ).length;
-  const create = canExecute && params.get("new") === "1";
-  const createRelease = params.get("release_id") || undefined;
+
   const prepareBmc = canManageBmc && params.get("panel") === "bmc";
   const selected = targets.find(
     (target) => target.target_id === params.get("target_id"),
@@ -205,18 +218,12 @@ export function PxeWorkspace({
   }
 
   function refresh() {
+    void cache.invalidateQueries({ queryKey: [...cacheKey, "batch-progress"] });
     void cache.invalidateQueries({ queryKey: [...cacheKey, "batches"] });
     void cache.invalidateQueries({ queryKey: [...cacheKey, "batch"] });
     void cache.invalidateQueries({ queryKey: [...cacheKey, "boot-handoff"] });
   }
 
-  const preparation = new URLSearchParams(params);
-  preparation.delete("new");
-  preparation.delete("panel");
-  preparation.delete("target_id");
-  preparation.set("prepare", "1");
-  if (active) preparation.set("batch_id", active.batch_id);
-  const preparationHref = "/provision/pxe?" + preparation;
   const rail =
     active && !batches.some((batch) => batch.batch_id === active.batch_id)
       ? [active, ...batches]
@@ -226,38 +233,21 @@ export function PxeWorkspace({
   return (
     <div className="mx-auto max-w-[100rem] space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {t("provisionUI.pxe")}
-          </h1>
-        </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" onClick={refresh}>
             <RefreshCw />
             {w("刷新", "Refresh")}
           </Button>
-          {input.data?.planning_handoff && (
-            <Button asChild variant="outline" size="sm"><Link to={preparationHref+"&input=1"}>
-              <ClipboardCheck/>{w("本期装机目标","Installation targets")} · {input.data.planning_handoff.target_count}
-            </Link></Button>
-          )}
-          {!canExecute && !input.data?.planning_handoff && (
-            <Button variant="outline" size="sm" asChild>
-              <Link to={preparationHref}>
-                <ClipboardCheck />
-                {t("provisionUI.preflight")}
-              </Link>
-            </Button>
-          )}
           {canExecute && (
             <Button
               ref={createTrigger}
               size="sm"
-              disabled={create}
+
               onClick={() =>
                 change({
-                  batch_id: active?.batch_id ?? batchID ?? null,
-                  new: "1",
+                  view: "targets",
+                  batch_id: null,
+                  new: null,
                   release_id: null,
                   panel: null,
                   target_id: null,
@@ -303,7 +293,12 @@ export function PxeWorkspace({
                     </span>
                     <span className="mt-1 block text-xs text-muted-foreground">
                       {t("provisionUI.devices", { count: batch.target_count })}{" "}
-                      · {short(batch.batch_id)}
+                      · {w("已安装", "Installed")} {batch.installed_count ?? 0}
+                      {!!batch.failed_count && (
+                        <span className="ml-2 text-destructive">
+                          {w("失败", "Failed")} {batch.failed_count}
+                        </span>
+                      )}
                     </span>
                   </button>
                 </li>
@@ -329,228 +324,153 @@ export function PxeWorkspace({
           )}
         </aside>
 
-        <div
-          key={create ? "create-batch" : "batch-detail"}
-          className="min-w-0 space-y-4"
-        >
-          {create ? (
-            <BatchCreator
-              cacheKey={cacheKey}
-              scope={scope}
-              releaseID={createRelease}
-              preparationHref={preparationHref}
-              w={w}
-              close={() => {
-                change({ new: null, release_id: null }, true);
-                requestAnimationFrame(() => createTrigger.current?.focus());
-              }}
-              complete={(id) => {
-                change(
-                  {
-                    batch_id: id,
-                    new: null,
-                    release_id: null,
-                    q: null,
-                    state: null,
-                    page: null,
-                    panel: null,
-                    target_id: null,
-                  },
-                  true,
-                );
-                refresh();
-              }}
-            />
-          ) : (
+        <div className="min-w-0 space-y-4">
+          <ErrorNotice
+            error={detail.error || progress.error}
+            retry={() => {
+              void detail.refetch();
+              void progress.refetch();
+            }}
+          />
+          {batchID && detail.isPending && <Skeleton className="h-72" />}
+          {!batchID && !list.isPending && !list.error && (
+            <section className="rounded-xl border bg-card p-6">
+              <h2 className="font-semibold">{t("provisionUI.noBatch")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {w(
+                  "创建批次时选择已发布的装机输入和设备。",
+                  "Select a published installation input and devices when creating the first batch.",
+                )}
+              </p>
+            </section>
+          )}
+          {active && (
             <>
-              <ErrorNotice
-                error={detail.error}
-                retry={() => detail.refetch()}
-              />
-              {batchID && detail.isPending && <Skeleton className="h-72" />}
-              {!batchID && !list.isPending && !list.error && (
-                <section className="rounded-xl border bg-card p-6">
-                  <h2 className="font-semibold">{t("provisionUI.noBatch")}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {w(
-                      "创建批次时选择已发布的装机输入和设备。",
-                      "Select a published installation input and devices when creating the first batch.",
+              <section className="rounded-xl border bg-card p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-semibold">
+                      {w("批次", "Batch")}{" "}
+                      <code className="text-sm">{short(active.batch_id)}</code>
+                    </h2>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      <DateValue value={active.created_at} />
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        downloadBootReport(active.batch_id, targets, now, w)
+                      }
+                    >
+                      <Download />
+                      {w("下载装机结果", "Download installation report")}
+                    </Button>
+                    {installed > 0 && (
+                      <Button size="sm" asChild>
+                        <Link to={"/provision/os-gpu?" + next}>
+                          {w("继续系统核验", "Continue to system verification")}
+                          <ArrowRight />
+                        </Link>
+                      </Button>
                     )}
+                  </div>
+                </div>
+                <div
+                  className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-3 text-sm"
+                  aria-live="polite"
+                >
+                  {[
+                    [w("准备引导", "Preparing boot"), preparing],
+                    [w("待设备启动", "Awaiting boot"), awaitingSite],
+                    [w("安装中", "Installing"), installing],
+                    [w("已安装", "Installed"), installed],
+                    [
+                      w("失败", "Failed"),
+                      progress.data?.failed ??
+                        targets.filter(
+                          (t) =>
+                            t.state === "failed" ||
+                            t.boot_preparation_state === "failed",
+                        ).length,
+                    ],
+                  ].map(([label, n]) => (
+                    <span key={label} className="text-muted-foreground">
+                      {label}{" "}
+                      <strong className="ml-1 tabular-nums text-foreground">
+                        {n}
+                      </strong>
+                    </span>
+                  ))}
+                  {simulated && <span>{w("模拟批次", "Simulated batch")}</span>}
+                </div>
+                {bootService?.message && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {bootService.message}
                   </p>
-                </section>
+                )}
+                <ErrorNotice error={plan.error} retry={() => plan.refetch()} />
+              </section>
+              {canExecute && activeBootCount > 0 && (
+                <PxeHandoff
+                  key={`handoff:${active.batch_id}`}
+                  batchID={active.batch_id}
+                  cacheKey={cacheKey}
+                  activeCount={activeBootCount}
+                  w={w}
+                  now={now}
+                />
               )}
-              {active && (
-                <>
-                  <section className="rounded-xl border bg-card p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <h2 className="font-semibold">
-                          {w("批次", "Batch")}{" "}
-                          <code className="text-sm">
-                            {short(active.batch_id)}
-                          </code>
-                        </h2>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          <DateValue value={active.created_at} />
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            downloadBootReport(active.batch_id, targets, now, w)
-                          }
-                        >
-                          <Download />
-                          {w("下载装机结果", "Download installation report")}
-                        </Button>
-                        {installed > 0 && (
-                          <Button size="sm" asChild>
-                            <Link to={"/provision/os-gpu?" + next}>
-                              {w(
-                                "继续系统核验",
-                                "Continue to system verification",
-                              )}
-                              <ArrowRight />
-                            </Link>
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                    {!simulated && (
-                      <div className="mt-3 grid gap-4 border-t pt-3 text-sm sm:grid-cols-3">
-                        <div>
-                          <p className="font-medium">
-                            {w("准备引导", "Boot preparation")}
-                          </p>
-                          <p className="mt-1 text-muted-foreground">
-                            {networkTargets.length === 0
-                              ? w(
-                                  "本批由现场启动",
-                                  "Site-managed boot for this batch",
-                                )
-                              : bootService?.configured === true
-                                ? preparing > 0
-                                  ? w(
-                                      `${preparing} 台正在准备引导工件`,
-                                      `Staging boot artifacts for ${preparing} devices`,
-                                    )
-                                  : w("HTTP 引导已配置", "HTTP boot configured")
-                                : w(
-                                    "HTTP 引导未配置，可先补启动 MAC",
-                                    "HTTP boot not configured. Boot MACs can still be saved.",
-                                  )}
-                          </p>
-                          {bootService?.message &&
-                            !bootService.configured &&
-                            networkTargets.length > 0 && (
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                {bootService.message}
-                              </p>
-                            )}
-                        </div>
-                        <div>
-                          <p className="font-medium">
-                            {w("现场启动", "Site boot")}
-                          </p>
-                          <p className="mt-1 text-muted-foreground">
-                            {awaitingSite > 0
-                              ? w(
-                                  `${awaitingSite} 台引导已准备，等待现场确认 DHCP 并启动`,
-                                  `${awaitingSite} prepared, awaiting site DHCP and device boot`,
-                                )
-                              : w(
-                                  "引导准备后，核对装机网 DHCP 并启动设备",
-                                  "After staging, verify installation DHCP and boot the targets",
-                                )}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="font-medium">
-                            {w("安装回报", "Installer reports")}
-                          </p>
-                          <p className="mt-1 text-muted-foreground">
-                            {installed || installing
-                              ? w(
-                                  `${installing} 台安装中 · ${installed} 台首启完成`,
-                                  `${installing} installing · ${installed} completed first boot`,
-                                )
-                              : w(
-                                  "等待安装程序回传",
-                                  "Waiting for installer reports",
-                                )}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                    <ErrorNotice
-                      error={plan.error}
-                      retry={() => plan.refetch()}
-                    />
-                  </section>
-                  {canExecute && activeBootCount > 0 && (
-                    <PxeHandoff
-                      key={`handoff:${active.batch_id}`}
-                      batchID={active.batch_id}
-                      cacheKey={cacheKey}
-                      activeCount={activeBootCount}
-                      w={w}
-                      now={now}
-                    />
-                  )}
-                  <PxeTargetQueue
-                    key={`targets:${active.batch_id}`}
-                    targets={targets}
-                    batchID={active.batch_id}
-                    plans={plan.data}
-                    canExecute={canExecute}
-                    bootConfigured={bootService?.configured === true}
-                    now={now}
-                    w={w}
-                    q={params.get("q") ?? ""}
-                    filter={params.get("state") ?? ""}
-                    requestedPage={Number(params.get("page")) || 1}
-                    change={change}
-                    refresh={refresh}
-                    show={(target, trigger) => {
-                      targetTrigger.current = trigger;
-                      change({
-                        batch_id: active.batch_id,
-                        panel: null,
-                        target_id: target.target_id,
-                      });
-                    }}
-                    bmcAction={
-                      pendingBmc > 0 ? (
-                        <Button
-                          ref={bmcTrigger}
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            change({
-                              batch_id: active.batch_id,
-                              panel: "bmc",
-                              target_id: null,
-                            })
-                          }
-                        >
-                          <Plug />
-                          {w("准备带外接入", "Prepare BMC access")} ·{" "}
-                          {pendingBmc}
-                        </Button>
-                      ) : undefined
-                    }
-                  />
-                </>
-              )}
+              <PxeTargetQueue
+                key={`targets:${active.batch_id}`}
+                targets={targets}
+                batchID={active.batch_id}
+                plans={plan.data}
+                canExecute={canExecute}
+                bootConfigured={bootService?.configured === true}
+                now={now}
+                w={w}
+                q={params.get("q") ?? ""}
+                filter={params.get("state") ?? ""}
+                requestedPage={Number(params.get("page")) || 1}
+                change={change}
+                refresh={refresh}
+                show={(target, trigger) => {
+                  targetTrigger.current = trigger;
+                  change({
+                    batch_id: active.batch_id,
+                    panel: null,
+                    target_id: target.target_id,
+                  });
+                }}
+                bmcAction={
+                  pendingBmc > 0 ? (
+                    <Button
+                      ref={bmcTrigger}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        change({
+                          batch_id: active.batch_id,
+                          panel: "bmc",
+                          target_id: null,
+                        })
+                      }
+                    >
+                      <Plug />
+                      {w("准备带外接入", "Prepare BMC access")} · {pendingBmc}
+                    </Button>
+                  ) : undefined
+                }
+              />
             </>
           )}
         </div>
       </div>
       {active &&
-        !create &&
         (prepareBmc ? (
           <BatchBmcPreparation
             key={`bmc:${active.batch_id}`}
@@ -935,6 +855,7 @@ function PxeTargetQueue({
             <TableHead>{w("设备 / 装机配置", "Device / profile")}</TableHead>
             <TableHead>{w("启动网卡 MAC", "Boot NIC MAC")}</TableHead>
             <TableHead>{w("状态与回报", "Status and report")}</TableHead>
+            <TableHead>{w("最近更新", "Last update")}</TableHead>
             <TableHead className="text-right">{w("记录", "Record")}</TableHead>
           </TableRow>
         </TableHeader>
@@ -1028,6 +949,9 @@ function PxeTargetQueue({
                     </p>
                   )}
                 </TableCell>
+                <TableCell className="whitespace-nowrap text-xs">
+                  <DateValue value={target.installed_at ?? target.updated_at} />
+                </TableCell>
                 <TableCell className="text-right">
                   {canExecute &&
                     !queued &&
@@ -1065,7 +989,7 @@ function PxeTargetQueue({
           {!visible.length && (
             <TableRow>
               <TableCell
-                colSpan={hasActions ? 5 : 4}
+                colSpan={hasActions ? 6 : 5}
                 className="py-6 text-muted-foreground"
               >
                 {w("没有符合条件的目标。", "No matching installation targets.")}

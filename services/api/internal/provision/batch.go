@@ -347,8 +347,11 @@ func (s *Service) listBatches(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+batchColumns+batchJoins+` WHERE `+scopedManifest+
-		` AND ($4::uuid='00000000-0000-0000-0000-000000000000' OR b.batch_id<$4) ORDER BY b.batch_id DESC LIMIT $5`, p.TenantID, p.ProjectID, p.DeploymentID, cursor, limit+1)
+	rows, err := s.IAM.Pool.Query(r.Context(), `WITH page AS MATERIALIZED (SELECT `+batchColumns+batchJoins+` WHERE `+scopedManifest+
+		` AND ($4::uuid='00000000-0000-0000-0000-000000000000' OR b.batch_id<$4) ORDER BY b.batch_id DESC LIMIT $5)
+        SELECT page.*,counts.installed,counts.failed FROM page CROSS JOIN LATERAL
+        (SELECT count(*) FILTER(WHERE t.state='installed') installed,count(*) FILTER(WHERE t.state='failed' OR t.boot_prepare_message IS NOT NULL OR j.status IN ('failed','cancelled')) failed
+        FROM provision.install_target t LEFT JOIN kickoff.job j ON j.job_id=t.boot_prepare_job_id WHERE t.batch_id=page.batch_id) counts ORDER BY page.batch_id DESC`, p.TenantID, p.ProjectID, p.DeploymentID, cursor, limit+1)
 	if err != nil {
 		return err
 	}
@@ -359,7 +362,8 @@ func (s *Service) listBatches(w http.ResponseWriter, r *http.Request) error {
 			out.NextCursor = pageToken(scope, out.Items[len(out.Items)-1].BatchId)
 			break
 		}
-		item, err := scanBatch(rows)
+		var item h.ProvisionBatch
+		err := rows.Scan(&item.BatchId, &item.ManifestId, &item.ReleaseId, &item.CmdbRevisionId, &item.CreatedAt, &item.TargetCount, &item.InstalledCount, &item.FailedCount)
 		if err != nil {
 			return err
 		}
@@ -367,6 +371,27 @@ func (s *Service) listBatches(w http.ResponseWriter, r *http.Request) error {
 	}
 	if err = rows.Err(); err != nil {
 		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+
+func (s *Service) batchProgress(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.read")
+	if err != nil {
+		return err
+	}
+	id, err := iam.ID(r, "batch_id")
+	if err != nil {
+		return err
+	}
+	var out h.ProvisionBatchProgress
+	err = s.IAM.Pool.QueryRow(r.Context(), `SELECT count(*) FILTER(WHERE t.state='installed'),
+ count(*) FILTER(WHERE t.state='failed' OR t.boot_prepare_message IS NOT NULL OR j.status IN ('failed','cancelled')),
+ count(*) FILTER(WHERE t.state='installing' OR (t.state='armed' AND t.expires_at>now()) OR j.status IN ('queued','running')),
+ max(greatest(t.updated_at,j.updated_at))`+targetJoins+` LEFT JOIN kickoff.job j ON j.job_id=t.boot_prepare_job_id WHERE `+scopedManifest+` AND b.batch_id=$4 GROUP BY b.batch_id`, p.TenantID, p.ProjectID, p.DeploymentID, id).Scan(&out.Installed, &out.Failed, &out.Active, &out.UpdatedAt)
+	if err != nil {
+		return visibleRowError(err)
 	}
 	iam.JSON(w, 200, out)
 	return nil
