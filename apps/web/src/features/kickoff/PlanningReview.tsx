@@ -518,6 +518,9 @@ export function PlanningReview({
     },
   );
   const pending = findings.filter((finding) => !finding.advisory);
+  const pendingConstraints = engineeringChecks.filter(
+    (check) => !check.satisfied && !check.optional,
+  );
   const historical =
     currentInputVersion != null &&
     currentInputVersion !== generation.input_version;
@@ -655,7 +658,7 @@ export function PlanningReview({
             </div>
           </div>
         )}
-        {pending.length > 0 && (
+        {(pending.length > 0 || pendingConstraints.length > 0) && (
           <div className="flex flex-wrap items-center gap-2 border-t px-5 py-3">
             <span className="text-sm font-medium">
               {w("待核对", "Needs review")}
@@ -676,6 +679,15 @@ export function PlanningReview({
                 </Button>
               ) : null;
             })}
+            {pendingConstraints.length > 0 && (
+              <Button size="sm" variant="outline" asChild>
+                <a href="#planning-review-requirements">
+                  {w("工程约束", "Engineering requirements")} ·{" "}
+                  {pendingConstraints.length}
+                  <ArrowRight className="size-3.5" />
+                </a>
+              </Button>
+            )}
           </div>
         )}
       </section>
@@ -782,13 +794,17 @@ export function PlanningReview({
         </section>
       )}
       {engineeringChecks.length > 0 && (
-        <section className="overflow-hidden rounded-xl border bg-card">
+        <section
+          id="planning-review-requirements"
+          className="scroll-mt-20 overflow-hidden rounded-xl border bg-card"
+        >
           <h3 className="border-b px-5 py-3 text-sm font-semibold">
             {w("工程约束核查", "Engineering requirements check")}
           </h3>
           <ul className="divide-y px-5">
             {engineeringChecks.map((check, index) => {
-              const Status = check.satisfied ? Info : AlertCircle;
+              const Status =
+                check.satisfied || check.optional ? Info : AlertCircle;
               return (
                 <li
                   key={check.code + ":" + check.scope + ":" + index}
@@ -796,7 +812,7 @@ export function PlanningReview({
                 >
                   <Status
                     className={
-                      check.satisfied
+                      check.satisfied || check.optional
                         ? "size-4 text-primary"
                         : "size-4 text-warning"
                     }
@@ -805,9 +821,11 @@ export function PlanningReview({
                   <div className="min-w-0 flex-1">
                     <p>{w(...check.reason)}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {check.satisfied
-                        ? w("满足", "Met")
-                        : w("待核对", "Needs review")}
+                      {check.optional
+                        ? w("资料待补（选填）", "Optional data pending")
+                        : check.satisfied
+                          ? w("满足", "Met")
+                          : w("待核对", "Needs review")}
                       {check.scope && " · " + check.scope}
                     </p>
                   </div>
@@ -1595,15 +1613,19 @@ export function PlanningReview({
                 {quantityConflict.target} / {quantityConflict.demand}
               </p>
             )}
-            {pending.length > 0 && (
+            {(pending.length > 0 || pendingConstraints.length > 0) && (
               <p className="mt-2 text-sm text-warning">
                 {w("仍有待核对项", "Items still need review")} ·{" "}
-                {sections
-                  .filter(([id]) =>
-                    pending.some((finding) => finding.tab === id),
-                  )
-                  .map(([, label]) => label)
-                  .join(" · ")}
+                {[
+                  ...(pendingConstraints.length > 0
+                    ? [w("工程约束", "Engineering requirements")]
+                    : []),
+                  ...sections
+                    .filter(([id]) =>
+                      pending.some((finding) => finding.tab === id),
+                    )
+                    .map(([, label]) => label),
+                ].join(" · ")}
               </p>
             )}
           </div>

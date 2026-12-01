@@ -61,6 +61,7 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 	}
 	nodes := map[string]device{}
 	hosts := map[string]*endpoint{}
+	unplacedGroups := map[string]bool{}
 	type fabricTierKey struct{ group, plane, device string }
 	peers := map[fabricTierKey]map[string]bool{}
 	corePeers := map[fabricTierKey]map[string]bool{}
@@ -83,6 +84,9 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 		if d.kind != "rack_scale_system" && usesGPUFabric(d.kind, d.role) &&
 			(d.parent == "" || hasAssemblyPurpose(d.externalPurposes, "compute")) {
 			hosts[d.key] = &endpoint{loss: map[string]int64{}}
+			if d.rack == "" {
+				unplacedGroups[group] = true
+			}
 		}
 	}
 	for _, e := range pairs {
@@ -112,6 +116,9 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 			}
 			for _, d := range []device{a, b} {
 				if d.kind == "switch" {
+					if d.rack == "" {
+						unplacedGroups[e.group] = true
+					}
 					plane := e.planningPlane
 					if prior := domains[e.group][d.key]; prior != "" && prior != plane {
 						plane = "shared"
@@ -190,6 +197,10 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 		group := req.NetworkGroup
 		if value(req.IndependentFailureDomains) {
 			byRack, byDomain, planes := map[string]string{}, map[string]string{}, map[string]bool{}
+			affectedRacks := map[string]bool{}
+			domainRacks := map[string]map[string]bool{}
+			sharedDomains := map[string]bool{}
+			computeRacks := map[string]bool{}
 			rackSeparated, domainSeparated, domainKnown := true, true, true
 			for key, plane := range domains[group] {
 				planes[plane] = true
@@ -198,17 +209,28 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 					rackSeparated = false
 				}
 				byRack[rack] = plane
+				if rack != "" {
+					computeRacks[rack] = true
+				}
 				domain := ""
 				if route.domain != nil {
 					domain = route.domain(nodes[key])
 				}
 				if domain == "" {
 					domainKnown = false
+					if rack != "" {
+						affectedRacks[rack] = true
+					}
 				} else if other, exists := byDomain[domain]; exists && other != plane {
 					domainSeparated = false
+					sharedDomains[domain] = true
 				}
 				byDomain[domain] = plane
 				if domain != "" && (plane == "A" || plane == "B") {
+					if domainRacks[domain] == nil {
+						domainRacks[domain] = map[string]bool{}
+					}
+					domainRacks[domain][rack] = true
 					if globalPlanes[domain] == nil {
 						globalPlanes[domain] = map[string]bool{}
 						globalGroups[domain] = map[string]bool{}
@@ -223,8 +245,14 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 			switch {
 			case !rackSeparated:
 				message = "A/B 交换机分柜未完成，请检查两平面及交换机落位 / A/B switch rack separation is incomplete; review both planes and their switch placements"
+				affectedRacks = computeRacks
 			case !domainSeparated:
 				message = "A/B 交换机已分柜，但仍共享已登记的现场故障域 / A/B switches are in separate racks but share a declared site failure domain"
+				for domain := range sharedDomains {
+					for rack := range domainRacks[domain] {
+						affectedRacks[rack] = true
+					}
+				}
 			case !domainKnown:
 				message = "A/B 交换机已分柜，部分机柜未登记现场故障域 / A/B switches are in separate racks; some site failure domains are unrecorded"
 			}
@@ -232,13 +260,24 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 			if passes {
 				available = 2
 			}
-			out = append(out, requirementIssue("SITE_REQUIREMENT_COMPUTE_DOMAINS", group, message, req, 2, available, passes))
+			finding := requirementIssue("SITE_REQUIREMENT_COMPUTE_DOMAINS", group, message, req, 2, available, passes)
+			if len(affectedRacks) > 0 {
+				finding.Detail.RackKeys = ptr(sortedStringKeys(affectedRacks))
+			}
+			out = append(out, finding)
 		}
 		if req.MinimumSurvivingGbps != nil {
 			gbps := int(worst[group] / 1_000_000_000)
 			n := *req.MinimumSurvivingGbps
 			msg := fmt.Sprintf("单台计算交换机失效后的最弱节点：要求 %d Gbps，规划可保留 %d Gbps 接入线速 / Weakest node after a switch failure: %d Gbps required, %d Gbps planned access rate retained", n, gbps, n, gbps)
-			out = append(out, requirementIssue("SITE_REQUIREMENT_COMPUTE_SURVIVAL", group, msg, req, n, gbps, gbps >= n))
+			if unplacedGroups[group] {
+				msg = "部分计算设备尚未落位，完成落位后再核查故障保留线速 / Some compute equipment is unplaced; complete placement before checking surviving access rate"
+			}
+			finding := requirementIssue("SITE_REQUIREMENT_COMPUTE_SURVIVAL", group, msg, req, n, gbps, gbps >= n && !unplacedGroups[group])
+			if unplacedGroups[group] {
+				finding.Detail.Available = nil
+			}
+			out = append(out, finding)
 		}
 	}
 	shared := map[string]bool{}

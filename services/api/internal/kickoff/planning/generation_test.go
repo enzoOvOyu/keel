@@ -256,7 +256,11 @@ func TestGenerationRepairsSmallDeviceFragmentationBeforeCost(t *testing.T) {
 	}
 	// Force the pending host's rack, while permitting small devices to relocate.
 	ds[0].groupInput.FixedRack = &in.Resources[0].ResourceKey
-	repairPlacement(ds, in, models, p)
+	racks, ok := rebuildRacks(ds, in, models, p)
+	if !ok {
+		t.Fatal("fixture placement is invalid")
+	}
+	repairPlacement(ds, racks, in, models, p)
 	if ds[0].rack != in.Resources[0].ResourceKey {
 		t.Fatal("feasible host left unplaced")
 	}

@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-01.5"
+const Version = "planning-2026-12-01.6"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -470,8 +470,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	}
 	placeStart := time.Now()
 	allocate(ds, rs, demandPairs, policy, in, draftPlanes)
-	repairPlacement(ds, in, models, policy)
-	rs, _ = rebuildRacks(ds, in, models, policy)
+	rs = repairPlacement(ds, rs, in, models, policy)
 	routing := routingForPlacement(rs, in, policy)
 	reservations := map[string][]sitePortReservation{}
 	pairs, networkIssues := networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
@@ -487,7 +486,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	issues = append(issues, siteFacilityIssues(in, ds)...)
 	assignments := computeUnitAssignments(ds, proposal, in.SiteConstraints)
 	issues = append(issues, architectureScaleFindings(assignments, ds)...)
-	issues = append(issues, computeNodeBandwidthFindings(proposal, ds, pairs, in.SiteConstraints)...)
+	issues = append(issues, computeNodeBandwidthFindings(proposal, ds, pairs, true, in.SiteConstraints)...)
 	units, unitIssues := computeUnitAssessment(in, ds, pairs, assignments, proposal.PatternIds...)
 	solution := c.KickoffPlanningSolution{SolutionKey: engineeringSolutionKey, Title: "Engineering plan", Issues: append(issues, unitIssues...), Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
 	solution.PowerEstimates = planningPowerEstimates(in, models, policy)
@@ -757,6 +756,10 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 		peers[e.b] = append(peers[e.b], e.a)
 	}
 	projected := projectEndpoints(ds, rs, order, p)
+	rackByKey := make(map[string]*rack, len(rs))
+	for _, r := range rs {
+		rackByKey[r.input.ResourceKey] = r
+	}
 	assigned := map[string]*rack{}
 	assignedDevices := map[string]device{}
 	graph := mediumGraph(in, preferredMedium(in))
@@ -791,6 +794,11 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 			// A same-rack group is admitted only when the complete remaining group fits.
 			if value(d.groupInput.SameRack) && groups[d.group] == nil {
 				copyRack := r.copyOccupancy()
+				copyRack.sharedPower = nil
+				for _, budget := range r.sharedPower {
+					copy := *budget
+					copyRack.sharedPower = append(copyRack.sharedPower, &copy)
+				}
 				can := true
 				for _, member := range ds {
 					if member.group != d.group || member.rack != "" {
@@ -815,12 +823,7 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 				if otherRack == nil {
 					if candidate, ok := projected[peer]; ok {
 						other = candidate
-						for _, r := range rs {
-							if r.input.ResourceKey == other.rack {
-								otherRack = r
-								break
-							}
-						}
+						otherRack = rackByKey[other.rack]
 					}
 				}
 				if otherRack == nil || otherRack == r {
@@ -1559,6 +1562,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 		for _, key := range []string{target, other} {
 			if r := geometryByRack[key]; r != nil {
 				by[key] = r.copyOccupancy()
+				by[key].sharedPower = nil
 			}
 		}
 		for _, d := range candidate {
@@ -1592,6 +1596,9 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 		}
 		v := score(candidate)
 		if lexLess(v, best) {
+			if _, ok := rebuildRacks(candidate, in, models, p); !ok {
+				return false
+			}
 			copy(ds, candidate)
 			changed = true
 			best = v
@@ -2281,7 +2288,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		wiringIssues = append(wiringIssues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
 		assignments := computeUnitAssignments(ds, proposal, in.SiteConstraints)
 		wiringIssues = append(wiringIssues, architectureScaleFindings(assignments, ds)...)
-		wiringIssues = append(wiringIssues, computeNodeBandwidthFindings(proposal, ds, pairs, in.SiteConstraints)...)
+		wiringIssues = append(wiringIssues, computeNodeBandwidthFindings(proposal, ds, pairs, true, in.SiteConstraints)...)
 		units, issues := computeUnitAssessment(in, ds, pairs, assignments, proposal.PatternIds...)
 		if len(units) > 0 {
 			solution.ComputeUnits = &units

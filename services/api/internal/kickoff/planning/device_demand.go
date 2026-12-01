@@ -135,7 +135,7 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 		}
 	}
 	result.PowerEstimates = planningPowerEstimates(in, models, Policy(in))
-	shortOnPlacement := checkDevicePower(in, models, local, func(check, focus, subject string) {
+	checkDevicePower(in, models, local, func(check, focus, subject string) {
 		if focus == "" {
 			add("power", check)
 		} else {
@@ -259,22 +259,35 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 		draftPairs, networkIssues := networkWithSite(devices, proposal, sized.SiteConstraints, placementRouting{recordSwitchPlane: func(key string, plane computePlaneMask) {
 			planes[key] = plane
 		}})
-		if shortOnPlacement && len(sized.DeviceGroups) > 0 && len(draft.DeviceGroups) == len(in.DeviceGroups) {
-			trialDevices := slices.Clone(devices)
+		checkPlacement := len(sized.Resources) > 0 && len(draft.DeviceGroups) == len(in.DeviceGroups)
+		if checkPlacement {
 			policy := Policy(sized)
 			racks, _ := makeRacks(sized, models, policy)
-			reserveAssemblies(trialDevices, racks, policy)
+			reserveAssemblies(devices, racks, policy)
 			refreshAssemblyGeometry(sized, racks, models)
-			allocate(trialDevices, racks, draftPairs, policy, sized, planes)
-			repairPlacement(trialDevices, sized, models, policy)
-			if racks, ok := rebuildRacks(trialDevices, sized, models, policy); ok {
-				if finding := rackExpansionFinding(trialDevices, racks, sized, models, policy); finding != nil {
-					zh, en, _ := strings.Cut(finding.Message, " / ")
-					action("power", local(zh, en), "room", "")
+			allocate(devices, racks, draftPairs, policy, sized, planes)
+			racks = repairPlacement(devices, racks, sized, models, policy)
+			if finding := rackExpansionFinding(devices, racks, sized, models, policy); finding != nil {
+				zh, en, _ := strings.Cut(finding.Message, " / ")
+				action("power", local(zh, en), "room", "")
+			} else {
+				unplaced := map[string]int{}
+				var groups []string
+				for _, d := range devices {
+					if d.rack == "" && d.parent == "" {
+						if unplaced[d.group] == 0 {
+							groups = append(groups, d.group)
+						}
+						unplaced[d.group]++
+					}
+				}
+				slices.Sort(groups)
+				for _, group := range groups {
+					action("power", fmt.Sprintf(local("%s · %d 台未找到可用柜位，请核对机房资源和落位限制。", "%s · %d devices have no available rack position; review room capacity and placement constraints."), group, unplaced[group]), "room", "")
 				}
 			}
 		}
-		for _, check := range computeNodeBandwidthFindings(proposal, devices, draftPairs, sized.SiteConstraints) {
+		for _, check := range computeNodeBandwidthFindings(proposal, devices, draftPairs, checkPlacement, sized.SiteConstraints) {
 			if check.Code == "SITE_REQUIREMENT_COMPUTE_ACCESS" {
 				networkIssues = append(networkIssues, check)
 			}

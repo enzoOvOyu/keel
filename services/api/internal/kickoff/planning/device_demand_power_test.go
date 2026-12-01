@@ -69,6 +69,26 @@ func TestPlanningKeepsPowerWarningsPerModel(t *testing.T) {
 	}
 }
 
+func TestDeviceDemandChecksCombinedRackPlacement(t *testing.T) {
+	in, models := fixture(1, 2)
+	group := in.DeviceGroups[0]
+	model := models[*group.ModelRevisionId]
+	model.Specification.UHeight = ptr(float32(30))
+	models[*group.ModelRevisionId] = model
+	for _, key := range []string{"CPU-A", "CPU-B"} {
+		next := group
+		next.GroupKey = key
+		in.DeviceGroups = append(in.DeviceGroups, next)
+	}
+	review := DeviceDemandReview(in, models, "en")
+	for _, action := range value(review.Actions) {
+		if action.Focus == "room" && strings.Contains(action.Check, "accommodate 1 unplaced") {
+			return
+		}
+	}
+	t.Fatalf("combined rack collision was not reported: %+v", review.Checks)
+}
+
 func TestUnknownDevicePowerDoesNotDuplicateZoneFindings(t *testing.T) {
 	in, models := fixture(2, 1)
 	group := in.DeviceGroups[0]

@@ -102,8 +102,10 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 			TenantID: *actor.TenantID, ActorID: actor.UserID, ProjectID: project, PackRevision: pack,
 		}, sections, deref(result.Actions), evidence)
 		audit := map[string]any{"knowledge_pack_revision": pack, "reference_gaps": missing,
-			"retrieval": retrieval.PlanningReceipt(nil), "ai_status": "succeeded"}
-		if err != nil {
+			"retrieval": retrieval.PlanningReceipt(nil), "ai_status": "no_action"}
+		if advice != "" {
+			audit["ai_status"] = "succeeded"
+		} else if err != nil {
 			audit["ai_status"] = planningAIFailure(err)
 		}
 		auditTarget := r.URL.Query().Get("plan_id")

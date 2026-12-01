@@ -10,7 +10,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, local func(string, string) string, report func(check, focus, subject string)) bool {
+func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, local func(string, string) string, report func(check, focus, subject string)) {
 	policy := Policy(in)
 	var supplied, needed float64
 	racks := make([]*float32, len(in.Resources))
@@ -179,7 +179,6 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 			"已计入机房共享供电；启用 N−1 时采用已填写的故障后上限。",
 			"Shared room supply is included. When N−1 is enabled, recorded failover limits apply."))
 	}
-	return len(capacityByGroup) > 0 || len(oversizedGroups) > 0 || knownDevices > 0 && unknownRacks == 0 && needed > supplied
 }
 
 // Sum disjoint shared zones with their actual limits. For overlapping zones an

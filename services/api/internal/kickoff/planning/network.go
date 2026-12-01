@@ -1014,7 +1014,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				}
 			}
 
-			if dual {
+			if dual && !value(requirement.IndependentFailureDomains) {
 				issues = append(issues, planeDomainIssues(group, leaves, spines, routes, cores)...)
 			}
 			for _, key := range []string{plane, "A", "B"} {

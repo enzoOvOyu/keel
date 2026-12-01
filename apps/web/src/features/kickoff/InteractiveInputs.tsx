@@ -1168,7 +1168,7 @@ export function PlanningInputs({
                 ) : (
                   <Sparkles className="size-4" />
                 )}
-                {w("AI 核查设备需求", "AI device demand review")}
+                {w("核查设备需求", "Review device demand")}
               </Button>
               <Button
                 variant="ghost"

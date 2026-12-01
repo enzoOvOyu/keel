@@ -22,8 +22,18 @@ func (r *rack) copyOccupancy() *rack {
 // 需求预分配只为交换机选位提供邻近性锚点，不是最终事实。副本使用同一空间/功率规则。
 func projectEndpoints(ds []device, rs []*rack, order []int, p c.KickoffPlanningPolicy) map[string]device {
 	simulated := make([]*rack, 0, len(rs))
+	budgets := map[*sitePowerBudget]*sitePowerBudget{}
 	for _, r := range rs {
-		simulated = append(simulated, r.copyOccupancy())
+		next := r.copyOccupancy()
+		next.sharedPower = nil
+		for _, budget := range r.sharedPower {
+			if budgets[budget] == nil {
+				copy := *budget
+				budgets[budget] = &copy
+			}
+			next.sharedPower = append(next.sharedPower, budgets[budget])
+		}
+		simulated = append(simulated, next)
 	}
 	out := map[string]device{}
 	for _, index := range order {

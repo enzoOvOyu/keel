@@ -72,6 +72,17 @@ func TestSiteSharedPowerUsesOneCapacityForAllRacks(t *testing.T) {
 	}
 }
 
+func TestPlacementProjectionDoesNotConsumeSharedSupply(t *testing.T) {
+	in, models := fixture(2, 2)
+	in.SiteConstraints = &c.KickoffSitePlanningConstraints{FacilityGroups: ptr([]c.KickoffSiteFacilityGroup{
+		{Kind: "power", Label: "room", RackKeys: []string{"R00", "R01"}, AvailableW: ptr(float32(30000))},
+	})}
+	result := Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil)
+	if count := result.Solutions[0].UnplacedCount; count != 0 {
+		t.Fatalf("projection consumed shared supply: %d devices unplaced", count)
+	}
+}
+
 func TestSitePathCapacityUsesTheSelectedMedium(t *testing.T) {
 	id := uuid.New()
 	in := c.KickoffInteractiveInput{

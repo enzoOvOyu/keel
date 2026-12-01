@@ -116,7 +116,7 @@ type nodeCapacity struct {
 	expected, assigned map[string]int64
 }
 
-func computeNodeBandwidthFindings(p c.KickoffEngineeringProposal, ds []device, pairs []pair, site ...*c.KickoffSitePlanningConstraints) []c.KickoffPlanningIssue {
+func computeNodeBandwidthFindings(p c.KickoffEngineeringProposal, ds []device, pairs []pair, checkPlacement bool, site ...*c.KickoffSitePlanningConstraints) []c.KickoffPlanningIssue {
 	recipes := deviceComputeRecipes(p, ds, site...)
 	var requirements map[networkRequirementKey]c.KickoffSiteNetworkRequirement
 	if len(site) > 0 {
@@ -128,15 +128,19 @@ func computeNodeBandwidthFindings(p c.KickoffEngineeringProposal, ds []device, p
 	}
 	type groupRates struct {
 		nodes, short             int
+		unplaced                 int
 		minAssigned, minExpected int64
 	}
 	type node struct {
 		device
 		capacity nodeCapacity
 		dual     bool
+		unplaced bool
 	}
 	hosts := map[string]node{}
+	placed := make(map[string]bool, len(ds))
 	for _, d := range ds {
+		placed[d.key] = d.rack != ""
 		if d.kind == "rack_scale_system" || !usesGPUFabric(d.kind, d.role) ||
 			(d.parent != "" && !hasAssemblyPurpose(d.externalPurposes, "compute")) {
 			continue
@@ -163,7 +167,7 @@ func computeNodeBandwidthFindings(p c.KickoffEngineeringProposal, ds []device, p
 			}
 			rates.expected[plane] += int64(speed(port))
 		}
-		hosts[d.key] = node{d, rates, dual}
+		hosts[d.key] = node{device: d, capacity: rates, dual: dual, unplaced: checkPlacement && d.rack == ""}
 	}
 	seen := map[[2]string]bool{}
 	for _, e := range pairs {
@@ -178,6 +182,10 @@ func computeNodeBandwidthFindings(p c.KickoffEngineeringProposal, ds []device, p
 			plane = "compute"
 		}
 		h.capacity.assigned[plane] += int64(pairRate(e))
+		if checkPlacement && !placed[e.b] {
+			h.unplaced = true
+			hosts[e.a] = h
+		}
 	}
 	groups := map[groupKey]groupRates{}
 	for _, h := range hosts {
@@ -203,6 +211,9 @@ func computeNodeBandwidthFindings(p c.KickoffEngineeringProposal, ds []device, p
 			g.minExpected, g.minAssigned = min(expected, g.minExpected), min(assigned, g.minAssigned)
 			if assigned < expected || assigned == 0 {
 				g.short++
+			}
+			if h.unplaced {
+				g.unplaced++
 			}
 			groups[k] = g
 		}
@@ -234,8 +245,15 @@ func computeNodeBandwidthFindings(p c.KickoffEngineeringProposal, ds []device, p
 		if k.plane == "total" || k.plane == "compute" {
 			req := requirements[networkRequirementKey{k.group, "compute"}]
 			if minimum := req.MinimumNodeAccessGbps; minimum != nil {
-				msg := fmt.Sprintf("每节点或托盘单向计算接入要求 ≥ %d Gbps，最弱端点已配 %d Gbps / One-way compute access per server or tray requires ≥ %d Gbps; minimum wired access is %d Gbps", *minimum, available, *minimum, available)
-				check := requirementIssue("SITE_REQUIREMENT_COMPUTE_ACCESS", k.deviceGroup, msg, req, *minimum, available, available >= *minimum)
+				msg := fmt.Sprintf("每节点或托盘单向计算接入要求 ≥ %d Gbps，最弱端点已配 %d Gbps / One-way compute access per server or tray requires ≥ %d Gbps; minimum paired access is %d Gbps", *minimum, available, *minimum, available)
+				if v.unplaced > 0 {
+					msg = fmt.Sprintf("有 %d 台节点或托盘涉及未落位设备，完成落位后再核查接入线速 / %d nodes or trays depend on unplaced equipment; complete placement before checking access rate", v.unplaced, v.unplaced)
+				}
+				check := requirementIssue("SITE_REQUIREMENT_COMPUTE_ACCESS", k.deviceGroup, msg, req, *minimum, available, available >= *minimum && v.unplaced == 0)
+				if v.unplaced > 0 {
+					check.Detail.Available = nil
+					check.Count = v.unplaced
+				}
 				check.Detail.GroupKeys = ptr([]string{k.deviceGroup})
 				out = append(out, check)
 			}

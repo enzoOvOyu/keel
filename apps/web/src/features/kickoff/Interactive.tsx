@@ -883,7 +883,7 @@ function InteractiveProject() {
                   disabled={busy(run.data)}
                 >
                   <Sparkles className="size-4" />
-                  {tr("ai")}
+                  {tr(selected?.proposal ? "reuseProposal" : "ai")}
                 </Button>
                 <Button
                   variant={manual ? "secondary" : "ghost"}
@@ -895,7 +895,9 @@ function InteractiveProject() {
                 </Button>
               </div>
               <p className="text-xs leading-5 text-muted-foreground">
-                {tr("manualFallback")}
+                {tr(
+                  selected?.proposal ? "reuseProposalHelp" : "manualFallback",
+                )}
               </p>
               {manual && (
                 <>
@@ -970,7 +972,7 @@ function InteractiveProject() {
                 ) : (
                   <Sparkles className="size-4" />
                 )}
-                {tr("run")}
+                {tr(!manual && selected?.proposal ? "rerun" : "run")}
               </Button>
             </div>
           </div>

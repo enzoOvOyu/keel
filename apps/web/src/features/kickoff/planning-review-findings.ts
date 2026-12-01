@@ -483,8 +483,19 @@ type RequirementFinding = {
   scope: string;
   reason: Copy;
   satisfied: boolean;
+  optional?: boolean;
   target: PlanningInputTarget;
 };
+
+function isEngineeringRequirement(issue: Issue) {
+  return (
+    issue.code.startsWith("SITE_REQUIREMENT_") ||
+    issue.code.startsWith("SITE_STORAGE_CONCURRENT_") ||
+    issue.code === "SITE_STORAGE_CAPACITY" ||
+    issue.code === "SITE_FACILITY_CAPACITY_UNKNOWN" ||
+    issue.code === "SITE_POWER_ZONE_UNCONFIRMED"
+  );
+}
 
 function issueReason(message: string): Copy {
   const separator = message.indexOf(" / ");
@@ -496,41 +507,64 @@ function issueReason(message: string): Copy {
 export function engineeringRequirementFindings(
   issues: Issue[],
 ): RequirementFinding[] {
-  return issues
-    .filter((issue) => issue.code.startsWith("SITE_REQUIREMENT_"))
-    .map((issue) => {
-      const subject = issue.detail?.network_group ?? "";
-      const plane = issue.detail?.plane;
-      let target: PlanningInputTarget;
-      switch (issue.code) {
-        case "SITE_REQUIREMENT_RACK_DENSITY":
-          target = {
-            focus: "placement",
-            subject: issue.detail?.group_keys?.[0],
-          };
-          break;
-        case "SITE_REQUIREMENT_REUSE_EXCLUDED":
-          target = { focus: "model", subject: issue.detail?.group_keys?.[0] };
-          break;
-        case "SITE_REQUIREMENT_CABLE_MATERIALS":
-          target = { focus: "cabling" };
-          break;
-        default:
-          target = plane
+  return issues.filter(isEngineeringRequirement).map((issue) => {
+    const subject = issue.detail?.network_group ?? "";
+    const plane = issue.detail?.plane;
+    let target: PlanningInputTarget;
+    switch (issue.code) {
+      case "SITE_REQUIREMENT_RACK_DENSITY":
+        target = {
+          focus: "placement",
+          subject: issue.detail?.group_keys?.[0],
+        };
+        break;
+      case "SITE_REQUIREMENT_REUSE_EXCLUDED":
+        target = { focus: "model", subject: issue.detail?.group_keys?.[0] };
+        break;
+      case "SITE_REQUIREMENT_CABLE_MATERIALS":
+        target = { focus: "cabling" };
+        break;
+      case "SITE_REQUIREMENT_COMPUTE_DOMAINS":
+        target = { focus: "rack", subject: issue.detail?.rack_keys?.[0] };
+        break;
+      case "SITE_REQUIREMENT_COMPUTE_ACCESS":
+      case "SITE_REQUIREMENT_COMPUTE_SURVIVAL":
+        target =
+          issue.detail?.available == null
+            ? { focus: "rack-layout" }
+            : {
+                focus: "site",
+                subject: `network_requirements:compute:${subject}`,
+              };
+        break;
+      case "SITE_POWER_ZONE_UNCONFIRMED":
+      case "SITE_FACILITY_CAPACITY_UNKNOWN":
+        target = { focus: "room" };
+        break;
+      default:
+        target = issue.code.startsWith("SITE_STORAGE_")
+          ? {
+              focus: "site",
+              subject: `network_requirements:storage:${subject || (issue.code === "SITE_STORAGE_CAPACITY" ? issue.subject : "")}`,
+            }
+          : plane
             ? {
                 focus: "site",
                 subject: `network_requirements:${plane}:${subject}`,
               }
             : { focus: "network" };
-      }
-      return {
-        code: issue.code,
-        scope: issue.subject,
-        reason: issueReason(issue.message),
-        satisfied: issue.severity === "info",
-        target,
-      };
-    });
+    }
+    return {
+      code: issue.code,
+      scope: issue.subject,
+      reason: issueReason(issue.message),
+      satisfied:
+        issue.severity === "info" &&
+        issue.code !== "SITE_POWER_ZONE_UNCONFIRMED",
+      optional: issue.code === "SITE_POWER_ZONE_UNCONFIRMED",
+      target,
+    };
+  });
 }
 
 export function reviewFindings(
@@ -548,7 +582,7 @@ export function reviewFindings(
   return issues
     .filter(
       (issue) =>
-        !issue.code.startsWith("SITE_REQUIREMENT_") &&
+        !isEngineeringRequirement(issue) &&
         !issue.code.startsWith("SITE_BOOT_") &&
         !(hasDevicePowerFinding && isLegacyFacilityLoad(issue)) &&
         ![

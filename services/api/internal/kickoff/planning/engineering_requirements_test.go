@@ -139,9 +139,8 @@ func TestComputePlaneRackIsolationWithoutDeclaredDomains(t *testing.T) {
 				}
 			}
 			allocate(ds, racks, nil, p, in, map[string]computePlaneMask{"a": 1, "b": 2})
-			repairPlacement(ds, in, models, p)
-			racks, ok := rebuildRacks(ds, in, models, p)
-			if !ok || ds[0].rack == "" || (ds[1].rack != "") != tc.wantPlaced || ds[0].rack == ds[1].rack {
+			racks = repairPlacement(ds, racks, in, models, p)
+			if ds[0].rack == "" || (ds[1].rack != "") != tc.wantPlaced || ds[0].rack == ds[1].rack {
 				t.Fatalf("unexpected placement of A and B: %q / %q", ds[0].rack, ds[1].rack)
 			}
 			if !tc.wantPlaced {
@@ -268,7 +267,7 @@ func TestComputeBandwidthCountsOneDirectionAndOnlyComputePorts(t *testing.T) {
 	templates = append(templates, cm.CmdbPortTemplate{Name: "storage", TemplatePath: "storage/data", SupportedSpeedBps: []int{400_000_000_000}})
 	d.model.PortTemplates = &templates
 	proposal := c.KickoffEngineeringProposal{PatternIds: []string{"ethernet-dual-plane"}}
-	findings := computeNodeBandwidthFindings(proposal, []device{d}, append(links, links[0]))
+	findings := computeNodeBandwidthFindings(proposal, []device{d}, append(links, links[0]), false)
 	if len(findings) != 3 {
 		t.Fatalf("expected per-plane and combined budgets, got %+v", findings)
 	}
@@ -281,7 +280,7 @@ func TestComputeBandwidthCountsOneDirectionAndOnlyComputePorts(t *testing.T) {
 	site := &c.KickoffSitePlanningConstraints{NetworkRequirements: ptr([]c.KickoffSiteNetworkRequirement{
 		{Plane: c.KickoffRequirementCompute, MinimumNodeAccessGbps: ptr(4000)},
 	})}
-	findings = computeNodeBandwidthFindings(proposal, []device{d}, links, site)
+	findings = computeNodeBandwidthFindings(proposal, []device{d}, links, false, site)
 	if !slices.ContainsFunc(findings, func(f c.KickoffPlanningIssue) bool {
 		return f.Code == "SITE_REQUIREMENT_COMPUTE_ACCESS" && value(f.Detail.Available) == 3200 && value(f.Detail.Required) == 4000 && f.Severity != "info"
 	}) {
@@ -290,7 +289,7 @@ func TestComputeBandwidthCountsOneDirectionAndOnlyComputePorts(t *testing.T) {
 	// Each plane has the same four ports, but one switch port can only negotiate 200G.
 	links[0].bp.SupportedSpeedBps = []int{200_000_000_000}
 	links[0].ap.SupportedSpeedBps = []int{400_000_000_000, 200_000_000_000}
-	findings = computeNodeBandwidthFindings(proposal, []device{d}, links)
+	findings = computeNodeBandwidthFindings(proposal, []device{d}, links, false)
 	for _, finding := range findings {
 		if value(finding.Detail.Plane) == "A" && (value(finding.Detail.Available) != 1400 || finding.Code != "COMPUTE_NODE_LINK_DEFICIT") {
 			t.Fatalf("lower switch rate should reduce the 1.6T plane to 1.4T: %+v", finding)

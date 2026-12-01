@@ -343,6 +343,32 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 			}
 		}
 	}
+	short := map[string]bool{}
+	for _, finding := range issues {
+		if finding.Detail != nil && finding.Detail.NetworkGroup != nil {
+			short[*finding.Detail.NetworkGroup] = true
+		}
+	}
+	checked := map[string]float32{}
+	for _, unit := range out {
+		for _, lane := range unit.Planes {
+			if bound := lane.CrossSuOversubscriptionLowerBound; bound != nil {
+				checked[unit.NetworkGroup] = max(checked[unit.NetworkGroup], *bound)
+			}
+		}
+	}
+	for group, bound := range checked {
+		req := requirements[networkRequirementKey{group, "compute"}]
+		if short[group] || req.MaxInterSuOversubscription == nil {
+			continue
+		}
+		target := *req.MaxInterSuOversubscription
+		message := fmt.Sprintf("跨 SU 超售目标 ≤ %.2f:1，已接端口推算的最不利下界 %.2f:1 / Cross-SU oversubscription target ≤ %.2f:1; worst modeled lower bound %.2f:1", target, bound, target, bound)
+		finding := issue("network", "SITE_REQUIREMENT_CROSS_SU_CAPACITY_SUMMARY", group, message, 1)
+		finding.Severity = "info"
+		finding.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: ptr(group), Plane: ptr("compute")}
+		issues = append(issues, finding)
+	}
 	sortComputeFindings(issues)
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].NetworkGroup == out[j].NetworkGroup {
