@@ -1530,36 +1530,29 @@ export function PlanningInputs({
                               />
                             </div>
                           )}
-                        {g.asset_type === "switch" &&
-                          g.purpose === "oob" &&
-                          value.network_technology !== "infiniband" &&
-                          value.device_groups.some((group) =>
-                            ["h100", "h200", "b200", "b300"].includes(
-                              group.platform || "",
-                            ),
-                          ) && (
-                            <div className="mt-2">
-                              <Choice
-                                label={w("带外交换机角色", "OOB switch role")}
-                                value={
-                                  g.role === "oob_aggregation"
-                                    ? "oob_aggregation"
-                                    : "oob_switch"
-                                }
-                                onChange={(role) => group(n, { role })}
-                                options={[
-                                  [
-                                    "oob_switch",
-                                    w("管理接入", "Management access"),
-                                  ],
-                                  [
-                                    "oob_aggregation",
-                                    w("管理汇聚", "Management aggregation"),
-                                  ],
-                                ]}
-                              />
-                            </div>
-                          )}
+                        {g.asset_type === "switch" && g.purpose === "oob" && (
+                          <div className="mt-2">
+                            <Choice
+                              label={w("带外交换机角色", "OOB switch role")}
+                              value={
+                                g.role === "oob_aggregation"
+                                  ? "oob_aggregation"
+                                  : "oob_switch"
+                              }
+                              onChange={(role) => group(n, { role })}
+                              options={[
+                                [
+                                  "oob_switch",
+                                  w("管理接入", "Management access"),
+                                ],
+                                [
+                                  "oob_aggregation",
+                                  w("管理汇聚", "Management aggregation"),
+                                ],
+                              ]}
+                            />
+                          </div>
+                        )}
                       </td>
                       <td className="px-3">
                         <div className="flex">
@@ -1669,7 +1662,18 @@ export function PlanningInputs({
                                     key={check}
                                     className="flex flex-wrap items-baseline justify-between gap-x-3"
                                   >
-                                    <span>{check}</span>
+                                    <span className="inline-flex items-baseline gap-1.5">
+                                      {demandCheck.data.advice === check && (
+                                        <Sparkles
+                                          className="size-3.5 shrink-0 self-center text-primary"
+                                          aria-label={w(
+                                            "AI 建议优先处理",
+                                            "AI-prioritized action",
+                                          )}
+                                        />
+                                      )}
+                                      {check}
+                                    </span>
                                     {action && (
                                       <button
                                         type="button"
@@ -1692,15 +1696,6 @@ export function PlanningInputs({
                         </div>
                       ))}
                     </dl>
-                    {demandCheck.data.advice && (
-                      <p className="flex gap-2 rounded-md bg-primary/5 px-3 py-2.5">
-                        <Sparkles
-                          className="mt-0.5 size-4 shrink-0 text-primary"
-                          aria-hidden="true"
-                        />
-                        <span>{demandCheck.data.advice}</span>
-                      </p>
-                    )}
                   </>
                 )
               )}

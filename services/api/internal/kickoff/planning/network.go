@@ -517,6 +517,13 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			spineLoad := map[string]int64{}
 			leafUnit := map[string]string{}
 			usesLocalSpines := plannedLayout.nodesPerCohort == 0 || plannedLayout.usesLocalSpines
+			if dual && structured && reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes < dgxB300ReferenceNodes {
+				leafChannels := make([]int, 0, min(2, len(leaves)))
+				for _, leaf := range leaves[:min(2, len(leaves))] {
+					leafChannels = append(leafChannels, len(referenceSwitchPorts(reference, leaf.model, ports[leaf.key])))
+				}
+				usesLocalSpines = !compactB300Direct(reference, referenceNodes, leafChannels)
+			}
 			availableBandwidth := make(map[string]int64, len(leaves))
 			if (rail || dual) && usesLocalSpines && len(spines) > 0 {
 				for _, leaf := range leaves {
@@ -816,6 +823,17 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					}
 					if storageRate == 0 || found {
 						gap(d, planeKey, slot.label, found)
+						if plane == "management" && !found && value(ap.Connector) != "" {
+							g := gaps[planeKey]
+							if g.missingAccess == nil {
+								g.missingAccess = map[string]cm.CmdbPortTemplate{}
+							}
+							g.missingAccess[capacityKey] = ap
+							g.missingKnown++
+							if isCopperAccess(ap) {
+								g.missingCopper++
+							}
+						}
 					}
 				}
 				if storageRate > 0 {
@@ -831,7 +849,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			if plane == "oob" && len(oobAggregation) == 0 {
 				for _, leaf := range leaves {
 					if leaf.parent != "" {
-						i := issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, "整柜带外已选出口；请选择可接入的带外汇聚设备 / Select the upstream switch for the rack OOB uplinks", 1)
+						i := issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, "整柜带外缺柜外上联。请在设备需求将柜外交换机设为带外管理，并选择管理汇聚角色 / For rack OOB uplinks, select the OOB management purpose and the management aggregation role for upstream switches in Device Demand", 1)
 						i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{leaf.group}), NetworkGroup: &group, Plane: &plane}
 						issues = append(issues, i)
 					}
@@ -997,6 +1015,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				i := issue("network", "ENDPOINT_CAPACITY_GAP", fmt.Sprintf("%s/%s", key, group), message, g.required-g.available)
 				i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr(sortedStringKeys(g.groups)),
 					NetworkGroup: ptr(group), Plane: ptr(key), Rails: &rails, Required: ptr(g.required), Available: ptr(g.available)}
+				if key == "management" {
+					i.Message = managementCapacityMessage(g, leaves, ports, mode != "converged" && !value(requirement.ExistingSwitchesOnly))
+				}
 				issues = append(issues, i)
 			}
 		}
@@ -1020,8 +1041,55 @@ func storagePeerLane(path string) string {
 }
 
 type endpointGap struct {
-	required, available int
-	groups, rails       map[string]bool
+	required, available, missingCopper, missingKnown int
+	groups, rails                                    map[string]bool
+	missingAccess                                    map[string]cm.CmdbPortTemplate
+}
+
+// A suggested switch configuration must supply ports compatible with every
+// remaining access profile. Mixed incompatible profiles retain their counts.
+func managementCapacityMessage(g *endpointGap, leaves []device, ports map[string][]cm.CmdbPortTemplate, suggest bool) string {
+	missing := g.required - g.available
+	other := g.missingKnown - g.missingCopper
+	unknown := missing - g.missingKnown
+	zh := fmt.Sprintf("带内管理已配 %d/%d 个端点，缺 %d 个接入端点（铜口 %d、其他 %d、介质待核 %d）", g.available, g.required, missing, g.missingCopper, other, unknown)
+	en := fmt.Sprintf("In-band management has %d of %d endpoints; %d are missing (%d copper, %d other, %d with unconfirmed media)", g.available, g.required, missing, g.missingCopper, other, unknown)
+	var best device
+	perSwitch := 0
+	if suggest && unknown == 0 {
+		checked := map[string]bool{}
+		for _, leaf := range leaves {
+			if checked[leaf.group] {
+				continue
+			}
+			checked[leaf.group] = true
+			count := 0
+			for _, p := range ports[leaf.key] {
+				fits := true
+				for _, endpoint := range g.missingAccess {
+					if isCopperAccess(p) != isCopperAccess(endpoint) || !compatible(p, endpoint) {
+						fits = false
+						break
+					}
+				}
+				if fits {
+					count++
+				}
+			}
+			if count > perSwitch {
+				best, perSwitch = leaf, count
+			}
+		}
+	}
+	if perSwitch > 0 {
+		extra := (missing + perSwitch - 1) / perSwitch
+		zh += fmt.Sprintf("。按每台 %d 个兼容口，建议在设备需求为 %s 增加 %d 台同配置交换机", perSwitch, best.group, extra)
+		en += fmt.Sprintf(". With %d compatible ports per switch, add %d switches of the existing %s configuration in Device Demand", perSwitch, extra, best.group)
+	} else {
+		zh += "。在设备需求核对带内交换机的端口介质、速率和数量"
+		en += ". Review switch port media, speed and quantity in Device Demand"
+	}
+	return zh + " / " + en
 }
 
 func sortedStringKeys(m map[string]bool) []string {

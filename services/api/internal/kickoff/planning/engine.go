@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-01.1"
+const Version = "planning-2026-12-01.2"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -1742,7 +1742,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 	leafDemand := []int64{}
 	spineDemand := []int64{}
 	minimumSpines, minimumCore := 0, 0
-	singleRackGB300 := false
+	directLeafArchitecture := false
 	if !referenceConflict && structured && len(referenceDemand) > 0 {
 		if reference.NativeRailPorts && reference.ReferenceID == "gb200-nvl72" {
 			units := (referenceNodes + gb200ReferenceRacks - 1) / gb200ReferenceRacks
@@ -1810,7 +1810,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 						perPlane += leafDemand[i] * int64(reference.LaneRateBps)
 					}
 				}
-				singleRackGB300 = !layout.usesLocalSpines
+				directLeafArchitecture = !layout.usesLocalSpines
 				if layout.usesLocalSpines {
 					spineDemand = []int64{perPlane, perPlane}
 				}
@@ -1835,6 +1835,30 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			}
 		}
 	}
+	if dual && structured && reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes < dgxB300ReferenceNodes {
+		var leafChannels []int
+		for _, candidates := range [][]c.KickoffInteractiveDeviceGroup{out, unassigned} {
+			for _, g := range candidates {
+				if g.AssetType != "switch" || g.Quantity <= 0 || len(leafChannels) >= 2 {
+					continue
+				}
+				role := switchGroupRole(g)
+				if role != "leaf" && role != "" && role != "unassigned" {
+					continue
+				}
+				m, _ := planningModel(g, models[value(g.ModelRevisionId)])
+				n := len(referenceSwitchPorts(reference, m, planningSwitchSlots(m, "compute")))
+				if role != "leaf" && n < referenceNodes*len(reference.RailPortPaths) {
+					continue
+				}
+				for i := 0; i < g.Quantity && len(leafChannels) < 2; i++ {
+					leafChannels = append(leafChannels, n)
+				}
+			}
+		}
+		directLeafArchitecture = compactB300Direct(reference, referenceNodes, leafChannels)
+	}
+
 	storageGroup := value(groups[0].NetworkGroup)
 	storageMode := siteStorageModes(in.SiteConstraints)[storageGroup]
 	storagePlan := storagePlans(in.SiteConstraints)[storageGroup]
@@ -1895,7 +1919,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			rate = reference.LaneRateBps
 		}
 		if role == "leaf" {
-			if singleRackGB300 {
+			if directLeafArchitecture {
 				return int64(len(ports))
 			}
 			return int64(downlinkCapacity(ports, rate))
@@ -1924,7 +1948,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		case "spine":
 			demand = spineDemand
 			minimum = minimumSpines
-			if singleRackGB300 {
+			if directLeafArchitecture {
 				demand = []int64{0, 0}
 			} else if len(demand) == 0 && len(leafDemand) > 0 && (structured || !dual || existing["leaf"] > 2) {
 				demand = []int64{computeBps}
@@ -1947,6 +1971,9 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				demand[i] = int64(math.Ceil(float64(downstream) / coreRatio))
 			}
 		case "oob_switch", ManagementSwitchRole, "storage_switch":
+			if role == ManagementSwitchRole && storageMode != "converged" {
+				continue // Actual management matches are reported per compatible endpoint by the wiring pass.
+			}
 			plane := "storage"
 			if role == "oob_switch" {
 				plane = "oob"
@@ -2095,7 +2122,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				recommendation.FixedRack == nil && recommendation.FixedRow == nil &&
 				recommendation.FixedUStart == nil && recommendation.FixedUPositions == nil && len(value(value(in.SiteConstraints).ExternalLinks)) == 0 {
 				required := additionalSwitches(demand, minimum, nil, recommendation.GroupKey, unit)
-				if spare := fleet[0].count - required; spare > 0 && (required > 0 || singleRackGB300 && role == "spine") {
+				if spare := fleet[0].count - required; spare > 0 && (required > 0 || directLeafArchitecture && role == "spine") {
 					for i := range out {
 						if out[i].GroupKey == recommendation.GroupKey {
 							out[i].Quantity = required

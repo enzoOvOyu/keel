@@ -100,7 +100,7 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 		}
 		advice, err := s.Skill.ExplainDeviceDemand(r.Context(), skill.Request{
 			TenantID: *actor.TenantID, ActorID: actor.UserID, ProjectID: project, PackRevision: pack,
-		}, sections, language, evidence)
+		}, sections, deref(result.Actions), evidence)
 		audit := map[string]any{"knowledge_pack_revision": pack, "reference_gaps": missing,
 			"retrieval": retrieval.PlanningReceipt(nil), "ai_status": "succeeded"}
 		if err != nil {

@@ -229,6 +229,9 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 				}
 				continue
 			}
+			if network.ReferenceId == "dgx-h200-superpod-ib" && quantity == dgxIBReferenceNodesWithUFM {
+				add("compute", label+" · "+local("UFM 首档为 31 台计算主机，网络按 32 节点 SU 定容。", "The first UFM-equipped tier has 31 compute hosts and network capacity sized for a 32-node SU."))
+			}
 			if finding := computeScaleShortfall(ref, quantity, kind, network.NetworkGroup, ref.ReferenceId); finding != nil {
 				suggestions = append(suggestions, *finding)
 			} else if quantity > 0 {

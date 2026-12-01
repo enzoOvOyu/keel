@@ -213,6 +213,21 @@ func referenceLeafCohortCount(rule *skill.WiringProfile, nodes int, dual bool) i
 	return 2 * len(rule.RailGroups)
 }
 
+// A compact DGX B300 can stay within its two Leaf switches only when
+// each plane's eight channels per node fit on its own selected switch.
+func compactB300Direct(rule *skill.WiringProfile, nodes int, leafChannels []int) bool {
+	if rule == nil || rule.ReferenceID != "dgx-b300-spectrum" || nodes <= 0 ||
+		nodes >= dgxB300ReferenceNodes || len(leafChannels) == 0 {
+		return false
+	}
+	for _, n := range leafChannels[:min(2, len(leafChannels))] {
+		if n < nodes*len(rule.RailPortPaths) {
+			return false
+		}
+	}
+	return true
+}
+
 // A cohort owns one Leaf per Rail and plane. Its full uplink budget is
 // reserved even when the final cohort is only partially populated.
 type dualReferenceLayout struct {

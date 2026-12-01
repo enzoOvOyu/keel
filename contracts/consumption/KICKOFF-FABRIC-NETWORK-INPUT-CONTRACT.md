@@ -321,6 +321,9 @@ Kickoff 1.39.0 的设备需求核查接收当前草稿。编辑已有方案时�
 `minimum_node_access_gbps` 是节点或计算托盘在故障前所有配置平面的单向最低接入线速，单位 Gbit/s。它与 `minimum_surviving_gbps` 各自核算。精确匹配 DGX B300 Spectrum-X 和 GB300 NVL72 双平面时，缺省分别为每台 6,400 Gbit/s 和每托盘 3,200 Gbit/s。其他型号未填目标时继续按型号计算口预算核算。该值沿 `effective_network_requirements` 和既有 `network.planning_requirements` JSON 工程事实保存。存储和管理设备、端口不计入 GPU 计算定容。明确的独立／共网／不用存储设置按网络组应用；老草稿仅在没有组级存储设置时使用项目级开关。带内接入与 OOB 按各自设备用途和明确选择计算。
 
 - 完整参考规模随选定参考和网络组确定。DGX H100／H200／B200 SuperPOD 名义 SU 为 32 台，使用官方 UFM 接法的首档为 31 台 GPU 服务器；DGX B300 Spectrum-X 为 64 台，DGX GB200 SuperPOD 为 8 个 NVL72 整柜，GB300 Enterprise Spectrum-X 为 1 个 NVL72 整柜。设备需求核查和生成共用型号及定容规则，按 GPU 服务器或整柜计算下限差额，保留用户输入数量。低于首档时，机架式 InfiniBand 保留 Rail 并按本期端点和 UFM 定容，DGX B300 按本期 A/B 端口预算定容并保留 Rail，GB200 按实际整柜数保留四条 Rail。`compact_reference_su` 记录 DGX B300 实际定容模式。GB300 按最多两个整柜组织每条 Rail/Plane 的 Leaf，独立核算参考上联。
+- DGX B300 本期缩编仅在两个平面分别能由一台 Leaf 的已选兼容端口承接时省去计算 Spine。设备需求和接线沿同一容量判定。单面超过一台 Leaf 的能力时继续核算上联。带内端口缺口来自同组实际配对结果，按介质及兼容速率核对。建议增配时沿用已有兼容配置，项目明确仅使用已选设备时只报告缺口。
+- 带外交换机沿设备组现有 `role` 区分接入和管理汇聚，同样适用于 NVL72。柜外上联按选定参考和同组已登记汇聚端口核算对端及线速。
+- DGX H200 的 UFM 首档同时显示 31 台计算主机和 32 节点 SU 网络定容口径。设备需求 AI 从确定性核查返回的实际修改动作中选优先项，已有 HTTP `advice` 返回该项原文。
 - 设备需求核查按容量核算多余的计算交换机。型号和端口模式明确且没有专用落位或外联约束时，多出的同组选购 Leaf／Spine 以计划备件保留型号和数量，从实施端接及落位清单排除。只在正常确认入库时登记为 CMDB 项目备件，既有 Fabric 排除规则沿用原契约。核查操作本身只读。
 - GB300 Enterprise Spectrum-X 单柜保留四条 Rail × A/B 的托盘接入，不生成独立 GPU Spine 或 Leaf–Spine 上联。独立存储、带内、OOB 和明确填写的外联仍按各自范围布线。两柜、四柜、八柜分别沿官方 Spine 档位 4、8、12 台核算；每组 Leaf 最多两柜，奇数规模末组按实际一柜端口和带宽计算。实际型号不足时报告缺失，不创建设备。超过八柜属于项目适配，需复核上联层和跨柜容量。工程输入进入生成前先以当前草稿发起设备需求核查，结果留在设备需求区供用户调整或确认继续，AI 解释缺席时保留确定性结果。 [NVIDIA 双平面规划](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html#compute-node-east-west-fabric-table)
 - 跨 SU 按同一网络组、同一平面的端接构建 Leaf→Spine→Core 后再下行的路径，使用源接入、共享链路和对端接入的最大流。逐 SU 容量与连续、交替两种 SU 分组的并发切面分别核查。这些结果表示对应流量分布的规划物理上界。

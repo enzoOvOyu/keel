@@ -36,7 +36,7 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 		compact               bool
 	}{
 		{"hgx-b300", 32, 8, 4, false}, {"hgx-b300", 48, 16, 6, false}, {"hgx-b300", 64, 16, 8, false}, {"hgx-b300", 128, 32, 16, false},
-		{"dgx-b300-spectrum", 2, 2, 2, true}, {"dgx-b300-spectrum", 4, 2, 2, false}, {"dgx-b300-spectrum", 63, 16, 8, false}, {"dgx-b300-spectrum", 64, 16, 8, false},
+		{"dgx-b300-spectrum", 2, 2, 0, true}, {"dgx-b300-spectrum", 4, 2, 0, true}, {"dgx-b300-spectrum", 63, 16, 8, false}, {"dgx-b300-spectrum", 64, 16, 8, false},
 	} {
 		t.Run(fmt.Sprintf("%s/%d/compact=%v", tc.reference, tc.nodes, tc.compact), func(t *testing.T) {
 			proposal := c.KickoffEngineeringProposal{ReferenceId: tc.reference, PatternIds: []string{"ethernet-dual-plane"}}
@@ -70,9 +70,9 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 				for _, group := range sized.DeviceGroups {
 					counts[group.GroupKey] = group.Quantity
 				}
-				if len(spares) != 22 || counts["leaf"] != 2 || counts["spine"] != 2 ||
+				if len(spares) != 24 || counts["leaf"] != 2 || counts["spine"] != 0 ||
 					spares[1].Status != "planned_spare" || value(spares[1].Item.Attributes.Engineering)["planning.inventory_role"] != "spare" {
-					t.Fatalf("expected 14 Leaf and 6 Spine spares, got %d with findings %+v", len(spares), findings)
+					t.Fatalf("expected 14 Leaf and 8 Spine spares, got %d with findings %+v", len(spares), findings)
 				}
 				// 历史采购状态只作记录，已选数量约束仍允许这些交换机参与规划。
 				leaf.Procurement = ptr(c.KickoffInteractiveDeviceGroupProcurement("purchase"))
@@ -107,7 +107,12 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 			if counts["leaf"] != tc.leaves || counts["spine"] != tc.spines {
 				t.Fatalf("sizing %v", counts)
 			}
-			pairs, _ := networkWithSite(devices, proposal, site)
+			pairs, findings := networkWithSite(devices, proposal, site)
+			if tc.spines == 0 && slices.ContainsFunc(findings, func(i c.KickoffPlanningIssue) bool {
+				return i.Code == "UPLINK_CAPACITY_GAP" || i.Code == "SPINE_GROUP_REQUIRED"
+			}) {
+				t.Fatalf("compact single-Leaf planes cannot require Spine: %+v", findings)
+			}
 			planeBySwitch, railByLeaf := map[string]string{}, map[string]int{}
 			railsByPlane := map[string]map[int]bool{"A": {}, "B": {}}
 			links := map[string]int{}
@@ -153,7 +158,9 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 				}
 			}
 			expectedUplinks := tc.nodes * 16
-			if tc.reference == "dgx-b300-spectrum" && !smallDGX {
+			if tc.spines == 0 {
+				expectedUplinks = 0
+			} else if tc.reference == "dgx-b300-spectrum" && !smallDGX {
 				expectedUplinks = tc.leaves * 64
 			}
 			if links[""] != tc.nodes*16 || links["leaf"] != expectedUplinks || len(railByLeaf) != tc.leaves {

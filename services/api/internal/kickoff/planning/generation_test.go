@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
+	"strings"
 	"testing"
 )
 
@@ -482,6 +483,38 @@ func TestHostManagementRejectsSameRateQSFPForCopperLAN(t *testing.T) {
 	if len(pairs) != 1 || pairs[0].b != "far" {
 		t.Fatalf("wrong copper pairing: %+v %+v", pairs, issues)
 	}
+}
+
+func TestInBandCapacityReportsOnlyCompatiblePorts(t *testing.T) {
+	port := func(path, connector string) cm.CmdbPortTemplate {
+		return cm.CmdbPortTemplate{Name: path, TemplatePath: path, Connector: ptr(connector),
+			PortKind: "ethernet", SupportedSpeedBps: []int{1_000_000_000}}
+	}
+	lan := port("management/host", "RJ45")
+	host := cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{lan})}
+	ds := []device{
+		{key: "host-a", group: "GPU", kind: "server", model: host},
+		{key: "host-b", group: "GPU", kind: "server", model: host},
+		{key: "host-c", group: "GPU", kind: "server", model: host},
+		{key: "copper", group: "MGMT-COPPER", kind: "switch", role: ManagementSwitchRole,
+			model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{port("ports/1", "RJ45")})}},
+		{key: "optical", group: "MGMT-OPTICAL", kind: "switch", role: ManagementSwitchRole,
+			model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{port("ports/1", "SFP"), port("ports/2", "SFP")})}},
+	}
+	links, findings := network(ds, c.KickoffEngineeringProposal{})
+	if len(links) != 1 {
+		t.Fatalf("expected one compatible in-band port: %+v", links)
+	}
+	for _, finding := range findings {
+		if finding.Code == "ENDPOINT_CAPACITY_GAP" && value(finding.Detail.Plane) == "management" {
+			if finding.Count != 2 || !strings.Contains(finding.Message, "铜口 2") ||
+				!strings.Contains(finding.Message, "MGMT-COPPER 增加 2 台") {
+				t.Fatalf("incorrect compatible-port shortage: %+v", finding)
+			}
+			return
+		}
+	}
+	t.Fatalf("missing in-band capacity finding: %+v", findings)
 }
 
 func TestPlanningAOCRecognizesPublishedCatalogConstruction(t *testing.T) {
