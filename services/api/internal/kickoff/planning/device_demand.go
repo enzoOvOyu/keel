@@ -299,7 +299,7 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 		var relevant []c.KickoffPlanningIssue
 		for _, item := range append(append(modeIssues, suggestions...), networkIssues...) {
 			switch item.Code {
-			case "FAILURE_DOMAIN_UNEVALUATED", "REFERENCE_SCALE_ADAPTED", "REFERENCE_DUAL_PLANE_ADAPTED":
+			case "REFERENCE_SCALE_ADAPTED", "REFERENCE_DUAL_PLANE_ADAPTED":
 				continue
 			case "OOB_MANAGEMENT_PORT_UNKNOWN", "ASSEMBLY_OOB_UPLINK_UNKNOWN", "OOB_UPLINK_CAPACITY_GAP", "UPLINK_CAPACITY_GAP":
 				if group := deviceGroups[item.Subject]; group != "" {

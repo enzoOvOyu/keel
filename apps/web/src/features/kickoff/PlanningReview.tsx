@@ -723,9 +723,9 @@ export function PlanningReview({
                 network.pattern_id !== "ethernet-dual-plane" &&
                   w("Rail 优化 · Leaf–Spine", "Rail-optimized Leaf–Spine"),
                 req?.independent_failure_domains &&
-                  w("要求独立故障域", "Separate failure domains required"),
+                  w("A/B 交换机分柜", "Separate A/B switch racks"),
                 req?.independent_failure_domains === false &&
-                  w("未要求独立故障域", "Separate failure domains optional"),
+                  w("允许 A/B 交换机共柜", "A/B switches may share racks"),
                 req?.minimum_node_access_gbps != null &&
                   w(
                     `单向接入 ≥ ${req.minimum_node_access_gbps.toLocaleString()} Gbps / ${accessUnit}`,
@@ -836,7 +836,10 @@ export function PlanningReview({
                       size="sm"
                       onClick={() => onAdjust(check.target)}
                     >
-                      {w(...inputAction[check.target.focus])}
+                      {w(
+                        ...(check.actionLabel ??
+                          inputAction[check.target.focus]),
+                      )}
                     </Button>
                   )}
                 </li>

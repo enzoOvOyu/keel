@@ -454,10 +454,7 @@ export function NetworkPlanningInputs({
                   })
                 }
               />
-              {w(
-                "A/B 平面使用独立故障域",
-                "Require disjoint A/B failure domains",
-              )}
+              {w("A/B 交换机分柜", "Place A/B switches in separate racks")}
             </label>
           )}
           <Field

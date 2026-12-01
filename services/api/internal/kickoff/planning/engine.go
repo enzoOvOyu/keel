@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-01.6"
+const Version = "planning-2026-12-01.7"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -481,7 +481,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		pairs, networkIssues = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
 	}
 	issues = append(issues, networkIssues...)
-	issues = append(issues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
+	issues = append(issues, computeRequirementIssues(in, ds, pairs, proposal.PatternIds)...)
 	issues = append(issues, densityRequirementIssues(in, ds)...)
 	issues = append(issues, siteFacilityIssues(in, ds)...)
 	assignments := computeUnitAssignments(ds, proposal, in.SiteConstraints)
@@ -2285,7 +2285,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		reservations := map[string][]sitePortReservation{}
 		pairs, wiringIssues = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
 		kept = appendSiteReservations(kept, reservations)
-		wiringIssues = append(wiringIssues, computeRequirementIssues(in, ds, pairs, routing, proposal.PatternIds)...)
+		wiringIssues = append(wiringIssues, computeRequirementIssues(in, ds, pairs, proposal.PatternIds)...)
 		assignments := computeUnitAssignments(ds, proposal, in.SiteConstraints)
 		wiringIssues = append(wiringIssues, architectureScaleFindings(assignments, ds)...)
 		wiringIssues = append(wiringIssues, computeNodeBandwidthFindings(proposal, ds, pairs, true, in.SiteConstraints)...)

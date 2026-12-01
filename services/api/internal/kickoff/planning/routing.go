@@ -222,24 +222,18 @@ func orderSwitchesByDomain(leaves, spines, cores []device, domain func(device) s
 
 func planeDomainIssues(group string, leaves, spines []device, routes []placementRouting, additional ...[]device) []c.KickoffPlanningIssue {
 	domains := [2]map[string]bool{{}, {}}
-	unknown := 0
 	for _, devices := range append([][]device{leaves, spines}, additional...) {
 		for i, d := range devices {
 			key := ""
 			if len(routes) > 0 && routes[0].domain != nil {
 				key = routes[0].domain(d)
 			}
-			if key == "" {
-				unknown++
-			} else {
+			if key != "" {
 				domains[i%2][key] = true
 			}
 		}
 	}
 	var out []c.KickoffPlanningIssue
-	if unknown > 0 {
-		out = append(out, issue("network", "FAILURE_DOMAIN_UNEVALUATED", group, "部分交换机未登记现场故障域 / Some switches lack declared site failure domains", unknown))
-	}
 	shared := map[string]bool{}
 	for key := range domains[0] {
 		if domains[1][key] {

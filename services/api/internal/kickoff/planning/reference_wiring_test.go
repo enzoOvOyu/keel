@@ -460,7 +460,7 @@ func TestGB300ReferenceLimitsEachRailLeafToTwoRacks(t *testing.T) {
 			site := &c.KickoffSitePlanningConstraints{NetworkRequirements: ptr([]c.KickoffSiteNetworkRequirement{{
 				NetworkGroup: "GB300", Plane: "compute", ComputeReference: ptr("gb300-nvl72"), MinimumSurvivingGbps: ptr(1600),
 			}})}
-			checks := computeRequirementIssues(c.KickoffInteractiveInput{SiteConstraints: site}, active, pairs, placementRouting{}, proposal.PatternIds)
+			checks := computeRequirementIssues(c.KickoffInteractiveInput{SiteConstraints: site}, active, pairs, proposal.PatternIds)
 			if len(checks) != 1 || checks[0].Severity != "info" || value(checks[0].Detail.Available) != 2800 {
 				t.Fatalf("single-rack access must count the seven intact channels after one leaf fails: %+v", checks)
 			}

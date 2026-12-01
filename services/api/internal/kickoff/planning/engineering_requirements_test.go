@@ -3,6 +3,7 @@ package planning
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -187,15 +188,38 @@ func TestComputeRequirementsCountLossOfASharedSpine(t *testing.T) {
 		return pair{a: a, b: b, ap: port, bp: port, plane: "compute", planningPlane: plane}
 	}
 	pairs := []pair{link("host", "leaf-a", "A"), link("host", "leaf-b", "B"), link("leaf-a", "spine-a", "A"), link("leaf-b", "spine-b", "B")}
-	routing := placementRouting{domain: func(d device) string { return d.rack }}
-	issues := computeRequirementIssues(input, devices, pairs, routing, []string{"ethernet-dual-plane"})
+	issues := computeRequirementIssues(input, devices, pairs, []string{"ethernet-dual-plane"})
 	if len(issues) != 2 || issues[0].Severity != "info" || value(issues[1].Detail.Available) != 400 {
 		t.Fatalf("expected separate domains and 400 Gbps retained, got %+v", issues)
 	}
 	pairs[3] = link("leaf-b", "spine-a", "B")
-	issues = computeRequirementIssues(input, devices, pairs, routing, []string{"ethernet-dual-plane"})
+	issues = computeRequirementIssues(input, devices, pairs, []string{"ethernet-dual-plane"})
 	if len(issues) != 2 || issues[0].Severity == "info" || value(issues[1].Detail.Available) != 0 {
 		t.Fatalf("shared spine must fail both requirements, got %+v", issues)
+	}
+}
+
+func TestComputeSwitchRackFindingUsesPlacement(t *testing.T) {
+	req := c.KickoffSiteNetworkRequirement{Plane: c.KickoffRequirementCompute}
+	switches := map[string]string{"leaf-a": "A", "leaf-b": "B"}
+	nodes := map[string]device{"leaf-a": {rack: "R1"}, "leaf-b": {rack: "R2"}}
+	if got := computeSwitchRackFinding(req, switches, nodes, nil); got.Severity != "info" {
+		t.Fatalf("different racks must pass: %+v", got)
+	}
+	nodes["leaf-b"] = device{rack: "R1"}
+	if got := computeSwitchRackFinding(req, switches, nodes, nil); got.Severity == "info" ||
+		!slices.Equal(value(got.Detail.RackKeys), []string{"R1"}) || !strings.Contains(got.Message, "R1 [leaf-a (A), leaf-b (B)]") {
+		t.Fatalf("co-location must identify the conflicting rack: %+v", got)
+	}
+	nodes["leaf-b"] = device{}
+	if got := computeSwitchRackFinding(req, switches, nodes, nil); got.Severity == "info" ||
+		!strings.Contains(got.Message, "leaf-b (B)") {
+		t.Fatalf("unplaced switch must identify the device and plane: %+v", got)
+	}
+	delete(switches, "leaf-b")
+	if got := computeSwitchRackFinding(req, switches, nodes, nil); got.Code != "SITE_REQUIREMENT_COMPUTE_PLANE_MISSING" ||
+		!strings.Contains(got.Message, "B 平面") {
+		t.Fatalf("absent plane must be identified: %+v", got)
 	}
 }
 

@@ -49,7 +49,7 @@ func requirementIssue(code, subject, message string, req c.KickoffSiteNetworkReq
 
 // Access-rate resilience uses planned links and actual switch identities. A
 // leaf with a single upstream spine loses its usable path if that spine fails.
-func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs []pair, route placementRouting, patterns []string) []c.KickoffPlanningIssue {
+func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs []pair, patterns []string) []c.KickoffPlanningIssue {
 	if in.SiteConstraints == nil || len(value(in.SiteConstraints.NetworkRequirements)) == 0 {
 		return nil
 	}
@@ -62,6 +62,7 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 	nodes := map[string]device{}
 	hosts := map[string]*endpoint{}
 	unplacedGroups := map[string]bool{}
+	unplacedSwitches := map[string]map[string]bool{}
 	type fabricTierKey struct{ group, plane, device string }
 	peers := map[fabricTierKey]map[string]bool{}
 	corePeers := map[fabricTierKey]map[string]bool{}
@@ -75,6 +76,12 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 			continue
 		}
 		nodes[d.key] = d
+		if d.rack == "" && d.switchPlane != 0 {
+			if unplacedSwitches[group] == nil {
+				unplacedSwitches[group] = map[string]bool{}
+			}
+			unplacedSwitches[group][d.key+" ("+planeLabel(int(d.switchPlane>>1))+")"] = true
+		}
 		if value(req.ComputeReference) == "gb300-nvl72" && d.kind == "rack_scale_system" {
 			gb300Racks[group]++
 		}
@@ -188,83 +195,13 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 		}
 	}
 	var out []c.KickoffPlanningIssue
-	globalPlanes := map[string]map[string]bool{}
-	globalGroups := map[string]map[string]bool{}
 	for _, req := range value(in.SiteConstraints.NetworkRequirements) {
 		if req.Plane != "compute" {
 			continue
 		}
 		group := req.NetworkGroup
 		if value(req.IndependentFailureDomains) {
-			byRack, byDomain, planes := map[string]string{}, map[string]string{}, map[string]bool{}
-			affectedRacks := map[string]bool{}
-			domainRacks := map[string]map[string]bool{}
-			sharedDomains := map[string]bool{}
-			computeRacks := map[string]bool{}
-			rackSeparated, domainSeparated, domainKnown := true, true, true
-			for key, plane := range domains[group] {
-				planes[plane] = true
-				rack := nodes[key].rack
-				if other, exists := byRack[rack]; rack == "" || (plane != "A" && plane != "B") || (exists && other != plane) {
-					rackSeparated = false
-				}
-				byRack[rack] = plane
-				if rack != "" {
-					computeRacks[rack] = true
-				}
-				domain := ""
-				if route.domain != nil {
-					domain = route.domain(nodes[key])
-				}
-				if domain == "" {
-					domainKnown = false
-					if rack != "" {
-						affectedRacks[rack] = true
-					}
-				} else if other, exists := byDomain[domain]; exists && other != plane {
-					domainSeparated = false
-					sharedDomains[domain] = true
-				}
-				byDomain[domain] = plane
-				if domain != "" && (plane == "A" || plane == "B") {
-					if domainRacks[domain] == nil {
-						domainRacks[domain] = map[string]bool{}
-					}
-					domainRacks[domain][rack] = true
-					if globalPlanes[domain] == nil {
-						globalPlanes[domain] = map[string]bool{}
-						globalGroups[domain] = map[string]bool{}
-					}
-					globalPlanes[domain][plane] = true
-					globalGroups[domain][group] = true
-				}
-			}
-			rackSeparated = rackSeparated && planes["A"] && planes["B"]
-			passes := rackSeparated && domainSeparated && domainKnown
-			message := "A/B 交换机使用互不重叠的已登记机柜故障域 / A/B switches use disjoint declared rack failure domains"
-			switch {
-			case !rackSeparated:
-				message = "A/B 交换机分柜未完成，请检查两平面及交换机落位 / A/B switch rack separation is incomplete; review both planes and their switch placements"
-				affectedRacks = computeRacks
-			case !domainSeparated:
-				message = "A/B 交换机已分柜，但仍共享已登记的现场故障域 / A/B switches are in separate racks but share a declared site failure domain"
-				for domain := range sharedDomains {
-					for rack := range domainRacks[domain] {
-						affectedRacks[rack] = true
-					}
-				}
-			case !domainKnown:
-				message = "A/B 交换机已分柜，部分机柜未登记现场故障域 / A/B switches are in separate racks; some site failure domains are unrecorded"
-			}
-			available := 0
-			if passes {
-				available = 2
-			}
-			finding := requirementIssue("SITE_REQUIREMENT_COMPUTE_DOMAINS", group, message, req, 2, available, passes)
-			if len(affectedRacks) > 0 {
-				finding.Detail.RackKeys = ptr(sortedStringKeys(affectedRacks))
-			}
-			out = append(out, finding)
+			out = append(out, computeSwitchRackFinding(req, domains[group], nodes, unplacedSwitches[group]))
 		}
 		if req.MinimumSurvivingGbps != nil {
 			gbps := int(worst[group] / 1_000_000_000)
@@ -280,18 +217,82 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 			out = append(out, finding)
 		}
 	}
-	shared := map[string]bool{}
-	for domain, planes := range globalPlanes {
-		if planes["A"] && planes["B"] && len(globalGroups[domain]) > 1 {
-			shared[domain] = true
+
+	return out
+}
+
+func computeSwitchRackFinding(req c.KickoffSiteNetworkRequirement, switches map[string]string, nodes map[string]device, unplaced map[string]bool) c.KickoffPlanningIssue {
+	byRack := map[string]computePlaneMask{}
+	switchesByRack := map[string][]string{}
+	conflicts, sharedSwitches := map[string]bool{}, map[string]bool{}
+	var planes computePlaneMask
+	for key, plane := range switches {
+		mask := sharedComputePlanes
+		switch plane {
+		case "A":
+			mask = 1
+		case "B":
+			mask = 2
+		default:
+			sharedSwitches[key] = true
+		}
+		planes |= mask
+		rack := nodes[key].rack
+		if rack == "" {
+			if unplaced == nil {
+				unplaced = map[string]bool{}
+			}
+			unplaced[key+" ("+plane+")"] = true
+			continue
+		}
+		byRack[rack] |= mask
+		switchesByRack[rack] = append(switchesByRack[rack], key+" ("+plane+")")
+		if byRack[rack] == sharedComputePlanes {
+			conflicts[rack] = true
 		}
 	}
-	if len(shared) > 0 {
-		out = append(out, issue("network", "SITE_REQUIREMENT_COMPUTE_GLOBAL_DOMAINS", "",
-			"不同计算组的 A/B 平面共享场地故障域 / A and B across compute groups share site failure domains: "+
-				strings.Join(sortedStringKeys(shared), ", "), len(shared)))
+	var zh, en []string
+	if len(conflicts) > 0 {
+		var entries []string
+		for _, rack := range sortedStringKeys(conflicts) {
+			members := switchesByRack[rack]
+			slices.Sort(members)
+			entries = append(entries, rack+" ["+strings.Join(members, ", ")+"]")
+		}
+		racks := strings.Join(entries, " · ")
+		zh = append(zh, "A/B 交换机共柜："+racks)
+		en = append(en, "A/B switches share racks: "+racks)
 	}
-	return out
+	if len(sharedSwitches) > 0 {
+		names := strings.Join(sortedStringKeys(sharedSwitches), ", ")
+		zh = append(zh, "A/B 共用交换机："+names)
+		en = append(en, "A/B share switches: "+names)
+	}
+	if len(unplaced) > 0 {
+		names := strings.Join(sortedStringKeys(unplaced), ", ")
+		zh = append(zh, "交换机未落位："+names)
+		en = append(en, "Switches without rack placement: "+names)
+	}
+	for i, label := range []string{"A", "B"} {
+		if planes&(1<<i) == 0 {
+			zh = append(zh, label+" 平面未生成交换机端接")
+			en = append(en, "No switch connections generated for plane "+label)
+		}
+	}
+	passes := len(zh) == 0
+	available := 0
+	message := strings.Join(zh, " · ") + " / " + strings.Join(en, " · ")
+	if passes {
+		available = 2
+		message = "A/B 交换机已分柜 / A/B switches occupy separate racks"
+	}
+	finding := requirementIssue("SITE_REQUIREMENT_COMPUTE_DOMAINS", req.NetworkGroup, message, req, 2, available, passes)
+	if len(conflicts) > 0 {
+		finding.Detail.RackKeys = ptr(sortedStringKeys(conflicts))
+	} else if planes != sharedComputePlanes {
+		finding.Code = "SITE_REQUIREMENT_COMPUTE_PLANE_MISSING"
+	}
+	return finding
 }
 
 func densityRequirementIssues(in c.KickoffInteractiveInput, ds []device) []c.KickoffPlanningIssue {

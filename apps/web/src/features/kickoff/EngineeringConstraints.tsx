@@ -323,7 +323,7 @@ export function EngineeringConstraints({
           `Cross-SU oversubscription target ≤ ${item.max_inter_su_oversubscription}:1`,
         ),
       item.independent_failure_domains &&
-        w("A/B 故障域独立", "Disjoint A/B failure domains"),
+        w("A/B 交换机分柜", "Separate A/B switch racks"),
       item.independent_failure_domains === false &&
         w("允许共用故障域", "Shared failure domains allowed"),
       item.existing_switches_only &&

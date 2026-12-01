@@ -485,6 +485,7 @@ type RequirementFinding = {
   satisfied: boolean;
   optional?: boolean;
   target: PlanningInputTarget;
+  actionLabel?: Copy;
 };
 
 function isEngineeringRequirement(issue: Issue) {
@@ -525,7 +526,16 @@ export function engineeringRequirementFindings(
         target = { focus: "cabling" };
         break;
       case "SITE_REQUIREMENT_COMPUTE_DOMAINS":
-        target = { focus: "rack", subject: issue.detail?.rack_keys?.[0] };
+        target = {
+          focus: "rack-layout",
+          subject: issue.detail?.rack_keys?.[0],
+        };
+        break;
+      case "SITE_REQUIREMENT_COMPUTE_PLANE_MISSING":
+        target = {
+          focus: "site",
+          subject: `network_requirements:compute:${subject}`,
+        };
         break;
       case "SITE_REQUIREMENT_COMPUTE_ACCESS":
       case "SITE_REQUIREMENT_COMPUTE_SURVIVAL":
@@ -563,6 +573,10 @@ export function engineeringRequirementFindings(
         issue.code !== "SITE_POWER_ZONE_UNCONFIRMED",
       optional: issue.code === "SITE_POWER_ZONE_UNCONFIRMED",
       target,
+      actionLabel:
+        issue.code === "SITE_REQUIREMENT_COMPUTE_DOMAINS"
+          ? ["核对交换机落位", "Review switch placement"]
+          : undefined,
     };
   });
 }
