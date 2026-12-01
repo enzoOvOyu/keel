@@ -35,11 +35,11 @@ func (s *Service) refreshCommitRelationPlans(ctx context.Context, tx pgx.Tx, p i
 	for i, fresh := range selected {
 		frozen := candidates[positions[i]].Plan
 		if fresh.Plan == nil || fresh.Plan.Issue != "" {
-			return failure("RELATION_PLAN_CHANGED")
+			return relationCommitConflict(fresh, "端接或设备依赖已变更")
 		}
 		same := sameRelationPlanIntent(*frozen, *fresh.Plan) && sameRevisionKeys(frozen.Revisions, fresh.Plan.Revisions)
 		if !same && !equivalentPlanningRelationReuse(fresh, *frozen, *fresh.Plan) {
-			return failure("RELATION_PLAN_CHANGED")
+			return relationCommitConflict(fresh, "重新解析结果与已确认的工程关系不一致")
 		}
 		for _, ci := range changedRelationRevisionIDs(frozen.Revisions, fresh.Plan.Revisions) {
 			changed[ci] = struct{}{}
@@ -77,6 +77,13 @@ func (s *Service) refreshCommitRelationPlans(ctx context.Context, tx pgx.Tx, p i
 	return nil
 }
 
+func relationCommitConflict(candidate reviewCandidate, message string) error {
+	if candidate.Plan != nil && candidate.Plan.Summary != "" {
+		message += " · " + candidate.Plan.Summary
+	}
+	return &iam.Failure{Status: 409, Code: "RELATION_PLAN_CHANGED", Message: message}
+}
+
 func changedRelationRevisionIDs(frozen, current map[string]int64) []string {
 	ids := make([]string, 0)
 	for id, revision := range frozen {
@@ -89,9 +96,9 @@ func changedRelationRevisionIDs(frozen, current map[string]int64) []string {
 }
 
 // 生成批次冻结的是端口规格和端接两端。CMDB 重新解析同一候选时已核对端口规格和项目范围。
-// 已存在的同一规划端口或连接可直接复用，保留原来已经确定的端点身份。
+// 已存在的规划端口可复用；待创建的规划端口落库后，同一双端可由暂存引用解析为正式 ID。
 func equivalentPlanningRelationReuse(candidate reviewCandidate, frozen, fresh ports.ImportRelationPlan) bool {
-	if candidate.Generation == nil || frozen.NoChangeCIID != nil || fresh.NoChangeCIID == nil ||
+	if candidate.Generation == nil || frozen.NoChangeCIID != nil ||
 		frozen.Action != fresh.Action || (fresh.Action != "" && fresh.Action != "add") {
 		return false
 	}
@@ -102,12 +109,15 @@ func equivalentPlanningRelationReuse(candidate reviewCandidate, frozen, fresh po
 	}
 	switch textField(candidate.Content, "entity_type") {
 	case "port":
-		return frozen.Port != nil && frozen.OwnerID != nil && *fresh.NoChangeCIID == *frozen.OwnerID && fresh.Port == nil
+		return fresh.NoChangeCIID != nil && frozen.Port != nil && frozen.OwnerID != nil && *fresh.NoChangeCIID == *frozen.OwnerID && fresh.Port == nil
 	case "physical_connection":
 		if fresh.Connection == nil || fresh.Connection.FactState != "planned" || fresh.Connection.ConnectionType != "physical" {
 			return false
 		}
 		if frozen.Connection != nil {
+			if fresh.NoChangeCIID == nil {
+				return false
+			}
 			frozen.NoChangeCIID = fresh.NoChangeCIID
 			return sameRelationPlanIntent(frozen, fresh)
 		}
@@ -182,11 +192,17 @@ func placementReplacementPhases(plan ports.ImportRelationPlan) (closePlan, creat
 // importRevisionReceipts reads immutable per-candidate revisions from prior
 // successful chunks. No live CMDB rows are queried from Kickoff.
 func importRevisionReceipts(ctx context.Context, tx pgx.Tx, importID uuid.UUID, ciIDs []string) (map[string][]int64, error) {
-	rows, err := tx.Query(ctx, `SELECT item->>'ci_id',(item->>'revision')::bigint
-FROM kickoff.change_set cs
-CROSS JOIN LATERAL jsonb_array_elements(cs.results) WITH ORDINALITY AS result(item,position)
-WHERE cs.import_id=$1 AND item->>'ci_id'=ANY($2::text[]) AND coalesce(item->>'change_kind','')<>'no_change'
-ORDER BY cs.created_at,cs.chunk_id,result.position`, importID, ciIDs)
+	rows, err := tx.Query(ctx, `WITH receipts AS MATERIALIZED (
+ SELECT item FROM kickoff.change_set cs
+ CROSS JOIN LATERAL jsonb_array_elements(cs.results) AS result(item)
+ WHERE cs.import_id=$1
+ )
+ SELECT item->>'ci_id',(item->>'revision')::bigint FROM receipts
+ WHERE item->>'ci_id'=ANY($2::text[]) AND coalesce(item->>'change_kind','')<>'no_change'
+ UNION
+ SELECT dependency.key,dependency.value::bigint FROM receipts
+ CROSS JOIN LATERAL jsonb_each_text(item->'dependency_revisions') dependency
+ WHERE dependency.key=ANY($2::text[])`, importID, ciIDs)
 	if err != nil {
 		return nil, err
 	}

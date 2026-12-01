@@ -306,6 +306,7 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 		vs = usable
 	}
 	result := []map[string]any{}
+	committedCandidates, committedObjects := make([]uuid.UUID, 0, len(vs)), make([]uuid.UUID, 0, len(vs))
 	var identityConflicts []uuid.UUID
 	baseline, advanced := map[string]int64{}, map[string]int64{}
 	advance := func(id string, expected int64) (int64, error) {
@@ -427,10 +428,21 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 				return e
 			}
 		}
+		entry := map[string]any{"candidate_id": v.ID, "decision_id": v.Decision, "ci_id": applied.CIID, "revision": applied.Revision, "change_kind": v.Kind}
+		dependencyRevisions := map[string]int64{}
 		for id, revision := range applied.Revisions {
+			before, known := advanced[id]
+			if !known {
+				before, known = baseline[id]
+			}
+			if !known || revision > before {
+				dependencyRevisions[id] = revision
+			}
 			advanced[id] = revision
 		}
-		entry := map[string]any{"candidate_id": v.ID, "decision_id": v.Decision, "ci_id": applied.CIID, "revision": applied.Revision, "change_kind": v.Kind}
+		if len(dependencyRevisions) > 0 {
+			entry["dependency_revisions"] = dependencyRevisions
+		}
 		if v.Plan != nil && v.Plan.Action != "" {
 			entry["relation_action"] = v.Plan.Action
 		}
@@ -439,8 +451,15 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 			entry["model_binding_status"] = "unavailable_source_preserved"
 		}
 		result = append(result, entry)
-		// The scenario cutoff must follow the actual write, which can happen well after the chunk transaction began.
-		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET committed_at=clock_timestamp(),result_ci_id=$2,materialization_version=1,revision=revision+1 WHERE candidate_id=$1`, v.ID, applied.CIID); e != nil {
+		committedCandidates = append(committedCandidates, v.ID)
+		committedObjects = append(committedObjects, applied.CIID)
+	}
+	// Record the cutoff after the CMDB writes and update the whole chunk together.
+	if len(committedCandidates) > 0 {
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate c
+			SET committed_at=clock_timestamp(),result_ci_id=p.ci_id,materialization_version=1,revision=c.revision+1
+			FROM unnest($1::uuid[],$2::uuid[]) AS p(candidate_id,ci_id)
+			WHERE c.candidate_id=p.candidate_id`, committedCandidates, committedObjects); e != nil {
 			return e
 		}
 	}

@@ -80,6 +80,10 @@ func TestGeneratedRelationCanReuseOnlyTheConfirmedEndpoints(t *testing.T) {
 	if !equivalentPlanningRelationReuse(candidate, frozen, fresh) {
 		t.Fatal("the confirmed connection must be reusable when the missing endpoint resolves")
 	}
+	fresh.NoChangeCIID = nil
+	if !equivalentPlanningRelationReuse(candidate, frozen, fresh) {
+		t.Fatal("the confirmed connection must be creatable after the missing endpoint resolves")
+	}
 	fresh.Connection.ATerminationPointCiId = uuid.New()
 	if equivalentPlanningRelationReuse(candidate, frozen, fresh) {
 		t.Fatal("the previously resolved stable endpoint must be retained")
