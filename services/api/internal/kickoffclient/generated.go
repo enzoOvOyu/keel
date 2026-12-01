@@ -2054,6 +2054,7 @@ const (
 	KickoffPlanningRecordKindPlacement       KickoffPlanningRecordKind = "placement"
 	KickoffPlanningRecordKindPort            KickoffPlanningRecordKind = "port"
 	KickoffPlanningRecordKindResource        KickoffPlanningRecordKind = "resource"
+	KickoffPlanningRecordKindSpareSku        KickoffPlanningRecordKind = "spare_sku"
 )
 
 // Valid indicates whether the value is a known member of the KickoffPlanningRecordKind enum.
@@ -2080,6 +2081,8 @@ func (e KickoffPlanningRecordKind) Valid() bool {
 	case KickoffPlanningRecordKindPort:
 		return true
 	case KickoffPlanningRecordKindResource:
+		return true
+	case KickoffPlanningRecordKindSpareSku:
 		return true
 	default:
 		return false
@@ -5445,15 +5448,16 @@ type KickoffPlanningRackReuseResult struct {
 
 // KickoffPlanningRecord defines model for KickoffPlanningRecord.
 type KickoffPlanningRecord struct {
-	AssemblyTemplatePath *string                          `json:"assembly_template_path,omitempty"`
-	AssetType            *string                          `json:"asset_type,omitempty"`
-	CableCandidates      *[]KickoffPlanningCableCandidate `json:"cable_candidates,omitempty"`
-	CompatibilityKey     *string                          `json:"compatibility_key,omitempty"`
-	ComputePlatform      *string                          `json:"compute_platform,omitempty"`
-	ConnectorA           *string                          `json:"connector_a,omitempty"`
-	ConnectorB           *string                          `json:"connector_b,omitempty"`
-	DeviceRole           *string                          `json:"device_role,omitempty"`
-	EndpointA            *string                          `json:"endpoint_a,omitempty"`
+	AdditionalSpareQuantity *int                             `json:"additional_spare_quantity,omitempty"`
+	AssemblyTemplatePath    *string                          `json:"assembly_template_path,omitempty"`
+	AssetType               *string                          `json:"asset_type,omitempty"`
+	CableCandidates         *[]KickoffPlanningCableCandidate `json:"cable_candidates,omitempty"`
+	CompatibilityKey        *string                          `json:"compatibility_key,omitempty"`
+	ComputePlatform         *string                          `json:"compute_platform,omitempty"`
+	ConnectorA              *string                          `json:"connector_a,omitempty"`
+	ConnectorB              *string                          `json:"connector_b,omitempty"`
+	DeviceRole              *string                          `json:"device_role,omitempty"`
+	EndpointA               *string                          `json:"endpoint_a,omitempty"`
 
 	// EndpointAGroup Exact generated device group for a connection_group read projection; never a physical endpoint.
 	EndpointAGroup *string `json:"endpoint_a_group,omitempty"`
@@ -5468,20 +5472,21 @@ type KickoffPlanningRecord struct {
 	LengthBasis    *string                   `json:"length_basis,omitempty"`
 
 	// LengthM Selected catalog SKU nominal length; not a measured installation length.
-	LengthM         *float32                          `json:"length_m,omitempty"`
-	LengthMaxM      *float32                          `json:"length_max_m,omitempty"`
-	LengthMinM      *float32                          `json:"length_min_m,omitempty"`
-	Medium          *string                           `json:"medium,omitempty"`
-	Message         *string                           `json:"message,omitempty"`
-	ModelLabel      *string                           `json:"model_label,omitempty"`
-	ModelRevisionId *openapi_types.UUID               `json:"model_revision_id,omitempty"`
-	MountingFace    *string                           `json:"mounting_face,omitempty"`
-	ParentLabel     *string                           `json:"parent_label,omitempty"`
-	PlacedQuantity  *int                              `json:"placed_quantity,omitempty"`
-	Plane           *string                           `json:"plane,omitempty"`
-	PlanningPowerW  *float32                          `json:"planning_power_w,omitempty"`
-	PowerBasis      *string                           `json:"power_basis,omitempty"`
-	Procurement     *KickoffPlanningRecordProcurement `json:"procurement,omitempty"`
+	LengthM              *float32                          `json:"length_m,omitempty"`
+	LengthMaxM           *float32                          `json:"length_max_m,omitempty"`
+	LengthMinM           *float32                          `json:"length_min_m,omitempty"`
+	Medium               *string                           `json:"medium,omitempty"`
+	Message              *string                           `json:"message,omitempty"`
+	ModelLabel           *string                           `json:"model_label,omitempty"`
+	ModelRevisionId      *openapi_types.UUID               `json:"model_revision_id,omitempty"`
+	MountingFace         *string                           `json:"mounting_face,omitempty"`
+	ParentLabel          *string                           `json:"parent_label,omitempty"`
+	PlacedQuantity       *int                              `json:"placed_quantity,omitempty"`
+	Plane                *string                           `json:"plane,omitempty"`
+	PlannedSpareQuantity *int                              `json:"planned_spare_quantity,omitempty"`
+	PlanningPowerW       *float32                          `json:"planning_power_w,omitempty"`
+	PowerBasis           *string                           `json:"power_basis,omitempty"`
+	Procurement          *KickoffPlanningRecordProcurement `json:"procurement,omitempty"`
 
 	// ProcurementKind Optic requirements are an alternative optical assembly's endpoint demand, never additive selected hardware or inferred physical components.
 	ProcurementKind  *KickoffPlanningRecordProcurementKind `json:"procurement_kind,omitempty"`
@@ -5565,6 +5570,9 @@ type KickoffPlanningRunList struct {
 
 // KickoffPlanningSelect defines model for KickoffPlanningSelect.
 type KickoffPlanningSelect struct {
+	// AdditionalSpares Additional stock units keyed by a model revision present in the selected plan. Excludes generator-assigned spares.
+	AdditionalSpares *map[string]int `json:"additional_spares,omitempty"`
+
 	// ConfirmCommit Explicit approval of this complete interactive engineering solution after review. Persists preparation, approval and CMDB commit in existing background workers; no row selection. Requires CMDB write permission. Omitted retains legacy staging-only behavior.
 	ConfirmCommit        *bool  `json:"confirm_commit,omitempty"`
 	ExpectedInputVersion int    `json:"expected_input_version"`

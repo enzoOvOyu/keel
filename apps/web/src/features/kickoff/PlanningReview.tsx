@@ -42,6 +42,7 @@ import {
   Server,
   Cable,
   Package,
+  Warehouse,
 } from "lucide-react";
 import { Choice } from "./InteractiveFields";
 import { planningHeaders } from "./interactive-api";
@@ -125,7 +126,7 @@ export function PlanningReview({
   selectedSolution: string;
   savedInput?: S["KickoffInteractiveInput"];
   onAdjust: (target?: PlanningInputTarget) => void;
-  onStage: () => void;
+  onStage: (extras: Record<string, number>) => void;
   canStage: boolean;
   currentInputVersion?: number;
   staging: boolean;
@@ -135,7 +136,7 @@ export function PlanningReview({
   const scope = useEngineering();
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const tab = ["room", "devices", "connections", "cables"].includes(
+  const tab = ["room", "devices", "connections", "cables", "spares"].includes(
     params.get("review_tab") || "",
   )
     ? params.get("review_tab")!
@@ -166,6 +167,40 @@ export function PlanningReview({
   const solution = generation.solutions.find(
     (s) => s.solution_key === selectedSolution,
   );
+  const spareDraftKey = `planning-spares:${planId}:${generation.generation_id}:${selectedSolution}`;
+  const [extraSpares, setExtraSpares] = useState<Record<string, number>>(() =>
+    JSON.parse(sessionStorage.getItem(spareDraftKey) || "{}"),
+  );
+  const locked = !!generation.staged_solution;
+  const spareRows = usePlanningRecords(
+    planId,
+    generation.generation_id,
+    selectedSolution,
+    "spare_sku",
+    {},
+    tab === "spares",
+  );
+  useEffect(() => {
+    if (locked) {
+      sessionStorage.removeItem(spareDraftKey);
+      void cache.invalidateQueries({
+        queryKey: [
+          "planning-review",
+          planId,
+          generation.generation_id,
+          selectedSolution,
+          "spare_sku",
+        ],
+      });
+    }
+  }, [
+    locked,
+    cache,
+    planId,
+    generation.generation_id,
+    selectedSolution,
+    spareDraftKey,
+  ]);
   const deviceGroup = params.get("review_device_group") || "";
   const groupDevices = usePlanningRecords(
     planId,
@@ -498,6 +533,7 @@ export function PlanningReview({
     ["devices", w("设备汇总", "Device summary"), Server],
     ["connections", w("端接规划", "Connection plan"), Cable],
     ["cables", w("线缆规划", "Cable plan"), Package],
+    ["spares", w("备件规划", "Spare planning"), Warehouse],
   ] as const;
   const findings = reviewFindings(
     solution.issues,
@@ -1173,6 +1209,129 @@ export function PlanningReview({
             )}
           </>
         )}
+        {tab === "spares" && (
+          <div className="space-y-3 p-4">
+            <p className="text-sm text-muted-foreground">
+              {w(
+                "按型号填写额外备件，与方案一起入库。本期实施数量保持不变。",
+                "Additional spares are committed with the plan. The deployment quantity stays the same.",
+              )}
+            </p>
+            {spareRows.error ? (
+              <ErrorNotice error={spareRows.error} />
+            ) : spareRows.isPending ? (
+              <Skeleton className="h-24" />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="border-b text-left text-muted-foreground">
+                    <tr>
+                      {[
+                        w("型号 / SKU", "Model / SKU"),
+                        w("本期使用", "In use"),
+                        w("方案备件", "Planned spares"),
+                        w("额外备件", "Additional spares"),
+                        w("计划总量", "Total"),
+                      ].map((h) => (
+                        <th className="px-3 py-2" key={h}>
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recordRows(spareRows.data?.pages).map((r) => {
+                      const sku = r.record_key,
+                        used = r.quantity ?? 0,
+                        planned = r.planned_spare_quantity ?? 0;
+                      const extra = locked
+                        ? (r.additional_spare_quantity ?? 0)
+                        : (extraSpares[sku] ?? 0);
+                      return (
+                        <tr key={sku} className="border-b last:border-0">
+                          <td className="px-3 py-2 font-medium">
+                            {r.label}
+                            {r.length_m != null && (
+                              <span className="ml-2 text-muted-foreground">
+                                {r.length_m} m
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3">{used}</td>
+                          <td className="px-3">{planned}</td>
+                          <td className="px-3">
+                            {locked || !canStage ? (
+                              extra
+                            ) : (
+                              <Input
+                                className="w-24"
+                                type="number"
+                                min={0}
+                                max={100000}
+                                step={1}
+                                placeholder="0"
+                                aria-label={
+                                  r.label +
+                                  " " +
+                                  w("额外备件", "additional spares")
+                                }
+                                value={extra || ""}
+                                onChange={(e) => {
+                                  const n = e.target.valueAsNumber;
+                                  if (
+                                    e.target.value &&
+                                    (!Number.isSafeInteger(n) ||
+                                      n < 0 ||
+                                      n > 100000)
+                                  )
+                                    return;
+                                  const next = { ...extraSpares };
+                                  if (n > 0) next[sku] = n;
+                                  else delete next[sku];
+                                  setExtraSpares(next);
+                                  sessionStorage.setItem(
+                                    spareDraftKey,
+                                    JSON.stringify(next),
+                                  );
+                                }}
+                              />
+                            )}
+                          </td>
+                          <td className="px-3 tabular-nums">
+                            {used + planned + extra}{" "}
+                            {r.asset_type === "cable"
+                              ? w("根", "cables")
+                              : r.asset_type === "optic" ||
+                                  r.asset_type === "adapter"
+                                ? w("件", "pcs")
+                                : w("台", "units")}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {!spareRows.data?.pages[0]?.items.length && (
+                  <p className="p-3">
+                    {w(
+                      "本方案暂无已选定型号。",
+                      "No resolved SKUs in this plan.",
+                    )}
+                  </p>
+                )}
+              </div>
+            )}
+            {spareRows.hasNextPage && (
+              <Button
+                variant="outline"
+                disabled={spareRows.isFetchingNextPage}
+                onClick={() => void spareRows.fetchNextPage()}
+              >
+                {w("更多型号", "More SKUs")}
+              </Button>
+            )}
+          </div>
+        )}
         {tab === "cables" && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
@@ -1514,7 +1673,7 @@ export function PlanningReview({
               disabled={!checked || !canStage || staging}
               onClick={() => {
                 setConfirm("");
-                onStage();
+                onStage(locked ? {} : extraSpares);
               }}
             >
               {w("确认入库", "Confirm commit")}

@@ -33,7 +33,7 @@ func (s *Service) ProvisionTargets(ctx context.Context, actor iam.Principal, rev
 		return nil, err
 	}
 	rows, err := s.IAM.Pool.Query(ctx, `SELECT `+provisionAssetJSON+`||`+provisionExpectationJSON+` FROM cmdb.revision_member rm `+provisionAssetJoin+provisionExpectationJoins+`
- WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets' AND rm.object_id=ANY($3)
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets' AND rm.object_id=ANY($3) AND rm.object_id NOT IN (`+fabricSnapshotSpareIDs+`)
  AND v.asset_type IN ('server','management_server','storage','storage_appliance','compute_tray') ORDER BY rm.object_id`, actor.TenantID, revision, ids)
 	if err != nil {
 		return nil, err

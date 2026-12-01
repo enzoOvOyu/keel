@@ -10810,6 +10810,10 @@ export interface components {
         };
         KickoffPlanningSelect: {
             solution_key: string;
+            /** @description Additional stock units keyed by a model revision present in the selected plan. Excludes generator-assigned spares. */
+            additional_spares?: {
+                [key: string]: number;
+            };
             /**
              * @description Explicit approval of this complete interactive engineering solution after review. Persists preparation, approval and CMDB commit in existing background workers; no row selection. Requires CMDB write permission. Omitted retains legacy staging-only behavior.
              * @default false
@@ -11097,6 +11101,8 @@ export interface components {
             };
         };
         KickoffPlanningRecord: {
+            planned_spare_quantity?: number;
+            additional_spare_quantity?: number;
             parent_label?: string;
             assembly_template_path?: string;
             compute_platform?: string;
@@ -11105,7 +11111,7 @@ export interface components {
             purchase_quantity?: number;
             record_key: string;
             /** @enum {string} */
-            kind: "assembly" | "resource" | "demand" | "port" | "interface" | "device" | "placement" | "connection" | "connection_group" | "bom" | "issue";
+            kind: "spare_sku" | "assembly" | "resource" | "demand" | "port" | "interface" | "device" | "placement" | "connection" | "connection_group" | "bom" | "issue";
             label: string;
             group_key?: string;
             rack_key?: string;

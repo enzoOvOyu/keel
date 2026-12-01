@@ -27,3 +27,9 @@ Kickoff 1.36.0 负责工程输入、方案生成和确认。CMDB 1.22.0 负责�
 ### 装机配置与规划端接
 
 交互式开局发布主机网络端接。实际启动网络、网口及装机服务从 Provision 实施配置以及已交付的网络输入确认。Kickoff 1.46.0 将 `boot_groups` 标记为历史字段。旧版本随原输入保留，新生成的规划按现有网络端接规则处理。
+
+## 备件规划
+
+集中检查按已选方案的型号修订读取 `records?kind=spare_sku`。每行的 `quantity` 是实施用量，`planned_spare_quantity` 是生成器已划出的备件，`additional_spare_quantity` 是确认时另行增加的备件。本期设备需求、带型号的柜体与柜内部件、已选定型号的采购物料参加汇总。散件数量以件计，线缆以根计。
+
+同一代方案首次提交 `select` 时，可通过 `additional_spares` 按型号修订传入额外数量。整机逐台生成规划 CI，线缆与模块按 SKU 成批，批数量保存在 `source_details.engineering["planning.stock_quantity"]`。已确认备件沿 CMDB 时态项目归属 `assignment_role=spare` 入备件库。Fabric 和 Provision 按固定 Revision 的归属筛选实施目标。

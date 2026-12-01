@@ -145,6 +145,14 @@ export function SpareInventory() {
                   cell: ({ row }) => row.original.model_name || "—",
                 },
                 {
+                  id: "quantity",
+                  header: w("数量", "Quantity"),
+                  cell: ({ row }) =>
+                    row.original.source_details?.engineering?.[
+                      "planning.stock_quantity"
+                    ] ?? 1,
+                },
+                {
                   id: "serial",
                   header: w("序列号", "Serial number"),
                   cell: ({ row }) => row.original.primary_serial || "—",

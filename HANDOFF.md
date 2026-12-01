@@ -35,7 +35,8 @@
 
 ### 交互式工程开局
 
-**生成器定版基线。** 当前算法 `planning-2026-12-01.7`，Kickoff OpenAPI `1.46.0`，设备需求核查 `device-demand-v4`。工程输入核查、生成、集中检查、导出和确认入库沿用同一份工程输入与本期方案。每次成功生成只持久化一套，沿用兼容键 `balanced`。仅重算线缆时，同算法版本保留落位及未涉及重排的端接，算法跨版本则重新生成。历史多方案和固定发布仍按原键及 Revision 读取。 [生成器入口](services/api/internal/kickoff/planning/engine.go) · [本期方案契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1712-本期工程方案)
+**生成器定版基线。** 当前算法 `planning-2026-12-01.7`，Kickoff OpenAPI `1.47.0`，设备需求核查 `device-demand-v4`。工程输入核查、生成、集中检查、导出和确认入库沿用同一份工程输入与本期方案。每次成功生成只持久化一套，沿用兼容键 `balanced`。仅重算线缆时，同算法版本保留落位及未涉及重排的端接，算法跨版本则重新生成。历史多方案和固定发布仍按原键及 Revision 读取。 [生成器入口](services/api/internal/kickoff/planning/engine.go) · [本期方案契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1712-本期工程方案)
+- 集中检查的「备件规划」按本期型号修订汇总实施用量和方案备件，可选填额外备件。整机逐台、线缆和模块按 SKU 数量入项目备件库，随原确认入库固定。已用 B300 项目 `eceb8d86-c35d-4c11-88c5-32bac6ce6b6d` 验收，固定 Revision `893e1557-e52e-45c2-b9ff-8a9eb16ded9a` 完成 730/730 条入库，14 台自动交换机备件和 4 条手填备件记录均未进入 12 台 Fabric 目标或 10 台 Provision 目标。 [规划入库契约](contracts/consumption/KICKOFF-CMDB-PLANNING-CONTRACT.md#备件规划)
 
 - **网络实施准备。** 交互式开局使用「Fabric 实施交接」绑定当前已入库方案、发布并接收网络输入，显示实际实施设备。资料开局使用原缺项计算。B300 小规模和 H200 小规模已在本地通过浏览器交接。 [消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#14-kickoff-网络实施缺项检查)
 - **工程输入与参考选择。** GPU 型号、实际数量和精确发布型号修订定义计算规模，以每个计算组匹配参考架构和适用档位。核查、网络预览与正式生成复用型号端口、速率、模式和定容规则，明确输入优先于推荐。AI Gateway 使用草稿固定知识包和通过来源修订过滤的 RAGFlow 片段辅助选择参考与排序可执行建议，Go 核算设备、落位、容量与端接。有适用参考时可按确定性规则生成。机房资源、设备需求、网络连接和工程约束按同一草稿联动，网络示意显示两端兼容线速。工程约束汇总本期采用的供电、落位、网络冗余和物料限制，缺项定位到原输入。PXE 的启动范围、网口与服务由 Provision 在实施配置中确认。 [参考选择](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#工程输入核查与参考选择) · [工程输入](apps/web/src/features/kickoff/EngineeringConstraints.tsx)

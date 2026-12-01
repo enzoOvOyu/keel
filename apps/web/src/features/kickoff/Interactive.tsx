@@ -475,7 +475,7 @@ function InteractiveProject() {
   const selectedSolution =
     run.data?.staged_solution || run.data?.solutions[0]?.solution_key || "";
   const stage = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (additionalSpares: Record<string, number>) =>
       unwrap(
         await api.POST(
           "/kickoff/interactive/plans/{planId}/generations/{generationId}/select",
@@ -489,6 +489,7 @@ function InteractiveProject() {
               solution_key: selectedSolution,
               expected_input_version: selected?.input_version || 1,
               confirm_commit: true,
+              additional_spares: additionalSpares,
             },
           },
         ),
@@ -986,6 +987,7 @@ function InteractiveProject() {
         />
       ) : run.data ? (
         <PlanningReview
+          key={run.data.generation_id + selectedSolution}
           planId={id}
           generation={run.data}
           selectedSolution={selectedSolution}
@@ -1001,7 +1003,7 @@ function InteractiveProject() {
               input_subject: target?.subject,
             })
           }
-          onStage={() => stage.mutate()}
+          onStage={(extras) => stage.mutate(extras)}
           canStage={
             canReview &&
             !busy(run.data) &&

@@ -56241,6 +56241,15 @@
           "solution_key": {
             "type": "string"
           },
+          "additional_spares": {
+            "type": "object",
+            "description": "Additional stock units keyed by a model revision present in the selected plan. Excludes generator-assigned spares.",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          },
           "confirm_commit": {
             "type": "boolean",
             "default": false,
@@ -57366,6 +57375,14 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "planned_spare_quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "additional_spare_quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
           "parent_label": {
             "type": "string"
           },
@@ -57392,6 +57409,7 @@
           "kind": {
             "type": "string",
             "enum": [
+              "spare_sku",
               "assembly",
               "resource",
               "demand",

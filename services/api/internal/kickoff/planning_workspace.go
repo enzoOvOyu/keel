@@ -280,6 +280,9 @@ func (s *Service) generationRecords(w http.ResponseWriter, r *http.Request) erro
 	if e != nil {
 		return e
 	}
+	if r.URL.Query().Get("kind") == "spare_sku" {
+		return s.page(w, r, planningSpareSKUs+` SELECT jsonb_strip_nulls(jsonb_build_object('kind','spare_sku','record_key',sku,'status','planned','label',label,'asset_type',asset_type,'model_revision_id',sku,'length_m',length_m::numeric,'quantity',used,'planned_spare_quantity',planned,'additional_spare_quantity',extra)),sku FROM skus WHERE sku>$3 ORDER BY sku LIMIT $4`, id, r.URL.Query().Get("solution"))
+	}
 	if r.URL.Query().Get("kind") == "connection_group" || (r.URL.Query().Get("kind") == "connection" && r.URL.Query().Get("group") != "") {
 		return s.planningConnectionRecords(w, r, id)
 	}
@@ -807,6 +810,10 @@ func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
 			return generation, nil, failure("PLANNING_ALREADY_STAGED")
 		}
 
+		extra, e := stageAdditionalSpares(r.Context(), tx, generation, in.SolutionKey, deref(in.AdditionalSpares))
+		if e != nil {
+			return generation, nil, e
+		}
 		stagingImport := uuid.New()
 		var source uuid.UUID
 		var name string
@@ -830,7 +837,7 @@ func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
 		if e != nil {
 			return generation, nil, e
 		}
-		_, e = tx.Exec(r.Context(), `UPDATE kickoff.planning_run SET staged_solution=$2,staging_state='queued',stage_job_id=$3,staged_count=0,staging_import_id=$4 WHERE generation_id=$1`, generation, in.SolutionKey, job, stagingImport)
+		_, e = tx.Exec(r.Context(), `UPDATE kickoff.planning_run SET staged_solution=$2,staging_state='queued',stage_job_id=$3,staged_count=0,staging_import_id=$4,record_count=record_count+$5 WHERE generation_id=$1`, generation, in.SolutionKey, job, stagingImport, extra)
 		return generation, marsh(map[string]any{"generation_id": generation}), e
 	})
 	if e != nil {

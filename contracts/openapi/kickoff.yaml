@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.46.0
+  version: 1.47.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -9734,6 +9734,10 @@ components:
       properties:
         solution_key:
           type: string
+        additional_spares:
+          type: object
+          description: Additional stock units keyed by a model revision present in the selected plan. Excludes generator-assigned spares.
+          additionalProperties: {type: integer, minimum: 0, maximum: 100000}
         confirm_commit:
           type: boolean
           default: false
@@ -9748,6 +9752,8 @@ components:
       type: object
       additionalProperties: false
       properties:
+        planned_spare_quantity: {type: integer, minimum: 0}
+        additional_spare_quantity: {type: integer, minimum: 0}
         parent_label:
           type: string
         assembly_template_path:
@@ -9766,6 +9772,7 @@ components:
         kind:
           type: string
           enum:
+          - spare_sku
           - assembly
           - resource
           - demand
