@@ -56,6 +56,19 @@ func sameReferenceDocument(reference, source string) bool {
 	return false
 }
 
+// Multi-platform cabling manifests have a separate port table for each tray.
+func planningReferenceExcerpt(reference, source, excerpt string) bool {
+	if !sameReferenceDocument(reference, source) {
+		return false
+	}
+	page, section, _ := strings.Cut(reference, "#")
+	if platform, table := strings.CutSuffix(section, "-compute-tray-connections"); table {
+		sourcePage, _, _ := strings.Cut(source, "#")
+		return page == sourcePage && strings.Contains(strings.ToLower(excerpt), platform)
+	}
+	return true
+}
+
 func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.PlanningSource) (planningKnowledge, []knowledge.PlanningQuery, error) {
 	catalog := EngineeringCatalog()
 	state := planningKnowledge{Catalog: catalog, Support: map[string][]uuid.UUID{}}
@@ -244,7 +257,7 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 		for _, chunk := range chunks {
 			matches := false
 			for _, u := range ref.SourceUrls {
-				if sameReferenceDocument(u, chunk.CanonicalURL) {
+				if planningReferenceExcerpt(u, chunk.CanonicalURL, fmt.Sprint(chunk.Section)+" "+chunk.Text) {
 					matches = true
 					break
 				}
@@ -369,7 +382,7 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 	query := ragflow.Query{
 		Profiles: platforms, Domains: []string{"gpu-platform", "network-infrastructure", "device-specifications"},
 		Limit: 8, Question: strings.Join(names, " ") + " " + strings.Join(state.Topics, " ") +
-			" reference architecture scalable unit rails uplink breakout management port and optical compatibility",
+			" reference architecture scalable unit rails uplink breakout, compute tray north-south point-to-point cabling table, in-band and storage port assignments",
 	}
 	if targets, ok := in.Context["review_reference_scale"].([]string); ok && len(targets) > 0 {
 		query.Question += " " + strings.Join(targets, "; ") + " exact size table row, footnotes, compute uplinks and minimum deployment conditions"
@@ -413,7 +426,7 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 		targeted.Profiles = ref.Platforms
 		targeted.Limit = 4
 		targeted.Question = strings.ReplaceAll(ref.ReferenceId, "-", " ") + " " + strings.Join(modes, " ") +
-			" applicable SU scale table node count footnotes, rails, per-plane access rates, breakout and uplinks"
+			" applicable SU scale table node count footnotes, rails, per-plane access rates, breakout and uplinks; north-south tray P2P connections, dedicated versus converged in-band and storage ports"
 		if summary, ok := in.Context["input"].(map[string]any); ok {
 			if scope, ok := summary["site_scope"].(map[string]any); ok {
 				if rows, ok := scope["reference_scale_review"].([]map[string]any); ok {
@@ -486,7 +499,7 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 				if request.ref != "" && ref.ReferenceId != request.ref {
 					continue
 				}
-				if slices.ContainsFunc(ref.SourceUrls, func(v string) bool { return sameReferenceDocument(v, source.URL) }) {
+				if slices.ContainsFunc(ref.SourceUrls, func(v string) bool { return planningReferenceExcerpt(v, source.URL, text) }) {
 					state.Support[ref.ReferenceId] = append(state.Support[ref.ReferenceId], chunkRef)
 					use = true
 				}

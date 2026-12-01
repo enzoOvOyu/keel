@@ -269,6 +269,7 @@ const rules: Record<string, Rule> = {
       "Keep the current scale or add compute devices in Device Demand.",
     ],
   },
+  MANAGEMENT_SWITCH_SPARES: { tab: "devices", advisory: true, impact: ["确认入库后自动登记为项目备件。", "Recorded as project spares on approval."] },
   COMPUTE_SWITCH_SPARES: {
     tab: "devices",
     advisory: true,

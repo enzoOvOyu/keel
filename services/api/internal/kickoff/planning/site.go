@@ -355,11 +355,15 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 				continue
 			}
 			if plan.Mode == "dedicated" && plan.Intent != nil {
-				slots := deviceEndpointSlots(d, "storage")
+				slots := trayAccessSlots(d, "storage", string(plan.Mode))
 				rate := storageSideRate(plan.Intent, false) * 1_000_000_000
-				if !slices.ContainsFunc(slots, func(port cm.CmdbPortTemplate) bool {
-					return networkPort(port, storageTechnology(plan.Intent)) && slices.Contains(port.SupportedSpeedBps, rate)
-				}) {
+				compatiblePorts := 0
+				for _, port := range slots {
+					if networkPort(port, storageTechnology(plan.Intent)) && slices.Contains(port.SupportedSpeedBps, rate) {
+						compatiblePorts++
+					}
+				}
+				if compatiblePorts < max(1, value(plan.MinimumMemberCount)) {
 					incompatible++
 					if !slices.Contains(incompatibleGroups, d.group) {
 						incompatibleGroups = append(incompatibleGroups, d.group)
@@ -409,7 +413,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		if incompatible > 0 {
 			rate := storageSideRate(plan.Intent, false)
 			storageIssue("SITE_STORAGE_HOST_PORT_MODE",
-				fmt.Sprintf("所选主机或整柜型号没有可用于专用存储的 %d Gbps 端口；核对端口用途、速率或选择共网 / Selected hardware has no dedicated %d Gbps storage port; review port purpose, rate or converged storage", rate, rate),
+				fmt.Sprintf("所选配置分配给专用存储的 %d Gbps 端口不足以接入 %d 个独立对端；核对主机端口分工或调整存储接入要求 / Assigned %d Gbps storage ports cannot serve %d independent peers; review host port assignments or storage requirements", rate, max(1, value(plan.MinimumMemberCount)), rate, max(1, value(plan.MinimumMemberCount))),
 				incompatibleGroups, incompatible)
 		}
 		if disconnected > 0 {

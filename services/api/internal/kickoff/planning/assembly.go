@@ -224,7 +224,7 @@ func demandSlots(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, mode
 	}
 	var out []cm.CmdbPortTemplate
 	for _, member := range value(m.AssemblyTemplates) {
-		if !templateAllowsPurpose(member, purpose) || purpose == "oob" && member.AssetType == "switch" {
+		if (!templateAllowsPurpose(member, purpose) && !(purpose == "management" && member.AssetType == "compute_tray")) || purpose == "oob" && member.AssetType == "switch" {
 			continue
 		}
 		ports := externalSlots(assemblyMemberModel(m, member, models), member.AssetType == "switch")

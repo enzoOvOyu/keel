@@ -20,7 +20,7 @@ func PlannedSpareRecords(in c.KickoffInteractiveInput, findings []c.KickoffPlann
 	}
 	var out []c.KickoffPlanningRecord
 	for _, finding := range findings {
-		if finding.Code != "COMPUTE_SWITCH_SPARES" {
+		if finding.Code != "COMPUTE_SWITCH_SPARES" && finding.Code != "MANAGEMENT_SWITCH_SPARES" {
 			continue
 		}
 		group := groups[finding.Subject]

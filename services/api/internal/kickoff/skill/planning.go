@@ -51,28 +51,29 @@ func EngineeringCatalog() c.KickoffEngineeringCatalog {
 
 // WiringProfile is the executable subset of a reviewed reference.
 type WiringProfile struct {
-	ReferenceID        string      `json:"reference_id"`
-	ReferenceIDs       []string    `json:"reference_ids"`
-	PatternID          string      `json:"pattern_id"`
-	Patterns           []string    `json:"patterns"`
-	Platform           string      `json:"platform"`
-	Platforms          []string    `json:"platforms"`
-	ModelIDs           []uuid.UUID `json:"model_ids"`
-	Source             string      `json:"source"`
-	RailGroups         [][]int     `json:"rail_groups"`
-	RailPortPaths      []string    `json:"rail_port_paths"`
-	PortRails          [][]int     `json:"port_rails"`
-	NativeRailPorts    bool        `json:"native_rail_ports"`
-	SUSize             int         `json:"su_size"`
-	SUSpineCounts      []int       `json:"su_spine_counts"`
-	SwitchASIC         string      `json:"switch_asic"`
-	NodesPerLeafCohort int         `json:"nodes_per_leaf_cohort"`
-	DownlinksPerNode   int64       `json:"downlinks_per_node_per_leaf"`
-	SpineTiers         []SpineTier `json:"spine_tiers"`
-	ReferenceSizes     []int       `json:"reference_sizes"`
-	LaneRateBps        int         `json:"lane_rate_bps"`
-	OOBUplinks         int         `json:"oob_uplinks"`
-	OOBRateBps         int         `json:"oob_rate_bps"`
+	ReferenceID              string      `json:"reference_id"`
+	ReferenceIDs             []string    `json:"reference_ids"`
+	PatternID                string      `json:"pattern_id"`
+	Patterns                 []string    `json:"patterns"`
+	Platform                 string      `json:"platform"`
+	Platforms                []string    `json:"platforms"`
+	ModelIDs                 []uuid.UUID `json:"model_ids"`
+	DedicatedManagementPorts []string    `json:"dedicated_management_ports"`
+	Source                   string      `json:"source"`
+	RailGroups               [][]int     `json:"rail_groups"`
+	RailPortPaths            []string    `json:"rail_port_paths"`
+	PortRails                [][]int     `json:"port_rails"`
+	NativeRailPorts          bool        `json:"native_rail_ports"`
+	SUSize                   int         `json:"su_size"`
+	SUSpineCounts            []int       `json:"su_spine_counts"`
+	SwitchASIC               string      `json:"switch_asic"`
+	NodesPerLeafCohort       int         `json:"nodes_per_leaf_cohort"`
+	DownlinksPerNode         int64       `json:"downlinks_per_node_per_leaf"`
+	SpineTiers               []SpineTier `json:"spine_tiers"`
+	ReferenceSizes           []int       `json:"reference_sizes"`
+	LaneRateBps              int         `json:"lane_rate_bps"`
+	OOBUplinks               int         `json:"oob_uplinks"`
+	OOBRateBps               int         `json:"oob_rate_bps"`
 
 	ShareLeafBelowReferenceSize bool `json:"share_leaf_below_reference_size"`
 }
@@ -103,6 +104,17 @@ var wiringProfiles = func() []WiringProfile {
 	}
 	return catalog.Profiles
 }()
+
+// DedicatedManagementPorts identifies shared-capability ports assigned to in-band
+// by a reviewed split-fabric cabling table for this exact equipment model.
+func DedicatedManagementPorts(model uuid.UUID) []string {
+	for _, profile := range wiringProfiles {
+		if len(profile.DedicatedManagementPorts) > 0 && slices.Contains(profile.ModelIDs, model) {
+			return profile.DedicatedManagementPorts
+		}
+	}
+	return nil
+}
 
 func ReferenceWiring(p c.KickoffEngineeringProposal, platform string) *WiringProfile {
 	return ReferenceWiringForModel(p, platform, uuid.Nil)

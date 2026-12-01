@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-30.1",
+  "version": "2026-12-01.1",
   "wiring_profiles": [
     {
       "reference_id": "gb300-nvl72",
@@ -7,6 +7,7 @@
       "platform": "gb300",
       "model_ids": ["d37b6f83-8317-4e1b-b8ff-abeff468f980", "55edc5af-bdd8-5c4c-8e25-fdebe6c5647c"],
       "source": "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html#compute-fabric-design",
+      "dedicated_management_ports": ["storage-inband/BF1-P1"],
       "rail_groups": [[1], [2], [3], [4]],
       "rail_port_paths": ["cluster/OSFP1", "cluster/OSFP2", "cluster/OSFP3", "cluster/OSFP4"],
       "lane_rate_bps": 400000000000,
@@ -148,7 +149,8 @@
       "form_factor": "rack_scale_system",
       "source_urls": [
         "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory-with-gb300-nvl72-dual-plane-networking-architecture.pdf",
-        "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html"
+        "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html",
+        "https://docs.nvidia.com/mission-control/docs/north-south-network-deployment-guide/latest/nsnetcfg-input-file-format-manifest.html#gb300-compute-tray-connections"
       ],
       "pattern_ids": [
         "ethernet-dual-plane",
@@ -171,7 +173,8 @@
       "source_urls": [
         "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
         "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html",
-        "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/dgx-superpod-architecture.html"
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/dgx-superpod-architecture.html",
+        "https://docs.nvidia.com/mission-control/docs/north-south-network-deployment-guide/latest/nsnetcfg-input-file-format-manifest.html#gb200-compute-tray-connections"
       ],
       "pattern_ids": [
         "ib-rail-leaf-spine",

@@ -77,6 +77,8 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 // 这是约束选型，不创造模式；多个兼容选项不擅自取第一个。
 func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) c.KickoffInteractiveInput {
 	rates := map[string]map[int]bool{}
+	managementRates := map[string]map[int]bool{}
+	modesByGroup := siteStorageModes(in.SiteConstraints)
 	for _, g := range in.DeviceGroups {
 		if g.ModelRevisionId == nil || !usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
 			continue
@@ -86,6 +88,22 @@ func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.C
 			rates[key] = map[int]bool{}
 		}
 		m, _ := planningModel(g, models[*g.ModelRevisionId])
+		if g.AssetType == "rack_scale_system" {
+			if managementRates[key] == nil {
+				managementRates[key] = map[int]bool{}
+			}
+			for _, member := range value(m.AssemblyTemplates) {
+				if member.AssetType != "compute_tray" {
+					continue
+				}
+				d := device{referenceModelID: m.ModelId, kind: "compute_tray", model: assemblyMemberModel(m, member, models), groupInput: g}
+				for _, port := range trayAccessSlots(d, "management", modesByGroup[key]) {
+					for _, rate := range port.SupportedSpeedBps {
+						managementRates[key][rate] = true
+					}
+				}
+			}
+		}
 		for _, p := range demandSlots(g, m, models, "compute") {
 			for _, rate := range p.SupportedSpeedBps {
 				if rate > 0 {
@@ -99,7 +117,12 @@ func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.C
 			continue
 		}
 		switch switchGroupRole(g) {
-		case "oob_switch", OOBUplinkRole, ManagementSwitchRole, "storage_switch", "storage_backend_switch":
+		case ManagementSwitchRole:
+			if modes := compatibleSwitchModes(models[*g.ModelRevisionId], managementRates[value(g.NetworkGroup)]); len(modes) > 0 {
+				in.DeviceGroups[i].PortModes = &modes
+			}
+			continue
+		case "oob_switch", OOBUplinkRole, "storage_switch", "storage_backend_switch":
 			continue
 		}
 		modes := compatibleSwitchModes(models[*g.ModelRevisionId], rates[value(g.NetworkGroup)])
@@ -246,8 +269,8 @@ func storageFrontLinkDemand(group c.KickoffInteractiveDeviceGroup, model cm.Cmdb
 		memberModel := assemblyMemberModel(model, member, models)
 		memberInput := group
 		memberInput.StorageBondPorts = memberStorageBondPorts(group, member)
-		d := device{kind: string(member.AssetType), model: memberModel, groupInput: memberInput}
-		ports := filteredStorageSlots(Slots(memberModel, "storage"), value(memberInput.StorageBondPorts))
+		d := device{referenceModelID: model.ModelId, kind: string(member.AssetType), model: memberModel, groupInput: memberInput}
+		ports := trayAccessSlots(d, "storage", string(plan.Mode))
 		total += member.Quantity * count(d, ports)
 	}
 	return total

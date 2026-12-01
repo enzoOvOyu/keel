@@ -115,7 +115,7 @@ export function InteractiveFabricHandoff({
   });
   const spares =
     solution?.issues.filter(
-      (issue) => issue.code === "COMPUTE_SWITCH_SPARES",
+      (issue) => ["COMPUTE_SWITCH_SPARES", "MANAGEMENT_SWITCH_SPARES"].includes(issue.code),
     ) ?? [];
   return (
     <section className="rounded-xl border bg-card">

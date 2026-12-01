@@ -138,7 +138,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 	oobAccessGroups := map[string]bool{}
 	oobAssemblyUplinks := map[string]bool{}
 	for _, d := range ds {
-		if d.kind == "switch" && d.role == ManagementSwitchRole {
+		if d.kind == "switch" && d.role == ManagementSwitchRole || d.kind == "compute_tray" && len(trayAccessSlots(d, "management", storageModes[value(d.groupInput.NetworkGroup)])) > 0 {
 			managementGroups[value(d.groupInput.NetworkGroup)] = true
 		}
 		if d.kind == "switch" && d.role == "oob_switch" && !rackOOBSwitch(d) {
@@ -268,6 +268,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					continue
 				}
 				if d.parent != "" && d.kind != "rack_scale_system" && !hasAssemblyPurpose(d.externalPurposes, plane) &&
+					!(plane == "management" && d.kind == "compute_tray" && len(trayAccessSlots(d, plane, mode)) > 0) &&
 					!(plane == "management" && mode == "converged" && hasAssemblyPurpose(d.externalPurposes, "storage")) {
 					continue
 				}
@@ -326,7 +327,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				if plane == "compute" && !usesGPUFabric(d.kind, d.role) {
 					continue
 				}
-				slots := deviceEndpointSlots(d, plane)
+				slots := trayAccessSlots(d, plane, mode)
 				if plane == "oob" || plane == "management" && len(slots) == 0 {
 					shared := Slots(d.model, "shared_management_ipmi")
 					if plane == "oob" {
@@ -349,9 +350,6 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				}
 				endpoints = append(endpoints, d)
 				ports[d.key] = slots
-				if plane == "management" && mode == "converged" {
-					ports[d.key] = siteAccessSlots(ports[d.key], deviceEndpointSlots(d, "storage"), mode)
-				}
 
 				if plane == "compute" {
 					rails = max(rails, len(ports[d.key]))
@@ -697,6 +695,10 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					managementEndpoint := plane == "management" && !storageEndpoint
 					peers := storageLinkPeers
 					minimumPeers := storagePeers[group]
+					trayPeer := d.kind == "compute_tray" && plane == "management" && (storageEndpoint || managementEndpoint)
+					if trayPeer && storageEndpoint {
+						minimumPeers = max(minimumPeers, 2)
+					}
 					if plane == "storage_backend" {
 						minimumPeers = min(2, len(eps))
 					}
@@ -833,7 +835,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					if !found && nativePeer.key != "" {
 						found = commit(nativePeer, nativePort)
 					}
-					if !found && repeatPeer.key != "" && !(storageEndpoint && (plane == "storage" || plane == "storage_backend") && storagePlan.Intent != nil && preferNewPeer) {
+					if !found && repeatPeer.key != "" && !trayPeer && !(storageEndpoint && (plane == "storage" || plane == "storage_backend") && storagePlan.Intent != nil && preferNewPeer) {
 						found = commit(repeatPeer, repeatPort)
 					}
 					if storageRate == 0 || found {
@@ -1114,6 +1116,35 @@ func sortedStringKeys(m map[string]bool) []string {
 	}
 	sort.Slice(keys, func(i, j int) bool { return naturalPortLess(keys[i], keys[j]) })
 	return keys
+}
+
+// GB300 独立南北向接线使用 BF3 的第一个数据口接管理、第二个接存储。
+// 保留发布模板的端口身份；融合网络的同一物理端接由 planning_usage 表达双用途。
+func trayAccessSlots(d device, plane, mode string) []cm.CmdbPortTemplate {
+	ports := deviceEndpointSlots(d, plane)
+	if plane == "management" && mode == "converged" {
+		return siteAccessSlots(ports, deviceEndpointSlots(d, "storage"), mode)
+	}
+	if mode != "dedicated" || d.kind != "compute_tray" {
+		return ports
+	}
+	paths := skill.DedicatedManagementPorts(d.referenceModelID)
+	if len(paths) == 0 {
+		return ports
+	}
+	switch plane {
+	case "management":
+		for _, port := range Slots(d.model, "storage_inband_capable") {
+			if slices.Contains(paths, port.TemplatePath) {
+				ports = append(ports, port)
+			}
+		}
+	case "storage":
+		return slices.DeleteFunc(ports, func(p cm.CmdbPortTemplate) bool {
+			return slices.Contains(paths, p.TemplatePath)
+		})
+	}
+	return ports
 }
 
 func deviceEndpointSlots(d device, plane string) []cm.CmdbPortTemplate {

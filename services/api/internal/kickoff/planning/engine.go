@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-01.7"
+const Version = "planning-2026-12-01.8"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -1676,6 +1676,8 @@ func SizeSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, 
 		part := in
 		part.DeviceGroups = groups[key]
 		assigned, suggestions := assignSwitchGroup(part, scopeComputeProposal(p, recipes[key]), models)
+		part.DeviceGroups = assigned
+		suggestions = append(suggestions, sizeManagementInventory(part, scopeComputeProposal(p, recipes[key]), models)...)
 		out = append(out, assigned...)
 		issues = append(issues, suggestions...)
 	}
@@ -2248,7 +2250,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 	byKey := map[string]int{}
 	kept := []c.KickoffPlanningRecord{}
 	for _, r := range records {
-		if r.Kind == "device" {
+		if r.Kind == "device" && r.Status != "planned_spare" {
 			d := device{key: r.Label, kind: value(r.AssetType), role: value(r.DeviceRole), rack: value(r.RackKey), parent: value(r.ParentLabel), assemblyPath: value(r.AssemblyTemplatePath), group: value(r.GroupKey), model: models[value(r.ModelRevisionId)], height: value(models[value(r.ModelRevisionId)].Specification.UHeight), power: r.PlanningPowerW, powerBasis: value(r.PowerBasis)}
 			if model, ok := groupModels[d.group]; ok {
 				d.model = model
