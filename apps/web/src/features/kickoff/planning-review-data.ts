@@ -101,6 +101,7 @@ export function usePlanningRecords(
     queryKey: ["planning-review", plan, run, solution, kind, filters],
     enabled: enabled && !!run && !!solution,
     initialPageParam: undefined as string | undefined,
+    staleTime: Infinity,
     queryFn: async ({ pageParam, signal }) =>
       unwrap(
         await api.GET(

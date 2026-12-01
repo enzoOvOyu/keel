@@ -54,6 +54,7 @@ import {
   type PlanningRecord,
   type PlanningRun,
 } from "./planning-review-data";
+import { PlanningSummary } from "./PlanningSummary";
 import { PlanningPlacementCanvas } from "./PlanningPlacementCanvas";
 import { computeQuantityConflict } from "./planning-review-input";
 import {
@@ -203,7 +204,7 @@ export function PlanningReview({
     selectedSolution,
     "connection_group",
     { q: search, plane: params.get("review_plane") || "" },
-    tab === "connections",
+    tab === "connections" && !memberGroup,
   );
   const groupRows = recordRows(groups.data?.pages);
   const connections = usePlanningRecords(
@@ -575,47 +576,11 @@ export function PlanningReview({
             </p>
           </div>
         </div>
-        <dl className="grid grid-cols-2 gap-4 border-t px-5 py-4 sm:grid-cols-3">
-          {[
-            [w("规划资产", "Planned assets"), solution.device_count],
-            [w("使用机柜", "Racks used"), solution.rack_count],
-            [w("端接", "Connections"), solution.connection_count],
-          ].map(([label, count]) => (
-            <div key={label}>
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="mt-1 text-xl font-semibold tabular-nums">
-                {count}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {solution.unconnected_endpoints != null && (
-          <div className="flex flex-wrap gap-x-5 gap-y-1 border-t px-5 py-2.5 text-xs tabular-nums text-muted-foreground">
-            {solution.unconnected_endpoints > 0 && (
-              <span className="text-warning">
-                {w("待配端点", "Unconnected endpoints")}{" "}
-                {solution.unconnected_endpoints}
-              </span>
-            )}
-            {!!solution.estimated_routes && (
-              <span>
-                {w("估算路径", "Estimated routes")} {solution.estimated_routes}
-              </span>
-            )}
-            {!!solution.unrouted_connections && (
-              <span className="text-warning">
-                {w("路径待确认", "Routes pending")}{" "}
-                {solution.unrouted_connections}
-              </span>
-            )}
-            {solution.peak_rack_power_ratio != null && (
-              <span>
-                {w("单柜峰值占可用功率", "Peak share of rack power budget")}{" "}
-                {(solution.peak_rack_power_ratio * 100).toFixed(1)}%
-              </span>
-            )}
-          </div>
-        )}
+        <PlanningSummary
+          solution={solution}
+          groups={matched.length ? matched : (inputGroups ?? [])}
+          w={w}
+        />
         {quantityConflict && (
           <div className="flex flex-wrap items-start justify-between gap-3 border-t bg-warning/5 px-5 py-4">
             <div className="flex min-w-0 gap-3">
@@ -661,7 +626,7 @@ export function PlanningReview({
         {(pending.length > 0 || pendingConstraints.length > 0) && (
           <div className="flex flex-wrap items-center gap-2 border-t px-5 py-3">
             <span className="text-sm font-medium">
-              {w("待核对", "Needs review")}
+              {w("确认前需要处理", "Before confirming")}
             </span>
             {sections.map(([id, label]) => {
               const count = pending.filter(
@@ -691,108 +656,6 @@ export function PlanningReview({
           </div>
         )}
       </section>
-      {!!solution.compute_networks?.length && (
-        <section className="rounded-xl border bg-card px-5">
-          <h3 className="border-b py-3 text-sm font-semibold">
-            {w("本方案采用的计算网络", "Compute networks in this plan")}
-          </h3>
-          <ul className="divide-y">
-            {solution.compute_networks.map((network) => {
-              const req = solution.effective_network_requirements?.find(
-                (item) =>
-                  item.plane === "compute" &&
-                  item.network_group === network.network_group,
-              );
-              const oob = solution.effective_network_requirements?.find(
-                (item) =>
-                  item.plane === "oob" &&
-                  item.network_group === network.network_group,
-              );
-              const storage = solution.effective_storage_requirements?.find(
-                (item) =>
-                  item.network_group === network.network_group &&
-                  item.mode !== "none",
-              );
-              const accessUnit =
-                network.reference_id === "gb300-nvl72"
-                  ? w("计算托盘", "compute tray")
-                  : w("节点", "node");
-              const details = [
-                network.pattern_id === "ethernet-dual-plane" &&
-                  w("A/B 双平面", "A/B dual plane"),
-                network.pattern_id !== "ethernet-dual-plane" &&
-                  w("Rail 优化 · Leaf–Spine", "Rail-optimized Leaf–Spine"),
-                req?.independent_failure_domains &&
-                  w("A/B 交换机分柜", "Separate A/B switch racks"),
-                req?.independent_failure_domains === false &&
-                  w("允许 A/B 交换机共柜", "A/B switches may share racks"),
-                req?.minimum_node_access_gbps != null &&
-                  w(
-                    `单向接入 ≥ ${req.minimum_node_access_gbps.toLocaleString()} Gbps / ${accessUnit}`,
-                    `One-way access ≥ ${req.minimum_node_access_gbps.toLocaleString()} Gbps / ${accessUnit}`,
-                  ),
-                req?.minimum_surviving_gbps != null &&
-                  w(
-                    `单交换机失效后 ≥ ${req.minimum_surviving_gbps.toLocaleString()} Gbps / ${accessUnit}`,
-                    `≥ ${req.minimum_surviving_gbps.toLocaleString()} Gbps / ${accessUnit} after one switch fails`,
-                  ),
-                req?.max_inter_su_oversubscription != null &&
-                  w(
-                    `跨 SU 目标 ≤ ${req.max_inter_su_oversubscription}:1`,
-                    `Cross-SU target ≤ ${req.max_inter_su_oversubscription}:1`,
-                  ),
-                network.reference_id === "dgx-b300-spectrum" &&
-                  (req?.compact_reference_su
-                    ? w("按本期节点定容", "Sized for this phase")
-                    : w("按完整 SU 定容", "Sized for full SUs")),
-                storage?.aggregate_read_gbps != null &&
-                  w(
-                    `聚合读需求 ${storage.aggregate_read_gbps} Gbps`,
-                    `Aggregate read demand ${storage.aggregate_read_gbps} Gbps`,
-                  ),
-                storage?.aggregate_write_gbps != null &&
-                  w(
-                    `聚合写需求 ${storage.aggregate_write_gbps} Gbps`,
-                    `Aggregate write demand ${storage.aggregate_write_gbps} Gbps`,
-                  ),
-                oob?.minimum_uplink_peers != null &&
-                  w(
-                    `OOB 上联对端 ≥ ${oob.minimum_uplink_peers}`,
-                    `OOB uplink peers ≥ ${oob.minimum_uplink_peers}`,
-                  ),
-                storage?.minimum_host_gbps != null &&
-                  w(
-                    `存储接入 ≥ ${storage.minimum_host_gbps} Gbps / 主机`,
-                    `Storage access ≥ ${storage.minimum_host_gbps} Gbps / host`,
-                  ),
-                storage?.minimum_member_count != null &&
-                  w(
-                    `存储独立对端 ≥ ${storage.minimum_member_count}`,
-                    `Distinct storage peers ≥ ${storage.minimum_member_count}`,
-                  ),
-              ].filter(Boolean);
-              return (
-                <li
-                  className="space-y-1 py-3 text-sm"
-                  key={network.network_group}
-                >
-                  <p className="font-medium">
-                    {network.network_group ||
-                      w("默认计算组", "Default compute group")}
-                    {" · "}
-                    {network.technology === "infiniband"
-                      ? "InfiniBand"
-                      : network.technology === "roce"
-                        ? "Ethernet / RoCE"
-                        : "Ethernet"}
-                  </p>
-                  <p className="text-muted-foreground">{details.join(" · ")}</p>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
       {engineeringChecks.length > 0 && (
         <section
           id="planning-review-requirements"
@@ -803,29 +666,30 @@ export function PlanningReview({
           </h3>
           <ul className="divide-y px-5">
             {engineeringChecks.map((check, index) => {
-              const Status =
-                check.satisfied || check.optional ? Info : AlertCircle;
+              const Status = check.satisfied ? CheckCircle2 : AlertCircle;
+              const tone = check.satisfied
+                ? "text-success"
+                : check.optional
+                  ? "text-info"
+                  : check.critical
+                    ? "text-destructive"
+                    : "text-warning";
               return (
                 <li
                   key={check.code + ":" + check.scope + ":" + index}
                   className="flex flex-wrap items-center gap-3 py-3 text-sm"
                 >
-                  <Status
-                    className={
-                      check.satisfied || check.optional
-                        ? "size-4 text-primary"
-                        : "size-4 text-warning"
-                    }
-                    aria-hidden="true"
-                  />
+                  <Status className={`size-4 ${tone}`} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <p>{w(...check.reason)}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className={`mt-1 text-xs ${tone}`}>
                       {check.optional
                         ? w("资料待补（选填）", "Optional data pending")
                         : check.satisfied
                           ? w("满足", "Met")
-                          : w("待核对", "Needs review")}
+                          : check.critical
+                            ? w("未通过", "Failed")
+                            : w("待处理", "Needs action")}
                       {check.scope && " · " + check.scope}
                     </p>
                   </div>

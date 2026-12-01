@@ -10,13 +10,11 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/xuri/excelize/v2"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/jobs"
@@ -679,6 +677,15 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if e != nil {
 		return e
 	}
+	cohorts := make(map[string]planningConnectionGroups, len(result.Solutions))
+	for _, solution := range result.Solutions {
+		key := solution.SolutionKey
+		groups, err := preparePlanningCohorts(ctx, tx, result.Records[key])
+		if err != nil {
+			return err
+		}
+		cohorts[key] = groups
+	}
 	solutionIndex, recordIndex := 0, 0
 	count, e := tx.CopyFrom(ctx, pgx.Identifier{"kickoff", "planning_record"}, []string{"generation_id", "solution_key", "record_key", "kind", "group_key", "record"}, pgx.CopyFromFunc(func() ([]any, error) {
 		for solutionIndex < len(result.Solutions) {
@@ -695,6 +702,29 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		}
 		return nil, nil
 	}))
+	if e != nil {
+		return e
+	}
+	solutionIndex, recordIndex = 0, 0
+	_, e = tx.CopyFrom(ctx, pgx.Identifier{"kickoff", "planning_connection_cohort"},
+		[]string{"generation_id", "solution_key", "group_key", "record_key"}, pgx.CopyFromFunc(func() ([]any, error) {
+			for solutionIndex < len(result.Solutions) {
+				key := result.Solutions[solutionIndex].SolutionKey
+				records := result.Records[key]
+				if recordIndex == len(records) {
+					solutionIndex++
+					recordIndex = 0
+					continue
+				}
+				record := records[recordIndex]
+				recordIndex++
+				if record.Kind == "connection" {
+					groups := cohorts[key]
+					return []any{payload.GenerationID, key, groups.keys[groups.connection(record)], record.RecordKey}, nil
+				}
+			}
+			return nil, nil
+		}))
 	if e != nil {
 		return e
 	}
@@ -918,192 +948,6 @@ func (s *Service) handlePlanningStage(ctx context.Context, j jobs.Job) (err erro
 	}
 	return jobs.ErrYield
 }
-func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
-	id, _, _, e := s.generationAccess(r, "kickoff.import.read")
-	if e != nil {
-		return e
-	}
-	solution := r.URL.Query().Get("solution")
-	var inputRaw []byte
-	var inputVersion, proposalVersion int
-	if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT matched_input,input_version,proposal_revision FROM kickoff.planning_run WHERE generation_id=$1 AND state='succeeded'`, id).Scan(&inputRaw, &inputVersion, &proposalVersion); e != nil {
-		return e
-	}
-	var input c.KickoffInteractiveInput
-	if e = json.Unmarshal(inputRaw, &input); e != nil {
-		return e
-	}
-	f := excelize.NewFile()
-	defer f.Close()
-	names := []string{"Resources", "Devices and placements", "Planned connections", "Cable procurement"}
-	_ = f.SetSheetName("Sheet1", names[0])
-	for _, name := range names[1:] {
-		_, _ = f.NewSheet(name)
-	}
-	headers := [][]any{
-		{"Rack", "Rack CI", "Model Revision", "Site", "Room", "Row", "Row order", "Available U", "Occupied U", "Reserved U", "Available power W", "Feeds (capacity/existing/reserved W)", "PDUs", "Path entry", "Planning X m", "Planning Y m", "Width m", "Depth m", "Facing", "Room layout ID", "Rack display name", "Failure domain"},
-		{"Planning key", "Group", "Asset type", "Role", "Model description", "Model Revision", "Rack", "U start", "U height", "Mounting face", "Status", "Parent asset", "Assembly member path", "Compute platform", "Procurement"},
-		{"Planning key", "Endpoint A device/port", "Endpoint B device/port", "Network purpose", "Technology", "Length min m", "Length max m", "Length basis", "Cable Model Revision", "Procurement length m", "Status", "Planning plane", "Rail", "Scalable unit", "Planned bond owner", "Requested bond member count", "Cable assembly key", "Cable assembly Model Revision", "Cable assembly standard length mm"},
-		{"Cable SKU / requirement", "Model Revision", "Quantity", "Standard length m", "Status", "Procurement kind", "Quantity basis", "Connector A", "Connector B", "Target speed bps", "Details"},
-	}
-	writers := []*excelize.StreamWriter{}
-	counts := []int{3, 3, 3, 3}
-	for i, name := range names {
-		st, e := f.NewStreamWriter(name)
-		if e != nil {
-			return e
-		}
-		writers = append(writers, st)
-		_ = st.SetRow("A1", []any{"Generation", id.String(), "Solution", solution, "Input version", inputVersion, "Proposal version", proposalVersion})
-		_ = st.SetRow("A2", []any{"Planning only; unknown cells are not zero. Length intervals are estimates, not as-built measurements."})
-		_ = st.SetRow("A3", headers[i])
-	}
-	put := func(sheet int, values []any) error {
-		counts[sheet]++
-		axis, _ := excelize.CoordinatesToCellName(1, counts[sheet])
-		return writers[sheet].SetRow(axis, values)
-	}
-	intervalText := func(values []c.KickoffPlanningInterval) string {
-		parts := []string{}
-		for _, v := range values {
-			parts = append(parts, fmt.Sprintf("%g-%g (%s)", v.Start, v.Start+v.Height-1, deref(v.Face)))
-		}
-		return strings.Join(parts, "; ")
-	}
-	resourceRecords := []c.KickoffPlanningRecord{}
-	resourceRows, err := s.IAM.Pool.Query(r.Context(), `SELECT record FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 AND kind='resource' ORDER BY record_key`, id, solution)
-	if err != nil {
-		return err
-	}
-	for resourceRows.Next() {
-		var raw []byte
-		var record c.KickoffPlanningRecord
-		if err = resourceRows.Scan(&raw); err != nil {
-			resourceRows.Close()
-			return err
-		}
-		if err = json.Unmarshal(raw, &record); err != nil {
-			resourceRows.Close()
-			return err
-		}
-		if record.Resource != nil {
-			resourceRecords = append(resourceRecords, record)
-		}
-	}
-	err = resourceRows.Err()
-	resourceRows.Close()
-	if err != nil {
-		return err
-	}
-	for _, record := range resourceRecords {
-		resource := *record.Resource
-		free := []string{}
-		for _, v := range resource.AvailableU {
-			free = append(free, fmt.Sprintf("%g-%g", v.Start, v.Start+v.Height-1))
-		}
-		feeds := []string{}
-		for _, v := range deref(resource.Feeds) {
-			feeds = append(feeds, fmt.Sprintf("%s: %g/%v/%v", v.FeedKey, v.CapacityW, excelOptional(v.ExistingLoadW), excelOptional(v.ReservedW)))
-		}
-		pdus := []string{}
-		for _, v := range deref(resource.Pdus) {
-			pdus = append(pdus, v.ResourceKey+" -> "+v.FeedKey+" (model "+excelUUID(v.ModelRevisionId)+")")
-		}
-		if e = put(0, []any{resource.ResourceKey, excelUUID(resource.RackCiId), excelUUID(resource.ModelRevisionId), deref(resource.Site), deref(resource.Room), deref(resource.Row), excelOptional(resource.RowOrder), strings.Join(free, "; "), intervalText(deref(resource.OccupiedU)), intervalText(deref(resource.ReservedU)), excelOptional(resource.AvailablePowerW), strings.Join(feeds, "; "), strings.Join(pdus, "; "), deref(resource.PathNode), excelOptional(deref(record.RackLayout).XM), excelOptional(deref(record.RackLayout).YM), excelOptional(deref(record.RackLayout).WidthM), excelOptional(deref(record.RackLayout).DepthM), deref(record.RackLayout).Facing, excelUUID(record.RoomLayoutId), deref(resource.DisplayName), deref(resource.FailureDomain)}); e != nil {
-			return e
-		}
-	}
-	if len(deref(input.PathSegments)) > 0 {
-		_ = put(0, []any{})
-		_ = put(0, []any{"Cable path segments", "From node", "To node", "Length m", "Kind", "Permitted media"})
-		for _, p := range *input.PathSegments {
-			if e = put(0, []any{p.SegmentKey, p.FromNode, p.ToNode, p.LengthM, deref(p.Kind), strings.Join(deref(p.Media), ", ")}); e != nil {
-				return e
-			}
-		}
-	}
-	if layouts := deref(input.RoomLayouts); len(layouts) > 0 {
-		_ = put(0, []any{})
-		_ = put(0, []any{"Room planning layouts", "Site", "Row counts", "Rack gap m", "Cold aisle m", "Hot aisle m", "Service aisle m", "Routing", "Routing height/depth m", "Cross-row position", "Room width m", "Room depth m"})
-		for _, l := range layouts {
-			if e = put(0, []any{l.Room, deref(l.Site), fmt.Sprint(l.RowCounts), excelOptional(l.RackGapM), excelOptional(l.ColdAisleM), excelOptional(l.HotAisleM), excelOptional(l.ServiceAisleM), deref(l.RoutingKind), excelOptional(l.RoutingOffsetM), deref(l.CrossRowAt), excelOptional(l.RoomWidthM), excelOptional(l.RoomDepthM)}); e != nil {
-				return e
-			}
-		}
-	}
-	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT record FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 ORDER BY record_key`, id, solution)
-	if e != nil {
-		return e
-	}
-	defer rows.Close()
-	devices := map[string]c.KickoffPlanningRecord{}
-	placements := map[string]c.KickoffPlanningRecord{}
-	keys := []string{}
-	found := false
-	for rows.Next() {
-		found = true
-		var raw []byte
-		var v c.KickoffPlanningRecord
-		if e = rows.Scan(&raw); e != nil {
-			return e
-		}
-		if e = json.Unmarshal(raw, &v); e != nil {
-			return e
-		}
-		switch v.Kind {
-		case "device":
-			devices[v.Label] = v
-			keys = append(keys, v.Label)
-		case "placement":
-			placements[v.Label] = v
-		case "connection":
-			var engineering map[string]string
-			if v.Item != nil {
-				engineering = deref(v.Item.Attributes.Engineering)
-			}
-			if e = put(2, []any{v.RecordKey, deref(v.EndpointA), deref(v.EndpointB), deref(v.Plane), deref(v.Technology), excelOptional(v.LengthMinM), excelOptional(v.LengthMaxM), deref(v.LengthBasis), excelUUID(v.ModelRevisionId), excelOptional(v.LengthM), v.Status, engineering["network.planning_plane"], engineering["network.planning_rail"], engineering["network.planning_unit"], engineering["network.planning_bond_owner"], engineering["network.planning_bond_count"], engineering["expected.cable_assembly.key"], engineering["expected.cable_assembly.model_revision_id"], engineering["expected.cable_assembly.length_mm"]}); e != nil {
-				return e
-			}
-		case "bom":
-			if e = put(3, []any{v.Label, excelUUID(v.ModelRevisionId), excelOptional(v.Quantity), excelOptional(v.LengthM), v.Status, deref(v.ProcurementKind), deref(v.QuantityBasis), deref(v.ConnectorA), deref(v.ConnectorB), excelOptional(v.TargetSpeedBps), deref(v.Message)}); e != nil {
-				return e
-			}
-		}
-	}
-	if e = rows.Err(); e != nil {
-		return e
-	}
-	if !found {
-		return iam.Missing
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		d, p := devices[key], placements[key]
-		kind, role, description := "", "", ""
-		if d.Item != nil {
-			kind = deref(d.Item.Attributes.AssetType)
-			role = deref(d.Item.Attributes.DeviceRole)
-			description = deref(d.Item.Attributes.ModelName)
-		}
-		if e = put(1, []any{key, deref(d.GroupKey), kind, role, description, excelUUID(d.ModelRevisionId), func() string {
-			if p.RackKey != nil {
-				return *p.RackKey
-			}
-			return deref(d.RackKey)
-		}(), excelOptional(p.UStart), excelOptional(p.UHeight), deref(p.MountingFace), d.Status, deref(d.ParentLabel), deref(d.AssemblyTemplatePath), deref(d.ComputePlatform), deref(d.Procurement)}); e != nil {
-			return e
-		}
-	}
-	for _, st := range writers {
-		if e = st.Flush(); e != nil {
-			return e
-		}
-	}
-	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="planning-%s-%s.xlsx"`, id, solution))
-	return f.Write(w)
-}
-
 func sameArchitecture(a, b c.KickoffInteractiveInput) bool {
 	return bytes.Equal(marsh(a.SiteConstraints), marsh(b.SiteConstraints)) && bytes.Equal(marsh(a.DeviceGroups), marsh(b.DeviceGroups)) && bytes.Equal(marsh(a.EquipmentProfiles), marsh(b.EquipmentProfiles)) && a.NetworkTechnology == b.NetworkTechnology && deref(a.ComputePattern) == deref(b.ComputePattern) && slices.Equal(a.Constraints, b.Constraints) && slices.Equal(a.Objectives, b.Objectives) && slices.Equal(deref(a.CustomerNotes), deref(b.CustomerNotes)) && deref(a.IncludeOob) == deref(b.IncludeOob) && deref(a.IncludeStorage) == deref(b.IncludeStorage)
 }

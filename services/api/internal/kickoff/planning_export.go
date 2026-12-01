@@ -1,0 +1,364 @@
+package kickoff
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/xuri/excelize/v2"
+	"keel/services/api/internal/iam"
+	c "keel/services/api/internal/kickoffclient"
+)
+
+const (
+	exportResources     = "场地资源"
+	exportDevices       = "设备与落位"
+	exportMaterials     = "物料规划"
+	exportPower         = "电力测算"
+	exportPaths         = "线缆路径"
+	exportComputeAccess = "计算接入端接"
+	exportComputeUplink = "计算上联端接"
+	exportManagement    = "带内管理端接"
+	exportOOB           = "带外管理端接"
+	exportStorage       = "存储端接"
+	exportRackLinks     = "NVL72 柜间端接"
+	exportOtherLinks    = "其他端接"
+)
+
+type workbookTable struct {
+	writer *excelize.StreamWriter
+	row    int
+}
+
+func (t *workbookTable) add(values ...any) error {
+	t.row++
+	return t.writer.SetRow(fmt.Sprintf("A%d", t.row), values)
+}
+
+type networkDiagramKey struct {
+	family, group, plane, technology, source, target string
+}
+
+type networkDiagramLink struct {
+	count int
+	rates map[int64]bool
+}
+
+func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
+	id, _, _, err := s.generationAccess(r, "kickoff.import.read")
+	if err != nil {
+		return err
+	}
+	key := r.URL.Query().Get("solution")
+	var inputRaw, resultRaw []byte
+	var inputVersion, proposalVersion int
+	err = s.IAM.Pool.QueryRow(r.Context(), `SELECT g.matched_input,g.input_version,g.proposal_revision,sol
+		FROM kickoff.planning_run g CROSS JOIN LATERAL jsonb_array_elements(g.solutions) sol
+		WHERE g.generation_id=$1 AND g.state='succeeded' AND sol->>'solution_key'=$2`, id, key).
+		Scan(&inputRaw, &inputVersion, &proposalVersion, &resultRaw)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return iam.Missing
+		}
+		return err
+	}
+	var input c.KickoffInteractiveInput
+	var solution c.KickoffPlanningSolution
+	if err = json.Unmarshal(inputRaw, &input); err != nil {
+		return err
+	}
+	if err = json.Unmarshal(resultRaw, &solution); err != nil {
+		return err
+	}
+	f := excelize.NewFile()
+	defer f.Close()
+	const layout = "机房布局"
+	if err = f.SetSheetName("Sheet1", layout); err != nil {
+		return err
+	}
+	for _, name := range []string{exportRackElevation, exportFabricDiagram} {
+		if _, err = f.NewSheet(name); err != nil {
+			return err
+		}
+	}
+	headerStyle, err := f.NewStyle(&excelize.Style{
+		Font:      &excelize.Font{Bold: true, Color: "FFFFFF"},
+		Fill:      excelize.Fill{Type: "pattern", Pattern: 1, Color: []string{"193450"}},
+		Alignment: &excelize.Alignment{Vertical: "center", WrapText: true},
+	})
+	if err != nil {
+		return err
+	}
+	revision := fmt.Sprintf("输入版本 %d · 方案修订 %d · 生成批次 %s", inputVersion, proposalVersion, id)
+	tables := map[string]*workbookTable{}
+	newTable := func(name string, headers []string) (*workbookTable, error) {
+		if t := tables[name]; t != nil {
+			return t, nil
+		}
+		if _, e := f.NewSheet(name); e != nil {
+			return nil, e
+		}
+		sw, e := f.NewStreamWriter(name)
+		if e != nil {
+			return nil, e
+		}
+		if e = sw.SetColWidth(1, len(headers), 21); e != nil {
+			return nil, e
+		}
+		if e = sw.SetPanes(&excelize.Panes{Freeze: true, YSplit: 3, TopLeftCell: "A4", ActivePane: "bottomLeft"}); e != nil {
+			return nil, e
+		}
+		t := &workbookTable{writer: sw}
+		if e = t.add(revision); e != nil {
+			return nil, e
+		}
+		if e = t.add("工程规划 · 空白表示未登记或不适用"); e != nil {
+			return nil, e
+		}
+		cells := make([]any, len(headers))
+		for i, header := range headers {
+			cells[i] = excelize.Cell{StyleID: headerStyle, Value: header}
+		}
+		t.row++
+		if e = sw.SetRow("A3", cells, excelize.RowOpts{Height: 31}); e != nil {
+			return nil, e
+		}
+		tables[name] = t
+		return t, nil
+	}
+	headers := map[string][]string{
+		exportResources: {"机柜", "机柜 CI", "型号修订", "站点", "机房", "排", "排内顺序", "可用 U", "占用 U", "预留 U", "可用功率 W", "回路（容量/现有/预留 W）", "PDU", "走线节点", "X m", "Y m", "宽 m", "深 m", "朝向", "机房布局 ID", "机柜显示名", "现场故障域"},
+		exportDevices:   {"设备", "设备组", "设备类型", "角色", "型号", "型号修订", "机柜", "起始 U", "高度 U", "安装面", "状态", "上级设备", "装配路径", "平台", "采购口径"},
+		exportMaterials: {"类别", "型号 / 物料需求", "型号修订", "规划量", "采购量", "标准长度 m", "状态", "计数口径", "连接器 A", "连接器 B", "线速 bps", "适用条件"},
+		exportPower:     {"机柜", "规划负载 W", "计入预留前可用功率 W", "电力预留比例", "覆盖状态", "功耗口径", "回路负载 W", "单路失效时负载 W"},
+		exportPaths:     {"路径", "起点", "终点", "长度 m", "路径类型", "支持的介质"},
+	}
+	linkHeaders := []string{"规划键", "本端机柜", "本端设备", "本端端口", "本端模块（型号修订）", "对端机柜", "对端设备", "对端端口", "对端模块（型号修订）", "线缆型号", "标准长度 m", "线缆型号修订", "介质", "网络用途", "技术", "线速 bps", "网络组", "平面", "Rail", "SU", "施工路径下界 m", "施工路径上界 m", "路径口径", "Bond 所属设备", "Bond 计划成员数", "线缆组件键", "组件型号修订", "组件标准长度 mm", "状态"}
+	for _, name := range []string{exportResources, exportDevices, exportPower, exportMaterials} {
+		if _, err = newTable(name, headers[name]); err != nil {
+			return err
+		}
+	}
+	if paths := deref(input.PathSegments); len(paths) > 0 {
+		table, e := newTable(exportPaths, headers[exportPaths])
+		if e != nil {
+			return e
+		}
+		for _, path := range paths {
+			if e = table.add(path.SegmentKey, path.FromNode, path.ToNode, path.LengthM, deref(path.Kind), strings.Join(deref(path.Media), ", ")); e != nil {
+				return e
+			}
+		}
+	}
+
+	// 小型索引保留机柜、设备和落位。逐条端接和物料流式写入，避免下载大项目时保留整份明细。
+	var resources, placements []c.KickoffPlanningRecord
+	resourceByKey := map[string]c.KickoffPlanningRecord{}
+	devices := map[string]c.KickoffPlanningRecord{}
+	devicesOrder := []string{}
+	placementsByDevice := map[string]c.KickoffPlanningRecord{}
+	diagrams := map[networkDiagramKey]*networkDiagramLink{}
+	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT record FROM kickoff.planning_record
+		WHERE generation_id=$1 AND solution_key=$2 AND kind IN ('resource','device','placement','connection','bom','demand')
+		ORDER BY record_key`, id, key)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var record c.KickoffPlanningRecord
+		if err = rows.Scan(&record); err != nil {
+			return err
+		}
+		switch record.Kind {
+		case "resource":
+			if record.Resource != nil {
+				resources = append(resources, record)
+				resourceByKey[record.Resource.ResourceKey] = record
+				err = writePlanningResource(tables[exportResources], record)
+			}
+		case "device":
+			devices[record.Label] = record
+			devicesOrder = append(devicesOrder, record.Label)
+		case "placement":
+			placements = append(placements, record)
+			placementsByDevice[record.Label] = record
+		case "demand":
+			err = tables[exportMaterials].add("设备", record.Label+" · "+deref(record.ModelLabel), excelUUID(record.ModelRevisionId),
+				excelOptional(record.Quantity), excelOptional(record.PurchaseQuantity), "", record.Status, deref(record.Procurement), "", "", "", deref(record.Message))
+		case "bom":
+			var purchase any
+			if deref(record.QuantityBasis) == "catalog_sku" {
+				purchase = excelOptional(record.Quantity)
+			}
+			err = tables[exportMaterials].add(deref(record.ProcurementKind), record.Label, excelUUID(record.ModelRevisionId),
+				excelOptional(record.Quantity), purchase, excelOptional(record.LengthM), record.Status, deref(record.QuantityBasis),
+				deref(record.ConnectorA), deref(record.ConnectorB), excelOptional(record.TargetSpeedBps), deref(record.Message))
+		case "connection":
+			link := planningExportLink(record, devices)
+			table, e := newTable(link.sheet, linkHeaders)
+			if e != nil {
+				return e
+			}
+			err = table.add(link.columns...)
+			d := diagrams[link.diagram]
+			if d == nil {
+				d = &networkDiagramLink{rates: map[int64]bool{}}
+				diagrams[link.diagram] = d
+			}
+			d.count++
+			if record.TargetSpeedBps != nil && *record.TargetSpeedBps > 0 {
+				d.rates[*record.TargetSpeedBps] = true
+			}
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	slices.Sort(devicesOrder)
+	for _, name := range devicesOrder {
+		d, p := devices[name], placementsByDevice[name]
+		rack := deref(p.RackKey)
+		if rack == "" {
+			rack = deref(d.RackKey)
+		}
+		if err = tables[exportDevices].add(name, deref(d.GroupKey), deref(d.AssetType), deref(d.DeviceRole),
+			deref(d.ModelLabel), excelUUID(d.ModelRevisionId), rack, excelOptional(p.UStart), excelOptional(p.UHeight),
+			deref(p.MountingFace), d.Status, deref(d.ParentLabel), deref(d.AssemblyTemplatePath), deref(d.ComputePlatform), deref(d.Procurement)); err != nil {
+			return err
+		}
+	}
+	reserve := float32(.30)
+	if input.Policy != nil && input.Policy.PowerReserveRatio != nil {
+		reserve = *input.Policy.PowerReserveRatio
+	}
+	for _, rack := range solution.Racks {
+		res := resourceByKey[rack.RackKey].Resource
+		var capacity any
+		if res != nil {
+			capacity = excelOptional(res.AvailablePowerW)
+		}
+		if err = tables[exportPower].add(rack.RackKey, excelOptional(rack.PlanningPowerW), capacity, reserve,
+			rack.PowerCoverage, rack.PowerBasis, powerFeedsText(rack.FeedLoads), powerFeedsText(deref(rack.FeedFailoverLoads))); err != nil {
+			return err
+		}
+	}
+	for _, table := range tables {
+		if err = table.writer.Flush(); err != nil {
+			return err
+		}
+	}
+	if err = writePlanningDiagrams(f, layout, revision, resources, placements, diagrams); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"planning-%s-%s.xlsx\"", id, key))
+	return f.Write(w)
+}
+
+func powerFeedsText(feeds map[string]float32) string {
+	labels := make([]string, 0, len(feeds))
+	for name, watts := range feeds {
+		labels = append(labels, fmt.Sprintf("%s: %g", name, watts))
+	}
+	slices.Sort(labels)
+	return strings.Join(labels, " · ")
+}
+
+func writePlanningResource(table *workbookTable, record c.KickoffPlanningRecord) error {
+	r := *record.Resource
+	geometry := deref(record.RackLayout)
+	intervals := func(values []c.KickoffPlanningInterval) string {
+		parts := make([]string, 0, len(values))
+		for _, v := range values {
+			parts = append(parts, fmt.Sprintf("%g + %g U %s", v.Start, v.Height, deref(v.Face)))
+		}
+		return strings.Join(parts, " · ")
+	}
+	var feeds, pdus, free []string
+	for _, v := range r.AvailableU {
+		free = append(free, fmt.Sprintf("%g + %g U", v.Start, v.Height))
+	}
+	for _, v := range deref(r.Feeds) {
+		feeds = append(feeds, fmt.Sprintf("%s: %g/%v/%v", v.FeedKey, v.CapacityW, excelOptional(v.ExistingLoadW), excelOptional(v.ReservedW)))
+	}
+	for _, pdu := range deref(r.Pdus) {
+		pdus = append(pdus, pdu.ResourceKey+" → "+pdu.FeedKey+" ("+excelUUID(pdu.ModelRevisionId)+")")
+	}
+	return table.add(r.ResourceKey, excelUUID(r.RackCiId), excelUUID(r.ModelRevisionId), deref(r.Site), deref(r.Room), deref(r.Row),
+		excelOptional(r.RowOrder), strings.Join(free, " · "), intervals(deref(r.OccupiedU)), intervals(deref(r.ReservedU)),
+		excelOptional(r.AvailablePowerW), strings.Join(feeds, " · "), strings.Join(pdus, " · "), deref(r.PathNode),
+		excelOptional(geometry.XM), excelOptional(geometry.YM), excelOptional(geometry.WidthM), excelOptional(geometry.DepthM),
+		geometry.Facing, excelUUID(record.RoomLayoutId), deref(r.DisplayName), deref(r.FailureDomain))
+}
+
+type exportedPlanningLink struct {
+	sheet   string
+	columns []any
+	diagram networkDiagramKey
+}
+
+func planningExportLink(record c.KickoffPlanningRecord, devices map[string]c.KickoffPlanningRecord) exportedPlanningLink {
+	var a, b, aPort, bPort string
+	var engineering map[string]string
+	if record.Item != nil {
+		attrs := record.Item.Attributes
+		a, b = deref(attrs.EndpointADevice), deref(attrs.EndpointBDevice)
+		aPort, bPort = deref(attrs.EndpointAPort), deref(attrs.EndpointBPort)
+		engineering = deref(attrs.Engineering)
+	}
+	if a == "" && aPort == "" {
+		a = deref(record.EndpointA)
+	}
+	if b == "" && bPort == "" {
+		b = deref(record.EndpointB)
+	}
+	left, right := devices[a], devices[b]
+	family := deref(record.Plane)
+	sheet := exportOtherLinks
+	switch family {
+	case "compute":
+		sheet = exportComputeAccess
+		switch {
+		case deref(left.AssetType) == "switch" && deref(right.AssetType) == "switch":
+			sheet = exportComputeUplink
+		case (deref(left.ParentLabel) != "" || deref(right.ParentLabel) != "") &&
+			deref(left.RackKey) != "" && deref(right.RackKey) != "" && deref(left.RackKey) != deref(right.RackKey):
+			sheet = exportRackLinks
+		}
+	case "management":
+		sheet = exportManagement
+	case "oob":
+		sheet = exportOOB
+	case "storage":
+		sheet = exportStorage
+	}
+	groupLabel := func(d c.KickoffPlanningRecord) string {
+		parts := []string{}
+		if group := deref(d.GroupKey); group != "" {
+			parts = append(parts, group)
+		}
+		if role := deref(d.DeviceRole); role != "" {
+			parts = append(parts, role)
+		}
+		return strings.Join(parts, " · ")
+	}
+	return exportedPlanningLink{
+		sheet: sheet,
+		diagram: networkDiagramKey{family, engineering["network.group"], engineering["network.planning_plane"],
+			deref(record.Technology), groupLabel(left), groupLabel(right)},
+		columns: []any{record.RecordKey, deref(left.RackKey), a, aPort, engineering["optics.a.model_revision_id"],
+			deref(right.RackKey), b, bPort, engineering["optics.b.model_revision_id"], engineering["cable.model"],
+			excelOptional(record.LengthM), excelUUID(record.ModelRevisionId), deref(record.Medium), deref(record.Purpose),
+			deref(record.Technology), excelOptional(record.TargetSpeedBps), engineering["network.group"], engineering["network.planning_plane"],
+			engineering["network.planning_rail"], engineering["network.planning_unit"], excelOptional(record.LengthMinM),
+			excelOptional(record.LengthMaxM), deref(record.LengthBasis), engineering["network.planning_bond_owner"], engineering["network.planning_bond_count"],
+			engineering["expected.cable_assembly.key"], engineering["expected.cable_assembly.model_revision_id"], engineering["expected.cable_assembly.length_mm"], record.Status},
+	}
+}

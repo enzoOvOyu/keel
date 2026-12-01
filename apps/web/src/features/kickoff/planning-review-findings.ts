@@ -483,6 +483,7 @@ type RequirementFinding = {
   scope: string;
   reason: Copy;
   satisfied: boolean;
+  critical: boolean;
   optional?: boolean;
   target: PlanningInputTarget;
   actionLabel?: Copy;
@@ -566,8 +567,18 @@ export function engineeringRequirementFindings(
     }
     return {
       code: issue.code,
-      scope: issue.subject,
+      scope: issue.code.startsWith("SITE_STORAGE_CONCURRENT_")
+        ? subject
+        : issue.subject,
       reason: issueReason(issue.message),
+      critical:
+        issue.severity === "error" ||
+        issue.code === "SITE_REQUIREMENT_COMPUTE_PLANE_MISSING" ||
+        (issue.code === "SITE_REQUIREMENT_COMPUTE_DOMAINS" &&
+          !!issue.detail?.rack_keys?.length) ||
+        (issue.detail?.required != null &&
+          issue.detail.available != null &&
+          issue.detail.available < issue.detail.required),
       satisfied:
         issue.severity === "info" &&
         issue.code !== "SITE_POWER_ZONE_UNCONFIRMED",

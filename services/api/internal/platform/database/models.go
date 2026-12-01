@@ -1916,6 +1916,13 @@ type KickoffParsedArtifact struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type KickoffPlanningConnectionCohort struct {
+	GenerationID uuid.UUID
+	SolutionKey  string
+	GroupKey     string
+	RecordKey    string
+}
+
 type KickoffPlanningInputVersion struct {
 	PlanID           uuid.UUID
 	Version          int64
