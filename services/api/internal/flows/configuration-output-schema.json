@@ -348,7 +348,8 @@
               "port_link",
               "bgp_session",
               "roce_counters",
-              "switchport_vlan"
+              "switchport_vlan",
+              "ib_line_rate"
             ],
             "type": "string"
           },

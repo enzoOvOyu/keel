@@ -19,6 +19,29 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 		KickoffReleaseId: w.KickoffReleaseId, CmdbRevisionId: w.CmdbRevisionId, Connections: topology.Connections,
 		Checks: []f.FabricPlanFinding{},
 	}
+	if topology.scope == nil || topology.scope.Purpose == planningCompute || topology.scope.Purpose == planningStorage {
+		byAsset := map[string][]uuid.UUID{}
+		targets := map[uuid.UUID]bool{}
+		seen := map[uuid.UUID]bool{}
+		for _, id := range impl.TargetAssetIds {
+			targets[id] = true
+		}
+		for _, wire := range topology.connectionFacts {
+			for _, end := range []cmdb.FabricPlanningEndpoint{wire.A, wire.B} {
+				if targets[end.AssetID] && !seen[end.PortID] && topology.rocePorts[planningCoveredPort{wire.ID, end.PortID}] {
+					key := end.AssetID.String()
+					byAsset[key] = append(byAsset[key], end.PortID)
+					seen[end.PortID] = true
+				}
+			}
+		}
+		for _, ids := range byAsset {
+			sortPlanningAssetIDs(ids)
+		}
+		if len(byAsset) > 0 {
+			review.RocePortIds = &byAsset
+		}
+	}
 	if topology.NetworkGroups != nil {
 		review.NetworkGroups = &topology.NetworkGroups
 	}
@@ -31,6 +54,30 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 	}
 	if segments := fixedComputeSegments(topology.connectionFacts); len(segments) > 0 {
 		review.ComputeSegments = &segments
+		if plan := topology.confirmedPlan; plan != nil && plan.ComputeNetworks != nil {
+			groups := map[string]bool{}
+			for _, segment := range segments {
+				if segment.NetworkGroup == nil {
+					groups[""] = true
+				} else {
+					groups[*segment.NetworkGroup] = true
+				}
+			}
+			var networks []f.KickoffEffectiveComputeNetwork
+			for _, network := range *plan.ComputeNetworks {
+				if groups[network.NetworkGroup] {
+					entry := f.KickoffEffectiveComputeNetwork{NetworkGroup: network.NetworkGroup, Technology: f.KickoffEffectiveComputeNetworkTechnology(network.Technology), PatternId: network.PatternId, ReferenceId: network.ReferenceId, SourceUrl: network.SourceUrl, SpineRequired: network.SpineRequired, DefaultedFields: network.DefaultedFields}
+					if network.RoceMode != nil {
+						mode := f.KickoffEffectiveComputeNetworkRoceMode(*network.RoceMode)
+						entry.RoceMode = &mode
+					}
+					networks = append(networks, entry)
+				}
+			}
+			if len(networks) > 0 {
+				review.ComputeNetworks = &networks
+			}
+		}
 		if capacity := scopedComputeCapacity(segments, topology.computeUnits); len(capacity) > 0 {
 			review.ComputeCapacity = &capacity
 		}
@@ -97,6 +144,11 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 				if issue != "" || config.Ports == nil || len(*config.Ports) == 0 {
 					add("missing_confirmed_ports", id)
 				}
+			case "roce":
+				config, _, issue := assignmentDeviceConfiguration(a, profile, id, nil)
+				if issue != "" || config.Roce == nil {
+					add("missing_roce_parameters", id)
+				}
 			case "routing":
 				config, _, issue := assignmentDeviceConfiguration(a, profile, id, nil)
 				if issue != "" || config.Routing == nil {
@@ -112,7 +164,7 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 		"no_baseline_profile": "baseline",
 		"no_port_policy":      "port", "missing_confirmed_ports": "port",
 		"no_routing_profile": "routing", "missing_routing_parameters": "routing", "missing_routing_peers": "routing",
-		"no_roce_profile": "roce",
+		"no_roce_profile": "roce", "missing_roce_parameters": "roce",
 	}
 	for _, domain := range impl.Domains {
 		for _, id := range planningDomainScope(&impl, string(domain)) {

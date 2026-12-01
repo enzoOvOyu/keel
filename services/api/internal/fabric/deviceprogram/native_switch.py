@@ -120,6 +120,41 @@ def port_facts():
     return ports, checked, up
 
 
+def ib_rate_check(targets):
+    # MLNX-OS reports negotiated line rate and logical state in one switch-wide read.
+    rows = {}
+    try:
+        output = cli("show interfaces ib status")
+    except (RuntimeError, subprocess.TimeoutExpired) as error:
+        return {"code": "ib_line_rate", "checked": len(targets), "passed": 0,
+                "status": "not_collected", "detail": str(error)}
+    for line in output.splitlines():
+        port = re.match(r"^\s*IB(\d+/\d+(?:/\d+)?)\s+", line, re.I)
+        if port:
+            rate = re.search(r"\s(\d+(?:\.\d+)?)\s*Gbps\s+(\w+)\s+\S+\s*$", line, re.I)
+            if rate:
+                rows[port.group(1)] = (round(float(rate.group(1)) * 1e9), rate.group(2).lower())
+            else:
+                inactive = re.search(r"\s(Down|Init|Initializing|Armed)\s+\S+\s*$", line, re.I)
+                if inactive:
+                    rows[port.group(1)] = (None, inactive.group(1).lower())
+    passed, mismatches, missing = 0, [], 0
+    for port_id, target in targets.items():
+        name = request["port_names"].get(port_id, "")
+        path = re.fullmatch(r"(?:ib ?)?(\d+/\d+(?:/\d+)?)", name, re.I)
+        actual = rows.get(path.group(1)) if path else None
+        if actual is None:
+            missing += 1
+        elif actual == (target["line_rate_bps"], "active"):
+            passed += 1
+        else:
+            observed = "—" if actual[0] is None else f"{actual[0]/1e9:g}"
+            mismatches.append(f"{name} · Rail {target.get('rail') or '—'} · {observed}/{target['line_rate_bps']/1e9:g} Gbps · {actual[1]}")
+    return {"code": "ib_line_rate", "checked": len(targets), "passed": passed,
+            "status": "attention" if mismatches else "not_collected" if missing else "pass",
+            "detail": "; ".join(mismatches)[:1000]}
+
+
 try:
     version, serial, hostname, manufacturer = discover()
     prefix = request["nos_version_prefix"]
@@ -169,6 +204,8 @@ try:
         if wanted_up:
             status = "attention" if checked > up else "not_collected" if checked < wanted_up else "pass"
             checks.append({"code": "port_link", "status": status, "checked": wanted_up, "passed": up})
+        if not nxos and request.get("ib_port_expectations"):
+            checks.append(ib_rate_check(request["ib_port_expectations"]))
         result.update(status="success", nos_version=version, serial_number=serial, manufacturer=manufacturer,
                       configuration=actual, operational_checks=checks)
         if management_mac:

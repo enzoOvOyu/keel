@@ -109,10 +109,12 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 }
 
 func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.KickoffSitePlanningConstraints, routes ...placementRouting) ([]pair, []c.KickoffPlanningIssue) {
-	return networkWithSiteReservations(ds, p, site, nil, routes...)
+	pairs, issues, _ := networkWithSiteReservations(ds, p, site, nil, routes...)
+	return pairs, issues
 }
 
-func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, site *c.KickoffSitePlanningConstraints, reservations map[string][]sitePortReservation, routes ...placementRouting) ([]pair, []c.KickoffPlanningIssue) {
+func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, site *c.KickoffSitePlanningConstraints, reservations map[string][]sitePortReservation, routes ...placementRouting) ([]pair, []c.KickoffPlanningIssue, map[string]bool) {
+	spineRequired := map[string]bool{}
 	used := map[string]bool{}
 	out, issues := siteExternalPairs(ds, site, used, reservations)
 	storageModes := siteStorageModes(site)
@@ -521,6 +523,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					leafChannels = append(leafChannels, len(referenceSwitchPorts(reference, leaf.model, ports[leaf.key])))
 				}
 				usesLocalSpines = !compactB300Direct(reference, referenceNodes, leafChannels)
+			}
+			if plane == "compute" && (rail || dual) {
+				spineRequired[group] = usesLocalSpines
 			}
 			availableBandwidth := make(map[string]int64, len(leaves))
 			if (rail || dual) && usesLocalSpines && len(spines) > 0 {
@@ -1041,7 +1046,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 	}
 	issues = append(issues, checkSiteStorage(ds, site, out)...)
 	issues = append(issues, checkStorageBonds(ds, storageModes, out)...)
-	return out, issues
+	return out, issues, spineRequired
 }
 
 // 同一 peer 槽位的设备端口进入同一交换机，不同 peer 使用独立交换机。

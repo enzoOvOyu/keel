@@ -169,6 +169,7 @@ export function TargetResult({
     S["FabricOperationalCheck"]["code"],
     [string, string]
   > = {
+    ib_line_rate: ["IB 链路线速", "IB negotiated line rate"],
     port_link: ["物理端口链路", "Physical port link"],
     bgp_session: ["BGP 邻居会话", "BGP sessions"],
     roce_counters: ["RoCE 计数器回采", "RoCE counter collection"],

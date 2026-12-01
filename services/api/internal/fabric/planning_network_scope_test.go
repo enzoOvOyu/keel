@@ -9,6 +9,7 @@ import (
 	"keel/services/api/internal/cmdb"
 	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
+	k "keel/services/api/internal/kickoffclient"
 )
 
 func scopeDevice(kind, role, source string) cmdb.FabricPlanningDevice {
@@ -311,5 +312,45 @@ func TestCapturedInbandGroupScopeSurvivesSelectionAndKeepsConfirmedGenericScope(
 	retained := full.planScopes(w.WorkspaceId)
 	if len(retained) != 1 || retained[0].PlaneName != nil {
 		t.Fatalf("a previously confirmed generic scope was silently renamed: %#v", retained)
+	}
+}
+
+func TestConfirmedTransportAndTierControlFabric(t *testing.T) {
+	leaf, host := scopeDevice("switch", "compute_leaf", ""), scopeDevice("server", "gpu_server", "")
+	facts := scopeFacts(leaf, host)
+	wire := scopeWire(leaf, host, "roce", "roce", "ethernet")
+	wire.PlanningFabricType, wire.PlanningPlane, wire.PlanningNetworkGroup = "compute", "A", "training"
+	wire.PlanningPlaneID, wire.PlanningFabricID = uuid.New(), uuid.New()
+	facts.Links = []cmdb.FabricPlanningLink{wire}
+	for _, tc := range []struct {
+		tech        string
+		spine, roce bool
+	}{{"ethernet", false, false}, {"roce", false, true}, {"roce", true, true}} {
+		networks := []k.KickoffEffectiveComputeNetwork{{NetworkGroup: "training", Technology: k.KickoffEffectiveComputeNetworkTechnology(tc.tech), SpineRequired: &tc.spine}}
+		topology := planningTopology{confirmedPlan: &k.KickoffPlanningSolution{ComputeNetworks: &networks}}
+		topology.connectionFacts = facts.Links
+		if mode := scopedComputeRoCEMode(topology); mode != "" {
+			t.Fatalf("legacy plan unexpectedly supplied mode %q", mode)
+		}
+		if tc.roce {
+			mode := k.KickoffEffectiveComputeNetworkRoceMode("lossless")
+			networks[0].RoceMode = &mode
+			if got := scopedComputeRoCEMode(topology); got != "lossless" {
+				t.Fatalf("confirmed mode lost: %q", got)
+			}
+		}
+		topology.populateNetworkScope(uuid.New(), []uuid.UUID{leaf.AssetID}, nil, f.FabricPlan{}, facts)
+		missing := slices.ContainsFunc(topology.NetworkFindings, func(v f.FabricPlanFinding) bool { return v.Code == "missing_compute_uplink" })
+		if missing != tc.spine || topology.roceApplicable(leaf.AssetID) != tc.roce || topology.routingApplicable(leaf.AssetID) || topology.rocePorts[planningCoveredPort{wire.ID, wire.A.PortID}] != tc.roce {
+			t.Fatalf("unexpected scope for %+v: %+v", tc, topology.NetworkFindings)
+		}
+	}
+}
+
+func TestCommandSuggestionCannotBroadenRoCE(t *testing.T) {
+	command := []string{"nv", "set", "qos", "roce", "mode", "lossless"}
+	target := [][]string{command}
+	if !suggestionMatchesTarget(cumulusAdapter, [][]string{command, {"nv", "config", "apply"}}, target) || suggestionMatchesTarget(cumulusAdapter, [][]string{{"nv", "set", "qos", "roce", "mode", "lossy"}}, target) || suggestionMatchesTarget(cumulusAdapter, target, nil) {
+		t.Fatal("suggestion escaped or lost the confirmed RoCE target")
 	}
 }

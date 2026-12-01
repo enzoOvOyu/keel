@@ -904,9 +904,10 @@ function OperationalEvidence({
       : [];
   const checks =
     target?.operational_checks?.filter((item) =>
-      routing ? item.code !== "port_link" : item.code === "port_link",
+      routing ? item.code !== "port_link" && item.code !== "ib_line_rate" : item.code === "port_link" || item.code === "ib_line_rate",
     ) ?? [];
   const names: Record<S["FabricOperationalCheck"]["code"], [string, string]> = {
+    ib_line_rate: ["IB 链路线速", "IB negotiated line rate"],
     port_link: ["端口链路", "Port links"],
     bgp_session: ["BGP 会话", "BGP sessions"],
     roce_counters: ["RoCE 计数器覆盖", "RoCE counter coverage"],

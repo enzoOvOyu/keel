@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.37.0",
+    "version": "0.38.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -9279,6 +9279,23 @@
               "$ref": "#/components/schemas/FabricReviewNetworkGroup"
             }
           },
+          "roce_port_ids": {
+            "type": "object",
+            "description": "Fixed RoCE transport endpoints per target switch CI in the selected planning scope. These are not observed QoS settings.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "compute_networks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffEffectiveComputeNetwork"
+            }
+          },
           "storage_networks": {
             "type": "array",
             "items": {
@@ -9785,6 +9802,7 @@
               "no_port_policy",
               "no_routing_profile",
               "no_roce_profile",
+              "missing_roce_parameters",
               "missing_management_address",
               "missing_confirmed_ports",
               "missing_routing_parameters",
@@ -12266,7 +12284,8 @@
               "port_link",
               "bgp_session",
               "roce_counters",
-              "switchport_vlan"
+              "switchport_vlan",
+              "ib_line_rate"
             ]
           },
           "status": {
@@ -13723,6 +13742,50 @@
           "message": "Service unavailable",
           "details": {},
           "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+        }
+      },
+      "KickoffEffectiveComputeNetwork": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "network_group",
+          "technology",
+          "pattern_id",
+          "reference_id"
+        ],
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string",
+            "enum": ["roce", "infiniband", "ethernet"]
+          },
+          "pattern_id": {
+            "type": "string"
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "defaulted_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "roce_mode": {
+            "type": "string",
+            "enum": ["lossless", "lossy"],
+            "description": "RoCE operating mode explicitly selected by the approved reference design. Absent when the design does not specify a mode."
+          },
+          "spine_required": {
+            "type": "boolean",
+            "description": "Leaf uplinks required by the selected compute wiring plan. Omitted for older plans."
+          }
         }
       },
       "storage_network_intent": {

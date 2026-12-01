@@ -96,6 +96,11 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 			req.ComputeTechnology = ptr(c.KickoffSiteNetworkRequirementComputeTechnology(network.Technology))
 			defaults = append(defaults, "compute_technology")
 		}
+		// Spectrum-X 的无损计算网策略随参考方案交接，不能从任意 Ethernet 或存储端接推导。
+		if network.Technology == "roce" && recipe.pattern == "ethernet-dual-plane" &&
+			(recipe.reference == "dgx-b300-spectrum" || recipe.reference == "gb300-nvl72") {
+			network.RoceMode = ptr(c.KickoffEffectiveComputeNetworkRoceMode("lossless"))
+		}
 		if req.ComputePattern == nil {
 			req.ComputePattern = ptr(c.KickoffSiteNetworkRequirementComputePattern(recipe.pattern))
 			defaults = append(defaults, "compute_pattern")

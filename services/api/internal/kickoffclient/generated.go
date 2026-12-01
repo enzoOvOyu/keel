@@ -904,6 +904,24 @@ func (e KickoffDrawingSpatialFeatureKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffEffectiveComputeNetworkRoceMode.
+const (
+	Lossless KickoffEffectiveComputeNetworkRoceMode = "lossless"
+	Lossy    KickoffEffectiveComputeNetworkRoceMode = "lossy"
+)
+
+// Valid indicates whether the value is a known member of the KickoffEffectiveComputeNetworkRoceMode enum.
+func (e KickoffEffectiveComputeNetworkRoceMode) Valid() bool {
+	switch e {
+	case Lossless:
+		return true
+	case Lossy:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffEffectiveComputeNetworkTechnology.
 const (
 	KickoffEffectiveComputeNetworkTechnologyEthernet   KickoffEffectiveComputeNetworkTechnology = "ethernet"
@@ -4344,13 +4362,22 @@ type KickoffDrawingSpatialFeatureKind string
 
 // KickoffEffectiveComputeNetwork defines model for KickoffEffectiveComputeNetwork.
 type KickoffEffectiveComputeNetwork struct {
-	DefaultedFields *[]string                                `json:"defaulted_fields,omitempty"`
-	NetworkGroup    string                                   `json:"network_group"`
-	PatternId       string                                   `json:"pattern_id"`
-	ReferenceId     string                                   `json:"reference_id"`
-	SourceUrl       *string                                  `json:"source_url,omitempty"`
-	Technology      KickoffEffectiveComputeNetworkTechnology `json:"technology"`
+	DefaultedFields *[]string `json:"defaulted_fields,omitempty"`
+	NetworkGroup    string    `json:"network_group"`
+	PatternId       string    `json:"pattern_id"`
+	ReferenceId     string    `json:"reference_id"`
+
+	// RoceMode RoCE operating mode explicitly selected by the approved reference design. Absent when the design does not specify a mode.
+	RoceMode  *KickoffEffectiveComputeNetworkRoceMode `json:"roce_mode,omitempty"`
+	SourceUrl *string                                 `json:"source_url,omitempty"`
+
+	// SpineRequired Leaf uplinks required by the selected compute wiring plan. Omitted for older plans.
+	SpineRequired *bool                                    `json:"spine_required,omitempty"`
+	Technology    KickoffEffectiveComputeNetworkTechnology `json:"technology"`
 }
+
+// KickoffEffectiveComputeNetworkRoceMode RoCE operating mode explicitly selected by the approved reference design. Absent when the design does not specify a mode.
+type KickoffEffectiveComputeNetworkRoceMode string
 
 // KickoffEffectiveComputeNetworkTechnology defines model for KickoffEffectiveComputeNetwork.Technology.
 type KickoffEffectiveComputeNetworkTechnology string
@@ -6564,10 +6591,11 @@ type NetworkInput struct {
 	CreatedBy      openapi_types.UUID  `json:"created_by"`
 	DeploymentId   *openapi_types.UUID `json:"deployment_id"`
 	Payload        struct {
-		DeviceSetHash    string                   `json:"device_set_hash"`
-		IpPlanRevisionId *openapi_types.UUID      `json:"ip_plan_revision_id"`
-		RequiresIpPlan   bool                     `json:"requires_ip_plan"`
-		StorageNetworks  *[]StorageNetworkHandoff `json:"storage_networks,omitempty"`
+		ComputeNetworks  *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
+		DeviceSetHash    string                            `json:"device_set_hash"`
+		IpPlanRevisionId *openapi_types.UUID               `json:"ip_plan_revision_id"`
+		RequiresIpPlan   bool                              `json:"requires_ip_plan"`
+		StorageNetworks  *[]StorageNetworkHandoff          `json:"storage_networks,omitempty"`
 	} `json:"payload"`
 	ProjectId        openapi_types.UUID `json:"project_id"`
 	ProvenanceRefs   []string           `json:"provenance_refs"`

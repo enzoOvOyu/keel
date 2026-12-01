@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.37.0
+  version: 0.38.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -5973,6 +5973,15 @@ components:
         network_groups:
           type: array
           items: {$ref: '#/components/schemas/FabricReviewNetworkGroup'}
+        roce_port_ids:
+          type: object
+          description: Fixed RoCE transport endpoints per target switch CI in the selected planning scope. These are not observed QoS settings.
+          additionalProperties:
+            type: array
+            items: {type: string, format: uuid}
+        compute_networks:
+          type: array
+          items: {$ref: ../schemas/cmdb-consumer-release.schema.json#/$defs/KickoffEffectiveComputeNetwork}
         storage_networks:
           type: array
           items:
@@ -6156,7 +6165,7 @@ components:
       properties:
         code:
           type: string
-          enum: [network_plane_unknown, no_baseline_profile, no_port_policy, no_routing_profile, no_roce_profile, missing_management_address, missing_confirmed_ports, missing_routing_parameters, missing_routing_peers, missing_compute_uplink, missing_compute_downlink, missing_compute_host_link, link_speed_mismatch]
+          enum: [network_plane_unknown, no_baseline_profile, no_port_policy, no_routing_profile, no_roce_profile, missing_roce_parameters, missing_management_address, missing_confirmed_ports, missing_routing_parameters, missing_routing_peers, missing_compute_uplink, missing_compute_downlink, missing_compute_host_link, link_speed_mismatch]
         asset_ids:
           type: array
           items: {type: string, format: uuid}
@@ -8219,7 +8228,7 @@ components:
       properties:
         code:
           type: string
-          enum: [port_link, bgp_session, roce_counters, switchport_vlan]
+          enum: [port_link, bgp_session, roce_counters, switchport_vlan, ib_line_rate]
         status: {type: string, enum: [pass, attention, not_collected]}
         checked: {type: integer, minimum: 0}
         passed: {type: integer, minimum: 0}

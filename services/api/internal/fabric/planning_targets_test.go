@@ -196,7 +196,7 @@ func TestPlanningDeviceParameterChangeOnlyMarksItsOwnCI(t *testing.T) {
 func TestPlanningLegacyUnchangedTargetStillDisplaysItsCommands(t *testing.T) {
 	zone := "UTC"
 	target := f.FabricConfigTarget{Status: "unchanged", Configuration: f.FabricNetworkConfiguration{Baseline: &f.FabricBaselineConfig{Timezone: &zone}}, Commands: [][]string{}}
-	restoreUnchangedTargetCommands(&target)
+	restoreUnchangedTargetCommands(cumulusAdapter, &target)
 	if target.Status != "unchanged" || len(target.Commands) != 1 || target.Commands[0][len(target.Commands[0])-1] != zone {
 		t.Fatal("no-op target lost its reviewable configuration")
 	}

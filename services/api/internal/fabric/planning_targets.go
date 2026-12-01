@@ -16,6 +16,10 @@ import (
 	k "keel/services/api/internal/kickoffclient"
 )
 
+type fabricPlanningReader interface {
+	ReadFabricPlanningFacts(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, uuid.UUID, *uuid.UUID, []uuid.UUID, bool) (cmdb.FabricPlanningFacts, error)
+}
+
 func (s *Service) connectedPlanningPorts(r *http.Request, w f.FabricWorkspace, ids []uuid.UUID) (map[uuid.UUID][]uuid.UUID, error) {
 	result, err := s.readPlanningTopology(r, w, ids, nil, f.FabricPlan{})
 	return result.Ports, err
@@ -24,6 +28,7 @@ func (s *Service) connectedPlanningPorts(r *http.Request, w f.FabricWorkspace, i
 type planningTopology struct {
 	Ports              map[uuid.UUID][]uuid.UUID
 	plannedLineRates   map[uuid.UUID]int64
+	rocePorts          map[planningCoveredPort]bool
 	Connections        int
 	Links              map[string]int
 	DeviceLinks        map[uuid.UUID]map[string]int
@@ -49,9 +54,7 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 	if len(ids) == 0 {
 		return out, nil
 	}
-	reader, ok := s.CMDB.(interface {
-		ReadFabricPlanningFacts(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, uuid.UUID, *uuid.UUID, []uuid.UUID, bool) (cmdb.FabricPlanningFacts, error)
-	})
+	reader, ok := s.CMDB.(fabricPlanningReader)
 	if !ok {
 		return out, taskError("FABRIC_INPUT_UNAVAILABLE", "固定版本端接查询暂不可用")
 	}

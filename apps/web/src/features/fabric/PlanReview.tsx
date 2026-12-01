@@ -70,6 +70,7 @@ const findingOrder: Finding["code"][] = [
   "missing_management_address",
   "missing_routing_parameters",
   "missing_routing_peers",
+  "missing_roce_parameters",
   "missing_confirmed_ports",
   "no_baseline_profile",
   "no_port_policy",
@@ -88,6 +89,7 @@ const legacyDomains: Partial<Record<Finding["code"], Domain>> = {
   no_port_policy: "port",
   no_routing_profile: "routing",
   no_roce_profile: "roce",
+  missing_roce_parameters: "roce",
   missing_confirmed_ports: "port",
   missing_routing_parameters: "routing",
   missing_routing_peers: "routing",
@@ -276,6 +278,15 @@ export function PlanReview({
           selected.ids.includes(member.peer_asset_id),
         ),
     ) || [];
+  const computeNetworks =
+    (review || implementation?.implementation_review)?.compute_networks ?? [];
+  const rocePorts = (review || implementation?.implementation_review)
+    ?.roce_port_ids;
+  const roceCount = Object.entries(rocePorts ?? {}).reduce(
+    (count, [assetId, ids]) =>
+      count + (!selected || selected.ids.includes(assetId) ? ids.length : 0),
+    0,
+  );
   const computeSegments =
     (review || implementation?.implementation_review)?.compute_segments ?? [];
   const computeCapacity =
@@ -486,6 +497,35 @@ export function PlanReview({
           </table>
         </div>
       )}
+      {roceCount > 0 && (
+        <p className="mb-2 text-sm">
+          {w(
+            `RoCEv2 规划端口 · ${roceCount} 个`,
+            `Planned RoCEv2 ports · ${roceCount}`,
+          )}
+        </p>
+      )}
+      {computeNetworks.map((network) => (
+        <p key={network.network_group} className="mb-3 text-sm">
+          {[
+            network.network_group,
+            network.technology === "roce"
+              ? "RoCEv2"
+              : network.technology === "infiniband"
+                ? "InfiniBand"
+                : "Ethernet",
+            network.roce_mode === "lossless" ? w("无损", "Lossless") : network.roce_mode,
+            network.reference_id,
+            network.spine_required == null
+              ? undefined
+              : network.spine_required
+                ? w("规划 Spine 上联", "Planned spine uplinks")
+                : w("Leaf 直连", "Direct leaf access"),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      ))}
       {breakoutTargets.length > 0 && (
         <section className="mb-4 rounded-lg border px-4 py-3 text-sm">
           <h3 className="font-semibold">

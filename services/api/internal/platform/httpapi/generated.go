@@ -5458,6 +5458,7 @@ func (e FabricLaunchTaskExpectedState) Valid() bool {
 // Defines values for FabricOperationalCheckCode.
 const (
 	BgpSession     FabricOperationalCheckCode = "bgp_session"
+	IbLineRate     FabricOperationalCheckCode = "ib_line_rate"
 	PortLink       FabricOperationalCheckCode = "port_link"
 	RoceCounters   FabricOperationalCheckCode = "roce_counters"
 	SwitchportVlan FabricOperationalCheckCode = "switchport_vlan"
@@ -5467,6 +5468,8 @@ const (
 func (e FabricOperationalCheckCode) Valid() bool {
 	switch e {
 	case BgpSession:
+		return true
+	case IbLineRate:
 		return true
 	case PortLink:
 		return true
@@ -5676,6 +5679,7 @@ const (
 	MissingComputeUplink     FabricPlanFindingCode = "missing_compute_uplink"
 	MissingConfirmedPorts    FabricPlanFindingCode = "missing_confirmed_ports"
 	MissingManagementAddress FabricPlanFindingCode = "missing_management_address"
+	MissingRoceParameters    FabricPlanFindingCode = "missing_roce_parameters"
 	MissingRoutingParameters FabricPlanFindingCode = "missing_routing_parameters"
 	MissingRoutingPeers      FabricPlanFindingCode = "missing_routing_peers"
 	NetworkPlaneUnknown      FabricPlanFindingCode = "network_plane_unknown"
@@ -5699,6 +5703,8 @@ func (e FabricPlanFindingCode) Valid() bool {
 	case MissingConfirmedPorts:
 		return true
 	case MissingManagementAddress:
+		return true
+	case MissingRoceParameters:
 		return true
 	case MissingRoutingParameters:
 		return true
@@ -7396,6 +7402,24 @@ func (e KickoffDrawingSpatialFeatureKind) Valid() bool {
 	case AisleContainment:
 		return true
 	case Partition:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffEffectiveComputeNetworkRoceMode.
+const (
+	KickoffEffectiveComputeNetworkRoceModeLossless KickoffEffectiveComputeNetworkRoceMode = "lossless"
+	KickoffEffectiveComputeNetworkRoceModeLossy    KickoffEffectiveComputeNetworkRoceMode = "lossy"
+)
+
+// Valid indicates whether the value is a known member of the KickoffEffectiveComputeNetworkRoceMode enum.
+func (e KickoffEffectiveComputeNetworkRoceMode) Valid() bool {
+	switch e {
+	case KickoffEffectiveComputeNetworkRoceModeLossless:
+		return true
+	case KickoffEffectiveComputeNetworkRoceModeLossy:
 		return true
 	default:
 		return false
@@ -20990,18 +21014,22 @@ type FabricImplementationPlanDomains string
 
 // FabricImplementationReview defines model for FabricImplementationReview.
 type FabricImplementationReview struct {
-	BreakoutTargets  *[]FabricPlannedBreakoutTarget `json:"breakout_targets,omitempty"`
-	Checks           []FabricPlanFinding            `json:"checks"`
-	CmdbRevisionId   openapi_types.UUID             `json:"cmdb_revision_id"`
-	ComputeCapacity  *[]FabricComputeCapacity       `json:"compute_capacity,omitempty"`
-	ComputeSegments  *[]FabricComputeSegment        `json:"compute_segments,omitempty"`
-	ConnectedPorts   int                            `json:"connected_ports"`
-	Connections      int                            `json:"connections"`
-	KickoffReleaseId openapi_types.UUID             `json:"kickoff_release_id"`
-	NetworkGroups    *[]FabricReviewNetworkGroup    `json:"network_groups,omitempty"`
-	OobUplinks       *[]FabricOobUplinkReview       `json:"oob_uplinks,omitempty"`
-	PlannedBonds     *[]FabricPlannedBond           `json:"planned_bonds,omitempty"`
-	StorageNetworks  *[]StorageNetworkHandoff       `json:"storage_networks,omitempty"`
+	BreakoutTargets  *[]FabricPlannedBreakoutTarget    `json:"breakout_targets,omitempty"`
+	Checks           []FabricPlanFinding               `json:"checks"`
+	CmdbRevisionId   openapi_types.UUID                `json:"cmdb_revision_id"`
+	ComputeCapacity  *[]FabricComputeCapacity          `json:"compute_capacity,omitempty"`
+	ComputeNetworks  *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
+	ComputeSegments  *[]FabricComputeSegment           `json:"compute_segments,omitempty"`
+	ConnectedPorts   int                               `json:"connected_ports"`
+	Connections      int                               `json:"connections"`
+	KickoffReleaseId openapi_types.UUID                `json:"kickoff_release_id"`
+	NetworkGroups    *[]FabricReviewNetworkGroup       `json:"network_groups,omitempty"`
+	OobUplinks       *[]FabricOobUplinkReview          `json:"oob_uplinks,omitempty"`
+	PlannedBonds     *[]FabricPlannedBond              `json:"planned_bonds,omitempty"`
+
+	// RocePortIds Fixed RoCE transport endpoints per target switch CI in the selected planning scope. These are not observed QoS settings.
+	RocePortIds     *map[string][]openapi_types.UUID `json:"roce_port_ids,omitempty"`
+	StorageNetworks *[]StorageNetworkHandoff         `json:"storage_networks,omitempty"`
 }
 
 // FabricImport defines model for FabricImport.
@@ -22811,13 +22839,22 @@ type KickoffDrawingSpatialFeatureKind string
 
 // KickoffEffectiveComputeNetwork defines model for KickoffEffectiveComputeNetwork.
 type KickoffEffectiveComputeNetwork struct {
-	DefaultedFields *[]string                                `json:"defaulted_fields,omitempty"`
-	NetworkGroup    string                                   `json:"network_group"`
-	PatternId       string                                   `json:"pattern_id"`
-	ReferenceId     string                                   `json:"reference_id"`
-	SourceUrl       *string                                  `json:"source_url,omitempty"`
-	Technology      KickoffEffectiveComputeNetworkTechnology `json:"technology"`
+	DefaultedFields *[]string `json:"defaulted_fields,omitempty"`
+	NetworkGroup    string    `json:"network_group"`
+	PatternId       string    `json:"pattern_id"`
+	ReferenceId     string    `json:"reference_id"`
+
+	// RoceMode RoCE operating mode explicitly selected by the approved reference design. Absent when the design does not specify a mode.
+	RoceMode  *KickoffEffectiveComputeNetworkRoceMode `json:"roce_mode,omitempty"`
+	SourceUrl *string                                 `json:"source_url,omitempty"`
+
+	// SpineRequired Leaf uplinks required by the selected compute wiring plan. Omitted for older plans.
+	SpineRequired *bool                                    `json:"spine_required,omitempty"`
+	Technology    KickoffEffectiveComputeNetworkTechnology `json:"technology"`
 }
+
+// KickoffEffectiveComputeNetworkRoceMode RoCE operating mode explicitly selected by the approved reference design. Absent when the design does not specify a mode.
+type KickoffEffectiveComputeNetworkRoceMode string
 
 // KickoffEffectiveComputeNetworkTechnology defines model for KickoffEffectiveComputeNetwork.Technology.
 type KickoffEffectiveComputeNetworkTechnology string
@@ -28781,10 +28818,11 @@ type NetworkInput struct {
 	CreatedBy      openapi_types.UUID  `json:"created_by"`
 	DeploymentId   *openapi_types.UUID `json:"deployment_id"`
 	Payload        struct {
-		DeviceSetHash    string                   `json:"device_set_hash"`
-		IpPlanRevisionId *openapi_types.UUID      `json:"ip_plan_revision_id"`
-		RequiresIpPlan   bool                     `json:"requires_ip_plan"`
-		StorageNetworks  *[]StorageNetworkHandoff `json:"storage_networks,omitempty"`
+		ComputeNetworks  *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
+		DeviceSetHash    string                            `json:"device_set_hash"`
+		IpPlanRevisionId *openapi_types.UUID               `json:"ip_plan_revision_id"`
+		RequiresIpPlan   bool                              `json:"requires_ip_plan"`
+		StorageNetworks  *[]StorageNetworkHandoff          `json:"storage_networks,omitempty"`
 	} `json:"payload"`
 	ProjectId        openapi_types.UUID `json:"project_id"`
 	ProvenanceRefs   []string           `json:"provenance_refs"`

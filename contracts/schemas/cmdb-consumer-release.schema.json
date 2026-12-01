@@ -28,6 +28,54 @@
       },
       "required": ["solution", "transport", "link_gbps"]
     },
+    "KickoffEffectiveComputeNetwork": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "network_group",
+        "technology",
+        "pattern_id",
+        "reference_id"
+      ],
+      "properties": {
+        "network_group": {
+          "type": "string"
+        },
+        "technology": {
+          "type": "string",
+          "enum": [
+            "roce",
+            "infiniband",
+            "ethernet"
+          ]
+        },
+        "pattern_id": {
+          "type": "string"
+        },
+        "reference_id": {
+          "type": "string"
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "defaulted_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "roce_mode": {
+          "type": "string",
+          "enum": ["lossless", "lossy"],
+          "description": "RoCE operating mode explicitly selected by the approved reference design. Absent when the design does not specify a mode."
+        },
+        "spine_required": {
+          "type": "boolean",
+          "description": "Leaf uplinks required by the selected compute wiring plan. Omitted for older plans."
+        }
+      }
+    },
     "storage_network_handoff": {
       "type": "object",
       "additionalProperties": false,
@@ -262,6 +310,10 @@
             "device_set_hash": {
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
+            },
+            "compute_networks": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/KickoffEffectiveComputeNetwork"}
             },
             "storage_networks": {
               "type": "array",

@@ -646,6 +646,18 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 
 	for i := range result.Solutions {
 		if len(computeNetworks) > 0 {
+			for n := range computeNetworks {
+				group := computeNetworks[n].NetworkGroup
+				if required, ok := result.SpineRequired[group]; ok {
+					computeNetworks[n].SpineRequired = &required
+				} else if result.SpineRequired == nil {
+					for _, prior := range deref(result.Solutions[i].ComputeNetworks) {
+						if prior.NetworkGroup == group {
+							computeNetworks[n].SpineRequired = prior.SpineRequired
+						}
+					}
+				}
+			}
 			result.Solutions[i].ComputeNetworks = &computeNetworks
 		}
 		if input.SiteConstraints != nil {

@@ -107,7 +107,10 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 			if counts["leaf"] != tc.leaves || counts["spine"] != tc.spines {
 				t.Fatalf("sizing %v", counts)
 			}
-			pairs, findings := networkWithSite(devices, proposal, site)
+			pairs, findings, tiers := networkWithSiteReservations(devices, proposal, site, nil)
+			if required, ok := tiers[""]; !ok || required != (tc.spines > 0) {
+				t.Fatalf("handoff differs from sizing: %+v", tiers)
+			}
 			if tc.spines == 0 && slices.ContainsFunc(findings, func(i c.KickoffPlanningIssue) bool {
 				return i.Code == "UPLINK_CAPACITY_GAP" || i.Code == "SPINE_GROUP_REQUIRED"
 			}) {

@@ -251,7 +251,7 @@ func planAssignments(decisions []f.FabricPlanDecision) []f.FabricPlanAssignment 
 					selection := f.FabricPlanAssignmentPortSelectionSource("confirmed_connections")
 					a.PortSelectionSource = &selection
 				}
-				if d.Domain == "baseline" || d.Domain == "routing" {
+				if d.Domain == "baseline" || d.Domain == "routing" || d.Domain == "roce" {
 					// 复用适配器与方案版本。站点参数仅随已经确认的同一批设备复用。
 					inherit := false
 					a.InheritProfileParameters = &inherit
@@ -430,9 +430,22 @@ func preparePlanningAssignments(implementation *f.FabricImplementationPlan, deci
 			selection := f.FabricPlanAssignmentPortSelectionSource("confirmed_connections")
 			a.PortSelectionSource = &selection
 		}
+		if a.Domain == "roce" && topology.scope != nil && topology.scope.Purpose == "gpu_compute" && topology.confirmedPlan != nil && topology.confirmedPlan.ComputeNetworks != nil {
+			if mode := scopedComputeRoCEMode(topology); mode != "" {
+				if a.Configuration == nil {
+					a.Configuration = &f.FabricNetworkConfiguration{}
+				}
+				if a.Configuration.Roce == nil {
+					a.Configuration.Roce = &f.FabricRoCEConfig{}
+				}
+				a.Configuration.Roce.Mode = mode
+			}
+		}
 		if a.Domain == "port" && topology.scope != nil && len(topology.plannedLineRates) != 0 {
 			profile := profiles[a.ProfileId.String()+":"+strconv.Itoa(a.ProfileRevision)]
-			applyFixedPortLineRates(a, profile, topology)
+			if !nativeCLI(string(profile.Adapter)) {
+				applyFixedPortLineRates(a, profile, topology)
+			}
 		}
 	}
 }
@@ -842,4 +855,33 @@ func (s *Service) planPreparation(r *http.Request, p iam.Principal, w f.FabricWo
 		out = append(out, page...)
 	}
 	return out, nil
+}
+
+// 同一交换机的 QoS 模式作用于整机。只有当前范围内的所有计算组明确采用同一模式时才能下发。
+func scopedComputeRoCEMode(t planningTopology) f.FabricRoCEConfigMode {
+	groups := map[string]bool{}
+	for _, link := range t.connectionFacts {
+		if fixedLinkPurpose(link) == planningCompute {
+			groups[link.PlanningNetworkGroup] = true
+		}
+	}
+	var mode f.FabricRoCEConfigMode
+	for _, n := range *t.confirmedPlan.ComputeNetworks {
+		if !groups[n.NetworkGroup] {
+			continue
+		}
+		if n.Technology != "roce" || n.RoceMode == nil {
+			return ""
+		}
+		current := f.FabricRoCEConfigMode(*n.RoceMode)
+		if mode != "" && mode != current {
+			return ""
+		}
+		mode = current
+		delete(groups, n.NetworkGroup)
+	}
+	if len(groups) > 0 {
+		return ""
+	}
+	return mode
 }

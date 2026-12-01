@@ -342,18 +342,24 @@ func (s *Service) publishNetwork(w http.ResponseWriter, r *http.Request) error {
 		out.Payload.DeviceSetHash = hash
 		// Bind the storage intent to the generation actually committed to this CMDB revision.
 		// A later draft edit must never change the release handed to Fabric.
-		var storageRaw []byte
-		err = tx.QueryRow(r.Context(), `SELECT coalesce(solution.value->'effective_storage_requirements', run.matched_input->'site_constraints'->'storage_groups')
+		var storageRaw, computeRaw []byte
+		err = tx.QueryRow(r.Context(), `SELECT coalesce(solution.value->'effective_storage_requirements', run.matched_input->'site_constraints'->'storage_groups'), solution.value->'compute_networks'
           FROM kickoff.import_job job
           JOIN kickoff.planning_run run ON run.staging_import_id=job.import_id
           CROSS JOIN LATERAL jsonb_array_elements(run.solutions) solution
           WHERE solution.value->>'solution_key'=run.staged_solution AND job.tenant_id=$1 AND job.project_id=$2 AND job.deployment_id IS NOT DISTINCT FROM $3::uuid
             AND job.import_id::text=ANY($4) AND job.state='completed' AND run.staging_state='succeeded'
+            AND (job.versions->>'committed_cmdb_revision_id'=$5 OR job.versions->>'committed_cmdb_revision_id'=ANY($4))
           ORDER BY (job.versions->>'committed_cmdb_revision_id'=$5) DESC NULLS LAST, run.created_at DESC
           LIMIT 1`,
-			iam.Current(r).TenantID, p, d, m.SourceRevisionIds, in.CmdbRevisionId.String()).Scan(&storageRaw)
+			iam.Current(r).TenantID, p, d, m.SourceRevisionIds, in.CmdbRevisionId.String()).Scan(&storageRaw, &computeRaw)
 		if err != nil && err != pgx.ErrNoRows {
 			return uuid.Nil, nil, err
+		}
+		if len(computeRaw) > 0 {
+			if err = json.Unmarshal(computeRaw, &out.Payload.ComputeNetworks); err != nil {
+				return uuid.Nil, nil, err
+			}
 		}
 		if len(storageRaw) > 0 {
 			var storage []k.KickoffSiteStorageGroup
@@ -421,6 +427,7 @@ func (s *Service) ReadNetworkPlanning(ctx context.Context, actor iam.Principal, 
 	var raw json.RawMessage
 	err = s.IAM.Pool.QueryRow(ctx, `SELECT jsonb_build_object(
         'compute_units',solution.value->'compute_units',
+        'effective_storage_requirements',solution.value->'effective_storage_requirements',
         'compute_networks',solution.value->'compute_networks',
         'effective_network_requirements',solution.value->'effective_network_requirements')
 	  FROM kickoff.import_job job JOIN kickoff.planning_run run ON run.staging_import_id=job.import_id
@@ -433,6 +440,9 @@ func (s *Service) ReadNetworkPlanning(ctx context.Context, actor iam.Principal, 
 	  ORDER BY run.created_at DESC,run.generation_id DESC LIMIT 1`,
 		release.TenantId, release.ProjectId, release.DeploymentId, release.SourceRevisionIds, release.CmdbRevisionId.String()).Scan(&raw)
 	if err == pgx.ErrNoRows || err == nil && len(raw) == 0 {
+		if release.Payload.ComputeNetworks != nil {
+			return storage, &k.KickoffPlanningSolution{ComputeNetworks: release.Payload.ComputeNetworks}, nil
+		}
 		return storage, nil, nil
 	}
 	if err != nil {
@@ -441,6 +451,41 @@ func (s *Service) ReadNetworkPlanning(ctx context.Context, actor iam.Principal, 
 	var plan k.KickoffPlanningSolution
 	if err = json.Unmarshal(raw, &plan); err != nil {
 		return nil, nil, err
+	}
+	if release.Payload.ComputeNetworks != nil {
+		plan.ComputeNetworks = release.Payload.ComputeNetworks
+	}
+	byGroup := make(map[string]int, len(storage))
+	for i, group := range storage {
+		byGroup[group.NetworkGroup] = i
+	}
+	for _, group := range deref(plan.EffectiveStorageRequirements) {
+		i, ok := byGroup[group.NetworkGroup]
+		if !ok {
+			i = len(storage)
+			storage = append(storage, k.StorageNetworkHandoff{NetworkGroup: group.NetworkGroup})
+			byGroup[group.NetworkGroup] = i
+		}
+		entry := &storage[i]
+		if entry.Mode == nil {
+			mode := k.StorageNetworkHandoffMode(group.Mode)
+			entry.Mode = &mode
+		}
+		if entry.Intent == nil {
+			entry.Intent = group.Intent
+		}
+		if entry.MinimumHostGbps == nil {
+			entry.MinimumHostGbps = group.MinimumHostGbps
+		}
+		if entry.MinimumMemberCount == nil {
+			entry.MinimumMemberCount = group.MinimumMemberCount
+		}
+		if entry.AggregateReadGbps == nil {
+			entry.AggregateReadGbps = group.AggregateReadGbps
+		}
+		if entry.AggregateWriteGbps == nil {
+			entry.AggregateWriteGbps = group.AggregateWriteGbps
+		}
 	}
 	return storage, &plan, nil
 }

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 
 	"github.com/google/uuid"
+	"keel/services/api/internal/cmdb"
 	"keel/services/api/internal/fabric/deviceprogram"
 	f "keel/services/api/internal/fabricclient"
 	fl "keel/services/api/internal/flowsclient"
@@ -38,6 +39,13 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 	adapter, _, err := s.configurationAdapter(ctx, p, change.ChangesetId)
 	if err != nil {
 		return nil, err
+	}
+	var ibPorts map[uuid.UUID]map[uuid.UUID]ibPortExpectation
+	if adapter == mlnxAdapter {
+		ibPorts, err = s.plannedIBPorts(ctx, p, change.ChangesetId, selected)
+		if err != nil {
+			return nil, err
+		}
 	}
 	rows, err := s.IAM.Pool.Query(ctx, `SELECT a.asset_id,left(a.display_name,256),a.host,a.port,a.username,CASE WHEN $4 THEN '[]'::jsonb ELSE m.commands END,a.configuration,a.port_names,a.expected_serial,a.expected_management_mac,p.adapter,p.nos_version_prefix
 		FROM fabric.configuration_target a
@@ -86,6 +94,9 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 			"asset_id": node.AssetId, "commands": commands, "expected_configuration": configuration,
 			"port_names": portNames, "adapter": adapter, "nos_version_prefix": nos,
 		}
+		if ports := ibPorts[node.AssetId]; len(ports) > 0 {
+			payload["ib_port_expectations"] = ports
+		}
 		if serial != nil {
 			payload["expected_serial"] = *serial
 		}
@@ -106,6 +117,47 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 		return nil, taskError("COMMAND_TARGET_NOT_READY", "所选目标仍有设备身份、适配或连接缺项，请先核查对应设备")
 	}
 	return sealEngineeringDispatches(request)
+}
+
+type ibPortExpectation struct {
+	Rail string `json:"rail,omitempty"`
+	Rate int64  `json:"line_rate_bps"`
+}
+
+func (s *Service) plannedIBPorts(ctx context.Context, p iam.Principal, change uuid.UUID, selected []uuid.UUID) (map[uuid.UUID]map[uuid.UUID]ibPortExpectation, error) {
+	var revision, release uuid.UUID
+	var ip *uuid.UUID
+	var targets []uuid.UUID
+	err := s.IAM.Pool.QueryRow(ctx, `SELECT i.cmdb_revision_id,i.kickoff_release_id,i.ip_plan_revision_id,
+        ARRAY(SELECT t.asset_id FROM fabric.configuration_target t WHERE t.changeset_id=c.changeset_id AND ($4::uuid[] IS NULL OR t.asset_id=ANY($4)))
+        FROM fabric.configuration_changeset c JOIN fabric.input_snapshot i ON i.workspace_id=c.workspace_id AND i.revision=c.workspace_revision
+        WHERE c.changeset_id=$1 AND c.tenant_id=$2 AND c.project_id=$3`, change, p.TenantID, p.ProjectID, selected).Scan(&revision, &release, &ip, &targets)
+	if err != nil || len(targets) == 0 {
+		return nil, err
+	}
+	reader, ok := s.CMDB.(fabricPlanningReader)
+	if !ok {
+		return nil, taskError("FABRIC_INPUT_UNAVAILABLE", "无法读取固定版本的 IB 端接")
+	}
+	facts, err := reader.ReadFabricPlanningFacts(ctx, p, *p.ProjectID, p.DeploymentID, revision, release, ip, targets, false)
+	if err != nil {
+		return nil, err
+	}
+	result := map[uuid.UUID]map[uuid.UUID]ibPortExpectation{}
+	for _, id := range targets {
+		result[id] = map[uuid.UUID]ibPortExpectation{}
+	}
+	for _, wire := range facts.Links {
+		if wire.Technology != "infiniband" || wire.PlanningLineRateBPS <= 0 {
+			continue
+		}
+		for _, end := range []cmdb.FabricPlanningEndpoint{wire.A, wire.B} {
+			if ports := result[end.AssetID]; ports != nil {
+				ports[end.PortID] = ibPortExpectation{Rail: wire.PlanningRail, Rate: wire.PlanningLineRateBPS}
+			}
+		}
+	}
+	return result, nil
 }
 
 // 相同设备的端口配置同时包含命令和逐端口预期。压缩固定载荷可完整派发高密度交换机，

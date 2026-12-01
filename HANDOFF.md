@@ -96,6 +96,8 @@
 
 ## Fabric
 
+- 交互式开局的 Fabric 实施交接固定计算组、技术、参考架构和 Spine 需求。实施工作台按网络组与端接给出 RoCE 端口范围，方案建议和设备命令建议沿同一 Release。MLNX-OS 可对比已映射 IB 端口的协商速率与 Rail 规划。现场命令回读仍需真实设备验收。[交接契约 §17.14](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1714-交互式开局的网络实施交接)
+
 - 本地 admin 在现有 13 个项目的角色绑定保留 DL 原权限并显式配置 `fabric.deploy`。当前 admin 已核对 13 个项目，B300 回采已通过部署鉴权，下一步需要项目授权的 SSH 执行配置。
 
 - 2026-12-01 全部 13 个本地项目已接收各自固定的 Kickoff 网络规划。Fabric 按设备与用途收敛角色候选和已登记 Fabric 成员，已确认方案更新时同步收敛本期目标。默认网络组按端接记录的 SU 和平面读取容量。70 个配置范围覆盖 1,400 台交换机，55,462 条规划端接按项目和网络用途核对数量一致；当前项目均尚未具备现场下发条件。 [逐项目核查与剩余问题](docs/qa/fabric-planning-handoff-2026-12-01/README.md)

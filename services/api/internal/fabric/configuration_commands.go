@@ -356,6 +356,10 @@ func (s *Service) listConfigurationTargets(w http.ResponseWriter, r *http.Reques
 	if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT count(*) FROM fabric.configuration_target`+targetFilter, id, status, search, asset).Scan(&out.Total); e != nil {
 		return e
 	}
+	adapter, _, e := s.configurationAdapter(r.Context(), *iam.Current(r), id)
+	if e != nil {
+		return e
+	}
 	rows, e = s.IAM.Pool.Query(r.Context(), `SELECT `+configurationTargetJSON+` FROM fabric.configuration_target t`+targetFilter+` AND asset_id>$5 ORDER BY asset_id LIMIT $6`, id, status, search, asset, after, limit+1)
 	if e != nil {
 		return e
@@ -374,7 +378,7 @@ func (s *Service) listConfigurationTargets(w http.ResponseWriter, r *http.Reques
 			out.HasMore = true
 			break
 		}
-		restoreUnchangedTargetCommands(&v)
+		restoreUnchangedTargetCommands(adapter, &v)
 		out.Items = append(out.Items, v)
 	}
 	if e = rows.Err(); e != nil {

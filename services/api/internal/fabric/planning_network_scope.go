@@ -309,10 +309,10 @@ func (d *planningDeviceNetwork) hasPlane(id uuid.UUID) bool {
 }
 
 type planningCoverage struct {
-	connections, mismatches, uncertainHosts []uuid.UUID
-	ports                                   []planningCoveredPort
-	uplink, downlink, computeHost           bool
-	ethernet, infiniband, roce              bool
+	connections, mismatches, uncertainHosts      []uuid.UUID
+	ports                                        []planningCoveredPort
+	uplink, downlink, computeHost, spineRequired bool
+	ethernet, infiniband, roce                   bool
 }
 
 type planningCoveredPort struct{ linkID, portID uuid.UUID }
@@ -323,11 +323,12 @@ type planningScopedMembership struct {
 }
 
 type planningScopedWire struct {
-	link    cmdb.FabricPlanningLink
-	a, b    planningWireEnd
-	purpose string
-	memberA bool
-	memberB bool
+	link          cmdb.FabricPlanningLink
+	a, b          planningWireEnd
+	purpose       string
+	spineRequired bool
+	memberA       bool
+	memberB       bool
 }
 
 func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.UUID, assets []cm.CmdbAsset, plan f.FabricPlan, facts cmdb.FabricPlanningFacts) {
@@ -405,6 +406,25 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 	for _, group := range t.storageNetworks {
 		storageRoCE[group.NetworkGroup] = group.Intent != nil && group.Intent.Transport == "roce" && (group.Mode == nil || *group.Mode == "dedicated")
 	}
+	computeTech := map[string]string{}
+	spineRequired := map[string]bool{}
+	if t.confirmedPlan != nil && t.confirmedPlan.ComputeNetworks != nil {
+		for _, network := range *t.confirmedPlan.ComputeNetworks {
+			computeTech[network.NetworkGroup] = string(network.Technology)
+			if network.SpineRequired != nil {
+				spineRequired[network.NetworkGroup] = *network.SpineRequired
+			}
+		}
+	}
+	// 历史已确认方案有上联容量时，可据此核查同一组的上联。零容量不能证明设计要求直连。
+	for _, unit := range t.computeUnits {
+		for _, plane := range unit.Planes {
+			if _, declared := spineRequired[unit.NetworkGroup]; !declared && plane.LeafUplinkGbps > 0 {
+				spineRequired[unit.NetworkGroup] = true
+			}
+		}
+	}
+	t.rocePorts = map[planningCoveredPort]bool{}
 	wires := make([]planningScopedWire, 0, len(facts.Links))
 	managementOnly := map[uuid.UUID]bool{}
 	nonManagement := map[uuid.UUID]bool{}
@@ -429,12 +449,21 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 				}
 			}
 		}
-		if purpose == planningStorage && link.PlanningPlane != "storage_backend" && link.Technology == "ethernet" && storageRoCE[link.PlanningNetworkGroup] {
-			// The user selected RoCE for these fixed storage endpoints. This only
-			// establishes applicability for implementation, not operational state.
-			endA.roce, endB.roce = true, true
+		switch purpose {
+		case planningCompute:
+			if len(computeTech) > 0 {
+				technology := computeTech[link.PlanningNetworkGroup]
+				endA.roce = technology == "roce" && link.Technology == "ethernet"
+				endB.roce = endA.roce
+			}
+		case planningStorage:
+			if len(storageRoCE) > 0 {
+				roce := storageRoCE[link.PlanningNetworkGroup]
+				endA.roce = roce && link.PlanningPlane != "storage_backend" && link.Technology == "ethernet"
+				endB.roce = endA.roce
+			}
 		}
-		wires = append(wires, planningScopedWire{link: link, a: endA, b: endB, purpose: purpose,
+		wires = append(wires, planningScopedWire{link: link, a: endA, b: endB, purpose: purpose, spineRequired: spineRequired[link.PlanningNetworkGroup],
 			memberA: endA.belongsTo(purpose, endB), memberB: endB.belongsTo(purpose, endA)})
 		if purpose == planningInband && planningNetworkTerm(link.PlanningPurpose) == "storage_inband" {
 			wires = append(wires, planningScopedWire{link: link, a: endA, b: endB, purpose: planningStorage, memberA: true, memberB: true})
@@ -535,6 +564,9 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 				coverage[id][value] = c
 			}
 			c.record(value, wire, local, peer)
+			if plannedRoCEPort(value, wire, local, peer) {
+				t.rocePorts[planningCoveredPort{wire.link.ID, local.portID}] = true
+			}
 		}
 	}
 	t.finishNetworkScope(workspace, plan, coverage, unscopedSpeedConflicts)
@@ -605,16 +637,21 @@ func (wire planningScopedWire) speedMismatch() bool {
 	return a.ConfiguredSpeedBPS > 0 && b.ConfiguredSpeedBPS > 0 && a.ConfiguredSpeedBPS != b.ConfiguredSpeedBPS && a.PortFactState == b.PortFactState
 }
 
+func plannedRoCEPort(m planningNetworkMembership, wire planningScopedWire, local, peer planningWireEnd) bool {
+	return (m.purpose == planningStorage || m.purpose == planningCompute && local.onComputeSide() && peer.onComputeSide()) &&
+		wire.link.Technology == "ethernet" && (local.roce || peer.roce) && samePlanningPlane(m, peer)
+}
+
 func (c *planningCoverage) record(m planningNetworkMembership, wire planningScopedWire, local, peer planningWireEnd) {
 	samePlane := samePlanningPlane(m, peer)
 	if samePlane || m.planeID != uuid.Nil && local.portIntent.PlaneId == m.planeID {
+		c.spineRequired = c.spineRequired || wire.spineRequired
 		c.connections = append(c.connections, wire.link.ID)
 		c.ports = append(c.ports, planningCoveredPort{wire.link.ID, local.portID})
 		c.ethernet = c.ethernet || wire.link.Technology == "ethernet"
 		c.infiniband = c.infiniband || wire.link.Technology == "infiniband"
 	}
-	if (m.purpose == planningStorage || m.purpose == planningCompute && local.onComputeSide() && peer.onComputeSide()) &&
-		wire.link.Technology == "ethernet" && (local.roce || peer.roce) && samePlane {
+	if plannedRoCEPort(m, wire, local, peer) {
 		c.roce = true
 	}
 	if wire.speedMismatch() {
@@ -736,7 +773,7 @@ func (t *planningTopology) finishNetworkScope(workspace uuid.UUID, plan f.Fabric
 			membership := planningScopedMembership{ports: c.ports}
 			if d.active(m.role) {
 				membership.roce = c.roce
-				membership.routing = networkRoutingApplies(d, m, c)
+				membership.routing = networkRoutingApplies(d, m, c, t.confirmedPlan == nil)
 			}
 			t.groupMemberships[key][id] = membership
 			for _, wire := range c.connections {
@@ -755,7 +792,7 @@ func (t *planningTopology) finishNetworkScope(workspace uuid.UUID, plan f.Fabric
 			}
 			switch planningComputeTier(m.role) {
 			case "leaf":
-				if !c.uplink {
+				if !c.uplink && (c.spineRequired || t.confirmedPlan == nil) {
 					add("missing_compute_uplink", key, id, nil)
 				}
 				if !c.computeHost {
@@ -811,7 +848,7 @@ func (t *planningTopology) finishNetworkScope(workspace uuid.UUID, plan f.Fabric
 	})
 }
 
-func networkRoutingApplies(d *planningDeviceNetwork, m planningNetworkMembership, c *planningCoverage) bool {
+func networkRoutingApplies(d *planningDeviceNetwork, m planningNetworkMembership, c *planningCoverage, legacy bool) bool {
 	routingRole := false
 	switch m.role {
 	case "router", "border", "border_leaf", "gateway", "l3_gateway", "compute_border", "gpu_border",
@@ -825,7 +862,7 @@ func networkRoutingApplies(d *planningDeviceNetwork, m planningNetworkMembership
 	if m.technology == "infiniband" || c.infiniband && !c.ethernet {
 		return false
 	}
-	return routingRole || d.fact.AssetType == "router" || m.purpose == planningCompute && c.ethernet && planningComputeTier(m.role) != ""
+	return routingRole || d.fact.AssetType == "router" || legacy && m.purpose == planningCompute && c.ethernet && planningComputeTier(m.role) != ""
 }
 
 func sortPlanningAssetIDs(ids []uuid.UUID) {

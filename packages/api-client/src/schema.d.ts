@@ -9100,7 +9100,7 @@ export interface components {
         };
         FabricOperationalCheck: {
             /** @enum {string} */
-            code: "port_link" | "bgp_session" | "roce_counters" | "switchport_vlan";
+            code: "port_link" | "bgp_session" | "roce_counters" | "switchport_vlan" | "ib_line_rate";
             /** @enum {string} */
             status: "pass" | "attention" | "not_collected";
             checked: number;
@@ -9396,6 +9396,23 @@ export interface components {
             plane_name?: string;
             connection_count: number;
         };
+        KickoffEffectiveComputeNetwork: {
+            network_group: string;
+            /** @enum {string} */
+            technology: "roce" | "infiniband" | "ethernet";
+            pattern_id: string;
+            reference_id: string;
+            /** Format: uri */
+            source_url?: string;
+            defaulted_fields?: string[];
+            /**
+             * @description RoCE operating mode explicitly selected by the approved reference design. Absent when the design does not specify a mode.
+             * @enum {string}
+             */
+            roce_mode?: "lossless" | "lossy";
+            /** @description Leaf uplinks required by the selected compute wiring plan. Omitted for older plans. */
+            spine_required?: boolean;
+        };
         /** @description Project-selected dedicated storage network. Link rate is a nominal per-link target, not measured throughput. */
         storage_network_intent: {
             /** @enum {string} */
@@ -9504,7 +9521,7 @@ export interface components {
         };
         FabricPlanFinding: {
             /** @enum {string} */
-            code: "network_plane_unknown" | "no_baseline_profile" | "no_port_policy" | "no_routing_profile" | "no_roce_profile" | "missing_management_address" | "missing_confirmed_ports" | "missing_routing_parameters" | "missing_routing_peers" | "missing_compute_uplink" | "missing_compute_downlink" | "missing_compute_host_link" | "link_speed_mismatch";
+            code: "network_plane_unknown" | "no_baseline_profile" | "no_port_policy" | "no_routing_profile" | "no_roce_profile" | "missing_roce_parameters" | "missing_management_address" | "missing_confirmed_ports" | "missing_routing_parameters" | "missing_routing_peers" | "missing_compute_uplink" | "missing_compute_downlink" | "missing_compute_host_link" | "link_speed_mismatch";
             asset_ids: string[];
             group_key?: string;
             /** @enum {string} */
@@ -9519,6 +9536,11 @@ export interface components {
             connections: number;
             connected_ports: number;
             network_groups?: components["schemas"]["FabricReviewNetworkGroup"][];
+            /** @description Fixed RoCE transport endpoints per target switch CI in the selected planning scope. These are not observed QoS settings. */
+            roce_port_ids?: {
+                [key: string]: string[];
+            };
+            compute_networks?: components["schemas"]["KickoffEffectiveComputeNetwork"][];
             storage_networks?: components["schemas"]["storage_network_handoff"][];
             planned_bonds?: components["schemas"]["FabricPlannedBond"][];
             compute_segments?: components["schemas"]["FabricComputeSegment"][];
@@ -10864,16 +10886,6 @@ export interface components {
             missing_power_nodes: number;
             cooling_zones?: string[];
             planes: components["schemas"]["KickoffComputeUnitPlane"][];
-        };
-        KickoffEffectiveComputeNetwork: {
-            network_group: string;
-            /** @enum {string} */
-            technology: "roce" | "infiniband" | "ethernet";
-            pattern_id: string;
-            reference_id: string;
-            /** Format: uri */
-            source_url?: string;
-            defaulted_fields?: string[];
         };
         KickoffSiteNetworkRequirement: {
             network_group: string;
@@ -13868,6 +13880,7 @@ export interface components {
             };
             payload: {
                 device_set_hash: string;
+                compute_networks?: components["schemas"]["KickoffEffectiveComputeNetwork"][];
                 storage_networks?: components["schemas"]["storage_network_handoff"][];
                 requires_ip_plan: boolean;
                 ip_plan_revision_id: string | null;

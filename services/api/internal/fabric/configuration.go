@@ -48,9 +48,13 @@ func (s *Service) readChangeSet(ctx context.Context, p iam.Principal, id uuid.UU
 	}
 	if e == nil {
 		e = json.Unmarshal(raw, &out)
-		if e == nil {
+		if e == nil && slices.ContainsFunc(out.Targets, func(t f.FabricConfigTarget) bool { return t.Status == "unchanged" && len(t.Commands) == 0 }) {
+			adapter, _, err := s.configurationAdapter(ctx, p, id)
+			if err != nil {
+				return out, err
+			}
 			for i := range out.Targets {
-				restoreUnchangedTargetCommands(&out.Targets[i])
+				restoreUnchangedTargetCommands(adapter, &out.Targets[i])
 			}
 		}
 	}

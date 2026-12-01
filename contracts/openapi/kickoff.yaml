@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.47.0
+  version: 1.48.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -9489,18 +9489,7 @@ components:
         cross_su_oversubscription_lower_bound: {type: number, minimum: 1}
         reachable_units: {type: integer, minimum: 0}
     KickoffEffectiveComputeNetwork:
-      type: object
-      additionalProperties: false
-      required: [network_group, technology, pattern_id, reference_id]
-      properties:
-        network_group: {type: string}
-        technology: {type: string, enum: [roce, infiniband, ethernet]}
-        pattern_id: {type: string}
-        reference_id: {type: string}
-        source_url: {type: string, format: uri}
-        defaulted_fields:
-          type: array
-          items: {type: string}
+      $ref: ../schemas/cmdb-consumer-release.schema.json#/$defs/KickoffEffectiveComputeNetwork
     KickoffPlanningSolution:
       type: object
       additionalProperties: false

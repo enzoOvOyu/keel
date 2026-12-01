@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-01.8"
+const Version = "planning-2026-12-01.9"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -62,9 +62,10 @@ func issue(scope, code, subject, message string, n int) c.KickoffPlanningIssue {
 }
 
 type Result struct {
-	Solutions []c.KickoffPlanningSolution
-	Records   map[string][]c.KickoffPlanningRecord
-	Metrics   map[string]float32
+	SpineRequired map[string]bool
+	Solutions     []c.KickoffPlanningSolution
+	Records       map[string][]c.KickoffPlanningRecord
+	Metrics       map[string]float32
 }
 type device struct {
 	externalPurposes             []string
@@ -473,13 +474,14 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	rs = repairPlacement(ds, rs, in, models, policy)
 	routing := routingForPlacement(rs, in, policy)
 	reservations := map[string][]sitePortReservation{}
-	pairs, networkIssues := networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
+	pairs, networkIssues, spineRequired := networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
 	if improve(ds, in, models, pairs, policy) {
 		rs, _ = rebuildRacks(ds, in, models, policy)
 		routing = routingForPlacement(rs, in, policy)
 		clear(reservations)
-		pairs, networkIssues = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
+		pairs, networkIssues, spineRequired = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
 	}
+	out.SpineRequired = spineRequired
 	issues = append(issues, networkIssues...)
 	issues = append(issues, computeRequirementIssues(in, ds, pairs, proposal.PatternIds)...)
 	issues = append(issues, densityRequirementIssues(in, ds)...)
@@ -2285,7 +2287,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		proposal := ApplyNetworkIntent(in, rewire[0])
 		routing := routingForPlacement(rs, in, policy)
 		reservations := map[string][]sitePortReservation{}
-		pairs, wiringIssues = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
+		pairs, wiringIssues, result.SpineRequired = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
 		kept = appendSiteReservations(kept, reservations)
 		wiringIssues = append(wiringIssues, computeRequirementIssues(in, ds, pairs, proposal.PatternIds)...)
 		assignments := computeUnitAssignments(ds, proposal, in.SiteConstraints)

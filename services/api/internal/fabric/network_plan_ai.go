@@ -273,7 +273,7 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 		if plan.ComputeNetworks != nil {
 			networks := []k.KickoffEffectiveComputeNetwork{}
 			for _, network := range *plan.ComputeNetworks {
-				if groupsInScope[network.NetworkGroup] && (topology.scope == nil || topology.scope.Purpose == "compute") {
+				if groupsInScope[network.NetworkGroup] && (topology.scope == nil || topology.scope.Purpose == planningCompute) {
 					networks = append(networks, network)
 				}
 			}
@@ -282,7 +282,7 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 		if plan.EffectiveNetworkRequirements != nil {
 			requirements := []k.KickoffSiteNetworkRequirement{}
 			for _, requirement := range *plan.EffectiveNetworkRequirements {
-				if groupsInScope[requirement.NetworkGroup] && (topology.scope == nil || string(requirement.Plane) == string(topology.scope.Purpose)) {
+				if groupsInScope[requirement.NetworkGroup] && (topology.scope == nil || planningNetworkPurpose(string(requirement.Plane)) == string(topology.scope.Purpose)) {
 					requirements = append(requirements, requirement)
 				}
 			}
