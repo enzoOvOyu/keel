@@ -176,6 +176,7 @@ func (s *Service) Register(m *http.ServeMux) {
 		"POST /kickoff/scenarios/{scenarioKey}/validate":          s.topologyScenario,
 		"GET /kickoff/scenarios/{scenarioKey}/preparation":        s.topologyScenario,
 		"POST /kickoff/scenario-input":                            s.prepareScenarioInput,
+		"POST /kickoff/scenarios/provisioning/handoff":            s.handoffProvisionPlanning,
 		"POST /kickoff/scenarios/fabric/gaps":                     s.calculateFabricGaps,
 		"POST /kickoff/scenarios/fabric/spares":                   s.confirmFabricSpares,
 		"GET /kickoff/scenarios/{scenarioKey}/readiness":          s.topologyScenario,

@@ -7326,6 +7326,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/scenarios/provisioning/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand the committed installation target scope to the PXE workspace */
+        post: operations["kickoffHandoffProvisionPlanning"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/scenarios/fabric/gaps": {
         parameters: {
             query?: never;
@@ -12878,6 +12895,13 @@ export interface components {
             ip_plan_draft_id: string | null;
             source_network_fact_refs: string[];
         };
+        KickoffProvisionHandoff: {
+            /** Format: uuid */
+            generation_id: string;
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            target_count: number;
+        };
         KickoffProfileBinding: {
             /** Format: uuid */
             group_id: string;
@@ -12893,6 +12917,7 @@ export interface components {
             evidence_refs: string[];
         };
         KickoffProvisionPreparation: {
+            planning_handoff?: components["schemas"]["KickoffProvisionHandoff"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -12981,6 +13006,7 @@ export interface components {
         /** @enum {string} */
         KickoffScenarioState: "not_started" | "in_progress" | "needs_review" | "blocked" | "ready" | "published" | "stale";
         KickoffScenario: {
+            planning_handoff?: components["schemas"]["KickoffProvisionHandoff"];
             input_summary?: {
                 pending_devices?: number;
                 pending_connections?: number;
@@ -18800,6 +18826,7 @@ export interface components {
             confirmed_at: string | null;
         };
         ProvisionWorkspace: {
+            planning_handoff?: components["schemas"]["KickoffProvisionHandoff"];
             boot_service?: components["schemas"]["ProvisionBootService"];
             profiles: components["schemas"]["ProvisionProfileOption"][];
             latest_manifest: components["schemas"]["ProvisionManifest"] | null;
@@ -40657,6 +40684,44 @@ export interface operations {
                 };
             };
             403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    kickoffHandoffProvisionPlanning: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+            };
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    generation_id: string;
+                    /** Format: int64 */
+                    expected_revision: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Installation scope accepted, independently of boot readiness */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffProvisionHandoff"];
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
             422: components["responses"]["Error"];
         };
     };

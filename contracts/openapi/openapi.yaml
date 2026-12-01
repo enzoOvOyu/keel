@@ -797,6 +797,8 @@ paths:
 
   /kickoff/scenario-input:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1scenario-input
+  /kickoff/scenarios/provisioning/handoff:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1provisioning~1handoff
   /kickoff/scenarios/fabric/gaps:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1fabric~1gaps
   /kickoff/scenarios/fabric/spares:

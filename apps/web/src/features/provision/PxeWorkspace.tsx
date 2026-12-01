@@ -99,6 +99,10 @@ export function PxeWorkspace({
   const w: Words = (zh, en) => (i18n.language.startsWith("zh") ? zh : en);
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
+  const input = useQuery({
+    queryKey: [...cacheKey, "workspace", undefined],
+    queryFn: ({signal}) => api.GET("/provision/workspace", {signal}).then(unwrap),
+  });
   const list = useProvisionBatches(cacheKey);
   const batches = list.data?.pages.flatMap((page) => page.items) ?? [];
   const batchID = params.get("batch_id") || batches[0]?.batch_id;
@@ -232,7 +236,12 @@ export function PxeWorkspace({
             <RefreshCw />
             {w("刷新", "Refresh")}
           </Button>
-          {!canExecute && (
+          {input.data?.planning_handoff && (
+            <Button asChild variant="outline" size="sm"><Link to={preparationHref+"&input=1"}>
+              <ClipboardCheck/>{w("本期装机目标","Installation targets")} · {input.data.planning_handoff.target_count}
+            </Link></Button>
+          )}
+          {!canExecute && !input.data?.planning_handoff && (
             <Button variant="outline" size="sm" asChild>
               <Link to={preparationHref}>
                 <ClipboardCheck />

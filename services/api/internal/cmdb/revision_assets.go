@@ -9,6 +9,10 @@ import (
 	"keel/services/api/internal/iam"
 )
 
+const provisionTargetScope = ` AND rm.object_id NOT IN (` + fabricSnapshotSpareIDs + `) AND EXISTS (SELECT 1 FROM cmdb.asset_version target
+   WHERE target.tenant_id=rm.tenant_id AND target.ci_id=rm.assets_ref AND target.revision=rm.version_number
+    AND target.asset_type IN ('server','management_server','storage','storage_appliance','compute_tray'))`
+
 func (s *Service) revisionAssets(w http.ResponseWriter, r *http.Request) error {
 	id, e := nonzeroID(r, "revisionId")
 	if e != nil {
@@ -25,9 +29,7 @@ func (s *Service) revisionAssets(w http.ResponseWriter, r *http.Request) error {
 	case "", "false":
 	case "true":
 		key += ":provision-targets"
-		filter = ` AND rm.object_id NOT IN (` + fabricSnapshotSpareIDs + `) AND EXISTS (SELECT 1 FROM cmdb.asset_version target
-   WHERE target.tenant_id=rm.tenant_id AND target.ci_id=rm.assets_ref AND target.revision=rm.version_number
-    AND target.asset_type IN ('server','management_server','storage','storage_appliance','compute_tray'))`
+		filter = provisionTargetScope
 		expectation = "||" + provisionExpectationJSON
 		joins = provisionExpectationJoins
 	default:

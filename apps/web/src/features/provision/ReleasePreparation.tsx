@@ -214,7 +214,7 @@ function ScopedPreparation({
   return (
     <InputForm
       key={inputSnapshot.data?.cmdb_revision_id}
-      committedRevision={inputSnapshot.data?.cmdb_revision_id}
+      committedRevision={inputSnapshot.data?.cmdb_revision_id ?? state.planning_handoff?.cmdb_revision_id}
       query={query}
       permissions={permissions}
       cacheKey={cacheKey}
@@ -810,7 +810,7 @@ function InputForm({
                 <Select
                   value={current.profile}
                   onValueChange={(profile) =>
-                    edit({ profile, network: "", ids: [] })
+                    edit({ profile, network: "", ids: scenario.planning_handoff ? current.ids : [] })
                   }
                   disabled={busy}
                 >

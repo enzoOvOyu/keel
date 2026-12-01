@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.48.0",
+    "version": "1.49.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -7284,6 +7284,98 @@
         }
       }
     },
+    "/kickoff/scenarios/provisioning/handoff": {
+      "post": {
+        "operationId": "kickoffHandoffProvisionPlanning",
+        "summary": "Hand the committed installation target scope to the PXE workspace",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission-code": "kickoff.scenario.prepare",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["generation_id", "expected_revision"],
+                "properties": {
+                  "generation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_revision": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Installation scope accepted, independently of boot readiness",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffProvisionHandoff"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/kickoff/scenarios/fabric/gaps": {
       "post": {
         "operationId": "kickoffCalculateFabricGaps",
@@ -9682,10 +9774,31 @@
           "evidence_refs"
         ]
       },
+      "KickoffProvisionHandoff": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["generation_id", "cmdb_revision_id", "target_count"],
+        "properties": {
+          "generation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_count": {
+            "type": "integer"
+          }
+        }
+      },
       "KickoffProvisionPreparation": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "planning_handoff": {
+            "$ref": "#/components/schemas/KickoffProvisionHandoff"
+          },
           "scenario_key": {
             "type": "string",
             "enum": ["provisioning"],
@@ -9789,6 +9902,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "planning_handoff": {
+            "$ref": "#/components/schemas/KickoffProvisionHandoff"
+          },
           "input_summary": {
             "type": "object",
             "additionalProperties": false,

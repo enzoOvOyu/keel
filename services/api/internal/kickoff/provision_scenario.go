@@ -77,6 +77,10 @@ func (s *Service) loadProvision(r *http.Request, project uuid.UUID, deployment *
 		v.Scenario.PublicationState = "ready"
 	}
 	err = json.Unmarshal(raw, &v.Preparation)
+	v.Scenario.PlanningHandoff = v.Preparation.PlanningHandoff
+	if v.Scenario.CmdbRevisionId == nil && v.Preparation.PlanningHandoff != nil {
+		v.Scenario.CmdbRevisionId = &v.Preparation.PlanningHandoff.CmdbRevisionId
+	}
 	return v, err
 }
 
@@ -208,21 +212,8 @@ func (s *Service) patchProvision(w http.ResponseWriter, r *http.Request, project
 		if err != nil {
 			return v.ID, nil, err
 		}
-		v.Scenario.Revision++
-		v.Scenario.ScenarioRevisionId = uuid.New()
-		v.Scenario.State = "in_progress"
-		v.Scenario.ReadinessId = nil
-		v.Scenario.CmdbRevisionId = nil
-		v.Scenario.CurrentReleaseId = nil
-		v.Scenario.PublicationState = "not_started"
-		v.Scenario.UpdatedAt = time.Now().UTC()
-		_, err = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_provision(scenario_id,tenant_id,project_id,deployment_id,revision,scenario_revision_id,updated_at)
-		 VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(scenario_id) DO UPDATE SET revision=excluded.revision,
-		 scenario_revision_id=excluded.scenario_revision_id, readiness_id=NULL, updated_at=excluded.updated_at`,
-			v.ID, iam.Current(r).TenantID, project, deployment, v.Scenario.Revision, v.Scenario.ScenarioRevisionId, v.Scenario.UpdatedAt)
-		if err == nil {
-			_, err = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_provision_version(scenario_revision_id,scenario_id,preparation) VALUES($1,$2,$3)`, v.Scenario.ScenarioRevisionId, v.ID, marsh(merged))
-		}
+		v.Preparation = merged
+		err = s.saveProvisionDraft(r, tx, &v)
 		return v.ID, marsh(v.Scenario), err
 	})
 	if err != nil {
@@ -233,6 +224,7 @@ func (s *Service) patchProvision(w http.ResponseWriter, r *http.Request, project
 }
 
 func mergeProvisionPreparation(old, in k.KickoffProvisionPreparation, remove *[]uuid.UUID) (k.KickoffProvisionPreparation, error) {
+	in.PlanningHandoff = old.PlanningHandoff
 	ids := map[uuid.UUID]bool{}
 	for _, list := range [][]uuid.UUID{old.DeviceIds, in.DeviceIds} {
 		for _, id := range list {
@@ -328,6 +320,9 @@ func (s *Service) validateProvision(w http.ResponseWriter, r *http.Request, proj
 		}
 		if v.Scenario.State == "not_started" {
 			return v.ID, nil, failure("PROVISION_PREPARATION_REQUIRED")
+		}
+		if h := v.Preparation.PlanningHandoff; h != nil && h.CmdbRevisionId != in.CmdbRevisionId {
+			return v.ID, nil, iam.Conflict
 		}
 		assets, err := facts.ProvisionTargets(r.Context(), actor, in.CmdbRevisionId, v.Preparation.DeviceIds)
 		if err != nil {
@@ -663,4 +658,27 @@ func provisionIncludes(ids []uuid.UUID, id uuid.UUID) bool {
 		}
 	}
 	return false
+}
+
+func (s *Service) saveProvisionDraft(r *http.Request, tx pgx.Tx, v *provisionDraft) error {
+	v.Scenario.Revision++
+	v.Scenario.ScenarioRevisionId = uuid.New()
+	v.Scenario.State = "in_progress"
+	v.Scenario.ReadinessId = nil
+	v.Scenario.CmdbRevisionId = nil
+	v.Scenario.CurrentReleaseId = nil
+	v.Scenario.PublicationState = "not_started"
+	v.Scenario.UpdatedAt = time.Now().UTC()
+	_, err := tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_provision(scenario_id,tenant_id,project_id,deployment_id,revision,scenario_revision_id,updated_at)
+		 VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(scenario_id) DO UPDATE SET revision=excluded.revision,
+		 scenario_revision_id=excluded.scenario_revision_id, readiness_id=NULL, updated_at=excluded.updated_at`,
+		v.ID, iam.Current(r).TenantID, v.Scenario.Scope.ProjectId, v.Scenario.Scope.DeploymentId, v.Scenario.Revision, v.Scenario.ScenarioRevisionId, v.Scenario.UpdatedAt)
+	if err == nil {
+		_, err = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_provision_version(scenario_revision_id,scenario_id,preparation) VALUES($1,$2,$3)`, v.Scenario.ScenarioRevisionId, v.ID, marsh(v.Preparation))
+	}
+	v.Scenario.PlanningHandoff = v.Preparation.PlanningHandoff
+	if v.Scenario.PlanningHandoff != nil {
+		v.Scenario.CmdbRevisionId = &v.Scenario.PlanningHandoff.CmdbRevisionId
+	}
+	return err
 }

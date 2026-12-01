@@ -24187,12 +24187,20 @@ type KickoffProjectMode struct {
 // KickoffProjectModeValue defines model for KickoffProjectModeValue.
 type KickoffProjectModeValue string
 
+// KickoffProvisionHandoff defines model for KickoffProvisionHandoff.
+type KickoffProvisionHandoff struct {
+	CmdbRevisionId openapi_types.UUID `json:"cmdb_revision_id"`
+	GenerationId   openapi_types.UUID `json:"generation_id"`
+	TargetCount    int                `json:"target_count"`
+}
+
 // KickoffProvisionPreparation defines model for KickoffProvisionPreparation.
 type KickoffProvisionPreparation struct {
 	DeviceIds                   []openapi_types.UUID                   `json:"device_ids"`
 	DeviceOverrides             []KickoffOverride                      `json:"device_overrides"`
 	GroupBindings               []KickoffProfileBinding                `json:"group_bindings"`
 	NetworkDependencyReleaseIds []openapi_types.UUID                   `json:"network_dependency_release_ids"`
+	PlanningHandoff             *KickoffProvisionHandoff               `json:"planning_handoff,omitempty"`
 	ProjectProfileRevisionId    *openapi_types.UUID                    `json:"project_profile_revision_id"`
 	ScenarioKey                 KickoffProvisionPreparationScenarioKey `json:"scenario_key"`
 }
@@ -24702,6 +24710,7 @@ type KickoffScenario struct {
 		PendingDevices     *int `json:"pending_devices,omitempty"`
 	} `json:"input_summary,omitempty"`
 	IpPlanRevisionId   *openapi_types.UUID             `json:"ip_plan_revision_id"`
+	PlanningHandoff    *KickoffProvisionHandoff        `json:"planning_handoff,omitempty"`
 	PublicationState   KickoffScenarioPublicationState `json:"publication_state"`
 	ReadinessId        *openapi_types.UUID             `json:"readiness_id"`
 	Revision           int64                           `json:"revision"`
@@ -26974,6 +26983,7 @@ type ProvisionProfileOption struct {
 type ProvisionWorkspace struct {
 	BootService      *ProvisionBootService    `json:"boot_service,omitempty"`
 	LatestManifest   *ProvisionManifest       `json:"latest_manifest"`
+	PlanningHandoff  *KickoffProvisionHandoff `json:"planning_handoff,omitempty"`
 	Profiles         []ProvisionProfileOption `json:"profiles"`
 	SelectedManifest *ProvisionManifest       `json:"selected_manifest"`
 }
@@ -31967,6 +31977,20 @@ type KickoffConfirmFabricSparesParams struct {
 	IdempotencyKey string              `json:"Idempotency-Key"`
 }
 
+// KickoffHandoffProvisionPlanningJSONBody defines parameters for KickoffHandoffProvisionPlanning.
+type KickoffHandoffProvisionPlanningJSONBody struct {
+	ExpectedRevision int64              `json:"expected_revision"`
+	GenerationId     openapi_types.UUID `json:"generation_id"`
+}
+
+// KickoffHandoffProvisionPlanningParams defines parameters for KickoffHandoffProvisionPlanning.
+type KickoffHandoffProvisionPlanningParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	IdempotencyKey string              `json:"Idempotency-Key"`
+}
+
 // KickoffGetScenarioParams defines parameters for KickoffGetScenario.
 type KickoffGetScenarioParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -33759,6 +33783,9 @@ type KickoffCalculateFabricGapsJSONRequestBody KickoffCalculateFabricGapsJSONBod
 
 // KickoffConfirmFabricSparesJSONRequestBody defines body for KickoffConfirmFabricSpares for application/json ContentType.
 type KickoffConfirmFabricSparesJSONRequestBody = KickoffFabricSpareConfirmation
+
+// KickoffHandoffProvisionPlanningJSONRequestBody defines body for KickoffHandoffProvisionPlanning for application/json ContentType.
+type KickoffHandoffProvisionPlanningJSONRequestBody KickoffHandoffProvisionPlanningJSONBody
 
 // KickoffUpdateScenarioJSONRequestBody defines body for KickoffUpdateScenario for application/json ContentType.
 type KickoffUpdateScenarioJSONRequestBody = KickoffScenarioPatch
@@ -37871,6 +37898,9 @@ type ServerInterface interface {
 	// KickoffConfirmFabricSpares 确认项目备件 / Confirm project spare switches
 	// (POST /kickoff/scenarios/fabric/spares)
 	KickoffConfirmFabricSpares(w http.ResponseWriter, r *http.Request, params KickoffConfirmFabricSparesParams)
+	// KickoffHandoffProvisionPlanning Hand the committed installation target scope to the PXE workspace
+	// (POST /kickoff/scenarios/provisioning/handoff)
+	KickoffHandoffProvisionPlanning(w http.ResponseWriter, r *http.Request, params KickoffHandoffProvisionPlanningParams)
 	// KickoffGetScenario kickoffGetScenario / 查询
 	// (GET /kickoff/scenarios/{scenarioKey})
 	KickoffGetScenario(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffGetScenarioParams)
@@ -65510,6 +65540,100 @@ func (siw *ServerInterfaceWrapper) KickoffConfirmFabricSpares(w http.ResponseWri
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffHandoffProvisionPlanning operation middleware
+func (siw *ServerInterfaceWrapper) KickoffHandoffProvisionPlanning(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffHandoffProvisionPlanningParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffHandoffProvisionPlanning(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffGetScenario operation middleware
 func (siw *ServerInterfaceWrapper) KickoffGetScenario(w http.ResponseWriter, r *http.Request) {
 
@@ -76164,6 +76288,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenario-input", wrapper.KickoffPrepareScenarioInput)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenarios/fabric/gaps", wrapper.KickoffCalculateFabricGaps)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenarios/fabric/spares", wrapper.KickoffConfirmFabricSpares)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenarios/provisioning/handoff", wrapper.KickoffHandoffProvisionPlanning)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffGetScenario)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffUpdateScenario)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/preparation", wrapper.KickoffListPreparation)

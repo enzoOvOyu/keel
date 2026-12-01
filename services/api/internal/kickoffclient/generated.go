@@ -5710,12 +5710,20 @@ type KickoffProjectMode struct {
 // KickoffProjectModeValue defines model for KickoffProjectModeValue.
 type KickoffProjectModeValue string
 
+// KickoffProvisionHandoff defines model for KickoffProvisionHandoff.
+type KickoffProvisionHandoff struct {
+	CmdbRevisionId openapi_types.UUID `json:"cmdb_revision_id"`
+	GenerationId   openapi_types.UUID `json:"generation_id"`
+	TargetCount    int                `json:"target_count"`
+}
+
 // KickoffProvisionPreparation defines model for KickoffProvisionPreparation.
 type KickoffProvisionPreparation struct {
 	DeviceIds                   []openapi_types.UUID                   `json:"device_ids"`
 	DeviceOverrides             []KickoffOverride                      `json:"device_overrides"`
 	GroupBindings               []KickoffProfileBinding                `json:"group_bindings"`
 	NetworkDependencyReleaseIds []openapi_types.UUID                   `json:"network_dependency_release_ids"`
+	PlanningHandoff             *KickoffProvisionHandoff               `json:"planning_handoff,omitempty"`
 	ProjectProfileRevisionId    *openapi_types.UUID                    `json:"project_profile_revision_id"`
 	ScenarioKey                 KickoffProvisionPreparationScenarioKey `json:"scenario_key"`
 }
@@ -6225,6 +6233,7 @@ type KickoffScenario struct {
 		PendingDevices     *int `json:"pending_devices,omitempty"`
 	} `json:"input_summary,omitempty"`
 	IpPlanRevisionId   *openapi_types.UUID             `json:"ip_plan_revision_id"`
+	PlanningHandoff    *KickoffProvisionHandoff        `json:"planning_handoff,omitempty"`
 	PublicationState   KickoffScenarioPublicationState `json:"publication_state"`
 	ReadinessId        *openapi_types.UUID             `json:"readiness_id"`
 	Revision           int64                           `json:"revision"`
@@ -7290,6 +7299,20 @@ type KickoffConfirmFabricSparesParams struct {
 	IdempotencyKey string              `json:"Idempotency-Key"`
 }
 
+// KickoffHandoffProvisionPlanningJSONBody defines parameters for KickoffHandoffProvisionPlanning.
+type KickoffHandoffProvisionPlanningJSONBody struct {
+	ExpectedRevision int64              `json:"expected_revision"`
+	GenerationId     openapi_types.UUID `json:"generation_id"`
+}
+
+// KickoffHandoffProvisionPlanningParams defines parameters for KickoffHandoffProvisionPlanning.
+type KickoffHandoffProvisionPlanningParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	IdempotencyKey string              `json:"Idempotency-Key"`
+}
+
 // KickoffGetScenarioParams defines parameters for KickoffGetScenario.
 type KickoffGetScenarioParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -7514,6 +7537,9 @@ type KickoffCalculateFabricGapsJSONRequestBody KickoffCalculateFabricGapsJSONBod
 
 // KickoffConfirmFabricSparesJSONRequestBody defines body for KickoffConfirmFabricSpares for application/json ContentType.
 type KickoffConfirmFabricSparesJSONRequestBody = KickoffFabricSpareConfirmation
+
+// KickoffHandoffProvisionPlanningJSONRequestBody defines body for KickoffHandoffProvisionPlanning for application/json ContentType.
+type KickoffHandoffProvisionPlanningJSONRequestBody KickoffHandoffProvisionPlanningJSONBody
 
 // KickoffUpdateScenarioJSONRequestBody defines body for KickoffUpdateScenario for application/json ContentType.
 type KickoffUpdateScenarioJSONRequestBody = KickoffScenarioPatch
@@ -8974,6 +9000,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/scenarios/fabric/spares (the `KickoffConfirmFabricSpares` operationId).
 	KickoffConfirmFabricSpares(ctx context.Context, params *KickoffConfirmFabricSparesParams, body KickoffConfirmFabricSparesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffHandoffProvisionPlanningWithBody Hand the committed installation target scope to the PXE workspace
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/scenarios/provisioning/handoff (the `KickoffHandoffProvisionPlanning` operationId).
+	KickoffHandoffProvisionPlanningWithBody(ctx context.Context, params *KickoffHandoffProvisionPlanningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffHandoffProvisionPlanning Hand the committed installation target scope to the PXE workspace
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/scenarios/provisioning/handoff (the `KickoffHandoffProvisionPlanning` operationId).
+	KickoffHandoffProvisionPlanning(ctx context.Context, params *KickoffHandoffProvisionPlanningParams, body KickoffHandoffProvisionPlanningJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffGetScenario kickoffGetScenario / 查询
 	//
@@ -11244,6 +11284,40 @@ func (c *Client) KickoffConfirmFabricSparesWithBody(ctx context.Context, params 
 // Corresponds with POST /kickoff/scenarios/fabric/spares (the `KickoffConfirmFabricSpares` operationId).
 func (c *Client) KickoffConfirmFabricSpares(ctx context.Context, params *KickoffConfirmFabricSparesParams, body KickoffConfirmFabricSparesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffConfirmFabricSparesRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffHandoffProvisionPlanningWithBody Hand the committed installation target scope to the PXE workspace
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/scenarios/provisioning/handoff (the `KickoffHandoffProvisionPlanning` operationId).
+func (c *Client) KickoffHandoffProvisionPlanningWithBody(ctx context.Context, params *KickoffHandoffProvisionPlanningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffHandoffProvisionPlanningRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffHandoffProvisionPlanning Hand the committed installation target scope to the PXE workspace
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/scenarios/provisioning/handoff (the `KickoffHandoffProvisionPlanning` operationId).
+func (c *Client) KickoffHandoffProvisionPlanning(ctx context.Context, params *KickoffHandoffProvisionPlanningParams, body KickoffHandoffProvisionPlanningJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffHandoffProvisionPlanningRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -16993,6 +17067,103 @@ func NewKickoffConfirmFabricSparesRequestWithBody(server string, params *Kickoff
 	return req, nil
 }
 
+// NewKickoffHandoffProvisionPlanningRequest calls the generic KickoffHandoffProvisionPlanning builder with application/json body
+func NewKickoffHandoffProvisionPlanningRequest(server string, params *KickoffHandoffProvisionPlanningParams, body KickoffHandoffProvisionPlanningJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffHandoffProvisionPlanningRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewKickoffHandoffProvisionPlanningRequestWithBody constructs an http.Request for the KickoffHandoffProvisionPlanning method, with any body, and a specified content type
+func NewKickoffHandoffProvisionPlanningRequestWithBody(server string, params *KickoffHandoffProvisionPlanningParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/scenarios/provisioning/handoff")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffGetScenarioRequest constructs an http.Request for the KickoffGetScenario method
 func NewKickoffGetScenarioRequest(server string, scenarioKey KickoffScenarioKey, params *KickoffGetScenarioParams) (*http.Request, error) {
 	var err error
@@ -19044,6 +19215,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /kickoff/scenarios/fabric/spares (the `KickoffConfirmFabricSpares` operationId).
 	KickoffConfirmFabricSparesWithResponse(ctx context.Context, params *KickoffConfirmFabricSparesParams, body KickoffConfirmFabricSparesJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffConfirmFabricSparesResponse, error)
+
+	// KickoffHandoffProvisionPlanningWithBodyWithResponse Hand the committed installation target scope to the PXE workspace
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/scenarios/provisioning/handoff (the `KickoffHandoffProvisionPlanning` operationId).
+	KickoffHandoffProvisionPlanningWithBodyWithResponse(ctx context.Context, params *KickoffHandoffProvisionPlanningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffHandoffProvisionPlanningResponse, error)
+
+	// KickoffHandoffProvisionPlanningWithResponse Hand the committed installation target scope to the PXE workspace
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/scenarios/provisioning/handoff (the `KickoffHandoffProvisionPlanning` operationId).
+	KickoffHandoffProvisionPlanningWithResponse(ctx context.Context, params *KickoffHandoffProvisionPlanningParams, body KickoffHandoffProvisionPlanningJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffHandoffProvisionPlanningResponse, error)
 
 	// KickoffGetScenarioWithResponse kickoffGetScenario / 查询
 	//
@@ -25972,6 +26157,68 @@ func (r KickoffConfirmFabricSparesResponse) ContentType() string {
 	return ""
 }
 
+type KickoffHandoffProvisionPlanningResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffProvisionHandoff
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffHandoffProvisionPlanningResponse) GetJSON200() *KickoffProvisionHandoff {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffHandoffProvisionPlanningResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffHandoffProvisionPlanningResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffHandoffProvisionPlanningResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffHandoffProvisionPlanningResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffHandoffProvisionPlanningResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffHandoffProvisionPlanningResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffHandoffProvisionPlanningResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffGetScenarioResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -28630,6 +28877,32 @@ func (c *ClientWithResponses) KickoffConfirmFabricSparesWithResponse(ctx context
 		return nil, err
 	}
 	return ParseKickoffConfirmFabricSparesResponse(rsp)
+}
+
+// KickoffHandoffProvisionPlanningWithBodyWithResponse Hand the committed installation target scope to the PXE workspace
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/scenarios/provisioning/handoff (the `KickoffHandoffProvisionPlanning` operationId).
+func (c *ClientWithResponses) KickoffHandoffProvisionPlanningWithBodyWithResponse(ctx context.Context, params *KickoffHandoffProvisionPlanningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffHandoffProvisionPlanningResponse, error) {
+	rsp, err := c.KickoffHandoffProvisionPlanningWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffHandoffProvisionPlanningResponse(rsp)
+}
+
+// KickoffHandoffProvisionPlanningWithResponse Hand the committed installation target scope to the PXE workspace
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/scenarios/provisioning/handoff (the `KickoffHandoffProvisionPlanning` operationId).
+func (c *ClientWithResponses) KickoffHandoffProvisionPlanningWithResponse(ctx context.Context, params *KickoffHandoffProvisionPlanningParams, body KickoffHandoffProvisionPlanningJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffHandoffProvisionPlanningResponse, error) {
+	rsp, err := c.KickoffHandoffProvisionPlanning(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffHandoffProvisionPlanningResponse(rsp)
 }
 
 // KickoffGetScenarioWithResponse kickoffGetScenario / 查询
@@ -34393,6 +34666,53 @@ func ParseKickoffConfirmFabricSparesResponse(rsp *http.Response) (*KickoffConfir
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest KickoffFabricGapReport
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffHandoffProvisionPlanningResponse parses an HTTP response from a KickoffHandoffProvisionPlanningWithResponse call
+func ParseKickoffHandoffProvisionPlanningResponse(rsp *http.Response) (*KickoffHandoffProvisionPlanningResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffHandoffProvisionPlanningResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffProvisionHandoff
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	c "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/ports"
@@ -25,6 +26,17 @@ const provisionAssetJSON = `to_jsonb(v)||jsonb_build_object('asset_id',v.ci_id,'
  'primary_serial',(SELECT CASE WHEN count(DISTINCT x.normalized_value)=1 THEN min(x.raw_value) END
  FROM cmdb.revision_member er JOIN cmdb.external_ref x ON x.tenant_id=er.tenant_id AND x.external_ref_id=er.external_refs_ref
  WHERE er.tenant_id=rm.tenant_id AND er.revision_id=rm.revision_id AND er.section='external_refs' AND er.object_id=rm.object_id AND x.identifier_type='serial_number'))`
+
+func (s *Service) ProvisionPlanningTargetIDs(ctx context.Context, tx pgx.Tx, actor iam.Principal, revision uuid.UUID) ([]uuid.UUID, error) {
+	if _, err := s.revisionAccess(importContext(ctx, &actor), tx, revision, false); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT rm.object_id FROM cmdb.revision_member rm WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets'`+provisionTargetScope+` ORDER BY rm.object_id`, actor.TenantID, revision)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+}
 
 // ProvisionTargets validates selected assets before Kickoff publishes a Release.
 func (s *Service) ProvisionTargets(ctx context.Context, actor iam.Principal, revision uuid.UUID, ids []uuid.UUID) ([]c.CmdbAsset, error) {

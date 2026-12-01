@@ -23,6 +23,7 @@ import (
 )
 
 type Service struct {
+	PlanningHandoff        func(context.Context, iam.Principal) (*k.KickoffProvisionHandoff, error)
 	IAM                    *iam.Service
 	Projects               *project.Service
 	Catalog                *Catalog
@@ -135,6 +136,16 @@ func (s *Service) workspace(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	out := h.ProvisionWorkspace{Profiles: profiles, BootService: s.bootService()}
+	if release == nil && s.PlanningHandoff != nil {
+		receipt, err := s.PlanningHandoff(r.Context(), *p)
+		if err != nil {
+			return err
+		}
+		if receipt != nil {
+			v := h.KickoffProvisionHandoff(*receipt)
+			out.PlanningHandoff = &v
+		}
+	}
 	latest, err := scanManifest(s.IAM.Pool.QueryRow(r.Context(), `SELECT `+manifestColumns+` FROM provision.install_manifest WHERE `+manifestScope+` ORDER BY frozen_at DESC,manifest_id DESC LIMIT 1`, p.TenantID, p.ProjectID, p.DeploymentID))
 	if err == nil {
 		out.LatestManifest = &latest

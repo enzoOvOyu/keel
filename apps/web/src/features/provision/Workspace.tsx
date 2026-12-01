@@ -1,3 +1,4 @@
+import { ProvisionReleasePreparation } from "./ReleasePreparation";
 import "./i18n";
 import { useRef, useState } from "react";
 import {
@@ -216,6 +217,9 @@ function ProjectWorkspace(scope: ProjectScope) {
     return <AlignmentWorkspace scope={scope} cacheKey={key} />;
   if (page !== "pxe") return <Navigate to={follow("pxe")} replace />;
   if (!activePage) return <PxeWorkspace scope={scope} cacheKey={key} />;
+  if (params.get("input") === "1" || (scenario.data?.planning_handoff && !explicit && !scenario.data.current_release_id)) {
+    return <ProvisionReleasePreparation />;
+  }
   const error =
     workspace.error || releases.error || singleRelease.error || scenario.error;
   if (error)
