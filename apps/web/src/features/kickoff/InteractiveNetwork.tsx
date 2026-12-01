@@ -201,6 +201,10 @@ export function NetworkPlanningInputs({
     effectiveCompute?.technology ??
     (computePattern &&
       (computePattern === "ib-rail-leaf-spine" ? "infiniband" : "roce"));
+  const separateRacks =
+    selectedRequirement.independent_failure_domains ??
+    effectiveRequirement("compute")?.independent_failure_domains ??
+    dualPlane;
   const defaultSurvivingRate =
     effectiveRequirement("compute")?.minimum_surviving_gbps ??
     (!review &&
@@ -442,12 +446,7 @@ export function NetworkPlanningInputs({
           {dualPlane && (
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
-                checked={
-                  req("compute").independent_failure_domains ??
-                  effectiveRequirement("compute")
-                    ?.independent_failure_domains ??
-                  dualPlane
-                }
+                checked={separateRacks}
                 onCheckedChange={(checked) =>
                   update("compute", {
                     independent_failure_domains: checked === true,
@@ -1164,6 +1163,7 @@ export function NetworkPlanningInputs({
               computePattern={selectedPattern ? w(...selectedPattern) : ""}
               computeTechnology={technology}
               dualPlane={dualPlane}
+              separateRacks={separateRacks}
               pod={req("compute").compute_pod}
               references={scopeReferences}
               cabling={cableLabel}
@@ -1182,6 +1182,8 @@ export function NetworkPlanningInputs({
       <EngineeringConstraints
         value={value}
         effectiveSolution={effective}
+        change={change}
+        disabled={disabled}
         w={w}
       />
       <CustomerPlanningNotes

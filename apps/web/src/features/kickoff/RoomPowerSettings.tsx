@@ -6,6 +6,8 @@ import { Input } from "@keel/ui/components/input";
 import { Field, Choice } from "./InteractiveFields";
 import { Zap } from "lucide-react";
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
+import type { NetworkWords } from "./network-demand";
+import { Checkbox } from "@keel/ui/components/checkbox";
 import {
   Tabs,
   TabsContent,
@@ -139,6 +141,69 @@ export type RackPower = Pick<
   Rack,
   "available_power_w" | "power_supply_type" | "input_voltage_v" | "dual_feed"
 >;
+export type PlanningPowerSettings = {
+  policy: NonNullable<PlanningInput["policy"]>;
+  onChange: (policy: NonNullable<PlanningInput["policy"]>) => void;
+  initialOpen?: boolean;
+};
+
+function PowerPlanningSettings({
+  policy,
+  onChange,
+  w,
+}: PlanningPowerSettings & {
+  w: NetworkWords;
+}) {
+  const reserve = Number(
+    ((policy?.power_reserve_ratio ?? 0.3) * 100).toFixed(2),
+  );
+  const [reserveText, setReserveText] = useState<string>();
+  const reserveValid =
+    reserveText === undefined ||
+    (Number(reserveText) >= 25 && Number(reserveText) < 100);
+  return (
+    <section className="space-y-3 border-b pb-4">
+      <h3 className="text-sm font-semibold">
+        {w("供电规划约束", "Power planning requirements")}
+      </h3>
+      <Field label={w("电力预留（%）", "Power reserve (%)")}>
+        <Input
+          type="number"
+          min="25"
+          step="any"
+          value={reserveText ?? reserve}
+          onChange={(event) => {
+            const text = event.target.value;
+            const percentage = Number(text);
+            setReserveText(text);
+            if (percentage >= 25 && percentage < 100)
+              onChange({ ...policy, power_reserve_ratio: percentage / 100 });
+          }}
+          onBlur={() => setReserveText(undefined)}
+          aria-invalid={!reserveValid}
+        />
+      </Field>
+      {!reserveValid && (
+        <p role="alert" className="text-xs text-destructive">
+          {w(
+            "电力预留须大于或等于 25%，小于 100%。",
+            "Enter a reserve of at least 25% and below 100%.",
+          )}
+        </p>
+      )}
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox
+          checked={policy?.require_n_minus_one ?? false}
+          onCheckedChange={(enabled) =>
+            onChange({ ...policy, require_n_minus_one: enabled === true })
+          }
+        />
+        {w("核算供电单路失效", "Check single-feed loss")}
+      </label>
+    </section>
+  );
+}
+
 export function RoomPowerSettings({
   resources,
   onApply,
@@ -147,6 +212,7 @@ export function RoomPowerSettings({
   facilityGroups = [],
   onSharedPower,
   disabled,
+  planningPower,
 }: {
   resources: Rack[];
   onApply: (keys: string[], patch: RackPower) => void;
@@ -155,12 +221,13 @@ export function RoomPowerSettings({
   facilityGroups?: FacilityGroup[];
   onSharedPower?: RoomSharedPowerUpdate;
   disabled?: boolean;
+  planningPower?: PlanningPowerSettings;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const [target, setTarget] = useState("all");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!planningPower?.initialOpen && !disabled);
   const shared =
     appliedRoom?.length && onSharedPower
       ? roomPowerGroup(facilityGroups, appliedRoom)
@@ -246,6 +313,7 @@ export function RoomPowerSettings({
         </>
       }
     >
+      {planningPower && <PowerPlanningSettings {...planningPower} w={w} />}
       {hasSharedEditor && appliedRoom && onSharedPower ? (
         <Tabs defaultValue="rack">
           <TabsList>

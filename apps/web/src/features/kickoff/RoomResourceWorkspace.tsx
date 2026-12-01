@@ -12,6 +12,7 @@ import { Plus, Check, Loader2, LayoutGrid, Route } from "lucide-react";
 import { Field, Choice } from "./InteractiveFields";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { RoomPowerSettings, updateRoomPowerGroups } from "./RoomPowerSettings";
+import type { PlanningPowerSettings } from "./RoomPowerSettings";
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { RoomDimensionCanvas } from "./RoomDimensionCanvas";
 import { ErrorNotice } from "../admin/common";
@@ -49,6 +50,7 @@ export function RoomResourceWorkspace({
   active = true,
   initialLayoutId,
   initialRackKey,
+  planningPower,
   children,
   pending,
   onPendingChange,
@@ -59,6 +61,7 @@ export function RoomResourceWorkspace({
   active?: boolean;
   initialLayoutId?: string;
   initialRackKey?: string;
+  planningPower?: PlanningPowerSettings;
   children?: ReactNode;
   pending: boolean;
   onPendingChange: (pending: boolean) => void;
@@ -619,6 +622,7 @@ export function RoomResourceWorkspace({
               key={JSON.stringify(target)}
               resources={members}
               disabled={disabled}
+              planningPower={planningPower}
               appliedRoom={members}
               facilityGroups={value.site_constraints?.facility_groups}
               onSharedPower={(racks, patch) =>

@@ -1,4 +1,15 @@
 import { csrfHeaders } from "@keel/api-client/index";
+import type { components } from "@keel/api-client/schema";
+
+export const defaultPlanningPolicy: components["schemas"]["KickoffPlanningPolicy"] =
+  {
+    power_basis: "maximum",
+    power_reserve_ratio: 0.3,
+    require_n_minus_one: false,
+    service_slack_m: 1,
+    maximum_extra_slack_m: 3,
+    reserve_u: 0,
+  };
 
 export function newPlanningID() {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();

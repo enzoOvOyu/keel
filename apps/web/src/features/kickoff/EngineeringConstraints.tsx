@@ -1,26 +1,24 @@
 import { useState } from "react";
-import { ShieldCheck, Zap } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Textarea } from "@keel/ui/components/textarea";
-import { Checkbox } from "@keel/ui/components/checkbox";
 import {
   Sheet,
-  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from "@keel/ui/components/sheet";
 import { Field } from "./InteractiveFields";
+import { defaultPlanningPolicy } from "./interactive-api";
 import {
   networkGroupLabel,
   storageSolutions,
   storageTransports,
   type NetworkWords,
 } from "./network-demand";
-import { RoomSettingsSheet } from "./RoomSettingsSheet";
 
 type InputModel = components["schemas"]["KickoffInteractiveInput"];
 export type NetworkRequirement =
@@ -85,133 +83,11 @@ export function setRequirement(
   };
 }
 
-export function PowerPlanningSettings({
-  value,
-  change,
-  disabled,
-  initialOpen,
-  w,
-}: {
-  value: InputModel;
-  change: (input: InputModel) => void;
-  w: NetworkWords;
-  disabled: boolean;
-  initialOpen: boolean;
-}) {
-  const policy = value.policy!;
-  const reserve = Number(
-    ((policy.power_reserve_ratio ?? 0.3) * 100).toFixed(2),
-  );
-  const [open, setOpen] = useState(initialOpen && !disabled);
-  const [reserveText, setReserveText] = useState(String(reserve));
-  const [factorText, setFactorText] = useState(
-    String(policy.design_power_factor ?? 1.25),
-  );
-  const reserveValid = Number(reserveText) >= 25 && Number(reserveText) < 100;
-  const factor = Number(factorText);
-  const factorValid = factor >= 1 && factor <= 2;
-  return (
-    <div
-      id="interactive-power-reserve"
-      tabIndex={-1}
-      className="scroll-mt-20 border-b px-5"
-    >
-      <RoomSettingsSheet
-        icon={Zap}
-        title={w("供电规划约束", "Power planning requirements")}
-        summary={
-          w(`预留 ${reserve}%`, `${reserve}% reserve`) +
-          (policy.require_n_minus_one
-            ? w(" · 核算供电单路失效", " · Check single-feed loss")
-            : "")
-        }
-        action={w("设置供电约束", "Set power requirements")}
-        description={w(
-          "预留比例作用于单柜可用功率；单路失效沿用已登记的独立回路及故障后容量。",
-          "The reserve applies to per-rack power. A feed-loss check uses declared independent feeds and failover capacity.",
-        )}
-        disabled={disabled}
-        open={!disabled && open}
-        onOpenChange={(next) => {
-          if (next) {
-            setReserveText(String(reserve));
-            setFactorText(String(policy.design_power_factor ?? 1.25));
-          }
-          setOpen(next);
-        }}
-      >
-        <div className="space-y-4">
-          <Field
-            label={w(
-              "电力预留（%，25 至低于 100）",
-              "Power reserve (%, 25 to below 100)",
-            )}
-          >
-            <Input
-              type="number"
-              min="25"
-              max="99.99"
-              step="0.01"
-              value={reserveText}
-              onChange={(event) => {
-                const val = Number(event.target.value);
-                setReserveText(event.target.value);
-                if (val >= 25 && val < 100)
-                  change({
-                    ...value,
-                    policy: { ...policy, power_reserve_ratio: val / 100 },
-                  });
-              }}
-              aria-invalid={!reserveValid}
-            />
-          </Field>
-          <Field label={w("典型功耗估算系数", "Typical power multiplier")}>
-            <Input
-              type="number"
-              min="1"
-              max="2"
-              step="0.01"
-              value={factorText}
-              aria-invalid={!factorValid}
-              onChange={(event) => {
-                setFactorText(event.target.value);
-                const multiplier = Number(event.target.value);
-                if (multiplier >= 1 && multiplier <= 2)
-                  change({
-                    ...value,
-                    policy: { ...policy, design_power_factor: multiplier },
-                  });
-              }}
-            />
-          </Field>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={policy.require_n_minus_one}
-              onCheckedChange={(v) =>
-                change({
-                  ...value,
-                  policy: { ...policy, require_n_minus_one: v === true },
-                })
-              }
-            />
-            {w("核算供电单路失效", "Check single-feed loss")}
-          </label>
-          <div className="flex justify-end border-t pt-3">
-            <SheetClose asChild>
-              <Button type="button" disabled={!reserveValid || !factorValid}>
-                {w("完成设置", "Done")}
-              </Button>
-            </SheetClose>
-          </div>
-        </div>
-      </RoomSettingsSheet>
-    </div>
-  );
-}
-
 export function EngineeringConstraints({
   value,
   effectiveSolution,
+  change,
+  disabled,
   w,
 }: {
   value: InputModel;
@@ -221,8 +97,16 @@ export function EngineeringConstraints({
     | "effective_storage_requirements"
     | "power_estimates"
   >;
+  change: (input: InputModel) => void;
+  disabled: boolean;
   w: NetworkWords;
 }) {
+  const [factorText, setFactorText] = useState<string>();
+  const policy = value.policy ?? defaultPlanningPolicy;
+  const factor = Math.max(1, policy.design_power_factor ?? 1.25);
+  const factorValid =
+    factorText === undefined ||
+    (Number(factorText) >= 1 && Number(factorText) <= 2);
   const site = value.site_constraints;
   const requirements =
     effectiveSolution?.effective_network_requirements ??
@@ -490,14 +374,85 @@ export function EngineeringConstraints({
               : w("未启用单路失效核算", "Single-feed loss check off")}
           </p>
         </div>
-        {powerEstimates.length > 0 && (
-          <div className={rowStyle}>
-            <h3 className={titleStyle}>
-              {w("规划功耗估算", "Planning power estimates")}
-            </h3>
-            {scopedValues(powerEstimates)}
+        <div className={rowStyle}>
+          <h3 className={titleStyle}>
+            {w("规划功耗估算", "Planning power estimates")}
+          </h3>
+          <div className="flex w-full min-w-0 flex-wrap items-start justify-between gap-3">
+            {powerEstimates.length > 0 ? (
+              scopedValues(powerEstimates)
+            ) : (
+              <p className="text-muted-foreground">
+                {w(
+                  "按型号库典型功耗估算",
+                  "Uses typical power from the model catalog",
+                )}
+              </p>
+            )}
+            <div className="ml-auto w-full max-w-44">
+              <Field label={w("典型功耗估算倍率", "Typical power multiplier")}>
+                <div className="relative">
+                  <Input
+                    type="number"
+                    min="1"
+                    max="2"
+                    step="any"
+                    value={factorText ?? factor}
+                    disabled={disabled}
+                    aria-invalid={!factorValid}
+                    aria-label={w(
+                      "典型功耗估算倍率",
+                      "Typical power multiplier",
+                    )}
+                    className="pr-8 tabular-nums"
+                    onChange={(event) => {
+                      const text = event.target.value;
+                      const multiplier = Number(text);
+                      setFactorText(text);
+                      if (multiplier >= 1 && multiplier <= 2) {
+                        change({
+                          ...value,
+                          policy: {
+                            ...policy,
+                            design_power_factor: multiplier,
+                          },
+                        });
+                      }
+                    }}
+                    onBlur={() => {
+                      if (factorText === "")
+                        change({
+                          ...value,
+                          policy: {
+                            ...policy,
+                            design_power_factor: undefined,
+                          },
+                        });
+                      setFactorText(undefined);
+                    }}
+                  />
+                  <span
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    ×
+                  </span>
+                </div>
+              </Field>
+              <p
+                className={
+                  factorValid
+                    ? "mt-1 text-xs text-muted-foreground"
+                    : "mt-1 text-xs text-destructive"
+                }
+              >
+                {factorValid
+                  ? w("默认 1.25", "Default 1.25")
+                  : w("请输入 1 至 2", "Enter a value from 1 to 2")}
+              </p>
+            </div>
           </div>
-        )}
+        </div>
         <div className={rowStyle}>
           <h3 className={titleStyle}>{w("设备落位", "Device placement")}</h3>
           {scopedValues(placements)}

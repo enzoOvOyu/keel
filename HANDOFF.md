@@ -59,6 +59,7 @@
 - `.5` 要求计算 A/B 独立时，先确定交换机所属平面，再用同一落位规则完成分柜、补位和调优。B300 大型与 GB300 单柜原草稿复算，共柜分别从 11 和 1 降至 0，保留 8,192 和 144 条 A/B 端接，交换机全部落位。结果仍在集中检查。现场故障域缺项保留独立提示。Twin-Planar 按 NVIDIA 每 GPU 两条 400G 通道接入 A/B，CMDB 与 Fabric 将有证据的设备端 NIC 接法独立显示。 [计算规划消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#173-cmdb-固定计算规划查询)
 - `.6` 全量重算本地 6 项目、12 份草稿，核对 55,330 条端接。固定配电预算与落位预演分离，B300 大型恢复 256 台落位和对应 20 条线缆选型，故障后线速 6,000 Gbps，四份 A/B 方案无共柜。预检联合试排，浏览器核对工程约束汇总、待核对与机柜定位，也用未保存的超高接入要求验证 AI 优先提示。均留在集中检查。 [全量复算与复测](docs/qa/kickoff-generator-replan/full-plan-review-2026-12-01.md#修复后复测--planning-2026-12-016)
 - `.7` 工程约束的 A/B 交换机分柜只按已生成端接和机柜身份判定。共柜、共用交换机、未落位及缺少平面分别指出对象和调整入口。B300／GB300 大小规模四份原草稿全部重算并在桌面显示「已分柜 · 满足」，留在集中检查。 [分柜复测](docs/qa/kickoff-generator-replan/full-plan-review-2026-12-01.md#ab-分柜核查)
+- 工程输入统一四区标题图标，手工机房页保留项目机柜复用，CAD 仍支持机柜补充数据。供电预留和单路失效设置并入机房电力。网络示意各排居中并用水平直线展示兼容线速。工程约束右侧倍率沿用策略字段 `design_power_factor`，默认 1.25。浏览器验证 1.4 与 35% 预留随原核查请求传入，SN5610 的 2.08 kW 典型功耗返回 2.912 kW。测试输入未保存。 [工程约束](apps/web/src/features/kickoff/EngineeringConstraints.tsx) · [网络示意](apps/web/src/features/kickoff/NetworkIntentCanvas.tsx)
 
 
 - 生成器 `planning-2026-11-30.1` 将 SU 首档数量和交换机核算接入设备需求的 AI 核查。31 台 UFM 接法适用于精确 DGX H100／H200／B200 SuperPOD，64 台适用于 DGX B300 Spectrum-X，8 柜适用于 DGX GB200 SuperPOD，1 柜适用于 GB300 Enterprise Spectrum-X。小规模按本期定容并保留参考 Rail／Plane。明确多出的计算交换机生成计划备件，用户确认入库时采用现有项目备件关联。六个原模拟项目已补齐需求并重新生成，留在集中检查。 [六项目记录](docs/qa/kickoff-su-sizing/README.md)

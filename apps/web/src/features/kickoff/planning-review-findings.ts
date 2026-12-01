@@ -458,7 +458,7 @@ export const inputAnchors: Record<PlanningInputFocus, string> = {
   network: "interactive-network",
   requirements: "interactive-resilience",
   "customer-notes": "interactive-customer-notes",
-  "power-reserve": "interactive-power-reserve",
+  "power-reserve": "interactive-room-resources",
   cabling: "interactive-cabling",
   site: "interactive-room-resources",
 };

@@ -22,6 +22,7 @@ import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
 import { Choice, Field } from "./InteractiveFields";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
+import type { PlanningPowerSettings } from "./RoomPowerSettings";
 import { planningHeaders } from "./interactive-api";
 import {
   DrawingRoomCanvas,
@@ -64,6 +65,7 @@ export function RoomDrawingImport({
   roomInputs,
   onPower,
   onSharedPower,
+  planningPower,
 }: {
   active: boolean;
   disabled: boolean;
@@ -71,6 +73,7 @@ export function RoomDrawingImport({
   roomInputs: RoomInputs;
   onPower: UpdatePower;
   onSharedPower: RoomSharedPowerUpdate;
+  planningPower?: PlanningPowerSettings;
 }) {
   const { t } = useTranslation();
   const scope = useEngineering().data;
@@ -211,6 +214,7 @@ export function RoomDrawingImport({
             roomInputs={roomInputs}
             onPower={onPower}
             onSharedPower={onSharedPower}
+            planningPower={planningPower}
           />
         ) : (
           <div className="flex min-h-48 flex-col items-center justify-center gap-3 bg-surface p-6 text-center">
@@ -251,6 +255,7 @@ function DrawingReview({
   roomInputs,
   onPower,
   onSharedPower,
+  planningPower,
 }: {
   drawingId: string;
   sourceId: string;
@@ -261,6 +266,7 @@ function DrawingReview({
   roomInputs: RoomInputs;
   onPower: UpdatePower;
   onSharedPower: RoomSharedPowerUpdate;
+  planningPower?: PlanningPowerSettings;
 }) {
   const { t } = useTranslation();
   const rooms = pages.flatMap((page) =>
@@ -316,6 +322,7 @@ function DrawingReview({
         )}
         onPower={onPower}
         onSharedPower={onSharedPower}
+        planningPower={planningPower}
         facilityGroups={roomInputs.site_constraints?.facility_groups}
       />
     </>
@@ -348,6 +355,7 @@ function DrawingRoomReview({
   onSharedPower,
   facilityGroups,
   savedLayout,
+  planningPower,
 }: {
   drawingId: string;
   page: Page;
@@ -360,6 +368,7 @@ function DrawingRoomReview({
   onSharedPower: RoomSharedPowerUpdate;
   facilityGroups?: S["KickoffSiteFacilityGroup"][];
   savedLayout?: Layout;
+  planningPower?: PlanningPowerSettings;
 }) {
   const { t } = useTranslation();
   const scope = useEngineering().data;
@@ -880,7 +889,7 @@ function DrawingRoomReview({
           </RoomSettingsSheet>
           {count > 0 &&
             !disabled &&
-            (resources.length > 0 || !hasDrawingPower) && (
+            (resources.length > 0 || !hasDrawingPower || planningPower) && (
               <RoomPowerSettings
                 resources={powerResources}
                 rackLabel={(key) => powerLabels.get(key) || key}
@@ -888,6 +897,7 @@ function DrawingRoomReview({
                 facilityGroups={facilityGroups}
                 onSharedPower={onSharedPower}
                 onApply={setPower}
+                planningPower={planningPower}
               />
             )}
         </div>

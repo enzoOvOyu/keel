@@ -5,7 +5,7 @@ import {
   BackgroundVariant,
   BaseEdge,
   EdgeLabelRenderer,
-  getSmoothStepPath,
+  getStraightPath,
   Controls,
   Handle,
   Position,
@@ -44,7 +44,6 @@ type RateEdge = Edge<
     description: string;
     band: RateBand;
     muted: boolean;
-    rowTop?: number;
   },
   "lineRate"
 >;
@@ -66,15 +65,10 @@ const rateText = (rate: number) =>
   rate >= 1e9 ? `${rate / 1e9}G` : `${rate / 1e6}M`;
 
 function LinkRateEdge(props: EdgeProps<RateEdge>) {
-  const [path, x, y] = getSmoothStepPath({
-    ...props,
-    borderRadius: 6,
-    offset: 14,
-  });
+  const [path, x, y] = getStraightPath(props);
   const data = props.data;
   if (!data) return null;
   const band = bands[data.band];
-  const vertical = props.sourcePosition === Position.Bottom;
   return (
     <>
       <BaseEdge
@@ -96,7 +90,7 @@ function LinkRateEdge(props: EdgeProps<RateEdge>) {
           style={{
             borderColor: band.color,
             opacity: data.muted ? 0.24 : 1,
-            transform: `translate(${x}px, ${data.rowTop ?? y}px) translate(${vertical ? "8px" : "-50%"}, ${vertical ? "-50%" : "calc(-100% - 1px)"})`,
+            transform: `translate(${x}px, ${y}px) translate(-50%, calc(-100% - 4px))`,
           }}
         >
           {data.label}
@@ -108,17 +102,13 @@ function LinkRateEdge(props: EdgeProps<RateEdge>) {
 const edgeTypes = { lineRate: LinkRateEdge };
 const handles = [
   { id: "west", type: "target", position: Position.Left },
-  { id: "west-out", type: "source", position: Position.Left },
   { id: "east", type: "source", position: Position.Right },
-  { id: "east-in", type: "target", position: Position.Right },
-  { id: "north", type: "target", position: Position.Top },
-  { id: "south", type: "source", position: Position.Bottom },
 ] as const;
 
 function IntentNode({ data }: NodeProps<FlowNode>) {
   if (data.kind === "heading")
     return (
-      <div className="whitespace-nowrap text-sm font-semibold tracking-wide text-foreground">
+      <div className="whitespace-nowrap text-center text-sm font-semibold text-foreground">
         {data.label}
       </div>
     );
@@ -126,12 +116,20 @@ function IntentNode({ data }: NodeProps<FlowNode>) {
     <div
       className={
         data.kind === "missing"
-          ? "flex min-h-14 flex-col justify-center rounded-lg border border-dashed bg-background px-3 py-2"
-          : "flex min-h-14 flex-col justify-center rounded-lg border border-primary/30 bg-card px-3 py-2 shadow-xs"
+          ? "flex h-full min-h-0 flex-col justify-center rounded-lg border border-dashed bg-background px-3 py-1.5"
+          : "flex h-full min-h-0 flex-col justify-center rounded-lg border border-primary/30 bg-card px-3 py-1.5 shadow-xs"
       }
     >
-      <div className="text-sm font-semibold text-foreground">{data.label}</div>
-      <div className="text-xs leading-5 text-muted-foreground">
+      <div
+        className="truncate text-sm font-semibold text-foreground"
+        title={data.label}
+      >
+        {data.label}
+      </div>
+      <div
+        className="line-clamp-2 text-xs leading-4 text-muted-foreground"
+        title={data.detail}
+      >
         {data.detail}
       </div>
       {handles.map((handle) => (
@@ -141,6 +139,9 @@ function IntentNode({ data }: NodeProps<FlowNode>) {
   );
 }
 const nodeTypes = { intent: IntentNode };
+const nodeWidth = 174;
+const nodeHeight = 70;
+const columnPitch = 256;
 const fitOptions = { padding: 0.12, maxZoom: 1.2 };
 
 export function NetworkIntentCanvas({
@@ -150,6 +151,7 @@ export function NetworkIntentCanvas({
   computePattern,
   computeTechnology,
   dualPlane,
+  separateRacks,
   pod,
   references,
   cabling,
@@ -164,6 +166,7 @@ export function NetworkIntentCanvas({
   computePattern: string;
   computeTechnology: string;
   dualPlane: boolean;
+  separateRacks: boolean;
   pod?: string;
   references: {
     reference: components["schemas"]["KickoffEngineeringReference"];
@@ -184,7 +187,7 @@ export function NetworkIntentCanvas({
   const { nodes, edges } = useMemo(() => {
     const nodes: FlowNode[] = [];
     const edges: RateEdge[] = [];
-    const nodeTops = new Map<string, number>();
+    const rowWidths = new Map<number, number>();
     const heading = (area: NetworkArea, y: number, label: string) => {
       nodes.push({
         id: `heading-${area}`,
@@ -204,12 +207,13 @@ export function NetworkIntentCanvas({
       detail: string,
       missing = false,
     ) => {
-      nodeTops.set(id, y);
+      rowWidths.set(y, Math.max(rowWidths.get(y) ?? 0, x + nodeWidth));
       nodes.push({
         id,
         type: "intent",
         position: { x, y },
-        width: 174,
+        width: nodeWidth,
+        height: nodeHeight,
         ariaLabel: `${label} · ${detail}`,
         data: { label, detail, area, kind: missing ? "missing" : "target" },
       });
@@ -219,7 +223,6 @@ export function NetworkIntentCanvas({
       source: string,
       target: string,
       link: LinkPreview["link"],
-      direction: "right" | "left" | "down" = "right",
     ) => {
       const profile = byLink.get(link);
       const rates = profile?.speeds_bps ?? [];
@@ -249,12 +252,8 @@ export function NetworkIntentCanvas({
         source,
         target,
         type: "lineRate",
-        sourceHandle: { right: "east", left: "west-out", down: "south" }[
-          direction
-        ],
-        targetHandle: { right: "west", left: "east-in", down: "north" }[
-          direction
-        ],
+        sourceHandle: "east",
+        targetHandle: "west",
         selectable: false,
         focusable: false,
         data: {
@@ -262,10 +261,6 @@ export function NetworkIntentCanvas({
           description,
           band: bandOf(rates),
           muted: false,
-          rowTop:
-            direction === "down"
-              ? undefined
-              : Math.min(nodeTops.get(source) ?? 0, nodeTops.get(target) ?? 0) + 6,
         },
       });
     };
@@ -335,7 +330,7 @@ export function NetworkIntentCanvas({
         target(
           `leaf-${plane}`,
           "compute",
-          234,
+          columnPitch,
           row,
           w(`Leaf · ${plane} 平面`, `Leaf · Plane ${plane}`),
           leaves
@@ -349,7 +344,7 @@ export function NetworkIntentCanvas({
           target(
             `spine-${plane}`,
             "compute",
-            468,
+            columnPitch * 2,
             row,
             w(`Spine · ${plane} 平面`, `Spine · Plane ${plane}`),
             w("本平面上联", "Same-plane uplinks"),
@@ -360,7 +355,7 @@ export function NetworkIntentCanvas({
             target(
               `core-${plane}`,
               "compute",
-              702,
+              columnPitch * 3,
               row,
               `Super Spine · ${plane}`,
               w("跨 SU 上联", "Cross-SU uplinks"),
@@ -382,7 +377,7 @@ export function NetworkIntentCanvas({
       target(
         "fabric",
         "compute",
-        234,
+        columnPitch,
         34,
         w("Leaf 接入", "Leaf access"),
         leaves > 0
@@ -412,7 +407,7 @@ export function NetworkIntentCanvas({
         target(
           "spine",
           "compute",
-          468,
+          columnPitch * 2,
           34,
           w("Spine 上联", "Spine uplinks"),
           count(spines, missing),
@@ -422,7 +417,7 @@ export function NetworkIntentCanvas({
           target(
             "core",
             "compute",
-            702,
+            columnPitch * 3,
             34,
             "Super Spine",
             count(core, missing),
@@ -458,14 +453,13 @@ export function NetworkIntentCanvas({
     target(
       "inband",
       "access",
-      234,
+      columnPitch,
       155 + computeOffset,
       w("带内管理交换", "In-band management"),
       count(managed, hosts ? missing : w("尚未录入", "Not entered")),
       !managed,
     );
-    if (hosts && managed)
-      relation("hosts", "inband", "management_access");
+    if (hosts && managed) relation("hosts", "inband", "management_access");
     const storageRow = 265 + computeOffset;
     if (mode !== "none") {
       const dedicated = mode === "dedicated";
@@ -491,7 +485,7 @@ export function NetworkIntentCanvas({
       target(
         "storage",
         "storage",
-        234,
+        columnPitch,
         storageRow,
         dedicated
           ? w("独立存储网", "Dedicated storage")
@@ -516,7 +510,7 @@ export function NetworkIntentCanvas({
         target(
           "storage-systems",
           "storage",
-          468,
+          columnPitch * 2,
           storageRow,
           storageIntent
             ? w(
@@ -562,7 +556,7 @@ export function NetworkIntentCanvas({
     target(
       "oob-access",
       "oob",
-      234,
+      columnPitch,
       265 + oobOffset,
       w("带外交换网络", "OOB switching"),
       includeOob
@@ -582,12 +576,21 @@ export function NetworkIntentCanvas({
       target(
         "oob-aggregation",
         "oob",
-        468,
+        columnPitch * 2,
         265 + oobOffset,
         w("带外汇聚", "OOB aggregation"),
         count(oobAggregation, missing),
       );
       if (oobSwitches) relation("oob-access", "oob-aggregation", "oob_uplink");
+    }
+    const width = Math.max(...rowWidths.values());
+    for (const node of nodes) {
+      if (node.data.kind === "heading") {
+        node.width = width;
+      } else {
+        node.position.x +=
+          (width - (rowWidths.get(node.position.y) ?? width)) / 2;
+      }
     }
     return { nodes, edges };
   }, [
@@ -620,17 +623,6 @@ export function NetworkIntentCanvas({
         )
       : edges;
 
-  const domains = new Set(
-    input.resources.flatMap((rack) =>
-      rack.failure_domain ? [`${rack.site ?? ""}/${rack.failure_domain}`] : [],
-    ),
-  );
-  const isolated = input.site_constraints?.network_requirements?.some(
-    (r) =>
-      r.plane === "compute" &&
-      r.network_group === group &&
-      r.independent_failure_domains,
-  );
   const names: Record<string, string> = {
     "dgx-b300-spectrum": "DGX B300 SuperPOD · Spectrum-X",
     "hgx-b300": "HGX B300 AI Factory",
@@ -691,31 +683,17 @@ export function NetworkIntentCanvas({
             </span>
             {dualPlane && (
               <span>
-                {isolated
-                  ? w(
-                      "要求 A/B 全局故障域隔离",
-                      "Project-wide A/B domain isolation required",
-                    )
-                  : w(
-                      "A/B 逻辑分离 · 物理隔离待核算",
-                      "A/B logical separation · physical isolation to be checked",
-                    )}
+                {separateRacks
+                  ? w("A/B 交换机分柜", "Separate A/B switch racks")
+                  : w("A/B 双平面", "A/B dual plane")}
               </span>
             )}
-            <span>
-              {domains.size
-                ? w(
-                    `场地已登记 ${domains.size} 个故障域`,
-                    `${domains.size} declared site failure domains`,
-                  )
-                : w("场地故障域待登记", "Site failure domains pending")}
-            </span>
           </div>
         </div>
       )}
       <div className={dualPlane ? "h-[570px]" : "h-[450px]"}>
         <ReactFlow
-          key={JSON.stringify([group, dualPlane, storageMode(input, group)])}
+          key={JSON.stringify([group, nodes.map(({ id }) => id)])}
           nodes={nodes}
           edges={flowEdges}
           nodeTypes={nodeTypes}
@@ -743,7 +721,7 @@ export function NetworkIntentCanvas({
           <Controls showInteractive={false} position="bottom-right" />
         </ReactFlow>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-3 py-1.5">
         <ul
           aria-label={w("线速图例", "Link rate legend")}
           className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"

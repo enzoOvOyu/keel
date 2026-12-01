@@ -16,7 +16,11 @@ import {
   type RowSelectionState,
   type ColumnDef,
 } from "@tanstack/react-table";
-import { newPlanningID, planningHeaders } from "./interactive-api";
+import {
+  defaultPlanningPolicy,
+  newPlanningID,
+  planningHeaders,
+} from "./interactive-api";
 import { useState, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, type UseMutationResult } from "@tanstack/react-query";
@@ -53,8 +57,8 @@ import {
   Loader2,
   Sparkles,
   MapPin,
+  LayoutGrid,
 } from "lucide-react";
-import { PowerPlanningSettings } from "./EngineeringConstraints";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
@@ -100,14 +104,7 @@ export const initialPlanningInput = (): PlanningInput => ({
   network_technology: "recommend",
   include_oob: true,
   include_storage: false,
-  policy: {
-    power_basis: "maximum",
-    power_reserve_ratio: 0.3,
-    require_n_minus_one: false,
-    service_slack_m: 1,
-    maximum_extra_slack_m: 3,
-    reserve_u: 0,
-  },
+  policy: { ...defaultPlanningPolicy },
   path_segments: [],
   room_layouts: [],
 });
@@ -410,6 +407,12 @@ export function PlanningInputs({
         ? { ...v, include_storage: false }
         : v,
     );
+  };
+  const planningPower = {
+    policy: value.policy ?? defaultPlanningPolicy,
+    onChange: (policy: NonNullable<PlanningInput["policy"]>) =>
+      change({ ...value, policy }),
+    initialOpen: focus?.focus === "power-reserve",
   };
   const rack = (n: number, patch: Partial<Rack>) =>
     change({
@@ -810,9 +813,10 @@ export function PlanningInputs({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
             <div>
               <h2 className="flex items-center gap-2 font-semibold">
-                <span className="flex size-6 items-center justify-center rounded bg-primary/10 text-xs text-primary">
-                  1
-                </span>
+                <LayoutGrid
+                  className="size-5 text-primary"
+                  aria-hidden="true"
+                />
                 {tr("resources")}
                 <span className="text-sm font-normal text-muted-foreground">
                   {value.resources.length} {tr("racks")}
@@ -823,13 +827,6 @@ export function PlanningInputs({
               </p>
             </div>
           </div>
-          <PowerPlanningSettings
-            value={value}
-            change={change}
-            disabled={disabled}
-            initialOpen={focus?.focus === "power-reserve"}
-            w={w}
-          />
           <Tabs value={roomMode} onValueChange={setRoomMode} className="gap-0">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
               <TabsList aria-label={tr("resources")}>
@@ -859,19 +856,19 @@ export function PlanningInputs({
                     e.target.value = "";
                   }}
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={upload.isPending || disabled}
-                  ref={importTriggerRef}
-                  onClick={() => setImportOpen(true)}
-                >
-                  <Upload className="size-4" />
-                  {drawingApplied
-                    ? w("导入机柜补充数据", "Import rack supplements")
-                    : tr("importRoomData")}
-                </Button>
+                {drawingApplied && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={upload.isPending || disabled}
+                    ref={importTriggerRef}
+                    onClick={() => setImportOpen(true)}
+                  >
+                    <Upload className="size-4" />
+                    {w("导入机柜补充数据", "Import rack supplements")}
+                  </Button>
+                )}
                 {!drawingApplied && (
                   <Button
                     type="button"
@@ -907,6 +904,11 @@ export function PlanningInputs({
                 active={roomMode === "drawing"}
                 disabled={disabled}
                 roomInputs={value}
+                planningPower={{
+                  ...planningPower,
+                  initialOpen:
+                    roomMode === "drawing" && planningPower.initialOpen,
+                }}
                 onPower={(keys, patch) => {
                   const target = new Set(keys);
                   change({
@@ -974,6 +976,11 @@ export function PlanningInputs({
                   <RoomResourceWorkspace
                     key={(value.resource_source_ids || []).join(",")}
                     active={roomMode === "manual"}
+                    planningPower={{
+                      ...planningPower,
+                      initialOpen:
+                        roomMode === "manual" && planningPower.initialOpen,
+                    }}
                     initialRackKey={
                       focus?.focus === "rack-layout" ? focus.subject : undefined
                     }
@@ -1144,9 +1151,7 @@ export function PlanningInputs({
         >
           <div className="flex items-center justify-between border-b p-5">
             <h2 className="flex items-center gap-2 font-semibold">
-              <span className="flex size-6 items-center justify-center rounded bg-primary/10 text-xs text-primary">
-                2
-              </span>
+              <Server className="size-5 text-primary" aria-hidden="true" />
               <span id="interactive-device-demand-title">{tr("devices")}</span>
               <span className="text-sm font-normal text-muted-foreground">
                 {computeSummary(value, i18n.language.startsWith("zh"))}
@@ -2293,7 +2298,9 @@ export function PlanningInputs({
             }}
           >
             <DialogHeader>
-              <DialogTitle>{tr("importRoomData")}</DialogTitle>
+              <DialogTitle>
+                {w("导入机柜补充数据", "Import rack supplements")}
+              </DialogTitle>
               <DialogDescription>{tr("importRoomHint")}</DialogDescription>
             </DialogHeader>
             <Tabs defaultValue="file">
