@@ -273,9 +273,9 @@ export function NetworkPlanningInputs({
       recommendedTechnology === "infiniband"
         ? "InfiniBand"
         : recommendedTechnology === "roce"
-          ? "Ethernet / RoCE"
+          ? "Ethernet / RoCEv2"
           : w("自动推荐", "Automatic recommendation"),
-    roce: "Ethernet / RoCE",
+    roce: "Ethernet / RoCEv2",
     ethernet: "Ethernet",
     infiniband: "InfiniBand",
   }[selectedTechnology];
@@ -303,7 +303,7 @@ export function NetworkPlanningInputs({
         value={selectedTechnology}
         options={[
           ["recommend", w("自动推荐", "Recommend")],
-          ["roce", "Ethernet / RoCE"],
+          ["roce", "Ethernet / RoCEv2"],
           ...(allowInfiniBand ? ([["infiniband", "InfiniBand"]] as const) : []),
           ["ethernet", "Ethernet"],
         ]}

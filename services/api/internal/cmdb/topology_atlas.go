@@ -154,7 +154,7 @@ func atlasSummarySQL(scope atlasScope) string {
  min(plane_side) plane,min(technology) technology,
  CASE WHEN bool_or(net_kind='storage_shared') AND bool_and(net_kind IN ('storage_shared','inband')) THEN 'storage_shared'
       WHEN count(DISTINCT net_kind)=1 THEN min(net_kind) ELSE 'unclassified' END net_kind,
- count(*) connection_count,count(*) FILTER(WHERE integrity='complete') complete_count FROM atlas_wires GROUP BY atlas_plane
+ count(*) FILTER(WHERE planning_roce_version=2) planned_rocev2_links,count(*) connection_count,count(*) FILTER(WHERE integrity='complete') complete_count FROM atlas_wires GROUP BY atlas_plane
  ), atlas_pods AS (
  SELECT atlas_plane,pod key,count(*) n FROM atlas_members WHERE pod IS NOT NULL GROUP BY 1,2
  ), atlas_units AS (
@@ -163,7 +163,7 @@ func atlasSummarySQL(scope atlasScope) string {
  ), atlas_rails AS (
  SELECT atlas_plane,planning_rail key,count(*) n FROM atlas_wires WHERE planning_rail IS NOT NULL GROUP BY 1,2
  ), atlas_planes AS (
- SELECT d.atlas_plane key,coalesce(f.label,d.atlas_plane) label,f.fabric_id,f.fabric_type,f.plane,f.technology,
+ SELECT d.atlas_plane key,f.planned_rocev2_links,coalesce(f.label,d.atlas_plane) label,f.fabric_id,f.fabric_type,f.plane,f.technology,
  coalesce(f.net_kind,CASE split_part(d.atlas_plane,':',2)
  WHEN 'storage' THEN 'storage' WHEN 'storage_inband' THEN 'storage_shared' WHEN 'oob' THEN 'oob' WHEN 'bmc' THEN 'oob'
  WHEN 'compute' THEN 'compute' WHEN 'cpu_compute' THEN 'cpu' WHEN 'management' THEN 'inband' WHEN 'inband' THEN 'inband' ELSE 'other' END) network_kind,

@@ -48,8 +48,8 @@ function FabricSummary({
       ? "InfiniBand"
       : network.technology === "roce"
         ? network.reference_id === "dgx-b300-spectrum"
-          ? "Spectrum-X RoCE"
-          : "Ethernet / RoCE"
+          ? "Spectrum-X RoCEv2"
+          : "Ethernet / RoCEv2"
         : "Ethernet";
   const dual = network.pattern_id === "ethernet-dual-plane";
   const hasSpine = groups.some(

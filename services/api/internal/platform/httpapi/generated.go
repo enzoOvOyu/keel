@@ -11154,6 +11154,7 @@ const (
 	ProvisionAlignmentSettingKindDriverPackage   ProvisionAlignmentSettingKind = "driver_package"
 	ProvisionAlignmentSettingKindHostNetwork     ProvisionAlignmentSettingKind = "host_network"
 	ProvisionAlignmentSettingKindHostRoce        ProvisionAlignmentSettingKind = "host_roce"
+	ProvisionAlignmentSettingKindHostRoceVersion ProvisionAlignmentSettingKind = "host_roce_version"
 	ProvisionAlignmentSettingKindServiceState    ProvisionAlignmentSettingKind = "service_state"
 	ProvisionAlignmentSettingKindSoftwarePackage ProvisionAlignmentSettingKind = "software_package"
 	ProvisionAlignmentSettingKindTimezone        ProvisionAlignmentSettingKind = "timezone"
@@ -11167,6 +11168,8 @@ func (e ProvisionAlignmentSettingKind) Valid() bool {
 	case ProvisionAlignmentSettingKindHostNetwork:
 		return true
 	case ProvisionAlignmentSettingKindHostRoce:
+		return true
+	case ProvisionAlignmentSettingKindHostRoceVersion:
 		return true
 	case ProvisionAlignmentSettingKindServiceState:
 		return true
@@ -16762,6 +16765,9 @@ type CmdbConnection struct {
 
 	// PlanningRail Explicit reference wiring rail, scoped by the planning group and plane.
 	PlanningRail *string `json:"planning_rail,omitempty"`
+
+	// PlanningRoceVersion Planned RoCE protocol version on this connection.
+	PlanningRoceVersion *int `json:"planning_roce_version,omitempty"`
 
 	// PlanningUnit Stable planning scalable-unit key within the project, scoped by the fixed network group.
 	PlanningUnit *string             `json:"planning_unit,omitempty"`
@@ -23107,8 +23113,11 @@ type KickoffEffectiveComputeNetwork struct {
 	ReferenceId     string    `json:"reference_id"`
 
 	// RoceMode RoCE operating mode explicitly selected by the approved reference design. Absent when the design does not specify a mode.
-	RoceMode  *KickoffEffectiveComputeNetworkRoceMode `json:"roce_mode,omitempty"`
-	SourceUrl *string                                 `json:"source_url,omitempty"`
+	RoceMode *KickoffEffectiveComputeNetworkRoceMode `json:"roce_mode,omitempty"`
+
+	// RoceVersion Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports.
+	RoceVersion *int    `json:"roce_version,omitempty"`
+	SourceUrl   *string `json:"source_url,omitempty"`
 
 	// SpineRequired Leaf uplinks required by the selected compute wiring plan. Omitted for older plans.
 	SpineRequired *bool                                    `json:"spine_required,omitempty"`
@@ -24855,9 +24864,12 @@ type KickoffRoceSetting struct {
 	Mode       KickoffRoceSettingMode `json:"mode"`
 
 	// NetworkGroup Empty denotes the confirmed default group for this purpose.
-	NetworkGroup  string                      `json:"network_group"`
-	PfcPriority   *int                        `json:"pfc_priority,omitempty"`
-	Purpose       KickoffRoceSettingPurpose   `json:"purpose"`
+	NetworkGroup string                    `json:"network_group"`
+	PfcPriority  *int                      `json:"pfc_priority,omitempty"`
+	Purpose      KickoffRoceSettingPurpose `json:"purpose"`
+
+	// RoceVersion Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports.
+	RoceVersion   *int                        `json:"roce_version,omitempty"`
 	SourceProfile *KickoffFabricProfileSource `json:"source_profile,omitempty"`
 	TrafficMark   *KickoffTrafficMark         `json:"traffic_mark,omitempty"`
 }
@@ -27137,8 +27149,11 @@ type ProvisionHostLink struct {
 	Purpose         *string             `json:"purpose,omitempty"`
 	Rail            *string             `json:"rail,omitempty"`
 	RoceMode        *string             `json:"roce_mode,omitempty"`
-	Technology      string              `json:"technology"`
-	Unit            *string             `json:"unit,omitempty"`
+
+	// RoceVersion Planned RoCE protocol version on this connection.
+	RoceVersion *int    `json:"roce_version,omitempty"`
+	Technology  string  `json:"technology"`
+	Unit        *string `json:"unit,omitempty"`
 }
 
 // ProvisionInstallBmcPreparation defines model for ProvisionInstallBmcPreparation.
@@ -27839,10 +27854,13 @@ type TopologyAtlasPlane struct {
 	Label           string                        `json:"label"`
 	NetworkKind     TopologyAtlasPlaneNetworkKind `json:"network_kind"`
 	Plane           *string                       `json:"plane,omitempty"`
-	Pods            []TopologyAtlasFacet          `json:"pods"`
-	Rails           []TopologyAtlasFacet          `json:"rails"`
-	Technology      *string                       `json:"technology,omitempty"`
-	Units           *[]TopologyAtlasFacet         `json:"units,omitempty"`
+
+	// PlannedRocev2Links Number of connections with explicit planned RoCEv2 intent.
+	PlannedRocev2Links *int                  `json:"planned_rocev2_links,omitempty"`
+	Pods               []TopologyAtlasFacet  `json:"pods"`
+	Rails              []TopologyAtlasFacet  `json:"rails"`
+	Technology         *string               `json:"technology,omitempty"`
+	Units              *[]TopologyAtlasFacet `json:"units,omitempty"`
 }
 
 // TopologyAtlasPlaneNetworkKind defines model for TopologyAtlasPlane.NetworkKind.
@@ -29413,10 +29431,13 @@ type StorageNetworkIntent struct {
 	BackendLinkGbps *int `json:"backend_link_gbps,omitempty"`
 
 	// HostLinkGbps Planned host-side storage link rate. Omission retains the common rate in link_gbps for legacy planning inputs.
-	HostLinkGbps *int                          `json:"host_link_gbps,omitempty"`
-	LinkGbps     int                           `json:"link_gbps"`
-	Solution     StorageNetworkIntentSolution  `json:"solution"`
-	Transport    StorageNetworkIntentTransport `json:"transport"`
+	HostLinkGbps *int `json:"host_link_gbps,omitempty"`
+	LinkGbps     int  `json:"link_gbps"`
+
+	// RoceVersion Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports.
+	RoceVersion *int                          `json:"roce_version,omitempty"`
+	Solution    StorageNetworkIntentSolution  `json:"solution"`
+	Transport   StorageNetworkIntentTransport `json:"transport"`
 }
 
 // StorageNetworkIntentSolution defines model for StorageNetworkIntent.Solution.

@@ -4719,8 +4719,11 @@ type KickoffEffectiveComputeNetwork struct {
 	ReferenceId     string    `json:"reference_id"`
 
 	// RoceMode RoCE operating mode explicitly selected by the approved reference design. Absent when the design does not specify a mode.
-	RoceMode  *KickoffEffectiveComputeNetworkRoceMode `json:"roce_mode,omitempty"`
-	SourceUrl *string                                 `json:"source_url,omitempty"`
+	RoceMode *KickoffEffectiveComputeNetworkRoceMode `json:"roce_mode,omitempty"`
+
+	// RoceVersion Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports.
+	RoceVersion *int    `json:"roce_version,omitempty"`
+	SourceUrl   *string `json:"source_url,omitempty"`
 
 	// SpineRequired Leaf uplinks required by the selected compute wiring plan. Omitted for older plans.
 	SpineRequired *bool                                    `json:"spine_required,omitempty"`
@@ -4765,10 +4768,13 @@ type StorageNetworkIntent struct {
 	BackendLinkGbps *int `json:"backend_link_gbps,omitempty"`
 
 	// HostLinkGbps Planned host-side storage link rate. Omission retains the common rate in link_gbps for legacy planning inputs.
-	HostLinkGbps *int                          `json:"host_link_gbps,omitempty"`
-	LinkGbps     int                           `json:"link_gbps"`
-	Solution     StorageNetworkIntentSolution  `json:"solution"`
-	Transport    StorageNetworkIntentTransport `json:"transport"`
+	HostLinkGbps *int `json:"host_link_gbps,omitempty"`
+	LinkGbps     int  `json:"link_gbps"`
+
+	// RoceVersion Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports.
+	RoceVersion *int                          `json:"roce_version,omitempty"`
+	Solution    StorageNetworkIntentSolution  `json:"solution"`
+	Transport   StorageNetworkIntentTransport `json:"transport"`
 }
 
 // StorageNetworkIntentSolution defines model for StorageNetworkIntent.Solution.

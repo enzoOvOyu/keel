@@ -498,7 +498,10 @@ func evaluateBaseline(run baselineState, collected DiscoveryResult, endedAt *tim
 			}
 			switch item.Status {
 			case "aligned":
-				if item.Setting.Kind != "host_network" && item.Setting.Kind != "host_roce" && item.After != item.Setting.Value {
+				if item.Setting.Kind == "host_roce_version" && item.After != "RoCE v2" {
+					return out, fmt.Errorf("RoCEv2 default mode readback mismatch")
+				}
+				if item.Setting.Kind != "host_network" && item.Setting.Kind != "host_roce" && item.Setting.Kind != "host_roce_version" && item.After != item.Setting.Value {
 					return out, fmt.Errorf("configuration readback value mismatch")
 				}
 			case "drift", "unavailable", "failed":

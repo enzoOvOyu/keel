@@ -136,3 +136,5 @@ Fabric 阶段的专项请求保存正式交付来源、网络平面、每侧主�
 只有已观测到备用激活、完整双向样本且达到批准阈值时才通过。流量未恢复保留失败与原始测量。缺少实际故障路径或计数时保留证据不足。
 
 工具依据 [NVIDIA nccl-tests](https://github.com/NVIDIA/nccl-tests)、[NVIDIA NVBandwidth](https://github.com/NVIDIA/nvbandwidth)、[NVIDIA HPC Benchmarks](https://docs.nvidia.com/nvidia-hpc-benchmarks/HPL_MxP_benchmark.html)、[NVIDIA DCGM](https://docs.nvidia.com/datacenter/dcgm/latest/learn/modules/dcgm-diagnostics.html)、[Linux RDMA perftest](https://github.com/linux-rdma/perftest)、[sysbench](https://github.com/akopytov/sysbench)、[NVIDIA Grace STREAM 指南](https://github.com/NVIDIA/grace-cpu-benchmarking-guide/blob/main/src/foundations/STREAM/index.md) 和 [NVIDIA CUDA 向量加法示例](https://github.com/NVIDIA/cuda-samples/tree/master/cpp/0_Introduction/vectorAdd_nvrtc)。
+
+RoCE 测试默认使用 v2。perftest 以固定端口对应站点绑定的地址选择活动的 v2 GID，再按两端各自的索引运行。多 Rail 的 NCCL 可在各主机配置 `nccl_roce_ports`，每项包含 `device`、`port` 及可选 `address`、`netdev`、`gid_index`。同一主机上的参与端口须能确定一个共同的 v2 GID 索引。结果保留每台主机的端口、索引以及实际使用的 NCCL 通道。

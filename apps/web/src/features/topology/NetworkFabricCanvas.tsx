@@ -336,7 +336,7 @@ function FabricDiagram({
           const title = atlasName(plane, c);
           const info = `${plane.device_count.toLocaleString()} ${c("台设备", "devices")} · ${plane.connection_count.toLocaleString()} ${c("条端接", "links")}`;
           const technology = plane.technology
-            ? atlasTechnology(plane.technology)
+            ? [atlasTechnology(plane.technology), plane.planned_rocev2_links ? c(`规划 RoCEv2 · ${plane.planned_rocev2_links} 条`, `Planned RoCEv2 · ${plane.planned_rocev2_links} links`) : ""].filter(Boolean).join(" · ")
             : "";
           return (
             <div

@@ -496,12 +496,12 @@ function ParameterForm({
       </fieldset>
       <fieldset disabled={!editable || busy} className="space-y-3">
         <legend className="font-semibold">
-          {w("RoCE 网络组", "RoCE network groups")}
+          {w("RoCEv2 网络组", "RoCEv2 network groups")}
         </legend>
         {!options.length && (
           <p className="text-sm text-muted-foreground">
             {w(
-              "本次规划没有已确认的 RoCE 网络组。",
+              "本次规划没有已确认的 RoCEv2 网络组。",
               "No confirmed RoCE groups in this plan.",
             )}
           </p>

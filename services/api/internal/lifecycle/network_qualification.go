@@ -205,7 +205,7 @@ func networkProfessionalPaths(planes []evidence.DeliveryNetworkPlane, scope h.Li
 			return
 		}
 		planeID, explicit := planes[0].PortToPlane[remote]
-		if !explicit && len(switchPlanes[device]) == 1 {
+		if !explicit && len(switchPlanes[device]) == 1 && byPlane[switchPlanes[device][0]].Transport == "ib" {
 			planeID = switchPlanes[device][0]
 		}
 		plane := byPlane[planeID]

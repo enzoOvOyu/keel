@@ -195,6 +195,14 @@ func (s *Service) ReadLifecycleQualificationPlanes(ctx context.Context, p iam.Pr
 	}
 	byID := make(map[uuid.UUID]*evidence.DeliveryNetworkPlane, len(frozen.Plan.Planes))
 	ports := map[uuid.UUID]uuid.UUID{}
+	rocePorts := map[uuid.UUID]bool{}
+	if impl := frozen.Plan.Implementation; impl != nil && impl.ImplementationReview != nil && impl.ImplementationReview.RocePortIds != nil {
+		for _, ids := range *impl.ImplementationReview.RocePortIds {
+			for _, id := range ids {
+				rocePorts[id] = true
+			}
+		}
+	}
 	for _, plane := range frozen.Plan.Planes {
 		item := &evidence.DeliveryNetworkPlane{ID: plane.PlaneId, Label: plane.Name, PortToPlane: ports}
 		switch plane.Purpose {
@@ -202,8 +210,7 @@ func (s *Service) ReadLifecycleQualificationPlanes(ctx context.Context, p iam.Pr
 			switch plane.Technology {
 			case f.FabricPlaneTechnologyInfiniband:
 				item.Transport = "ib"
-			case f.FabricPlaneTechnologyEthernet:
-				item.Transport = "roce"
+
 			}
 		}
 		byID[plane.PlaneId] = item
@@ -218,7 +225,14 @@ func (s *Service) ReadLifecycleQualificationPlanes(ctx context.Context, p iam.Pr
 			// 管理、交换机上联或未分类的端口不能成为 RDMA 主机测点。
 			plane := uuid.Nil
 			if port.Purpose == f.FabricPortIntentPurposeServerDownlink || port.Purpose == f.FabricPortIntentPurposeStorage {
-				plane = port.PlaneId
+				if item := byID[port.PlaneId]; item != nil {
+					if item.Transport == "ib" || rocePorts[port.PortId] {
+						plane = port.PlaneId
+						if item.Transport != "ib" {
+							item.Transport = "roce"
+						}
+					}
+				}
 			}
 			if previous, exists := ports[port.PortId]; exists && previous != plane {
 				plane = uuid.Nil

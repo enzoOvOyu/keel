@@ -94,7 +94,8 @@ func (s *Service) KickoffNetworkProfiles(ctx context.Context, p iam.Principal, p
 					continue
 				}
 				for group := range groupsByAsset[asset] {
-					n := k.KickoffRoceSetting{NetworkGroup: group, Purpose: k.KickoffRoceSettingPurpose(sc.Scope.Purpose), Mode: k.KickoffRoceSettingMode(q.Mode), EcnEnabled: q.EcnEnabled, SourceProfile: &k.KickoffFabricProfileSource{WorkspaceId: workspace, PlanRevision: int(plan.Revision), ProfileId: key.id, ProfileRevision: key.rev, ScopeKey: sc.ScopeKey, AssetId: asset, IpPlanRevisionId: ip}}
+					version := 2
+					n := k.KickoffRoceSetting{RoceVersion: &version, NetworkGroup: group, Purpose: k.KickoffRoceSettingPurpose(sc.Scope.Purpose), Mode: k.KickoffRoceSettingMode(q.Mode), EcnEnabled: q.EcnEnabled, SourceProfile: &k.KickoffFabricProfileSource{WorkspaceId: workspace, PlanRevision: int(plan.Revision), ProfileId: key.id, ProfileRevision: key.rev, ScopeKey: sc.ScopeKey, AssetId: asset, IpPlanRevisionId: ip}}
 					if m := q.TrafficMark; m != nil {
 						n.TrafficMark = &k.KickoffTrafficMark{Field: k.KickoffTrafficMarkField(m.Field), Value: m.Value, Priority: m.Priority}
 					}

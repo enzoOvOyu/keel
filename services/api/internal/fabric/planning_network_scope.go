@@ -463,6 +463,9 @@ func (t *planningTopology) populateNetworkScope(workspace uuid.UUID, ids []uuid.
 				endB.roce = endA.roce
 			}
 		}
+		if link.PlanningRoceVersion != nil && *link.PlanningRoceVersion == 2 && link.Technology == "ethernet" && purpose != planningOOB && link.PlanningPlane != "storage_backend" {
+			endA.roce, endB.roce = true, true
+		}
 		wires = append(wires, planningScopedWire{link: link, a: endA, b: endB, purpose: purpose, spineRequired: spineRequired[link.PlanningNetworkGroup],
 			memberA: endA.belongsTo(purpose, endB), memberB: endB.belongsTo(purpose, endA)})
 		if purpose == planningInband && planningNetworkTerm(link.PlanningPurpose) == "storage_inband" {

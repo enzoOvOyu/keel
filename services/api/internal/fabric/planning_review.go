@@ -67,6 +67,10 @@ func planningImplementationReview(w f.FabricWorkspace, impl f.FabricImplementati
 			for _, network := range *plan.ComputeNetworks {
 				if groups[network.NetworkGroup] {
 					entry := f.KickoffEffectiveComputeNetwork{NetworkGroup: network.NetworkGroup, Technology: f.KickoffEffectiveComputeNetworkTechnology(network.Technology), PatternId: network.PatternId, ReferenceId: network.ReferenceId, SourceUrl: network.SourceUrl, SpineRequired: network.SpineRequired, DefaultedFields: network.DefaultedFields}
+					if network.Technology == "roce" {
+						v := 2
+						entry.RoceVersion = &v
+					}
 					if network.RoceMode != nil {
 						mode := f.KickoffEffectiveComputeNetworkRoceMode(*network.RoceMode)
 						entry.RoceMode = &mode

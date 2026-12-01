@@ -1537,7 +1537,7 @@ function ConfigFields({
             options={[
               ["unset", "—"],
               ...(profile.kind === "nvbandwidth" ? ["nvlink"] : transports).map(
-                (item): [string, string] => [item, item],
+                (item): [string, string] => [item, item === "roce" ? "RoCEv2" : item],
               ),
             ]}
             onChange={(value) =>

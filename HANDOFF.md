@@ -151,6 +151,8 @@
 
 ## Provision
 
+- 已确认的计算网与存储 RoCE 接入统一采用 RoCEv2。固定规划连接保留协议版本，Fabric 继承适用端口，Provision 按端口核对 GID 和 RDMA CM 默认模式，Validation 使用指定 v2 GID 的实测记录判断协议。Topology 的计数表示规划连接。[交接字段与证据](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md)
+
 - Kickoff 1.50.0、Fabric 0.39.0、Provision 0.12.0 共用已入库规划的实施参数。两侧工作台按自己的固定快照打开同一编辑器，发布后装机批次固定逐 CI、逐端口目标。配置拉齐支持逐机选择预览差异、同批下发、失败节点重试和执行后复采。B300、H200、GB300 的 10 个模拟目标有 81 条逐端口对账记录，6 台完成 Flows 模拟变更及复采。B300 现场包用于回放核对。真实网络变更与正式主机 IPAM 分配仍有独立验收边界。[验收记录](docs/qa/provision-alignment/README.md) · [消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#统一实施参数与服务器端对照)
 
 - 交互式开局第四步使用“Provision 装机交接”。服务端从指定已完成入库的 generation 获取固定 CMDB Revision，一次交接本期服务器、计算托盘和存储目标，排除备件。PXE 工作区读取同一交接回执；镜像、目标盘和启动网络仍在装机输入发布时确认。B300 小规模项目 `925b04e7-9df7-45d3-83b6-c162c47e66af` 的 10 个 CI 已逐项核对（4 台 GPU、2 台管理、4 台存储），重复交接保持同一场景版本。B300 备件验收项目从浏览器点击交接并进入 PXE，工作区读回 10 个目标，页面运行时异常为 0。

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.12.0
+  version: 0.13.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -1453,6 +1453,7 @@ components:
         bond_id: {type: string, format: uuid}
         bond_member_count: {type: integer}
         bond_owner_id: {type: string, format: uuid}
+        roce_version: {type: integer, minimum: 2, maximum: 2, description: Planned RoCE protocol version on this connection.}
         roce_mode: {type: string}
         pfc_priority: {type: integer}
         ecn_enabled: {type: boolean}
@@ -1461,7 +1462,7 @@ components:
       additionalProperties: false
       required: [kind, name, value]
       properties:
-        kind: {type: string, enum: [timezone, host_network, host_roce, driver_package, software_package, service_state]}
+        kind: {type: string, enum: [timezone, host_network, host_roce, host_roce_version, driver_package, software_package, service_state]}
         name: {type: string, maxLength: 100}
         value: {type: string, minLength: 1, maxLength: 16000}
     ProvisionAlignmentResult:

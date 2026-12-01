@@ -326,9 +326,9 @@ func (s *Service) recordConnection(r *http.Request, tx pgx.Tx, id uuid.UUID, in 
 	if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.connection_period
  (period_id,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision,valid_from,recorded_from,provenance,
   planning_network_group,planning_plane,planning_rail,planning_bond_id,planning_bond_owner_id,planning_bond_member_count,
-  planning_unit,planning_compute_pod,planning_line_rate_bps,planning_endpoint_a_affinity,planning_network_purpose,planning_optical_assembly,planning_fabric_id,planning_fabric_type)
+  planning_unit,planning_compute_pod,planning_line_rate_bps,planning_endpoint_a_affinity,planning_network_purpose,planning_optical_assembly,planning_fabric_id,planning_fabric_type,planning_roce_version)
  VALUES($1,$2,$3,$4,$5,$6,$7,1,$8,$9,$10,nullif($11::text,''),nullif($12::text,''),nullif($13::text,''),$14,$15,$16,
-  nullif($17::text,''),nullif($18::text,''),$19,$20,nullif($21::text,''),$22,$23,nullif($24::text,''))`,
+  nullif($17::text,''),nullif($18::text,''),$19,$20,nullif($21::text,''),$22,$23,nullif($24::text,''),$25)`,
 		fields.args(period, tenant, id, in.CableCiId, a.Asset, b.Asset, in.FactState, valid, known, prov)...); e != nil {
 		return commandResult{}, connectionError(e)
 	}
@@ -384,8 +384,8 @@ func (s *Service) applyConnectionClose(r *http.Request, tx pgx.Tx, id uuid.UUID,
 	if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.connection_period
  (period_id,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision,valid_from,valid_to,recorded_from,recorded_to,provenance,
  planning_network_group,planning_plane,planning_rail,planning_bond_id,planning_bond_owner_id,planning_bond_member_count,planning_unit,planning_compute_pod,
- planning_line_rate_bps,planning_endpoint_a_affinity,planning_network_purpose,planning_fabric_id,planning_fabric_type,planning_optical_assembly)
- SELECT $3,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision+1,valid_from,$4,$5,NULL,provenance||$6::jsonb,planning_network_group,planning_plane,planning_rail,planning_bond_id,planning_bond_owner_id,planning_bond_member_count,planning_unit,planning_compute_pod,planning_line_rate_bps,planning_endpoint_a_affinity,planning_network_purpose,planning_fabric_id,planning_fabric_type,planning_optical_assembly FROM cmdb.connection_period WHERE tenant_id=$1 AND period_id=$2`, tenant, period, next, to, known, prov); e != nil {
+ planning_line_rate_bps,planning_endpoint_a_affinity,planning_network_purpose,planning_fabric_id,planning_fabric_type,planning_optical_assembly,planning_roce_version)
+ SELECT $3,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision+1,valid_from,$4,$5,NULL,provenance||$6::jsonb,planning_network_group,planning_plane,planning_rail,planning_bond_id,planning_bond_owner_id,planning_bond_member_count,planning_unit,planning_compute_pod,planning_line_rate_bps,planning_endpoint_a_affinity,planning_network_purpose,planning_fabric_id,planning_fabric_type,planning_optical_assembly,planning_roce_version FROM cmdb.connection_period WHERE tenant_id=$1 AND period_id=$2`, tenant, period, next, to, known, prov); e != nil {
 		return commandResult{}, connectionError(e)
 	}
 	if _, e := tx.Exec(r.Context(), `UPDATE cmdb.ci SET revision=revision+1,updated_at=$3 WHERE tenant_id=$1 AND ci_id=$2`, tenant, id, known); e != nil {

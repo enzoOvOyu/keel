@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.50.0",
+    "version": "1.51.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -14387,6 +14387,12 @@
               "type": "string"
             }
           },
+          "roce_version": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 2,
+            "description": "Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports."
+          },
           "roce_mode": {
             "type": "string",
             "enum": ["lossless", "lossy"],
@@ -16835,6 +16841,12 @@
               "dell_powerscale_f710"
             ]
           },
+          "roce_version": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 2,
+            "description": "Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports."
+          },
           "transport": {
             "type": "string",
             "enum": ["ethernet", "roce", "infiniband"]
@@ -17167,6 +17179,12 @@
         "properties": {
           "traffic_mark": {
             "$ref": "#/components/schemas/KickoffTrafficMark"
+          },
+          "roce_version": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 2,
+            "description": "Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports."
           },
           "source_profile": {
             "$ref": "#/components/schemas/KickoffFabricProfileSource"

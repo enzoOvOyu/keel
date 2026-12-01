@@ -79,6 +79,7 @@ type FabricPlanningLink struct {
 	PlanningFabricID     uuid.UUID
 	PlanningFabricType   string
 	PlanningPurpose      string
+	PlanningRoceVersion  *int
 	PlanningPlaneID      uuid.UUID
 	PlanningNetworkGroup string
 	PlanningPlane        string
@@ -115,7 +116,7 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 	}
 	rows, err := s.IAM.Pool.Query(ctx, `WITH fixed AS MATERIALIZED (
 		SELECT l.tenant_id,l.period_id,l.connection_id,l.fact_state,l.valid_from,l.owner_asset_a_id,l.owner_asset_b_id,
-			l.planning_fabric_id,l.planning_fabric_type,l.planning_network_purpose,l.planning_network_group,
+			l.planning_fabric_id,l.planning_fabric_type,l.planning_network_purpose,l.planning_roce_version,l.planning_network_group,
 			l.planning_plane,l.planning_rail,l.planning_unit,l.planning_compute_pod,l.planning_line_rate_bps,
 			l.planning_bond_id,l.planning_bond_owner_id,l.planning_bond_member_count,
 			(l.owner_asset_a_id=ANY($4) OR l.owner_asset_b_id=ANY($4)) AS selected
@@ -132,7 +133,7 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 	SELECT DISTINCT ON (c.ci_id) c.ci_id,c.technology,l.fact_state,
 		l.owner_asset_a_id,c.physical_port_a_id,c.endpoint_a_id,l.owner_asset_b_id,c.physical_port_b_id,c.endpoint_b_id,
 		coalesce(l.planning_fabric_id,'00000000-0000-0000-0000-000000000000'),
-		coalesce(l.planning_fabric_type,''),coalesce(l.planning_network_purpose,''),
+		coalesce(l.planning_fabric_type,''),coalesce(l.planning_network_purpose,''),l.planning_roce_version,
 		CASE WHEN l.planning_fabric_type='compute' AND l.planning_plane IS NOT NULL
 			THEN md5(jsonb_build_array($5::text,'plane',coalesce(l.planning_network_group,''),l.planning_plane)::text)::uuid
 			ELSE '00000000-0000-0000-0000-000000000000'::uuid END,
@@ -162,7 +163,7 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 	for rows.Next() {
 		var w wire
 		if err = rows.Scan(&w.id, &w.fact.Technology, &w.layer, &w.ownerA, &w.portA, &w.endpointA, &w.ownerB, &w.portB, &w.endpointB,
-			&w.fact.PlanningFabricID, &w.fact.PlanningFabricType, &w.fact.PlanningPurpose, &w.fact.PlanningPlaneID,
+			&w.fact.PlanningFabricID, &w.fact.PlanningFabricType, &w.fact.PlanningPurpose, &w.fact.PlanningRoceVersion, &w.fact.PlanningPlaneID,
 			&w.fact.PlanningNetworkGroup, &w.fact.PlanningPlane, &w.fact.PlanningRail, &w.fact.PlanningUnit, &w.fact.ComputePod, &w.fact.PlanningLineRateBPS, &w.fact.BondID, &w.fact.BondOwnerID, &w.fact.BondMemberCount, &w.selected); err != nil {
 			rows.Close()
 			return facts, err

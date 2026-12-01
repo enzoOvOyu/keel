@@ -72,6 +72,7 @@ export function AlignmentNetworkPlan({
                 <td title={l.bond_id}>
                   {[
                     l.bond_id && "Bond × " + (l.bond_member_count ?? "?"),
+                    l.roce_version === 2 && "RoCEv2",
                     l.roce_mode,
                     l.pfc_priority != null && "PFC " + l.pfc_priority,
                     l.ecn_enabled != null &&

@@ -48,10 +48,24 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 	}
 	matchSite := c.KickoffSitePlanningConstraints{NetworkRequirements: &matching}
 	recipes := matchComputeRecipes(proposal, in.DeviceGroups, models, &matchSite)
+	storage := slices.Clone(value(site.StorageGroups))
+	for i := range storage {
+		if old := storage[i].Intent; old != nil {
+			intent := *old
+			intent.RoceVersion = nil
+			if intent.Transport == "roce" {
+				intent.RoceVersion = ptr(2)
+			}
+			storage[i].Intent = &intent
+		}
+	}
+	if len(storage) > 0 {
+		site.StorageGroups = &storage
+		in.SiteConstraints = &site
+	}
 	if len(recipes) == 0 {
 		return in, nil
 	}
-	storage := slices.Clone(value(site.StorageGroups))
 	profiles := map[string]*skill.WiringProfile{}
 	nodes := map[string]int{}
 	oob := map[string]bool{}
@@ -95,6 +109,9 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 		} else {
 			req.ComputeTechnology = ptr(c.KickoffSiteNetworkRequirementComputeTechnology(network.Technology))
 			defaults = append(defaults, "compute_technology")
+		}
+		if network.Technology == "roce" {
+			network.RoceVersion = ptr(2)
 		}
 		// Spectrum-X 的无损计算网策略随参考方案交接，不能从任意 Ethernet 或存储端接推导。
 		if network.Technology == "roce" && recipe.pattern == "ethernet-dual-plane" &&
@@ -191,6 +208,7 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 		return 1
 	})
 	site.NetworkRequirements = &ordered
+
 	if len(storage) > 0 {
 		site.StorageGroups = &storage
 	}

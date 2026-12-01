@@ -62,6 +62,7 @@ export function settingLabel(
   setting: S["ProvisionAlignmentSetting"],
   w: (zh: string, en: string) => string,
 ) {
+  if (setting.kind === "host_roce_version") return [w("RDMA CM 默认协议","RDMA CM default protocol"), "RoCEv2"];
   if (setting.kind !== "host_network" && setting.kind !== "host_roce")
     return [setting.name || w("系统时区", "Time zone"), setting.value];
   try {

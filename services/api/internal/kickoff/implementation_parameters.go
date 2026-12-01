@@ -38,6 +38,12 @@ func implementationParameters(ctx context.Context, db parameterReader, actor iam
 	}
 	if err == nil && len(raw) > 0 {
 		err = json.Unmarshal(raw, &out)
+		for i := range out.Networks {
+			if out.Networks[i].RoceVersion == nil {
+				version := 2
+				out.Networks[i].RoceVersion = &version
+			}
+		}
 	}
 	return out, err
 }
@@ -162,6 +168,14 @@ func (s *Service) projectImplementationParameters(w http.ResponseWriter, r *http
 	}
 	if input.CmdbRevisionId != revision || input.HostSettings == nil || input.Networks == nil || len(input.HostSettings) > 200 || len(input.Networks) > 200 {
 		return iam.Invalid
+	}
+	for i := range input.Networks {
+		n := &input.Networks[i]
+		if n.RoceVersion != nil && *n.RoceVersion != 2 {
+			return iam.Invalid
+		}
+		v := 2
+		n.RoceVersion = &v
 	}
 	input.ApprovedNetworkProfiles = nil
 	input.AvailableHostNetworks = nil
@@ -404,6 +418,23 @@ func (s *Service) bindHostImplementation(r *http.Request, rev uuid.UUID, v provi
 		for j := range links[cfg.Asset] {
 			l := &links[cfg.Asset][j]
 			purpose := alignmentPurpose(*l)
+			// 老规划可沿同一固定 Release 的明确技术补足协议；默认 Ethernet、带外及私有存储后端不外推。
+			if l.RoceVersion == nil && deref(l.Plane) != "storage_backend" && l.Technology != "infiniband" {
+				planned := deref(l.Purpose) == "roce" || deref(l.Purpose) == "rocev2"
+				for _, g := range deref(committed.Payload.ComputeNetworks) {
+					planned = planned || purpose == "gpu_compute" && deref(l.NetworkGroup) == g.NetworkGroup && g.Technology == "roce"
+				}
+				for _, g := range deref(committed.Payload.StorageNetworks) {
+					planned = planned || purpose == "storage" && deref(l.NetworkGroup) == g.NetworkGroup && g.Intent != nil && g.Intent.Transport == "roce"
+				}
+				if planned {
+					v := 2
+					l.RoceVersion = &v
+				}
+			}
+			if l.RoceVersion != nil && l.LocalPortId != nil {
+				settings = append(settings, h.ProvisionAlignmentSetting{Kind: "host_roce_version", Name: l.LocalPortId.String(), Value: string(marsh(map[string]any{"version": 2, "mac": l.PermanentMac}))})
+			}
 			for _, g := range deref(committed.Payload.ComputeNetworks) {
 				if purpose == "gpu_compute" && deref(l.NetworkGroup) == g.NetworkGroup && g.RoceMode != nil {
 					mode := string(*g.RoceMode)
@@ -411,7 +442,7 @@ func (s *Service) bindHostImplementation(r *http.Request, rev uuid.UUID, v provi
 				}
 			}
 			for _, n := range policy.Networks {
-				if string(n.Purpose) == purpose && n.NetworkGroup == deref(l.NetworkGroup) {
+				if l.RoceVersion != nil && string(n.Purpose) == purpose && n.NetworkGroup == deref(l.NetworkGroup) {
 					mode := string(n.Mode)
 					l.RoceMode = &mode
 					l.PfcPriority = n.PfcPriority

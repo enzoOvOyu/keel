@@ -437,3 +437,9 @@ Fabric 0.38.0 的方案核查按组返回计算网络及当前选择范围的 `r
 | host_settings | 装机输入按项目、设备角色、CI 依次解析运行版本、时区、服务和精确包版本。网络输入只投影网络侧参数。 |
 | host_links | 装机配置按主机 CI 固定连接 ID、两端物理端口与对端 CI、网络组、SU、Plane、Rail、线速（bit/s）、Bond 身份和成员数。设备详情按目标单独读取。 |
 | approved_settings、selected_changes | 装机目标携带已确认的逐机配置。实施按原预览的目标 ID 和差异项序号选择，执行后由同一主机重新采集。 |
+
+## RoCE 协议版本与验收
+
+已确认计算或存储网络选择 `roce` 时，新发布的网络目标携带整数 `roce_version: 2`。CMDB 在对应规划连接固定 `planning_roce_version`，Topology 的 `planned_rocev2_links` 统计这些规划记录。历史 Planning Revision 保留原始记录。PFC、ECN、MTU 及无损策略依各组已确认的参数实施。
+
+Fabric 依据已发布网络目标选定 RoCE 交换机端口。Provision 由稳定端口和永久 MAC 对应实际 HCA、端口及 netdev，分别核对 v2 GID 与 RDMA CM 默认模式。通信验收保留两端选定 GID 及 RDMA／NCCL 实测结果。原生 IB、普通 Ethernet、带外及存储私有后端沿用各自规划。

@@ -207,6 +207,7 @@ type CmdbConnectionPeriod struct {
 	PlanningFabricID          pgtype.UUID
 	PlanningFabricType        pgtype.Text
 	PlanningOpticalAssembly   []byte
+	PlanningRoceVersion       pgtype.Int2
 }
 
 type CmdbConnectionPortOccupancy struct {

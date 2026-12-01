@@ -8,7 +8,7 @@ export const planDomainNames: Record<
   baseline: ["基础初始化", "Baseline"],
   port: ["端口与链路设置", "Ports and links"],
   routing: ["IP / Underlay 路由", "IP / underlay routing"],
-  roce: ["RoCE / 无损网络", "RoCE / lossless network"],
+  roce: ["RoCEv2 / 无损网络", "RoCEv2 / lossless network"],
 };
 export function roleName(value: string | undefined | null, w: W) {
   if (!value) return w("角色未登记", "Role not recorded");

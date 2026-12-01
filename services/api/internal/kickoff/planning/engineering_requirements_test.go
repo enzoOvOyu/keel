@@ -36,6 +36,7 @@ func TestReferenceRequirementsKeepExplicitValuesAndUsePerGroupProfiles(t *testin
 	gr := requirements[networkRequirementKey{"gb300", "compute"}]
 	ir := requirements[networkRequirementKey{"gb200", "compute"}]
 	if len(networks) != 3 || networks[0].Technology != "roce" || networks[1].Technology != "infiniband" || networks[2].Technology != "roce" ||
+		value(networks[0].RoceVersion) != 2 || networks[1].RoceVersion != nil || value(networks[2].RoceVersion) != 2 ||
 		value(networks[0].RoceMode) != "lossless" || networks[1].RoceMode != nil || value(networks[2].RoceMode) != "lossless" ||
 		!value(br.IndependentFailureDomains) || value(br.MinimumSurvivingGbps) != 3200 || value(gr.MinimumSurvivingGbps) != 1600 ||
 		gr.IndependentFailureDomains == nil || *gr.IndependentFailureDomains || ir.MinimumSurvivingGbps != nil ||

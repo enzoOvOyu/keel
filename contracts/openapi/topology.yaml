@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.22.0
+  version: 1.23.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -3007,6 +3007,7 @@ components:
         fabric_type: {type: string}
         plane: {type: string}
         technology: {type: string}
+        planned_rocev2_links: {type: integer, minimum: 0, description: Number of connections with explicit planned RoCEv2 intent.}
         network_kind: {type: string, enum: [compute, cpu, storage, storage_shared, inband, oob, ethernet, infiniband, nvlink, other, unclassified]}
         connection_count: {type: integer}
         complete_count: {type: integer}

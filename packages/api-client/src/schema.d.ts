@@ -9481,6 +9481,8 @@ export interface components {
             /** Format: uri */
             source_url?: string;
             defaulted_fields?: string[];
+            /** @description Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports. */
+            roce_version?: number;
             /**
              * @description RoCE operating mode explicitly selected by the approved reference design. Absent when the design does not specify a mode.
              * @enum {string}
@@ -9493,6 +9495,8 @@ export interface components {
         storage_network_intent: {
             /** @enum {string} */
             solution: "custom" | "ddn_ai400x3" | "vast_dase" | "dell_powerscale_f710";
+            /** @description Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports. */
+            roce_version?: number;
             /** @enum {string} */
             transport: "ethernet" | "roce" | "infiniband";
             link_gbps: number;
@@ -10936,6 +10940,8 @@ export interface components {
         };
         KickoffRoceSetting: {
             traffic_mark?: components["schemas"]["KickoffTrafficMark"];
+            /** @description Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports. */
+            roce_version?: number;
             source_profile?: components["schemas"]["KickoffFabricProfileSource"];
             /** @description Empty denotes the confirmed default group for this purpose. */
             network_group: string;
@@ -12123,6 +12129,8 @@ export interface components {
             fabric_type?: string;
             plane?: string;
             technology?: string;
+            /** @description Number of connections with explicit planned RoCEv2 intent. */
+            planned_rocev2_links?: number;
             /** @enum {string} */
             network_kind: "compute" | "cpu" | "storage" | "storage_shared" | "inband" | "oob" | "ethernet" | "infiniband" | "nvlink" | "other" | "unclassified";
             connection_count: number;
@@ -12550,6 +12558,8 @@ export interface components {
             physical_port_a_id?: string;
             /** Format: uuid */
             physical_port_b_id?: string;
+            /** @description Planned RoCE protocol version on this connection. */
+            planning_roce_version?: number;
             /** @description Confirmed connection use, including dedicated storage, converged storage and in-band or out-of-band management. */
             planning_network_purpose?: string;
             /**
@@ -19071,7 +19081,7 @@ export interface components {
         };
         ProvisionAlignmentSetting: {
             /** @enum {string} */
-            kind: "timezone" | "host_network" | "host_roce" | "driver_package" | "software_package" | "service_state";
+            kind: "timezone" | "host_network" | "host_roce" | "host_roce_version" | "driver_package" | "software_package" | "service_state";
             name: string;
             value: string;
         };
@@ -19299,6 +19309,8 @@ export interface components {
             bond_member_count?: number;
             /** Format: uuid */
             bond_owner_id?: string;
+            /** @description Planned RoCE protocol version on this connection. */
+            roce_version?: number;
             roce_mode?: string;
             pfc_priority?: number;
             ecn_enabled?: boolean;

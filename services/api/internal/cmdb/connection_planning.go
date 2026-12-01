@@ -14,7 +14,7 @@ import (
 )
 
 const connectionPlanningJSON = `jsonb_strip_nulls(jsonb_build_object(
- 'planning_network_group',p.planning_network_group,'planning_network_purpose',p.planning_network_purpose,
+ 'planning_roce_version',p.planning_roce_version,'planning_network_group',p.planning_network_group,'planning_network_purpose',p.planning_network_purpose,
  'planning_optical_assembly',p.planning_optical_assembly,'planning_fabric_id',p.planning_fabric_id,'planning_fabric_type',p.planning_fabric_type,'planning_plane',p.planning_plane,'planning_rail',p.planning_rail,
  'planning_unit',p.planning_unit,'planning_compute_pod',p.planning_compute_pod,
  'planning_line_rate_bps',p.planning_line_rate_bps,'planning_endpoint_a_affinity',p.planning_endpoint_a_affinity,
@@ -26,6 +26,7 @@ type planningConnection struct {
 	count                                              *int
 	lineRate                                           *int64
 	affinity, assembly                                 json.RawMessage
+	roceVersion                                        *int
 }
 
 func parsePlanningConnection(project uuid.UUID, deployment *uuid.UUID, fields map[string]string, a, b uuid.UUID, nameA, nameB string) (planningConnection, error) {
@@ -90,12 +91,23 @@ func parsePlanningConnection(project uuid.UUID, deployment *uuid.UUID, fields ma
 		key := uuid.NewSHA1(project, []byte("storage-bond:"+id.String()+":"+group))
 		owner, bond, count = &id, &key, &n
 	}
-	return planningConnection{group: group, plane: plane, rail: rail, unit: unit, pod: pod, purpose: purpose, fabricType: fabricType,
+	var roceVersion *int
+	if explicit := fields["network.planning_roce_version"]; explicit != "" {
+		if explicit != "2" {
+			return planningConnection{}, iam.Invalid
+		}
+		v := 2
+		roceVersion = &v
+	} else if purpose == "roce" || purpose == "rocev2" {
+		v := 2
+		roceVersion = &v
+	}
+	return planningConnection{roceVersion: roceVersion, group: group, plane: plane, rail: rail, unit: unit, pod: pod, purpose: purpose, fabricType: fabricType,
 		bond: bond, owner: owner, fabricID: fabricID, count: count, lineRate: lineRate, affinity: affinity, assembly: assembly}, nil
 }
 
 func (f planningConnection) args(prefix ...any) []any {
-	return append(prefix, f.group, f.plane, f.rail, f.bond, f.owner, f.count, f.unit, f.pod, f.lineRate, f.affinity, f.purpose, f.assembly, f.fabricID, f.fabricType)
+	return append(prefix, f.group, f.plane, f.rail, f.bond, f.owner, f.count, f.unit, f.pod, f.lineRate, f.affinity, f.purpose, f.assembly, f.fabricID, f.fabricType, f.roceVersion)
 }
 
 // Planning annotations belong to a physical connection period. Replanning
@@ -127,7 +139,7 @@ func (s *Service) applyImportedConnectionPlanning(r *http.Request, tx pgx.Tx, pr
       AND planning_line_rate_bps IS NOT DISTINCT FROM $10::bigint AND planning_endpoint_a_affinity IS NOT DISTINCT FROM $11::jsonb
       AND planning_network_purpose IS NOT DISTINCT FROM nullif($12::text,'') AND planning_optical_assembly IS NOT DISTINCT FROM $13::jsonb
       AND planning_fabric_id IS NOT DISTINCT FROM $14::uuid AND planning_fabric_type IS NOT DISTINCT FROM nullif($15::text,'')
-	  FROM cmdb.connection_period WHERE period_id=$1`, planning.args(period)...).Scan(&known, &same); err != nil || same {
+	  AND planning_roce_version IS NOT DISTINCT FROM $16::smallint FROM cmdb.connection_period WHERE period_id=$1`, planning.args(period)...).Scan(&known, &same); err != nil || same {
 		return out, err
 	}
 	if _, err := tx.Exec(r.Context(), `UPDATE cmdb.connection_period SET recorded_to=$2 WHERE period_id=$1`, period, known); err != nil {
@@ -138,9 +150,9 @@ func (s *Service) applyImportedConnectionPlanning(r *http.Request, tx pgx.Tx, pr
 	if err := tx.QueryRow(r.Context(), `INSERT INTO cmdb.connection_period
 	  (period_id,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision,valid_from,valid_to,recorded_from,provenance,
 	   planning_network_group,planning_plane,planning_rail,planning_bond_id,planning_bond_owner_id,planning_bond_member_count,
-       planning_unit,planning_compute_pod,planning_line_rate_bps,planning_endpoint_a_affinity,planning_network_purpose,planning_fabric_id,planning_fabric_type,planning_optical_assembly)
+       planning_unit,planning_compute_pod,planning_line_rate_bps,planning_endpoint_a_affinity,planning_network_purpose,planning_fabric_id,planning_fabric_type,planning_optical_assembly,planning_roce_version)
 	  SELECT $2,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision+1,valid_from,valid_to,$3,provenance||$4::jsonb,
-	    nullif($5::text,''),nullif($6::text,''),nullif($7::text,''),$8,$9,$10,nullif($11::text,''),nullif($12::text,''),$13,$14,nullif($15::text,''),$17,nullif($18::text,''),$16
+	    nullif($5::text,''),nullif($6::text,''),nullif($7::text,''),$8,$9,$10,nullif($11::text,''),nullif($12::text,''),$13,$14,nullif($15::text,''),$17,nullif($18::text,''),$16,$19
 	  FROM cmdb.connection_period WHERE period_id=$1 RETURNING revision`, planning.args(period, uuid.New(), known, provenance)...).Scan(&revision); err != nil {
 		return out, connectionError(err)
 	}

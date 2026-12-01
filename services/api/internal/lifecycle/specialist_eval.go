@@ -365,9 +365,22 @@ func evaluateProfessionalResultStream(profile h.LifecycleProfessionalProfile, ta
 		})
 	}
 	if cfg.Transport != "" && (nccl || nvPairs || profile.Kind == "rdma" && cfg.Transport != "rdma") {
+		expectedTransport := cfg.Transport
+		if cfg.Transport == "roce" {
+			expectedTransport = "rocev2"
+			pinned := map[uuid.UUID]bool{}
+			if result.Events != nil {
+				for _, event := range *result.Events {
+					if event.Kind == "rocev2_gid_selected" && event.AssetId != nil && members[*event.AssetId] {
+						pinned[*event.AssetId] = true
+					}
+				}
+			}
+			complete = complete && len(pinned) == len(members)
+		}
 		complete = complete && result.Events != nil &&
 			slices.ContainsFunc(*result.Events, func(event h.LifecycleProfessionalEvent) bool {
-				return event.Kind == "transport_verified" && event.Message == cfg.Transport
+				return event.Kind == "transport_verified" && event.Message == expectedTransport
 			}) && !slices.ContainsFunc(*result.Events, func(event h.LifecycleProfessionalEvent) bool {
 			return event.Kind == "transport_unverified"
 		})

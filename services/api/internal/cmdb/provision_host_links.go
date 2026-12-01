@@ -20,7 +20,7 @@ func (s *Service) ProvisionHostLinks(ctx context.Context, p iam.Principal, revis
 	rows, err := s.IAM.Pool.Query(ctx, `SELECT sides.owner,sides.peer,c.ci_id,sides.local_port,sides.peer_port,c.technology,
  l.planning_network_group,l.planning_network_purpose,l.planning_fabric_id,l.planning_plane,l.planning_rail,l.planning_unit,l.planning_compute_pod,l.planning_line_rate_bps,
  l.planning_bond_id,l.planning_bond_owner_id,l.planning_bond_member_count,l.planning_fabric_type,
- av.display_name,nearport.name,farport.name,identity.mac
+ l.planning_roce_version,av.display_name,nearport.name,farport.name,identity.mac
  FROM cmdb.revision_member m JOIN cmdb.connection_period l ON l.tenant_id=m.tenant_id AND l.period_id=m.connections_ref
  JOIN cmdb.physical_connection c ON c.tenant_id=m.tenant_id AND c.ci_id=l.connection_id
  CROSS JOIN LATERAL(VALUES(l.owner_asset_a_id,l.owner_asset_b_id,c.physical_port_a_id,c.physical_port_b_id),
@@ -43,7 +43,7 @@ func (s *Service) ProvisionHostLinks(ctx context.Context, p iam.Principal, revis
 	for rows.Next() {
 		var owner uuid.UUID
 		var v h.ProvisionHostLink
-		if err := rows.Scan(&owner, &v.PeerAssetId, &v.ConnectionId, &v.LocalPortId, &v.PeerPortId, &v.Technology, &v.NetworkGroup, &v.Purpose, &v.FabricId, &v.Plane, &v.Rail, &v.Unit, &v.Pod, &v.LineRateBps, &v.BondId, &v.BondOwnerId, &v.BondMemberCount, &v.FabricType, &v.PeerName, &v.LocalPortName, &v.PeerPortName, &v.PermanentMac); err != nil {
+		if err := rows.Scan(&owner, &v.PeerAssetId, &v.ConnectionId, &v.LocalPortId, &v.PeerPortId, &v.Technology, &v.NetworkGroup, &v.Purpose, &v.FabricId, &v.Plane, &v.Rail, &v.Unit, &v.Pod, &v.LineRateBps, &v.BondId, &v.BondOwnerId, &v.BondMemberCount, &v.FabricType, &v.RoceVersion, &v.PeerName, &v.LocalPortName, &v.PeerPortName, &v.PermanentMac); err != nil {
 			return nil, err
 		}
 		out[owner] = append(out[owner], v)

@@ -964,6 +964,12 @@ func distances(graph map[string][]pathEdge, source, medium string) map[string]fl
 }
 func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRevision, in c.KickoffInteractiveInput, p c.KickoffPlanningPolicy, kinds ModelKinds, prepared ...*cableIndex) ([]c.KickoffPlanningRecord, []c.KickoffPlanningRecord, int, *float32, *float32, []c.KickoffPlanningIssue) {
 	storageModes := siteStorageModes(in.SiteConstraints)
+	storageRoce := map[string]bool{}
+	if in.SiteConstraints != nil {
+		for _, g := range value(in.SiteConstraints.StorageGroups) {
+			storageRoce[g.NetworkGroup] = g.Intent != nil && g.Intent.Transport == "roce"
+		}
+	}
 	requirements := networkRequirements(in.SiteConstraints)
 	var index *cableIndex
 	if len(prepared) > 0 {
@@ -1051,6 +1057,9 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			out = append(out, c.KickoffPlanningRecord{RecordKey: "31-interface:" + portKey, Kind: "interface", Label: ep.d.key + "/" + value(logical.Attributes.InterfaceName), Status: "planned", Plane: ptr(e.plane), Item: logical})
 		}
 		engineering := map[string]string{"network.technology": e.technology, "network.purpose": purpose, "network.planning_usage": interfaceUse, "network.group": e.group, "network.planning_family": e.plane, "network.planning_source": "interactive"}
+		if purpose == "roce" || (e.plane == "storage" || sharedStorage) && storageRoce[e.group] {
+			engineering["network.planning_roce_version"] = "2"
+		}
 		if e.plane == "storage_backend" {
 			engineering["network.planning_family"] = "storage"
 			engineering["network.planning_plane"] = "storage_backend"

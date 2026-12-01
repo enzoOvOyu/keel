@@ -580,6 +580,15 @@ func (s *Service) loadCommittedNetworks(r *http.Request, db parameterReader, p u
 			return err
 		}
 	}
+	if out.Payload.ComputeNetworks != nil {
+		for i := range *out.Payload.ComputeNetworks {
+			g := &(*out.Payload.ComputeNetworks)[i]
+			if g.Technology == "roce" {
+				v := 2
+				g.RoceVersion = &v
+			}
+		}
+	}
 	if len(storageRaw) > 0 {
 		var storage []k.KickoffSiteStorageGroup
 		if err = json.Unmarshal(storageRaw, &storage); err != nil {
@@ -587,6 +596,10 @@ func (s *Service) loadCommittedNetworks(r *http.Request, db parameterReader, p u
 		}
 		var handoff []k.StorageNetworkHandoff
 		for _, group := range storage {
+			if group.Intent != nil && group.Intent.Transport == "roce" {
+				v := 2
+				group.Intent.RoceVersion = &v
+			}
 			if group.Mode == "converged" || group.Mode == "dedicated" && group.Intent != nil {
 				mode := k.StorageNetworkHandoffMode(group.Mode)
 				handoff = append(handoff, k.StorageNetworkHandoff{

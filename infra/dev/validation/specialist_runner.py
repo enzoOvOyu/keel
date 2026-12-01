@@ -284,6 +284,56 @@ class SpecialistRun:
                 matches.append(dict(rank=int(rank), asset_id=self.host_ids[host], gpu_uuid=gpu, pci_bdf=bdf))
         return matches[0] if len(matches) == 1 else None
 
+    def roce_port_gids(self, node, binding):
+        device = binding["device"]
+        if not HOST.fullmatch(device):
+            raise ValueError("invalid site RDMA device")
+        port = integer(binding, "port", 1, 255, 1)
+        root = f"/sys/class/infiniband/{device}/ports/{port}"
+        # Read the GID, type and netdev together on the selected target.
+        program = """import json,sys,pathlib
+p=pathlib.Path(sys.argv[1])
+def read(f):
+ try:return f.read_text().strip()
+ except OSError:return ''
+print(json.dumps({t.name:[read(p/'gid_attrs/ndevs'/t.name),read(p/'gids'/t.name)] for t in (p/'gid_attrs/types').glob('*') if t.name.isdecimal() and read(t)=='RoCE v2' and read(p/'gids'/t.name).strip(':0') and read(p/'link_layer')=='Ethernet' and read(p/'state').startswith('4:')}))
+"""
+        output, code = self.execute("rocev2-port-gids", self.launch(["python3", "-c", program, root], nodes=[node]))
+        gids = json.loads(output.strip()) if not code else {}
+        accepted = set()
+        address = ipaddress.ip_address(binding["address"]) if binding.get("address") else None
+        for i, (dev, gid) in gids.items():
+            ip = ipaddress.ip_address(gid)
+            if address and address not in (ip, getattr(ip, "ipv4_mapped", None)):
+                continue
+            if dev and (not binding.get("netdev") or dev == binding["netdev"]):
+                accepted.add(int(i))
+        if binding.get("gid_index") is not None:
+            accepted &= {integer(binding, "gid_index", 0, 255)}
+        if not accepted:
+            raise ValueError(f"{node['host']} {device}/{port}: no active RoCEv2 GID matches the selected endpoint")
+        return accepted
+
+    def nccl_roce_bindings(self, environment):
+        pins = {}
+        for node in self.nodes:
+            # The NCCL experiment can have several approved rails on each host.
+            bindings = node.get("nccl_roce_ports") or [dict(device=node.get("rdma_device",""),port=node.get("rdma_port",1),address=node.get("rdma_address"),gid_index=node.get("rdma_gid_index"),netdev=node.get("rdma_netdev"))]
+            choices = [self.roce_port_gids(node,b) for b in bindings]
+            common = set.intersection(*choices)
+            previous = environment.get("NCCL_IB_GID_INDEX", "-1")
+            if previous != "-1":
+                common &= {int(previous)}
+            if len(common) != 1:
+                raise ValueError(f"{node['host']}: select a common RoCEv2 GID using the site rail address or gid_index")
+            hcas = ",".join(f"{b['device']}:{b.get('port',1)}" for b in bindings)
+            pin = {"NCCL_IB_HCA":"="+hcas, "NCCL_IB_GID_INDEX":str(min(common)), "NCCL_IB_ROCE_VERSION_NUM":"2","NCCL_NET":"IB"}
+            if environment.get("NCCL_IB_HCA") not in (None, pin["NCCL_IB_HCA"]):
+                raise ValueError("NCCL_IB_HCA disagrees with the approved site rail list")
+            pins[short_host(node["host"])] = pin
+            self.result["events"].append(dict(timestamp=now(),kind="rocev2_gid_selected",asset_id=node["asset"],message=f"{hcas} · GID {min(common)} · RoCEv2"))
+        return pins
+
     def nccl(self):
         collective = self.cfg["collective"]
         program = Path(path(self.tool["binary_dir"], "NCCL binary directory")) / COLLECTIVE_BINARIES[collective]
@@ -303,19 +353,23 @@ class SpecialistRun:
         environment = dict(os.environ, **self.tool.get("environment", {}))
         environment["NCCL_DEBUG"] = "INFO"
         transport = self.cfg.get("transport")
-        if transport in ("ib", "roce", "rdma"):
+        if transport in ("ib", "rdma"):
             actual_layer = self.rdma_link_layer()
             if actual_layer is None or (transport != "rdma" and actual_layer != transport):
                 raise ValueError("selected hosts lack complete active NIC evidence for the approved fabric")
             self.result["events"].append(dict(timestamp=now(), kind="rdma_link_layer", message=actual_layer))
         if transport == "nvlink" and not (self.confirm_local_nvlink(inventory) if len(self.nodes) == 1 else self.confirm_nvlink_fabric(inventory)):
             raise ValueError("selected GPUs do not share the approved healthy NVLink fabric")
+        pins = self.nccl_roce_bindings(environment) if transport == "roce" else {}
         steps = []
         for first, last, factor in sweeps:
             arguments = [str(program), *self.tool_args, "-b", str(first), "-e", str(last),
                          "-g", "1", "-w", str(warmup), "-n", str(iterations), "-c", "1"]
             if factor:
                 arguments += ["-f", str(factor)]
+            if pins:
+                wrapper = "import json,os,socket,sys; host=os.environ.get('SLURMD_NODENAME') or socket.gethostname(); os.environ.update(json.loads(sys.argv[1])[host.split('.')[0].lower()]); os.execvp(sys.argv[2],sys.argv[2:])"
+                arguments = ["python3", "-c", wrapper, json.dumps(pins), *arguments]
             steps.append((self.launch(self.observe_command(arguments), tasks_per_node=count, gpu_per_task=1),
                           {size for size in sizes if first <= size <= last}))
         started = time.monotonic()
@@ -353,7 +407,7 @@ class SpecialistRun:
             if transport in ("ib", "roce", "rdma", "socket", "nvlink"):
                 routes = channel_routes
                 if transport in ("ib", "roce", "rdma"):
-                    is_approved_net = lambda route: route.startswith("NET/IB") or route.startswith("NET/OFI")
+                    is_approved_net = lambda route: route.startswith("NET/IB") or (transport != "roce" and route.startswith("NET/OFI"))
                     verified = any(is_approved_net(route) for route in routes)
                     verified = verified and all(route.startswith("P2P/") or is_approved_net(route) for route in routes)
                 elif transport == "socket":
@@ -366,8 +420,8 @@ class SpecialistRun:
                 if not verified:
                     complete = False
                     self.result["events"].append(dict(timestamp=now(), kind="transport_unverified", message="Report did not verify the approved transport on the collective paths"))
-                else:
-                    self.result["events"].append(dict(timestamp=now(), kind="transport_verified", message=transport))
+                elif transport != "roce" or (code == 0 and reported_final and found and self.result["ranks"]):
+                    self.result["events"].append(dict(timestamp=now(), kind="transport_verified", message="rocev2" if transport=="roce" else transport))
             if observed_transport:
                 self.result["events"].append(dict(timestamp=now(), kind="transport_observed", message=observed_transport))
             if code and not reported_final:
@@ -507,7 +561,7 @@ class SpecialistRun:
             if len(planes) != 1:
                 raise ValueError("both RDMA hosts must belong to the same frozen network plane")
             _, observed_transport = planes.pop()
-            if transport and transport != observed_transport:
+            if transport and transport not in ("rdma", observed_transport):
                 raise ValueError("the approved transport differs from the recorded network plane")
             transport = observed_transport
             for node in self.nodes:
@@ -518,14 +572,16 @@ class SpecialistRun:
                 node.update(rdma_device=binding["device"], rdma_port=binding["port"], rdma_address=binding["address"],
                             rdma_gid_index=binding.get("gid_index"), rdma_netdev=binding.get("netdev"),
                             lossless_priority=binding.get("lossless_priority"))
-                if transport == "roce" and node["rdma_gid_index"] is None:
-                    raise ValueError("an approved RoCE binding must identify the GID used by that physical port")
+
         client, server = self.nodes
         if transport in {"roce", "ib"}:
             if not self.confirm_rdma_layer(transport):
                 raise ValueError("RDMA endpoints do not expose the approved active transport")
-            self.result["events"].append(dict(timestamp=now(), kind="transport_verified", message=transport))
             for node in self.nodes:
+                if transport == "roce":
+                    indices = self.roce_port_gids(node,dict(device=node["rdma_device"],port=node.get("rdma_port",1),address=node.get("rdma_address"),netdev=node.get("rdma_netdev"),gid_index=node.get("rdma_gid_index")))
+                    node["rdma_gid_index"] = min(indices)
+                    self.result["events"].append(dict(timestamp=now(),kind="rocev2_gid_selected",asset_id=node["asset"],message=f"{node['rdma_device']}/{node.get('rdma_port',1)} · GID {min(indices)} · RoCEv2"))
                 binding = self.network_endpoints.get(node["asset"])
                 if binding:
                     self.result["events"].append(dict(timestamp=now(), kind="rdma_fabric_port", asset_id=node["asset"],
@@ -582,6 +638,8 @@ class SpecialistRun:
                     dims = {"mode": direction} if direction else {}
                     self.measurements.append(quantity(metric, "count", total - prior, asset_id=asset, timestamp=now(), **dims))
         if code == 0 and measurements and elapsed > 0:
+            if transport in {"ib","roce"}:
+                self.result["events"].append(dict(timestamp=now(),kind="transport_verified",message="rocev2" if transport=="roce" else transport))
             self.result.update(execution_state="completed", elapsed_seconds=elapsed)
 
     def read_rdma_counters(self, transport):

@@ -51184,6 +51184,12 @@
               "type": "string"
             }
           },
+          "roce_version": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 2,
+            "description": "Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports."
+          },
           "roce_mode": {
             "type": "string",
             "enum": [
@@ -51211,6 +51217,12 @@
               "vast_dase",
               "dell_powerscale_f710"
             ]
+          },
+          "roce_version": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 2,
+            "description": "Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports."
           },
           "transport": {
             "type": "string",
@@ -56801,6 +56813,12 @@
           "traffic_mark": {
             "$ref": "#/components/schemas/KickoffTrafficMark"
           },
+          "roce_version": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 2,
+            "description": "Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports."
+          },
           "source_profile": {
             "$ref": "#/components/schemas/KickoffFabricProfileSource"
           },
@@ -61777,6 +61795,11 @@
           "technology": {
             "type": "string"
           },
+          "planned_rocev2_links": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of connections with explicit planned RoCEv2 intent."
+          },
           "network_kind": {
             "type": "string",
             "enum": [
@@ -63499,6 +63522,12 @@
           "physical_port_b_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "planning_roce_version": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 2,
+            "description": "Planned RoCE protocol version on this connection."
           },
           "planning_network_purpose": {
             "type": "string",
@@ -92584,6 +92613,7 @@
               "timezone",
               "host_network",
               "host_roce",
+              "host_roce_version",
               "driver_package",
               "software_package",
               "service_state"
@@ -93319,6 +93349,12 @@
           "bond_owner_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "roce_version": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 2,
+            "description": "Planned RoCE protocol version on this connection."
           },
           "roce_mode": {
             "type": "string"

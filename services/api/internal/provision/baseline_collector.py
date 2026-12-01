@@ -342,6 +342,59 @@ def physical_interface(mac):
     return matches[0]
 
 
+def align_roce_version(item, apply, rdma_root=Path("/sys/class/infiniband"), cm_root=Path("/sys/kernel/config/rdma_cm")):
+    """Plan, port capability and the CM default have distinct evidence."""
+    row = dict(setting=item, before="", after="", command="", status="unavailable")
+    try:
+        wanted = json.loads(item["value"])
+        if wanted["version"] != 2:
+            raise ValueError("Unsupported planned RoCE version")
+        dev = physical_interface(wanted.get("mac"))
+        ports = {}
+        for entry in rdma_root.glob("*/ports/*/gid_attrs/ndevs/*"):
+            if read(entry) != dev:
+                continue
+            port = entry.parents[2]
+            if read(port / "link_layer") != "Ethernet":
+                continue
+            indices = ports.setdefault(port, [])
+            gid = read(port / "gids" / entry.name)
+            if read(port / "gid_attrs/types" / entry.name) == "RoCE v2" and gid.strip(":0"):
+                indices.append(entry.name)
+        if len(ports) != 1:
+            raise ValueError("规划网口没有唯一对应的 RDMA 端口")
+        port, indices = next(iter(ports.items()))
+        if not indices:
+            raise ValueError("该端口未读到可用的 RoCEv2 GID")
+        hca = port.parents[1].name
+        mode = cm_root / hca / "ports" / port.name / "default_roce_mode"
+        def observed():
+            val = read(mode)
+            if not val:
+                result, error = probe(["cma_roce_mode", "-d", hca, "-p", port.name])
+                if not error:
+                    match = re.search(r"RoCE v[12]\b", result)
+                    val = match.group() if match else ""
+            return val
+        row["before"] = row["after"] = observed()
+        row["detail"] = f"{dev} · {hca}/{port.name} · RoCEv2 GID " + ", ".join(sorted(indices,key=int)) + " · RDMA CM 默认值；实际业务使用见通信测试"
+        if row["before"] not in ("RoCE v2", "RoCE v1", "IB/RoCE v1"):
+            return row
+        if row["before"] != "RoCE v2":
+            change = ["cma_roce_mode", "-d", hca, "-p", port.name, "-m", "2"]
+            row["command"] = shlex.join(change)
+            if apply:
+                _, error = probe(change)
+                if error:
+                    row.update(status="failed", detail=error)
+                    return row
+                row["after"] = observed()
+        row["status"] = "aligned" if row["after"] == "RoCE v2" else "drift"
+    except (ValueError, OSError) as exc:
+        row["detail"] = str(exc)
+    return row
+
+
 def align_roce(item, apply):
     desired = json.loads(item["value"])
     row = dict(setting=item, before="", after="", command="", status="unavailable")
@@ -532,6 +585,9 @@ def alignment_settings(request, identity):
     for item in request["settings"]:
         kind, name, value = item["kind"], item["name"], item["value"]
         allowed = request["mode"] == "apply" and item in (request.get("apply") or [])
+        if kind == "host_roce_version":
+            results.append(align_roce_version(item, allowed))
+            continue
         if kind == "host_roce":
             results.append(align_roce(item, allowed))
             continue

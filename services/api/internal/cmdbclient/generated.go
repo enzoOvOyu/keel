@@ -5965,6 +5965,9 @@ type CmdbConnection struct {
 	// PlanningRail Explicit reference wiring rail, scoped by the planning group and plane.
 	PlanningRail *string `json:"planning_rail,omitempty"`
 
+	// PlanningRoceVersion Planned RoCE protocol version on this connection.
+	PlanningRoceVersion *int `json:"planning_roce_version,omitempty"`
+
 	// PlanningUnit Stable planning scalable-unit key within the project, scoped by the fixed network group.
 	PlanningUnit *string             `json:"planning_unit,omitempty"`
 	Provenance   []CmdbProvenanceRef `json:"provenance"`
@@ -9668,10 +9671,13 @@ type StorageNetworkIntent struct {
 	BackendLinkGbps *int `json:"backend_link_gbps,omitempty"`
 
 	// HostLinkGbps Planned host-side storage link rate. Omission retains the common rate in link_gbps for legacy planning inputs.
-	HostLinkGbps *int                          `json:"host_link_gbps,omitempty"`
-	LinkGbps     int                           `json:"link_gbps"`
-	Solution     StorageNetworkIntentSolution  `json:"solution"`
-	Transport    StorageNetworkIntentTransport `json:"transport"`
+	HostLinkGbps *int `json:"host_link_gbps,omitempty"`
+	LinkGbps     int  `json:"link_gbps"`
+
+	// RoceVersion Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports.
+	RoceVersion *int                          `json:"roce_version,omitempty"`
+	Solution    StorageNetworkIntentSolution  `json:"solution"`
+	Transport   StorageNetworkIntentTransport `json:"transport"`
 }
 
 // StorageNetworkIntentSolution defines model for StorageNetworkIntent.Solution.

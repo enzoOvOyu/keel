@@ -101,7 +101,12 @@ func fixedStoragePlans(assets []cm.CmdbAsset, released []k.StorageNetworkHandoff
 		if intent == nil {
 			return nil
 		}
-		return &f.StorageNetworkIntent{
+		var version *int
+		if intent.Transport == "roce" {
+			v := 2
+			version = &v
+		}
+		return &f.StorageNetworkIntent{RoceVersion: version,
 			Solution: f.StorageNetworkIntentSolution(intent.Solution), Transport: f.StorageNetworkIntentTransport(intent.Transport),
 			LinkGbps: intent.LinkGbps, HostLinkGbps: intent.HostLinkGbps, BackendLinkGbps: intent.BackendLinkGbps,
 		}

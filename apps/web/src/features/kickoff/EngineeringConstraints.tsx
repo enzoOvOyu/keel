@@ -196,7 +196,7 @@ export function EngineeringConstraints({
       item.compact_reference_su === false &&
         w("预留完整 SU 布线", "Reserve full SU wiring"),
       item.compute_technology &&
-        { ethernet: "Ethernet", roce: "RoCE", infiniband: "InfiniBand" }[
+        { ethernet: "Ethernet", roce: "RoCEv2", infiniband: "InfiniBand" }[
           item.compute_technology
         ],
       item.compute_cluster && w("集群 ", "Cluster ") + item.compute_cluster,

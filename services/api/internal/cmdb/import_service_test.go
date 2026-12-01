@@ -699,6 +699,11 @@ func TestImportDomainTransaction(t *testing.T) {
 			}
 			var fabricLinks c.CmdbRevisionConnectionsPage
 			read("connections&planning_fabric_id="+fabrics.Items[0].FabricId.String(), &fabricLinks)
+			for _, link := range fabricLinks.Items {
+				if link.PlanningRoceVersion == nil || *link.PlanningRoceVersion != 2 {
+					t.Fatal("frozen RoCE member lost protocol version", link.ConnectionId)
+				}
+			}
 			if len(fabricLinks.Items) != 3 || fabricLinks.Items[0].PlanningNetworkPurpose == nil ||
 				*fabricLinks.Items[0].PlanningNetworkPurpose != "roce" {
 				t.Fatalf("fixed Fabric member query dropped confirmed connection facts: %+v", fabricLinks)

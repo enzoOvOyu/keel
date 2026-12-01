@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.39.0",
+    "version": "0.40.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -13805,6 +13805,12 @@
               "type": "string"
             }
           },
+          "roce_version": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 2,
+            "description": "Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports."
+          },
           "roce_mode": {
             "type": "string",
             "enum": ["lossless", "lossy"],
@@ -13829,6 +13835,12 @@
               "vast_dase",
               "dell_powerscale_f710"
             ]
+          },
+          "roce_version": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 2,
+            "description": "Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports."
           },
           "transport": {
             "type": "string",

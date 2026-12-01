@@ -3,6 +3,7 @@ import io
 import json
 import os
 import tarfile
+import tempfile
 import importlib.util
 from pathlib import Path
 import subprocess
@@ -16,6 +17,30 @@ spec.loader.exec_module(collector)
 
 
 class BaselineCollectorTest(unittest.TestCase):
+    def test_roce_version_requires_usable_gid_and_default_readback(self):
+        item = {"kind": "host_roce_version", "name": "port", "value": json.dumps({"mac": "00:00:00:00:00:01", "version": 2})}
+        with tempfile.TemporaryDirectory() as folder, patch.object(collector, "physical_interface", return_value="eth5"):
+            root = Path(folder)
+            port = root / "rdma/mlx5_0/ports/1"
+            mode = root / "cm/mlx5_0/ports/1/default_roce_mode"
+            mode.parent.mkdir(parents=True)
+            mode.write_text("RoCE v1")
+            for name, value in {"link_layer": "Ethernet", "gid_attrs/types/3": "RoCE v2", "gid_attrs/ndevs/3": "eth5", "gids/3": "::ffff:10.1.0.1"}.items():
+                path = port / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(value)
+            def check(apply):
+                return collector.align_roce_version(item, apply, root / "rdma", root / "cm")
+            self.assertEqual(check(False)["status"], "drift")
+            def set_mode(args):
+                self.assertEqual(args, ["cma_roce_mode", "-d", "mlx5_0", "-p", "1", "-m", "2"])
+                mode.write_text("RoCE v2")
+                return "", ""
+            with patch.object(collector, "probe", side_effect=set_mode):
+                self.assertEqual(check(True)["status"], "aligned")
+            (port / "gid_attrs/types/3").write_text("IB/RoCE v1")
+            self.assertEqual(check(False)["status"], "unavailable")
+
     def test_gpu_empty_requires_successful_probe(self):
         with patch.object(collector.subprocess, "check_output", side_effect=FileNotFoundError):
             self.assertEqual(collector.gpu_inventory({}, {})[2], "not_collected")
