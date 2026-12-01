@@ -18,8 +18,8 @@ type topologyContextReader interface {
 	TopologyPreparationContexts(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) (map[uuid.UUID]map[string]any, error)
 }
 
-func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID, revision uuid.UUID, targets []uuid.UUID, selectedViews []string, issues *[]k.KickoffRuleResult, knownAt time.Time) ([]map[string]any, error) {
-	followups, assemblyMembers, err := s.topologySourceFollowups(r, p, d, revision, knownAt, selectedViews)
+func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID, revision uuid.UUID, targets []uuid.UUID, selectedViews []string, issues *[]k.KickoffRuleResult, knownAt time.Time, imports []uuid.UUID) ([]map[string]any, error) {
+	followups, assemblyMembers, err := s.topologySourceFollowups(r, p, d, revision, knownAt, selectedViews, imports)
 	if err != nil {
 		return nil, err
 	}
@@ -32,7 +32,7 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		return nil, e
 	}
 	// Only stable, already resolved candidate-to-CI associations can prefill a gap.
-	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT coalesce(c.result_ci_id,c.target_ci_id),c.candidate_id,c.import_id,c.revision,c.content FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND coalesce(c.result_ci_id,c.target_ci_id)=ANY($4::uuid[]) AND c.review_state='accepted' AND c.committed_at IS NOT NULL AND c.committed_at<=$5 AND c.content->>'entity_type'='device' ORDER BY c.committed_at DESC,c.candidate_id`, iam.Current(r).TenantID, p, d, targets, knownAt)
+	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT coalesce(c.result_ci_id,c.target_ci_id),c.candidate_id,c.import_id,c.revision,c.content FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND coalesce(c.result_ci_id,c.target_ci_id)=ANY($4::uuid[]) AND c.review_state='accepted' AND c.committed_at IS NOT NULL AND c.committed_at<=$5 AND c.content->>'entity_type'='device' AND ($6::uuid[] IS NULL OR j.import_id=ANY($6)) ORDER BY c.committed_at DESC,c.candidate_id`, iam.Current(r).TenantID, p, d, targets, knownAt, imports)
 	if e != nil {
 		return nil, e
 	}
@@ -88,7 +88,7 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 			}
 		}
 	}
-	recognizedPorts, err := s.topologySourcePorts(r, p, d, aliases, knownAt)
+	recognizedPorts, err := s.topologySourcePorts(r, p, d, aliases, knownAt, imports)
 	if err != nil {
 		return nil, err
 	}
@@ -259,7 +259,7 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		out = append(out, payload)
 	}
 	*issues = applicableIssues
-	sourceGaps, err := s.topologySourceRecordGaps(r, p, d, revision, knownAt, selectedViews)
+	sourceGaps, err := s.topologySourceRecordGaps(r, p, d, revision, knownAt, selectedViews, imports)
 	if err != nil {
 		return nil, err
 	}
@@ -302,5 +302,5 @@ func hasPreparationView(views []string, target string) bool {
 	return false
 }
 func preparationIssue(revision, id uuid.UUID, code, field, message string) k.KickoffRuleResult {
-	return k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v6", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: "warning", Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: []k.KickoffScenarioKey{}}
+	return k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v7", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: "warning", Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: []k.KickoffScenarioKey{}}
 }

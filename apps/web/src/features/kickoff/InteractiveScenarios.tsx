@@ -1,6 +1,5 @@
 import { ProvisionReleasePreparation } from "../provision/ReleasePreparation";
-import { Link, Navigate, useSearchParams } from "@/routing";
-import { Button } from "@keel/ui/components/button";
+import { Navigate, useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { Network, Server, Workflow, Clock3 } from "lucide-react";
 import { Badge } from "@keel/ui/components/badge";
@@ -15,7 +14,13 @@ import { TopologyPreparation } from "./TopologyPreparation";
 
 export function ScenarioPreparationWorkspace({
   sourceImport = false,
-}: { sourceImport?: boolean } = {}) {
+  planningGeneration,
+  planningImportId,
+}: {
+  sourceImport?: boolean;
+  planningGeneration?: string;
+  planningImportId?: string;
+} = {}) {
   const [params, setParams] = useSearchParams();
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
@@ -27,7 +32,13 @@ export function ScenarioPreparationWorkspace({
     : "topology";
   const committedInput = sourceImport
     ? { import_id: params.get("import_id") || undefined }
-    : { generation_id: params.get("generation") || undefined };
+    : {
+        generation_id:
+          planningGeneration || params.get("generation") || undefined,
+      };
+  const topologyInput = sourceImport
+    ? committedInput
+    : { generation_id: planningGeneration || committedInput.generation_id };
   const target = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params);
     next.delete("panel");
@@ -138,18 +149,11 @@ export function ScenarioPreparationWorkspace({
           value={s.key}
           className="mt-0 min-w-0 space-y-5"
         >
-          {s.key !== "fabric" && (
+          {s.key === "provisioning" && (
             <section className="rounded-xl border bg-card px-5 py-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-semibold">{s.title}</h2>
                 <div className="flex items-center gap-2">
-                  {sourceImport && s.key === "topology" && (
-                    <Button variant="outline" size="sm" asChild>
-                      <Link to="/kickoff/results">
-                        {w("识别工作区", "Recognition workspace")}
-                      </Link>
-                    </Button>
-                  )}
                   <Badge variant="outline">{s.product}</Badge>
                 </div>
               </div>
@@ -160,18 +164,21 @@ export function ScenarioPreparationWorkspace({
           )}
           {s.key === "topology" ? (
             <TopologyPreparation
+              key={topologyInput.generation_id || topologyInput.import_id}
               embedded
-              committedInput={committedInput}
+              committedInput={topologyInput}
+              planningImportId={planningImportId}
               navigation={
                 sourceImport
                   ? undefined
                   : {
-                      scenarios: target({
-                        step: "scenarios",
-                        scenario: "topology",
+                      review: target({
+                        step: "review",
+                        ...(topologyInput.generation_id
+                          ? { generation: topologyInput.generation_id }
+                          : {}),
                       }),
-                      review: target({ step: "review" }),
-                      layout: target({ step: "input", input_focus: "room" }),
+                      input: target({ step: "input" }),
                       tasks: target({
                         step: "scenarios",
                         panel: "tasks",
@@ -202,8 +209,11 @@ export function ScenarioPreparationWorkspace({
   );
 }
 
-export function InteractiveScenarioWorkspace() {
-  return <ScenarioPreparationWorkspace />;
+export function InteractiveScenarioWorkspace(props: {
+  planningGeneration?: string;
+  planningImportId?: string;
+}) {
+  return <ScenarioPreparationWorkspace {...props} />;
 }
 
 // 历史入口回到第四步，保留原项目、方案及版本参数。

@@ -1,35 +1,44 @@
-import { usePreparationTasks } from "./PreparationTasks";
+import { useEffect, useState } from "react";
+import { Link } from "@/routing";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  ClipboardCheck,
+  Loader2,
+  ScanLine,
+} from "lucide-react";
+import { api, APIError, csrfHeaders, unwrap } from "@keel/api-client/index";
+import type { components } from "@keel/api-client/schema";
+import { Button } from "@keel/ui/components/button";
+import { ErrorNotice } from "../admin/common";
+import { useEngineering } from "../project/context";
 import { KickoffLayout } from "./Layout";
+import { usePreparationTasks } from "./PreparationTasks";
 import { newPlanningID } from "./interactive-api";
 import { RackConfigurationGroup } from "./RackConfigurationGroup";
 import { AdoptPlacementGroup } from "./AdoptPlacementGroup";
 import { TopologyGapTask } from "./TopologyGapTask";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import { Link } from "@/routing";
-import {
-  useQuery,
-  useInfiniteQuery,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
-import { ArrowRight, Check, Loader2, ScanLine } from "lucide-react";
-import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
-import type { components } from "@keel/api-client/schema";
-import { Button } from "@keel/ui/components/button";
-import { Badge } from "@keel/ui/components/badge";
-import { Checkbox } from "@keel/ui/components/checkbox";
-import { Skeleton } from "@keel/ui/components/skeleton";
-import { useEngineering } from "../project/context";
-import { ErrorNotice } from "../admin/common";
+
 type S = components["schemas"];
-function issueGroup(issue: S["KickoffRuleResult"]) {
+type Gap = S["KickoffRuleResult"];
+const allViews: S["KickoffTopologyPreparation"]["view_scope"] = [
+  "global",
+  "network_architecture",
+  "physical_cabling",
+  "link_tracing",
+  "rack_detail",
+];
+const scenarioPath = { scenarioKey: "topology" } as const;
+const currentRule = "topology-preparation-v7";
+
+function issueGroup(issue: Gap) {
   if (
     issue.rule_id === "PLACEMENT_REQUIRED" &&
     issue.preparation_context?.input_state === "source_available"
@@ -39,126 +48,177 @@ function issueGroup(issue: S["KickoffRuleResult"]) {
     (issue.rule_id === "MODEL_REQUIRED" &&
       issue.preparation_context?.asset_type === "rack")
     ? "RACK_CONFIGURATION"
-    : issue.rule_id;
+    : issue.rule_id.split(":")[0];
 }
-type BatchGroup =
-  "PLACEMENT_REVIEW" | "PLACEMENT_REQUIRED" | "RACK_CONFIGURATION";
-function isBatchGroup(group: string): group is BatchGroup {
-  return (
-    group === "PLACEMENT_REVIEW" ||
-    group === "PLACEMENT_REQUIRED" ||
-    group === "RACK_CONFIGURATION"
-  );
-}
-const views = [
-  ["global", "全局拓扑", "Global topology"],
-  ["network_architecture", "网络架构", "Network architecture"],
-  ["physical_cabling", "物理布线", "Physical cabling"],
-  ["link_tracing", "链路追踪", "Link tracing"],
-  ["rack_detail", "机柜详情", "Rack detail"],
-] as const;
-function EmbeddedPreparation({
-  children,
-}: {
-  children: ReactNode;
-  title: string;
-  description: string;
-}) {
-  return <div className="space-y-5">{children}</div>;
-}
+
 export function TopologyPreparation({
   navigation,
   committedInput,
+  planningImportId,
   embedded = false,
 }: {
   committedInput?: { import_id?: string; generation_id?: string };
+  planningImportId?: string;
   navigation?: {
-    scenarios: string;
     review: string;
     tasks: string;
-    layout?: string;
+    input?: string;
   };
   embedded?: boolean;
 } = {}) {
-  const Shell = embedded ? EmbeddedPreparation : KickoffLayout;
+  const { i18n } = useTranslation();
+  const content = (
+    <TopologyGapCheck
+      navigation={navigation}
+      committedInput={committedInput}
+      planningImportId={planningImportId}
+    />
+  );
+  return embedded ? (
+    content
+  ) : (
+    <KickoffLayout
+      title={
+        i18n.language.startsWith("zh") ? "拓扑准备" : "Topology preparation"
+      }
+      description=""
+    >
+      {content}
+    </KickoffLayout>
+  );
+}
+
+function TopologyGapCheck({
+  navigation,
+  committedInput,
+  planningImportId,
+}: {
+  committedInput?: { import_id?: string; generation_id?: string };
+  planningImportId?: string;
+  navigation?: {
+    review: string;
+    tasks: string;
+    input?: string;
+  };
+}) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const scope = useEngineering();
   const cache = useQueryClient();
-  const [task, setTask] = useState<S["KickoffRuleResult"][]>();
-  const [batchTask, setBatchTask] = useState<{
-    group: BatchGroup;
-    items: S["KickoffRuleResult"][];
-    initialItem?: string;
-    readinessId: string;
-    project?: string;
-    deployment?: string;
-  }>();
-  const [changed, setChanged] = useState(false);
-  const [recalculateQueued, setRecalculateQueued] = useState(false);
-  const tenant = scope.data?.tenant_id;
   const project = scope.data?.project_id ?? undefined;
   const deployment = scope.data?.deployment_id || undefined;
-  const key = ["kickoff", "topology-preparation", tenant, project, deployment];
+  const canPrepare = !!scope.data?.permissions.includes(
+    "kickoff.scenario.prepare",
+  );
+  const canWrite =
+    canPrepare && !!scope.data?.permissions.includes("cmdb.assets.update");
+  const interactive = !!navigation;
+  const requestedImport = planningImportId ?? committedInput?.import_id;
+  const generation = committedInput?.generation_id;
   const query = { project_id: project!, deployment_id: deployment };
-  const can = !!scope.data?.permissions.includes("kickoff.scenario.prepare");
-  const [editedViews, setEditedViews] = useState<string[] | null>(null);
+  const key = ["kickoff", "topology-preparation", project, deployment];
+  const inputKey = [...key, "input", requestedImport, generation];
+  const [target, setTarget] = useState<{
+    code: string;
+    issues: Gap[];
+    readinessId: string;
+  }>();
+  const [refreshRequested, setRefreshRequested] = useState(false);
+  const input = useQuery({
+    queryKey: inputKey,
+    enabled: !!project && (!!requestedImport || (canPrepare && !generation)),
+    retry: false,
+    queryFn: async ({ signal }) => {
+      if (requestedImport) {
+        const job = unwrap(
+          await api.GET("/kickoff/imports/{importId}", {
+            signal,
+            params: { path: { importId: requestedImport } },
+          }),
+        );
+        let revision = job.versions.committed_cmdb_revision_id;
+        if (job.state === "completed" && !revision && canPrepare) {
+          const input = unwrap(
+            await api.POST("/kickoff/scenario-input", {
+              signal,
+              params: { query, header: csrfHeaders() },
+              body: generation
+                ? { generation_id: generation }
+                : { import_id: job.import_id },
+            }),
+          );
+          revision = input.cmdb_revision_id;
+        }
+        return {
+          importId: job.import_id,
+          revision,
+          state: job.state,
+          counts: job.counts,
+        };
+      }
+      const response = await api.POST("/kickoff/scenario-input", {
+        signal,
+        params: { query, header: csrfHeaders() },
+        body: {},
+      });
+      if (!interactive && response.response.status === 422) {
+        const imports = unwrap(
+          await api.GET("/kickoff/imports", {
+            signal,
+            params: { query: { ...query, limit: 20 } },
+          }),
+        );
+        const partial = imports.items.find(
+          (job) =>
+            job.state === "partially_committed" && job.counts.committed > 0,
+        );
+        if (partial)
+          return {
+            importId: partial.import_id,
+            revision: partial.versions.committed_cmdb_revision_id,
+            state: partial.state,
+            counts: partial.counts,
+          };
+      }
+      const saved = unwrap(response);
+      return {
+        importId: undefined,
+        revision: saved.cmdb_revision_id,
+        state: "completed",
+        counts: undefined,
+      };
+    },
+    refetchInterval: (q) =>
+      q.state.data?.state === "committing" && interactive ? 3000 : false,
+  });
+  const importId = input.data?.importId ?? requestedImport;
+  const review =
+    navigation?.review ||
+    (importId ? `/kickoff/results?task=${importId}` : "/kickoff/results");
+  const requiresCommit =
+    input.error instanceof APIError &&
+    input.error.code === "SCENARIO_PLANNING_COMMIT_REQUIRED";
   const scenario = useQuery({
     queryKey: key,
     enabled: !!project,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/kickoff/scenarios/{scenarioKey}", {
-          params: { path: { scenarioKey: "topology" }, query },
+          signal,
+          params: { path: scenarioPath, query },
         }),
       ),
-  });
-  const savedPreparation = useQuery({
-    queryKey: [...key, "draft", scenario.data?.scenario_revision_id],
-    enabled: !!scenario.data && scenario.data.state !== "not_started",
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/kickoff/scenarios/{scenarioKey}/preparation", {
-          params: {
-            path: { scenarioKey: "topology" },
-            query: {
-              ...query,
-              scenario_revision_id: scenario.data!.scenario_revision_id,
-              limit: 1,
-            },
-          },
-        }),
-      ),
-  });
-  const firstSaved = savedPreparation.data?.items[0];
-  const savedViews =
-    firstSaved && "view_scope" in firstSaved
-      ? firstSaved.view_scope
-      : views.map((v) => v[0]);
-  const chosen = editedViews ?? savedViews;
-  const assets = useInfiniteQuery({
-    queryKey: [...key, "assets"],
-    enabled: !!project,
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) =>
-      unwrap(
-        await api.GET("/cmdb/assets", {
-          params: {
-            query: { project_id: project!, limit: 200, cursor: pageParam },
-          },
-        }),
-      ),
-    getNextPageParam: (p) => p.next_cursor || undefined,
   });
   const readiness = useQuery({
-    queryKey: [...key, scenario.data?.readiness_id],
+    queryKey: [...key, "readiness", scenario.data?.readiness_id],
     enabled: !!scenario.data?.readiness_id,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/kickoff/scenarios/{scenarioKey}/readiness", {
+          signal,
           params: {
-            path: { scenarioKey: "topology" },
+            path: scenarioPath,
             query: {
               ...query,
               scenario_revision_id: scenario.data!.scenario_revision_id,
@@ -167,741 +227,587 @@ export function TopologyPreparation({
         }),
       ),
   });
-  const outdatedCheck =
-    !!readiness.data &&
-    readiness.data.rule_revision !== "topology-preparation-v6";
-  const issuePage = async (readinessId: string, cursor?: string) =>
-    unwrap(
-      await api.GET("/kickoff/scenarios/{scenarioKey}/readiness/results", {
-        params: {
-          path: { scenarioKey: "topology" },
-          query: {
-            ...query,
-            readiness_id: readinessId,
-            cursor,
-            limit: 200,
-          },
-        },
-      }),
-    );
-  const issues = useInfiniteQuery({
-    queryKey: [...key, "issues", readiness.data?.readiness_id],
-    enabled: !!readiness.data && !outdatedCheck,
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
-      issuePage(readiness.data!.readiness_id, pageParam),
-    getNextPageParam: (p) => p.next_cursor || undefined,
-  });
-  const openBatch = useMutation({
-    mutationFn: async ({
-      group,
-      initialItem,
-    }: {
-      group: BatchGroup;
-      initialItem?: string;
-    }) => {
-      const readinessId = readiness.data!.readiness_id;
-      const pages = issues.data?.pages ?? [];
-      const items = new Map<string, S["KickoffRuleResult"]>();
-      const add = (page: S["KickoffRuleResult"][]) => {
-        for (const item of page) {
-          if (
-            issueGroup(item) === group &&
-            item.preparation_context?.input_state !== "contract_unavailable"
-          )
-            items.set(item.entity_ref, item);
-        }
-      };
-      for (const page of pages) add(page.items);
-      let cursor = pages.at(-1)?.next_cursor;
-      while (cursor) {
-        const page = await issuePage(readinessId, cursor);
-        add(page.items);
-        cursor = page.next_cursor;
+  const report = readiness.data;
+  const initialRevision = input.data?.revision;
+  const partial =
+    !interactive &&
+    input.data?.state === "partially_committed" &&
+    !!input.data.counts?.committed;
+  const directMatch =
+    !!report &&
+    (report.cmdb_revision_id === initialRevision ||
+      (partial &&
+        !initialRevision &&
+        !!importId &&
+        report.source_revision_ids.includes(importId)) ||
+      (!!initialRevision &&
+        report.source_revision_ids.includes(initialRevision)) ||
+      (!interactive && !importId && !initialRevision && requiresCommit));
+  // A supplement creates a descendant snapshot. Verify lineage before reusing a
+  // project-level report after the operator switches the selected plan.
+  const lineage = useQuery({
+    queryKey: [...inputKey, "lineage", report?.readiness_id, initialRevision],
+    enabled:
+      !!report &&
+      !directMatch &&
+      (!!initialRevision || (partial && !!importId)) &&
+      report.source_revision_ids.length === 1,
+    queryFn: async ({ signal }) => {
+      let parent = report!.source_revision_ids[0];
+      const visited = new Set<string>();
+      while (parent && !visited.has(parent)) {
+        if (
+          parent === initialRevision ||
+          (!initialRevision && partial && parent === importId)
+        )
+          return true;
+        visited.add(parent);
+        const response = await api.GET("/cmdb/revisions/{revisionId}", {
+          signal,
+          params: { path: { revisionId: parent } },
+        });
+        if (response.response.status === 404) return false;
+        const revision = unwrap(response).data;
+        parent =
+          revision.source_revision_ids.length === 1
+            ? revision.source_revision_ids[0]
+            : "";
       }
-      return {
-        group,
-        items: [...items.values()],
-        initialItem,
-        readinessId,
-        project,
-        deployment,
-      };
+      return false;
     },
-    onSuccess: setBatchTask,
   });
-  const background = usePreparationTasks();
-  const latest = background.data?.pages[0].items[0];
-  const active = latest && ["queued", "running"].includes(latest.state);
+  const checked = directMatch || lineage.data ? report : undefined;
+  const current =
+    checked &&
+    (checked.rule_revision === currentRule ||
+      (checked.rule_revision === "topology-preparation-v6" &&
+        checked.unknown_count === 0))
+      ? checked
+      : undefined;
+  const revision = checked?.cmdb_revision_id ?? initialRevision;
+  const issues = useInfiniteQuery({
+    queryKey: [...key, "issues", current?.readiness_id],
+    enabled:
+      !!current &&
+      (current.unknown_count > 0 ||
+        current.blocking_count > 0 ||
+        current.warning_count > 0),
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }) =>
+      unwrap(
+        await api.GET("/kickoff/scenarios/{scenarioKey}/readiness/results", {
+          signal,
+          params: {
+            path: scenarioPath,
+            query: {
+              ...query,
+              readiness_id: current!.readiness_id,
+              cursor: pageParam,
+              limit: 200,
+            },
+          },
+        }),
+      ),
+    getNextPageParam: (page) => page.next_cursor || undefined,
+  });
+  const tasks = usePreparationTasks();
+  const latest = tasks.data?.pages[0].items[0];
+  const workerActive = latest && ["queued", "running"].includes(latest.state);
   useEffect(() => {
     if (latest?.state !== "succeeded") return;
     void cache.invalidateQueries({
-      queryKey: [
-        "kickoff",
-        "topology-preparation",
-        tenant,
-        project,
-        deployment,
-      ],
+      queryKey: ["kickoff", "topology-preparation", project, deployment],
     });
     void cache.invalidateQueries({
       predicate: ({ queryKey: [kind, , owner, p, d] }) =>
         kind === "topology-source" &&
-        owner === tenant &&
+        owner === scope.data?.tenant_id &&
         p === project &&
         (d ?? undefined) === deployment,
     });
-  }, [latest?.task_id, latest?.state, cache, tenant, project, deployment]);
-  const starting = useRef(false);
+  }, [
+    latest?.task_id,
+    latest?.state,
+    cache,
+    project,
+    deployment,
+    scope.data?.tenant_id,
+  ]);
   const prepare = useMutation({
-    mutationFn: async (action: "calculate" | "refresh") => {
-      const explicitInput =
-        committedInput?.import_id || committedInput?.generation_id;
-      const refresh =
-        action === "refresh" ||
-        (!explicitInput &&
-          (changed || outdatedCheck || !!scenario.data?.readiness_id));
-      const currentReadiness = refresh
-        ? (await scenario.refetch({ throwOnError: true })).data?.readiness_id
-        : undefined;
-      if (refresh && !currentReadiness)
-        throw new Error(
-          w(
-            "当前没有可更新的差额检查，请先计算补充信息。",
-            "Calculate the required inputs before refreshing this snapshot.",
-          ),
-        );
-      return unwrap(
+    mutationFn: async (refresh: boolean) =>
+      unwrap(
         await api.POST("/kickoff/scenarios/{scenarioKey}/preparation-tasks", {
           params: {
-            path: { scenarioKey: "topology" },
+            path: scenarioPath,
             query,
-            header: {
-              ...csrfHeaders(),
-              "Idempotency-Key": newPlanningID(),
-            },
+            header: { ...csrfHeaders(), "Idempotency-Key": newPlanningID() },
           },
           body: {
-            view_scope: (action === "refresh"
-              ? savedViews
-              : chosen) as S["KickoffTopologyPreparation"]["view_scope"],
-            ...(currentReadiness
-              ? { refresh_readiness_id: currentReadiness }
+            view_scope: allViews,
+            ...(refresh && current
+              ? { refresh_readiness_id: current.readiness_id }
               : {
-                  ...committedInput,
-                  use_committed_input: committedInput ? true : undefined,
+                  ...(interactive
+                    ? { generation_id: generation }
+                    : { import_id: importId }),
+                  use_committed_input: true,
                 }),
           },
         }),
-      );
-    },
-    onSettled: () => {
-      starting.current = false;
-    },
+      ),
     onSuccess: () => {
-      setChanged(false);
-      void background.refetch();
+      setRefreshRequested(false);
+      void tasks.refetch();
     },
   });
-  const submitted = prepare.data;
-  const waitingForTask =
-    submitted &&
-    ["queued", "running"].includes(submitted.state) &&
-    (!latest || latest.task_id < submitted.task_id);
-  const busy = prepare.isPending || !!active || !!waitingForTask;
-  const startCalculation = prepare.mutate;
-  const calculate = useCallback(
-    (action: "calculate" | "refresh" = "calculate") => {
-      if (starting.current || busy || !can) return false;
-      starting.current = true;
-      startCalculation(action);
-      return true;
-    },
-    [busy, can, startCalculation],
-  );
+  const waitingForWorker =
+    prepare.data && (!latest || latest.task_id < prepare.data.task_id);
+  const busy = prepare.isPending || !!workerActive || !!waitingForWorker;
   const markUpdated = () => {
-    setChanged(true);
+    setRefreshRequested(true);
     void cache.invalidateQueries({ queryKey: ["cmdb"] });
-    void cache.invalidateQueries({ queryKey: [...key, "assets"] });
-    if (can && !calculate("refresh")) setRecalculateQueued(true);
+    if (canPrepare && !busy) prepare.mutate(true);
   };
-  useEffect(() => {
-    if (recalculateQueued && calculate("refresh")) setRecalculateQueued(false);
-  }, [recalculateQueued, calculate]);
-  const names = new Map(
-    assets.data?.pages
-      .flatMap((p) => p.items)
-      .map((a) => [a.asset_id, a.display_name]),
-  );
-  const groups = new Map<string, S["KickoffRuleResult"][]>();
-  const unavailable: S["KickoffRuleResult"][] = [];
-  for (const issue of outdatedCheck
-    ? []
-    : issues.data?.pages.flatMap((p) => p.items) || []) {
-    if (issue.rule_id === "PORT_SPECIFICATIONS_UNKNOWN") continue;
-    if (issue.preparation_context?.input_state === "contract_unavailable") {
-      unavailable.push(issue);
+  const activeTarget =
+    target?.readinessId === current?.readiness_id ? target : undefined;
+  const sourcePending =
+    !interactive && !importId && requiresCommit
+      ? (scenario.data?.input_summary?.pending_devices || 0) +
+        (scenario.data?.input_summary?.pending_connections || 0)
+      : 0;
+  const remaining =
+    !interactive && input.data?.counts
+      ? Math.max(
+          0,
+          (input.data.counts.total ?? 0) -
+            input.data.counts.committed -
+            input.data.counts.skipped,
+        )
+      : sourcePending;
+  const hasInput =
+    !!initialRevision || partial || (!interactive && !importId && !!checked);
+  const lacksCommit =
+    !hasInput &&
+    (requiresCommit ||
+      (input.isSuccess && input.data.state !== "completed") ||
+      (interactive && !!generation && !importId));
+  const relatedFailure =
+    latest?.state === "failed" &&
+    ((!!latest.cmdb_revision_id &&
+      (latest.cmdb_revision_id === initialRevision ||
+        latest.cmdb_revision_id === revision)) ||
+      latest.task_id === prepare.data?.task_id);
+  const groups = new Map<string, Gap[]>();
+  const grouped = new Set<string>();
+  for (const item of issues.data?.pages.flatMap((p) => p.items) ?? []) {
+    if (item.preparation_context?.input_state === "contract_unavailable")
       continue;
-    }
-    const code = issueGroup(issue);
-    const group = groups.get(code) || [];
-    if (!group.some((i) => i.entity_ref === issue.entity_ref))
-      group.push(issue);
-    groups.set(code, group);
+    const code = issueGroup(item);
+    const objectKey = `${code}:${item.entity_ref}`;
+    if (grouped.has(objectKey)) continue;
+    grouped.add(objectKey);
+    const entries = groups.get(code);
+    if (entries) entries.push(item);
+    else groups.set(code, [item]);
   }
-  const label = (code: string) =>
-    ({
-      RACK_CONFIGURATION: w(
-        "选择机柜配置与 U 容量",
-        "Choose rack configuration and U capacity",
+  const actionByRule: Record<string, [string, string, string]> = {
+    RACK_CONFIGURATION: [
+      w("缺机柜配置或柜高", "Rack configuration or height missing"),
+      w("影响精确机柜立面", "Affects exact rack elevation"),
+      w("配置机柜", "Configure racks"),
+    ],
+    RACK_GEOMETRY_CONFLICT: [
+      w("机柜几何不一致", "Conflicting rack geometry"),
+      w("影响精确机柜立面", "Affects exact rack elevation"),
+      w("核对配置", "Review configuration"),
+    ],
+    PLACEMENT_REVIEW: [
+      w("已有落位，待确认", "Placement ready for review"),
+      w("可采用已识别的柜号和 U 位", "Use recognized rack and U positions"),
+      w("确认落位", "Confirm placements"),
+    ],
+    PLACEMENT_REQUIRED: [
+      w("缺设备落位", "Device placements missing"),
+      w("影响机柜空间与设备定位", "Affects rack and device location"),
+      w("补录落位", "Complete placements"),
+    ],
+    MODEL_REQUIRED: [
+      w("缺型号配置", "Model configuration missing"),
+      w("影响设备结构展示", "Affects device structure"),
+      w("关联型号", "Bind models"),
+    ],
+    NETWORK_ROLE_UNKNOWN: [
+      w("缺网络设备角色", "Network roles missing"),
+      w("影响网络架构分组", "Affects network grouping"),
+      w("确认角色", "Confirm roles"),
+    ],
+    PORTS_REQUIRED: [
+      w("缺已确认端口", "Confirmed ports missing"),
+      w("影响物理布线与链路追踪", "Affects cabling and tracing"),
+      w("核对端口", "Review ports"),
+    ],
+    SOURCE_RECORDS_PENDING: [
+      w("已确认资料待入库", "Confirmed sources await commit"),
+      w(
+        "完成当前批次写入后重新计算",
+        "Recalculate after committing the current batch",
       ),
-      MODEL_REQUIRED: w("关联型号配置", "Associate model configurations"),
-      SOURCE_RECORDS_PENDING: w(
-        "完成已确认资料入库",
-        "Commit confirmed source records",
+      w("查看入库结果", "Review commit"),
+    ],
+    SOURCE_RECORDS_OUTSIDE_REVISION: [
+      w("固定版本缺少已入库记录", "Committed records missing from revision"),
+      w(
+        "核对入库结果与固定版本",
+        "Compare the commit with the pinned revision",
       ),
-      SOURCE_RECORDS_OUTSIDE_REVISION: w(
-        "更新入库后的固定版本",
-        "Refresh the committed revision",
-      ),
-      SOURCE_ASSEMBLY_PENDING: w("采用整柜装配", "Adopt rack assemblies"),
-      SOURCE_ENDPOINTS_UNRESOLVED: w(
-        "确认外联对端",
-        "Confirm remote endpoints",
-      ),
-      RACK_GEOMETRY_CONFLICT: w(
-        "核对机柜几何版本",
-        "Review rack geometry versions",
-      ),
-      PLACEMENT_REVIEW: w("确认已识别落位", "Confirm recorded positions"),
-      PLACEMENT_REQUIRED: w("补填落位缺项", "Fill missing placement values"),
-      RACK_GEOMETRY_REQUIRED: w(
-        "补充机柜型号几何",
-        "Complete rack model geometry",
-      ),
-      NETWORK_ROLE_UNKNOWN: w("确认网络角色", "Confirm network roles"),
-      PORT_SPECIFICATIONS_UNKNOWN: w(
-        "端口规格待完善",
-        "Complete port specifications",
-      ),
-      PORTS_REQUIRED: w("补充端口结构", "Complete port structures"),
-      REVISION_MEMBER_MISSING: w("更新工程范围", "Update engineering scope"),
-    })[code.split(":")[0]] || w("需要工程判断", "Engineering decision needed");
-  if (!project)
-    return (
-      <div className="rounded-xl border p-8 text-center">
-        {w(
-          "先选择项目，再准备 Topology 数据。",
-          "Choose a project to prepare topology data.",
-        )}
-      </div>
-    );
+      w("查看入库结果", "Review commit"),
+    ],
+    SOURCE_ENDPOINTS_UNRESOLVED: [
+      w("外联对端待确认", "Remote endpoints need review"),
+      w("影响物理线缆双端与链路路径", "Affects cabling and path endpoints"),
+      w("核对原资料", "Review source"),
+    ],
+    SOURCE_ASSEMBLY_PENDING: [
+      w("整柜装配待采用", "Rack assembly awaits adoption"),
+      w("影响柜内设备展示", "Affects in-rack devices"),
+      w("核对原资料", "Review source"),
+    ],
+    REVISION_MEMBER_MISSING: [
+      w("固定版本缺少对象", "Object absent from pinned revision"),
+      w("影响核查范围", "Affects the checked scope"),
+      w("查看入库结果", "Review commit"),
+    ],
+  };
+  const sourceAction = (code: string) =>
+    code.startsWith("SOURCE_") || code === "REVISION_MEMBER_MISSING";
+  const isSetupGap = (code: string) =>
+    [
+      "RACK_CONFIGURATION",
+      "RACK_GEOMETRY_CONFLICT",
+      "PLACEMENT_REQUIRED",
+      "PLACEMENT_REVIEW",
+      "MODEL_REQUIRED",
+      "NETWORK_ROLE_UNKNOWN",
+    ].includes(code);
+  const error =
+    (requiresCommit ? undefined : input.error) ||
+    scenario.error ||
+    readiness.error ||
+    lineage.error ||
+    issues.error ||
+    prepare.error ||
+    tasks.error;
+  const loading =
+    (input.isFetching && !input.data) ||
+    scenario.isPending ||
+    (readiness.isFetching && !report) ||
+    lineage.isFetching;
+  const pendingReport =
+    !!current && current.unknown_count > 0 && issues.isPending;
+  const displayedCount = current?.unknown_count ?? 0;
+  const topology = revision ? `/topology?cmdb_revision=${revision}` : undefined;
   return (
-    <Shell
-      title={w("拓扑场景准备", "Topology preparation")}
-      description={w(
-        "复用已有工程信息和型号配置，只处理选定拓扑视图缺少的内容。",
-        "Reuse engineering facts and model configurations; complete the gaps for your selected topology views.",
-      )}
-    >
-      {batchTask &&
-        batchTask.project === project &&
-        batchTask.deployment === deployment &&
-        (batchTask.group !== "RACK_CONFIGURATION" ? (
-          <AdoptPlacementGroup
-            key={batchTask.readinessId}
-            review={batchTask.group === "PLACEMENT_REVIEW"}
-            items={batchTask.items}
-            initialItem={batchTask.initialItem}
-            sourceReviewPath={navigation?.review}
-            close={() => setBatchTask(undefined)}
-            updated={markUpdated}
-          />
-        ) : (
-          <RackConfigurationGroup
-            key={batchTask.readinessId}
-            items={batchTask.items}
-            initialItem={batchTask.initialItem}
-            close={() => setBatchTask(undefined)}
-            updated={markUpdated}
-            refresh={
-              can && batchTask.readinessId === readiness.data?.readiness_id
-                ? markUpdated
-                : undefined
-            }
-            refreshing={busy || recalculateQueued}
-          />
-        ))}
-      <ErrorNotice error={openBatch.error} />
-      {task && readiness.data && (
-        <TopologyGapTask
-          sourceReviewPath={navigation?.review}
-          revisionId={readiness.data.cmdb_revision_id}
-          items={task}
-          assets={assets.data?.pages.flatMap((p) => p.items) || []}
-          close={() => setTask(undefined)}
-          refresh={() => {
-            setTask(undefined);
-            markUpdated();
-          }}
+    <>
+      {activeTarget?.code === "RACK_CONFIGURATION" && (
+        <RackConfigurationGroup
+          key={activeTarget.readinessId}
+          items={activeTarget.issues}
+          close={() => setTarget(undefined)}
           updated={markUpdated}
+          refresh={canPrepare ? markUpdated : undefined}
+          refreshing={busy || refreshRequested}
         />
       )}
-
-      {!embedded && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav
-            aria-label={w("场景位置", "Scenario breadcrumb")}
-            className="flex items-center gap-2 text-sm"
-          >
-            <Link
-              className="text-muted-foreground hover:text-foreground"
-              to={navigation?.scenarios || "/kickoff/scenarios"}
-            >
-              {w("场景准备", "Scenarios")}
-            </Link>
-            <span className="text-muted-foreground">/</span>
-            <span>Topology</span>
-          </nav>
-          <Button variant="outline" size="sm" asChild>
-            <Link to={navigation?.review || "/kickoff/results"}>
-              {navigation
-                ? w("集中核查", "Engineering review")
-                : w("识别工作区", "Recognition workspace")}
-              <ArrowRight className="size-4" />
-            </Link>
-          </Button>
-        </div>
-      )}
-      <ErrorNotice
-        error={
-          scenario.error ||
-          savedPreparation.error ||
-          assets.error ||
-          readiness.error ||
-          issues.error ||
-          prepare.error
-        }
-      />
-      {!!(
-        (scenario.data?.input_summary?.pending_devices || 0) +
-        (scenario.data?.input_summary?.pending_connections || 0)
-      ) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+      {activeTarget &&
+        ["PLACEMENT_REVIEW", "PLACEMENT_REQUIRED"].includes(
+          activeTarget.code,
+        ) && (
+          <AdoptPlacementGroup
+            key={activeTarget.readinessId}
+            review={activeTarget.code === "PLACEMENT_REVIEW"}
+            items={activeTarget.issues}
+            close={() => setTarget(undefined)}
+            updated={markUpdated}
+          />
+        )}
+      {activeTarget &&
+        ![
+          "RACK_CONFIGURATION",
+          "PLACEMENT_REVIEW",
+          "PLACEMENT_REQUIRED",
+        ].includes(activeTarget.code) &&
+        current && (
+          <TopologyGapTask
+            items={activeTarget.issues}
+            assets={[]}
+            revisionId={current.cmdb_revision_id}
+            close={() => setTarget(undefined)}
+            refresh={markUpdated}
+            updated={markUpdated}
+          />
+        )}
+      <section className="overflow-hidden rounded-xl border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4">
           <div>
-            <p className="text-sm font-medium">
-              {w(
-                "仍有未入库的识别记录",
-                "Recognition records remain outside CMDB",
-              )}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {scenario.data?.input_summary?.pending_devices || 0}{" "}
-              {w("台设备", "devices")} ·{" "}
-              {scenario.data?.input_summary?.pending_connections || 0}{" "}
-              {navigation
-                ? w(
-                    "条规划连接尚未完整入库，请返回集中核查查看入库结果。",
-                    "planned connections are not fully committed. Review the engineering commit.",
-                  )
-                : w(
-                    "条端接候选尚未入库；在识别工作区继续确认、采用或入库，不作为当前版本的已确认事实。",
-                    "connection candidates remain uncommitted. Continue confirmation, adoption or commit in the recognition workspace; they are not confirmed facts in this revision.",
-                  )}
-            </p>
-          </div>
-          <Button variant="outline" size="sm" asChild>
-            <Link to={navigation?.review || "/kickoff/results"}>
-              {navigation
-                ? w("查看规划入库结果", "Review engineering commit")
-                : w("处理识别记录", "Review recognition records")}
-              <ArrowRight />
-            </Link>
-          </Button>
-        </div>
-      )}
-      {outdatedCheck && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 text-sm"
-        >
-          <p>
-            {w(
-              "准备规则已更新；旧检查保留用于追溯，需要重新计算当前补录清单。",
-              "Preparation rules changed. The previous check remains historical; recalculate the current input tasks.",
-            )}
-          </p>
-          <Button size="sm" disabled={!can || busy} onClick={() => calculate()}>
-            {w("按当前规则重新计算", "Recalculate with current rules")}
-          </Button>
-        </div>
-      )}
-      {changed && !busy && !recalculateQueued && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm"
-        >
-          {w(
-            "补录已保存，更新工程快照后可在 Topology 查看。",
-            "Inputs saved. Refresh the engineering snapshot to see them in Topology.",
-          )}
-          {can && (
-            <Button size="sm" onClick={() => calculate("refresh")}>
-              {w("更新拓扑快照", "Refresh Topology snapshot")}
-            </Button>
-          )}
-        </div>
-      )}
-      <section className="rounded-xl border bg-card p-5">
-        <h2 className="text-sm font-semibold">
-          {w("本次准备哪些视图", "Views to prepare")}
-        </h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {views.map(([id, zh, en]) => (
-            <label
-              key={id}
-              className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition-colors ${chosen.includes(id) ? "border-primary/30 bg-primary/5" : "hover:bg-muted/30"}`}
-            >
-              <Checkbox
-                checked={chosen.includes(id)}
-                disabled={busy}
-                onCheckedChange={(v) =>
-                  setEditedViews((old) =>
-                    v
-                      ? [...(old ?? chosen), id]
-                      : (old ?? chosen).filter((x) => x !== id),
-                  )
-                }
-              />
-              {w(zh, en)}
-            </label>
-          ))}
-        </div>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-          <p className="text-xs text-muted-foreground">
-            {w(
-              "按当前项目已关联资产计算，采用固定版本保留检查结果。",
-              "Uses assets associated with this project and preserves checks at an exact revision.",
-            )}
-          </p>
-          <Button
-            disabled={
-              !can ||
-              !chosen.length ||
-              scenario.isLoading ||
-              busy ||
-              !assets.data?.pages[0].items.length
-            }
-            onClick={() => calculate()}
-          >
-            {busy ? <Loader2 className="animate-spin" /> : <ScanLine />}
-            {busy
-              ? w("正在整理差额", "Calculating gaps")
-              : w("计算需要补充的信息", "Find missing information")}
-          </Button>
-        </div>
-      </section>
-      {(active || latest?.state === "failed") && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm"
-        >
-          <div>
-            <p className="font-medium">
-              {active
-                ? w(
-                    "后台正在整理补充信息，可离开此页继续工作。",
-                    "Calculation continues in the background.",
-                  )
-                : w("本次计算未完成", "Calculation failed")}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {latest?.failure?.message ||
-                (latest?.stage === "capture"
-                  ? w("正在固定工程数据版本", "Capturing revision")
-                  : latest?.stage === "calculate"
-                    ? w(
-                        "正在对照五个视图整理真实缺口",
-                        "Calculating view requirements",
-                      )
-                    : `${latest?.processed ?? 0} / ${latest?.total ?? 0}`)}
-            </p>
-          </div>
-          <Button variant="ghost" size="sm" asChild>
-            <Link to={navigation?.tasks || "/kickoff/tasks?type=preparation"}>
-              {w("查看任务记录", "Task history")}
-            </Link>
-          </Button>
-        </div>
-      )}
-      {assets.isLoading ? (
-        <Skeleton className="h-36" />
-      ) : !assets.data?.pages[0].items.length ? (
-        <div className="rounded-xl border bg-card p-8">
-          <h2 className="font-semibold">
-            {w(
-              "先采用已经识别的工程资料",
-              "Start with the recognized engineering sources",
-            )}
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {navigation
-              ? w(
-                  "当前项目还没有正式入库的工程设备。请在集中核查完成方案确认入库，再准备消费场景。",
-                  "This project has no committed engineering devices. Confirm the plan in engineering review first.",
-                )
-              : w(
-                  "当前项目还没有正式关联的设备。到识别工作区采用型号并审阅入库，之后这里会直接复用已有数据。",
-                  "This project has no associated devices yet. Adopt models and commit reviewed candidates in the recognition workspace; preparation will reuse those facts.",
-                )}
-          </p>
-          <Button className="mt-4" asChild>
-            <Link to={navigation?.review || "/kickoff/results"}>
-              {navigation
-                ? w("返回规划核查与入库", "Review and commit engineering plan")
-                : w("继续处理识别结果", "Continue with recognized results")}
-              <ArrowRight />
-            </Link>
-          </Button>
-        </div>
-      ) : !readiness.data ? (
-        <div className="py-8 text-center text-sm text-muted-foreground">
-          {w(
-            "选择需要的视图，系统会集中整理待补充项。",
-            "Choose the required views to organize the remaining inputs.",
-          )}
-        </div>
-      ) : (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-sm font-semibold">
-              {w("工程准备任务", "Engineering preparation tasks")}
+            <h2 className="font-semibold">
+              {w("拓扑准备", "Topology preparation")}
             </h2>
-            <Badge variant="outline">
-              {groups.size} {w("组工程任务", "engineering task groups")}
-              {issues.hasNextPage ? "+" : ""}
-            </Badge>
-            <span className="text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {w(
-                "同一对象的相关缺口合并处理；型号提供的配置无需逐台重填。",
-                "Related gaps are combined. Reuse model settings across devices.",
+                "对照已入库规划，核查位置、机柜与网络端接。",
+                "Check locations, racks and connections against the committed plan.",
               )}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {new Date(readiness.data.calculated_at).toLocaleString()}
-            </span>
+            </p>
           </div>
-          <div className="space-y-2 rounded-lg border bg-muted/20 p-4">
-            <p className="text-sm font-medium">
-              {w(
-                "规划输入与能力边界",
-                "Planning inputs and capability boundaries",
-              )}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {w(
-                "已登记的来源端接可用于规划拓扑；型号模板独立提供预期端口能力。实际网卡、物理笼位和分拆映射等待 Fabric/Provision 实施证据，不计为当前人工补录任务。资料明确提供的规划技术和速率继续保留。",
-                "Registered source connections support planned topology; model templates separately provide expected port capabilities. NIC, cage and breakout mappings await Fabric/Provision implementation evidence and are not manual preparation tasks. Source-declared planned technology and speeds remain preserved.",
-              )}
-            </p>
-            <Button variant="outline" size="sm" asChild>
-              <Link
-                to={`/topology?cmdb_revision=${readiness.data.cmdb_revision_id}`}
+          <div className="flex flex-wrap gap-2">
+            {(!current || refreshRequested || busy) && (
+              <Button
+                variant={topology ? "outline" : "default"}
+                onClick={() => prepare.mutate(refreshRequested)}
+                disabled={
+                  !canPrepare ||
+                  !hasInput ||
+                  loading ||
+                  busy ||
+                  (!!error && !prepare.error)
+                }
               >
-                {w(
-                  "查看已登记端接与型号能力",
-                  "Inspect connections and model capabilities",
-                )}
-              </Link>
-            </Button>
+                {busy ? <Loader2 className="animate-spin" /> : <ScanLine />}
+                {busy
+                  ? w("计算中", "Calculating")
+                  : refreshRequested
+                    ? w("更新拓扑版本", "Refresh topology revision")
+                    : w("计算差额", "Calculate gaps")}
+              </Button>
+            )}
+            {topology && (
+              <Button asChild>
+                <Link to={topology}>
+                  {w("打开拓扑", "Open topology")}
+                  <ArrowUpRight />
+                </Link>
+              </Button>
+            )}
           </div>
-          {chosen.includes("rack_detail") && (
-            <details className="rounded-lg border px-4 py-3 text-sm">
-              <summary className="cursor-pointer font-medium">
-                {w("补充机房布局资料", "Supply room layout data")}
-              </summary>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-muted-foreground">
-                  {w(
-                    "已有规划坐标直接绘制。缺资料时使用示意布局，补充后再刷新当前版本。",
-                    "Recorded coordinates drive the planned layout. A schematic remains available while layout data is collected.",
-                  )}
-                </p>
-                <Button variant="outline" size="sm" asChild>
-                  <Link to={navigation?.layout ?? "/kickoff/imports"}>
-                    {navigation?.layout
-                      ? w("编辑机房与资源", "Edit room resources")
-                      : w("导入包含布局的资料", "Import layout source data")}
-                  </Link>
-                </Button>
-              </div>
-            </details>
-          )}
-          {unavailable.length > 0 && (
-            <div className="rounded-lg border p-4 text-sm text-muted-foreground">
-              {w(
-                "消费或写入能力待交付，不属于人工补录：",
-                "Consumer or write capability pending; no manual input required: ",
-              )}
-              {unavailable.map((item) => item.message).join(" · ")}
+        </div>
+        <div aria-live="polite">
+          {!!error && (
+            <div className="px-5 py-4">
+              <ErrorNotice error={error} />
             </div>
           )}
-          {[...groups].map(([code, items]) => (
-            <details key={code} className="rounded-xl border bg-card p-4">
-              <summary className="cursor-pointer text-sm font-medium">
-                {label(code)}
-                {items.every(
-                  (i) => i.severity === "warning" || i.severity === "info",
-                ) && (
-                  <span className="ml-2 text-xs font-normal text-muted-foreground">
-                    {w("建议完善", "Recommended")}
-                  </span>
-                )}
-                <Badge className="ml-3" variant="outline">
-                  {items.length}
-                </Badge>
-              </summary>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                {code === "RACK_CONFIGURATION"
-                  ? w(
-                      "缺少容量仅影响精确机柜立面与 U 容量（R01/R04），不阻塞其他规划视图。未绑定的机柜可整组关联适用的已发布型号；已有型号保留原绑定并核对规格。",
-                      "Missing capacity affects exact rack elevation and U capacity (R01/R04). Bind published configurations in groups for unbound racks; inspect existing bindings and specifications separately.",
-                    )
-                  : code === "NETWORK_ROLE_UNKNOWN"
-                    ? w(
-                        "这些设备的网络用途尚未明确。为用途相同的设备选择带外管理、管理、Leaf、Spine 或存储网络，避免网络架构中落入未分类组。",
-                        "Confirm shared network roles so these devices can be classified in the network architecture.",
-                      )
-                    : w(
-                        "查看已有信息，只补充缺少的工程配置。",
-                        "Reuse known information and complete missing engineering settings.",
-                      )}
+          {relatedFailure && !busy && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 text-sm">
+              <p className="text-destructive">
+                {latest.failure?.message ||
+                  w("本次差额计算未完成", "Gap calculation failed")}
               </p>
-              <Button
-                className="mt-3"
-                size="sm"
-                disabled={isBatchGroup(code) && openBatch.isPending}
-                onClick={() =>
-                  isBatchGroup(code)
-                    ? openBatch.mutate({ group: code })
-                    : setTask(items)
-                }
-              >
-                {isBatchGroup(code)
-                  ? openBatch.isPending
-                    ? w("正在读取缺口…", "Loading gaps…")
-                    : code === "RACK_CONFIGURATION"
-                      ? w("配置机柜", "Configure racks")
-                      : label(code)
-                  : `${w("处理这一组", "Complete this group")} · ${items.length}`}
-                <ArrowRight />
+              <Button variant="outline" size="sm" asChild>
+                <Link
+                  to={navigation?.tasks ?? "/kickoff/tasks?type=preparation"}
+                >
+                  {w("查看任务", "View task")}
+                </Link>
               </Button>
-              <details className="mt-4">
-                <summary className="cursor-pointer text-xs text-muted-foreground">
-                  {w("查看涉及的工程对象", "View affected objects")}
-                </summary>
-                <div className="mt-3 divide-y">
-                  {items.map((item) => (
-                    <div
-                      key={item.result_id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+            </div>
+          )}
+          {refreshRequested && !busy && (
+            <p className="px-5 py-3 text-sm text-muted-foreground">
+              {w(
+                "补录已保存，请重新计算以更新拓扑版本。",
+                "Inputs saved. Recalculate to refresh the topology revision.",
+              )}
+            </p>
+          )}
+          {loading || pendingReport ? (
+            <p className="px-5 py-6 text-sm text-muted-foreground">
+              {w(
+                "正在读取当前工程版本…",
+                "Reading the current engineering revision…",
+              )}
+            </p>
+          ) : busy ? (
+            <p className="px-5 py-6 text-sm text-muted-foreground">
+              {w(
+                "正在后台核查差额，可离开此页。",
+                "Gap calculation continues in the background.",
+              )}
+            </p>
+          ) : lacksCommit && !checked && !partial ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-5">
+              <p className="text-sm">
+                {remaining > 0
+                  ? w(
+                      `本批仍有 ${remaining} 项待入库。`,
+                      `${remaining} items in this batch remain uncommitted.`,
+                    )
+                  : w(
+                      "完成入库后即可查看规划拓扑。",
+                      "Open planning topology once the import is committed.",
+                    )}
+              </p>
+              <Button variant="outline" size="sm" asChild>
+                <Link to={review}>{w("查看入库结果", "Review commit")}</Link>
+              </Button>
+            </div>
+          ) : current && checked && !error && !displayedCount ? (
+            <div className="flex items-start gap-3 px-5 py-5">
+              <CheckCircle2 className="mt-0.5 size-5 text-success" />
+              <div>
+                <p className="text-sm font-medium">
+                  {partial
+                    ? w("已入库范围无需补录", "No gaps in the committed scope")
+                    : w("已入库 · 无需补录", "Committed · No gaps")}
+                </p>
+                {partial && remaining > 0 && (
+                  <Link
+                    to={review}
+                    className="mt-1 inline-block text-sm text-primary"
+                  >
+                    {w(
+                      `查看剩余 ${remaining} 项`,
+                      `Review ${remaining} remaining items`,
+                    )}
+                  </Link>
+                )}
+              </div>
+            </div>
+          ) : current && displayedCount > 0 ? (
+            <>
+              <div className="flex flex-wrap justify-between gap-2 border-b px-5 py-3 text-sm">
+                <span>
+                  {w(
+                    `差额检查 · ${displayedCount} 项`,
+                    `Gap check · ${displayedCount} items`,
+                  )}
+                </span>
+                {partial && remaining > 0 && (
+                  <Link to={review} className="text-primary">
+                    {w(
+                      `查看仍待入库的 ${remaining} 项`,
+                      `Review ${remaining} uncommitted items`,
+                    )}
+                  </Link>
+                )}
+              </div>
+              <ul className="divide-y">
+                {[...groups].map(([code, items]) => {
+                  const first = items[0];
+                  const [title, effect, action] = actionByRule[code] ?? [
+                    first.message,
+                    "",
+                    w("核对详情", "Review details"),
+                  ];
+                  const affected = items
+                    .slice(0, 3)
+                    .map((i) => i.preparation_context?.display_name)
+                    .filter(Boolean)
+                    .join("、");
+                  const resolution = interactive
+                    ? isSetupGap(code)
+                      ? navigation?.input
+                      : review
+                    : code === "REVISION_MEMBER_MISSING"
+                      ? review
+                      : undefined;
+                  return (
+                    <li
+                      key={code}
+                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
                     >
-                      <div>
-                        <p className="text-sm">
-                          {item.preparation_context?.display_name ||
-                            names.get(item.entity_ref) ||
-                            w("范围内对象", "Scoped object")}
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium">
+                          {title}{" "}
+                          <span className="ml-2 text-xs font-normal text-muted-foreground">
+                            {w(
+                              `已加载 ${items.length} 个对象`,
+                              `${items.length} loaded`,
+                            )}
+                          </span>
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {item.preparation_context?.input_state ===
-                          "source_available"
-                            ? code === "PLACEMENT_REVIEW"
-                              ? w(
-                                  "已预填柜号和 U 位",
-                                  "Rack and U position prefilled",
-                                )
-                              : w("已有来源资料", "Source values available")
-                            : item.preparation_context?.input_state ===
-                                "template_available"
-                              ? w(
-                                  "型号模板已有结构，无需重新填写规格",
-                                  "Model templates already supply specifications",
-                                )
-                              : item.preparation_context?.input_state ===
-                                  "contract_unavailable"
-                                ? w(
-                                    "当前写入能力未开放，保留未知状态",
-                                    "Write capability unavailable; retained as unknown",
-                                  )
-                                : item.preparation_context?.input_state ===
-                                    "conflict"
-                                  ? w(
-                                      "来源值不一致，需要确认",
-                                      "Conflicting source values need a decision",
-                                    )
-                                  : label(item.rule_id)}
+                          {[effect, affected].filter(Boolean).join(" · ")}
                         </p>
                       </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={isBatchGroup(code) && openBatch.isPending}
-                        onClick={() =>
-                          isBatchGroup(code)
-                            ? openBatch.mutate({
-                                group: code,
-                                initialItem: item.entity_ref,
-                              })
-                            : setTask([
-                                item,
-                                ...items.filter(
-                                  (x) => x.result_id !== item.result_id,
-                                ),
-                              ])
-                        }
-                      >
-                        {w("在此处理", "Resolve here")}
-                        <ArrowRight />
-                      </Button>
-                    </div>
-                  ))}
+                      {resolution ? (
+                        <Button size="sm" variant="outline" asChild>
+                          <Link to={resolution}>
+                            {isSetupGap(code)
+                              ? w("核对工程输入", "Review engineering inputs")
+                              : w("查看入库结果", "Review commit")}
+                            <ArrowUpRight />
+                          </Link>
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={!sourceAction(code) && !canWrite}
+                          onClick={() =>
+                            setTarget({
+                              code,
+                              issues: items,
+                              readinessId: current.readiness_id,
+                            })
+                          }
+                        >
+                          {action}
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              {issues.hasNextPage && (
+                <div className="border-t px-5 py-3">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={issues.isFetchingNextPage}
+                    onClick={() => void issues.fetchNextPage()}
+                  >
+                    {w("加载更多差额", "Load more gaps")}
+                  </Button>
                 </div>
-              </details>
-            </details>
-          ))}
-          {issues.hasNextPage && (
-            <Button
-              variant="ghost"
-              onClick={() => void issues.fetchNextPage()}
-              disabled={issues.isFetchingNextPage}
-            >
-              {w("加载更多缺口", "More gaps")}
-            </Button>
-          )}
-          {!outdatedCheck && !groups.size && !issues.hasNextPage && (
-            <div className="flex items-center gap-3 rounded-xl border p-5">
-              <Check className="size-5 text-success" />
-              <p className="text-sm">
-                {w(
-                  "当前准备检查未发现需要人工补录的项目事实；能力依赖另列，尚未发布。",
-                  "No project facts require manual input under the current checks. Capability dependencies remain separate. This revision is not published.",
-                )}
-              </p>
-            </div>
-          )}
-          <Button variant="outline" asChild>
-            <Link
-              to={`/topology?cmdb_revision=${readiness.data.cmdb_revision_id}`}
-            >
-              {w(
-                "在五个工作区查看固定版本",
-                "Inspect this revision in Topology",
               )}
-              <ArrowRight />
-            </Link>
-          </Button>
-        </section>
-      )}
-    </Shell>
+            </>
+          ) : (
+            !error && (
+              <div className="flex items-start gap-3 px-5 py-5">
+                <ClipboardCheck className="mt-0.5 size-5 text-muted-foreground" />
+                <div>
+                  <p className="text-sm font-medium">
+                    {partial
+                      ? w(
+                          "部分入库 · 待计算差额",
+                          "Partially committed · Check pending",
+                        )
+                      : hasInput
+                        ? w("已入库 · 待计算差额", "Committed · Check pending")
+                        : w(
+                            "暂无可核查的入库版本",
+                            "No committed revision to check",
+                          )}
+                  </p>
+                  {hasInput && (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {checked
+                        ? w(
+                            "可按当前规则重新计算。",
+                            "Recalculate with the current rules.",
+                          )
+                        : w(
+                            "可先查看规划拓扑，也可以核查是否还有缺项。",
+                            "Open the topology or check for outstanding gaps.",
+                          )}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )
+          )}
+        </div>
+      </section>
+    </>
   );
 }

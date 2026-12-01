@@ -133,7 +133,7 @@ func TestTopologyPreparationFrozenContract(t *testing.T) {
 		}
 	}
 	r := httptest.NewRequest("GET", "http://keel.test", nil).WithContext(iam.WithPrincipal(ctx, &principal))
-	entries, e := svc.topologyGapContexts(r, projectID, nil, revision, ids, wanted, &issues, manifest.KnownAt)
+	entries, e := svc.topologyGapContexts(r, projectID, nil, revision, ids, wanted, &issues, manifest.KnownAt, nil)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -154,7 +154,7 @@ func TestTopologyPreparationFrozenContract(t *testing.T) {
 			t.Fatalf("%s: %v", code, counts)
 		}
 	}
-	globalGaps, e := svc.topologySourceRecordGaps(r, projectID, nil, revision, manifest.KnownAt, []string{"global"})
+	globalGaps, e := svc.topologySourceRecordGaps(r, projectID, nil, revision, manifest.KnownAt, []string{"global"}, nil)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -188,7 +188,7 @@ func TestTopologyPreparationFrozenContract(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	oldEntries, e := svc.topologyGapContexts(r, projectID, nil, revision, again, []string{"physical_cabling"}, &oldIssues, manifest.KnownAt)
+	oldEntries, e := svc.topologyGapContexts(r, projectID, nil, revision, again, []string{"physical_cabling"}, &oldIssues, manifest.KnownAt, nil)
 	if e != nil {
 		t.Fatal(e)
 	}

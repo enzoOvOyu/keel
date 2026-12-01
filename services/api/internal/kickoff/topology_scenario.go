@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	cm "keel/services/api/internal/cmdbclient"
@@ -131,7 +132,7 @@ func (s *Service) topologyScenario(w http.ResponseWriter, r *http.Request) error
 			return iam.Invalid
 		}
 		return s.page(w, r, `WITH tasks AS (
- SELECT i.payload,CASE WHEN c.payload->>'rule_revision'='topology-preparation-v6' THEN
+ SELECT i.payload,CASE WHEN c.payload->>'rule_revision' IN ('topology-preparation-v6','topology-preparation-v7') THEN
   CASE WHEN i.payload->>'rule_id' LIKE 'SOURCE_%' THEN '0:'
        WHEN i.payload->>'rule_id' IN ('MODEL_REQUIRED','RACK_GEOMETRY_REQUIRED','RACK_GEOMETRY_CONFLICT') THEN '1:'
        ELSE '2:' END ELSE '' END || i.result_id::text page_key
@@ -167,7 +168,17 @@ func (s *Service) topologyScenario(w http.ResponseWriter, r *http.Request) error
 	}
 	result := draftJSON(v, p, d)
 	var summary map[string]any
-	e = s.IAM.Pool.QueryRow(r.Context(), `SELECT jsonb_build_object('pending_devices',count(*) FILTER(WHERE c.content->>'entity_type'='device' AND c.committed_at IS NULL),'pending_connections',count(*) FILTER(WHERE c.content->>'entity_type'='physical_connection' AND c.committed_at IS NULL),'conflicts',count(*) FILTER(WHERE c.change_kind='conflict')) FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND c.review_state NOT IN('superseded','rejected')`, iam.Current(r).TenantID, p, d).Scan(&summary)
+	e = s.IAM.Pool.QueryRow(r.Context(), `WITH recognized AS MATERIALIZED (
+ SELECT j.import_id FROM kickoff.project_mode mode JOIN kickoff.import_job j ON j.project_id=mode.project_id AND j.origin_mode=mode.mode
+ WHERE mode.project_id=$2 AND mode.mode='source_import' AND j.tenant_id=$1
+ AND j.deployment_id IS NOT DISTINCT FROM $3::uuid AND j.state NOT IN('completed','cancelled')
+ ORDER BY j.created_at DESC,j.import_id DESC LIMIT 1
+)
+SELECT jsonb_build_object(
+ 'pending_devices',count(*) FILTER(WHERE c.content->>'entity_type'='device' AND c.committed_at IS NULL),
+ 'pending_connections',count(*) FILTER(WHERE c.content->>'entity_type'='physical_connection' AND c.committed_at IS NULL),
+ 'conflicts',count(*) FILTER(WHERE c.change_kind='conflict' AND c.committed_at IS NULL))
+FROM recognized JOIN kickoff.candidate c USING(import_id) WHERE c.review_state NOT IN('superseded','rejected')`, iam.Current(r).TenantID, p, d).Scan(&summary)
 	if e != nil {
 		return e
 	}
@@ -318,6 +329,48 @@ func (s *Service) validateTopology(w http.ResponseWriter, r *http.Request, p uui
 	iam.JSON(w, 200, json.RawMessage(raw))
 	return nil
 }
+
+// A supplement points at its parent revision. Follow that chain back to
+// the actual import so the check does not collect other plans from the project.
+func (s *Service) topologyRevisionImports(r *http.Request, manifest cm.CmdbRevisionManifest, adapter topologyPreparationFacts) ([]uuid.UUID, error) {
+	refs := manifest.SourceRevisionIds
+	for len(refs) > 0 {
+		ids := make([]uuid.UUID, 0, len(refs))
+		for _, ref := range refs {
+			if id, err := uuid.Parse(ref); err == nil {
+				ids = append(ids, id)
+			}
+		}
+		if len(ids) == 0 {
+			break
+		}
+		var imports []uuid.UUID
+		err := s.IAM.Pool.QueryRow(r.Context(), `SELECT array_agg(import_id) FROM kickoff.import_job
+ WHERE tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid AND import_id=ANY($4::uuid[])`,
+			iam.Current(r).TenantID, manifest.ProjectId, manifest.DeploymentId, ids).Scan(&imports)
+		if err != nil || len(imports) > 0 {
+			return imports, err
+		}
+		if len(ids) != 1 {
+			break
+		}
+		parent, err := adapter.ReadRevision(r.Context(), *iam.Current(r), ids[0])
+		if err != nil {
+			var failure *iam.Failure
+			if errors.As(err, &failure) && failure.Status == http.StatusNotFound {
+				break
+			}
+			return nil, err
+		}
+		if parent.ProjectId != manifest.ProjectId || !sameUUID(parent.DeploymentId, manifest.DeploymentId) || !parent.KnownAt.Before(manifest.KnownAt) {
+			break
+		}
+		manifest = parent
+		refs = manifest.SourceRevisionIds
+	}
+	return nil, nil
+}
+
 func (s *Service) calculateTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, in k.KickoffValidateScenario) (json.RawMessage, error) {
 	adapter, ok := s.CMDB.(topologyPreparationFacts)
 	if !ok {
@@ -346,7 +399,11 @@ func (s *Service) calculateTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, 
 			return v.ID, nil, iam.Invalid
 		}
 		id := uuid.New()
-		contexts, err := s.topologyGapContexts(r, p, d, in.CmdbRevisionId, v.Assets, v.Views, &issues, manifest.KnownAt)
+		imports, err := s.topologyRevisionImports(r, manifest, adapter)
+		if err != nil {
+			return id, nil, err
+		}
+		contexts, err := s.topologyGapContexts(r, p, d, in.CmdbRevisionId, v.Assets, v.Views, &issues, manifest.KnownAt, imports)
 		if err != nil {
 			return id, nil, err
 		}
@@ -372,7 +429,7 @@ func (s *Service) calculateTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, 
 		} else if warnings > 0 {
 			state = "needs_review"
 		}
-		payload := map[string]any{"gap_summary": summary, "readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v6", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": unknown, "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
+		payload := map[string]any{"gap_summary": summary, "readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v7", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": unknown, "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
 		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_check(readiness_id,scenario_id,scenario_revision_id,cmdb_revision_id,payload) VALUES($1,$2,$3,$4,$5)`, id, v.ID, v.Version, in.CmdbRevisionId, marsh(payload))
 		if e != nil {
 			return id, nil, e

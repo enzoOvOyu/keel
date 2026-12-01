@@ -978,7 +978,10 @@ function InteractiveProject() {
           </div>
         </section>
       ) : step === "scenarios" ? (
-        <InteractiveScenarioWorkspace />
+        <InteractiveScenarioWorkspace
+          planningGeneration={generation}
+          planningImportId={run.data?.staging_import_id ?? undefined}
+        />
       ) : run.data ? (
         <PlanningReview
           planId={id}

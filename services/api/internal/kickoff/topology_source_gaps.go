@@ -30,7 +30,7 @@ const topologyUnresolvedEndpointSQL = `c.content->>'entity_type'='physical_conne
    coalesce(nullif(c.content#>>'{attributes,endpoint_a}',''),nullif(c.content#>>'{attributes,endpoint_a_port}','')) IS NULL
    OR coalesce(nullif(c.content#>>'{attributes,endpoint_b}',''),nullif(c.content#>>'{attributes,endpoint_b_port}','')) IS NULL)))`
 
-func (s *Service) topologySourceFollowups(r *http.Request, project uuid.UUID, dep *uuid.UUID, revision uuid.UUID, knownAt time.Time, views []string) ([]map[string]any, map[uuid.UUID]bool, error) {
+func (s *Service) topologySourceFollowups(r *http.Request, project uuid.UUID, dep *uuid.UUID, revision uuid.UUID, knownAt time.Time, views []string, imports []uuid.UUID) ([]map[string]any, map[uuid.UUID]bool, error) {
 	rackDetail := hasPreparationView(views, "rack_detail")
 	connections := hasPreparationView(views, "physical_cabling") || hasPreparationView(views, "link_tracing") || hasPreparationView(views, "network_architecture")
 	if !rackDetail && !connections {
@@ -38,7 +38,7 @@ func (s *Service) topologySourceFollowups(r *http.Request, project uuid.UUID, de
 	}
 	query := `WITH review_imports AS MATERIALIZED (
  SELECT import_id,display_name FROM kickoff.import_job
- WHERE tenant_id=$1 AND project_id=$2 AND ($3::uuid IS NULL OR deployment_id=$3) AND origin_mode='source_import'
+ WHERE tenant_id=$1 AND project_id=$2 AND ($3::uuid IS NULL OR deployment_id=$3) AND origin_mode='source_import' AND ($7::uuid[] IS NULL OR import_id=ANY($7))
 ), pending_assembly AS MATERIALIZED (
  SELECT c.import_id,c.candidate_id,c.source_document_id,c.content#>>'{attributes,assembly_template_path}' path,
   c.content#>>'{attributes,parent_asset_name}' parent_name
@@ -70,7 +70,7 @@ func (s *Service) topologySourceFollowups(r *http.Request, project uuid.UUID, de
 	if _, err = tx.Exec(ctx, "SET LOCAL jit=off"); err != nil {
 		return nil, nil, err
 	}
-	rows, err := tx.Query(ctx, query, iam.Current(r).TenantID, project, dep, knownAt, rackDetail, connections)
+	rows, err := tx.Query(ctx, query, iam.Current(r).TenantID, project, dep, knownAt, rackDetail, connections, imports)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -117,7 +117,7 @@ func (s *Service) topologySourceFollowups(r *http.Request, project uuid.UUID, de
 
 // 候选仍由原采用/入库流程处理。这里仅以正式回执CI与固定版本求差集，
 // 不从端口数量、名称相似度或模板推断连接，不另建写入通道。
-func (s *Service) topologySourceRecordGaps(r *http.Request, project uuid.UUID, dep *uuid.UUID, revision uuid.UUID, knownAt time.Time, views []string) ([]map[string]any, error) {
+func (s *Service) topologySourceRecordGaps(r *http.Request, project uuid.UUID, dep *uuid.UUID, revision uuid.UUID, knownAt time.Time, views []string, imports []uuid.UUID) ([]map[string]any, error) {
 	reader, ok := s.CMDB.(topologyPreparationMemberReader)
 	if !ok {
 		return nil, iam.Unavailable
@@ -136,7 +136,7 @@ func (s *Service) topologySourceRecordGaps(r *http.Request, project uuid.UUID, d
  JOIN kickoff.import_job j USING(import_id) LEFT JOIN kickoff.review_decision d ON d.decision_id=c.decision_id
  WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3)
  -- 交互式方案完整入库后才能交接，未入库的其他方案不属于固定规划。
- AND (j.origin_mode='source_import' OR c.committed_at IS NOT NULL)
+ AND (j.origin_mode='source_import' OR c.committed_at IS NOT NULL) AND ($8::uuid[] IS NULL OR j.import_id=ANY($8))
  AND c.review_state='accepted' AND coalesce(d.created_at,c.created_at)<=$5
 ), removed AS (
  SELECT value::uuid id FROM scoped c CROSS JOIN LATERAL jsonb_each_text(jsonb_strip_nulls(jsonb_build_object(
@@ -152,7 +152,7 @@ func (s *Service) topologySourceRecordGaps(r *http.Request, project uuid.UUID, d
  AND (c.entity_type='device' OR (c.entity_type='rack_placement' AND $6) OR (c.entity_type IN('physical_connection','interface','port') AND $7))
  AND coalesce(c.action,'')<>'remove'
  AND (c.committed_at IS NULL OR NOT(coalesce(c.result_ci_id,c.target_ci_id)=ANY($4::uuid[])) OR coalesce(c.result_ci_id,c.target_ci_id) IS NULL)
- GROUP BY c.import_id,c.display_name ORDER BY c.import_id`, iam.Current(r).TenantID, project, dep, ids, knownAt, hasPreparationView(views, "global") || hasPreparationView(views, "rack_detail") || hasPreparationView(views, "network_architecture"), hasPreparationView(views, "network_architecture") || hasPreparationView(views, "physical_cabling") || hasPreparationView(views, "link_tracing") || hasPreparationView(views, "rack_detail"))
+ GROUP BY c.import_id,c.display_name ORDER BY c.import_id`, iam.Current(r).TenantID, project, dep, ids, knownAt, hasPreparationView(views, "global") || hasPreparationView(views, "rack_detail") || hasPreparationView(views, "network_architecture"), hasPreparationView(views, "network_architecture") || hasPreparationView(views, "physical_cabling") || hasPreparationView(views, "link_tracing") || hasPreparationView(views, "rack_detail"), imports)
 	if e != nil {
 		return nil, e
 	}

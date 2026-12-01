@@ -25,7 +25,7 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 			severity = "error"
 			blocks = append(blocks, "topology")
 		}
-		out = append(out, k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v6", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: severity, Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: blocks})
+		out = append(out, k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v7", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: severity, Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: blocks})
 	}
 	if len(targets) == 0 {
 		add(revision, "asset_ids", "EMPTY_SCOPE", "Select project assets for topology preparation", true)
@@ -49,15 +49,20 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
  FROM assets a JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id
  JOIN asset_locations loc ON loc.asset_id=a.ci_id
  WHERE a.asset_type='rack_scale_system' AND a.fact_state='planned' AND ip.compute_platform IN ('gb200','gb300') AND loc.rack_id IS NOT NULL
+),
+spares AS (
+ SELECT DISTINCT a.ci_id FROM members m JOIN cmdb.project_ci_assignment a
+ ON a.tenant_id=m.tenant_id AND a.assignment_id=m.assignments_ref AND a.revision=m.version_number
+ WHERE m.section='assignments' AND a.assignment_role='spare'
 ), targets AS (
  SELECT a.ci_id,a.asset_type,a.source_role role,a.model_revision_id,a.parent_asset_id FROM assets a WHERE a.ci_id=ANY($6::uuid[])
  UNION ALL
  SELECT v.ci_id,v.asset_type,''::text,NULL::uuid,NULL::uuid FROM members m JOIN cmdb.asset_version v
  ON v.tenant_id=m.tenant_id AND v.ci_id=m.assets_ref AND v.revision=m.version_number
  WHERE m.section='assets' AND v.asset_type='cable' AND v.ci_id=ANY($6::uuid[])
-) SELECT a.ci_id,a.asset_type,a.role,a.model_revision_id,loc.placement_id,loc.rack_id,g.height IS NOT NULL,coalesce(g.conflict,false),a.parent_asset_id,nv.rack_id IS NOT NULL
+) SELECT a.ci_id,a.asset_type,a.role,a.model_revision_id,loc.placement_id,loc.rack_id,g.height IS NOT NULL,coalesce(g.conflict,false),a.parent_asset_id,nv.rack_id IS NOT NULL,spares.ci_id IS NOT NULL
  FROM targets a LEFT JOIN asset_locations loc ON loc.asset_id=a.ci_id LEFT JOIN rack_geometry g ON g.ci_id=a.ci_id
- LEFT JOIN rack_scale_racks nv ON nv.rack_id=a.ci_id ORDER BY a.ci_id`, p.TenantID, revision, "planned", uuid.Nil, "", targets)
+ LEFT JOIN rack_scale_racks nv ON nv.rack_id=a.ci_id LEFT JOIN spares ON spares.ci_id=a.ci_id ORDER BY a.ci_id`, p.TenantID, revision, "planned", uuid.Nil, "", targets)
 	if e != nil {
 		return nil, e
 	}
@@ -68,11 +73,15 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 		var kind, role string
 		var model, placement, rack, parent *uuid.UUID
 		var geometry *bool
-		var geometryConflict, rackScale bool
-		if e = rows.Scan(&id, &kind, &role, &model, &placement, &rack, &geometry, &geometryConflict, &parent, &rackScale); e != nil {
+		var geometryConflict, rackScale, spare bool
+		if e = rows.Scan(&id, &kind, &role, &model, &placement, &rack, &geometry, &geometryConflict, &parent, &rackScale, &spare); e != nil {
 			return nil, e
 		}
 		seen[id] = true
+		// 规划备件仅登记库存，拓扑准备不要求为它分配 U 位或网络角色。
+		if spare {
+			continue
+		}
 		appendTopologyPreparationGaps(id, kind, role, model, placement, rack, parent, geometry, rackScale, wanted, add)
 		if wanted["rack_detail"] && kind == "rack" && !rackScale && geometryConflict {
 			add(id, "placement.rack_model_revision_id", "RACK_GEOMETRY_CONFLICT", "Captured placements and the rack binding have different geometry versions; review the existing placement geometry without replacing it", false)
