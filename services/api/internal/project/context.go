@@ -135,10 +135,20 @@ func (s *Service) contextData(r *http.Request, project, dep *uuid.UUID) (map[str
 	}
 	permissions := []string{}
 	if project != nil {
-		var err error
-		permissions, err = s.IAM.ProjectPermissions(r.Context(), p, project, dep)
-		if err != nil {
-			return nil, err
+		rows, e := s.IAM.Pool.Query(r.Context(), `SELECT DISTINCT rp.permission_code FROM iam.role_binding b JOIN iam.role_permission rp USING(role_id) WHERE b.user_id=$1 AND b.project_id=$2 AND b.tenant_id=$3 AND (b.deployment_id IS NULL OR b.deployment_id=$4) ORDER BY rp.permission_code`, p.UserID, project, p.TenantID, dep)
+		if e != nil {
+			return nil, e
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var code string
+			if e := rows.Scan(&code); e != nil {
+				return nil, e
+			}
+			permissions = append(permissions, code)
+		}
+		if rows.Err() != nil {
+			return nil, rows.Err()
 		}
 	}
 	return map[string]any{"tenant_id": p.TenantID, "project_id": project, "deployment_id": dep, "revision": revision, "permissions": permissions, "can_create_project": p.TenantID != nil && s.IAM.Allowed(r.Context(), p.UserID, "project.create", p.TenantID, nil, nil)}, nil

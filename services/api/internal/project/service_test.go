@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -129,20 +128,6 @@ func TestProjectLifecycleIsolationAndContext(t *testing.T) {
 	if scoped["project_id"] != id || scoped["tenant_id"] != tenant.String() || scoped["deployment_id"] != nil {
 		t.Fatal("URL project did not override session context", scoped)
 	}
-	projectID := uuid.MustParse(id)
-	for _, member := range []uuid.UUID{owner, reader, outsider} {
-		if s.Allowed(ctx, member, "fabric.deploy", &tenant, &projectID, nil) {
-			t.Fatal("unexpected deployment permission before granting platform role")
-		}
-		binding := uuid.New()
-		exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id) SELECT $1,$2,role_id FROM iam.role WHERE protected AND scope='platform' AND name='Platform Admin'`, binding, member)
-		want := member == owner
-		perms, err := s.ProjectPermissions(ctx, &iam.Principal{UserID: member, TenantID: &tenant}, &projectID, nil)
-		if err != nil || slices.Contains(perms, "fabric.deploy") != want || s.Allowed(ctx, member, "fabric.deploy", &tenant, &projectID, nil) != want {
-			t.Fatalf("project grants disagree for %v: want deployment %t, err %v", member, want, err)
-		}
-		exec(`DELETE FROM iam.role_binding WHERE binding_id=$1`, binding)
-	}
 	call(outsider, "GET", "/auth/engineering-context", nil, 403, 0)
 	workspace = ""
 	original := call(owner, "GET", "/auth/engineering-context", nil, 200, 0)
@@ -221,6 +206,7 @@ func TestProjectLifecycleIsolationAndContext(t *testing.T) {
 	newMember := call(owner, "POST", path+"/members", map[string]any{"user_id": newUser, "role_id": observer}, 200, 0)
 	_, token, _ := strings.Cut(invited["invitation_url"].(string), "#")
 	call(uuid.Nil, "POST", "/auth/invitations/accept", map[string]string{"token": token, "password": "Local-integration-password"}, 200, 0)
+	projectID := uuid.MustParse(id)
 	if !s.Allowed(ctx, newUser, "project.read", &tenant, &projectID, nil) {
 		t.Fatal("activated account cannot access its authorized project")
 	}

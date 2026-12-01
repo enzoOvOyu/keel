@@ -206,42 +206,10 @@ func (s *Service) Authenticate(r *http.Request) (*Principal, error) {
 func (s *Service) Allowed(ctx context.Context, user uuid.UUID, permission string, tenant, project, deployment *uuid.UUID) bool {
 	return s.AllowedWithDB(ctx, s.Pool, user, permission, tenant, project, deployment)
 }
-
-// 项目上下文和动作鉴权共用授权查询。平台管理员须在该项目担任交付负责人，才补授部署权限。
-const projectGrantQuery = `
-SELECT grant_code.permission_code
-FROM project.project p
-JOIN project.member m USING(project_id)
-JOIN iam.membership tm ON tm.tenant_id=p.tenant_id AND tm.user_id=m.user_id
-JOIN iam.tenant t ON t.tenant_id=p.tenant_id
-JOIN iam.app_user u ON u.user_id=m.user_id
-JOIN iam.role_binding b ON b.project_id=p.project_id AND b.user_id=m.user_id AND b.tenant_id=p.tenant_id
-JOIN iam.role ro ON ro.role_id=b.role_id
-CROSS JOIN LATERAL (
- SELECT rp.permission_code FROM iam.role_permission rp WHERE rp.role_id=b.role_id
- UNION ALL
- SELECT 'fabric.deploy' WHERE ro.protected AND ro.scope='project' AND ro.name='DL'
- AND EXISTS (SELECT 1 FROM iam.role_binding ab JOIN iam.role ar USING(role_id)
-             WHERE ab.user_id=b.user_id AND ab.tenant_id IS NULL AND ab.project_id IS NULL
-             AND ar.protected AND ar.scope='platform' AND ar.name='Platform Admin')
-) grant_code
-WHERE m.user_id=$1 AND p.tenant_id=$2 AND p.project_id=$3 AND m.status='active'
-AND u.status='active' AND t.status='active' AND ro.scope IN ('project','deployment')
-AND (b.deployment_id IS NULL OR b.deployment_id=$4)
-AND ($4::uuid IS NULL OR EXISTS(SELECT 1 FROM project.deployment WHERE deployment_id=$4 AND project_id=p.project_id))`
-
-func (s *Service) ProjectPermissions(ctx context.Context, p *Principal, project, deployment *uuid.UUID) ([]string, error) {
-	rows, err := s.Pool.Query(ctx, `SELECT DISTINCT permission_code FROM (`+projectGrantQuery+`) grants ORDER BY permission_code`, p.UserID, p.TenantID, project, deployment)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
-}
-
 func (s *Service) AllowedWithDB(ctx context.Context, db database.DBTX, user uuid.UUID, permission string, tenant, project, deployment *uuid.UUID) bool {
 	if project != nil {
 		var yes bool
-		e := db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM (`+projectGrantQuery+`) grants WHERE permission_code=$5)`, user, tenant, project, deployment, permission).Scan(&yes)
+		e := db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM project.project p JOIN project.member m USING(project_id) JOIN iam.membership tm ON tm.tenant_id=p.tenant_id AND tm.user_id=m.user_id JOIN iam.tenant t ON t.tenant_id=p.tenant_id JOIN iam.app_user u ON u.user_id=m.user_id JOIN iam.role_binding b ON b.project_id=p.project_id AND b.user_id=m.user_id AND b.tenant_id=p.tenant_id JOIN iam.role ro USING(role_id) JOIN iam.role_permission rp USING(role_id) WHERE p.project_id=$1 AND p.tenant_id=$2 AND m.user_id=$3 AND m.status='active' AND u.status='active' AND t.status='active' AND ro.scope IN('project','deployment') AND rp.permission_code=$4 AND (b.deployment_id IS NULL OR b.deployment_id=$5) AND ($5::uuid IS NULL OR EXISTS(SELECT 1 FROM project.deployment WHERE deployment_id=$5 AND project_id=p.project_id)))`, project, tenant, user, permission, deployment).Scan(&yes)
 		return e == nil && yes
 	}
 	if deployment != nil {
