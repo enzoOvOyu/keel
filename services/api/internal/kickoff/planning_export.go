@@ -1,12 +1,14 @@
 package kickoff
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/xuri/excelize/v2"
 	"keel/services/api/internal/iam"
@@ -73,6 +75,10 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 	if err = json.Unmarshal(resultRaw, &solution); err != nil {
 		return err
 	}
+	opticLabels, err := s.planningExportOptics(r.Context(), *iam.Current(r), id, key)
+	if err != nil {
+		return err
+	}
 	f := excelize.NewFile()
 	defer f.Close()
 	const layout = "机房布局"
@@ -108,6 +114,20 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 		if e = sw.SetColWidth(1, len(headers), 21); e != nil {
 			return nil, e
 		}
+		cells := make([]any, len(headers))
+		for i, header := range headers {
+			cells[i] = excelize.Cell{StyleID: headerStyle, Value: header}
+			switch header {
+			case "本端模块型号 / 料号", "对端模块型号 / 料号":
+				if e = sw.SetColWidth(i+1, i+1, 42); e != nil {
+					return nil, e
+				}
+			case "本端模块修订 ID", "对端模块修订 ID":
+				if e = sw.SetColWidth(i+1, i+1, 39); e != nil {
+					return nil, e
+				}
+			}
+		}
 		if e = sw.SetPanes(&excelize.Panes{Freeze: true, YSplit: 3, TopLeftCell: "A4", ActivePane: "bottomLeft"}); e != nil {
 			return nil, e
 		}
@@ -118,10 +138,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 		if e = t.add("工程规划 · 空白表示未登记或不适用"); e != nil {
 			return nil, e
 		}
-		cells := make([]any, len(headers))
-		for i, header := range headers {
-			cells[i] = excelize.Cell{StyleID: headerStyle, Value: header}
-		}
+
 		t.row++
 		if e = sw.SetRow("A3", cells, excelize.RowOpts{Height: 31}); e != nil {
 			return nil, e
@@ -136,7 +153,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 		exportPower:     {"机柜", "规划负载 W", "计入预留前可用功率 W", "电力预留比例", "覆盖状态", "功耗口径", "回路负载 W", "单路失效时负载 W"},
 		exportPaths:     {"路径", "起点", "终点", "长度 m", "路径类型", "支持的介质"},
 	}
-	linkHeaders := []string{"规划键", "本端机柜", "本端设备", "本端端口", "本端模块（型号修订）", "对端机柜", "对端设备", "对端端口", "对端模块（型号修订）", "线缆型号", "标准长度 m", "线缆型号修订", "介质", "网络用途", "技术", "线速 bps", "网络组", "平面", "Rail", "SU", "施工路径下界 m", "施工路径上界 m", "路径口径", "Bond 所属设备", "Bond 计划成员数", "线缆组件键", "组件型号修订", "组件标准长度 mm", "状态"}
+	linkHeaders := []string{"规划键", "本端机柜", "本端设备", "本端端口", "本端模块型号 / 料号", "对端机柜", "对端设备", "对端端口", "对端模块型号 / 料号", "线缆型号", "标准长度 m", "线缆型号修订", "介质", "网络用途", "技术", "线速 bps", "网络组", "平面", "Rail", "SU", "施工路径下界 m", "施工路径上界 m", "路径口径", "Bond 所属设备", "Bond 计划成员数", "线缆组件键", "组件型号修订", "组件标准长度 mm", "状态", "本端模块修订 ID", "对端模块修订 ID"}
 	for _, name := range []string{exportResources, exportDevices, exportPower, exportMaterials} {
 		if _, err = newTable(name, headers[name]); err != nil {
 			return err
@@ -198,7 +215,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 				excelOptional(record.Quantity), purchase, excelOptional(record.LengthM), record.Status, deref(record.QuantityBasis),
 				deref(record.ConnectorA), deref(record.ConnectorB), excelOptional(record.TargetSpeedBps), deref(record.Message))
 		case "connection":
-			link := planningExportLink(record, devices)
+			link := planningExportLink(record, devices, opticLabels)
 			table, e := newTable(link.sheet, linkHeaders)
 			if e != nil {
 				return e
@@ -304,7 +321,45 @@ type exportedPlanningLink struct {
 	diagram networkDiagramKey
 }
 
-func planningExportLink(record c.KickoffPlanningRecord, devices map[string]c.KickoffPlanningRecord) exportedPlanningLink {
+func (s *Service) planningExportOptics(ctx context.Context, principal iam.Principal, generation uuid.UUID, solution string) (map[string]string, error) {
+	var refs []string
+	err := s.IAM.Pool.QueryRow(ctx, `SELECT ARRAY(
+		SELECT DISTINCT ref FROM kickoff.planning_record r
+		CROSS JOIN LATERAL (VALUES
+			(r.record #>> '{item,attributes,engineering,optics.a.model_revision_id}'),
+			(r.record #>> '{item,attributes,engineering,optics.b.model_revision_id}')
+		) AS optics(ref)
+		WHERE r.generation_id=$1 AND r.solution_key=$2 AND r.kind='connection' AND nullif(ref,'') IS NOT NULL
+	)`, generation, solution).Scan(&refs)
+	if err != nil || len(refs) == 0 {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, 0, len(refs))
+	for _, ref := range refs {
+		if id, err := uuid.Parse(ref); err == nil {
+			ids = append(ids, id)
+		}
+	}
+	reader, ok := s.CMDB.(interface {
+		ModelRevisionPartLabels(context.Context, iam.Principal, []uuid.UUID) (map[string]string, error)
+	})
+	if !ok {
+		return nil, iam.Unavailable
+	}
+	return reader.ModelRevisionPartLabels(ctx, principal, ids)
+}
+
+func exportOpticLabel(labels map[string]string, ref string) string {
+	if ref == "" {
+		return ""
+	}
+	if label := labels[ref]; label != "" {
+		return label
+	}
+	return "型号修订不可读取"
+}
+
+func planningExportLink(record c.KickoffPlanningRecord, devices map[string]c.KickoffPlanningRecord, opticLabels map[string]string) exportedPlanningLink {
 	var a, b, aPort, bPort string
 	var engineering map[string]string
 	if record.Item != nil {
@@ -349,16 +404,17 @@ func planningExportLink(record c.KickoffPlanningRecord, devices map[string]c.Kic
 		}
 		return strings.Join(parts, " · ")
 	}
+	opticA, opticB := engineering["optics.a.model_revision_id"], engineering["optics.b.model_revision_id"]
 	return exportedPlanningLink{
 		sheet: sheet,
 		diagram: networkDiagramKey{family, engineering["network.group"], engineering["network.planning_plane"],
 			deref(record.Technology), groupLabel(left), groupLabel(right)},
-		columns: []any{record.RecordKey, deref(left.RackKey), a, aPort, engineering["optics.a.model_revision_id"],
-			deref(right.RackKey), b, bPort, engineering["optics.b.model_revision_id"], engineering["cable.model"],
+		columns: []any{record.RecordKey, deref(left.RackKey), a, aPort, exportOpticLabel(opticLabels, opticA),
+			deref(right.RackKey), b, bPort, exportOpticLabel(opticLabels, opticB), engineering["cable.model"],
 			excelOptional(record.LengthM), excelUUID(record.ModelRevisionId), deref(record.Medium), deref(record.Purpose),
 			deref(record.Technology), excelOptional(record.TargetSpeedBps), engineering["network.group"], engineering["network.planning_plane"],
 			engineering["network.planning_rail"], engineering["network.planning_unit"], excelOptional(record.LengthMinM),
 			excelOptional(record.LengthMaxM), deref(record.LengthBasis), engineering["network.planning_bond_owner"], engineering["network.planning_bond_count"],
-			engineering["expected.cable_assembly.key"], engineering["expected.cable_assembly.model_revision_id"], engineering["expected.cable_assembly.length_mm"], record.Status},
+			engineering["expected.cable_assembly.key"], engineering["expected.cable_assembly.model_revision_id"], engineering["expected.cable_assembly.length_mm"], record.Status, opticA, opticB},
 	}
 }
