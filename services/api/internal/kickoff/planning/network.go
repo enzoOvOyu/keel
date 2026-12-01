@@ -686,6 +686,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					capacityKey := fmt.Sprintf("%d|%s|%v|%t|%d", bucket, ap.PortKind, ap.SupportedSpeedBps, isCopperAccess(ap), storageRate)
 					var repeatPeer device
 					var repeatPort cm.CmdbPortTemplate
+					var nativePeer device
+					var nativePort cm.CmdbPortTemplate
 					storageEndpoint := mode == "dedicated" && (plane == "storage" || plane == "storage_backend") ||
 						mode == "converged" && plane == "management" && storageAccessSlot(ap)
 					lane := ""
@@ -703,6 +705,10 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						minimumPeers = min(2, hostPortCount)
 					}
 					preferNewPeer := (storageEndpoint || managementEndpoint) && len(peers) < minimumPeers
+					// 200G QSFP112 存储接入优先使用已配置的 2×100G-PAM4 拆分通道。
+					// 同速率的原生 OSFP 口仍可生成待选型端接，但不能抢占有物料依据的拆分路径。
+					preferSplit := plane == "storage" && lane == "" && storageRate == 200_000_000_000 &&
+						strings.EqualFold(value(ap.Connector), "QSFP112")
 					commit := func(leaf device, bp cm.CmdbPortTemplate) bool {
 						if !add(d, leaf, ap, bp) {
 							return false
@@ -803,6 +809,12 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 								}
 								break
 							}
+							if preferSplit && strings.EqualFold(value(bp.Connector), "OSFP") && !isPlannedChannel(bp) {
+								if nativePeer.key == "" {
+									nativePeer, nativePort = leaf, bp
+								}
+								break
+							}
 							if found = commit(leaf, bp); found {
 								break
 							}
@@ -814,9 +826,12 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 							break
 						}
 						// For this capability demand, used/reserved capacity only shrinks.
-						if lane == "" && !preferNewPeer {
+						if lane == "" && !preferNewPeer && !preferSplit {
 							leafStart[capacityKey] = oi + 1
 						}
+					}
+					if !found && nativePeer.key != "" {
+						found = commit(nativePeer, nativePort)
 					}
 					if !found && repeatPeer.key != "" && !(storageEndpoint && (plane == "storage" || plane == "storage_backend") && storagePlan.Intent != nil && preferNewPeer) {
 						found = commit(repeatPeer, repeatPort)

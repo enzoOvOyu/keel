@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-01.2"
+const Version = "planning-2026-12-01.3"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
