@@ -52,6 +52,12 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		}
 	}
 	records := []c.KickoffPlanningRecord{}
+	sameRackPlanes := map[string]computePlaneMask{}
+	for _, d := range ds {
+		if value(d.groupInput.SameRack) {
+			sameRackPlanes[d.group] |= d.switchPlane
+		}
+	}
 	sitePDUs := map[string]bool{}
 	racksByKey := make(map[string]*rack, len(rs))
 	facilityByRack := map[string][]c.KickoffSiteFacilityGroup{}
@@ -313,8 +319,15 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		solution.DeviceCount++
 		if d.rack == "" {
 			solution.UnplacedCount++
+			if d.switchPlane != 0 && sameRackPlanes[d.group] == sharedComputePlanes {
+				finding := issue("placement", "PLACEMENT_COMPUTE_PLANE_RACK_CONFLICT", d.group,
+					"同组同柜与 A/B 交换机分柜要求冲突，请取消本组同柜限制 / Remove the same-rack constraint to separate this group's A/B switches", 1)
+				finding.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{d.group})}
+				solution.Issues = append(solution.Issues, finding)
+				continue
+			}
 			r := racksByKey[value(d.groupInput.FixedRack)]
-			if r != nil && !r.assemblyReserved && d.parent == "" &&
+			if r != nil && !r.assemblyReserved && !r.conflictsWithSwitchPlane(d) && d.parent == "" &&
 				d.kind != "rack_scale_system" && d.power != nil && rackAllowed(d.groupInput, r.input) {
 				limit := planningPowerLimit(r.input, policy)
 				if slot, _ := bestSlot(r, d); slot != 0 && limit != nil && r.power+*d.power > *limit {

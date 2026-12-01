@@ -189,16 +189,23 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 		}
 		group := req.NetworkGroup
 		if value(req.IndependentFailureDomains) {
-			byDomain, planes := map[string]string{}, map[string]bool{}
-			passes := true
+			byRack, byDomain, planes := map[string]string{}, map[string]string{}, map[string]bool{}
+			rackSeparated, domainSeparated, domainKnown := true, true, true
 			for key, plane := range domains[group] {
 				planes[plane] = true
+				rack := nodes[key].rack
+				if other, exists := byRack[rack]; rack == "" || (plane != "A" && plane != "B") || (exists && other != plane) {
+					rackSeparated = false
+				}
+				byRack[rack] = plane
 				domain := ""
 				if route.domain != nil {
 					domain = route.domain(nodes[key])
 				}
-				if other, exists := byDomain[domain]; domain == "" || (plane != "A" && plane != "B") || (exists && other != plane) {
-					passes = false
+				if domain == "" {
+					domainKnown = false
+				} else if other, exists := byDomain[domain]; exists && other != plane {
+					domainSeparated = false
 				}
 				byDomain[domain] = plane
 				if domain != "" && (plane == "A" || plane == "B") {
@@ -210,10 +217,16 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 					globalGroups[domain][group] = true
 				}
 			}
-			passes = passes && planes["A"] && planes["B"]
+			rackSeparated = rackSeparated && planes["A"] && planes["B"]
+			passes := rackSeparated && domainSeparated && domainKnown
 			message := "A/B 交换机使用互不重叠的已登记机柜故障域 / A/B switches use disjoint declared rack failure domains"
-			if !passes {
-				message = "要求 A/B 故障域独立，请核对计算网双平面、交换机落位及机柜故障域 / Review the dual-plane architecture, switch placement and declared rack failure domains"
+			switch {
+			case !rackSeparated:
+				message = "A/B 交换机分柜未完成，请检查两平面及交换机落位 / A/B switch rack separation is incomplete; review both planes and their switch placements"
+			case !domainSeparated:
+				message = "A/B 交换机已分柜，但仍共享已登记的现场故障域 / A/B switches are in separate racks but share a declared site failure domain"
+			case !domainKnown:
+				message = "A/B 交换机已分柜，部分机柜未登记现场故障域 / A/B switches are in separate racks; some site failure domains are unrecorded"
 			}
 			available := 0
 			if passes {

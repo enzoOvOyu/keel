@@ -257,7 +257,7 @@ Fabric 使用同一固定端接所登记的网络组、平面和端点用途划�
 
 Kickoff 1.33.0 在已选方案的 `compute_units` 中列出每个计算网络组的 SU、适用参考、节点数、覆盖机柜的稳定项目键、已知设备功耗、登记的 PDU 数量、供电及液冷分区。共享设施容量归属于其分区，不能按机柜或 SU 累加。机器按精确发布型号和节点规格选用设计；整柜系统按柜计入 SU，柜内计算托盘继承原柜的 SU。工程输入的 `compute_pod` 是逻辑计算范围标签，机房楼层、机柜排、位置及电力故障域仍来自工程输入中的实际位置记录。
 
-- DGX B300 Spectrum-X 的 SU 为 64 台，每块 GPU 一条 400 Gb/s 链路进入 A、另一条进入 B。两条平面链路共用本机 NIC／光笼，不把平面分离表达成本机完全无共用部件。官方两层结构的示例范围为 512 台。
+- DGX B300 Spectrum-X 的 SU 为 64 台，每块 GPU 通过同一 ConnectX-8 的两条 400 Gb/s 通道分别进入 A 和 B，官方两层结构的示例范围为 512 台。GB300 NVL72 的双平面 Spectrum-X 同样按 GPU 对应的 ConnectX-8 将 800 Gb/s 配为两条 400 Gb/s 通道。按精确型号记录设备端通道和端口。要求 A/B 独立时，规划先定交换机平面，再分柜落位。 [NVIDIA GB300 NVL72 计算网](https://docs.nvidia.com/reference-architectures/nvl72-ai-factory/network-logical-architecture)
 - DGX GB200 的 SU 为 8 个 NVL72 整柜。计算为 InfiniBand 四 Rail。跨 SU 计算布线使用 Rail 对应的 Spine–Leaf Group 和已登记的 Core 设备；官方参考档位为 2、4、8 和 16 SU。
 - DGX H100 的 InfiniBand SU 工程容量为 32 台，官方起步示例为 31 台。Enterprise HGX 和 NVL72 采用各自参考规模。按实际型号和分拆模式选择端口。客户自定义规模按已选设备和生成的链路核算。
 
@@ -277,7 +277,7 @@ CMDB 1.19.0 在原 `GET /cmdb/revisions/{revisionId}/engineering` 增加四个�
 
 - `compute_units` 返回项目内稳定 SU ID、参考规格、网络组及逻辑 Pod、实际规划节点数、柜内计算托盘数。整柜只按一台节点计数。GPU 总数只在所有根节点都登记目录数量时返回。
 - `compute_members` 可按 SU 或资产 CI 筛选。记录平台、绑定型号、目录 GPU 数、功耗口径、规划 Rack CI、已登记 U 位与安装面、供电和冷却分区、柜内已登记 PDU CI。没有登记 PSU 插座或设备电源连接时，只展示柜级关联。整柜沿已确认的机柜归属，没有确认安装位置时不补造 U 位。
-- `compute_planes` 返回稳定平面 ID、端接与交换机数量，以及两个平面已知共用的交换机、柜位、声明的故障域和本机 NIC。未知故障域会降低覆盖结论。独立性结论只覆盖已记录的要素；没有电源路径资料时不能据此证明完整的 A/B 物理冗余。
+- `compute_planes` 返回稳定平面 ID、端接与交换机数量。交换机侧的隔离结论使用交换机、机柜及已登记的现场故障域。未知故障域降低覆盖结论。`shared_host_nic_count` 单独记录证据明确的本机网卡双平面接法。完整供电冗余需有设备电源路径资料。
 - `compute_trace` 要求服务器或计算托盘的稳定资产 CI。返回访问边、Leaf 到 Spine、Spine 到 Core 的去重成员，每条连接保留端口、设备、Cable ID、已知线缆目录长度、Rail、平面和线速。按同组同平面追踪，游标以连接期间 ID 排序，角色来自已捕获资产。规划边描述工程端接路径，不等同于现场报文转发或最短路径。
 
 四个分区复用 Revision 授权与游标，其键包含 Revision、快照哈希、分区、选择对象及分页大小。新字段从新一轮审核后的入库累积，旧快照按原可用范围读取。

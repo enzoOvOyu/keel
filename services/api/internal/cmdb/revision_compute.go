@@ -151,7 +151,7 @@ SELECT p.plane_id,jsonb_build_object(
    'shared_rack_count',coalesce(c.shared_rack_count,0),'shared_domain_count',coalesce(c.shared_domain_count,0),
    'unknown_domain_switch_count',coalesce(c.unknown_domain_switch_count,0),
    'isolation',CASE WHEN p.plane='compute' THEN 'single_plane'
-      WHEN coalesce(c.shared_switch_count+c.shared_rack_count+c.shared_domain_count,0)>0 OR coalesce(n.n,0)>0 THEN 'shared'
+      WHEN coalesce(c.shared_switch_count+c.shared_rack_count+c.shared_domain_count,0)>0 THEN 'shared'
       WHEN coalesce(c.switch_count,0)=0 OR c.unknown_domain_switch_count>0 OR NOT EXISTS (
          SELECT 1 FROM counts other WHERE other.network_group=p.network_group AND other.plane IN ('A','B')
             AND other.plane<>p.plane AND other.switch_count>0 AND other.unknown_domain_switch_count=0

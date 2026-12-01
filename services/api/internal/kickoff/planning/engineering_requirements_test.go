@@ -114,6 +114,45 @@ func TestPlacementPrefersDisjointDeclaredComputeDomains(t *testing.T) {
 	}
 }
 
+func TestComputePlaneRackIsolationWithoutDeclaredDomains(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		racks      int
+		fixedRack  bool
+		wantPlaced bool
+	}{
+		{name: "separate cabinets", racks: 2, wantPlaced: true},
+		{name: "one cabinet", racks: 1},
+		{name: "conflicting fixed rack", racks: 2, fixedRack: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in, models := fixture(1, tc.racks)
+			p := Policy(in)
+			racks, _ := makeRacks(in, models, p)
+			ds := []device{
+				{key: "a", kind: "switch", height: 1},
+				{key: "b", kind: "switch", height: 1},
+			}
+			if tc.fixedRack {
+				for i := range ds {
+					ds[i].groupInput.FixedRack = &in.Resources[0].ResourceKey
+				}
+			}
+			allocate(ds, racks, nil, p, in, map[string]computePlaneMask{"a": 1, "b": 2})
+			repairPlacement(ds, in, models, p)
+			racks, ok := rebuildRacks(ds, in, models, p)
+			if !ok || ds[0].rack == "" || (ds[1].rack != "") != tc.wantPlaced || ds[0].rack == ds[1].rack {
+				t.Fatalf("unexpected placement of A and B: %q / %q", ds[0].rack, ds[1].rack)
+			}
+			if !tc.wantPlaced {
+				if issue := placeIssue(ds[1], racks, p); issue.Code != "PLACEMENT_COMPUTE_PLANE_RACK_CONFLICT" {
+					t.Fatalf("wrong obstacle: %+v", issue)
+				}
+			}
+		})
+	}
+}
+
 func TestEngineeringDensityConstrainsPlacement(t *testing.T) {
 	input, models := fixture(3, 2)
 	input.DeviceGroups[0].MaxDevicesPerRack = ptr(1)

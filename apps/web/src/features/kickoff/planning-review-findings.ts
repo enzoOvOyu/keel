@@ -154,6 +154,7 @@ const rules: Record<string, Rule> = {
   },
   PLACEMENT_UNAVAILABLE: room,
   PLACEMENT_U_CAPACITY_GAP: placement,
+  PLACEMENT_COMPUTE_PLANE_RACK_CONFLICT: placement,
   PLACEMENT_SUPPLY_LIMIT: rack,
   RACK_EXPANSION_RECOMMENDED: {
     tab: "room",

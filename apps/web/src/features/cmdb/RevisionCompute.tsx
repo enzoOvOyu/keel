@@ -196,14 +196,19 @@ export function RevisionCompute({ revisionId }: { revisionId: string }) {
                       </div>
                       {(row.shared_switch_count > 0 ||
                         row.shared_rack_count > 0 ||
-                        row.shared_domain_count > 0 ||
-                        row.shared_host_nic_count > 0) && (
+                        row.shared_domain_count > 0) && (
                         <div className="text-xs text-muted-foreground">
                           {t("cmr.compute.sharedCounts", {
                             switches: row.shared_switch_count,
                             racks: row.shared_rack_count,
                             domains: row.shared_domain_count,
-                            nics: row.shared_host_nic_count,
+                          })}
+                        </div>
+                      )}
+                      {row.shared_host_nic_count > 0 && (
+                        <div className="text-xs text-muted-foreground">
+                          {t("cmr.compute.hostNicMapping", {
+                            count: row.shared_host_nic_count,
                           })}
                         </div>
                       )}

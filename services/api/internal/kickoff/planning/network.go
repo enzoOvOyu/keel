@@ -395,7 +395,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					return storageAppliance(endpoints[i]) && !storageAppliance(endpoints[j])
 				})
 			}
-			if dual && len(routes) > 0 && routes[0].domain != nil {
+			// The placement pass assigns the independent planes in this same tier order.
+			// Repartitioning by declared site labels here can put opposite planes back in one rack.
+			if dual && !value(requirement.IndependentFailureDomains) && len(routes) > 0 && routes[0].domain != nil {
 				orderSwitchesByDomain(leaves, spines, cores, routes[0].domain)
 			}
 			if referenceConflict || reference != nil && unmatchedPlatform {
@@ -482,9 +484,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				if len(reference.ReferenceSizes) > 0 && !slices.Contains(reference.ReferenceSizes, wiringNodes) {
 					issues = append(issues, issue("network", "REFERENCE_SCALE_ADAPTED", group, "当前规模按参考规则和实际端口容量重算 / Project scale sized from reference rules and available ports", wiringNodes))
 				}
-				if dual && (reference.ReferenceID == "dgx-b300-spectrum" || reference.ReferenceID == "gb300-nvl72") {
-					issues = append(issues, issue("network", "REFERENCE_TWIN_PLANAR_SHARED_ENDPOINT", group, "每个 GPU 的两条 400G 通道分属 A/B；同一端的 ConnectX-8 与 OSFP 笼仍为共用部件 / Each GPU has one 400G channel per plane; its local ConnectX-8 and OSFP cage are shared", referenceNodes))
-				} else if dual && len(reference.PortRails) > 0 {
+				if dual && reference.ReferenceID != "dgx-b300-spectrum" && reference.ReferenceID != "gb300-nvl72" && len(reference.PortRails) > 0 {
 					issues = append(issues, issue("network", "REFERENCE_DUAL_PLANE_ADAPTED", group, "每台服务器的 8 条独立计算链路按 4+4 分到两个平面 / Eight independent server links assigned 4+4 to separate planes", referenceNodes))
 				}
 			} else if plane == "compute" && p.ReferenceId != "" {

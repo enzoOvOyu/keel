@@ -331,14 +331,24 @@ export function PlanReview({
                   <p className="font-medium">
                     {translate("cmr.compute." + plane.isolation)}
                   </p>
-                  <p className="text-muted-foreground">
-                    {translate("cmr.compute.sharedCounts", {
-                      switches: plane.shared_switch_count,
-                      racks: plane.shared_rack_count,
-                      domains: plane.shared_domain_count,
-                      nics: plane.shared_host_nic_count,
-                    })}
-                  </p>
+                  {(plane.shared_switch_count > 0 ||
+                    plane.shared_rack_count > 0 ||
+                    plane.shared_domain_count > 0) && (
+                    <p className="text-muted-foreground">
+                      {translate("cmr.compute.sharedCounts", {
+                        switches: plane.shared_switch_count,
+                        racks: plane.shared_rack_count,
+                        domains: plane.shared_domain_count,
+                      })}
+                    </p>
+                  )}
+                  {plane.shared_host_nic_count > 0 && (
+                    <p className="text-muted-foreground">
+                      {translate("cmr.compute.hostNicMapping", {
+                        count: plane.shared_host_nic_count,
+                      })}
+                    </p>
+                  )}
                   {plane.unknown_domain_switch_count > 0 &&
                     plane.plane !== "compute" && (
                       <p className="text-muted-foreground">

@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-01.4"
+const Version = "planning-2026-12-01.5"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -80,6 +80,7 @@ type device struct {
 	groupInput                   c.KickoffInteractiveDeviceGroup
 	rack                         string
 	start                        float32
+	switchPlane                  computePlaneMask
 }
 type rack struct {
 	assemblyReserved         bool
@@ -95,6 +96,7 @@ type rack struct {
 	devices                  int
 	devicesByGroup           map[string]int
 	used                     float32
+	computeSwitchPlanes      computePlaneMask
 	feedLimits               map[string]float32
 	failoverLimits           map[string]float32
 	feedLoads, failoverLoads map[string]float32
@@ -471,11 +473,9 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	repairPlacement(ds, in, models, policy)
 	rs, _ = rebuildRacks(ds, in, models, policy)
 	routing := routingForPlacement(rs, in, policy)
-	placedPlanes := map[string]computePlaneMask{}
-	routing.recordSwitchPlane = func(key string, plane computePlaneMask) { placedPlanes[key] = plane }
 	reservations := map[string][]sitePortReservation{}
 	pairs, networkIssues := networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
-	if improve(ds, in, models, pairs, policy, placedPlanes) {
+	if improve(ds, in, models, pairs, policy) {
 		rs, _ = rebuildRacks(ds, in, models, policy)
 		routing = routingForPlacement(rs, in, policy)
 		clear(reservations)
@@ -675,6 +675,9 @@ func feasible(r *rack, d device, p c.KickoffPlanningPolicy) (float32, int) {
 	if !rackAllowed(d.groupInput, r.input) || !rackHasGroupCapacity(r, d) {
 		return 0, 0
 	}
+	if r.conflictsWithSwitchPlane(d) {
+		return 0, 0
+	}
 	if r.depthM > 0 && value(d.model.Specification.DepthMm) > 1000*r.depthM {
 		return 0, 0
 	}
@@ -686,6 +689,11 @@ func feasible(r *rack, d device, p c.KickoffPlanningPolicy) (float32, int) {
 	}
 	return bestSlot(r, d)
 }
+
+func (r *rack) conflictsWithSwitchPlane(d device) bool {
+	return d.switchPlane != 0 && r.computeSwitchPlanes|d.switchPlane == sharedComputePlanes
+}
+
 func occupy(r *rack, d device) {
 	depth := value(d.model.Specification.DepthMm) / 1000
 	for n := int(d.start * 2); n < int((d.start+d.height)*2); n++ {
@@ -700,6 +708,7 @@ func occupy(r *rack, d device) {
 	}
 	r.used += d.height
 	r.devices++
+	r.computeSwitchPlanes |= d.switchPlane
 	if value(d.groupInput.MaxDevicesPerRack) > 0 {
 		if r.devicesByGroup == nil {
 			r.devicesByGroup = map[string]int{}
@@ -724,6 +733,7 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 	order := make([]int, len(ds))
 	for n := range order {
 		order[n] = n
+		ds[n].switchPlane = switchPlanes[ds[n].key]
 	}
 	sort.SliceStable(order, func(i, j int) bool {
 		a, b := ds[order[i]], ds[order[j]]
@@ -1433,7 +1443,7 @@ func rebuildRacks(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUI
 	}
 	return rs, true
 }
-func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, pairs []pair, p c.KickoffPlanningPolicy, switchPlanes map[string]computePlaneMask) bool {
+func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, pairs []pair, p c.KickoffPlanningPolicy) bool {
 	if len(ds) > 20000 {
 		return false
 	} // Resource-bounded batch repair; no device permutation search.
@@ -1488,7 +1498,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 			if d.rack == "" {
 				unplaced++
 			}
-			if plane := switchPlanes[d.key]; plane != 0 {
+			if plane := d.switchPlane; plane != 0 {
 				if domain := rackFailureDomain(byRack[d.rack]); domain != "" {
 					domainPlanes[domain] |= plane
 				} else {

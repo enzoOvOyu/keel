@@ -75,8 +75,12 @@ const compute: Record<string, [string, string]> = {
     "{{links}} links · {{switches}} switches",
   ],
   sharedCounts: [
-    "共用 {{switches}} 台交换机、{{racks}} 个机柜、{{domains}} 个故障域、{{nics}} 个本机网卡",
-    "{{switches}} shared switches, {{racks}} racks, {{domains}} domains, {{nics}} local NICs",
+    "共用 {{switches}} 台交换机、{{racks}} 个机柜、{{domains}} 个故障域",
+    "{{switches}} shared switches, {{racks}} racks, {{domains}} domains",
+  ],
+  hostNicMapping: [
+    "{{count}} 个本机网卡分别接入 A/B 平面",
+    "{{count}} local NICs connect to both A and B",
   ],
   shared: ["存在共用设施", "Shared infrastructure"],
   separate_registered_switch_domains: [
