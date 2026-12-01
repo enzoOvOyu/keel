@@ -15,6 +15,7 @@ import (
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/knowledge"
 	kickoffskill "keel/services/api/internal/kickoff/skill"
+	k "keel/services/api/internal/kickoffclient"
 	"keel/services/api/internal/platform/aigateway"
 )
 
@@ -262,6 +263,32 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 	cumulusDomains := map[string]bool{}
 	scopes := map[string]networkPlanAdviceScope{}
 	releaseReferences := planningArchitectureReferences(topology.ArchitectureModels)
+	// 仅将当前端接覆盖的网络组带入本次实施编制。
+	groupsInScope := map[string]bool{}
+	for _, wire := range topology.connectionFacts {
+		groupsInScope[wire.PlanningNetworkGroup] = true
+	}
+	approved := map[string]any{}
+	if plan := topology.confirmedPlan; plan != nil {
+		if plan.ComputeNetworks != nil {
+			networks := []k.KickoffEffectiveComputeNetwork{}
+			for _, network := range *plan.ComputeNetworks {
+				if groupsInScope[network.NetworkGroup] && (topology.scope == nil || topology.scope.Purpose == "compute") {
+					networks = append(networks, network)
+				}
+			}
+			approved["compute_networks"] = networks
+		}
+		if plan.EffectiveNetworkRequirements != nil {
+			requirements := []k.KickoffSiteNetworkRequirement{}
+			for _, requirement := range *plan.EffectiveNetworkRequirements {
+				if groupsInScope[requirement.NetworkGroup] && (topology.scope == nil || string(requirement.Plane) == string(topology.scope.Purpose)) {
+					requirements = append(requirements, requirement)
+				}
+			}
+			approved["effective_network_requirements"] = requirements
+		}
+	}
 	contextGroups := []map[string]any{}
 	for _, d := range *decisions {
 		scope := planningReviewScope(d, implementation.ImplementationReview)
@@ -423,7 +450,7 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 		"project_id": w.ProjectId, "workspace_revision": w.Revision, "cmdb_revision_id": w.CmdbRevisionId,
 		"kickoff_release_id": w.KickoffReleaseId, "ip_plan_revision_id": w.IpPlanRevisionId,
 		"device_count": len(assets), "fixed_connections": topology.Connections, "fixed_link_role_pairs": topology.Links,
-		"decisions": contextGroups, "network_groups": networkGroups, "implementation_findings": findings,
+		"decisions": contextGroups, "confirmed_planning": approved, "network_groups": networkGroups, "implementation_findings": findings,
 		"release_architecture_models": topology.ArchitectureModels, "explicit_project_parameters": projectTargets,
 		"kickoff_storage_networks": topology.storageNetworks,
 		"model_capabilities":       models, "approved_architecture": architecture, "approved_nos": nos, "response_language": language,

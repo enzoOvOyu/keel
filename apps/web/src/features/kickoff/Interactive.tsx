@@ -980,6 +980,8 @@ function InteractiveProject() {
       ) : step === "scenarios" ? (
         <InteractiveScenarioWorkspace
           planningGeneration={generation}
+          groups={run.data?.matched_groups}
+          solution={run.data?.solutions.find(s => s.solution_key === run.data?.staged_solution)}
           planningImportId={run.data?.staging_import_id ?? undefined}
         />
       ) : run.data ? (

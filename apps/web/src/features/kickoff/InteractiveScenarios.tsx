@@ -9,17 +9,23 @@ import {
   TabsTrigger,
   TabsContent,
 } from "@keel/ui/components/tabs";
+import type { components } from "@keel/api-client/schema";
+import { InteractiveFabricHandoff } from "./InteractiveFabricHandoff";
 import { FabricPreparation } from "./FabricPreparation";
 import { TopologyPreparation } from "./TopologyPreparation";
 
 export function ScenarioPreparationWorkspace({
   sourceImport = false,
   planningGeneration,
+  solution,
+  groups,
   planningImportId,
 }: {
   sourceImport?: boolean;
   planningGeneration?: string;
   planningImportId?: string;
+  groups?: components["schemas"]["KickoffInteractiveDeviceGroup"][];
+  solution?: components["schemas"]["KickoffPlanningSolution"];
 } = {}) {
   const [params, setParams] = useSearchParams();
   const { i18n } = useTranslation();
@@ -69,10 +75,16 @@ export function ScenarioPreparationWorkspace({
       title: w("网络实施准备", "Network preparation"),
       product: "Fabric",
       icon: Network,
-      summary: w("计算实施缺项", "Check implementation gaps"),
+      summary: sourceImport
+        ? w("计算实施缺项", "Check implementation gaps")
+        : w("Fabric 实施交接", "Fabric handoff"),
       description: w(
-        "计算 Fabric 实施所需的信息缺项。",
-        "Identify information gaps for Fabric implementation.",
+        sourceImport
+          ? "计算 Fabric 实施所需的信息缺项。"
+          : "按已确认方案交接组网架构与实施设备。",
+        sourceImport
+          ? "Identify information gaps for Fabric implementation."
+          : "Hand off the approved network architecture and implementation targets.",
       ),
       available: true,
     },
@@ -187,6 +199,13 @@ export function ScenarioPreparationWorkspace({
                     }
               }
             />
+          ) : s.key === "fabric" && !sourceImport ? (
+            <InteractiveFabricHandoff
+              key={planningGeneration}
+              generation={planningGeneration}
+              solution={solution}
+              groups={groups}
+            />
           ) : s.key === "fabric" ? (
             <FabricPreparation
               generation={committedInput.generation_id}
@@ -212,6 +231,8 @@ export function ScenarioPreparationWorkspace({
 export function InteractiveScenarioWorkspace(props: {
   planningGeneration?: string;
   planningImportId?: string;
+  groups?: components["schemas"]["KickoffInteractiveDeviceGroup"][];
+  solution?: components["schemas"]["KickoffPlanningSolution"];
 }) {
   return <ScenarioPreparationWorkspace {...props} />;
 }

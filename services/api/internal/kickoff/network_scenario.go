@@ -239,7 +239,16 @@ func (s *Service) validateNetwork(w http.ResponseWriter, r *http.Request, p uuid
 	var ids []uuid.UUID
 	var devicesErr error
 	if draft.Revision == in.ExpectedRevision {
-		ids, devicesErr = reader.NetworkDeviceIDs(r.Context(), *iam.Current(r), in.CmdbRevisionId, draft.Devices)
+		selected := draft.Devices
+		mode, err := readProjectMode(r.Context(), s.IAM.Pool, p)
+		if err != nil {
+			return err
+		}
+		if mode.Mode != nil && *mode.Mode == "interactive_engineering" {
+			// 交互式方案以固定快照为准。保留主机对端供端接取数，实施设备沿 Fabric 设备投影筛选。
+			selected = nil
+		}
+		ids, devicesErr = reader.NetworkDeviceIDs(r.Context(), *iam.Current(r), in.CmdbRevisionId, selected)
 	}
 	_, raw, err := s.writeResponse(r, "network_validate", map[string]any{"project": p, "deployment": d, "input": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
 		v, err := s.loadNetwork(r, p, d, tx)
@@ -334,10 +343,11 @@ func (s *Service) publishNetwork(w http.ResponseWriter, r *http.Request) error {
 		// Bind the storage intent to the generation actually committed to this CMDB revision.
 		// A later draft edit must never change the release handed to Fabric.
 		var storageRaw []byte
-		err = tx.QueryRow(r.Context(), `SELECT run.matched_input->'site_constraints'->'storage_groups'
+		err = tx.QueryRow(r.Context(), `SELECT coalesce(solution.value->'effective_storage_requirements', run.matched_input->'site_constraints'->'storage_groups')
           FROM kickoff.import_job job
           JOIN kickoff.planning_run run ON run.staging_import_id=job.import_id
-          WHERE job.tenant_id=$1 AND job.project_id=$2 AND job.deployment_id IS NOT DISTINCT FROM $3::uuid
+          CROSS JOIN LATERAL jsonb_array_elements(run.solutions) solution
+          WHERE solution.value->>'solution_key'=run.staged_solution AND job.tenant_id=$1 AND job.project_id=$2 AND job.deployment_id IS NOT DISTINCT FROM $3::uuid
             AND job.import_id::text=ANY($4) AND job.state='completed' AND run.staging_state='succeeded'
           ORDER BY (job.versions->>'committed_cmdb_revision_id'=$5) DESC NULLS LAST, run.created_at DESC
           LIMIT 1`,
@@ -397,8 +407,8 @@ func (s *Service) networkRelease(ctx context.Context, p iam.Principal, id uuid.U
 }
 
 // ReadNetworkPlanning consumes the released storage intent and the exact committed
-// generator solution. A derived revision without an exact match has no SU estimate.
-func (s *Service) ReadNetworkPlanning(ctx context.Context, actor iam.Principal, binding ports.ReleaseBinding) ([]k.StorageNetworkHandoff, []k.KickoffComputeUnitPlan, error) {
+// generator solution. A spare-only derivative retains the original revision in its immutable ancestry.
+func (s *Service) ReadNetworkPlanning(ctx context.Context, actor iam.Principal, binding ports.ReleaseBinding) ([]k.StorageNetworkHandoff, *k.KickoffPlanningSolution, error) {
 	release, err := s.networkRelease(ctx, actor, binding.ReleaseID)
 	if err != nil {
 		return nil, nil, err
@@ -409,11 +419,15 @@ func (s *Service) ReadNetworkPlanning(ctx context.Context, actor iam.Principal, 
 	}
 	storage := deref(release.Payload.StorageNetworks)
 	var raw json.RawMessage
-	err = s.IAM.Pool.QueryRow(ctx, `SELECT solution.value->'compute_units'
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT jsonb_build_object(
+        'compute_units',solution.value->'compute_units',
+        'compute_networks',solution.value->'compute_networks',
+        'effective_network_requirements',solution.value->'effective_network_requirements')
 	  FROM kickoff.import_job job JOIN kickoff.planning_run run ON run.staging_import_id=job.import_id
 	  CROSS JOIN LATERAL jsonb_array_elements(run.solutions) solution
 	  WHERE job.tenant_id=$1 AND job.project_id=$2 AND job.deployment_id IS NOT DISTINCT FROM $3::uuid
-	    AND job.import_id::text=ANY($4) AND job.versions->>'committed_cmdb_revision_id'=$5
+	    AND job.import_id::text=ANY($4) AND (job.versions->>'committed_cmdb_revision_id'=$5
+          OR job.versions->>'committed_cmdb_revision_id'=ANY($4))
 	    AND job.state='completed' AND run.staging_state='succeeded'
 	    AND solution.value->>'solution_key'=run.staged_solution
 	  ORDER BY run.created_at DESC,run.generation_id DESC LIMIT 1`,
@@ -424,11 +438,11 @@ func (s *Service) ReadNetworkPlanning(ctx context.Context, actor iam.Principal, 
 	if err != nil {
 		return nil, nil, err
 	}
-	var units []k.KickoffComputeUnitPlan
-	if err = json.Unmarshal(raw, &units); err != nil {
+	var plan k.KickoffPlanningSolution
+	if err = json.Unmarshal(raw, &plan); err != nil {
 		return nil, nil, err
 	}
-	return storage, units, nil
+	return storage, &plan, nil
 }
 
 func (s *Service) VerifyFabricRelease(ctx context.Context, p iam.Principal, m cm.CmdbRevisionManifest, id uuid.UUID, ip *uuid.UUID) ([]uuid.UUID, string, error) {

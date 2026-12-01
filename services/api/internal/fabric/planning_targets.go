@@ -33,6 +33,7 @@ type planningTopology struct {
 	NetworkGroups      []f.FabricReviewNetworkGroup
 	NetworkFindings    []f.FabricPlanFinding
 	storageNetworks    []f.StorageNetworkHandoff
+	confirmedPlan      *k.KickoffPlanningSolution
 	computeUnits       []k.KickoffComputeUnitPlan
 	networkByDevice    map[uuid.UUID]*planningDeviceNetwork
 	groupMemberships   map[string]map[uuid.UUID]planningScopedMembership
@@ -64,9 +65,9 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 	out.bondFacts = facts.BondLinks
 	if len(assets) > 0 {
 		if reader, ok := s.Releases.(interface {
-			ReadNetworkPlanning(context.Context, iam.Principal, ports.ReleaseBinding) ([]k.StorageNetworkHandoff, []k.KickoffComputeUnitPlan, error)
+			ReadNetworkPlanning(context.Context, iam.Principal, ports.ReleaseBinding) ([]k.StorageNetworkHandoff, *k.KickoffPlanningSolution, error)
 		}); ok {
-			groups, units, err := reader.ReadNetworkPlanning(r.Context(), *iam.Current(r), ports.ReleaseBinding{
+			groups, approved, err := reader.ReadNetworkPlanning(r.Context(), *iam.Current(r), ports.ReleaseBinding{
 				Scope:     k.KickoffScope{ProjectId: w.ProjectId, DeploymentId: w.DeploymentId},
 				ReleaseID: w.KickoffReleaseId, Consumer: "fabric",
 				CMDBRevisionID: w.CmdbRevisionId, IPPlanRevisionID: w.IpPlanRevisionId,
@@ -75,7 +76,10 @@ func (s *Service) readPlanningTopology(r *http.Request, w f.FabricWorkspace, ids
 				return out, err
 			}
 			out.storageNetworks = fixedStoragePlans(assets, groups)
-			out.computeUnits = units
+			out.confirmedPlan = approved
+			if approved != nil && approved.ComputeUnits != nil {
+				out.computeUnits = *approved.ComputeUnits
+			}
 		}
 		sameInputPlan := plan
 		if plan.WorkspaceRevision != w.Revision {

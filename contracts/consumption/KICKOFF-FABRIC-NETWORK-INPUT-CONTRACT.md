@@ -204,7 +204,7 @@ Existing fixed-revision `fabric-input` supports device-local inspection: ports/i
 
 ### 13.3 准备检查与现场录入
 
-- 当前 `validate` 确认授权固定快照和有效登记成员；其 `ready` 只表示可发输入。没有成员返回 `NO_REGISTERED_DEVICES`，非法选择返回 `NETWORK_DEVICE_NOT_IN_REVISION`。空快照在 Fabric 选择器中排除。缺 Leaf/Spine 角色、型号能力、端口映射等按具体目标显示补录项。Kickoff 的「网络实施准备」前端目前尚未接入，不能把已发布能力当成该页面已经交付。
+- 当前 `validate` 确认授权固定快照和有效登记成员；其 `ready` 只表示可发输入。没有成员返回 `NO_REGISTERED_DEVICES`，非法选择返回 `NETWORK_DEVICE_NOT_IN_REVISION`。空快照在 Fabric 选择器中排除。缺 Leaf/Spine 角色、型号能力、端口映射等按具体目标显示补录项。两种开局的准备入口见 §14。
 - 管理地址、Loopback、接口地址、前缀、VRF、网关等 Fabric 配置目标沿实施设备表单及准备 Excel 处理，沿 `/fabric/devices/preparation` 同一校验。明确来源值可复用，凭证及真实接入结果由 Fabric/Flows 按范围管理。静态接入按实际目标要求提供管理地址；DHCP/ZTP 按原环境及现场观测获得管理 IP；角色未齐、IP 未填、模型资料不足只影响需要这些数据的操作。AI 建议、最大功耗、未来观测和全项目 IP 填齐均不构成通用交接门槛。
 - 正式 IPAM 仍由 CMDB 所有。执行契约保留显式 IP 依赖接口语义，但当前 Kickoff `network_input` 发布只支持无 IP Plan 依赖，`payload.ip_plan_revision_id` 留空，Fabric 取对应空值。设备准备中的地址是配置意图，设备回采地址是观测；两者都不能当成正式 IPAM 分配或自行发布地址版本。BGP/ASN、RoCE、配置审批、执行凭据和适配能力由 Fabric 在具体操作核查。
 
@@ -231,6 +231,8 @@ Kickoff HTTP **1.13.0** 在两种既有开局路由的场景准备中接入 `POS
 已选的端口配置方案可通过既有 `confirmed_connections` 选择器从同一快照生成逐交换机端口目标。独立带外设备使用适用的初始化与端口域；计算网 RoCE 和路由生成范围按登记角色或平面排除带外设备。配置预览保留待核对的规划端口目标，命令使用实际已发现的端口名称。
 
 交互式开局的本期端接继续通过上述固定投影消费。CPU 计算设备沿 cpu_compute 设备角色和明确的接口用途参与带内、带外及适用存储接入。带内共网使用 storage_inband 接口用途标识存储与带内共用接入端口，Fabric 在固定快照上将其归入带内物理平面。Bond、VLAN 或 RoCE 的实际配置由各自实施记录确认。
+
+交互式开局在本步骤通过「Fabric 实施交接」接收已确认入库的生成版本。生成器已登记的备件按固定版本的项目归属排除；授权端接成员保留服务器、托盘及存储对端，实施目标使用 Fabric 网络设备投影。发布使用确认方案的有效存储要求，旧方案缺少该字段时读取同次生成的输入。备件派生版本沿不可变来源链定位原方案的 SU 容量、计算架构及网络约束。消费使用正式 Release、Fabric 工作区和消费回执。单设备进度由后续发现与关联驱动。
 
 ## 15. 项目备件与网络实施范围
 
