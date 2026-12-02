@@ -75,6 +75,9 @@ func TestManagedScriptTemplateIsPinnedAndUsesNativeLoop(t *testing.T) {
 			t.Fatal("missing", part)
 		}
 	}
+	if !strings.Contains(source, "keel_batch.json: '{{ inputs.batch | toJson }}'") || strings.Contains(source, "KEEL_BATCH_B64") {
+		t.Fatal("the script batch payload must travel in an input file")
+	}
 }
 
 func TestScriptBatchRuntimeDoesNotTreatParentSuccessAsDeviceSuccess(t *testing.T) {

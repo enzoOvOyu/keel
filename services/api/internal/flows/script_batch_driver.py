@@ -10,7 +10,7 @@ import sys
 import tempfile
 import threading
 
-batch = json.loads(base64.b64decode(os.environ.pop("KEEL_BATCH_B64")))
+batch = json.loads(pathlib.Path("keel_batch.json").read_text(encoding="utf-8"))
 target = json.loads(base64.b64decode(os.environ.pop("KEEL_TARGET_B64")))
 private_key = os.environ.pop("SSH_PRIVATE_KEY")
 started = datetime.datetime.now(datetime.timezone.utc).isoformat()

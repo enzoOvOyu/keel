@@ -387,7 +387,6 @@ func scriptBatchTemplate(ns string, profile *scriptSSHProfile, concurrency, time
 	inputs := []any{wbObject{"id": "batch", "type": "JSON"}, wbObject{"id": "targets", "type": "JSON"}}
 	env := wbObject{
 		"SSH_PRIVATE_KEY": "{{ secret(inputs.batch.private_key_secret) }}",
-		"KEEL_BATCH_B64":  "{{ inputs.batch | toJson | base64encode }}",
 		"KEEL_TARGET_B64": "{{ item.value | base64encode }}",
 	}
 	if profile.SecretRef != uuid.Nil {
@@ -402,8 +401,12 @@ func scriptBatchTemplate(ns string, profile *scriptSSHProfile, concurrency, time
 			"cpu": wbObject{"cpus": 1}, "memory": wbObject{"memory": "512MB"},
 		},
 		"timeout": fmt.Sprintf("PT%dS", timeout), "env": env,
-		"inputFiles": wbObject{"keel_driver.py": scriptBatchDriver},
-		"commands":   []any{"python3 keel_driver.py"}, "outputFiles": []any{"stdout.txt", "stderr.txt", "result.json"},
+		"inputFiles": wbObject{
+			"keel_driver.py": scriptBatchDriver,
+			// The batch contains the script and can exceed Linux's per-variable limit.
+			"keel_batch.json": "{{ inputs.batch | toJson }}",
+		},
+		"commands": []any{"python3 keel_driver.py"}, "outputFiles": []any{"stdout.txt", "stderr.txt", "result.json"},
 	}
 	flow := wbObject{
 		"id": "managed", "namespace": ns, "labels": []any{wbObject{"key": "keel_script_batch_template", "value": "true"}},
