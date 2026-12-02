@@ -8,6 +8,7 @@ const selectStyle = "h-9 min-w-0 rounded-md border bg-background px-2 text-sm";
 import { Plus, Trash2 } from "lucide-react";
 import { Link } from "@/routing";
 import { useAlignmentLinks } from "./AlignmentNetworkPlan";
+import { ImplementationReleasedPlan } from "./ImplementationReleasedPlan";
 import { targetKind } from "./TargetKind";
 type Group = S["ProvisionImplementationGroup"];
 const kindOf = (t: Target) =>
@@ -34,7 +35,25 @@ export function GroupEditor({
   w: Words;
   roleLabel: (kind: string) => string;
 }) {
-  const [groups, setGroups] = useState(initial);
+  const [groups, setGroups] = useState(() => {
+    if (initial.length) return initial;
+    const groups = new Map<Group["kind"], Group>();
+    for (const target of targets) {
+      const kind = kindOf(target);
+      if (kind === "storageAppliance") continue;
+      const group = groups.get(kind) ?? {
+        kind,
+        name: roleLabel(kind),
+        target_ids: [],
+        packages: [],
+        services: [],
+        addresses: [],
+      };
+      group.target_ids.push(target.target_id);
+      groups.set(kind, group);
+    }
+    return [...groups.values()];
+  });
   const [index, setIndex] = useState(0);
   const group = groups[index];
   const kinds = [
@@ -192,6 +211,13 @@ export function GroupEditor({
                   ))}
               </div>
             </section>
+            <ImplementationReleasedPlan
+              targets={targets.filter((t) =>
+                group.target_ids.includes(t.target_id),
+              )}
+              cacheKey={cacheKey}
+              w={w}
+            />
             <section className="space-y-2">
               <h2 className="font-medium">
                 {w("安装软件包", "Install packages")}
@@ -454,6 +480,44 @@ function AddressRow({
           update({ gateway: e.target.value.trim() || undefined })
         }
       />
+      <div className="col-span-full grid gap-2 md:grid-cols-3">
+        <Input
+          type="number"
+          min={1}
+          max={4294967295}
+          aria-label={w("路由表", "Routing table")}
+          placeholder={w("路由表", "Routing table")}
+          value={address.route_table ?? ""}
+          onChange={(e) =>
+            update({
+              route_table: e.target.value ? Number(e.target.value) : undefined,
+            })
+          }
+        />
+        <Input
+          type="number"
+          min={1}
+          max={4294967295}
+          aria-label={w("规则优先级", "Rule priority")}
+          placeholder={w("规则优先级", "Rule priority")}
+          value={address.rule_priority ?? ""}
+          onChange={(e) =>
+            update({
+              rule_priority: e.target.value
+                ? Number(e.target.value)
+                : undefined,
+            })
+          }
+        />
+        <Input
+          aria-label={w("源 CIDR", "Source CIDR")}
+          placeholder={w("源 CIDR（可选）", "Source CIDR (optional)")}
+          value={address.source_cidr ?? ""}
+          onChange={(e) =>
+            update({ source_cidr: e.target.value.trim() || undefined })
+          }
+        />
+      </div>
       <Button
         type="button"
         variant="ghost"

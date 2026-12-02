@@ -61,6 +61,7 @@ export function RunResults({
         steps?: {
           index: number;
           kind: string;
+          subject?: string;
           status: string;
           started_at: string;
           ended_at: string;
@@ -116,7 +117,9 @@ export function RunResults({
               {result?.steps?.map((step) => (
                 <article key={step.index} className="border-t pt-2 text-sm">
                   <header className="flex flex-wrap gap-3">
-                    <strong>{step.kind}</strong>
+                    <strong>
+                      {[step.subject, step.kind].filter(Boolean).join(" · ")}
+                    </strong>
                     <span>{step.status}</span>
                     <DateValue value={step.started_at} />
                     <DateValue value={step.ended_at} />

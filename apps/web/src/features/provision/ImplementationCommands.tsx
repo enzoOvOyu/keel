@@ -175,7 +175,43 @@ export function ImplementationCommands({
                           "netplan generate",
                           "netplan apply",
                         ].join("\n")
-                      : step.arguments.join(" ")}
+                      : step.kind === "host_network"
+                        ? [
+                            "netplan get",
+                            JSON.stringify(
+                              JSON.parse(step.arguments[1]!),
+                              null,
+                              2,
+                            ),
+                            "netplan generate",
+                            "netplan apply",
+                            "ip -j address / route / rule",
+                          ].join("\n")
+                        : step.kind === "host_roce_version"
+                          ? [
+                              "RDMA CM · RoCEv2",
+                              "cma_roce_mode -d <HCA> -p <port> -m 2",
+                              step.arguments[1],
+                            ].join("\n")
+                          : step.kind === "host_roce"
+                            ? ["DCB / ECN", step.arguments[1]].join("\n")
+                            : step.kind === "runtime_version"
+                              ? step.arguments.join(" = ")
+                              : step.kind === "driver_package" ||
+                                  step.kind === "software_package"
+                                ? "apt-get -y --no-remove install " +
+                                  step.arguments.join("=")
+                                : step.kind === "timezone"
+                                  ? "timedatectl set-timezone " +
+                                    step.arguments[1]
+                                  : step.kind === "service_state"
+                                    ? "systemctl " +
+                                      (step.arguments[1] === "active"
+                                        ? "start"
+                                        : "stop") +
+                                      " " +
+                                      step.arguments[0]
+                                    : step.arguments.join(" ")}
                   {"\n"}
                   {step.readback.join(" ")}
                 </pre>

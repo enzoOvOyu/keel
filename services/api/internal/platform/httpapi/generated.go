@@ -27209,6 +27209,9 @@ type ProvisionImplementationAddress struct {
 	Cidr         string             `json:"cidr"`
 	ConnectionId openapi_types.UUID `json:"connection_id"`
 	Gateway      *string            `json:"gateway,omitempty"`
+	RouteTable   *int               `json:"route_table,omitempty"`
+	RulePriority *int               `json:"rule_priority,omitempty"`
+	SourceCidr   *string            `json:"source_cidr,omitempty"`
 	TargetId     openapi_types.UUID `json:"target_id"`
 }
 

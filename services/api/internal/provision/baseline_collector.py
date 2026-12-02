@@ -489,7 +489,8 @@ def align_network(item, apply):
         current, err = probe(["netplan", "get"])
         if err:
             raise ValueError(err)
-        config = (yaml.safe_load(current) or {}).get("network", {})
+        config = yaml.safe_load(current) or {}
+        config = config.get("network", config)
         definitions, devices = [], []
         want = {"version": 2, "ethernets": {}}
         for member in members:
@@ -557,7 +558,8 @@ def align_network(item, apply):
             net, error = probe(["netplan","get"])
             if error:
                 raise ValueError(error)
-            persisted = subset(want, (yaml.safe_load(net) or {}).get("network",{}))
+            net = yaml.safe_load(net) or {}
+            persisted = subset(want, net.get("network", net))
             runtime = network_configuration()
             actual = {n:read(Path("/sys/class/net")/n/"mtu") for n in devices}
             aligned = all(v == str(policy["mtu"]) for v in actual.values()) if "mtu" in policy else True
@@ -695,9 +697,7 @@ def network_configuration():
     return network
 
 
-def main():
-    request = json.loads(os.environ.get("KEEL_TARGET_INPUT") or "{}")
-    alignment = alignment_settings(request, read("/sys/class/dmi/id/product_serial"))
+def collect_versions():
     issues = {}
     versions = {"os": os_release(), "kernel": platform.release(), "bios": read("/sys/class/dmi/id/bios_version")}
     for name, args in {
@@ -731,6 +731,14 @@ def main():
         versions["gpu_driver"] = drivers.pop()
     if gpu_state in {"observed", "empty"}:
         versions["gpu_count"] = str(len(gpus))
+
+    return versions, issues, gpus, gpu_state
+
+
+def main():
+    request = json.loads(os.environ.get("KEEL_TARGET_INPUT") or "{}")
+    alignment = alignment_settings(request, read("/sys/class/dmi/id/product_serial"))
+    versions, issues, gpus, gpu_state = collect_versions()
 
     inventory = chain(cpu_inventory(), dimm_inventory(), pci_inventory(labels, slots), drive_inventory(), power_supply_inventory())
     result = {

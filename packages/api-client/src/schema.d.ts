@@ -19437,6 +19437,9 @@ export interface components {
             connection_id: string;
             cidr: string;
             gateway?: string;
+            route_table?: number;
+            rule_priority?: number;
+            source_cidr?: string;
         };
         ProvisionImplementationGroup: {
             name: string;

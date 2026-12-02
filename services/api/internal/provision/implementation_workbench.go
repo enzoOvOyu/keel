@@ -21,7 +21,10 @@ import (
 )
 
 //go:embed implementation_runner.py
-var implementationScript string
+var implementationEntry string
+
+// 两个工作台共享已实现的 Linux 网口、Bond/VLAN 和 RDMA 适配。新工作台保留独立执行入口。
+var implementationScript = strings.SplitN(baselineCollector, "\nif __name__ == ", 2)[0] + "\n" + implementationEntry
 
 const implementationPlanScope = " FROM provision.implementation_plan p JOIN provision.install_batch b USING(batch_id) JOIN provision.install_manifest m USING(manifest_id) WHERE " + scopedManifest
 const implementationSchema = "provision.implementation.v1"
@@ -34,11 +37,15 @@ type implementationTarget struct {
 	label, state, kind string
 	host, serial       *string
 	links              []h.ProvisionHostLink
+	settings           []h.ProvisionAlignmentSetting
+	versions           map[string]string
 }
 
 func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch uuid.UUID) (map[uuid.UUID]implementationTarget, error) {
 	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT t.target_id,t.asset_id,t.display_name,t.state,host(t.report_address),t.installed_serial,
- coalesce(nullif(t.config->'host_links','null'::jsonb),'[]'::jsonb),
+ coalesce(nullif(coalesce(t.config#>'{alignment_plan,host_links}',t.config->'host_links'),'null'::jsonb),'[]'::jsonb),
+ coalesce(nullif(coalesce(t.config#>'{alignment_plan,approved_settings}',t.config->'approved_settings'),'null'::jsonb),'[]'::jsonb),
+ coalesce(nullif(coalesce(t.config#>'{alignment_plan,baseline}',t.config#>'{profile,baseline}'),'null'::jsonb),'{}'::jsonb),
  coalesce(v.asset_type,''),coalesce(v.attributes->>'device_role',v.attributes#>>'{reviewed_import,device_role}',v.attributes#>>'{reviewed_import,engineering,device.role}','')
  `+targetJoins+` LEFT JOIN cmdb.revision_member rm ON rm.tenant_id=m.tenant_id AND rm.revision_id=m.cmdb_revision_id AND rm.section='assets' AND rm.object_id=t.asset_id
  LEFT JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
@@ -51,7 +58,7 @@ func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch
 	for rows.Next() {
 		var t implementationTarget
 		var assetType, role string
-		if err := rows.Scan(&t.id, &t.asset, &t.label, &t.state, &t.host, &t.serial, &t.links, &assetType, &role); err != nil {
+		if err := rows.Scan(&t.id, &t.asset, &t.label, &t.state, &t.host, &t.serial, &t.links, &t.settings, &t.versions, &assetType, &role); err != nil {
 			return nil, err
 		}
 		t.kind = "server"
@@ -206,11 +213,27 @@ func validateImplementation(groups []h.ProvisionImplementationGroup, targets map
 				return invalid(name + " 含重复地址 " + ip.Addr().String())
 			}
 			addresses[key] = true
+			if (a.RouteTable == nil) != (a.RulePriority == nil) {
+				return invalid("源策略路由需要同时填写路由表和优先级")
+			}
+			table := 0
+			if a.RouteTable != nil {
+				table = *a.RouteTable
+				if a.Gateway == nil || table < 1 || (table >= 253 && table <= 255) || int64(table) > 4294967295 || *a.RulePriority < 1 || int64(*a.RulePriority) > 4294967295 {
+					return invalid("源策略路由需要有效网关、路由表和优先级")
+				}
+			}
+			if a.SourceCidr != nil {
+				source, e := netip.ParsePrefix(*a.SourceCidr)
+				if e != nil || table == 0 || source != source.Masked() || !source.Contains(ip.Addr()) {
+					return invalid("源 CIDR 需为包含主机地址的网络前缀")
+				}
+			}
 			if a.Gateway != nil {
 				gateway, e := netip.ParseAddr(*a.Gateway)
-				key := a.TargetId.String() + "/" + strconv.Itoa(ip.Addr().BitLen())
+				key := a.TargetId.String() + "/" + strconv.Itoa(ip.Addr().BitLen()) + "/" + strconv.Itoa(table)
 				if e != nil || !ip.Contains(gateway) || gateway == ip.Addr() || gateways[key] {
-					return invalid("网关须位于同一子网，同一设备的每个地址族只可设置一个默认网关")
+					return invalid("每台设备的同地址族同路由表只能配置一个在子网内的默认网关")
 				}
 				gateways[key] = true
 			}
@@ -233,25 +256,9 @@ func (s *Service) implementationPlan(r *http.Request, p *iam.Principal) (h.Provi
 func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UUID]implementationTarget) []h.ProvisionImplementationNode {
 	nodes := []h.ProvisionImplementationNode{}
 	for _, g := range plan.Groups {
-		byTarget := map[uuid.UUID][]h.ProvisionImplementationStep{}
-		blocked := map[uuid.UUID][]string{}
-		for _, a := range g.Addresses {
-			t := targets[a.TargetId]
-			i := slices.IndexFunc(t.links, func(l h.ProvisionHostLink) bool { return l.ConnectionId == a.ConnectionId })
-			if i < 0 || t.links[i].PermanentMac == nil {
-				blocked[a.TargetId] = append(blocked[a.TargetId], "规划接口缺少可核对的 MAC："+a.ConnectionId.String())
-				continue
-			}
-			gateway := ""
-			if a.Gateway != nil {
-				gateway = *a.Gateway
-			}
-			mac := *t.links[i].PermanentMac
-			byTarget[a.TargetId] = append(byTarget[a.TargetId], h.ProvisionImplementationStep{Kind: "address", Arguments: []string{mac, a.Cidr, gateway}, Readback: []string{"ip", "-j", "address", "show"}})
-		}
 		for _, id := range g.TargetIds {
 			t := targets[id]
-			node := h.ProvisionImplementationNode{TargetId: id, AssetId: t.asset, Label: t.label, Steps: []h.ProvisionImplementationStep{}, Blocked: append([]string{}, blocked[id]...)}
+			node := h.ProvisionImplementationNode{TargetId: id, AssetId: t.asset, Label: t.label, Steps: []h.ProvisionImplementationStep{}, Blocked: []string{}}
 			if len(g.Packages) > 0 {
 				args := []string{"apt-get", "-y", "--no-remove", "install"}
 				readback := []string{"dpkg-query", "-W", "-f=${db:Status-Abbrev} ${Package}=${Version}\\n"}
@@ -260,6 +267,11 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 					readback = append(readback, pkg.Name)
 				}
 				node.Steps = append(node.Steps, h.ProvisionImplementationStep{Kind: "packages", Arguments: args, Readback: readback})
+			}
+			inherited, issues := inheritedImplementationSteps(t, g)
+			for len(inherited) > 0 && (inherited[0].Kind == "driver_package" || inherited[0].Kind == "software_package") {
+				node.Steps = append(node.Steps, inherited[0])
+				inherited = inherited[1:]
 			}
 			for _, unit := range g.Services {
 				action, boot := "stop", "disable"
@@ -271,7 +283,8 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 				}
 				node.Steps = append(node.Steps, h.ProvisionImplementationStep{Kind: "service", Arguments: []string{unit.Name, action, boot}, Readback: []string{"systemctl", "show", unit.Name, "-p", "ActiveState", "-p", "UnitFileState"}})
 			}
-			node.Steps = append(node.Steps, byTarget[id]...)
+			node.Steps = append(node.Steps, inherited...)
+			node.Blocked = append(node.Blocked, issues...)
 			if t.state != "installed" || t.host == nil || t.serial == nil {
 				node.Blocked = append(node.Blocked, "待装机首启回报或缺少 SSH 管理地址")
 			}

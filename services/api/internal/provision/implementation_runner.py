@@ -73,7 +73,7 @@ def configure_address(args):
         tmp.unlink(missing_ok=True)
 
 
-def apply_step(step):
+def apply_step(step, versions):
     args = step["arguments"]
     if step["kind"] == "packages":
         run([args[0], "--simulate", "--no-remove", "install", *args[4:]])
@@ -95,6 +95,32 @@ def apply_step(step):
         return evidence
     if step["kind"] == "address":
         return configure_address(args)
+    if step["kind"] == "runtime_version":
+        name, goal = args
+        value = versions.get(name, "")
+        def comparable(value):
+            if not re.fullmatch(r"[0-9]{1,9}(\.[0-9]{1,9}){0,7}", value):
+                return None
+            parts = tuple(map(int, value.split(".")))
+            return parts + (0,) * (8 - len(parts))
+        if ".." in goal:
+            lower, upper = goal.split("..",1)
+            number = comparable(value)
+            matched = number is not None and (not lower or number >= comparable(lower)) and (not upper or number <= comparable(upper))
+        else:
+            matched = value == goal
+        if not matched:
+            raise RuntimeError(f"{name}: expected {goal}, observed {value or 'unavailable'}")
+        return value
+    if step["kind"] in {"driver_package", "software_package", "timezone", "service_state", "host_network", "host_roce_version", "host_roce"}:
+        setting = {"kind": step["kind"], "name": args[0], "value": args[1]}
+        identity = read("/sys/class/dmi/id/product_serial")
+        row = alignment_settings({"mode": "apply", "serial": identity, "settings": [setting], "apply": [setting]}, identity)[0]
+        if row.get("command"):
+            print(row["command"])
+        if row["status"] != "aligned":
+            raise RuntimeError(row.get("detail") or f"{row['status']}: {row.get('after', '')}")
+        return row.get("after") or row.get("detail") or "aligned"
     raise RuntimeError("Unknown implementation step")
 
 
@@ -109,14 +135,21 @@ def main():
         raise RuntimeError("SSH destination does not match the installed server")
     outcomes = []
     failed = False
+    blocked = False
+    versions = None
     for index, step in enumerate(plan["steps"]):
         result = {"index": index, "kind": step["kind"], "started_at": now(), "status": "skipped"}
-        if not failed:
+        if step["kind"].startswith("host_") or step["kind"] == "runtime_version":
+            result["subject"] = step["readback"][0]
+        if not blocked or step["kind"] == "runtime_version":
             try:
-                result.update(status="verified", readback=apply_step(step)[-1200:])
+                if step["kind"] == "runtime_version" and versions is None:
+                    versions, _, _, _ = collect_versions()
+                result.update(status="verified", readback=apply_step(step, versions)[-1200:])
             except (RuntimeError, OSError, ValueError, ImportError, subprocess.TimeoutExpired) as error:
                 result.update(status="failed", error=str(error)[:600])
                 failed = True
+                blocked = blocked or step["kind"] != "runtime_version"
         result["ended_at"] = now()
         outcomes.append(result)
     print("KEEL_RESULT_JSON=" + json.dumps({"schema_version": "provision.implementation.v1",
