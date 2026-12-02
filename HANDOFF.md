@@ -152,6 +152,8 @@
 
 ## Provision
 
+- 本地 13 项目模拟验收中，10 个有效交接项目的全部 981 个 CI 已完成 Provision，32 份 Installed Revision 与固定规划成员逐项对账。B300 两台存储节点通过四阶段模拟实施和工程事实登记。修复首次确认方案的跳转竞争及 Flows 大脚本环境变量长度超限。大规模 B300、GB200、GB300 仍需完成新版规划入库并重发交接。[逐项目验收](docs/qa/provision-alignment/cohort-simulation-2026-12-02.md)
+
 - **服务器实施工作台 · Provision 0.23.0。** PXE 消费本批冻结的镜像、安装盘、启动口和带内管理接入。Ubuntu 自动安装将项目 SSH 公钥与管理网络写入目标系统，首启回报管理地址、序列号、内核和物理网卡。Keel 实际登录后确认装机，并将同批就绪的主机合并派给 Flows 做只读回采。现场脚本可通过启动清单取得同一公钥、管理 Netplan 和网卡探针。PXE 目标详情显示首启口数与回采状态。[PXE 首启和回采](services/api/internal/provision/first_boot_discovery.go) · [Provision API](contracts/openapi/provision.yaml)
 - 方案按服务器角色编制。OS 一次安装选定的内核、驱动和软件，Network 按逐机端口实施地址、Bond/VLAN、源策略路由和 RoCEv2，Disk 配置数据卷，Post 处理系统参数、开机模块和启动脚本。Flows 分轮实施并回读重启前后的 boot ID。网络页可检查首启或最新回采的永久 MAC、PCI、RDMA 和 LLDP，以同机证据绑定规划端口；回采晚于方案确认时可补上端口身份，已确认的地址和策略仍随版本固定。隔离数据库已覆盖两台主机同批首启、一次 Flows 提交、逐机结果、错接、回报重放与多轮恢复。桌面浏览器验证了 B300 网络页、两个安装入口和延迟回采自动刷新时保留组内草稿。缺少现场网卡证据或需要重新核对接线时，可从网络页按组发起只读采集。实际硬件的重启、驱动加载、管理路径切换和 RDMA 通信留待现场验收。[服务器实施工作台](keel-v2-master-spec/Keel-Provision-Alignment-Workbench-Refactor-Taskbook.md) · [首启交接回归](services/api/internal/provision/first_boot_discovery_test.go)
 - 方案编制按内核、驱动与软件 → 网络 → 数据卷 → 系统配置连续填写，可回看修改或保存草稿。最后一步一次确认全部实施组并生成命令，进入对应方案的第一阶段。命令实施沿用相同的四栏，按目标、阶段和轮次显示 Flows 的 Python 源文件与本机工程输入。选择配置类别可定位脚本和 JSON 中对应的行。新确认方案分阶段提交。旧方案按其冻结的程序和参数格式预览与派发。方案确认令牌覆盖逐机序列号，脚本页的 SHA-256 单独按实际源文件计算。[实施预览契约](contracts/openapi/provision.yaml) · [逐机预览与派发回归](services/api/internal/provision/implementation_scheduler_test.go) · [分阶段命令](docs/qa/provision-alignment/four-stage-commands.png) · [Flows 执行预览](docs/qa/provision-alignment/flows-execution-artifact.png)
