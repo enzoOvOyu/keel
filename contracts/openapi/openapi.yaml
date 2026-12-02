@@ -830,6 +830,14 @@ paths:
     $ref: './provision.yaml#/paths/~1provision~1batches~1{batch_id}~1baseline'
   /provision/batches/{batch_id}/alignment-release:
     $ref: ./provision.yaml#/paths/~1provision~1batches~1{batch_id}~1alignment-release
+  /provision/batches/{batch_id}/workbench:
+    $ref: ./provision.yaml#/paths/~1provision~1batches~1{batch_id}~1workbench
+  /provision/implementation-plans/{plan_id}/preview:
+    $ref: ./provision.yaml#/paths/~1provision~1implementation-plans~1{plan_id}~1preview
+  /provision/implementation-plans/{plan_id}/assist:
+    $ref: ./provision.yaml#/paths/~1provision~1implementation-plans~1{plan_id}~1assist
+  /provision/implementation-plans/{plan_id}/run:
+    $ref: ./provision.yaml#/paths/~1provision~1implementation-plans~1{plan_id}~1run
   /provision/alignment/script:
     $ref: "./provision.yaml#/paths/~1provision~1alignment~1script"
   /provision/targets/{target_id}/command-assistance:

@@ -95,7 +95,7 @@ export function TargetSheet({
             {installed && (
               <Button asChild size="sm" variant="outline" className="ml-auto">
                 <Link
-                  to={`/provision/os-gpu?batch_id=${batch.batch_id}&target_id=${target.target_id}`}
+                  to={`/provision/workbench/plan?batch_id=${batch.batch_id}&target_id=${target.target_id}`}
                 >
                   {w("查看实际配置", "View installed configuration")}{" "}
                   <ArrowUpRight />

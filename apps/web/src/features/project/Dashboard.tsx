@@ -436,7 +436,7 @@ function ProjectCockpit({
           label: w("查看装机交付", "View installation delivery"),
           href:
             installedTopology ||
-            `/provision/os-gpu?${new URLSearchParams({
+            `/provision/workbench/plan?${new URLSearchParams({
               section: "delivery",
               batch_id: installed.batch_id,
             })}`,

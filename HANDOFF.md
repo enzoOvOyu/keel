@@ -151,7 +151,7 @@
 
 ## Provision
 
-- 配置拉齐工作台分方案编制、命令实施、实施结果。按服务器类型展示已确认基线，按端口或 Bond 配置 IP/CIDR、网关及源路由，按预览选择变更，同批下发不同主机脚本参数。AI 编排复用 Flows 的脚本模型，建议在确认窗口可调整。原装机批次可采用同规划 Revision 的新发布。B300、H200、GB300 模拟设备验证 Flows 回传；B300 现场包的 16 个 Rail 地址和源路由完成离线 Netplan 编译与回读对照。[实施验收](docs/qa/provision-alignment/README.md) · [消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#统一实施参数与服务器端对照)
+- Provision 0.15.0 上线「实施工作台」首版。按装机批次及服务器类型建立实施组，保存精确 APT 包版本、systemd 运行和开机状态、独立 Ethernet 的逐机 IPv4/IPv6 静态地址。方案修订、命令预览与 Flows 实施任务独立持久化。旧配置拉齐页面已由三阶段路由替换，历史后端与已有交付入口沿原契约读取。B300 GPU 与管理节点已验证不同包版本的模拟下发和回读。后续范围和现场边界见 [验收记录](docs/qa/provision-alignment/README.md) 与 [重写任务书](keel-v2-master-spec/Keel-Provision-Alignment-Workbench-Refactor-Taskbook.md)。
 
 - 已确认的计算网与存储 RoCE 接入统一采用 RoCEv2。固定规划连接保留协议版本，Fabric 继承适用端口，Provision 按端口核对 GID 和 RDMA CM 默认模式，Validation 使用指定 v2 GID 的实测记录判断协议。Topology 的计数表示规划连接。[交接字段与证据](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md)
 

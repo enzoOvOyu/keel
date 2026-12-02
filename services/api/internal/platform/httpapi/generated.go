@@ -11533,6 +11533,36 @@ func (e ProvisionHardwareState) Valid() bool {
 	}
 }
 
+// Defines values for ProvisionImplementationGroupKind.
+const (
+	ProvisionImplementationGroupKindComputeTray      ProvisionImplementationGroupKind = "computeTray"
+	ProvisionImplementationGroupKindCpuServer        ProvisionImplementationGroupKind = "cpuServer"
+	ProvisionImplementationGroupKindGpuServer        ProvisionImplementationGroupKind = "gpuServer"
+	ProvisionImplementationGroupKindManagementServer ProvisionImplementationGroupKind = "managementServer"
+	ProvisionImplementationGroupKindServer           ProvisionImplementationGroupKind = "server"
+	ProvisionImplementationGroupKindStorageServer    ProvisionImplementationGroupKind = "storageServer"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionImplementationGroupKind enum.
+func (e ProvisionImplementationGroupKind) Valid() bool {
+	switch e {
+	case ProvisionImplementationGroupKindComputeTray:
+		return true
+	case ProvisionImplementationGroupKindCpuServer:
+		return true
+	case ProvisionImplementationGroupKindGpuServer:
+		return true
+	case ProvisionImplementationGroupKindManagementServer:
+		return true
+	case ProvisionImplementationGroupKindServer:
+		return true
+	case ProvisionImplementationGroupKindStorageServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisionInstallBmcStatusState.
 const (
 	ProvisionInstallBmcStatusStateCredentialsRequired ProvisionInstallBmcStatusState = "credentials_required"
@@ -27174,6 +27204,104 @@ type ProvisionHostLink struct {
 	Unit        *string `json:"unit,omitempty"`
 }
 
+// ProvisionImplementationAddress defines model for ProvisionImplementationAddress.
+type ProvisionImplementationAddress struct {
+	Cidr         string             `json:"cidr"`
+	ConnectionId openapi_types.UUID `json:"connection_id"`
+	Gateway      *string            `json:"gateway,omitempty"`
+	TargetId     openapi_types.UUID `json:"target_id"`
+}
+
+// ProvisionImplementationAdvice defines model for ProvisionImplementationAdvice.
+type ProvisionImplementationAdvice struct {
+	Suggestions []string `json:"suggestions"`
+}
+
+// ProvisionImplementationDraft defines model for ProvisionImplementationDraft.
+type ProvisionImplementationDraft struct {
+	Groups []ProvisionImplementationGroup `json:"groups"`
+}
+
+// ProvisionImplementationGroup defines model for ProvisionImplementationGroup.
+type ProvisionImplementationGroup struct {
+	Addresses []ProvisionImplementationAddress `json:"addresses"`
+	Kind      ProvisionImplementationGroupKind `json:"kind"`
+	Name      string                           `json:"name"`
+	Packages  []ProvisionImplementationPackage `json:"packages"`
+	Services  []ProvisionImplementationService `json:"services"`
+	TargetIds []openapi_types.UUID             `json:"target_ids"`
+}
+
+// ProvisionImplementationGroupKind defines model for ProvisionImplementationGroup.Kind.
+type ProvisionImplementationGroupKind string
+
+// ProvisionImplementationNode defines model for ProvisionImplementationNode.
+type ProvisionImplementationNode struct {
+	AssetId  openapi_types.UUID            `json:"asset_id"`
+	Blocked  []string                      `json:"blocked"`
+	Label    string                        `json:"label"`
+	Steps    []ProvisionImplementationStep `json:"steps"`
+	TargetId openapi_types.UUID            `json:"target_id"`
+}
+
+// ProvisionImplementationPackage defines model for ProvisionImplementationPackage.
+type ProvisionImplementationPackage struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+// ProvisionImplementationPlan defines model for ProvisionImplementationPlan.
+type ProvisionImplementationPlan struct {
+	CreatedAt time.Time                      `json:"created_at"`
+	Groups    []ProvisionImplementationGroup `json:"groups"`
+	PlanId    openapi_types.UUID             `json:"plan_id"`
+}
+
+// ProvisionImplementationPreview defines model for ProvisionImplementationPreview.
+type ProvisionImplementationPreview struct {
+	Nodes        []ProvisionImplementationNode `json:"nodes"`
+	PlanId       openapi_types.UUID            `json:"plan_id"`
+	Script       string                        `json:"script"`
+	ScriptSha256 string                        `json:"script_sha256"`
+}
+
+// ProvisionImplementationRun defines model for ProvisionImplementationRun.
+type ProvisionImplementationRun struct {
+	CreatedAt time.Time            `json:"created_at"`
+	FlowId    *openapi_types.UUID  `json:"flow_id,omitempty"`
+	PlanId    openapi_types.UUID   `json:"plan_id"`
+	RunId     openapi_types.UUID   `json:"run_id"`
+	TargetIds []openapi_types.UUID `json:"target_ids"`
+}
+
+// ProvisionImplementationService defines model for ProvisionImplementationService.
+type ProvisionImplementationService struct {
+	Active  bool   `json:"active"`
+	Enabled bool   `json:"enabled"`
+	Name    string `json:"name"`
+}
+
+// ProvisionImplementationStart defines model for ProvisionImplementationStart.
+type ProvisionImplementationStart struct {
+	CredentialRef string               `json:"credential_ref"`
+	ScriptSha256  string               `json:"script_sha256"`
+	TargetIds     []openapi_types.UUID `json:"target_ids"`
+	Username      string               `json:"username"`
+}
+
+// ProvisionImplementationStep defines model for ProvisionImplementationStep.
+type ProvisionImplementationStep struct {
+	Arguments []string `json:"arguments"`
+	Kind      string   `json:"kind"`
+	Readback  []string `json:"readback"`
+}
+
+// ProvisionImplementationWorkspace defines model for ProvisionImplementationWorkspace.
+type ProvisionImplementationWorkspace struct {
+	Plans []ProvisionImplementationPlan `json:"plans"`
+	Runs  []ProvisionImplementationRun  `json:"runs"`
+}
+
 // ProvisionInstallBmcPreparation defines model for ProvisionInstallBmcPreparation.
 type ProvisionInstallBmcPreparation struct {
 	Credential *ProvisionOobCredentialWrite `json:"credential,omitempty"`
@@ -32806,6 +32934,12 @@ type ProvisionPrepareBatchOobParams struct {
 	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
+// ProvisionSaveImplementationParams defines parameters for ProvisionSaveImplementation.
+type ProvisionSaveImplementationParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
 // ProvisionGetBootArtifactParamsArtifact defines parameters for ProvisionGetBootArtifact.
 type ProvisionGetBootArtifactParamsArtifact string
 
@@ -32908,6 +33042,19 @@ type ProvisionRebootHardwareOperationParams struct {
 type ProvisionReconcileHardwareOperationParams struct {
 	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
 	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionAssistImplementationParams defines parameters for ProvisionAssistImplementation.
+type ProvisionAssistImplementationParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionRunImplementationParams defines parameters for ProvisionRunImplementation.
+type ProvisionRunImplementationParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken     CSRF   `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
 // ProvisionFreezeManifestParams defines parameters for ProvisionFreezeManifest.
@@ -34377,6 +34524,9 @@ type ProvisionStartBatchBaselineCollectionJSONRequestBody = ProvisionBaselineBat
 // ProvisionPrepareBatchOobJSONRequestBody defines body for ProvisionPrepareBatchOob for application/json ContentType.
 type ProvisionPrepareBatchOobJSONRequestBody = ProvisionInstallBmcPreparation
 
+// ProvisionSaveImplementationJSONRequestBody defines body for ProvisionSaveImplementation for application/json ContentType.
+type ProvisionSaveImplementationJSONRequestBody = ProvisionImplementationDraft
+
 // ProvisionReportInstallationJSONRequestBody defines body for ProvisionReportInstallation for application/json ContentType.
 type ProvisionReportInstallationJSONRequestBody = ProvisionInstallerReport
 
@@ -34394,6 +34544,9 @@ type ProvisionInspectHardwareBatchJSONRequestBody = ProvisionHardwareInspectionR
 
 // ProvisionCreateHardwareOperationJSONRequestBody defines body for ProvisionCreateHardwareOperation for application/json ContentType.
 type ProvisionCreateHardwareOperationJSONRequestBody = ProvisionHardwarePlan
+
+// ProvisionRunImplementationJSONRequestBody defines body for ProvisionRunImplementation for application/json ContentType.
+type ProvisionRunImplementationJSONRequestBody = ProvisionImplementationStart
 
 // ProvisionFreezeManifestJSONRequestBody defines body for ProvisionFreezeManifest for application/json ContentType.
 type ProvisionFreezeManifestJSONRequestBody = ProvisionManifestCreate
@@ -38599,6 +38752,12 @@ type ServerInterface interface {
 	// ProvisionGetBatchProgress Read lightweight installation progress for the selected batch
 	// (GET /provision/batches/{batch_id}/progress)
 	ProvisionGetBatchProgress(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID)
+	// ProvisionReadImplementation ReadImplementation
+	// (GET /provision/batches/{batch_id}/workbench)
+	ProvisionReadImplementation(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID)
+	// ProvisionSaveImplementation SaveImplementation
+	// (POST /provision/batches/{batch_id}/workbench)
+	ProvisionSaveImplementation(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID, params ProvisionSaveImplementationParams)
 	// ProvisionReportInstallation 引导环境和首次启动回报 / Record installer and first-boot events
 	// (POST /provision/boot/{token}/report)
 	ProvisionReportInstallation(w http.ResponseWriter, r *http.Request, token ProvisionBootToken)
@@ -38656,6 +38815,15 @@ type ServerInterface interface {
 	// ProvisionReconcileHardwareOperation 复核原设备任务、恢复结果和推进波次 / Reconcile original tasks, recover results and progress waves
 	// (POST /provision/hardware-operations/{operation_id}/reconcile)
 	ProvisionReconcileHardwareOperation(w http.ResponseWriter, r *http.Request, operationId ProvisionOperationID, params ProvisionReconcileHardwareOperationParams)
+	// ProvisionAssistImplementation AssistImplementation
+	// (POST /provision/implementation-plans/{plan_id}/assist)
+	ProvisionAssistImplementation(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID, params ProvisionAssistImplementationParams)
+	// ProvisionPreviewImplementation PreviewImplementation
+	// (GET /provision/implementation-plans/{plan_id}/preview)
+	ProvisionPreviewImplementation(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID)
+	// ProvisionRunImplementation RunImplementation
+	// (POST /provision/implementation-plans/{plan_id}/run)
+	ProvisionRunImplementation(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID, params ProvisionRunImplementationParams)
 	// ProvisionFreezeManifest 冻结装机清单 / Freeze installation manifest
 	// (POST /provision/manifests)
 	ProvisionFreezeManifest(w http.ResponseWriter, r *http.Request, params ProvisionFreezeManifestParams)
@@ -69488,6 +69656,86 @@ func (siw *ServerInterfaceWrapper) ProvisionGetBatchProgress(w http.ResponseWrit
 	handler.ServeHTTP(w, r)
 }
 
+// ProvisionReadImplementation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionReadImplementation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "batch_id" -------------
+	var batchId ProvisionBatchID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "batch_id", r.PathValue("batch_id"), &batchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "batch_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionReadImplementation(w, r, batchId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionSaveImplementation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionSaveImplementation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "batch_id" -------------
+	var batchId ProvisionBatchID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "batch_id", r.PathValue("batch_id"), &batchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "batch_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionSaveImplementationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionSaveImplementation(w, r, batchId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProvisionReportInstallation operation middleware
 func (siw *ServerInterfaceWrapper) ProvisionReportInstallation(w http.ResponseWriter, r *http.Request) {
 
@@ -70458,6 +70706,163 @@ func (siw *ServerInterfaceWrapper) ProvisionReconcileHardwareOperation(w http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ProvisionReconcileHardwareOperation(w, r, operationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionAssistImplementation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionAssistImplementation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "plan_id" -------------
+	var planId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "plan_id", r.PathValue("plan_id"), &planId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "plan_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionAssistImplementationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionAssistImplementation(w, r, planId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionPreviewImplementation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionPreviewImplementation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "plan_id" -------------
+	var planId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "plan_id", r.PathValue("plan_id"), &planId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "plan_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionPreviewImplementation(w, r, planId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionRunImplementation operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionRunImplementation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "plan_id" -------------
+	var planId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "plan_id", r.PathValue("plan_id"), &planId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "plan_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionRunImplementationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionRunImplementation(w, r, planId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -77348,6 +77753,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches/{batch_id}/boot-reservations", wrapper.ProvisionGetBatchBootReservations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/batches/{batch_id}/oob", wrapper.ProvisionPrepareBatchOob)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches/{batch_id}/progress", wrapper.ProvisionGetBatchProgress)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches/{batch_id}/workbench", wrapper.ProvisionReadImplementation)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/batches/{batch_id}/workbench", wrapper.ProvisionSaveImplementation)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/boot/{token}/report", wrapper.ProvisionReportInstallation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/boot/{token}/{artifact}", wrapper.ProvisionGetBootArtifact)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/command-batches", wrapper.ProvisionSubmitCommandBatch)
@@ -77367,6 +77774,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/hardware-operations/{operation_id}/execute", wrapper.ProvisionExecuteHardwareOperation)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/hardware-operations/{operation_id}/reboot", wrapper.ProvisionRebootHardwareOperation)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/hardware-operations/{operation_id}/reconcile", wrapper.ProvisionReconcileHardwareOperation)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/implementation-plans/{plan_id}/assist", wrapper.ProvisionAssistImplementation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/implementation-plans/{plan_id}/preview", wrapper.ProvisionPreviewImplementation)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/implementation-plans/{plan_id}/run", wrapper.ProvisionRunImplementation)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/manifests", wrapper.ProvisionFreezeManifest)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/manifests/{manifest_id}/confirm", wrapper.ProvisionConfirmManifest)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/preflight", wrapper.ProvisionGetPreflight)

@@ -7627,6 +7627,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/provision/batches/{batch_id}/workbench": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ReadImplementation */
+        get: operations["provisionReadImplementation"];
+        put?: never;
+        /** SaveImplementation */
+        post: operations["provisionSaveImplementation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/implementation-plans/{plan_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PreviewImplementation */
+        get: operations["provisionPreviewImplementation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/implementation-plans/{plan_id}/assist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** AssistImplementation */
+        post: operations["provisionAssistImplementation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/implementation-plans/{plan_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** RunImplementation */
+        post: operations["provisionRunImplementation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/provision/alignment/script": {
         parameters: {
             query?: never;
@@ -19351,6 +19420,87 @@ export interface components {
         };
         ProvisionBaselineBatchReceipt: {
             items: components["schemas"]["ProvisionBaselineBatchItem"][];
+        };
+        ProvisionImplementationPackage: {
+            name: string;
+            version: string;
+        };
+        ProvisionImplementationService: {
+            name: string;
+            active: boolean;
+            enabled: boolean;
+        };
+        ProvisionImplementationAddress: {
+            /** Format: uuid */
+            target_id: string;
+            /** Format: uuid */
+            connection_id: string;
+            cidr: string;
+            gateway?: string;
+        };
+        ProvisionImplementationGroup: {
+            name: string;
+            /** @enum {string} */
+            kind: "gpuServer" | "computeTray" | "cpuServer" | "managementServer" | "storageServer" | "server";
+            target_ids: string[];
+            packages: components["schemas"]["ProvisionImplementationPackage"][];
+            services: components["schemas"]["ProvisionImplementationService"][];
+            addresses: components["schemas"]["ProvisionImplementationAddress"][];
+        };
+        ProvisionImplementationPlan: {
+            /** Format: uuid */
+            plan_id: string;
+            groups: components["schemas"]["ProvisionImplementationGroup"][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        ProvisionImplementationRun: {
+            /** Format: uuid */
+            run_id: string;
+            /** Format: uuid */
+            flow_id?: string;
+            /** Format: uuid */
+            plan_id: string;
+            /** Format: date-time */
+            created_at: string;
+            target_ids: string[];
+        };
+        ProvisionImplementationWorkspace: {
+            plans: components["schemas"]["ProvisionImplementationPlan"][];
+            runs: components["schemas"]["ProvisionImplementationRun"][];
+        };
+        ProvisionImplementationDraft: {
+            groups: components["schemas"]["ProvisionImplementationGroup"][];
+        };
+        ProvisionImplementationStep: {
+            kind: string;
+            arguments: string[];
+            readback: string[];
+        };
+        ProvisionImplementationNode: {
+            /** Format: uuid */
+            target_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            label: string;
+            steps: components["schemas"]["ProvisionImplementationStep"][];
+            blocked: string[];
+        };
+        ProvisionImplementationPreview: {
+            /** Format: uuid */
+            plan_id: string;
+            script: string;
+            script_sha256: string;
+            nodes: components["schemas"]["ProvisionImplementationNode"][];
+        };
+        ProvisionImplementationAdvice: {
+            suggestions: string[];
+        };
+        ProvisionImplementationStart: {
+            target_ids: string[];
+            credential_ref: string;
+            username: string;
+            script_sha256: string;
         };
         ProvisionHostLink: {
             /** Format: uuid */
@@ -41547,6 +41697,144 @@ export interface operations {
                 };
             };
             409: components["responses"]["Error"];
+        };
+    };
+    provisionReadImplementation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: components["parameters"]["ProvisionBatchID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ProvisionImplementationWorkspace */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionImplementationWorkspace"];
+                };
+            };
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    provisionSaveImplementation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                batch_id: components["parameters"]["ProvisionBatchID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionImplementationDraft"];
+            };
+        };
+        responses: {
+            /** @description ProvisionImplementationPlan */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionImplementationPlan"];
+                };
+            };
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    provisionPreviewImplementation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ProvisionImplementationPreview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionImplementationPreview"];
+                };
+            };
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    provisionAssistImplementation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ProvisionImplementationAdvice */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionImplementationAdvice"];
+                };
+            };
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    provisionRunImplementation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": string;
+            };
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionImplementationStart"];
+            };
+        };
+        responses: {
+            /** @description ProvisionImplementationRun */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionImplementationRun"];
+                };
+            };
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     provisionAlignmentScript: {

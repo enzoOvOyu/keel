@@ -53,6 +53,11 @@ type provisionReceipts interface {
 
 func (s *Service) Register(mux *http.ServeMux) {
 	s.registerHardware(mux)
+	s.IAM.Route(mux, "GET /api/v1/provision/batches/{batch_id}/workbench", "", s.implementationWorkspace)
+	s.IAM.Route(mux, "POST /api/v1/provision/batches/{batch_id}/workbench", "", s.implementationWorkspace)
+	s.IAM.Route(mux, "GET /api/v1/provision/implementation-plans/{plan_id}/preview", "", s.implementationPreview)
+	s.IAM.Route(mux, "POST /api/v1/provision/implementation-plans/{plan_id}/assist", "", s.implementationAssist)
+	s.IAM.Route(mux, "POST /api/v1/provision/implementation-plans/{plan_id}/run", "", s.implementationRun)
 	s.IAM.Route(mux, "PUT /api/v1/provision/batches/{batch_id}/alignment-release", "", s.adoptAlignmentRelease)
 	s.IAM.Route(mux, "POST /api/v1/provision/targets/{target_id}/command-assistance", "", s.commandAssistance)
 	s.IAM.Route(mux, "GET /api/v1/provision/alignment/script", "", s.alignmentScript)

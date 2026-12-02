@@ -65,7 +65,7 @@ const owners = {
   },
   fabric: { href: "/fabric/workbench/results", permission: "fabric.read" },
   provision: {
-    href: "/provision/os-gpu?section=delivery",
+    href: "/provision/workbench/results?section=delivery",
     permission: "provision.read",
   },
   cmdb: { href: "/cmdb/assets", permission: "cmdb.assets.read" },
@@ -212,7 +212,7 @@ export function DeliverySourceLink({
       : assetId && action === "fabric"
         ? "/fabric/devices/" + assetId
         : assetId && action === "provision"
-          ? "/provision/os-gpu?" + new URLSearchParams({ q: assetId })
+          ? "/provision/workbench/plan?" + new URLSearchParams({ q: assetId })
           : owner.href;
   return (
     <Link

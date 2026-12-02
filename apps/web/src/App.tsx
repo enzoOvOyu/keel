@@ -303,6 +303,7 @@ export function App() {
             <Route path="preflight" element={<></>} />
             <Route path="pxe" element={<></>} />
             <Route path="os-gpu" element={<></>} />
+            <Route path="workbench/*" element={<></>} />
             <Route path="handover" element={<></>} />
           </Route>
           <Route

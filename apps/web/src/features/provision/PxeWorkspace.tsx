@@ -370,7 +370,7 @@ export function PxeWorkspace({
                     </Button>
                     {installed > 0 && (
                       <Button size="sm" asChild>
-                        <Link to={"/provision/os-gpu?" + next}>
+                        <Link to={"/provision/workbench/plan?" + next}>
                           {w("继续系统核验", "Continue to system verification")}
                           <ArrowRight />
                         </Link>

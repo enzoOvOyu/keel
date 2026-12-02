@@ -59,7 +59,7 @@ import { DateValue, ErrorNotice } from "../admin/common";
 import { useSession } from "../auth/session";
 import { useEngineering } from "../project/context";
 import { PxeWorkspace } from "./PxeWorkspace";
-import { AlignmentWorkspace } from "./AlignmentWorkspace";
+import { ImplementationWorkbench } from "./ImplementationWorkbench";
 import { PlanTargetKind } from "./TargetKind";
 import { BmcState } from "./BatchBmcPreparation";
 
@@ -239,9 +239,31 @@ function ProjectWorkspace(scope: ProjectScope) {
   if (page === "preflight")
     return <Navigate to={follow("pxe", { prepare: "1" })} replace />;
   if (page === "handover")
-    return <Navigate to={follow("os-gpu", { section: "delivery" })} replace />;
+    return (
+      <Navigate
+        to={follow("workbench/results", { section: "delivery" })}
+        replace
+      />
+    );
   if (page === "os-gpu")
-    return <AlignmentWorkspace scope={scope} cacheKey={key} />;
+    return (
+      <Navigate
+        to={follow(
+          params.get("section") === "delivery"
+            ? "workbench/results"
+            : "workbench/plan",
+        )}
+        replace
+      />
+    );
+  if (page === "workbench") {
+    const stage = pathname.split("/")[3];
+    return stage === "plan" || stage === "commands" || stage === "results" ? (
+      <ImplementationWorkbench scope={scope} cacheKey={key} stage={stage} />
+    ) : (
+      <Navigate to={follow("workbench/plan")} replace />
+    );
+  }
   if (page !== "pxe") return <Navigate to={follow("pxe")} replace />;
   if (tab === "images")
     return (

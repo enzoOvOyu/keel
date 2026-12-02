@@ -225,7 +225,9 @@ export function provisionTargetHref(asset: FleetServer, delivery = false) {
   });
   if (asset.deployment_id) params.set("deployment_id", asset.deployment_id);
   if (delivery) params.set("section", "delivery");
-  return "/projects/" + asset.project_id + "/provision/os-gpu?" + params;
+  return (
+    "/projects/" + asset.project_id + "/provision/workbench/plan?" + params
+  );
 }
 
 export function provisionStateLabel(state: string, text: Text) {

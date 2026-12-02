@@ -44064,6 +44064,224 @@
         }
       }
     },
+    "/provision/batches/{batch_id}/workbench": {
+      "get": {
+        "operationId": "provisionReadImplementation",
+        "summary": "ReadImplementation",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionBatchID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ProvisionImplementationWorkspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionImplementationWorkspace"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "provisionSaveImplementation",
+        "summary": "SaveImplementation",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.plan.write",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionBatchID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "ProvisionImplementationPlan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionImplementationPlan"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionImplementationDraft"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/provision/implementation-plans/{plan_id}/preview": {
+      "get": {
+        "operationId": "provisionPreviewImplementation",
+        "summary": "PreviewImplementation",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.read",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ProvisionImplementationPreview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionImplementationPreview"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/implementation-plans/{plan_id}/assist": {
+      "post": {
+        "operationId": "provisionAssistImplementation",
+        "summary": "AssistImplementation",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.execute",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ProvisionImplementationAdvice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionImplementationAdvice"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/implementation-plans/{plan_id}/run": {
+      "post": {
+        "operationId": "provisionRunImplementation",
+        "summary": "RunImplementation",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.execute",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "ProvisionImplementationRun",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionImplementationRun"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionImplementationStart"
+              }
+            }
+          }
+        }
+      }
+    },
     "/provision/alignment/script": {
       "get": {
         "operationId": "provisionAlignmentScript",
@@ -93460,6 +93678,337 @@
             "items": {
               "$ref": "#/components/schemas/ProvisionBaselineBatchItem"
             }
+          }
+        }
+      },
+      "ProvisionImplementationPackage": {
+        "type": "object",
+        "required": [
+          "name",
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "ProvisionImplementationService": {
+        "type": "object",
+        "required": [
+          "name",
+          "active",
+          "enabled"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProvisionImplementationAddress": {
+        "type": "object",
+        "required": [
+          "target_id",
+          "connection_id",
+          "cidr"
+        ],
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connection_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cidr": {
+            "type": "string"
+          },
+          "gateway": {
+            "type": "string"
+          }
+        }
+      },
+      "ProvisionImplementationGroup": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "target_ids",
+          "packages",
+          "services",
+          "addresses"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "gpuServer",
+              "computeTray",
+              "cpuServer",
+              "managementServer",
+              "storageServer",
+              "server"
+            ]
+          },
+          "target_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionImplementationPackage"
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionImplementationService"
+            }
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionImplementationAddress"
+            }
+          }
+        }
+      },
+      "ProvisionImplementationPlan": {
+        "type": "object",
+        "required": [
+          "plan_id",
+          "groups",
+          "created_at"
+        ],
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionImplementationGroup"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProvisionImplementationRun": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "plan_id",
+          "created_at",
+          "target_ids"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flow_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "target_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "ProvisionImplementationWorkspace": {
+        "type": "object",
+        "required": [
+          "plans",
+          "runs"
+        ],
+        "properties": {
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionImplementationPlan"
+            }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionImplementationRun"
+            }
+          }
+        }
+      },
+      "ProvisionImplementationDraft": {
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionImplementationGroup"
+            }
+          }
+        }
+      },
+      "ProvisionImplementationStep": {
+        "type": "object",
+        "required": [
+          "kind",
+          "arguments",
+          "readback"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "readback": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ProvisionImplementationNode": {
+        "type": "object",
+        "required": [
+          "target_id",
+          "asset_id",
+          "label",
+          "steps",
+          "blocked"
+        ],
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionImplementationStep"
+            }
+          },
+          "blocked": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ProvisionImplementationPreview": {
+        "type": "object",
+        "required": [
+          "plan_id",
+          "script",
+          "script_sha256",
+          "nodes"
+        ],
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "script": {
+            "type": "string"
+          },
+          "script_sha256": {
+            "type": "string"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionImplementationNode"
+            }
+          }
+        }
+      },
+      "ProvisionImplementationAdvice": {
+        "type": "object",
+        "required": [
+          "suggestions"
+        ],
+        "properties": {
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ProvisionImplementationStart": {
+        "type": "object",
+        "required": [
+          "target_ids",
+          "credential_ref",
+          "username",
+          "script_sha256"
+        ],
+        "properties": {
+          "target_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "credential_ref": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "script_sha256": {
+            "type": "string"
           }
         }
       },

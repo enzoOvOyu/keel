@@ -473,7 +473,7 @@ export function InstalledDeviceDetails({
           source.context.data?.permissions.includes("provision.read") && (
             <Button size="sm" variant="ghost" asChild>
               <Link
-                to={`/projects/${source.source.project_id}/provision/os-gpu?batch_id=${delivery.batch_id}&section=delivery`}
+                to={`/projects/${source.source.project_id}/provision/workbench/results?batch_id=${delivery.batch_id}&section=delivery`}
               >
                 {c("装机批次", "Installation batch")}{" "}
                 <ExternalLink className="size-3" />

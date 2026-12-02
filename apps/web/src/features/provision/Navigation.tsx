@@ -31,7 +31,7 @@ import { useEngineering } from "../project/context";
 
 export const provisionPages = [
   ["pxe", ListChecks],
-  ["os-gpu", Cpu],
+  ["workbench", Cpu],
   ["hardware", CircuitBoard],
 ] as const;
 
@@ -78,7 +78,10 @@ export function ProvisionNavigation() {
             {pages.map(([page, Icon]) => (
               <DropdownMenuItem key={page} asChild>
                 <Link
-                  to={"/provision/" + page}
+                  to={
+                    "/provision/" +
+                    (page === "workbench" ? "workbench/plan" : page)
+                  }
                   onClick={close}
                   aria-current={selected(page) ? "page" : undefined}
                 >
@@ -113,7 +116,10 @@ export function ProvisionNavigation() {
               <SidebarMenuSubItem key={page}>
                 <SidebarMenuSubButton asChild isActive={selected(page)}>
                   <Link
-                    to={"/provision/" + page}
+                    to={
+                      "/provision/" +
+                      (page === "workbench" ? "workbench/plan" : page)
+                    }
                     onClick={close}
                     aria-current={selected(page) ? "page" : undefined}
                   >

@@ -2546,6 +2546,23 @@ type ProvisionHardwareTarget struct {
 	UpdatedAt    pgtype.Timestamptz
 }
 
+type ProvisionImplementationPlan struct {
+	PlanID    uuid.UUID
+	BatchID   uuid.UUID
+	CreatedAt pgtype.Timestamptz
+	Groups    []byte
+}
+
+type ProvisionImplementationRun struct {
+	RunID       uuid.UUID
+	PlanID      uuid.UUID
+	CreatedAt   pgtype.Timestamptz
+	RequestHash string
+	FlowID      pgtype.UUID
+	Script      string
+	Nodes       []byte
+}
+
 type ProvisionInstallBatch struct {
 	BatchID     uuid.UUID
 	ManifestID  uuid.UUID
