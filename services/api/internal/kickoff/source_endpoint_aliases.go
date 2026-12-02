@@ -22,8 +22,18 @@ func sourceEndpointScope(v reviewCandidate, side string) ports.EndpointScope {
 // Reuse source aliases only after inventory has a canonical, committed identity.
 // Ambiguous aliases stay unresolved and are never converted by fuzzy matching.
 func (s *Service) resolveSourceEndpointAliases(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, inputs []ports.ImportRelationQuery, candidates []reviewCandidate) error {
+	// 生成规划沿本次规划的稳定身份或确切设备名称解析，资料别名只适用于资料候选。
+	explicit := make(map[string]map[string]any)
+	for _, candidate := range candidates {
+		if candidate.Generation == nil {
+			explicit[candidate.ID.String()] = attributes(candidate)
+		}
+	}
 	needed := map[string]bool{}
 	for _, q := range inputs {
+		if _, sourceCandidate := explicit[q.ItemID]; !sourceCandidate {
+			continue
+		}
 		a, _, _ := ports.SplitEndpoint(q.EndpointA, q.SourceEndpointOwners[0])
 		b, _, _ := ports.SplitEndpoint(q.EndpointB, q.SourceEndpointOwners[1])
 		for _, label := range []string{q.AssetName, q.RackName, a, b} {
@@ -68,11 +78,11 @@ func (s *Service) resolveSourceEndpointAliases(ctx context.Context, p iam.Princi
 	if e = rows.Err(); e != nil {
 		return e
 	}
-	explicit := map[string]map[string]any{}
-	for _, v := range candidates {
-		explicit[v.ID.String()] = attributes(v)
-	}
 	for i := range inputs {
+		a, sourceCandidate := explicit[inputs[i].ItemID]
+		if !sourceCandidate {
+			continue
+		}
 		if inputs[i].AssetID == nil {
 			key := strings.ToLower(strings.TrimSpace(inputs[i].AssetName))
 			if v, ok := aliases[key]; ok && !ambiguous[key] {
@@ -90,7 +100,6 @@ func (s *Service) resolveSourceEndpointAliases(ctx context.Context, p iam.Princi
 				continue
 			}
 			name, port, _ := strings.Cut(*field, "/")
-			a := explicit[inputs[i].ItemID]
 			sourceOwner, sourcePort := textField(a, side+"_device"), textField(a, side+"_port")
 			// The parsed columns disambiguate qualified owners and ports
 			// such as cx8-1/1. An operator's correction replaces that pair.

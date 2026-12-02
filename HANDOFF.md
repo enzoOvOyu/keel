@@ -26,7 +26,7 @@
 
 ## Kickoff
 
-项目选择智能资料开局或交互式工程开局后保持单一模式。任务按项目持久化。正式入库收口固定 CMDB Revision，有效时间覆盖本批最后一次成功写入，按依赖分块写入并支持重试。 [Kickoff API 设计](contracts/design/kickoff/API-AND-EVENT-CONTRACTS.md)
+项目选择智能资料开局或交互式工程开局后保持单一模式。任务按项目持久化。正式入库收口固定 CMDB Revision，有效时间覆盖本批最后一次成功写入，按依赖分块写入并支持重试。资料别名解析用于资料候选。交互式生成规划按精确设备名称与稳定身份解析端点。 [Kickoff API 设计](contracts/design/kickoff/API-AND-EVENT-CONTRACTS.md)
 
 ### 智能资料开局
 
