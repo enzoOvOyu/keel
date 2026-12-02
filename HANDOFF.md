@@ -16,6 +16,7 @@
 ## CMDB
 
 - 已交付资产总览、资产清单、Asset 360 和型号库。列表与详情消费授权项目事实，按固定快照查询身份、位置、端口、连接、组件和证据。工程交付进度与运维生命周期分别显示。Fabric 发现并关联原 CI 后进入网络实施中，目标核验及显式完成后进入网络实施完成。 [CMDB API 设计](contracts/design/cmdb/API-CONTRACTS.md) · [数据库契约](contracts/data/cmdb/CMDB-DATABASE-IMPLEMENTATION-CONTRACT.md) · [界面验收](docs/qa/cmdb-frontend-closure/)
+- 快照捕获批量判定连接两端的成员资格，并一次求出接口状态和邻居证据的设备归属。处理大规模项目时，Kickoff 可生成工程入库基线并进入分块写入。 [连接捕获](services/api/internal/cmdb/revisions.go) · [网络事实捕获](services/api/internal/cmdb/revision_network.go)
 - 型号库按 `model_type` 分类，线缆、光模块和转接器分别录入。支持平台和租户目录、候选审核、类型化规格与模板、不可变发布配置。复用精确 Model Revision 补齐预期，保留已确认的实例值。新选型仅列可用发布配置，历史绑定仍精确可读。界面显示「配置名 · 第 N 版」，`publication_number` 表示配置内发布顺序。48U／52U 通用容量模板与 Eaton 精确型号供选择。 [目录核查](docs/qa/cmdb-catalog/catalog-audit-2026-11-24.md)
 - 型号库已按原厂资料发布 Dell F710、VAST Ceres 六配置和 HGX B300 GPU 的功耗更新。替代版本覆盖的旧版停用，历史绑定保持精确。另发布 H3C R4900 G7 高性能测试配置的最大功耗和 SN2201、DGX NVL72 的官方规划参考功耗。工程开局切换型号后明确要求选择发布版本，实际核查请求已验证携带精确修订 ID。 [目录复核](docs/qa/cmdb-catalog/catalog-power-and-version-review-2026-11-30.md)
 - 型号绑定展开预期组件、槽位、接口和端口模板。实际硬件按实物 CI 记录，「已关联」统计固定版本中显式的实物对应关系。CMDB 硬件页支持关联实际组件，关系保存生效及记录时间、证据与结束历史。Provision 回采后的自动关联缺口见文末。 [Rack 对象与字段契约](contracts/consumption/RACK-CONSUMPTION-CONTRACT.md) · [关联服务](services/api/internal/cmdb/realization.go)
