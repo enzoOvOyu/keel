@@ -174,6 +174,33 @@ def sync():
         time.sleep(21600)
 
 
+def deb_version(left, right):
+    def parts(v):
+        epoch, sep, rest = v.partition(":")
+        upstream, dash, revision = (rest if sep else v).rpartition("-")
+        return (int(epoch) if sep else 0, upstream if dash else revision, revision if dash else "0")
+
+    def compare(a, b):
+        def order(c):
+            if c == "~": return -1
+            if not c or c.isdigit(): return 0
+            return ord(c) if c.isalpha() else ord(c) + 256
+
+        while a or b:
+            while (a and not a[0].isdigit()) or (b and not b[0].isdigit()):
+                difference = order(a[:1]) - order(b[:1])
+                if difference: return difference
+                a, b = a[1:], b[1:]
+            x, y = re.match(r"[0-9]*", a)[0], re.match(r"[0-9]*", b)[0]
+            difference = int(x or 0) - int(y or 0)
+            if difference: return difference
+            a, b = a[len(x):], b[len(y):]
+        return 0
+
+    a, b = parts(left), parts(right)
+    return (a[0] - b[0]) or compare(a[1], b[1]) or compare(a[2], b[2])
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def send_file(self, path):
         self.send_response(200)
@@ -256,9 +283,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif kind != "package":
             self.send_error(400)
             return
-        if q.get("q"):
-            where += " and instr(name,?)>0"
-            args.append(q["q"][:150])
+        search = q.get("q", "").strip().lower()[:150]
+        for token in search.split():
+            where += " and (instr(name,?)>0 or instr(version,?)>0)"
+            args.extend([token, token])
+        db.create_collation("deb_version", deb_version)
         base = " from packages where " + where + " group by name,version,sha"
         total = db.execute(
             "select count(*) from (select 1" + base + ")", args
@@ -271,11 +300,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(503, "Official indexes are synchronizing")
             return
         items = []
-        order = (
-            "cast(substr(name,15) as integer) desc,name,version desc"
-            if kind == "driver"
-            else "name,version desc"
-        )
+        order = "name,version collate deb_version desc,sha"
+        if kind in ("driver", "kernel"):
+            order = "version collate deb_version desc,name,sha"
+        order_args = []
+        if search:
+            order = "(name=?) desc,(instr(name,?)=1) desc," + order
+            order_args = [search, search]
         for name, ver, component, sha, file in db.execute(
             "select name,version,min(component),sha,min(file)"
             + base
@@ -283,7 +314,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             + order
             + " limit ? offset ?",
             [
-                *args,
+                *args, *order_args,
                 max(1, min(200, int(q.get("limit", 40)))),
                 max(0, int(q.get("offset", 0))),
             ],

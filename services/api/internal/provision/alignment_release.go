@@ -11,11 +11,12 @@ import (
 
 // 装机镜像、引导参数和安装记录保持固定；可独立采用同一规划 Revision 的新配置方案。
 type alignmentPlan struct {
-	Release  uuid.UUID                     `json:"release_id"`
-	Revision *uuid.UUID                    `json:"parameter_revision_id"`
-	Baseline map[string]string             `json:"baseline"`
-	Settings []h.ProvisionAlignmentSetting `json:"approved_settings"`
-	Links    []h.ProvisionHostLink         `json:"host_links"`
+	Requirements map[string]string             `json:"runtime_requirements,omitempty"`
+	Release      uuid.UUID                     `json:"release_id"`
+	Revision     *uuid.UUID                    `json:"parameter_revision_id"`
+	Baseline     map[string]string             `json:"baseline"`
+	Settings     []h.ProvisionAlignmentSetting `json:"approved_settings"`
+	Links        []h.ProvisionHostLink         `json:"host_links"`
 }
 
 func (s *Service) adoptAlignmentRelease(w http.ResponseWriter, r *http.Request) error {
@@ -76,7 +77,7 @@ func (s *Service) adoptAlignmentRelease(w http.ResponseWriter, r *http.Request) 
 			if !ok {
 				return businessFailure(409, "INCOMPLETE_ALIGNMENT_RELEASE", "所选发布未包含批次内所有待实施设备")
 			}
-			plan := alignmentPlan{in.Release, cfg.ParameterRevision, cfg.Profile.Baseline, cfg.ApprovedSettings, cfg.HostLinks}
+			plan := alignmentPlan{cfg.RuntimeRequirements, in.Release, cfg.ParameterRevision, cfg.Profile.Baseline, cfg.ApprovedSettings, cfg.HostLinks}
 			raw, e := json.Marshal(plan)
 			if e != nil {
 				return e

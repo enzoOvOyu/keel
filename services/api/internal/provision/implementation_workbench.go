@@ -40,6 +40,7 @@ var unitName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.@:-]{0,126}\.service$
 var implementationUser = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]{0,127}$`)
 
 type implementationTarget struct {
+	requirements                                    map[string]string
 	volumes                                         *[]h.ProvisionDiscoveredVolume
 	id, asset                                       uuid.UUID
 	label, state, kind, role, architecture, imageOS string
@@ -60,7 +61,14 @@ func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch
  coalesce(nullif(coalesce(t.config#>'{alignment_plan,host_links}',t.config->'host_links'),'null'::jsonb),'[]'::jsonb),
  coalesce(nullif(coalesce(t.config#>'{alignment_plan,approved_settings}',t.config->'approved_settings'),'null'::jsonb),'[]'::jsonb),
  coalesce(nullif(coalesce(t.config#>'{alignment_plan,baseline}',t.config#>'{profile,baseline}'),'null'::jsonb),'{}'::jsonb),
- coalesce(t.config#>>'{profile,architecture}',''),coalesce(t.config#>>'{profile,baseline,os}',''),nullif(t.config->>'model_revision_id','')::uuid,coalesce(v.asset_type,''),coalesce(v.attributes->>'device_role',v.attributes#>>'{reviewed_import,device_role}',v.attributes#>>'{reviewed_import,engineering,device.role}','')
+ coalesce(CASE WHEN t.config ? 'alignment_plan' THEN t.config#>'{alignment_plan,runtime_requirements}' ELSE t.config->'runtime_requirements' END,
+ -- Older installations kept only the merged baseline. Recover explicit goals solely from the receipt of their frozen parameter revision.
+ (SELECT jsonb_object_agg(setting->>'name',setting->>'value' ORDER BY (setting ? 'device_role'),(setting ? 'asset_id'))
+  FROM (SELECT response FROM kickoff.command_receipt WHERE tenant_id=m.tenant_id AND operation='publish_implementation_parameters'
+        AND resource_id=coalesce(t.config#>>'{alignment_plan,parameter_revision_id}',t.config->>'parameter_revision_id')::uuid LIMIT 1) receipt
+  CROSS JOIN LATERAL jsonb_array_elements(receipt.response->'host_settings') setting
+  WHERE setting->>'kind'='runtime_version' AND (setting->>'asset_id' IS NULL OR setting->>'asset_id'=t.asset_id::text)
+    AND (setting->>'device_role' IS NULL OR setting->>'device_role'=coalesce(v.attributes->>'device_role',v.attributes#>>'{reviewed_import,device_role}',v.attributes#>>'{reviewed_import,engineering,device.role}'))),'{}'::jsonb), coalesce(t.config#>>'{profile,architecture}',''),coalesce(t.config#>>'{profile,baseline,os}',''),nullif(t.config->>'model_revision_id','')::uuid,coalesce(v.asset_type,''),coalesce(v.attributes->>'device_role',v.attributes#>>'{reviewed_import,device_role}',v.attributes#>>'{reviewed_import,engineering,device.role}','')
 , (
    SELECT x.discovery->'discovered_volumes' FROM provision.baseline_run x
    WHERE x.target_id=t.target_id AND x.collected_at>=t.installed_at AND x.discovery->>'serial_number'=t.installed_serial
@@ -77,7 +85,7 @@ func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch
 	for rows.Next() {
 		var t implementationTarget
 		var assetType, role string
-		if err := rows.Scan(&t.id, &t.asset, &t.label, &t.state, &t.host, &t.serial, &t.release, &t.revision, &t.parameters, &t.links, &t.settings, &t.versions, &t.architecture, &t.imageOS, &t.model, &assetType, &role, &t.volumes); err != nil {
+		if err := rows.Scan(&t.id, &t.asset, &t.label, &t.state, &t.host, &t.serial, &t.release, &t.revision, &t.parameters, &t.links, &t.settings, &t.versions, &t.requirements, &t.architecture, &t.imageOS, &t.model, &assetType, &role, &t.volumes); err != nil {
 			return nil, err
 		}
 		t.role = role

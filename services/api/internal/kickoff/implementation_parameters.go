@@ -454,6 +454,10 @@ func (s *Service) bindHostImplementation(r *http.Request, rev uuid.UUID, v provi
 					if cfg.Profile.Baseline == nil {
 						cfg.Profile.Baseline = map[string]string{}
 					}
+					if cfg.RuntimeRequirements == nil {
+						cfg.RuntimeRequirements = map[string]string{}
+					}
+					cfg.RuntimeRequirements[row.Name] = row.Value
 					cfg.Profile.Baseline[row.Name] = row.Value
 					continue
 				}

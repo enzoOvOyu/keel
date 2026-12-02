@@ -27616,9 +27616,12 @@ type ProvisionImplementationTargetInput struct {
 	ParameterRevisionId *openapi_types.UUID                   `json:"parameter_revision_id,omitempty"`
 	ReleaseId           *openapi_types.UUID                   `json:"release_id,omitempty"`
 	Role                *string                               `json:"role,omitempty"`
-	Settings            []ProvisionAlignmentSetting           `json:"settings"`
-	TargetId            openapi_types.UUID                    `json:"target_id"`
-	Versions            map[string]string                     `json:"versions"`
+
+	// RuntimeRequirements Explicit runtime constraints from the adopted engineering parameters.
+	RuntimeRequirements *map[string]string          `json:"runtime_requirements,omitempty"`
+	Settings            []ProvisionAlignmentSetting `json:"settings"`
+	TargetId            openapi_types.UUID          `json:"target_id"`
+	Versions            map[string]string           `json:"versions"`
 }
 
 // ProvisionImplementationVolume defines model for ProvisionImplementationVolume.

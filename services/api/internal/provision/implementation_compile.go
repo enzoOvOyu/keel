@@ -266,6 +266,16 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 			kernpkgs, drivers := []pinnedPackage{}, []pinnedPackage{}
 			for _, name := range slices.Sorted(maps.Keys(t.official)) {
 				pkg := t.official[name]
+				if goal := t.versions["gpu_driver"]; goal != "" && strings.HasPrefix(name, "nvidia-driver-") {
+					_, upstream, hasEpoch := strings.Cut(pkg.Version, ":")
+					if !hasEpoch {
+						upstream = pkg.Version
+					}
+					upstream, _, _ = strings.Cut(upstream, "-")
+					if !matchesRuntimeGoal(upstream, goal) {
+						issues["os"] = append(issues["os"], "驱动包 "+name+"="+pkg.Version+" 与该服务器的驱动目标 "+goal+" 不符")
+					}
+				}
 				if strings.HasPrefix(name, "linux-image-") || strings.HasPrefix(name, "linux-headers-") || strings.HasPrefix(name, "linux-modules-") {
 					kernpkgs = append(kernpkgs, pkg)
 				} else {
@@ -299,6 +309,9 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 					continue // 已从签名索引编译为同一组 apt_packages。
 				case "runtime_version":
 					if x.Arguments[0] == "kernel" && kernel {
+						if required := t.requirements["kernel"]; required != "" && !matchesRuntimeGoal(*g.Os.KernelRelease, required) {
+							issues["os"] = append(issues["os"], "所选内核不符合项目要求："+required)
+						}
 						continue
 					}
 					verifyRound := driverRound

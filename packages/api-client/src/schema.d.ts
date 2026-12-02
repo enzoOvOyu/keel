@@ -19826,6 +19826,10 @@ export interface components {
             published_cidrs: string[];
         };
         ProvisionImplementationTargetInput: {
+            /** @description Explicit runtime constraints from the adopted engineering parameters. */
+            runtime_requirements?: {
+                [key: string]: string;
+            };
             architecture?: string;
             image_os?: string;
             label?: string;

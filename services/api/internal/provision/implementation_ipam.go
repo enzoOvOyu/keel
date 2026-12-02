@@ -364,7 +364,7 @@ func (s *Service) adoptImplementationIPReleases(r *http.Request, tx pgx.Tx, p *i
 			if cfg == nil || sources[id].CMDB != release.CmdbRevisionId {
 				return businessFailure(409, "IMPLEMENTATION_SOURCE_CHANGED", "所选主机或规划已不属于该装机发布")
 			}
-			writes = append(writes, update{id, target.asset, sources[id].Release, alignmentPlan{rel, cfg.ParameterRevision, cfg.Profile.Baseline, cfg.ApprovedSettings, cfg.HostLinks}})
+			writes = append(writes, update{id, target.asset, sources[id].Release, alignmentPlan{cfg.RuntimeRequirements, rel, cfg.ParameterRevision, cfg.Profile.Baseline, cfg.ApprovedSettings, cfg.HostLinks}})
 		}
 		raw, e := json.Marshal(writes)
 		if e != nil {

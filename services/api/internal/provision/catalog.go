@@ -45,19 +45,20 @@ type Profile struct {
 }
 
 type InstallConfig struct {
-	AlignmentPlan     *alignmentPlan                `json:"alignment_plan,omitempty"`
-	ParameterRevision *uuid.UUID                    `json:"parameter_revision_id,omitempty"`
-	ApprovedSettings  []h.ProvisionAlignmentSetting `json:"approved_settings,omitempty"`
-	HostLinks         []h.ProvisionHostLink         `json:"host_links,omitempty"`
-	Ref               uuid.UUID                     `json:"ref"`
-	Revision          uuid.UUID                     `json:"revision"`
-	Asset             uuid.UUID                     `json:"asset_id"`
-	Model             uuid.UUID                     `json:"model_revision_id"`
-	Group             *uuid.UUID                    `json:"group_id"`
-	Hostname          string                        `json:"hostname"`
-	BootMAC           string                        `json:"boot_mac,omitempty"`
-	BootPaths         []InstallBootPath             `json:"boot_paths,omitempty"`
-	Profile           Profile                       `json:"profile"`
+	RuntimeRequirements map[string]string             `json:"runtime_requirements,omitempty"`
+	AlignmentPlan       *alignmentPlan                `json:"alignment_plan,omitempty"`
+	ParameterRevision   *uuid.UUID                    `json:"parameter_revision_id,omitempty"`
+	ApprovedSettings    []h.ProvisionAlignmentSetting `json:"approved_settings,omitempty"`
+	HostLinks           []h.ProvisionHostLink         `json:"host_links,omitempty"`
+	Ref                 uuid.UUID                     `json:"ref"`
+	Revision            uuid.UUID                     `json:"revision"`
+	Asset               uuid.UUID                     `json:"asset_id"`
+	Model               uuid.UUID                     `json:"model_revision_id"`
+	Group               *uuid.UUID                    `json:"group_id"`
+	Hostname            string                        `json:"hostname"`
+	BootMAC             string                        `json:"boot_mac,omitempty"`
+	BootPaths           []InstallBootPath             `json:"boot_paths,omitempty"`
+	Profile             Profile                       `json:"profile"`
 }
 
 type InstallBootPath struct {

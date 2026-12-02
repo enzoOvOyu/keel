@@ -152,8 +152,8 @@
 
 ## Provision
 
-- **服务器实施工作台 · Provision 0.19.0。** PXE 批次和方案编制从同一目标的冻结镜像读取架构。按服务器角色编制内核、包、网络、数据卷和系统设置，允许组内例外。确认后固定逐机工件，Flows 按 OS、Network、Disk、Post 分轮调度，带运行编号、重启前后 boot ID、逐步回读和 CMDB 登记结果。B300 项目通过 admin 浏览器保存草稿并生成命令。3 个实际批次的 10 台目标逐一核对了架构。多轮派发、异常恢复和固定交付在隔离数据库和模拟回执上检验。现场驱动、重启、管理路径切换、数据盘和 RDMA 通信留待实机验收。[工作台任务书](keel-v2-master-spec/Keel-Provision-Alignment-Workbench-Refactor-Taskbook.md) · [Provision API](contracts/openapi/provision.yaml)
-- Ubuntu 本地源通过官方签名索引提供 Noble、Resolute 的 amd64、arm64 包。选择精确包版本时冻结发行版、架构和 SHA256。开发环境的目录使用 8998，供装机管理网直接下载时设置可达的 `KEEL_UBUNTU_REPO_BIND` 和 `KEEL_UBUNTU_REPO_PUBLIC_URL`。目录、签名和软件包分开缓存。地址预览使用当前项目的正式 IPAM 地址域和前缀。确认配址生成固定修订并沿装机交接采用。现场 CIDR 和路由随接口观测回采。[交接与实际状态](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#服务器实施与装机镜像) · [多轮隔离验收](services/api/internal/provision/implementation_scheduler_test.go)
+- **服务器实施工作台 · Provision 0.20.0。** PXE 批次和方案编制从同一目标的冻结镜像读取架构。按服务器角色编制内核、包、网络、数据卷和系统设置，允许组内例外。确认后固定逐机工件，Flows 按 OS、Network、Disk、Post 分轮调度，带运行编号、重启前后 boot ID、逐步回读和 CMDB 登记结果。B300 项目通过 admin 浏览器保存草稿并生成命令。3 个实际批次的 10 台目标逐一核对了架构。多轮派发、异常恢复和固定交付在隔离数据库和模拟回执上检验。现场驱动、重启、管理路径切换、数据盘和 RDMA 通信留待实机验收。[工作台任务书](keel-v2-master-spec/Keel-Provision-Alignment-Workbench-Refactor-Taskbook.md) · [Provision API](contracts/openapi/provision.yaml)
+- Ubuntu 本地源通过官方签名索引提供 Noble、Resolute 的 amd64、arm64 包。组安装清单通过目标内核、GPU 驱动和额外软件包编制，显式工程版本要求随发布冻结；已确定驱动可在确认发行版后匹配。选择精确包版本时冻结发行版、架构和 SHA256。开发环境的目录使用 8998，供装机管理网直接下载时设置可达的 `KEEL_UBUNTU_REPO_BIND` 和 `KEEL_UBUNTU_REPO_PUBLIC_URL`。目录、签名和软件包分开缓存。地址预览使用当前项目的正式 IPAM 地址域和前缀。确认配址生成固定修订并沿装机交接采用。现场 CIDR 和路由随接口观测回采。[交接与实际状态](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#服务器实施与装机镜像) · [多轮隔离验收](services/api/internal/provision/implementation_scheduler_test.go)
 
 - Provision 0.17.0 的方案编制按 Kickoff 角色读取已固定装机输入，参数表分角色软件和按用途的主机网络。已确认包、版本、Bond/VLAN 与地址作为实施输入继承。网络表仅列可补地址目标，支持逐机填写及批量粘贴源路由参数。保存固定逐机有效节点和发布来源，命令预览读取该版本，实际执行再检查设备当前 SSH 就绪。B300 实测项目的 16 条计算连接中仅 15 条进入待补地址列表。 [验收记录](docs/qa/provision-alignment/README.md)
 

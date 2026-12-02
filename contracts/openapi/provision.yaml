@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.19.0
+  version: 0.20.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -1801,6 +1801,7 @@ components:
       type: object
       required: [target_id, kind, versions, settings, networks]
       properties:
+        runtime_requirements: {type: object, additionalProperties: {type: string}, description: Explicit runtime constraints from the adopted engineering parameters.}
         architecture: {type: string}
         image_os: {type: string}
         label: {type: string}

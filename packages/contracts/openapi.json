@@ -95027,6 +95027,13 @@
           "networks"
         ],
         "properties": {
+          "runtime_requirements": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Explicit runtime constraints from the adopted engineering parameters."
+          },
           "architecture": {
             "type": "string"
           },

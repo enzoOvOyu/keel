@@ -1,11 +1,11 @@
-import { useDeferredValue, useId, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useDeferredValue, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
-import { Search, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { ErrorNotice } from "../admin/common";
-import { PageControls, selectStyle } from "./WorkbenchControls";
+import { selectStyle } from "./WorkbenchControls";
 import type { S, Words } from "./ExecutionShared";
 
 type Group = S["ProvisionImplementationGroup"];
@@ -40,9 +40,10 @@ function PackagePicker({
   architecture,
   suite,
   kind,
-  selected,
+  initial,
+  required,
+  blackwell,
   choose,
-  title,
   w,
 }: {
   batch: string;
@@ -50,31 +51,30 @@ function PackagePicker({
   architecture: string;
   suite: Suite;
   kind: Kind;
-  selected?: Package;
-  title: string;
+  initial: string;
+  required?: string;
+  blackwell: boolean;
   choose: (item: Candidate) => void;
   w: Words;
 }) {
-  const [q, setQ] = useState("");
-  const [page, setPage] = useState(0);
+  const [q, setQ] = useState(initial);
   const search = useDeferredValue(q.trim());
-  const id = useId();
-  const searchRequired = kind === "package" && !search;
-  const list = useQuery({
+  const enabled = kind !== "package" || !!search;
+  const list = useInfiniteQuery({
     queryKey: [
       ...cacheKey,
-      "ubuntu-packages",
+      "os-catalog",
       batch,
       architecture,
       suite,
       kind,
       search,
-      page,
     ],
-    enabled: !searchRequired,
+    enabled,
+    initialPageParam: 0,
     staleTime: 60_000,
     retry: false,
-    queryFn: ({ signal }) =>
+    queryFn: ({ pageParam, signal }) =>
       api
         .GET("/provision/batches/{batch_id}/ubuntu-packages", {
           signal,
@@ -86,79 +86,88 @@ function PackagePicker({
               suite,
               q: search || undefined,
               limit: 25,
-              offset: page * 25,
+              offset: pageParam,
             },
           },
         })
         .then(unwrap),
+    getNextPageParam: (last, _pages, offset) =>
+      offset + last.items.length < last.total
+        ? offset + last.items.length
+        : undefined,
   });
-  const options = list.data?.items ?? [];
+  const all = list.data?.pages.flatMap((page) => page.items) ?? [];
+  const rows = all.filter(
+    (p) =>
+      (kind !== "package" ||
+        !/^(?:linux-image-|linux-headers-|nvidia-driver-)/.test(p.name)) &&
+      (kind !== "driver" ||
+        ((!blackwell || p.name.endsWith("-open")) &&
+          (!required || versionFits(p.version, required)))) &&
+      (kind !== "kernel" ||
+        (!!p.headers_sha256 && (!required || p.kernel_release === required))),
+  );
   return (
-    <section className="min-w-0 space-y-2">
-      <label htmlFor={id} className="text-sm font-semibold">
-        {title}
-      </label>
-      <div className="relative">
-        <Search className="pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground" />
-        <Input
-          type="search"
-          className="ps-8"
-          aria-label={w("搜索", "Search") + " " + title}
-          placeholder={w("搜索包名", "Search package name")}
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setPage(0);
-          }}
-        />
-      </div>
-      {!searchRequired && (
-        <>
-          <select
-            id={id}
-            className={selectStyle + " w-full"}
-            value={selected?.source_sha256 ?? ""}
-            onChange={(e) => {
-              const item = options.find((o) => o.sha256 === e.target.value);
-              if (item) choose(item);
-            }}
-          >
-            <option value="">
-              {list.isPending
-                ? w("读取官方索引…", "Loading official index…")
-                : w("选择已同步的包", "Select a synced package")}
-            </option>
-            {selected?.source_sha256 &&
-              !options.some((o) => o.sha256 === selected.source_sha256) && (
-                <option value={selected.source_sha256}>
-                  {selected.name} · {selected.version}
-                </option>
-              )}
-            {options.map((p) => (
-              <option key={p.sha256} value={p.sha256}>
-                {p.name} · {p.version}
-              </option>
-            ))}
-          </select>
-          <ErrorNotice error={list.error} retry={() => list.refetch()} />
-          {list.data?.total === 0 && (
-            <p className="text-xs text-muted-foreground">
+    <div className="space-y-2 border-s-2 border-primary/40 ps-3">
+      <Input
+        type="search"
+        aria-label={w("搜索软件目录", "Search package catalog")}
+        placeholder={w(
+          "搜索包名或版本，例如 rdma-core",
+          "Search name or version, e.g. rdma-core",
+        )}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      <ErrorNotice error={list.error} retry={() => list.refetch()} />
+      {enabled &&
+        !list.error &&
+        (list.isPending ? (
+          <p role="status">{w("正在读取软件目录…", "Loading packages…")}</p>
+        ) : (
+          !rows.length && (
+            <p role="status">
               {w(
-                "本地 Ubuntu 官方源没有匹配项。",
-                "No match in the local Ubuntu archive.",
+                "当前发行版和架构没有匹配的候选。",
+                "No matching candidate for this release and architecture.",
               )}
             </p>
-          )}
-          <PageControls
-            page={page}
-            size={25}
-            total={list.data?.total ?? 0}
-            change={setPage}
-            w={w}
-          />
-        </>
+          )
+        ))}
+      <div className="max-h-60 overflow-y-auto divide-y">
+        {rows.map((p) => (
+          <button
+            type="button"
+            key={p.sha256}
+            className="block w-full px-2 py-2 text-left text-sm hover:bg-muted focus-visible:outline-ring"
+            onClick={() => choose(p)}
+          >
+            <strong>{p.name}</strong> · {p.version}
+          </button>
+        ))}
+      </div>
+      {list.hasNextPage && (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={list.isFetchingNextPage}
+          onClick={() => list.fetchNextPage()}
+        >
+          {w("更多结果", "More results")}
+        </Button>
       )}
-    </section>
+    </div>
+  );
+}
+function versionFits(version: string, requirement: string) {
+  const upstream = version.split(":").pop()!.split("-")[0];
+  if (!requirement.includes(".."))
+    return upstream === requirement || version === requirement;
+  const [low, high] = requirement.split("..");
+  return (
+    (!low || upstream.localeCompare(low, "en", { numeric: true }) >= 0) &&
+    (!high || upstream.localeCompare(high, "en", { numeric: true }) <= 0)
   );
 }
 export function UbuntuBaselineSelector({
@@ -166,7 +175,7 @@ export function UbuntuBaselineSelector({
   cacheKey,
   group,
   sources,
-  components,
+  models,
   patch,
   w,
 }: {
@@ -174,12 +183,12 @@ export function UbuntuBaselineSelector({
   cacheKey: unknown[];
   group: Group;
   sources: Source[];
-  components: Record<string, string>;
+  models: string[];
   patch: (g: Partial<Group>) => void;
   w: Words;
 }) {
   const [selectedSuite, setSuite] = useState<Suite | "">("");
-  const [component, setComponent] = useState("");
+  const [opened, setOpened] = useState<Kind>();
   const images = [
     ...new Set(sources.map((s) => s.image_os || "").filter(Boolean)),
   ];
@@ -230,7 +239,19 @@ export function UbuntuBaselineSelector({
       architecture: p.architecture,
     };
     if (kind === "driver") selected.component = "gpu_driver";
-    if (kind === "package" && component) selected.component = component;
+    if (kind === "package") {
+      const components: Record<string, string> = {
+        libnccl2: "nccl",
+        libucx0: "ucx",
+        "nfs-common": "nfs_client",
+        "nvme-cli": "nvme_cli",
+        "openmpi-bin": "mpi",
+        chrony: "chrony",
+        lldpd: "lldpd",
+        "multipath-tools": "multipath_tools",
+      };
+      if (components[p.name]) selected.component = components[p.name];
+    }
     kept.push(selected);
     if (
       kind === "kernel" &&
@@ -261,155 +282,254 @@ export function UbuntuBaselineSelector({
       ...(kernel ? { os: { ...group.os, kernel_release: undefined } } : {}),
     });
   };
-  const picker = (kind: Kind, title: string) =>
-    arch &&
-    suite && (
+  const gpu = ["gpuServer", "computeTray"].includes(group.kind);
+  const blackwell = models.some((m) => /GB[23]00|B[23]00/i.test(m));
+  const drivers = [
+    ...new Set(sources.map((s) => s.versions.gpu_driver).filter(Boolean)),
+  ];
+  const kernels = [
+    ...new Set(
+      sources.map((s) => s.runtime_requirements?.kernel).filter(Boolean),
+    ),
+  ] as string[];
+  const driver = group.packages.find((p) => isKind(p, "driver"));
+  const requiredDriver = drivers.length === 1 ? drivers[0] : undefined;
+  const exact = !!requiredDriver && /^\d+(?:\.\d+)+$/.test(requiredDriver);
+  const match = useQuery({
+    queryKey: [...cacheKey, "driver-match", batch, suite, arch, requiredDriver],
+    enabled: !!(gpu && suite && arch && exact && !conflict && !unsupported),
+    queryFn: ({ signal }) =>
+      api
+        .GET("/provision/batches/{batch_id}/ubuntu-packages", {
+          signal,
+          params: {
+            path: { batch_id: batch },
+            query: {
+              kind: "driver",
+              architecture: arch!,
+              suite: suite as Suite,
+              q: requiredDriver,
+              limit: 100,
+            },
+          },
+        })
+        .then(unwrap),
+  });
+  const preferredName =
+    "nvidia-driver-" +
+    requiredDriver?.split(".")[0] +
+    (blackwell ? "-open" : "");
+  const preferred = match.data?.items.find(
+    (p) => p.name === preferredName && versionFits(p.version, requiredDriver!),
+  );
+  const locked = unsupported || conflict || !arch || !suite;
+  const action = (kind: Kind, label: string) => (
+    <Button
+      size="sm"
+      variant="outline"
+      type="button"
+      disabled={
+        locked ||
+        (kind === "driver" && drivers.length > 1) ||
+        (kind === "kernel" && kernels.length > 1)
+      }
+      aria-expanded={opened === kind}
+      onClick={() => setOpened(opened === kind ? undefined : kind)}
+    >
+      {label}
+    </Button>
+  );
+  const picker = (kind: Kind) =>
+    opened === kind &&
+    suite &&
+    arch && (
       <PackagePicker
         key={[kind, suite, arch].join("/")}
-        batch={batch}
-        cacheKey={cacheKey}
-        architecture={arch}
-        suite={suite}
-        kind={kind}
-        title={title}
-        choose={(p) => choose(kind, p)}
-        selected={
-          kind === "package"
-            ? undefined
-            : group.packages.find(
-                (p) => isKind(p, kind) && !p.name.startsWith("linux-headers-"),
-              )
+        {...{ batch, cacheKey, architecture: arch, suite, kind, blackwell, w }}
+        required={
+          kind === "driver"
+            ? requiredDriver
+            : kind === "kernel"
+              ? kernels[0]
+              : undefined
         }
-        w={w}
+        initial={
+          kind === "driver" && exact
+            ? requiredDriver!
+            : kind === "kernel"
+              ? (kernels[0] ?? "")
+              : ""
+        }
+        choose={(p) => {
+          choose(kind, p);
+          setOpened(undefined);
+        }}
       />
     );
+  const inherited = [
+    ...new Set(
+      sources.flatMap((t) =>
+        t.settings
+          .filter(
+            (s) => s.kind === "software_package" || s.kind === "driver_package",
+          )
+          .map((s) => s.name + "=" + s.value),
+      ),
+    ),
+  ];
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold">
-            {w("Ubuntu 本地软件源", "Local Ubuntu archive")}
-          </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {[images.join(" / "), rawArches.join(" / ")]
-              .filter(Boolean)
-              .join(" · ") ||
-              w("未登记镜像或架构", "Image or architecture not registered")}
-          </p>
-        </div>
-        {!unsupported && !conflict && arch && (
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            {w("目标 Ubuntu 版本", "Target Ubuntu release")}
-            <select
-              className={selectStyle}
-              value={suite}
-              disabled={!!fixed}
-              onChange={(e) => setSuite(e.target.value as Suite | "")}
-            >
-              <option value="">{w("选择版本", "Select release")}</option>
-              {Object.entries(distros).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-      {unsupported || conflict || !arch ? (
+      <header className="space-y-1">
+        <h3 className="font-semibold">
+          {w("本组安装清单", "Group installation list")}
+        </h3>
         <p className="text-sm text-muted-foreground">
-          {unsupported
-            ? w(
-                "此镜像与当前 Ubuntu 软件源不兼容。",
-                "This image is incompatible with the available Ubuntu archive.",
-              )
-            : conflict || arches.size > 1
-              ? w(
-                  "镜像架构或发行版不同，请拆分实施组或更换已选软件包。",
-                  "Split this group by image or replace packages pinned to another release.",
-                )
-              : !sources.length
-                ? w(
-                    "此实施组还没有目标服务器。",
-                    "This group has no target servers.",
-                  )
-                : missingArch
-                  ? w(
-                      "有目标尚未登记镜像架构。",
-                      "Some targets have no image architecture.",
-                    )
-                  : w(
-                      "当前本地软件源未提供此架构",
-                      "The local archive does not publish packages for",
-                    ) +
-                    " · " +
-                    rawArches.join(" / ")}
+          {[images.join(" / "), rawArches.join(" / ")]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
-      ) : (
-        suite && (
-          <div className="space-y-4">
-            <div className="grid items-start gap-4 sm:grid-cols-2">
-              {picker(
-                "kernel",
-                w("内核与配套 Headers", "Kernel & matching headers"),
+      </header>
+      {!fixed && arch && !unsupported && (
+        <label className="grid gap-1 text-sm">
+          {w(
+            "确认软件源对应的 Ubuntu 发行版",
+            "Confirm the Ubuntu release for package selection",
+          )}
+          <select
+            className={selectStyle}
+            value={suite}
+            onChange={(e) => setSuite(e.target.value as Suite)}
+          >
+            <option value="">
+              {w(
+                "选择发行版后可搜索软件包",
+                "Choose a release to search packages",
               )}
-              {(group.kind === "gpuServer" || group.kind === "computeTray") &&
-                picker("driver", w("NVIDIA 驱动", "NVIDIA driver"))}
+            </option>
+            {Object.entries(distros).map(([v, n]) => (
+              <option key={v} value={v}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {(unsupported || conflict || !arch) && (
+        <p role="status">
+          {w(
+            "请核对本组镜像发行版和处理器架构。",
+            "Check the image release and architecture of this group.",
+          )}
+        </p>
+      )}
+      <div className="space-y-2 border-t pt-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <strong>{w("目标内核", "Boot kernel")}</strong>
+            <p className="text-sm">
+              {group.os?.kernel_release ||
+                [
+                  w("沿用镜像内核", "Keep image kernel"),
+                  ...new Set(
+                    sources.map((t) => t.versions.kernel).filter(Boolean),
+                  ),
+                ].join(" · ")}
+            </p>
+            {kernels.length > 0 && (
+              <small>
+                {w("工程要求", "Project requirement")} · {kernels.join(" / ")}
+              </small>
+            )}
+          </div>
+          {action("kernel", w("选择内核", "Choose kernel"))}
+        </div>
+        {picker("kernel")}
+      </div>
+      {gpu && (
+        <div className="space-y-2 border-t pt-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <strong>NVIDIA {w("驱动", "driver")}</strong>
+              <p className="text-sm">
+                {driver
+                  ? driver.name + " · " + driver.version
+                  : preferred
+                    ? preferred.name + " · " + preferred.version
+                    : requiredDriver
+                      ? w("尚未选择安装包", "No package selected")
+                      : w("沿用当前驱动", "Keep current driver")}
+              </p>
+              {drivers.length > 0 && (
+                <small>
+                  {w("交接目标", "Handoff target")} ·{" "}
+                  {drivers.length === 1
+                    ? drivers[0]
+                    : sources
+                        .filter((t) => t.versions.gpu_driver)
+                        .map(
+                          (t) =>
+                            (t.label ?? t.target_id) +
+                            " · " +
+                            t.versions.gpu_driver,
+                        )
+                        .join("；")}
+                </small>
+              )}
             </div>
-            <div className="grid items-start gap-4 border-t pt-4 sm:grid-cols-2">
-              {picker(
-                "package",
-                w("追加软件包", "Additional software package"),
+            <div className="flex gap-2">
+              {!driver && preferred && (
+                <Button size="sm" onClick={() => choose("driver", preferred)}>
+                  {w("确认匹配驱动", "Confirm matched driver")}
+                </Button>
               )}
-              <label className="grid gap-2 text-sm">
-                {w("软件用途", "Package function")}
-                <select
-                  className={selectStyle}
-                  value={component}
-                  onChange={(e) => setComponent(e.target.value)}
-                >
-                  <option value="">{w("通用软件", "General software")}</option>
-                  {Object.entries(components).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {action("driver", w("选择驱动", "Choose driver"))}
             </div>
           </div>
-        )
+          <ErrorNotice error={match.error} retry={() => match.refetch()} />
+          {drivers.length > 1 && (
+            <small>
+              {w(
+                "请按服务器设置驱动，或拆分实施组。",
+                "Choose per-server drivers or split the group.",
+              )}
+            </small>
+          )}
+          {picker("driver")}
+        </div>
       )}
-      {group.packages.length > 0 && (
-        <ul className="divide-y rounded-md border px-3">
-          {group.packages.map((p, i) => (
-            <li key={i} className="flex items-center gap-3 py-2 text-sm">
-              <div className="min-w-0 flex-1 break-all">
-                <strong className="font-mono text-xs">{p.name}</strong> ·{" "}
-                {p.version}
-                <span className="ms-2 text-xs text-muted-foreground">
-                  {p.source_sha256
-                    ? [p.source_suite, p.architecture]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : w(
-                        "历史版本，待关联官方包",
-                        "Historical selection · archive package unassigned",
-                      )}
-                </span>
-              </div>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={w("移除", "Remove") + " " + p.name}
-                onClick={() => remove(p)}
-              >
-                <Trash2 />
-              </Button>
+      <div className="space-y-2 border-t pt-3">
+        {action("package", w("添加软件包", "Add software package"))}
+        {picker("package")}
+      </div>
+      <ul className="divide-y">
+        {group.packages.map((p) => (
+          <li
+            key={p.name}
+            className="flex items-center justify-between gap-2 py-1.5 text-sm"
+          >
+            <span>
+              {p.name} · {p.version}
+            </span>
+            <Button
+              aria-label={w("移除 ", "Remove ") + p.name}
+              size="icon-sm"
+              variant="ghost"
+              onClick={() => remove(p)}
+            >
+              <Trash2 />
+            </Button>
+          </li>
+        ))}
+        {inherited
+          .filter(
+            (s) => !group.packages.some((p) => p.name + "=" + p.version === s),
+          )
+          .map((s) => (
+            <li className="py-1.5 text-sm" key={s}>
+              {s} · {w("按目标继承", "Inherited per target")}
             </li>
           ))}
-        </ul>
-      )}
+      </ul>
     </section>
   );
 }

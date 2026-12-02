@@ -8,48 +8,6 @@ import type { S, Target, Words } from "./ExecutionShared";
 
 type Group = S["ProvisionImplementationGroup"];
 type Source = S["ProvisionImplementationTargetInput"];
-const componentLabels: Record<string, string> = {
-  gpu_driver: "GPU Driver",
-  cuda_toolkit: "CUDA Toolkit",
-  nccl: "NCCL",
-  dcgm: "DCGM",
-  container_runtime: "Container runtime",
-  container_toolkit: "NVIDIA Container Toolkit",
-  doca: "DOCA",
-  ofed: "OFED / RDMA",
-  ucx: "UCX",
-  mpi: "MPI",
-  nvme_cli: "NVMe CLI",
-  multipath_tools: "Multipath",
-  nfs_client: "NFS Client",
-  chrony: "Chrony",
-  lldpd: "LLDP",
-};
-const gpuComponents = [
-  "gpu_driver",
-  "cuda_toolkit",
-  "nccl",
-  "dcgm",
-  "doca",
-  "ofed",
-  "ucx",
-  "mpi",
-  "container_runtime",
-  "container_toolkit",
-];
-const roleComponents: Record<string, string[]> = {
-  gpuServer: gpuComponents,
-  computeTray: gpuComponents,
-  cpuServer: ["ofed", "nfs_client", "chrony", "container_runtime"],
-  managementServer: ["chrony", "lldpd", "container_runtime"],
-  storageServer: [
-    "nvme_cli",
-    "multipath_tools",
-    "nfs_client",
-    "ofed",
-    "chrony",
-  ],
-};
 function ListField({
   label,
   value = [],
@@ -125,6 +83,7 @@ export function GroupParameters({
   patch: (g: Partial<Group>) => void;
   w: Words;
 }) {
+  const [extraModules, setExtraModules] = useState(false);
   const [newKey, setNewKey] = useState("");
   const [newValue, setNewValue] = useState("");
   const os = group.os ?? {},
@@ -135,14 +94,6 @@ export function GroupParameters({
       volumes: volumes.map((v, j) => (i === j ? { ...v, ...data } : v)),
     });
   if (stage === "os") {
-    const requirements = new Map<string, Set<string>>();
-    for (const source of sources)
-      for (const [k, v] of Object.entries(source.versions)) {
-        const values = requirements.get(k) ?? new Set<string>();
-        values.add(v);
-        requirements.set(k, values);
-      }
-    const components = roleComponents[group.kind] ?? [];
     return (
       <div className="space-y-5">
         <UbuntuBaselineSelector
@@ -150,51 +101,26 @@ export function GroupParameters({
           cacheKey={cacheKey}
           group={group}
           sources={sources}
-          components={Object.fromEntries(
-            components
-              .filter((c) => c !== "gpu_driver")
-              .map((c) => [c, componentLabels[c]]),
-          )}
+          models={targets
+            .filter((t) => sources.some((s) => s.target_id === t.target_id))
+            .map((t) => t.model_name ?? "")}
           patch={patch}
           w={w}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
-          {os.kernel_release && (
-            <div className="grid gap-1 text-sm">
-              <span>{w("启动内核目标", "Target boot kernel")}</span>
-              <code>{os.kernel_release}</code>
-            </div>
-          )}
+        {extraModules || os.modules?.length ? (
           <ListField
-            label={w("加载的内核模块", "Kernel modules to load")}
+            label={w("额外开机加载的模块", "Extra modules to load at boot")}
             value={os.modules}
             onChange={(modules) => patch({ os: { ...os, modules } })}
           />
-        </div>
-        {requirements.size > 0 && (
-          <section className="space-y-2">
-            <SectionTitle
-              name={w("交接的运行版本要求", "Released runtime requirements")}
-            />
-            <dl className="grid gap-x-6 sm:grid-cols-2">
-              {[...requirements].map(([k, v]) => (
-                <div
-                  key={k}
-                  className="flex items-baseline justify-between gap-2 border-b py-2 text-sm"
-                >
-                  <dt>{componentLabels[k] ?? k}</dt>
-                  <dd className="break-all text-right font-mono text-xs">
-                    {[...v].sort().join(" / ")}
-                    {v.size > 1 && (
-                      <span className="ms-2 text-muted-foreground">
-                        {w("逐机继承", "Per server")}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+        ) : (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setExtraModules(true)}
+          >
+            {w("添加额外内核模块", "Add extra kernel module")}
+          </Button>
         )}
       </div>
     );
