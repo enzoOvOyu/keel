@@ -14,15 +14,15 @@ import (
 	"time"
 )
 
-var networkRevisionSections = []struct{ name, table, ref, owner string }{
-	{"network_software", "network_software_period", "software_ref", "p.asset_id"},
-	{"network_interface_states", "network_interface_state_period", "interface_state_ref", "(SELECT i.owner_asset_id FROM cmdb.revision_member owner JOIN cmdb.network_interface_period i ON i.tenant_id=owner.tenant_id AND i.period_id=owner.interfaces_ref WHERE owner.revision_id=$2 AND owner.section='interfaces' AND owner.tenant_id=p.tenant_id AND owner.object_id=p.interface_id LIMIT 1)"},
-	{"network_adjacencies", "network_adjacency_period", "adjacency_ref", "(SELECT i.owner_asset_id FROM cmdb.revision_member owner JOIN cmdb.network_port_period i ON i.tenant_id=owner.tenant_id AND i.period_id=owner.ports_ref WHERE owner.revision_id=$2 AND owner.section='ports' AND owner.tenant_id=p.tenant_id AND owner.object_id=p.local_port_id LIMIT 1)"},
-	{"network_baselines", "network_baseline_period", "baseline_ref", "p.asset_id"},
-	{"network_port_configurations", "network_port_configuration_period", "port_config_ref", "p.asset_id"},
-	{"network_routing", "network_routing_configuration_period", "routing_ref", "p.asset_id"},
-	{"network_roce", "network_roce_configuration_period", "roce_ref", "p.asset_id"},
-	{"network_addressing", "network_address_configuration_period", "address_config_ref", "p.asset_id"},
+var networkRevisionSections = []struct{ name, table, ref, owner, endpointSection, endpointTable, endpointRef string }{
+	{"network_software", "network_software_period", "software_ref", "p.asset_id", "", "", ""},
+	{"network_interface_states", "network_interface_state_period", "interface_state_ref", "p.interface_id", "interfaces", "network_interface_period", "interfaces_ref"},
+	{"network_adjacencies", "network_adjacency_period", "adjacency_ref", "p.local_port_id", "ports", "network_port_period", "ports_ref"},
+	{"network_baselines", "network_baseline_period", "baseline_ref", "p.asset_id", "", "", ""},
+	{"network_port_configurations", "network_port_configuration_period", "port_config_ref", "p.asset_id", "", "", ""},
+	{"network_routing", "network_routing_configuration_period", "routing_ref", "p.asset_id", "", "", ""},
+	{"network_roce", "network_roce_configuration_period", "roce_ref", "p.asset_id", "", "", ""},
+	{"network_addressing", "network_address_configuration_period", "address_config_ref", "p.asset_id", "", "", ""},
 }
 
 func captureNetworkMembers(r *http.Request, tx pgx.Tx, tenant, id uuid.UUID, valid, known time.Time) (map[string][]revisionTuple, error) {
@@ -38,7 +38,22 @@ func captureNetworkMembers(r *http.Request, tx pgx.Tx, tenant, id uuid.UUID, val
 		if section.name == "network_roce" {
 			body += "||jsonb_build_object('traffic_mapping',coalesce((SELECT jsonb_agg(to_jsonb(x)ORDER BY priority)FROM cmdb.network_roce_traffic_mapping x WHERE roce_period_id=p.period_id),'[]'::jsonb),'buffer_pools',coalesce((SELECT jsonb_agg(to_jsonb(x)ORDER BY name)FROM cmdb.network_roce_buffer_pool x WHERE roce_period_id=p.period_id),'[]'::jsonb))"
 		}
-		rows, e := tx.Query(r.Context(), `SELECT `+section.owner+`,p.period_id,`+body+` FROM cmdb.`+section.table+` p WHERE p.tenant_id=$1 AND `+section.owner+` IN(`+revisionAssetSet+`)`+revisionTime+` ORDER BY p.period_id`, tenant, id, valid, known)
+		owner, withOwners, ownerJoin := section.owner, "", ""
+		member := owner + ` IN(` + revisionAssetSet + `)`
+		if section.endpointSection != "" {
+			// 在快照中一次解析端点的稳定设备归属，避免逐条观测重复定位。
+			withOwners = `WITH endpoint_owners AS MATERIALIZED (
+				SELECT DISTINCT ON (m.object_id) m.object_id,e.owner_asset_id
+				FROM cmdb.revision_member m JOIN cmdb.` + section.endpointTable + ` e
+				  ON e.tenant_id=m.tenant_id AND e.period_id=m.` + section.endpointRef + `
+				WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='` + section.endpointSection + `'
+				ORDER BY m.object_id,m.version_ref
+			) `
+			ownerJoin = ` JOIN endpoint_owners o ON o.object_id=` + section.owner
+			owner = "o.owner_asset_id"
+			member = `coalesce(o.owner_asset_id IN(` + revisionAssetSet + `),false)`
+		}
+		rows, e := tx.Query(r.Context(), withOwners+`SELECT `+owner+`,p.period_id,`+body+` FROM cmdb.`+section.table+` p`+ownerJoin+` WHERE p.tenant_id=$1 AND `+member+revisionTime+` ORDER BY p.period_id`, tenant, id, valid, known)
 		if e != nil {
 			return nil, e
 		}
