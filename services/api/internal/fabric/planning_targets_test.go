@@ -39,6 +39,35 @@ func TestFixedSpeedStaysOnNativeOrChildPortAndRespectsExplicitTargets(t *testing
 	}
 }
 
+func TestReleasedStorageMTUUsesOnlyApplicableEthernetLinks(t *testing.T) {
+	leaf, host := scopeDevice("switch", "storage_leaf", ""), scopeDevice("server", "gpu_server", "")
+	mtu := 9000
+	top := planningTopology{Ports: map[uuid.UUID][]uuid.UUID{}, confirmedPlan: &k.KickoffPlanningSolution{
+		ImplementationParameters: &k.KickoffImplementationParameters{HostNetworks: &[]k.KickoffHostNetwork{{Purpose: "storage", NetworkGroup: "g", Mtu: &mtu}}}}}
+	for _, c := range []struct{ family, plane, purpose, group, tech string }{
+		{"management", "inband", "storage_inband", "g", "ethernet"},
+		{"storage", "storage_backend", "storage", "g", "ethernet"},
+		{"storage", "storage", "storage", "other", "ethernet"},
+		{"storage", "storage", "storage", "g", "infiniband"},
+		{"management", "inband", "host_management", "g", "ethernet"},
+	} {
+		link := scopeWire(leaf, host, c.purpose, c.purpose, c.tech)
+		link.PlanningFabricType, link.PlanningPlane, link.PlanningPurpose, link.PlanningNetworkGroup = c.family, c.plane, c.purpose, c.group
+		top.connectionFacts = append(top.connectionFacts, link)
+		top.Ports[leaf.AssetID] = append(top.Ports[leaf.AssetID], link.A.PortID)
+	}
+	a := f.FabricPlanAssignment{Domain: "port", AssetIds: []uuid.UUID{leaf.AssetID}, PortDefaults: &f.FabricPortSettings{}}
+	applyFixedPortLineRates(&a, f.FabricConfigProfile{}, top)
+	if a.DeviceTargets == nil {
+		t.Fatal("missing storage uplink MTU")
+	}
+	for i, port := range *(*a.DeviceTargets)[0].Configuration.Ports {
+		if i == 0 && (port.Mtu == nil || *port.Mtu != mtu) || i > 0 && port.Mtu != nil {
+			t.Fatalf("port %d has unexpected MTU: %+v", i, port)
+		}
+	}
+}
+
 func TestFixedBreakoutTargetsKeepChannelsAndModesOnTheirCage(t *testing.T) {
 	asset, revision := uuid.New(), uuid.New()
 	peer := cmdb.FabricPlanningEndpoint{PortID: uuid.New()}

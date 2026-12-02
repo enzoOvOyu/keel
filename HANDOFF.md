@@ -152,7 +152,7 @@
 
 ## Provision
 
-- **待实施设计（2026-12-02）**。[服务器实施工作台任务书](keel-v2-master-spec/Keel-Provision-Alignment-Workbench-Refactor-Taskbook.md) 已按现有 0.17.0 代码修订。按服务器角色编制基线，逐机依次执行 OS（首启后的内核与驱动）、Network、Disk、Post，定义了分轮重启复核、地址分配和实际事实登记的验收边界。
+- **服务器实施工作台设计已定稿，工作台重写待实施（2026-12-02）。** 按 Kickoff 已交接角色批量编制基线，逐机执行 OS（首启后内核和驱动）、Network、Disk、Post，按变更重启并自动续跑。正式自动配址需接通 CMDB IPAM 分配、提交和固定修订读回。现行上游契约已修正存储前后端区分、主机 Bond 归属、Fabric 范围端口与多档 PFC 传递。已核对 B300 固定规划的主机端接、备件派生版本的实际 HTTP 交接、主机 QoS 采集包回放和浏览器参数操作。隔离库中 Fabric 交付后读取 Topology context 的集成用例返回 500，原 Fabric 实现可复现，尚待 Topology 定位。新工作台的跨重启执行与现场验收按任务书实施。 [工作台任务书](keel-v2-master-spec/Keel-Provision-Alignment-Workbench-Refactor-Taskbook.md) · [前置消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#统一实施参数与服务器端对照)
 
 - Provision 0.15.0 上线「实施工作台」首版。按装机批次及服务器类型建立实施组，保存精确 APT 包版本、systemd 运行和开机状态、独立 Ethernet 的逐机 IPv4/IPv6 静态地址。方案修订、命令预览与 Flows 实施任务独立持久化。旧配置拉齐页面已由三阶段路由替换，历史后端与已有交付入口沿原契约读取。B300 GPU 与管理节点已验证不同包版本的模拟下发和回读。后续范围和现场边界见 [验收记录](docs/qa/provision-alignment/README.md) 与 [重写任务书](keel-v2-master-spec/Keel-Provision-Alignment-Workbench-Refactor-Taskbook.md)。
 

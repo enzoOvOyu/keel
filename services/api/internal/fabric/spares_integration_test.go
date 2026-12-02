@@ -20,6 +20,7 @@ import (
 	fl "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff"
+	k "keel/services/api/internal/kickoffclient"
 	"keel/services/api/internal/project"
 )
 
@@ -62,6 +63,11 @@ SELECT gen_random_uuid(),$1,role_id,$2,$3 FROM iam.role WHERE protected AND name
 	facts.FabricRelease = ingest.VerifyFabricRelease
 	engineering := &engineeringFixture{pool: pool, requests: map[uuid.UUID]fl.ScriptBatchSubmit{}}
 	module := &fabric.Service{IAM: identity, Projects: projects, CMDB: facts, Releases: ingest, Receipts: ingest, Engineering: engineering}
+	var profileRevision uuid.UUID
+	ingest.NetworkProfiles = func(ctx context.Context, actor iam.Principal, project uuid.UUID, dep *uuid.UUID, revision uuid.UUID) ([]k.KickoffRoceSetting, error) {
+		profileRevision = revision
+		return module.KickoffNetworkProfiles(ctx, actor, project, dep, revision)
+	}
 	identity.RegisterExtra = func(m *http.ServeMux) { facts.Register(m); ingest.Register(m); module.Register(m) }
 	mux := http.NewServeMux()
 	identity.Register(mux)
@@ -243,6 +249,13 @@ VALUES(gen_random_uuid(),$1,$2,$3,'accepted','test','{"entity_type":"device"}',$
 	assertDispatchCount(1)
 
 	currentRelease := publish(revision, 1)
+	for _, selected := range []string{previous, revision} {
+		profileRevision = uuid.Nil
+		params := call("GET", "/kickoff/implementation-parameters"+query+"&cmdb_revision_id="+selected, nil, 200, "", "")
+		if params["cmdb_revision_id"] != previous || profileRevision.String() != revision {
+			t.Fatalf("selected %s: host input %v, Fabric profile input %v", selected, params["cmdb_revision_id"], profileRevision)
+		}
+	}
 	devices := call("GET", "/fabric/devices", nil, 200, "", "")["items"].([]any)
 	if len(devices) != 2 {
 		t.Fatalf("expected the active Leaf and OOB access, found %d", len(devices))

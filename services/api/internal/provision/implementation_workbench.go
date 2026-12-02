@@ -224,7 +224,7 @@ func validateImplementation(groups []h.ProvisionImplementationGroup, targets map
 				return invalid("同一端口每个地址族只可设置一个静态地址")
 			}
 			attachmentAddresses[attachment] = true
-			if (link.FabricType != nil && *link.FabricType == "oob") || link.Technology == "infiniband" || link.BondId != nil && (a.ConnectionId != *link.BondId || !implementationBondReady(target, a.ConnectionId)) {
+			if !hostAddressApplicable(link, implementationNetworkPurpose(link)) || link.BondId != nil && (a.ConnectionId != *link.BondId || !implementationBondReady(target, a.ConnectionId)) {
 				return invalid("地址需要独立 Ethernet 接口或已发布接口配置的 Bond")
 			}
 			domain := ""

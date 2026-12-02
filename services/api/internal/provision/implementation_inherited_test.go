@@ -43,3 +43,25 @@ func TestImplementationCompilesReleasedRailAndSupplementedRoute(t *testing.T) {
 		t.Fatal("published address was overwritten")
 	}
 }
+
+func TestImplementationStorageAddressStaysOnFrontend(t *testing.T) {
+	id := uuid.New()
+	family, front, back := "storage", "storage_frontend", "storage_backend"
+	links := []h.ProvisionHostLink{
+		{ConnectionId: uuid.New(), FabricType: &family, Plane: &front, Technology: "ethernet"},
+		{ConnectionId: uuid.New(), FabricType: &family, Plane: &back, Technology: "ethernet"},
+	}
+	targets := map[uuid.UUID]implementationTarget{id: {id: id, kind: "storageServer", links: links}}
+	inputs := implementationInputs(targets)[0].Networks
+	if len(inputs) != 2 || inputs[0].Purpose != "storage" || !inputs[0].AllowAddress || inputs[1].Purpose != "storage_backend" || inputs[1].AllowAddress {
+		t.Fatalf("unexpected storage attachments: %+v", inputs)
+	}
+	group := h.ProvisionImplementationGroup{Name: "Storage", Kind: "storageServer", TargetIds: []uuid.UUID{id}, Addresses: []h.ProvisionImplementationAddress{{TargetId: id, ConnectionId: links[0].ConnectionId, Cidr: "192.0.2.11/24"}}}
+	if err := validateImplementation([]h.ProvisionImplementationGroup{group}, targets); err != nil {
+		t.Fatalf("front-end address was rejected: %v", err)
+	}
+	group.Addresses[0].ConnectionId = links[1].ConnectionId
+	if err := validateImplementation([]h.ProvisionImplementationGroup{group}, targets); err == nil {
+		t.Fatal("private storage back end accepted a host address")
+	}
+}

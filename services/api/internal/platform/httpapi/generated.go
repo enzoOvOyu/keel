@@ -24912,9 +24912,12 @@ type KickoffRoceSetting struct {
 	Mode       KickoffRoceSettingMode `json:"mode"`
 
 	// NetworkGroup Empty denotes the confirmed default group for this purpose.
-	NetworkGroup string                    `json:"network_group"`
-	PfcPriority  *int                      `json:"pfc_priority,omitempty"`
-	Purpose      KickoffRoceSettingPurpose `json:"purpose"`
+	NetworkGroup string `json:"network_group"`
+
+	// PfcPriorities Explicit PFC priorities applicable to this network group. Unlisted priorities remain unmanaged. The legacy scalar denotes a singleton.
+	PfcPriorities *[]int                    `json:"pfc_priorities,omitempty"`
+	PfcPriority   *int                      `json:"pfc_priority,omitempty"`
+	Purpose       KickoffRoceSettingPurpose `json:"purpose"`
 
 	// RoceVersion Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports.
 	RoceVersion   *int                        `json:"roce_version,omitempty"`
@@ -27191,12 +27194,15 @@ type ProvisionHostLink struct {
 	PeerPortId      *openapi_types.UUID `json:"peer_port_id,omitempty"`
 	PeerPortName    *string             `json:"peer_port_name,omitempty"`
 	PermanentMac    *string             `json:"permanent_mac,omitempty"`
-	PfcPriority     *int                `json:"pfc_priority,omitempty"`
-	Plane           *string             `json:"plane,omitempty"`
-	Pod             *string             `json:"pod,omitempty"`
-	Purpose         *string             `json:"purpose,omitempty"`
-	Rail            *string             `json:"rail,omitempty"`
-	RoceMode        *string             `json:"roce_mode,omitempty"`
+
+	// PfcPriorities Explicit PFC priorities released for this host port.
+	PfcPriorities *[]int  `json:"pfc_priorities,omitempty"`
+	PfcPriority   *int    `json:"pfc_priority,omitempty"`
+	Plane         *string `json:"plane,omitempty"`
+	Pod           *string `json:"pod,omitempty"`
+	Purpose       *string `json:"purpose,omitempty"`
+	Rail          *string `json:"rail,omitempty"`
+	RoceMode      *string `json:"roce_mode,omitempty"`
 
 	// RoceVersion Planned RoCE protocol version on this connection.
 	RoceVersion *int    `json:"roce_version,omitempty"`

@@ -401,10 +401,16 @@ def align_roce(item, apply):
     row = dict(setting=item, before="", after="", command="", status="unavailable")
     try:
         dev = physical_interface(desired.get("mac"))
-        priority = desired.get("priority")
+        legacy_priority = desired.get("priority")
+        priorities = desired.get("priorities", [] if legacy_priority is None else [legacy_priority])
+        if not isinstance(priorities, list) or any(type(p) is not int or not 0 <= p <= 7 for p in priorities):
+            raise ValueError("主机侧 PFC 优先级必须是 0 到 7 的整数")
+        priorities = sorted(set(priorities))
+        # 旧版单档同时指定 PFC 和 ECN。多档规划必须独立指定 ECN 的适用级。
+        ecn_priority = desired.get("ecn_priority", legacy_priority if "priorities" not in desired else None)
+        if "ecn" in desired and (type(ecn_priority) is not int or not 0 <= ecn_priority <= 7):
+            raise ValueError("已发布 ECN 意图缺少有效的主机侧适用优先级")
         mark = desired.get("traffic_mark")
-        if priority is None and "ecn" in desired:
-            raise ValueError("已发布 ECN 意图缺少主机侧适用优先级")
         changes = []
         selectors = []
         if mark:
@@ -423,24 +429,32 @@ def align_roce(item, apply):
                     key = str(int(label, 16)) if label.startswith("0x") else label
                     table.setdefault(key, []).append(int(prio))
                 state[field] = {v: sorted(table.get(v, [])) for v in selectors}
-            if priority is not None:
+            if priorities:
                 value, error = probe(["dcb", "pfc", "show", "dev", dev, "prio-pfc"])
                 if error:
                     raise ValueError(error)
-                match = re.search(r"\b"+str(priority)+r":(on|off)\b", value)
-                if not match:
-                    raise ValueError("网卡未提供该优先级的 PFC 回读")
-                state["pfc"] = match[1]
+                enabled = dict(re.findall(r"\b([0-7]):(on|off)\b", value))
+                state["pfc"] = {}
+                for priority in priorities:
+                    if str(priority) not in enabled:
+                        raise ValueError(f"网卡未提供优先级 {priority} 的 PFC 回读")
+                    state["pfc"][priority] = enabled[str(priority)]
             if "ecn" in desired:
                 for protocol in ("roce_np", "roce_rp"):
-                    file = Path("/sys/class/net")/dev/"ecn"/protocol/"enable"/str(priority)
+                    file = Path("/sys/class/net")/dev/"ecn"/protocol/"enable"/str(ecn_priority)
                     bit = read(file)
                     if bit not in ("0","1"):
                         raise ValueError("网卡未提供 " + protocol + " ECN 回读")
                     state[protocol] = bit
             return state
+
+        def evidence(state):
+            if legacy_priority is not None and "priorities" not in desired:
+                state = {**state, "pfc": state["pfc"][legacy_priority]}
+            return json.dumps(state)
+
         actual = snapshot()
-        row["before"] = json.dumps(actual)
+        row["before"] = evidence(actual)
         want = {}
         if mark:
             field = mark["field"]+"-prio"
@@ -448,17 +462,18 @@ def align_roce(item, apply):
             if actual[field] != want[field]:
                 cmd = ["dcb", "app", "replace", "dev", dev, field] + [f"{v}:{mark['priority']}" for v in selectors]
                 changes.append((shlex.join(cmd), lambda c=cmd: probe(c)[1]))
-        if priority is not None:
-            want["pfc"] = "on"
-        command = ["dcb","pfc","set","dev",dev,"prio-pfc",f"{priority}:on"]
-        if priority is not None and actual["pfc"] != "on":
-            changes.append((shlex.join(command), lambda: probe(command)[1]))
+        if priorities:
+            want["pfc"] = {priority: "on" for priority in priorities}
+            missing = [f"{priority}:on" for priority in priorities if actual["pfc"][priority] != "on"]
+            if missing:
+                command = ["dcb", "pfc", "set", "dev", dev, "prio-pfc", *missing]
+                changes.append((shlex.join(command), lambda: probe(command)[1]))
         if "ecn" in desired:
             bit = "1" if desired["ecn"] else "0"
             for protocol in ("roce_np", "roce_rp"):
                 want[protocol] = bit
                 if actual[protocol] != bit:
-                    path = Path("/sys/class/net")/dev/"ecn"/protocol/"enable"/str(priority)
+                    path = Path("/sys/class/net")/dev/"ecn"/protocol/"enable"/str(ecn_priority)
                     def set_bit(p=path):
                         p.write_text(bit)
                     changes.append((str(path)+" ← "+bit,set_bit))
@@ -469,7 +484,7 @@ def align_roce(item, apply):
                 if error:
                     raise ValueError(error)
         actual = snapshot()
-        row.update(after=json.dumps(actual),status="aligned" if actual==want else "drift",
+        row.update(after=evidence(actual),status="aligned" if actual==want else "drift",
                    detail="主机网卡运行配置；重启后需要重新核验")
     except (ValueError, OSError) as exc:
         row.update(status="failed" if apply else "unavailable",detail=str(exc)[:300])

@@ -18,6 +18,7 @@ import (
 	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ports"
 )
 
 func planningRoles(a cm.CmdbAsset, plan f.FabricPlan) []string {
@@ -431,19 +432,27 @@ func preparePlanningAssignments(implementation *f.FabricImplementationPlan, deci
 			selection := f.FabricPlanAssignmentPortSelectionSource("confirmed_connections")
 			a.PortSelectionSource = &selection
 		}
-		if a.Domain == "roce" && topology.scope != nil && topology.scope.Purpose == "gpu_compute" && topology.confirmedPlan != nil && topology.confirmedPlan.ComputeNetworks != nil {
-			if mode := scopedComputeRoCEMode(topology); mode != "" {
-				if a.Configuration == nil {
-					a.Configuration = &f.FabricNetworkConfiguration{}
-				}
-				if a.Configuration.Roce == nil {
-					a.Configuration.Roce = &f.FabricRoCEConfig{}
-				}
-				a.Configuration.Roce.Mode = mode
+		if a.Domain == "roce" && topology.scope != nil && topology.confirmedPlan != nil {
+			var groupMode f.FabricRoCEConfigMode
+			profile := profiles[a.ProfileId.String()+":"+strconv.Itoa(a.ProfileRevision)]
+			if q := planningTargetBase(*a, profile).Roce; q != nil {
+				groupMode = q.Mode
 			}
-		}
-		if a.Domain == "roce" && topology.scope != nil && topology.confirmedPlan != nil && topology.confirmedPlan.ImplementationParameters != nil {
-			applyReleasedRoce(a, topology)
+			if topology.scope.Purpose == planningCompute && topology.confirmedPlan.ComputeNetworks != nil {
+				if mode := scopedComputeRoCEMode(topology); mode != "" {
+					if a.Configuration == nil {
+						a.Configuration = &f.FabricNetworkConfiguration{}
+					}
+					if a.Configuration.Roce == nil {
+						a.Configuration.Roce = &f.FabricRoCEConfig{}
+					}
+					groupMode = switchRoceMode(groupMode, mode)
+					a.Configuration.Roce.Mode = groupMode
+				}
+			}
+			if topology.confirmedPlan.ImplementationParameters != nil {
+				applyReleasedRoce(a, topology, groupMode)
+			}
 		}
 		if a.Domain == "port" && topology.scope != nil {
 			profile := profiles[a.ProfileId.String()+":"+strconv.Itoa(a.ProfileRevision)]
@@ -467,7 +476,7 @@ func applyFixedPortLineRates(assignment *f.FabricPlanAssignment, profile f.Fabri
 				continue
 			}
 			for _, link := range topology.connectionFacts {
-				if link.PlanningNetworkGroup == n.NetworkGroup && fixedLinkPurpose(link) == string(n.Purpose) {
+				if link.Technology == "ethernet" && link.PlanningNetworkGroup == n.NetworkGroup && implementationLinkPurpose(link) == string(n.Purpose) {
 					mtus[link.A.PortID] = *n.Mtu
 					mtus[link.B.PortID] = *n.Mtu
 				}
@@ -909,18 +918,30 @@ func scopedComputeRoCEMode(t planningTopology) f.FabricRoCEConfigMode {
 }
 
 func implementationLinkPurpose(l cmdb.FabricPlanningLink) string {
-	if l.PlanningPurpose == "storage_inband" {
-		return "storage"
-	}
-	return fixedLinkPurpose(l)
+	return ports.ProvisionNetworkPurpose(l.PlanningFabricType, l.PlanningPlane, l.PlanningPurpose)
 }
 
-func applyReleasedRoce(a *f.FabricPlanAssignment, t planningTopology) {
+// 单池是交换机无损模式的一种；主机发布只描述有损/无损，不改变已确认的缓冲池策略。
+func switchRoceMode(current, released f.FabricRoCEConfigMode) f.FabricRoCEConfigMode {
+	if current == "lossless-single-ipool" && released == "lossless" {
+		return current
+	}
+	return released
+}
+
+func applyReleasedRoce(a *f.FabricPlanAssignment, t planningTopology, groupMode f.FabricRoCEConfigMode) {
 	byGroup := map[string]k.KickoffRoceSetting{}
 	for _, n := range t.confirmedPlan.ImplementationParameters.Networks {
-		if string(n.Purpose) == string(t.scope.Purpose) {
-			byGroup[n.NetworkGroup] = n
+		if string(n.Purpose) != string(t.scope.Purpose) || n.RoceVersion != nil && *n.RoceVersion != 2 {
+			continue
 		}
+		if n.PfcPriorities != nil {
+			priorities := sortedPFCPriorities(*n.PfcPriorities)
+			n.PfcPriorities = &priorities
+		} else if n.PfcPriority != nil {
+			n.PfcPriorities = &[]int{*n.PfcPriority}
+		}
+		byGroup[n.NetworkGroup] = n
 	}
 	if len(byGroup) == 0 {
 		return
@@ -928,18 +949,36 @@ func applyReleasedRoce(a *f.FabricPlanAssignment, t planningTopology) {
 	byAsset := map[uuid.UUID]k.KickoffRoceSetting{}
 	conflict := map[uuid.UUID]bool{}
 	for _, l := range t.connectionFacts {
-		if implementationLinkPurpose(l) != string(t.scope.Purpose) {
+		if !scopedRoceLink(*t.scope, l) {
 			continue
 		}
 		n, ok := byGroup[l.PlanningNetworkGroup]
 		if !ok {
 			continue
 		}
-		for _, id := range []uuid.UUID{l.A.AssetID, l.B.AssetID} {
-			if prev, found := byAsset[id]; found && (prev.Mode != n.Mode || !sameOptionalValue(prev.PfcPriority, n.PfcPriority) || !sameOptionalValue(prev.EcnEnabled, n.EcnEnabled) || !sameOptionalValue(prev.TrafficMark, n.TrafficMark)) {
-				conflict[id] = true
+		for _, end := range []cmdb.FabricPlanningEndpoint{l.A, l.B} {
+			if !t.rocePorts[planningCoveredPort{l.ID, end.PortID}] {
+				continue
 			}
-			byAsset[id] = n
+			id := end.AssetID
+			merged := n
+			if prev, found := byAsset[id]; found {
+				if prev.Mode != n.Mode || prev.PfcPriorities != nil && n.PfcPriorities != nil && !slices.Equal(*prev.PfcPriorities, *n.PfcPriorities) ||
+					!compatibleOptionalValue(prev.EcnEnabled, n.EcnEnabled) || !compatibleOptionalValue(prev.TrafficMark, n.TrafficMark) {
+					conflict[id] = true
+					continue
+				}
+				if merged.PfcPriorities == nil {
+					merged.PfcPriorities = prev.PfcPriorities
+				}
+				if merged.EcnEnabled == nil {
+					merged.EcnEnabled = prev.EcnEnabled
+				}
+				if merged.TrafficMark == nil {
+					merged.TrafficMark = prev.TrafficMark
+				}
+			}
+			byAsset[id] = merged
 		}
 	}
 	targets := []f.FabricPlanDeviceTarget{}
@@ -974,13 +1013,16 @@ func applyReleasedRoce(a *f.FabricPlanAssignment, t planningTopology) {
 			target.Configuration.Roce = &f.FabricRoCEConfig{}
 		}
 		q := target.Configuration.Roce
-		q.Mode = f.FabricRoCEConfigMode(policy.Mode)
+		current := q.Mode
+		if current == "" {
+			current = groupMode
+		}
+		q.Mode = switchRoceMode(current, f.FabricRoCEConfigMode(policy.Mode))
 		if m := policy.TrafficMark; m != nil {
 			q.TrafficMark = &f.KickoffTrafficMark{Field: f.KickoffTrafficMarkField(m.Field), Value: m.Value, Priority: m.Priority}
 		}
-		if policy.PfcPriority != nil {
-			pr := []int{*policy.PfcPriority}
-			q.PfcPriorities = &pr
+		if policy.PfcPriorities != nil && len(*policy.PfcPriorities) > 0 {
+			q.PfcPriorities = policy.PfcPriorities
 		}
 		if policy.EcnEnabled != nil {
 			q.EcnEnabled = policy.EcnEnabled
@@ -988,6 +1030,6 @@ func applyReleasedRoce(a *f.FabricPlanAssignment, t planningTopology) {
 	}
 	a.DeviceTargets = &targets
 }
-func sameOptionalValue[T comparable](a, b *T) bool {
-	return a == nil && b == nil || a != nil && b != nil && *a == *b
+func compatibleOptionalValue[T comparable](a, b *T) bool {
+	return a == nil || b == nil || *a == *b
 }

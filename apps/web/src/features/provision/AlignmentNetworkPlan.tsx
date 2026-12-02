@@ -105,7 +105,9 @@ export function AlignmentNetworkPlan({
                       l.bond_id && "Bond × " + (l.bond_member_count ?? "?"),
                       l.roce_version === 2 && "RoCEv2",
                       l.roce_mode,
-                      l.pfc_priority != null && "PFC " + l.pfc_priority,
+                      l.pfc_priorities?.length
+                        ? "PFC " + l.pfc_priorities.join(", ")
+                        : l.pfc_priority != null && "PFC " + l.pfc_priority,
                       l.ecn_enabled != null &&
                         "ECN " + (l.ecn_enabled ? "✓" : "−"),
                     ]

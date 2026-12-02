@@ -6257,9 +6257,12 @@ type KickoffRoceSetting struct {
 	Mode       KickoffRoceSettingMode `json:"mode"`
 
 	// NetworkGroup Empty denotes the confirmed default group for this purpose.
-	NetworkGroup string                    `json:"network_group"`
-	PfcPriority  *int                      `json:"pfc_priority,omitempty"`
-	Purpose      KickoffRoceSettingPurpose `json:"purpose"`
+	NetworkGroup string `json:"network_group"`
+
+	// PfcPriorities Explicit PFC priorities applicable to this network group. Unlisted priorities remain unmanaged. The legacy scalar denotes a singleton.
+	PfcPriorities *[]int                    `json:"pfc_priorities,omitempty"`
+	PfcPriority   *int                      `json:"pfc_priority,omitempty"`
+	Purpose       KickoffRoceSettingPurpose `json:"purpose"`
 
 	// RoceVersion Planned RoCE protocol version. RoCE defaults to version 2; omit for other transports.
 	RoceVersion   *int                        `json:"roce_version,omitempty"`

@@ -365,8 +365,9 @@ func TestReleasedHostMarkingMatchesSwitchAndIsolatesConflict(t *testing.T) {
 	m.NetworkGroup = "separate"
 	m.TrafficMark = &k.KickoffTrafficMark{Field: "pcp", Value: 2, Priority: 2}
 	top := planningTopology{scope: &f.FabricPlanScope{Purpose: "gpu_compute"}, connectionFacts: []cmdb.FabricPlanningLink{first, second}, confirmedPlan: &k.KickoffPlanningSolution{ImplementationParameters: &k.KickoffImplementationParameters{Networks: []k.KickoffRoceSetting{n, m}}}}
+	top.rocePorts = map[planningCoveredPort]bool{{first.ID, first.A.PortID}: true, {second.ID, second.A.PortID}: true}
 	as := f.FabricPlanAssignment{Domain: "roce", AssetIds: []uuid.UUID{a.AssetID, b.AssetID}}
-	applyReleasedRoce(&as, top)
+	applyReleasedRoce(&as, top, "")
 	for i, field := range []string{"dscp", "pcp"} {
 		target := (*as.DeviceTargets)[i]
 		cmds, e := configurationCommands(*target.Configuration, nil)
@@ -375,8 +376,9 @@ func TestReleasedHostMarkingMatchesSwitchAndIsolatesConflict(t *testing.T) {
 		}
 	}
 	second.A = first.A
+	top.rocePorts[planningCoveredPort{second.ID, second.A.PortID}] = true
 	top.connectionFacts = append(top.connectionFacts, second)
-	applyReleasedRoce(&as, top)
+	applyReleasedRoce(&as, top, "")
 	if (*as.DeviceTargets)[0].PolicyConflict == nil || (*as.DeviceTargets)[1].PolicyConflict != nil {
 		t.Fatal("conflict must be scoped to shared switch")
 	}

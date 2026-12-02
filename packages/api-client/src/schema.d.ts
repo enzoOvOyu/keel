@@ -11070,6 +11070,8 @@ export interface components {
             /** @enum {string} */
             mode: "lossless" | "lossy";
             pfc_priority?: number;
+            /** @description Explicit PFC priorities applicable to this network group. Unlisted priorities remain unmanaged. The legacy scalar denotes a singleton. */
+            pfc_priorities?: number[];
             ecn_enabled?: boolean;
         };
         KickoffHostAddress: {
@@ -19564,6 +19566,8 @@ export interface components {
             roce_version?: number;
             roce_mode?: string;
             pfc_priority?: number;
+            /** @description Explicit PFC priorities released for this host port. */
+            pfc_priorities?: number[];
             ecn_enabled?: boolean;
         };
         ProvisionInstallerReport: {

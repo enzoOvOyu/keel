@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"keel/services/api/internal/kickoff/ports"
 	h "keel/services/api/internal/platform/httpapi"
 )
 
@@ -17,14 +18,16 @@ type implementationSource struct {
 	Parameters *uuid.UUID `json:"parameter_revision_id,omitempty"`
 }
 
+func implementationNetworkPurpose(link h.ProvisionHostLink) string {
+	return ports.ProvisionNetworkPurpose(value(link.FabricType), value(link.Plane), value(link.Purpose))
+}
+
+func hostAddressApplicable(link h.ProvisionHostLink, purpose string) bool {
+	return link.Technology == "ethernet" && purpose != "oob" && purpose != "storage_backend"
+}
+
 func implementationInputs(targets map[uuid.UUID]implementationTarget) []h.ProvisionImplementationTargetInput {
 	out := make([]h.ProvisionImplementationTargetInput, 0, len(targets))
-	value := func(p *string) string {
-		if p != nil {
-			return *p
-		}
-		return ""
-	}
 	for _, id := range slices.SortedFunc(maps.Keys(targets), func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) }) {
 		target := targets[id]
 		item := h.ProvisionImplementationTargetInput{TargetId: id, Kind: target.kind, Versions: target.versions, Settings: target.settings, Networks: []h.ProvisionImplementationNetworkInput{}}
@@ -52,13 +55,7 @@ func implementationInputs(targets map[uuid.UUID]implementationTarget) []h.Provis
 		}
 		seenAttachments := map[uuid.UUID]bool{}
 		for _, link := range target.links {
-			purpose := value(link.FabricType)
-			if value(link.Purpose) == "storage_inband" {
-				purpose = "storage"
-			}
-			if purpose == "" {
-				purpose = value(link.Purpose)
-			}
+			purpose := implementationNetworkPurpose(link)
 			if purpose == "oob" {
 				continue
 			}
@@ -75,7 +72,14 @@ func implementationInputs(targets map[uuid.UUID]implementationTarget) []h.Provis
 			if link.RoceVersion != nil && *link.RoceVersion == 2 {
 				technology = "RoCEv2"
 			}
-			allowAddress := link.Technology != "infiniband" && (link.BondId == nil || isBond && configuredBonds[key.String()])
+			allowAddress := hostAddressApplicable(link, purpose) && (link.BondId == nil || isBond && configuredBonds[key.String()])
+			// 既有工作台以 compute 和 management 作为分组键。
+			switch purpose {
+			case "gpu_compute":
+				purpose = "compute"
+			case "inband":
+				purpose = "management"
+			}
 			item.Networks = append(item.Networks, h.ProvisionImplementationNetworkInput{ConnectionId: key, Purpose: purpose, Group: value(link.NetworkGroup), Technology: technology, PortName: link.LocalPortName, Rail: link.Rail, Plane: link.Plane, AllowAddress: allowAddress, PublishedCidrs: append([]string{}, published[key.String()]...)})
 		}
 		out = append(out, item)

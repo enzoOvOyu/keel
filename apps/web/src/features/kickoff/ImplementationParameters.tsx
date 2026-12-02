@@ -10,6 +10,7 @@ import { SlidersHorizontal, Plus, Trash2 } from "lucide-react";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
+import { Checkbox } from "@keel/ui/components/checkbox";
 import { Input } from "@keel/ui/components/input";
 import {
   Dialog,
@@ -89,6 +90,65 @@ function TargetSelector({
 
 type HostNetwork = NonNullable<Doc["host_networks"]>[number];
 type Address = NonNullable<HostNetwork["addresses"]>[number];
+type RoceSetting = Doc["networks"][number];
+
+function hostNetworkPurpose(link: components["schemas"]["CmdbConnection"]) {
+  const labels = [
+    link.planning_fabric_type,
+    link.planning_plane,
+    link.planning_network_purpose,
+  ].map((value) => (value ?? "").trim().toLowerCase().replaceAll("-", "_"));
+  const [, plane, purpose] = labels;
+  if (
+    labels.some(
+      (v) =>
+        v === "bmc" ||
+        v === "oob" ||
+        v.startsWith("oob_") ||
+        v === "out_of_band" ||
+        v === "out_of_band_management",
+    )
+  )
+    return;
+  if (labels.includes("storage_backend")) return;
+  if (purpose === "storage_inband") return "storage";
+  for (const label of labels) {
+    if (
+      ["compute", "gpu_compute", "infiniband", "roce", "rocev2"].includes(label)
+    )
+      return "gpu_compute";
+    if (["storage", "storage_frontend"].includes(label)) return "storage";
+    if (
+      [
+        "management",
+        "host_management",
+        "inband",
+        "in_band",
+        "inband_management",
+        "in_band_management",
+      ].includes(label)
+    )
+      return "inband";
+  }
+  if (plane === "a" || plane === "b") return "gpu_compute";
+}
+
+function pfcPriorities(setting: RoceSetting) {
+  return (
+    setting.pfc_priorities ??
+    (setting.pfc_priority == null ? [] : [setting.pfc_priority])
+  );
+}
+
+function ecnPriorityLabel(setting: RoceSetting, w: W) {
+  const levels = pfcPriorities(setting);
+  const level =
+    setting.traffic_mark?.priority ??
+    (levels.length === 1 ? levels[0] : undefined);
+  return level == null
+    ? w("待指定流量映射", "Traffic mapping needed")
+    : w(`优先级 ${level}`, `Priority ${level}`);
+}
 
 function HostAddressEditor({
   revision,
@@ -135,32 +195,13 @@ function HostAddressEditor({
     for (const link of page.items) {
       if (
         link.fact_state !== "planned" ||
-        (link.planning_network_group ?? "") !== network.network_group
+        link.technology !== "ethernet" ||
+        (link.planning_network_group ?? "") !== network.network_group ||
+        hostNetworkPurpose(link) !== network.purpose
       )
         continue;
       const localA = link.owner_asset_a_id === row.asset_id;
       if (!localA && link.owner_asset_b_id !== row.asset_id) continue;
-      const purpose = link.planning_network_purpose;
-      const kind =
-        purpose === "storage_inband" ? "storage" : link.planning_fabric_type;
-      const scope =
-        kind === "compute"
-          ? "gpu_compute"
-          : kind === "management"
-            ? "inband"
-            : (kind ??
-              (
-                {
-                  storage_frontend: "storage",
-                  compute: "gpu_compute",
-                  roce: "gpu_compute",
-                  infiniband: "gpu_compute",
-                  management: "inband",
-                  inband_management: "inband",
-                } as Record<string, string>
-              )[purpose ?? ""] ??
-              purpose);
-      if (scope !== network.purpose) continue;
       const bond =
         link.planning_bond_owner_id === row.asset_id && link.planning_bond_id;
       const name = localA ? link.endpoint_a_name : link.endpoint_b_name;
@@ -189,7 +230,9 @@ function HostAddressEditor({
         >
           <option value="" />
           {row.attachment_id && !ports.has(row.attachment_id) && (
-            <option>{row.attachment_id}</option>
+            <option value={row.attachment_id} disabled>
+              {row.attachment_id}
+            </option>
           )}
           {[...ports].map(([id, name]) => (
             <option key={id} value={id}>
@@ -763,6 +806,7 @@ function ParameterForm({
               n.purpose === g.purpose && n.network_group === g.network_group,
           );
           const n = nets[i];
+          const priorities = n ? pfcPriorities(n) : [];
           const update = (p: Partial<Doc["networks"][number]>) =>
             setNets((rows) =>
               rows.map((v, j) =>
@@ -819,12 +863,10 @@ function ParameterForm({
                   >
                     {w("沿用 Fabric 方案", "Use Fabric plan")} r
                     {option.source_profile!.plan_revision} · {option.mode} · PFC{" "}
-                    {option.pfc_priority ?? "—"} · ECN{" "}
+                    {pfcPriorities(option).join(", ") || "—"} · ECN{" "}
                     {option.ecn_enabled == null
                       ? "—"
-                      : option.ecn_enabled
-                        ? "✓"
-                        : "−"}
+                      : `${option.ecn_enabled ? w("开启", "On") : w("关闭", "Off")} · ${ecnPriorityLabel(option, w)}`}
                   </Button>
                 ))}
               {n ? (
@@ -839,6 +881,7 @@ function ParameterForm({
                         update({
                           mode: e.target.value as typeof n.mode,
                           pfc_priority: undefined,
+                          pfc_priorities: undefined,
                         })
                       }
                     >
@@ -847,24 +890,37 @@ function ParameterForm({
                     </select>
                   </label>
                   {n.mode === "lossless" && (
-                    <label>
-                      PFC · {w("优先级", "priority")}
-                      <Input
-                        className="w-20"
-                        type="number"
-                        min={0}
-                        max={7}
-                        value={n.pfc_priority ?? ""}
-                        onChange={(e) =>
-                          update({
-                            pfc_priority:
-                              e.target.value === ""
-                                ? undefined
-                                : Number(e.target.value),
-                          })
-                        }
-                      />
-                    </label>
+                    <fieldset>
+                      <legend>{w("PFC 优先级", "PFC priorities")}</legend>
+                      <div className="flex flex-wrap gap-x-2">
+                        {[0, 1, 2, 3, 4, 5, 6, 7].map((level) => (
+                          <label
+                            key={level}
+                            className="flex min-h-9 items-center gap-1"
+                          >
+                            <Checkbox
+                              checked={priorities.includes(level)}
+                              onCheckedChange={(checked) => {
+                                const next =
+                                  checked === true
+                                    ? [...priorities, level].sort(
+                                        (a, b) => a - b,
+                                      )
+                                    : priorities.filter((p) => p !== level);
+                                update({
+                                  pfc_priorities: next.length
+                                    ? next
+                                    : undefined,
+                                  pfc_priority:
+                                    next.length === 1 ? next[0] : undefined,
+                                });
+                              }}
+                            />
+                            {level}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
                   )}
                   <label>
                     {w("流量标记", "Traffic marking")}
@@ -877,7 +933,9 @@ function ParameterForm({
                             ? {
                                 field: e.target.value as "dscp" | "pcp",
                                 value: 0,
-                                priority: n.pfc_priority ?? 0,
+                                priority:
+                                  n.traffic_mark?.priority ??
+                                  (priorities.length === 1 ? priorities[0] : 0),
                               }
                             : undefined,
                         })
@@ -916,7 +974,7 @@ function ParameterForm({
                       </label>
                     ))}
                   <label>
-                    ECN
+                    ECN{n.ecn_enabled != null && ` · ${ecnPriorityLabel(n, w)}`}
                     <select
                       className={selectClass + " block"}
                       value={String(n.ecn_enabled ?? "")}

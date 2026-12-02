@@ -147,7 +147,7 @@ func (t planningTopology) forPlanScope(workspace f.FabricWorkspace, key *string,
 	}
 	scope := scopes[index]
 	out := planningTopology{
-		rocePorts: t.rocePorts, scope: &scope, NetworkGroups: scope.NetworkGroups, ArchitectureModels: t.ArchitectureModels, bondFacts: t.bondFacts, computeUnits: t.computeUnits, confirmedPlan: t.confirmedPlan,
+		rocePorts: map[planningCoveredPort]bool{}, scope: &scope, NetworkGroups: scope.NetworkGroups, ArchitectureModels: t.ArchitectureModels, bondFacts: t.bondFacts, computeUnits: t.computeUnits, confirmedPlan: t.confirmedPlan,
 		networkByDevice: make(map[uuid.UUID]*planningDeviceNetwork, len(ids)),
 		legacyRouting:   make(map[uuid.UUID]bool, len(ids)),
 	}
@@ -196,6 +196,9 @@ func (t planningTopology) forPlanScope(workspace f.FabricWorkspace, key *string,
 			for _, covered := range accepted.ports {
 				if covered.portID != uuid.Nil {
 					ports[covered] = true
+					if t.rocePorts[covered] {
+						out.rocePorts[covered] = true
+					}
 				}
 			}
 		}

@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ports"
 	k "keel/services/api/internal/kickoffclient"
 	h "keel/services/api/internal/platform/httpapi"
 	"keel/services/api/internal/provision"
@@ -173,7 +174,7 @@ func (s *Service) projectImplementationParameters(w http.ResponseWriter, r *http
 	}
 	for i := range input.Networks {
 		n := &input.Networks[i]
-		if n.RoceVersion != nil && *n.RoceVersion != 2 {
+		if n.RoceVersion != nil && *n.RoceVersion != 2 || !validPfcPriorities(*n) {
 			return iam.Invalid
 		}
 		v := 2
@@ -189,7 +190,7 @@ func (s *Service) projectImplementationParameters(w http.ResponseWriter, r *http
 			return e
 		}
 		for _, n := range input.Networks {
-			if n.SourceProfile != nil && !slices.ContainsFunc(opts, func(opt k.KickoffRoceSetting) bool { return reflect.DeepEqual(n, opt) }) {
+			if n.SourceProfile != nil && !slices.ContainsFunc(opts, func(opt k.KickoffRoceSetting) bool { return sameRoceProfile(n, opt) }) {
 				return &iam.Failure{Status: 409, Code: "FABRIC_PROFILE_CHANGED", Message: "所选 Fabric 配置与已确认的方案修订不一致"}
 			}
 		}
@@ -256,7 +257,7 @@ func (s *Service) projectImplementationParameters(w http.ResponseWriter, r *http
 			return iam.Invalid
 		}
 		key := string(n.Purpose) + "/" + n.NetworkGroup
-		if seen[key] || n.Mode != "lossless" && n.Mode != "lossy" || n.Purpose != "gpu_compute" && n.Purpose != "storage" || n.PfcPriority != nil && (*n.PfcPriority < 0 || *n.PfcPriority > 7 || n.Mode == "lossy") {
+		if seen[key] || n.Mode != "lossless" && n.Mode != "lossy" || n.Purpose != "gpu_compute" && n.Purpose != "storage" {
 			return iam.Invalid
 		}
 		seen[key] = true
@@ -312,6 +313,44 @@ func (s *Service) projectImplementationParameters(w http.ResponseWriter, r *http
 	}
 	iam.JSON(w, 200, raw)
 	return nil
+}
+
+func validPfcPriorities(n k.KickoffRoceSetting) bool {
+	if n.PfcPriority == nil && n.PfcPriorities == nil {
+		return true
+	}
+	priorities := pfcPriorities(n)
+	if n.Mode == "lossy" || len(priorities) == 0 || len(priorities) > 8 ||
+		n.PfcPriority != nil && (len(priorities) != 1 || priorities[0] != *n.PfcPriority) {
+		return false
+	}
+	var seen [8]bool
+	for _, p := range priorities {
+		if p < 0 || p > 7 || seen[p] {
+			return false
+		}
+		seen[p] = true
+	}
+	return true
+}
+
+func pfcPriorities(n k.KickoffRoceSetting) []int {
+	if n.PfcPriorities != nil {
+		return *n.PfcPriorities
+	}
+	if n.PfcPriority != nil {
+		return []int{*n.PfcPriority}
+	}
+	return nil
+}
+
+// 历史单值与新的单元素集合表示同一档案；其余参数和来源修订必须逐项吻合。
+func sameRoceProfile(a, b k.KickoffRoceSetting) bool {
+	left, right := slices.Clone(pfcPriorities(a)), slices.Clone(pfcPriorities(b))
+	slices.Sort(left)
+	slices.Sort(right)
+	a.PfcPriority, b.PfcPriority, a.PfcPriorities, b.PfcPriorities = nil, nil, nil, nil
+	return slices.Equal(left, right) && reflect.DeepEqual(a, b)
 }
 
 func checkReleasedNetworks(policy k.KickoffImplementationParameters, network k.NetworkInput) error {
@@ -382,13 +421,11 @@ func (s *Service) bindHostImplementation(r *http.Request, rev uuid.UUID, v provi
 		}
 	}
 	policies := deref(policy.HostNetworks)
-	byAsset := map[uuid.UUID]map[uuid.UUID][]k.KickoffHostAddress{}
+	bindings := map[hostAttachment][]k.KickoffHostAddress{}
 	for _, n := range policies {
 		for _, a := range deref(n.Addresses) {
-			if byAsset[a.AssetId] == nil {
-				byAsset[a.AssetId] = map[uuid.UUID][]k.KickoffHostAddress{}
-			}
-			byAsset[a.AssetId][a.AttachmentId] = append(byAsset[a.AssetId][a.AttachmentId], a)
+			key := hostAttachment{a.AssetId, a.AttachmentId, string(n.Purpose), n.NetworkGroup}
+			bindings[key] = append(bindings[key], a)
 		}
 	}
 	for i := range out.Configs {
@@ -431,84 +468,106 @@ func (s *Service) bindHostImplementation(r *http.Request, rev uuid.UUID, v provi
 			}
 		}
 		for j := range links[cfg.Asset] {
-			l := &links[cfg.Asset][j]
-			purpose := alignmentPurpose(*l)
-			// 老规划可沿同一固定 Release 的明确技术补足协议；默认 Ethernet、带外及私有存储后端不外推。
-			if l.RoceVersion == nil && deref(l.Plane) != "storage_backend" && l.Technology != "infiniband" {
-				planned := deref(l.Purpose) == "roce" || deref(l.Purpose) == "rocev2"
-				for _, g := range deref(committed.Payload.ComputeNetworks) {
-					planned = planned || purpose == "gpu_compute" && deref(l.NetworkGroup) == g.NetworkGroup && g.Technology == "roce"
-				}
-				for _, g := range deref(committed.Payload.StorageNetworks) {
-					planned = planned || purpose == "storage" && deref(l.NetworkGroup) == g.NetworkGroup && g.Intent != nil && g.Intent.Transport == "roce"
-				}
-				if planned {
-					v := 2
-					l.RoceVersion = &v
-				}
-			}
-			if l.RoceVersion != nil && l.LocalPortId != nil {
-				settings = append(settings, h.ProvisionAlignmentSetting{Kind: "host_roce_version", Name: l.LocalPortId.String(), Value: string(marsh(map[string]any{"version": 2, "mac": l.PermanentMac}))})
-			}
-			for _, g := range deref(committed.Payload.ComputeNetworks) {
-				if purpose == "gpu_compute" && deref(l.NetworkGroup) == g.NetworkGroup && g.RoceMode != nil {
-					mode := string(*g.RoceMode)
-					l.RoceMode = &mode
-				}
-			}
-			for _, n := range policy.Networks {
-				if l.RoceVersion != nil && string(n.Purpose) == purpose && n.NetworkGroup == deref(l.NetworkGroup) {
-					mode := string(n.Mode)
-					l.RoceMode = &mode
-					l.PfcPriority = n.PfcPriority
-					l.EcnEnabled = n.EcnEnabled
-					if l.LocalPortId != nil && (n.PfcPriority != nil || n.EcnEnabled != nil || n.TrafficMark != nil) {
-						policy := map[string]any{"group": n.NetworkGroup, "purpose": purpose, "mac": l.PermanentMac, "priority": n.PfcPriority}
-						if n.TrafficMark != nil {
-							policy["traffic_mark"] = n.TrafficMark
-						}
-						if n.EcnEnabled != nil {
-							policy["ecn"] = *n.EcnEnabled
-						}
-						settings = append(settings, h.ProvisionAlignmentSetting{Kind: "host_roce", Name: l.LocalPortId.String(), Value: string(marsh(policy))})
-					}
-				}
-			}
+			link := &links[cfg.Asset][j]
+			settings = append(settings, hostRoceSettings(link, committed, policy.Networks)...)
 		}
-		settings = append(settings, hostNetworkSettings(cfg.Asset, links[cfg.Asset], policies, byAsset[cfg.Asset])...)
+		settings = append(settings, hostNetworkSettings(cfg.Asset, links[cfg.Asset], policies, bindings)...)
 		cfg.BindImplementation(policy.RevisionId, settings, links[cfg.Asset])
 	}
 	return nil
 }
 
 func alignmentPurpose(l h.ProvisionHostLink) string {
-	if deref(l.Purpose) == "storage_inband" {
-		return "storage"
+	return ports.ProvisionNetworkPurpose(deref(l.FabricType), deref(l.Plane), deref(l.Purpose))
+}
+
+func hostRoceSettings(l *h.ProvisionHostLink, committed k.NetworkInput, policies []k.KickoffRoceSetting) []h.ProvisionAlignmentSetting {
+	purpose := alignmentPurpose(*l)
+	if l.Technology != "ethernet" || (purpose != "gpu_compute" && purpose != "storage") {
+		return nil
 	}
-	switch deref(l.FabricType) {
-	case "compute", "gpu_compute":
-		return "gpu_compute"
-	case "storage":
-		return "storage"
-	case "management", "inband", "inband_management":
-		return "inband"
-	case "oob":
-		return "oob"
+
+	// 旧规划只沿同用途、同组的确认技术补足协议。未发布主机策略时仍可核对规划的 v2 端口。
+	group := deref(l.NetworkGroup)
+	planned := deref(l.Purpose) == "roce" || deref(l.Purpose) == "rocev2"
+	if purpose == "gpu_compute" {
+		for _, network := range deref(committed.Payload.ComputeNetworks) {
+			if network.NetworkGroup == group && network.Technology == "roce" {
+				planned = true
+				if network.RoceMode != nil {
+					mode := string(*network.RoceMode)
+					l.RoceMode = &mode
+				}
+			}
+		}
+	} else {
+		for _, network := range deref(committed.Payload.StorageNetworks) {
+			planned = planned || network.NetworkGroup == group && network.Intent != nil && network.Intent.Transport == "roce"
+		}
 	}
-	switch v := deref(l.Purpose); v {
-	case "compute", "roce", "infiniband":
-		return "gpu_compute"
-	case "storage_inband", "storage_frontend":
-		return "storage"
-	case "management", "inband_management":
-		return "inband"
-	default:
-		return v
+	if planned && l.RoceVersion == nil {
+		version := 2
+		l.RoceVersion = &version
 	}
+	if deref(l.RoceVersion) != 2 {
+		return nil
+	}
+
+	var settings []h.ProvisionAlignmentSetting
+	if l.LocalPortId != nil {
+		settings = append(settings, h.ProvisionAlignmentSetting{Kind: "host_roce_version", Name: l.LocalPortId.String(), Value: string(marsh(map[string]any{"version": 2, "mac": l.PermanentMac}))})
+	}
+	for _, n := range policies {
+		if string(n.Purpose) != purpose || n.NetworkGroup != group {
+			continue
+		}
+		mode := string(n.Mode)
+		l.RoceMode, l.EcnEnabled = &mode, n.EcnEnabled
+		priorities := pfcPriorities(n)
+		policy := map[string]any{"group": group, "purpose": purpose, "mac": l.PermanentMac}
+		if len(priorities) > 0 {
+			l.PfcPriorities = &priorities
+			policy["priorities"] = priorities
+			if len(priorities) == 1 {
+				l.PfcPriority = &priorities[0]
+				policy["priority"] = priorities[0]
+			}
+		}
+		if l.LocalPortId == nil || len(priorities) == 0 && n.EcnEnabled == nil && n.TrafficMark == nil {
+			continue
+		}
+		if n.TrafficMark != nil {
+			policy["traffic_mark"] = n.TrafficMark
+		}
+		if n.EcnEnabled != nil {
+			policy["ecn"] = *n.EcnEnabled
+			if n.TrafficMark != nil {
+				policy["ecn_priority"] = n.TrafficMark.Priority
+			} else if len(priorities) == 1 {
+				policy["ecn_priority"] = priorities[0]
+			}
+		}
+		settings = append(settings, h.ProvisionAlignmentSetting{Kind: "host_roce", Name: l.LocalPortId.String(), Value: string(marsh(policy))})
+	}
+	return settings
+}
+
+type hostAttachment struct {
+	asset, id      uuid.UUID
+	purpose, group string
+}
+
+func implementationAttachment(asset uuid.UUID, l h.ProvisionHostLink) (hostAttachment, bool) {
+	attachment := hostAttachment{asset, l.ConnectionId, alignmentPurpose(l), deref(l.NetworkGroup)}
+	bond := l.BondId != nil && l.BondOwnerId != nil && *l.BondOwnerId == asset
+	if bond {
+		attachment.id = *l.BondId
+	}
+	return attachment, bond
 }
 
 // 一份网络参数按稳定的 Bond 成员或单个物理端口展开，保留缺端与未绑定项供复核。
-func hostNetworkSettings(id uuid.UUID, links []h.ProvisionHostLink, policies []k.KickoffHostNetwork, bindings map[uuid.UUID][]k.KickoffHostAddress) []h.ProvisionAlignmentSetting {
+func hostNetworkSettings(id uuid.UUID, links []h.ProvisionHostLink, policies []k.KickoffHostNetwork, bindings map[hostAttachment][]k.KickoffHostAddress) []h.ProvisionAlignmentSetting {
 	var out []h.ProvisionAlignmentSetting
 	for _, policy := range policies {
 		type member struct {
@@ -524,18 +583,18 @@ func hostNetworkSettings(id uuid.UUID, links []h.ProvisionHostLink, policies []k
 		policy.Addresses = nil
 		bundles := map[string]*spec{}
 		for _, l := range links {
-			if deref(l.NetworkGroup) != policy.NetworkGroup || alignmentPurpose(l) != string(policy.Purpose) {
+			attachment, bond := implementationAttachment(id, l)
+			if l.Technology != "ethernet" || attachment.group != policy.NetworkGroup || attachment.purpose != string(policy.Purpose) {
 				continue
 			}
-			key := l.ConnectionId.String()
-			bond := l.BondId != nil && l.BondOwnerId != nil && *l.BondOwnerId == id
-			if bond {
-				key = l.BondId.String()
-			}
+			key := attachment.id.String()
 			b := bundles[key]
 			if b == nil {
 				local := policy
-				if addresses := bindings[uuid.MustParse(key)]; len(addresses) > 0 {
+				if !bond {
+					local.BondName, local.BondMode = nil, nil
+				}
+				if addresses := bindings[attachment]; len(addresses) > 0 {
 					local.Addresses = &addresses
 				} else if local.Mtu == nil && local.BondName == nil && local.VlanId == nil {
 					continue
@@ -575,18 +634,13 @@ func (s *Service) validateHostAddresses(ctx context.Context, actor iam.Principal
 	if err != nil {
 		return err
 	}
-	type attachment struct {
-		asset, id      uuid.UUID
-		purpose, group string
-	}
-	planned := map[attachment]bool{}
+	planned := map[hostAttachment]bool{}
 	for asset, items := range links {
 		for _, l := range items {
-			id := l.ConnectionId
-			if l.BondOwnerId != nil && *l.BondOwnerId == asset && l.BondId != nil {
-				id = *l.BondId
+			if l.Technology == "ethernet" {
+				attachment, _ := implementationAttachment(asset, l)
+				planned[attachment] = true
 			}
-			planned[attachment{asset, id, alignmentPurpose(l), deref(l.NetworkGroup)}] = true
 		}
 	}
 	invalid := func(message string) error {
@@ -595,7 +649,7 @@ func (s *Service) validateHostAddresses(ctx context.Context, actor iam.Principal
 	seen := map[string]bool{}
 	for _, n := range networks {
 		for _, a := range deref(n.Addresses) {
-			if !planned[attachment{a.AssetId, a.AttachmentId, string(n.Purpose), n.NetworkGroup}] {
+			if !planned[hostAttachment{a.AssetId, a.AttachmentId, string(n.Purpose), n.NetworkGroup}] {
 				return invalid("地址必须绑定本次规划中该服务器和网络组的端口或 Bond")
 			}
 			prefix, e := netip.ParsePrefix(a.Cidr)

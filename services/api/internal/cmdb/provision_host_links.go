@@ -2,11 +2,16 @@ package cmdb
 
 import (
 	"context"
+
 	"github.com/google/uuid"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ports"
 	k "keel/services/api/internal/kickoffclient"
 	h "keel/services/api/internal/platform/httpapi"
 )
+
+const provisionHostMembers = `SELECT rm.object_id FROM cmdb.revision_member rm
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets'` + provisionTargetScope
 
 // 使用快照内的端接时态和设备成员，保留两端顺序与缺少稳定物理端口的记录。
 func (s *Service) ProvisionHostLinks(ctx context.Context, p iam.Principal, revision uuid.UUID, ids []uuid.UUID) (map[uuid.UUID][]h.ProvisionHostLink, error) {
@@ -34,7 +39,8 @@ func (s *Service) ProvisionHostLinks(ctx context.Context, p iam.Principal, revis
  LEFT JOIN LATERAL(SELECT CASE WHEN count(DISTINCT i.mac_address)=1 THEN min(i.mac_address::text) END mac
  FROM cmdb.network_interface_period i JOIN cmdb.revision_member im ON im.tenant_id=i.tenant_id AND im.revision_id=m.revision_id AND im.section='interfaces' AND im.interfaces_ref=i.period_id
  WHERE i.tenant_id=m.tenant_id AND i.owner_asset_id=sides.owner AND i.port_id=sides.local_port) identity ON true
- WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='connections' AND l.fact_state='planned' AND sides.owner=ANY($3)
+ WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='connections' AND l.fact_state='planned'
+ AND sides.owner IN (`+provisionHostMembers+` AND rm.object_id=ANY($3))
  ORDER BY sides.owner,c.ci_id`, p.TenantID, revision, ids)
 	if err != nil {
 		return nil, err
@@ -77,27 +83,25 @@ func (s *Service) ProvisionImplementationScopes(ctx context.Context, p iam.Princ
 	if err = rows.Err(); err != nil {
 		return
 	}
-	rows, err = s.IAM.Pool.Query(ctx, `SELECT DISTINCT coalesce(p.planning_network_group,''),CASE WHEN p.planning_network_purpose='storage_inband' THEN 'storage' ELSE coalesce(nullif(p.planning_fabric_type,''),p.planning_network_purpose,'') END
+	rows, err = s.IAM.Pool.Query(ctx, `WITH hosts AS MATERIALIZED (`+provisionHostMembers+`)
+ SELECT DISTINCT coalesce(p.planning_network_group,''),coalesce(p.planning_fabric_type,''),coalesce(p.planning_plane,''),coalesce(p.planning_network_purpose,'')
  FROM cmdb.revision_member m JOIN cmdb.connection_period p ON p.tenant_id=m.tenant_id AND p.period_id=m.connections_ref
- WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='connections' AND p.fact_state='planned' ORDER BY 1,2`, p.TenantID, revision)
+ JOIN cmdb.physical_connection c ON c.tenant_id=p.tenant_id AND c.ci_id=p.connection_id
+ WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='connections' AND p.fact_state='planned' AND c.technology='ethernet'
+ AND (p.owner_asset_a_id IN (SELECT object_id FROM hosts) OR p.owner_asset_b_id IN (SELECT object_id FROM hosts))
+ ORDER BY 1,2,3,4`, p.TenantID, revision)
 	if err != nil {
 		return
 	}
 	defer rows.Close()
 	seen := map[string]bool{}
 	for rows.Next() {
-		var group, kind string
-		if err = rows.Scan(&group, &kind); err != nil {
+		var group, family, plane, purpose string
+		if err = rows.Scan(&group, &family, &plane, &purpose); err != nil {
 			return
 		}
-		switch kind {
-		case "compute", "gpu_compute", "infiniband", "roce":
-			kind = "gpu_compute"
-		case "storage", "storage_inband", "storage_frontend":
-			kind = "storage"
-		case "management", "inband", "inband_management":
-			kind = "inband"
-		default:
+		kind := ports.ProvisionNetworkPurpose(family, plane, purpose)
+		if kind != "gpu_compute" && kind != "storage" && kind != "inband" {
 			continue
 		}
 		if !seen[kind+"/"+group] {

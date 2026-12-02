@@ -161,12 +161,91 @@ class BaselineCollectorTest(unittest.TestCase):
             values["pfc"]="on"
             return "",""
         def write(path, value):
+            self.assertEqual(path.name, "3")
             values[path.parts[-3]]=value
         with patch.object(collector,"physical_interface",return_value="ens7"), patch.object(collector,"probe",side_effect=probe), patch.object(collector,"read",side_effect=lambda p:values[p.parts[-3]]), patch.object(Path,"write_text",write):
             self.assertEqual(collector.align_roce(desired,False)["status"],"drift")
             self.assertEqual(values["pfc"],"off")
-            self.assertEqual(collector.align_roce(desired,True)["status"],"aligned")
+            result = collector.align_roce(desired, True)
+            self.assertEqual(result["status"], "aligned")
+            self.assertEqual(json.loads(result["after"])["pfc"], "on")
             self.assertEqual(values,{"pfc":"on","roce_np":"1","roce_rp":"1"})
+
+    def test_host_qos_changes_only_declared_pfc_levels_and_independent_ecn_level(self):
+        item = {"kind": "host_roce", "name": "port", "value": json.dumps({
+            "mac": "02:00:00:00:00:01", "priorities": [2, 4, 6], "ecn": True, "ecn_priority": 0,
+        })}
+        pfc = {2: "off", 3: "on", 4: "on", 6: "off", 7: "off"}
+        ecn = {"roce_np": "0", "roce_rp": "1"}
+        commands = []
+        writes = []
+
+        def probe(args):
+            if args == ["dcb", "pfc", "show", "dev", "eth1", "prio-pfc"]:
+                return "prio-pfc " + " ".join(f"{p}:{v}" for p, v in pfc.items()), ""
+            self.assertEqual(args, ["dcb", "pfc", "set", "dev", "eth1", "prio-pfc", "2:on", "6:on"])
+            commands.append(args)
+            pfc.update({2: "on", 6: "on"})
+            return "", ""
+
+        def read(path):
+            self.assertEqual(path.name, "0")
+            return ecn[path.parts[-3]]
+
+        def write(path, value):
+            self.assertEqual(path.name, "0")
+            writes.append((path.parts[-3], value))
+            ecn[path.parts[-3]] = value
+
+        with patch.object(collector, "physical_interface", return_value="eth1"), \
+                patch.object(collector, "probe", side_effect=probe), patch.object(collector, "read", side_effect=read), \
+                patch.object(Path, "write_text", write):
+            preview = collector.align_roce(item, False)
+            self.assertEqual(preview["status"], "drift")
+            self.assertEqual(json.loads(preview["before"])["pfc"], {"2": "off", "4": "on", "6": "off"})
+            self.assertEqual((commands, writes), ([], []))
+            result = collector.align_roce(item, True)
+            self.assertEqual(result["status"], "aligned")
+            self.assertEqual(json.loads(result["after"])["pfc"], {"2": "on", "4": "on", "6": "on"})
+            self.assertEqual(pfc, {2: "on", 3: "on", 4: "on", 6: "on", 7: "off"})
+            self.assertEqual(collector.align_roce(item, True)["command"], "")
+            self.assertEqual(len(commands), 1)
+            self.assertEqual(writes, [("roce_np", "1")])
+
+    def test_host_qos_ecn_can_be_disabled_without_a_pfc_policy(self):
+        item = {"kind": "host_roce", "name": "port", "value": json.dumps({
+            "mac": "02:00:00:00:00:01", "ecn": False, "ecn_priority": 4,
+        })}
+        values = {"roce_np": "1", "roce_rp": "0"}
+
+        def write(path, value):
+            self.assertEqual(path.name, "4")
+            values[path.parts[-3]] = value
+
+        with patch.object(collector, "physical_interface", return_value="eth1"), \
+                patch.object(collector, "probe") as probe, patch.object(Path, "write_text", write), \
+                patch.object(collector, "read", side_effect=lambda p: values[p.parts[-3]]):
+            result = collector.align_roce(item, True)
+            self.assertEqual(result["status"], "aligned")
+            self.assertEqual(json.loads(result["after"]), {"roce_np": "0", "roce_rp": "0"})
+            probe.assert_not_called()
+
+    def test_host_qos_reports_ecn_without_an_explicit_priority(self):
+        with patch.object(collector, "physical_interface", return_value="eth1"), \
+                patch.object(collector, "probe") as probe, patch.object(collector, "read") as read, \
+                patch.object(Path, "write_text") as write:
+            for pfc in ({"priorities": [3, 5]}, {"priorities": [3, 5], "priority": 3}, {}):
+                item = {"kind": "host_roce", "name": "port", "value": json.dumps({
+                    "mac": "02:00:00:00:00:01", "ecn": False, **pfc,
+                })}
+                with self.subTest(pfc=pfc):
+                    self.assertEqual(collector.align_roce(item, False)["status"], "unavailable")
+                    result = collector.align_roce(item, True)
+                    self.assertEqual(result["status"], "failed")
+                    self.assertIn("ECN", result["detail"])
+            probe.assert_not_called()
+            read.assert_not_called()
+            write.assert_not_called()
 
     def test_dimm_capacity_and_placeholders(self):
         with patch.object(collector, "dmi_entries", return_value=[

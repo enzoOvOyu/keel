@@ -404,7 +404,8 @@ export function ImplementationGroupParameters({
                 {
                   compute: w("计算网", "Compute"),
                   management: w("带内管理", "In-band management"),
-                  storage: w("存储网", "Storage"),
+                  storage: w("存储前端", "Storage front end"),
+                  storage_backend: w("存储私有后端", "Private storage back end"),
                 } as Record<string, string>
               )[key.split("/")[0]!] ?? item.label}{" "}
               · {item.technology || w("技术待确认", "Technology pending")} ·{" "}

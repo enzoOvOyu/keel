@@ -438,6 +438,12 @@ Fabric 0.38.0 的方案核查按组返回计算网络及当前选择范围的 `r
 | host_links | 装机配置按主机 CI 固定连接 ID、两端物理端口与对端 CI、网络组、SU、Plane、Rail、线速（bit/s）、Bond 身份和成员数。设备详情按目标单独读取。 |
 | approved_settings、selected_changes | 装机目标携带已确认的逐机配置。实施按原预览的目标 ID 和差异项序号选择，执行后由同一主机重新采集。 |
 
+**Kickoff 1.53.0、Fabric 0.41.0、Provision 0.18.0 的交接语义**
+
+- Fabric 导出的 RoCE 配置引用固定范围的方案修订、设备及配置档案。候选来自与该范围及已分配交换机物理端口相符的规划连接。工程师可将它用于同一用途和网络组的共享参数。交换机单池缓冲保留在 Fabric，服务器继承对应的无损模式。
+- `pfc_priorities` 保存 0–7 中明确启用的档位，旧单值 `pfc_priority` 继续可读。未列出的档位保持原配置。ECN 开关独立保存，主机使用明确的流量映射优先级，单一 PFC 档兼容历史行为。多档且无适用映射时保留意图，并在需要实施 ECN 的端口指出待补档位。
+- 地址、VLAN、MTU 与主机所属 Bond 以主机 CI、网络用途、组及稳定附件 ID 关联。共享带内的存储前端沿存储用途实施。带外管理、原生 IB、私有存储后端具有独立语义。已发布的主机 CIDR 表示目标设置；正式分配需要 CMDB IPAM 修订，现场生效需要逐接口回读。
+
 ## RoCE 协议版本与验收
 
 已确认计算或存储网络选择 `roce` 时，新发布的网络目标携带整数 `roce_version: 2`。CMDB 在对应规划连接固定 `planning_roce_version`，Topology 的 `planned_rocev2_links` 统计这些规划记录。历史 Planning Revision 保留原始记录。PFC、ECN、MTU 及无损策略依各组已确认的参数实施。
