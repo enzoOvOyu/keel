@@ -83,11 +83,9 @@ export function GroupParameters({
   patch: (g: Partial<Group>) => void;
   w: Words;
 }) {
-  const [extraModules, setExtraModules] = useState(false);
   const [newKey, setNewKey] = useState("");
   const [newValue, setNewValue] = useState("");
-  const os = group.os ?? {},
-    post = group.post ?? {},
+  const post = group.post ?? {},
     volumes = group.volumes ?? [];
   const setVolume = (i: number, data: Partial<(typeof volumes)[number]>) =>
     patch({
@@ -107,21 +105,6 @@ export function GroupParameters({
           patch={patch}
           w={w}
         />
-        {extraModules || os.modules?.length ? (
-          <ListField
-            label={w("额外开机加载的模块", "Extra modules to load at boot")}
-            value={os.modules}
-            onChange={(modules) => patch({ os: { ...os, modules } })}
-          />
-        ) : (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setExtraModules(true)}
-          >
-            {w("添加额外内核模块", "Add extra kernel module")}
-          </Button>
-        )}
       </div>
     );
   }
