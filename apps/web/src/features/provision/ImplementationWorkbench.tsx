@@ -264,6 +264,11 @@ function WorkbenchStages({
         })
         .then(unwrap),
     onSuccess: (saved, request) => {
+      if (request.action === "confirm") {
+        navigate(path("commands", { plan_id: saved.plan_id, stage: "os" }));
+        void cache.invalidateQueries({ queryKey: key });
+        return;
+      }
       cache.setQueryData<S["ProvisionImplementationWorkspace"]>(
         key,
         (current) =>
@@ -278,17 +283,14 @@ function WorkbenchStages({
             : undefined,
       );
       void cache.invalidateQueries({ queryKey: key });
-      if (request.action === "confirm")
-        navigate(path("commands", { plan_id: saved.plan_id, stage: "os" }));
-      else
-        setParams(
-          (p) => {
-            const q = new URLSearchParams(p);
-            q.set("plan_id", saved.plan_id);
-            return q;
-          },
-          { replace: true },
-        );
+      setParams(
+        (p) => {
+          const q = new URLSearchParams(p);
+          q.set("plan_id", saved.plan_id);
+          return q;
+        },
+        { replace: true },
+      );
     },
   });
   if (workspace.isPending) return <Skeleton className="h-60 w-full" />;
