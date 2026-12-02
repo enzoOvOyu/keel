@@ -54,6 +54,11 @@ const networkKey = (purpose: string, name: string) =>
   JSON.stringify([purpose, name]);
 const rowKey = (target: string, port: string) => target + "/" + port;
 const pageSize = 20;
+export const addressPreviewKey = (workspace: unknown[], group?: string) => [
+  ...workspace,
+  "address-preview",
+  group,
+];
 const networkInfo = (p: string, w: Words) =>
   (
     ({
@@ -343,6 +348,7 @@ function AddressWorkspace({
   releasedTargets,
   scope,
   batch,
+  cacheKey,
   patch,
   readOnly,
   family,
@@ -447,6 +453,7 @@ function AddressWorkspace({
   };
   const [activeDoc, setActiveDoc] = useState<Group[]>();
   const run = useMutation({
+    mutationKey: addressPreviewKey(cacheKey, group.name),
     mutationFn: async ({
       doc,
       p,

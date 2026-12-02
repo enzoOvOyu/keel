@@ -25,6 +25,7 @@ import { executeHeaders } from "./ExecutionShared";
 import { FlowsExecutionArtifact } from "./FlowsExecutionArtifact";
 import {
   selectStyle,
+  SegmentNav,
   stageInfo,
   stages,
   PageControls,
@@ -248,7 +249,7 @@ export function ImplementationCommands({
           )}
         </div>
       </div>
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)_minmax(8rem,10rem)]">
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)]">
         <aside className="min-w-0 space-y-2 rounded-xl border bg-card p-3">
           <h2 className="flex items-center gap-2 font-medium text-sm">
             <Server className="size-4 text-primary" />
@@ -362,7 +363,7 @@ export function ImplementationCommands({
           />
         </aside>
         <section className="min-w-0 rounded-xl border bg-card">
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+          <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
             <div className="min-w-0">
               <h2 className="truncate font-semibold">
                 {node?.label ||
@@ -393,6 +394,13 @@ export function ImplementationCommands({
               {w("Flows 执行内容", "Flows execution content")}
             </Button>
           </header>
+          <SegmentNav
+            value={activeStage}
+            select={focusStage}
+            w={w}
+            navLabel={w("命令范围", "Command stages")}
+            count={(s) => node?.steps.filter((step) => step.stage === s).length}
+          />
           <div className="space-y-3 p-4">
             <ErrorNotice
               error={preview.error}
@@ -449,13 +457,6 @@ export function ImplementationCommands({
                 )
               : node && (
                   <>
-                    <h3 className="flex items-center gap-2 text-sm font-semibold">
-                      {stageInfo[activeStage].title} ·{" "}
-                      {w(
-                        stageInfo[activeStage].label[0],
-                        stageInfo[activeStage].label[1],
-                      )}
-                    </h3>
                     {stageSteps.length === 0 &&
                       !node.stage_issues?.[activeStage]?.length && (
                         <p className="py-4 text-sm text-muted-foreground">
@@ -503,30 +504,6 @@ export function ImplementationCommands({
                 )}
           </div>
         </section>
-        <nav
-          className="row-start-2 flex flex-wrap gap-1 rounded-xl border bg-card p-2 lg:row-start-auto lg:flex-col"
-          aria-label={w("命令范围", "Command stages")}
-        >
-          {stages.map((s) => {
-            const { Icon, title } = stageInfo[s];
-            return (
-              <Button
-                key={s}
-                variant={activeStage === s ? "secondary" : "ghost"}
-                size="sm"
-                className="justify-start"
-                aria-pressed={activeStage === s}
-                onClick={() => focusStage(s)}
-              >
-                <Icon />
-                {title}
-                <span className="ms-auto text-xs">
-                  {node?.steps.filter((v) => v.stage === s).length ?? "—"}
-                </span>
-              </Button>
-            );
-          })}
-        </nav>
       </div>
       <Dialog
         open={dialog}

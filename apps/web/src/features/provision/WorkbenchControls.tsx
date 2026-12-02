@@ -48,15 +48,23 @@ export function roleIcon(kind: string) {
 export function SegmentNav({
   value,
   select,
+  count,
+  navLabel,
+  disabled,
   w,
 }: {
   value: Stage;
   select: (s: Stage) => void;
+  count?: (s: Stage) => number | undefined;
+  navLabel?: string;
+  disabled?: boolean;
   w: Words;
 }) {
   return (
     <nav
-      aria-label={w("服务器实施阶段", "Server implementation stages")}
+      aria-label={
+        navLabel ?? w("服务器实施阶段", "Server implementation stages")
+      }
       className="flex flex-wrap gap-1 border-b px-3 pt-2"
     >
       {stages.map((id) => {
@@ -65,6 +73,8 @@ export function SegmentNav({
           <button
             type="button"
             key={id}
+            value={id}
+            disabled={disabled}
             aria-current={value === id ? "step" : undefined}
             onClick={() => select(id)}
             className={
@@ -76,6 +86,11 @@ export function SegmentNav({
           >
             <Icon className="size-4" />
             {w(label[0], label[1])}
+            {count && (
+              <span className="font-mono text-xs tabular-nums">
+                {count(id) ?? "—"}
+              </span>
+            )}
           </button>
         );
       })}

@@ -45,6 +45,7 @@ export function ImplementationWorkbench({
   const path = (page: Page, patch: Record<string, string> = {}) => {
     const next = new URLSearchParams(params);
     next.delete("section");
+    if (stage !== page) next.delete("round");
     if (batch) next.set("batch_id", batch);
     if (page !== "results") {
       next.delete("run_id");
@@ -278,7 +279,7 @@ function WorkbenchStages({
       );
       void cache.invalidateQueries({ queryKey: key });
       if (request.action === "confirm")
-        navigate(path("commands", { plan_id: saved.plan_id }));
+        navigate(path("commands", { plan_id: saved.plan_id, stage: "os" }));
       else
         setParams(
           (p) => {

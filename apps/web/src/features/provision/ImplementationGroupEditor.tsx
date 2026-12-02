@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useIsMutating } from "@tanstack/react-query";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import {
@@ -10,6 +11,7 @@ import {
 import {
   GitBranch,
   Search,
+  ArrowLeft,
   ArrowRight,
   UsersRound,
   Undo2,
@@ -20,12 +22,16 @@ import { ErrorNotice } from "../admin/common";
 import type { S, Scope, Target, Words } from "./ExecutionShared";
 import { debianArch } from "./UbuntuBaselineSelector";
 import { GroupParameters } from "./ImplementationGroupParameters";
-import { NetworkParameters } from "./ImplementationNetworkParameters";
+import {
+  addressPreviewKey,
+  NetworkParameters,
+} from "./ImplementationNetworkParameters";
 import {
   PageControls,
   SegmentNav,
   type Stage,
   roleIcon,
+  stageInfo,
   stages,
 } from "./WorkbenchControls";
 
@@ -117,6 +123,7 @@ export function GroupEditor({
   save: (groups: Group[], action: "draft" | "confirm") => void;
 }) {
   const [params, setParams] = useSearchParams();
+  const editorRef = useRef<HTMLElement>(null);
   const seed = useMemo(
     () => (initial.length ? initial : groupedTargets(sources, roleLabel)),
     [initial, sources, roleLabel],
@@ -167,6 +174,16 @@ export function GroupEditor({
   const group = groups[index];
   const rawStage = params.get("stage") as Stage;
   const stage = stages.includes(rawStage) ? rawStage : "os";
+  const stepIndex = stages.indexOf(stage);
+  const previousStage = stages[stepIndex - 1];
+  const nextStage = stages[stepIndex + 1];
+  const reviewingAddress =
+    useIsMutating({
+      mutationKey: addressPreviewKey(cacheKey, group?.name),
+      predicate: (m) =>
+        (m.state.variables as { p: number } | undefined)?.p === 0,
+    }) > 0;
+  const stepPending = busy || reviewingAddress;
   const overrideId = params.get("override");
   const override = group?.overrides?.find((t) => t.target_id === overrideId);
   const activeOverride =
@@ -196,6 +213,12 @@ export function GroupEditor({
   const update = (patch: Partial<Group>) => {
     setDirty(true);
     setGroups((gs) => gs.map((g, i) => (i === index ? { ...g, ...patch } : g)));
+  };
+  const moveTo = (destination: Stage) => {
+    select({ stage: destination });
+    editorRef.current
+      ?.querySelector<HTMLButtonElement>(`nav button[value="${destination}"]`)
+      ?.focus();
   };
   const patch = (p: Partial<Group>) => {
     if (!activeOverride) {
@@ -320,7 +343,10 @@ export function GroupEditor({
             </Button>
           )}
         </aside>
-        <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
+        <section
+          ref={editorRef}
+          className="min-w-0 overflow-hidden rounded-xl border bg-card"
+        >
           <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
             <div>
               <h2 className="text-lg font-semibold">{group.name}</h2>
@@ -352,6 +378,7 @@ export function GroupEditor({
           <SegmentNav
             value={stage}
             select={(s) => select({ stage: s })}
+            disabled={stepPending}
             w={w}
           />
           <fieldset
@@ -436,28 +463,65 @@ export function GroupEditor({
                 ? w("只读", "Read only")
                 : busy
                   ? w("正在保存…", "Saving…")
-                  : dirty
-                    ? w("有未保存的修改", "Unsaved changes")
-                    : initial.length
-                      ? w("已保存", "Saved")
-                      : w("尚未保存", "Not saved")}
+                  : reviewingAddress
+                    ? w("正在计算地址分配…", "Calculating address allocation…")
+                    : dirty
+                      ? w("有未保存的修改", "Unsaved changes")
+                      : initial.length
+                        ? w("已保存", "Saved")
+                        : w("尚未保存", "Not saved")}
+              {!nextStage && writable && groups.length > 1 && (
+                <>
+                  {" "}
+                  ·{" "}
+                  {w(
+                    `本次确认全部 ${groups.length} 个实施组`,
+                    `Confirming all ${groups.length} server groups`,
+                  )}
+                </>
+              )}
             </span>
-            {writable && (
-              <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {writable && (
                 <Button
+                  type="button"
                   variant="outline"
-                  disabled={busy}
+                  disabled={stepPending}
                   onClick={() => save(groups, "draft")}
                 >
                   <Save />
                   {w("保存草稿", "Save draft")}
                 </Button>
-                <Button disabled={busy} onClick={() => save(groups, "confirm")}>
-                  {w("确认方案并生成命令", "Confirm & generate commands")}
+              )}
+              {previousStage && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={stepPending}
+                  onClick={() => moveTo(previousStage)}
+                >
+                  <ArrowLeft />
+                  {w("上一步", "Back")}
+                </Button>
+              )}
+              {(nextStage || writable) && (
+                <Button
+                  type="button"
+                  disabled={stepPending}
+                  onClick={() =>
+                    nextStage ? moveTo(nextStage) : save(groups, "confirm")
+                  }
+                >
+                  {nextStage
+                    ? w(
+                        `下一步 · ${stageInfo[nextStage].label[0]}`,
+                        `Next · ${stageInfo[nextStage].label[1]}`,
+                      )
+                    : w("确认方案并生成命令", "Confirm & generate commands")}
                   <ArrowRight />
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
           </footer>
         </section>
       </div>
