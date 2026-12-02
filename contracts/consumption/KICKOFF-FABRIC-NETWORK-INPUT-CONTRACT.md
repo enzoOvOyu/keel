@@ -452,6 +452,9 @@ Fabric 依据已发布网络目标选定 RoCE 交换机端口。Provision 由稳
 
 ### 服务器实施与装机镜像
 
+Provision 0.23.0 的命令预览按目标、阶段和轮次读取确认方案。带 `target_id` 和 `stage` 的预览返回实际 Flows `script.content` 及 `artifact.input_json`，后者为该主机 apply／verify 使用的工程输入，可按操作类别定位源文件和输入行。新方案的包版本、网络接口、地址、路由、RoCE、数据卷和 Post 参数保留实际类型。发布早于此版本的方案沿用原执行脚本和参数编码。已确认的值随方案固定，允许采集到的端口证据补齐绑定。预览令牌变化时读取最新输入。运行、派发、boot ID 和连接凭据在执行时绑定，大输入依 Flows 传输预算压缩。脚本文件的 SHA-256 与整份方案的确认令牌分别返回。[Provision 命令预览](../openapi/provision.yaml) · [Flows 批量执行](../openapi/flows.yaml)
+
+
 Provision 0.19.0 的批次详情在目标上返回 `image_architecture`。工作台 `targets[].architecture` 读取同一目标冻结的镜像配置。软件包目录按目标架构筛选，APT 使用 amd64 或 arm64；混合批次按主机分组。软件包以发行版、架构、包名、精确版本和签名索引中的 SHA256 定位。
 
 Kickoff 1.54.0 的装机发布可持有多个地址域的 `ip_plan_revision_ids`。Provision 按服务器 CI、稳定的 Ethernet 或 Bond/VLAN 附件和地址族预览地址，确认后记录地址域的固定分配和对应目标采用的装机 Release。单条已发布 CIDR 可以使用项目中唯一对应的前缀。多域歧义和地址不足返回受影响的目标。PXE 临时租约与已预留的业务地址独立。

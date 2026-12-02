@@ -182,11 +182,26 @@ def publish_round(plan, result):
     print("KEEL_RESULT_JSON=" + blob, flush=True)
 
 
+def restore_step_arguments(steps):
+    # Frozen host adapters take JSON text. Flows carries the reviewed structured values.
+    for step in steps:
+        args = step["arguments"]
+        if step["kind"] == "host_network_batch" and isinstance(args[0], list):
+            for setting in args[0]:
+                if isinstance(setting.get("value"), dict):
+                    setting["value"] = json.dumps(setting["value"], separators=(",", ":"))
+        step["arguments"] = [
+            json.dumps(arg, separators=(",", ":")) if isinstance(arg, (list, dict)) else arg
+            for arg in args
+        ]
+
+
 def main():
     plan = json.loads(os.environ["KEEL_TARGET_INPUT"])
     if "packed" in plan:
         plan = json.loads(zlib.decompress(base64.b64decode(plan["packed"], validate=True)))
     try:
+        restore_step_arguments(plan.get("steps", []))
         with open("/run/lock/keel-provision-implementation.lock", "a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             result = round_result(plan)

@@ -138,7 +138,7 @@ func (s *Service) implementationRun(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return err
 	}
-	if in.ScriptSha256 != implementationFingerprint(script, compiled) {
+	if in.ScriptSha256 != implementationFingerprint(script, compiled, targets) {
 		return businessFailure(409, "IMPLEMENTATION_PREVIEW_CHANGED", "命令预览已变化，请重新读取")
 	}
 	byTarget := map[uuid.UUID]h.ProvisionImplementationNode{}

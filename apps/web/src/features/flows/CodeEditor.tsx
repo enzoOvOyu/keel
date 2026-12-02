@@ -8,7 +8,14 @@ function localMonaco() {
     import("monaco-editor"),
     import("monaco-editor/editor/editor.worker.js?worker"),
   ]).then(([module, monaco, { default: Worker }]) => {
-    self.MonacoEnvironment = { getWorker: () => new Worker() };
+    self.MonacoEnvironment = {
+      getWorker: (_, language) =>
+        language === "json"
+          ? import("monaco-editor/language/json/json.worker.js?worker").then(
+              ({ default: JSONWorker }) => new JSONWorker(),
+            )
+          : new Worker(),
+    };
     module.loader.config({ monaco });
     return module;
   }));

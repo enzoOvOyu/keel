@@ -20,6 +20,9 @@ import (
 //go:embed implementation_actions.py
 var implementationActions string
 
+//go:embed implementation_dispatch.py
+var implementationDispatch string
+
 //go:embed implementation_runner.py
 var implementationEntry string
 
@@ -30,7 +33,8 @@ var implementationScript = func() string {
 	if strings.Contains(support, "'''") {
 		literal = strconv.Quote(support)
 	}
-	return "KEEL_HOST_ADAPTER = " + literal + "\nexec(compile(KEEL_HOST_ADAPTER, '<keel-host-adapter>', 'exec'))\n" + implementationActions + "\n" + implementationEntry
+	return stageSourceV1 + implementationDispatch + "\nKEEL_HOST_ADAPTER = " + literal +
+		"\nexec(compile(KEEL_HOST_ADAPTER, '<keel-host-adapter>', 'exec'))\n" + implementationActions + "\n" + implementationEntry
 }()
 
 const implementationPlanScope = " FROM provision.implementation_plan p JOIN provision.install_batch b USING(batch_id) JOIN provision.install_manifest m USING(manifest_id) WHERE " + scopedManifest

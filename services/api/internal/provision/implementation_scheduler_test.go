@@ -110,7 +110,12 @@ func TestImplementationRunResumesFromSQLAcrossRounds(t *testing.T) {
 	for i, id := range x.targets {
 		n := h.ProvisionImplementationNode{TargetId: id, AssetId: x.assets[i], Label: fmt.Sprintf("node-%d", i), Blocked: []string{}}
 		for _, stage := range implementationStages {
-			n.Steps = append(n.Steps, h.ProvisionImplementationStep{Kind: "fixture", Stage: &stage, Arguments: []string{}, Readback: []string{}})
+			step := h.ProvisionImplementationStep{Kind: "fixture", Stage: &stage, Arguments: []string{}, Readback: []string{}}
+			if stage == "post" {
+				step.Kind = "timezone"
+				step.Arguments = []string{"timezone", []string{"Etc/UTC", "Asia/Shanghai"}[i]}
+			}
+			n.Steps = append(n.Steps, step)
 		}
 		nodes = append(nodes, n)
 	}
@@ -188,7 +193,20 @@ func TestImplementationRunResumesFromSQLAcrossRounds(t *testing.T) {
 		return out
 	}
 	through := "post"
-	req := h.ProvisionImplementationStart{TargetIds: x.targets, CredentialRef: "test-ssh-profile", Username: "operator", ScriptSha256: implementationFingerprint(implementationScript, nodes), ThroughStage: &through}
+	previews := map[uuid.UUID]h.ProvisionImplementationPreview{}
+	for _, id := range x.targets {
+		request := httptest.NewRequest("GET", "/api/v1/provision/implementation-plans/"+plan.String()+"/preview?stage=post&target_id="+id.String(), nil)
+		request.Header.Set("X-Project-ID", x.project.String())
+		request.AddCookie(&http.Cookie{Name: "keel_session", Value: x.session})
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		var preview h.ProvisionImplementationPreview
+		if response.Code != 200 || json.Unmarshal(response.Body.Bytes(), &preview) != nil || preview.Artifact == nil || len(preview.Artifact.Sections) != 1 {
+			t.Fatalf("missing preview for %s: %d", id, response.Code)
+		}
+		previews[id] = preview
+	}
+	req := h.ProvisionImplementationStart{TargetIds: x.targets, CredentialRef: "test-ssh-profile", Username: "operator", ScriptSha256: previews[x.targets[0]].ScriptSha256, ThroughStage: &through}
 	path := "implementation-plans/" + plan.String() + "/run"
 	result := call("POST", path, "run-1", req, 202)
 	again := call("POST", path, "run-1", req, 202)
@@ -214,6 +232,35 @@ func TestImplementationRunResumesFromSQLAcrossRounds(t *testing.T) {
 	}
 	if result.State == nil || *result.State != "completed" || result.Targets == nil || len(*result.Targets) != 2 || len(flow.submissions) != 10 {
 		t.Fatalf("rounds didn't converge: %+v, dispatches %d", result, len(flow.submissions))
+	}
+	compared := map[uuid.UUID]bool{}
+	for _, batch := range flow.requests {
+		for _, target := range batch.Targets {
+			in := *target.Input
+			if in["stage"] != "post" || in["phase"] != "apply" {
+				continue
+			}
+			p := previews[in["target_id"].(uuid.UUID)]
+			if batch.Script.Content == nil || *batch.Script.Content != p.Script {
+				t.Fatal("Flows received different Python than the preview")
+			}
+			fields := map[string]any{}
+			for key, val := range in {
+				switch key {
+				case "phase", "boot_id", "dispatch_id", "run_id", "provision_host_key":
+				default:
+					fields[key] = val
+				}
+			}
+			data, _ := json.MarshalIndent(fields, "", "  ")
+			if string(data) != p.Artifact.InputJson {
+				t.Fatalf("Flows input differs from reviewed input for %s", target.AssetId)
+			}
+			compared[target.AssetId] = true
+		}
+	}
+	if len(compared) != len(x.targets) {
+		t.Fatalf("compared %d of %d hosts", len(compared), len(x.targets))
 	}
 	for _, node := range *result.Targets {
 		if len(node.Rounds) != 10 || node.Stage != "post" {

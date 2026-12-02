@@ -3,7 +3,6 @@ package provision
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -266,10 +265,13 @@ func (s *Service) frozenImplementationScript(r *http.Request, plan uuid.UUID) (s
 	}
 	return *saved, nil
 }
-func implementationFingerprint(script string, nodes []h.ProvisionImplementationNode) string {
+func implementationFingerprint(script string, nodes []h.ProvisionImplementationNode, targets map[uuid.UUID]implementationTarget) string {
 	hash := sha256.Sum256([]byte(script))
-	raw, _ := json.Marshal(nodes)
-	return fingerprintJSON([]string{hex.EncodeToString(hash[:]), string(raw)})
+	serials := make([]string, len(nodes))
+	for i, node := range nodes {
+		serials[i] = value(targets[node.TargetId].serial)
+	}
+	return fingerprintJSON([]any{hex.EncodeToString(hash[:]), nodes, serials})
 }
 func (s *Service) implementationPreview(w http.ResponseWriter, r *http.Request) error {
 	p, err := s.scope(r, "provision.read")
@@ -295,7 +297,7 @@ func (s *Service) implementationPreview(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		return err
 	}
-	digest := implementationFingerprint(script, nodes)
+	digest := implementationFingerprint(script, nodes, targets)
 	if raw := r.URL.Query().Get("target_id"); raw != "" {
 		id, e := uuid.Parse(raw)
 		if e != nil {
@@ -312,9 +314,42 @@ func (s *Service) implementationPreview(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		return err
 	}
-	if r.URL.Query().Get("include_script") == "false" {
-		script = ""
+	out := h.ProvisionImplementationPreview{PlanId: plan.PlanId, Nodes: nodes[start:end], Total: &total, ScriptSha256: digest}
+	query := r.URL.Query()
+	if stage := query.Get("stage"); stage != "" {
+		if query.Get("target_id") == "" || !slices.Contains(implementationStages, stage) {
+			return iam.Invalid
+		}
+		round := 0
+		if raw := query.Get("round"); raw != "" {
+			round, err = strconv.Atoi(raw)
+			if err != nil || round < 1 {
+				return iam.Invalid
+			}
+		}
+		if query.Get("include_script") != "false" {
+			node := nodes[0]
+			var host frozenExecutionNode
+			host.Input.Target, host.Input.Serial, host.Input.Steps = node.TargetId, value(targets[node.TargetId].serial), node.Steps
+			body, artifact := previewFlowsArtifact(script, host, stage, round)
+			if round > 0 && !slices.Contains(artifact.Rounds, round) {
+				return iam.Missing
+			}
+			out.Script, out.Artifact = body, &artifact
+		}
+	} else if query.Get("include_script") != "false" {
+		out.Script = script
 	}
-	iam.JSON(w, 200, h.ProvisionImplementationPreview{PlanId: plan.PlanId, Nodes: nodes[start:end], Total: &total, Script: script, ScriptSha256: digest})
+	// 旧工件的阶段沿用实际调度规则。仅补展示字段，运行签名和上面生成的入参保持原样。
+	for i := range out.Nodes {
+		for j := range out.Nodes[i].Steps {
+			step := &out.Nodes[i].Steps[j]
+			if step.Stage == nil {
+				stage := stepStage(*step)
+				step.Stage = &stage
+			}
+		}
+	}
+	iam.JSON(w, 200, out)
 	return nil
 }

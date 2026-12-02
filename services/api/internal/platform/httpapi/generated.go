@@ -15274,6 +15274,30 @@ func (e ProvisionGetBootArtifactParamsArtifact) Valid() bool {
 	}
 }
 
+// Defines values for ProvisionPreviewImplementationParamsStage.
+const (
+	ProvisionPreviewImplementationParamsStageDisk    ProvisionPreviewImplementationParamsStage = "disk"
+	ProvisionPreviewImplementationParamsStageNetwork ProvisionPreviewImplementationParamsStage = "network"
+	ProvisionPreviewImplementationParamsStageOs      ProvisionPreviewImplementationParamsStage = "os"
+	ProvisionPreviewImplementationParamsStagePost    ProvisionPreviewImplementationParamsStage = "post"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionPreviewImplementationParamsStage enum.
+func (e ProvisionPreviewImplementationParamsStage) Valid() bool {
+	switch e {
+	case ProvisionPreviewImplementationParamsStageDisk:
+		return true
+	case ProvisionPreviewImplementationParamsStageNetwork:
+		return true
+	case ProvisionPreviewImplementationParamsStageOs:
+		return true
+	case ProvisionPreviewImplementationParamsStagePost:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisionGetPreflightParamsTargetKind.
 const (
 	ProvisionGetPreflightParamsTargetKindComputeTray      ProvisionGetPreflightParamsTargetKind = "computeTray"
@@ -27405,6 +27429,24 @@ type ProvisionFirmwareUpload struct {
 	Version       string  `json:"version"`
 }
 
+// ProvisionFlowsArtifact The selected host and round. script in the enclosing preview is the exact Flows Python source. input_json contains the engineering fields of targets[].input before transport compression. Run identity, boot ID, SSH transport and phase are added at dispatch.
+type ProvisionFlowsArtifact struct {
+	InputJson    string                          `json:"input_json"`
+	Round        int                             `json:"round"`
+	Rounds       []int                           `json:"rounds"`
+	ScriptSha256 string                          `json:"script_sha256"`
+	Sections     []ProvisionFlowsArtifactSection `json:"sections"`
+}
+
+// ProvisionFlowsArtifactSection defines model for ProvisionFlowsArtifactSection.
+type ProvisionFlowsArtifactSection struct {
+	InputEnd    int    `json:"input_end"`
+	InputStart  int    `json:"input_start"`
+	Kind        string `json:"kind"`
+	ScriptEnd   *int   `json:"script_end,omitempty"`
+	ScriptStart *int   `json:"script_start,omitempty"`
+}
+
 // ProvisionHardwareFlowReference defines model for ProvisionHardwareFlowReference.
 type ProvisionHardwareFlowReference struct {
 	DispatchId        openapi_types.UUID `json:"dispatch_id"`
@@ -27769,11 +27811,15 @@ type ProvisionImplementationPostStartupMode string
 
 // ProvisionImplementationPreview defines model for ProvisionImplementationPreview.
 type ProvisionImplementationPreview struct {
-	Nodes        []ProvisionImplementationNode `json:"nodes"`
-	PlanId       openapi_types.UUID            `json:"plan_id"`
-	Script       string                        `json:"script"`
-	ScriptSha256 string                        `json:"script_sha256"`
-	Total        *int                          `json:"total,omitempty"`
+	// Artifact The selected host and round. script in the enclosing preview is the exact Flows Python source. input_json contains the engineering fields of targets[].input before transport compression. Run identity, boot ID, SSH transport and phase are added at dispatch.
+	Artifact *ProvisionFlowsArtifact       `json:"artifact,omitempty"`
+	Nodes    []ProvisionImplementationNode `json:"nodes"`
+	PlanId   openapi_types.UUID            `json:"plan_id"`
+	Script   string                        `json:"script"`
+
+	// ScriptSha256 Confirmation token covering the frozen runner and all effective nodes. Used by the run operation.
+	ScriptSha256 string `json:"script_sha256"`
+	Total        *int   `json:"total,omitempty"`
 }
 
 // ProvisionImplementationResume defines model for ProvisionImplementationResume.
@@ -33774,7 +33820,16 @@ type ProvisionPreviewImplementationParams struct {
 	Limit         *int                `form:"limit,omitempty" json:"limit,omitempty"`
 	TargetId      *openapi_types.UUID `form:"target_id,omitempty" json:"target_id,omitempty"`
 	IncludeScript *bool               `form:"include_script,omitempty" json:"include_script,omitempty"`
+
+	// Stage Select the Flows execution artifact for target_id.
+	Stage *ProvisionPreviewImplementationParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+
+	// Round Approved round within stage. Defaults to its first round.
+	Round *int `form:"round,omitempty" json:"round,omitempty"`
 }
+
+// ProvisionPreviewImplementationParamsStage defines parameters for ProvisionPreviewImplementation.
+type ProvisionPreviewImplementationParamsStage string
 
 // ProvisionRunImplementationParams defines parameters for ProvisionRunImplementation.
 type ProvisionRunImplementationParams struct {
@@ -71810,6 +71865,32 @@ func (siw *ServerInterfaceWrapper) ProvisionPreviewImplementation(w http.Respons
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_script"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_script", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "stage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stage", r.URL.Query(), &params.Stage, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stage"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stage", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "round" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "round", r.URL.Query(), &params.Round, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "round"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "round", Err: err})
 		}
 		return
 	}

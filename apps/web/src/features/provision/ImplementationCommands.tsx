@@ -22,6 +22,7 @@ import { ErrorNotice } from "../admin/common";
 import { newPlanningID } from "../kickoff/interactive-api";
 import type { Scope, S, Words, Target } from "./ExecutionShared";
 import { executeHeaders } from "./ExecutionShared";
+import { FlowsExecutionArtifact } from "./FlowsExecutionArtifact";
 import {
   selectStyle,
   stageInfo,
@@ -52,7 +53,11 @@ export function ImplementationCommands({
   const [group, setGroup] = useState("");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
-  const [source, setSource] = useState(false);
+  const source = params.get("content") === "flows";
+  const activeStage = stages.includes(params.get("stage") as Stage)
+    ? (params.get("stage") as Stage)
+    : "os";
+  const round = Number(params.get("round")) || undefined;
   const [dialog, setDialog] = useState(false);
   const [assist, setAssist] = useState(false);
   const [credential, setCredential] = useState("");
@@ -100,12 +105,21 @@ export function ImplementationCommands({
       (p) => {
         const q = new URLSearchParams(p);
         q.set("target_id", id);
+        q.delete("round");
         return q;
       },
       { replace: true },
     );
   const preview = useQuery({
-    queryKey: [...cacheKey, "implementation-preview", plan.plan_id, id, source],
+    queryKey: [
+      ...cacheKey,
+      "implementation-preview",
+      plan.plan_id,
+      id,
+      source,
+      source && activeStage,
+      source && round,
+    ],
     enabled: !!id,
     retry: false,
     queryFn: ({ signal }) =>
@@ -114,7 +128,13 @@ export function ImplementationCommands({
           signal,
           params: {
             path: { plan_id: plan.plan_id },
-            query: { target_id: id, include_script: source, limit: 1 },
+            query: {
+              target_id: id,
+              include_script: source,
+              stage: source ? activeStage : undefined,
+              round: source ? round : undefined,
+              limit: 1,
+            },
           },
         })
         .then(unwrap),
@@ -179,23 +199,25 @@ export function ImplementationCommands({
         ? [...new Set([...prev, ...ids])]
         : prev.filter((id) => !ids.includes(id)),
     );
-  const activeStage = stages.includes(params.get("stage") as Stage)
-    ? (params.get("stage") as Stage)
-    : "os";
   const focusStage = (stage: Stage) => {
     setParams(
       (p) => {
         const q = new URLSearchParams(p);
         q.set("stage", stage);
+        q.delete("round");
         return q;
       },
       { replace: true },
     );
-    setSource(false);
   };
   const stageSteps =
     node?.steps.filter((step) => step.stage === activeStage) ?? [];
-  const historical = node?.steps.filter((s) => !s.stage) ?? [];
+  const issues = [
+    ...new Set([
+      ...(node?.blocked ?? []),
+      ...(node?.stage_issues?.[activeStage] ?? []),
+    ]),
+  ];
   const header = new Date(plan.created_at).toLocaleString();
   return (
     <div className="space-y-3">
@@ -355,10 +377,20 @@ export function ImplementationCommands({
               variant={source ? "secondary" : "outline"}
               size="sm"
               aria-pressed={source}
-              onClick={() => setSource(!source)}
+              onClick={() =>
+                setParams(
+                  (p) => {
+                    const q = new URLSearchParams(p);
+                    if (source) q.delete("content");
+                    else q.set("content", "flows");
+                    return q;
+                  },
+                  { replace: true },
+                )
+              }
             >
               <Code2 />
-              {w("完整执行脚本", "Full script")}
+              {w("Flows 执行内容", "Flows execution content")}
             </Button>
           </header>
           <div className="space-y-3 p-4">
@@ -378,25 +410,42 @@ export function ImplementationCommands({
                 )}
               </p>
             ) : null}
-            {node?.blocked.map((b) => (
-              <p
-                key={b}
-                className="flex items-start gap-2 text-sm text-destructive"
-              >
-                <AlertCircle className="size-4 shrink-0" />
-                {b}
-              </p>
-            ))}
+            {issues.length > 0 && (
+              <div className="space-y-1 border-s-2 border-destructive/50 ps-3">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <AlertCircle className="size-4 shrink-0 text-destructive" />
+                  {w("本阶段暂不能派发", "Stage dispatch blocked")} ·{" "}
+                  {issues.length}
+                </div>
+                <ul
+                  tabIndex={0}
+                  aria-label={w("待处理事项", "Dispatch issues")}
+                  className="max-h-16 overflow-y-auto text-xs leading-5 text-muted-foreground focus-visible:outline-ring"
+                >
+                  {issues.map((issue) => (
+                    <li key={issue}>{issue}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {source
-              ? preview.data?.script && (
-                  <>
-                    <pre className="max-h-[56vh] overflow-auto rounded-lg border bg-muted/40 p-4 font-mono text-xs leading-relaxed">
-                      {preview.data.script}
-                    </pre>
-                    <div className="break-all font-mono text-xs text-muted-foreground">
-                      SHA-256 {preview.data.script_sha256}
-                    </div>
-                  </>
+              ? preview.data?.artifact && (
+                  <FlowsExecutionArtifact
+                    artifact={preview.data.artifact}
+                    script={preview.data.script}
+                    stage={activeStage}
+                    w={w}
+                    changeRound={(n) =>
+                      setParams(
+                        (p) => {
+                          const q = new URLSearchParams(p);
+                          q.set("round", String(n));
+                          return q;
+                        },
+                        { replace: true },
+                      )
+                    }
+                  />
                 )
               : node && (
                   <>
@@ -407,14 +456,8 @@ export function ImplementationCommands({
                         stageInfo[activeStage].label[1],
                       )}
                     </h3>
-                    {node.stage_issues?.[activeStage]?.map((m) => (
-                      <p className="text-sm text-destructive" key={m}>
-                        {m}
-                      </p>
-                    ))}
                     {stageSteps.length === 0 &&
-                      !node.stage_issues?.[activeStage]?.length &&
-                      !historical.length && (
+                      !node.stage_issues?.[activeStage]?.length && (
                         <p className="py-4 text-sm text-muted-foreground">
                           {w(
                             "该阶段没有已编制的变更。",
@@ -440,9 +483,10 @@ export function ImplementationCommands({
                             {step.blocking_reason}
                           </p>
                         )}
-                        {step.command && (
+                        {(step.command || step.arguments.length > 0) && (
                           <pre className="overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-sm leading-relaxed">
-                            {step.command}
+                            {step.command ||
+                              JSON.stringify(step.arguments, null, 2)}
                           </pre>
                         )}
                         {step.readback.length > 0 && (
@@ -455,21 +499,6 @@ export function ImplementationCommands({
                         )}
                       </article>
                     ))}
-                    {historical.length > 0 && (
-                      <section className="space-y-2">
-                        <h3 className="text-sm font-semibold">
-                          {w("历史工件参数", "Historical artifact input")}
-                        </h3>
-                        {historical.map((s, i) => (
-                          <div className="border-t py-2 text-xs" key={i}>
-                            <b>{s.kind}</b>
-                            <pre className="mt-1 overflow-auto">
-                              {JSON.stringify(s.arguments, null, 2)}
-                            </pre>
-                          </div>
-                        ))}
-                      </section>
-                    )}
                   </>
                 )}
           </div>
@@ -483,10 +512,10 @@ export function ImplementationCommands({
             return (
               <Button
                 key={s}
-                variant={activeStage === s && !source ? "secondary" : "ghost"}
+                variant={activeStage === s ? "secondary" : "ghost"}
                 size="sm"
                 className="justify-start"
-                aria-pressed={activeStage === s && !source}
+                aria-pressed={activeStage === s}
                 onClick={() => focusStage(s)}
               >
                 <Icon />

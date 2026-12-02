@@ -31,6 +31,7 @@ def action_result(ok, value):
     return {"status": "aligned" if ok else "drift", "readback": str(value)}
 
 
+# keel:scope network
 ROCE_STARTUP = """
 if __name__ == "__main__":
     import sys
@@ -81,6 +82,7 @@ def persistent_roce(item, apply):
     return action_result(current["status"] == "aligned" and not changed and enabled, current["after"])
 
 
+# keel:scope os
 def approved_packages(rows, apply):
     osinfo = platform.freedesktop_os_release()
     arch = execute_argv(["dpkg", "--print-architecture"])
@@ -170,6 +172,7 @@ def approved_packages(rows, apply):
     return action_result(not wanted, json.dumps(actual))
 
 
+# keel:scope post
 def policy_file(path, body, command, observe, apply):
     same = Path(path).is_file() and Path(path).read_text() == body
     actual, ok = observe()
@@ -225,6 +228,7 @@ def startup_action(mode, commands, apply):
     return action_result(ok, "Removed" if mode == "disabled" and ok else ("Registered for next boot" if ok else "Startup configuration differs"))
 
 
+# keel:scope disk
 def volume_action(spec, apply):
     source, mount, fstype = spec["source"], spec["mount_point"], spec["filesystem"]
     opts = spec.get("options") or ["defaults"]
@@ -344,6 +348,7 @@ def volume_action(spec, apply):
     return action_result(persistent and ok, current)
 
 
+# keel:scope network
 def changes_ssh_path(item, artifact, before, parents, route, local):
     _, _, devices = artifact
     if parents.isdisjoint(devices):
@@ -566,180 +571,4 @@ def verify_rdma_binding(spec):
         )
     return action_result(True, json.dumps(observed, ensure_ascii=False))
 
-
-def implementation_action(step, apply):
-    kind, args = step["kind"], step["arguments"]
-    if kind == "apt_packages":
-        return approved_packages(json.loads(args[0]), apply)
-    if kind == "kernel":
-        running = platform.release()
-        desired = args[0]
-        if not Path("/boot/vmlinuz-" + desired).is_file():
-            return {
-                "status": "unavailable" if apply else "drift",
-                "readback": "Kernel image missing: " + desired,
-            }
-        cfg = read("/boot/grub/grub.cfg")
-        linuxid = re.search(
-            r"^[ \t]*menuentry .*?'(gnulinux-"
-            + re.escape(desired)
-            + r"-advanced-[^']+)'",
-            cfg,
-            re.M,
-        )
-        menuid = re.search(r"^[ \t]*submenu .*?'(gnulinux-advanced-[^']+)'", cfg, re.M)
-        if not (linuxid and menuid):
-            raise ValueError(
-                "Boot loader has no verified entry for selected kernel: " + desired
-            )
-        entry = menuid[1] + ">" + linuxid[1]
-        config = Path("/etc/default/grub.d/99-keel-kernel.cfg")
-        body = "GRUB_DEFAULT=" + shlex.quote(entry) + "\n"
-        saved = config.is_file() and config.read_text() == body
-        if saved and running == desired:
-            return action_result(True, running)
-        if apply:
-            if not saved:
-                atomic_config(config, body)
-                execute_argv(["update-grub"], 120)
-            if running != desired:
-                execute_argv(["grub-reboot", entry])
-                return {
-                    "status": "reboot_required",
-                    "readback": "Next boot: " + desired,
-                }
-            return action_result(True, running)
-        return action_result(False, running)
-    if kind == "module":
-        name = args[0]
-        loaded = Path("/sys/module", name.replace("-", "_")).is_dir()
-        file = "/etc/modules-load.d/80-keel-" + name + ".conf"
-        return policy_file(
-            file,
-            name + "\n",
-            ["modprobe", name],
-            lambda: (name, Path("/sys/module", name.replace("-", "_")).is_dir()),
-            apply,
-        )
-    if kind == "startup_script":
-        return startup_action(args[0], args[1], apply)
-    if kind == "driver_module":
-        module, error = probe(["modinfo", "-k", args[0], "-F", "filename", "nvidia"])
-        return action_result(not error and bool(module), error or module)
-    if kind == "gpu_inventory":
-        inventory, error = probe(step["readback"])
-        return action_result(not error and any(row.startswith("GPU-") for row in inventory.splitlines()), error or inventory)
-    if kind == "volume":
-        return volume_action(json.loads(args[0]), apply)
-    if kind == "host_network_batch":
-        if apply and len(args) > 1:
-            for link in json.loads(args[1]):
-                check_peer(link, physical_interface(link.get("permanent_mac")))
-        return apply_network_group(json.loads(args[0]), apply)
-    if kind == "sysctl":
-        key, val = args
-        return policy_file(
-            "/etc/sysctl.d/80-keel-" + key + ".conf",
-            key + " = " + val + "\n",
-            ["sysctl", "-w", key + "=" + val],
-            lambda: (x := execute_argv(["sysctl", "-n", key]), x == val),
-            apply,
-        )
-    if kind in ("ntp", "dns"):
-        if kind == "dns":
-            unit = "systemd-resolved"
-            path = "/etc/systemd/resolved.conf.d/80-keel.conf"
-            body = "[Resolve]\nDNS=" + " ".join(args) + "\n"
-
-            def observe():
-                out, err = probe(["resolvectl", "dns"])
-                global_servers = next(
-                    (
-                        line.partition(":")[2].split()
-                        for line in (out or "").splitlines()
-                        if line.startswith("Global:")
-                    ),
-                    [],
-                )
-                return out, not err and set(args) <= set(global_servers)
-        else:
-            unit = "systemd-timesyncd"
-            path = "/etc/systemd/timesyncd.conf.d/80-keel.conf"
-            body = "[Time]\nNTP=" + " ".join(args) + "\n"
-
-            def observe():
-                out, err = probe(
-                    [
-                        "timedatectl",
-                        "show-timesync",
-                        "-p",
-                        "SystemNTPServers",
-                        "--value",
-                    ]
-                )
-                return out, not err and set(args) <= set((out or "").split())
-
-        if (
-            execute_argv(["systemctl", "show", unit, "-p", "LoadState", "--value"])
-            != "loaded"
-        ):
-            raise ValueError("Project host lacks selected service: " + unit)
-        return policy_file(path, body, ["systemctl", "restart", unit], observe, apply)
-    if kind == "service":
-        name, cmd, boot = args
-        expected = {
-            "ActiveState=" + ("active" if cmd == "start" else "inactive"),
-            "UnitFileState=" + ("enabled" if boot == "enable" else "disabled"),
-        }
-        actual = execute_argv(step["readback"])
-        if apply and not expected.issubset(actual.splitlines()):
-            execute_argv(["systemctl", boot, name])
-            execute_argv(["systemctl", cmd, name])
-            actual = execute_argv(step["readback"])
-        return action_result(expected.issubset(actual.splitlines()), actual)
-    if kind == "runtime_version":
-        name, goal = args
-        actual = collect_versions()[0].get(name, "")
-        if ".." in goal:
-            lo, hi = goal.split("..", 1)
-
-            def ver(s):
-                if not re.fullmatch(r"[0-9]+(\.[0-9]+){0,7}", s):
-                    return ()
-                seq = tuple(int(x) for x in s.split("."))
-                return seq + (0,) * (8 - len(seq))
-
-            match = (
-                bool(ver(actual))
-                and (not lo or ver(lo) <= ver(actual))
-                and (not hi or ver(actual) <= ver(hi))
-            )
-        else:
-            match = goal == actual
-        return action_result(match, actual)
-    if kind == "rdma_binding":
-        return verify_rdma_binding(json.loads(args[0]))
-    if kind in ("host_roce_version", "host_roce"):
-        return persistent_roce(dict(kind=kind, name=args[0], value=args[1]), apply)
-    if kind in {
-        "driver_package",
-        "software_package",
-        "timezone",
-        "service_state",
-        "host_network",
-    }:
-        item = dict(kind=kind, name=args[0], value=args[1])
-        identity = read("/sys/class/dmi/id/product_serial")
-        row = alignment_settings(
-            dict(
-                mode="apply" if apply else "preview",
-                serial=identity,
-                settings=[item],
-                apply=[item] if apply else [],
-            ),
-            identity,
-        )[0]
-        if row["status"] not in ("drift", "aligned"):
-            raise ValueError(row.get("detail") or str(row["status"]))
-        return {"status": row["status"], "readback": row["after"]}
-    raise ValueError("Unsupported implementation operation: " + kind)
+# keel:scope *

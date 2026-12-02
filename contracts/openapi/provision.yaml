@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.22.0
+  version: 0.23.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -173,6 +173,8 @@ paths:
       - {name: limit, in: query, schema: {type: integer}}
       - {name: target_id, in: query, schema: {type: string, format: uuid}}
       - {name: include_script, in: query, schema: {type: boolean}}
+      - {name: stage, in: query, description: Select the Flows execution artifact for target_id., schema: {type: string, enum: [os, network, disk, post]}}
+      - {name: round, in: query, description: Approved round within stage. Defaults to its first round., schema: {type: integer, minimum: 1}}
       - name: plan_id
         in: path
         required: true
@@ -1801,10 +1803,34 @@ components:
           type: string
         script_sha256:
           type: string
+          description: Confirmation token covering the frozen runner and all effective nodes. Used by the run operation.
+        artifact:
+          $ref: '#/components/schemas/ProvisionFlowsArtifact'
         nodes:
           type: array
           items:
             $ref: '#/components/schemas/ProvisionImplementationNode'
+    ProvisionFlowsArtifact:
+      type: object
+      description: The selected host and round. script in the enclosing preview is the exact Flows Python source. input_json contains the engineering fields of targets[].input before transport compression. Run identity, boot ID, SSH transport and phase are added at dispatch.
+      required: [round, rounds, input_json, script_sha256, sections]
+      properties:
+        round: {type: integer}
+        rounds: {type: array, items: {type: integer}}
+        input_json: {type: string}
+        script_sha256: {type: string}
+        sections:
+          type: array
+          items: {$ref: '#/components/schemas/ProvisionFlowsArtifactSection'}
+    ProvisionFlowsArtifactSection:
+      type: object
+      required: [kind, input_start, input_end]
+      properties:
+        kind: {type: string}
+        input_start: {type: integer}
+        input_end: {type: integer}
+        script_start: {type: integer}
+        script_end: {type: integer}
     ProvisionImplementationStart:
       type: object
       required:

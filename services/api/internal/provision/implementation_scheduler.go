@@ -217,10 +217,11 @@ func (s *Service) HandleImplementationRun(ctx context.Context, job jobs.Job, che
 			eligible = append(eligible, i)
 		}
 	}
-	requestBytes := len(script) + 4096
+	requestBytes := len(flowsStageScript(script, next.Stage)) + 4096
+	structured := strings.HasPrefix(script, stageSourceV1)
 	for _, index := range eligible {
 		m := &runtime.Members[index]
-		params, err := roundNode(in.Run, next, byTarget[m.Target], m.Boot)
+		params, err := roundNode(in.Run, next, byTarget[m.Target], m.Boot, structured)
 		if err != nil {
 			failMember(m, err.Error())
 			dirty = true
@@ -284,13 +285,13 @@ func (s *Service) HandleImplementationRun(ctx context.Context, job jobs.Job, che
 	return s.registerImplementationEvidence(ctx, actor, in.Run, job.Attempts >= job.MaxAttempts)
 }
 
-func roundNode(run uuid.UUID, r executionRound, n frozenExecutionNode, boot string) (f.ScriptBatchNode, error) {
-	args := map[string]any{"target_id": n.Input.Target, "serial": n.Input.Serial, "run_id": run, "dispatch_id": r.ID, "stage": r.Stage, "round": r.Round, "phase": r.Phase, "boot_id": boot}
+func roundNode(run uuid.UUID, r executionRound, n frozenExecutionNode, boot string, structured bool) (f.ScriptBatchNode, error) {
+	var steps []h.ProvisionImplementationStep
 	if r.Phase == "apply" || r.Phase == "verify" {
-		steps := currentSteps(n, r.Stage, r.Round)
-		args["steps"] = steps
-		args["command_set"] = fingerprintJSON(steps)
+		steps = currentSteps(n, r.Stage, r.Round)
 	}
+	args := roundEngineeringInput(n, r.Stage, r.Round, steps, structured)
+	args["run_id"], args["dispatch_id"], args["phase"], args["boot_id"] = run, r.ID, r.Phase, boot
 	data, err := json.Marshal(args)
 	if err != nil {
 		return f.ScriptBatchNode{}, err
@@ -333,13 +334,15 @@ func (s *Service) reconcileImplementationRound(ctx context.Context, actor iam.Pr
 	if r.Flow == nil {
 		// 轮次已持久化授权。即使客户端未拿到第一次投递的回执，也必须以同键取回；
 		// 暂停仅作用于下一道边界，不删除正在投递的轮次。
+		structured := strings.HasPrefix(script, stageSourceV1)
+		script = flowsStageScript(script, r.Stage)
 		var targets []f.ScriptBatchNode
 		for _, id := range r.Targets {
 			m := active[id]
 			if m == nil {
 				return fmt.Errorf("missing member in frozen implementation dispatch %s", r.ID)
 			}
-			n, e := roundNode(run, r, hosts[id], m.Boot)
+			n, e := roundNode(run, r, hosts[id], m.Boot, structured)
 			if e != nil {
 				return e
 			}

@@ -1,0 +1,6 @@
+.monaco-editor .provision-artifact-highlight {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.monaco-editor .provision-artifact-gutter {
+  border-inline-start: 3px solid var(--primary);
+}

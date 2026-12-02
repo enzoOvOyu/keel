@@ -19968,6 +19968,21 @@ export interface components {
             runs: components["schemas"]["ProvisionImplementationRun"][];
             targets: components["schemas"]["ProvisionImplementationTargetInput"][];
         };
+        ProvisionFlowsArtifactSection: {
+            kind: string;
+            input_start: number;
+            input_end: number;
+            script_start?: number;
+            script_end?: number;
+        };
+        /** @description The selected host and round. script in the enclosing preview is the exact Flows Python source. input_json contains the engineering fields of targets[].input before transport compression. Run identity, boot ID, SSH transport and phase are added at dispatch. */
+        ProvisionFlowsArtifact: {
+            round: number;
+            rounds: number[];
+            input_json: string;
+            script_sha256: string;
+            sections: components["schemas"]["ProvisionFlowsArtifactSection"][];
+        };
         ProvisionImplementationStep: {
             stage?: string;
             round?: number;
@@ -19995,7 +20010,9 @@ export interface components {
             /** Format: uuid */
             plan_id: string;
             script: string;
+            /** @description Confirmation token covering the frozen runner and all effective nodes. Used by the run operation. */
             script_sha256: string;
+            artifact?: components["schemas"]["ProvisionFlowsArtifact"];
             nodes: components["schemas"]["ProvisionImplementationNode"][];
         };
         ProvisionImplementationAdvice: {
@@ -42416,6 +42433,10 @@ export interface operations {
                 limit?: number;
                 target_id?: string;
                 include_script?: boolean;
+                /** @description Select the Flows execution artifact for target_id. */
+                stage?: "os" | "network" | "disk" | "post";
+                /** @description Approved round within stage. Defaults to its first round. */
+                round?: number;
             };
             header?: never;
             path: {
