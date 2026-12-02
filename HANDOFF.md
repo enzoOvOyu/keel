@@ -152,6 +152,8 @@
 
 ## Provision
 
+- **待实施设计（2026-12-02）**。[服务器实施工作台任务书](keel-v2-master-spec/Keel-Provision-Alignment-Workbench-Refactor-Taskbook.md) 已按现有 0.17.0 代码修订。按服务器角色编制基线，逐机依次执行 OS（首启后的内核与驱动）、Network、Disk、Post，定义了分轮重启复核、地址分配和实际事实登记的验收边界。
+
 - Provision 0.15.0 上线「实施工作台」首版。按装机批次及服务器类型建立实施组，保存精确 APT 包版本、systemd 运行和开机状态、独立 Ethernet 的逐机 IPv4/IPv6 静态地址。方案修订、命令预览与 Flows 实施任务独立持久化。旧配置拉齐页面已由三阶段路由替换，历史后端与已有交付入口沿原契约读取。B300 GPU 与管理节点已验证不同包版本的模拟下发和回读。后续范围和现场边界见 [验收记录](docs/qa/provision-alignment/README.md) 与 [重写任务书](keel-v2-master-spec/Keel-Provision-Alignment-Workbench-Refactor-Taskbook.md)。
 
 - Provision 0.17.0 的方案编制按 Kickoff 角色读取已固定装机输入，参数表分角色软件和按用途的主机网络。已确认包、版本、Bond/VLAN 与地址作为实施输入继承。网络表仅列可补地址目标，支持逐机填写及批量粘贴源路由参数。保存固定逐机有效节点和发布来源，命令预览读取该版本，实际执行再检查设备当前 SSH 就绪。B300 实测项目的 16 条计算连接中仅 15 条进入待补地址列表。 [验收记录](docs/qa/provision-alignment/README.md)
