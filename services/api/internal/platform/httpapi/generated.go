@@ -11269,6 +11269,24 @@ func (e ProvisionBaselineRecordState) Valid() bool {
 	}
 }
 
+// Defines values for ProvisionBatchCreateInstallerMode.
+const (
+	ManagedUbuntu ProvisionBatchCreateInstallerMode = "managed_ubuntu"
+	SiteScript    ProvisionBatchCreateInstallerMode = "site_script"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionBatchCreateInstallerMode enum.
+func (e ProvisionBatchCreateInstallerMode) Valid() bool {
+	switch e {
+	case ManagedUbuntu:
+		return true
+	case SiteScript:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisionBiosSnapshotState.
 const (
 	ProvisionBiosSnapshotStateAvailable   ProvisionBiosSnapshotState = "available"
@@ -11599,6 +11617,27 @@ func (e ProvisionImplementationGroupKind) Valid() bool {
 	}
 }
 
+// Defines values for ProvisionImplementationPostStartupMode.
+const (
+	ProvisionImplementationPostStartupModeDisabled ProvisionImplementationPostStartupMode = "disabled"
+	ProvisionImplementationPostStartupModeRcLocal  ProvisionImplementationPostStartupMode = "rc_local"
+	ProvisionImplementationPostStartupModeSystemd  ProvisionImplementationPostStartupMode = "systemd"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionImplementationPostStartupMode enum.
+func (e ProvisionImplementationPostStartupMode) Valid() bool {
+	switch e {
+	case ProvisionImplementationPostStartupModeDisabled:
+		return true
+	case ProvisionImplementationPostStartupModeRcLocal:
+		return true
+	case ProvisionImplementationPostStartupModeSystemd:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisionImplementationVolumeFilesystem.
 const (
 	Ext4 ProvisionImplementationVolumeFilesystem = "ext4"
@@ -11755,6 +11794,54 @@ func (e ProvisionInventoryCoverageSourceStates) Valid() bool {
 	case ProvisionInventoryCoverageSourceStatesPartial:
 		return true
 	case ProvisionInventoryCoverageSourceStatesUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionNICBindingBasis.
+const (
+	ProvisionNICBindingBasisBootPort     ProvisionNICBindingBasis = "boot_port"
+	ProvisionNICBindingBasisLldp         ProvisionNICBindingBasis = "lldp"
+	ProvisionNICBindingBasisOperator     ProvisionNICBindingBasis = "operator"
+	ProvisionNICBindingBasisPermanentMac ProvisionNICBindingBasis = "permanent_mac"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionNICBindingBasis enum.
+func (e ProvisionNICBindingBasis) Valid() bool {
+	switch e {
+	case ProvisionNICBindingBasisBootPort:
+		return true
+	case ProvisionNICBindingBasisLldp:
+		return true
+	case ProvisionNICBindingBasisOperator:
+		return true
+	case ProvisionNICBindingBasisPermanentMac:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionNICBindingState.
+const (
+	ProvisionNICBindingStateAwaitingInventory ProvisionNICBindingState = "awaiting_inventory"
+	ProvisionNICBindingStateConflict          ProvisionNICBindingState = "conflict"
+	ProvisionNICBindingStateMatched           ProvisionNICBindingState = "matched"
+	ProvisionNICBindingStateUnmatched         ProvisionNICBindingState = "unmatched"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionNICBindingState enum.
+func (e ProvisionNICBindingState) Valid() bool {
+	switch e {
+	case ProvisionNICBindingStateAwaitingInventory:
+		return true
+	case ProvisionNICBindingStateConflict:
+		return true
+	case ProvisionNICBindingStateMatched:
+		return true
+	case ProvisionNICBindingStateUnmatched:
 		return true
 	default:
 		return false
@@ -15084,10 +15171,17 @@ func (e GetProjectDeletion200JSONResponseBodyStatus) Valid() bool {
 
 // Defines values for ProvisionGetBootArtifactParamsArtifact.
 const (
-	ProvisionGetBootArtifactParamsArtifactBootIpxe  ProvisionGetBootArtifactParamsArtifact = "boot.ipxe"
-	ProvisionGetBootArtifactParamsArtifactEntryIpxe ProvisionGetBootArtifactParamsArtifact = "entry.ipxe"
-	ProvisionGetBootArtifactParamsArtifactImage     ProvisionGetBootArtifactParamsArtifact = "image"
-	ProvisionGetBootArtifactParamsArtifactPlanJson  ProvisionGetBootArtifactParamsArtifact = "plan.json"
+	ProvisionGetBootArtifactParamsArtifactBootIpxe              ProvisionGetBootArtifactParamsArtifact = "boot.ipxe"
+	ProvisionGetBootArtifactParamsArtifactEntryIpxe             ProvisionGetBootArtifactParamsArtifact = "entry.ipxe"
+	ProvisionGetBootArtifactParamsArtifactImage                 ProvisionGetBootArtifactParamsArtifact = "image"
+	ProvisionGetBootArtifactParamsArtifactInitrd                ProvisionGetBootArtifactParamsArtifact = "initrd"
+	ProvisionGetBootArtifactParamsArtifactManagementNetplanYaml ProvisionGetBootArtifactParamsArtifact = "management-netplan.yaml"
+	ProvisionGetBootArtifactParamsArtifactMetaData              ProvisionGetBootArtifactParamsArtifact = "meta-data"
+	ProvisionGetBootArtifactParamsArtifactNicInventoryPy        ProvisionGetBootArtifactParamsArtifact = "nic-inventory.py"
+	ProvisionGetBootArtifactParamsArtifactPlanJson              ProvisionGetBootArtifactParamsArtifact = "plan.json"
+	ProvisionGetBootArtifactParamsArtifactUserData              ProvisionGetBootArtifactParamsArtifact = "user-data"
+	ProvisionGetBootArtifactParamsArtifactVendorData            ProvisionGetBootArtifactParamsArtifact = "vendor-data"
+	ProvisionGetBootArtifactParamsArtifactVmlinuz               ProvisionGetBootArtifactParamsArtifact = "vmlinuz"
 )
 
 // Valid indicates whether the value is a known member of the ProvisionGetBootArtifactParamsArtifact enum.
@@ -15099,7 +15193,21 @@ func (e ProvisionGetBootArtifactParamsArtifact) Valid() bool {
 		return true
 	case ProvisionGetBootArtifactParamsArtifactImage:
 		return true
+	case ProvisionGetBootArtifactParamsArtifactInitrd:
+		return true
+	case ProvisionGetBootArtifactParamsArtifactManagementNetplanYaml:
+		return true
+	case ProvisionGetBootArtifactParamsArtifactMetaData:
+		return true
+	case ProvisionGetBootArtifactParamsArtifactNicInventoryPy:
+		return true
 	case ProvisionGetBootArtifactParamsArtifactPlanJson:
+		return true
+	case ProvisionGetBootArtifactParamsArtifactUserData:
+		return true
+	case ProvisionGetBootArtifactParamsArtifactVendorData:
+		return true
+	case ProvisionGetBootArtifactParamsArtifactVmlinuz:
 		return true
 	default:
 		return false
@@ -26953,12 +27061,24 @@ type ProvisionBatchCreate struct {
 		BootMac string             `json:"boot_mac"`
 	} `json:"boot_targets,omitempty"`
 	CmdbRevisionId *openapi_types.UUID `json:"cmdb_revision_id,omitempty"`
-	ManifestId     *openapi_types.UUID `json:"manifest_id,omitempty"`
+
+	// InstallerMode Without this field existing callers use their pinned site script, or managed Ubuntu if ssh_access is supplied.
+	InstallerMode *ProvisionBatchCreateInstallerMode `json:"installer_mode,omitempty"`
+
+	// ManagementPool Optional allocation for unaddressed in-band management attachments.
+	ManagementPool *ProvisionPXEAddressPool `json:"management_pool,omitempty"`
+	ManifestId     *openapi_types.UUID      `json:"manifest_id,omitempty"`
 
 	// PrepareBoot Whether to queue preparation for supplied MACs when the boot service is configured. Defaults to true for existing callers.
 	PrepareBoot *bool               `json:"prepare_boot,omitempty"`
 	ReleaseId   *openapi_types.UUID `json:"release_id,omitempty"`
+
+	// SshAccess Enroll the project SSH public key and automatically collect installed host inventory over the verified management path.
+	SshAccess *ProvisionPXEAccess `json:"ssh_access,omitempty"`
 }
+
+// ProvisionBatchCreateInstallerMode Without this field existing callers use their pinned site script, or managed Ubuntu if ssh_access is supplied.
+type ProvisionBatchCreateInstallerMode string
 
 // ProvisionBatchDetail defines model for ProvisionBatchDetail.
 type ProvisionBatchDetail struct {
@@ -27014,9 +27134,21 @@ type ProvisionBootPlan struct {
 	Hostname     *string            `json:"hostname,omitempty"`
 	ImageSha256  string             `json:"image_sha256"`
 	ImageUrl     string             `json:"image_url"`
-	ReportUrl    string             `json:"report_url"`
-	SerialNumber *string            `json:"serial_number,omitempty"`
-	TargetDisk   *string            `json:"target_disk,omitempty"`
+
+	// ManagementNetplanUrl Ubuntu Netplan YAML for the installed management attachment.
+	ManagementNetplanUrl *string `json:"management_netplan_url,omitempty"`
+
+	// NicProbeUrl Read-only Python probe for a site installer to include in its installed OS receipt.
+	NicProbeUrl  *string `json:"nic_probe_url,omitempty"`
+	ReportUrl    string  `json:"report_url"`
+	SerialNumber *string `json:"serial_number,omitempty"`
+
+	// SshAuthorizedKey Project public key to install for ssh_username.
+	SshAuthorizedKey *string `json:"ssh_authorized_key,omitempty"`
+
+	// SshUsername Installed host account for verified management access.
+	SshUsername *string `json:"ssh_username,omitempty"`
+	TargetDisk  *string `json:"target_disk,omitempty"`
 }
 
 // ProvisionBootPreparation defines model for ProvisionBootPreparation.
@@ -27111,6 +27243,21 @@ type ProvisionDeliveryCreate struct {
 type ProvisionDeliveryPage struct {
 	Items      []ProvisionDelivery `json:"items"`
 	NextCursor *string             `json:"next_cursor"`
+}
+
+// ProvisionDiscoveredNIC defines model for ProvisionDiscoveredNIC.
+type ProvisionDiscoveredNIC struct {
+	// Kind Physical Linux link type.
+	Kind string `json:"kind"`
+
+	// MacAddress Current observed address (including a bond address).
+	MacAddress   *string                 `json:"mac_address,omitempty"`
+	Name         string                  `json:"name"`
+	Neighbors    *[]ProvisionNICNeighbor `json:"neighbors,omitempty"`
+	PciBdf       *string                 `json:"pci_bdf,omitempty"`
+	PermanentMac *string                 `json:"permanent_mac,omitempty"`
+	PhysicalPort *string                 `json:"physical_port,omitempty"`
+	RdmaDevice   *string                 `json:"rdma_device,omitempty"`
 }
 
 // ProvisionDiscoveredVolume defines model for ProvisionDiscoveredVolume.
@@ -27368,9 +27515,13 @@ type ProvisionImplementationAddressAllocation struct {
 	AddressDomainId *openapi_types.UUID `json:"address_domain_id,omitempty"`
 	Cidr            *string             `json:"cidr,omitempty"`
 	ConnectionId    openapi_types.UUID  `json:"connection_id"`
+	Gateway         *string             `json:"gateway,omitempty"`
 	InterfaceId     *openapi_types.UUID `json:"interface_id,omitempty"`
 	PrefixId        *openapi_types.UUID `json:"prefix_id,omitempty"`
 	Reason          *string             `json:"reason,omitempty"`
+	RouteTable      *int                `json:"route_table,omitempty"`
+	RulePriority    *int                `json:"rule_priority,omitempty"`
+	SourceCidr      *string             `json:"source_cidr,omitempty"`
 	Status          string              `json:"status"`
 	TargetId        openapi_types.UUID  `json:"target_id"`
 }
@@ -27420,10 +27571,13 @@ type ProvisionImplementationGroup struct {
 	Os           *ProvisionImplementationOS            `json:"os,omitempty"`
 	Overrides    *[]ProvisionImplementationOverride    `json:"overrides,omitempty"`
 	Packages     []ProvisionImplementationPackage      `json:"packages"`
-	Post         *ProvisionImplementationPost          `json:"post,omitempty"`
-	Services     []ProvisionImplementationService      `json:"services"`
-	TargetIds    []openapi_types.UUID                  `json:"target_ids"`
-	Volumes      *[]ProvisionImplementationVolume      `json:"volumes,omitempty"`
+
+	// PortBindings Explicit bindings for observed local ports without unique automatic evidence.
+	PortBindings *[]ProvisionNICSelection         `json:"port_bindings,omitempty"`
+	Post         *ProvisionImplementationPost     `json:"post,omitempty"`
+	Services     []ProvisionImplementationService `json:"services"`
+	TargetIds    []openapi_types.UUID             `json:"target_ids"`
+	Volumes      *[]ProvisionImplementationVolume `json:"volumes,omitempty"`
 }
 
 // ProvisionImplementationGroupKind defines model for ProvisionImplementationGroup.Kind.
@@ -27503,11 +27657,19 @@ type ProvisionImplementationPlan struct {
 
 // ProvisionImplementationPost defines model for ProvisionImplementationPost.
 type ProvisionImplementationPost struct {
-	DnsServers *[]string          `json:"dns_servers,omitempty"`
-	NtpServers *[]string          `json:"ntp_servers,omitempty"`
-	Sysctls    *map[string]string `json:"sysctls,omitempty"`
-	Timezone   *string            `json:"timezone,omitempty"`
+	DnsServers  *[]string                               `json:"dns_servers,omitempty"`
+	Modules     *[]string                               `json:"modules,omitempty"`
+	NtpServers  *[]string                               `json:"ntp_servers,omitempty"`
+	StartupMode *ProvisionImplementationPostStartupMode `json:"startup_mode,omitempty"`
+
+	// StartupScript Approved POSIX shell commands for subsequent boots.
+	StartupScript *string            `json:"startup_script,omitempty"`
+	Sysctls       *map[string]string `json:"sysctls,omitempty"`
+	Timezone      *string            `json:"timezone,omitempty"`
 }
+
+// ProvisionImplementationPostStartupMode defines model for ProvisionImplementationPost.StartupMode.
+type ProvisionImplementationPostStartupMode string
 
 // ProvisionImplementationPreview defines model for ProvisionImplementationPreview.
 type ProvisionImplementationPreview struct {
@@ -27601,9 +27763,10 @@ type ProvisionImplementationStep struct {
 
 // ProvisionImplementationTargetInput defines model for ProvisionImplementationTargetInput.
 type ProvisionImplementationTargetInput struct {
-	Architecture   *string             `json:"architecture,omitempty"`
-	AssetId        *openapi_types.UUID `json:"asset_id,omitempty"`
-	CmdbRevisionId *openapi_types.UUID `json:"cmdb_revision_id,omitempty"`
+	Architecture   *string                   `json:"architecture,omitempty"`
+	AssetId        *openapi_types.UUID       `json:"asset_id,omitempty"`
+	CmdbRevisionId *openapi_types.UUID       `json:"cmdb_revision_id,omitempty"`
+	DiscoveredNics *[]ProvisionDiscoveredNIC `json:"discovered_nics,omitempty"`
 
 	// DiscoveredVolumes Complete supported local data volume discovery for the installed identity. Absent when unavailable.
 	DiscoveredVolumes   *[]ProvisionDiscoveredVolume          `json:"discovered_volumes,omitempty"`
@@ -27613,6 +27776,7 @@ type ProvisionImplementationTargetInput struct {
 	Label               *string                               `json:"label,omitempty"`
 	ModelRevisionId     *openapi_types.UUID                   `json:"model_revision_id,omitempty"`
 	Networks            []ProvisionImplementationNetworkInput `json:"networks"`
+	NicBindings         *[]ProvisionNICBinding                `json:"nic_bindings,omitempty"`
 	ParameterRevisionId *openapi_types.UUID                   `json:"parameter_revision_id,omitempty"`
 	ReleaseId           *openapi_types.UUID                   `json:"release_id,omitempty"`
 	Role                *string                               `json:"role,omitempty"`
@@ -27620,6 +27784,7 @@ type ProvisionImplementationTargetInput struct {
 	// RuntimeRequirements Explicit runtime constraints from the adopted engineering parameters.
 	RuntimeRequirements *map[string]string          `json:"runtime_requirements,omitempty"`
 	Settings            []ProvisionAlignmentSetting `json:"settings"`
+	SshAccess           *ProvisionPXEAccess         `json:"ssh_access,omitempty"`
 	TargetId            openapi_types.UUID          `json:"target_id"`
 	Versions            map[string]string           `json:"versions"`
 }
@@ -27693,10 +27858,17 @@ type ProvisionInstallTarget struct {
 	DeliveredRevisionId    *openapi_types.UUID                         `json:"delivered_revision_id,omitempty"`
 
 	// DesiredSoftware Software targets from the installation configuration frozen for this device.
-	DesiredSoftware *map[string]string `json:"desired_software,omitempty"`
-	DeviceRole      *string            `json:"device_role,omitempty"`
-	DisplayName     string             `json:"display_name"`
-	HostLinkCount   *int               `json:"host_link_count,omitempty"`
+	DesiredSoftware  *map[string]string  `json:"desired_software,omitempty"`
+	DeviceRole       *string             `json:"device_role,omitempty"`
+	DiscoveryFlowId  *openapi_types.UUID `json:"discovery_flow_id,omitempty"`
+	DiscoveryMessage *string             `json:"discovery_message,omitempty"`
+
+	// DiscoveryState Per-target result of automatic post-install discovery.
+	DiscoveryState    *string             `json:"discovery_state,omitempty"`
+	DiscoveryTaskId   *openapi_types.UUID `json:"discovery_task_id,omitempty"`
+	DisplayName       string              `json:"display_name"`
+	FirstBootNicCount *int                `json:"first_boot_nic_count,omitempty"`
+	HostLinkCount     *int                `json:"host_link_count,omitempty"`
 
 	// ImageArchitecture CPU architecture of the exact boot image frozen for this target.
 	ImageArchitecture *string `json:"image_architecture,omitempty"`
@@ -27718,6 +27890,7 @@ type ProvisionInstallTarget struct {
 	ParentAssetId       *openapi_types.UUID         `json:"parent_asset_id,omitempty"`
 	ProfileName         *string                     `json:"profile_name,omitempty"`
 	RequiresBmc         *bool                       `json:"requires_bmc,omitempty"`
+	SshAccess           *ProvisionPXEAccess         `json:"ssh_access,omitempty"`
 	State               ProvisionInstallTargetState `json:"state"`
 	TargetDisk          *string                     `json:"target_disk,omitempty"`
 	TargetId            openapi_types.UUID          `json:"target_id"`
@@ -27732,14 +27905,20 @@ type ProvisionInstallTargetState string
 
 // ProvisionInstallerReport defines model for ProvisionInstallerReport.
 type ProvisionInstallerReport struct {
-	BootMac       string                        `json:"boot_mac"`
-	EventId       openapi_types.UUID            `json:"event_id"`
-	KernelVersion *string                       `json:"kernel_version,omitempty"`
-	ManagementIp  *string                       `json:"management_ip,omitempty"`
-	Message       *string                       `json:"message,omitempty"`
-	OsVersion     *string                       `json:"os_version,omitempty"`
-	SerialNumber  *string                       `json:"serial_number,omitempty"`
-	Stage         ProvisionInstallerReportStage `json:"stage"`
+	BootMac string             `json:"boot_mac"`
+	EventId openapi_types.UUID `json:"event_id"`
+
+	// Interfaces Physical interfaces observed in the installed OS at first boot.
+	Interfaces    *[]ProvisionDiscoveredNIC `json:"interfaces,omitempty"`
+	KernelVersion *string                   `json:"kernel_version,omitempty"`
+	ManagementIp  *string                   `json:"management_ip,omitempty"`
+	Message       *string                   `json:"message,omitempty"`
+	OsVersion     *string                   `json:"os_version,omitempty"`
+	SerialNumber  *string                   `json:"serial_number,omitempty"`
+
+	// SshHostKey First boot's Ed25519 host public key.
+	SshHostKey *string                       `json:"ssh_host_key,omitempty"`
+	Stage      ProvisionInstallerReportStage `json:"stage"`
 
 	// TargetDisk Detected explicit disk selector required before an installing report.
 	TargetDisk *string `json:"target_disk,omitempty"`
@@ -27793,6 +27972,35 @@ type ProvisionManifest struct {
 type ProvisionManifestCreate struct {
 	CmdbRevisionId openapi_types.UUID `json:"cmdb_revision_id"`
 	ReleaseId      openapi_types.UUID `json:"release_id"`
+}
+
+// ProvisionNICBinding defines model for ProvisionNICBinding.
+type ProvisionNICBinding struct {
+	Basis        *ProvisionNICBindingBasis `json:"basis,omitempty"`
+	NicName      *string                   `json:"nic_name,omitempty"`
+	PermanentMac *string                   `json:"permanent_mac,omitempty"`
+	PortId       openapi_types.UUID        `json:"port_id"`
+	State        ProvisionNICBindingState  `json:"state"`
+}
+
+// ProvisionNICBindingBasis defines model for ProvisionNICBinding.Basis.
+type ProvisionNICBindingBasis string
+
+// ProvisionNICBindingState defines model for ProvisionNICBinding.State.
+type ProvisionNICBindingState string
+
+// ProvisionNICNeighbor defines model for ProvisionNICNeighbor.
+type ProvisionNICNeighbor struct {
+	Description *string `json:"description,omitempty"`
+	Port        string  `json:"port"`
+	System      string  `json:"system"`
+}
+
+// ProvisionNICSelection defines model for ProvisionNICSelection.
+type ProvisionNICSelection struct {
+	PermanentMac string             `json:"permanent_mac"`
+	PortId       openapi_types.UUID `json:"port_id"`
+	TargetId     openapi_types.UUID `json:"target_id"`
 }
 
 // ProvisionObservationDisposition defines model for ProvisionObservationDisposition.
@@ -27870,6 +28078,20 @@ type ProvisionOobDeviceEnvironment string
 type ProvisionOobRotateWrite struct {
 	Password         *string `json:"password,omitempty"`
 	RecoveryEvidence string  `json:"recovery_evidence"`
+}
+
+// ProvisionPXEAccess defines model for ProvisionPXEAccess.
+type ProvisionPXEAccess struct {
+	CredentialRef string `json:"credential_ref"`
+	Username      string `json:"username"`
+}
+
+// ProvisionPXEAddressPool defines model for ProvisionPXEAddressPool.
+type ProvisionPXEAddressPool struct {
+	AddressDomainId openapi_types.UUID `json:"address_domain_id"`
+	Gateway         *string            `json:"gateway,omitempty"`
+	PrefixId        openapi_types.UUID `json:"prefix_id"`
+	StartAddress    *string            `json:"start_address,omitempty"`
 }
 
 // ProvisionPreflight defines model for ProvisionPreflight.

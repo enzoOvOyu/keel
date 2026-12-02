@@ -50,6 +50,41 @@ const success = new Set([
   "passed",
   "aligned",
 ]);
+function stepLabel(
+  kind: string | undefined,
+  subject: string | undefined,
+  w: Words,
+) {
+  const labels: Record<string, [string, string]> = {
+    apt_packages: ["安装内核、驱动和软件包", "Install approved packages"],
+    kernel: ["启动内核", "Boot kernel"],
+    driver_module: ["目标内核的驱动模块", "Target kernel driver"],
+    gpu_inventory: ["GPU 与驱动回读", "GPU and driver readback"],
+    host_network_batch: [
+      "接口、地址与策略路由",
+      "Interfaces, addresses and routes",
+    ],
+    host_roce_version: ["RoCEv2 模式", "RoCEv2 mode"],
+    host_roce: ["RoCE 服务质量策略", "RoCE QoS"],
+    rdma_binding: ["RDMA 端口与 GID", "RDMA port and GID"],
+    volume: ["数据卷与挂载", "Data volume and mount"],
+    module: ["开机加载模块", "Boot module"],
+    startup_script: ["开机脚本", "Startup script"],
+    runtime_version: ["运行版本", "Runtime version"],
+    timezone: ["时区", "Timezone"],
+    service: ["系统服务", "System service"],
+    ntp: ["时间源", "Time sources"],
+    dns: ["名称解析", "Name resolution"],
+    sysctl: ["内核参数", "System parameters"],
+  };
+  const name = labels[kind ?? ""];
+  const title = name ? w(...name) : (kind ?? "");
+  return subject &&
+    subject !== kind &&
+    !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(subject)
+    ? [title, subject].filter(Boolean).join(" · ")
+    : title;
+}
 function State({ state, w }: { state: string; w: Words }) {
   const Icon = success.has(state)
     ? CheckCircle2
@@ -498,7 +533,7 @@ export function RunResults({
                     {r.steps?.map((step, j) => (
                       <div className="mt-2 border-t pt-2 text-sm" key={j}>
                         <div className="flex flex-wrap items-center gap-3">
-                          <b>{step.subject || step.kind}</b>
+                          <b>{stepLabel(step.kind, step.subject, w)}</b>
                           <State state={step.status} w={w} />
                           {step.started_at && (
                             <DateValue value={step.started_at} />
@@ -703,9 +738,7 @@ function LegacyResults({
               {result?.steps?.map((step) => (
                 <article key={step.index} className="border-t pt-2 text-sm">
                   <header className="flex flex-wrap gap-3">
-                    <strong>
-                      {[step.subject, step.kind].filter(Boolean).join(" · ")}
-                    </strong>
+                    <strong>{stepLabel(step.kind, step.subject, w)}</strong>
                     <span>{step.status}</span>
                     <DateValue value={step.started_at} />
                     <DateValue value={step.ended_at} />

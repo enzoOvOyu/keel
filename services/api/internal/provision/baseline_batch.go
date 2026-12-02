@@ -101,7 +101,7 @@ func (s *Service) enqueueBatchBaseline(r *http.Request, p *iam.Principal, batch 
 		if err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT t.target_id,t.state,host(t.report_address),t.installed_serial,t.installed_at IS NOT NULL,t.display_name,coalesce(t.config#>'{alignment_plan,approved_settings}',t.config->'approved_settings'),(t.config->'alignment_plan')-'host_links'-'approved_settings'
+		rows, err := tx.Query(ctx, `SELECT t.target_id,t.state,host(t.report_address),t.installed_serial,t.installed_at IS NOT NULL,t.display_name,coalesce(t.config#>'{alignment_plan,approved_settings}',t.config->'approved_settings'),(t.config->'alignment_plan')-'host_links'-'approved_settings',coalesce(t.config#>>'{bootstrap,host_key}','')
  FROM provision.install_target t WHERE t.batch_id=$1 AND t.target_id=ANY($2) ORDER BY t.target_id FOR UPDATE`, batch, in.TargetIds)
 		if err != nil {
 			return err
@@ -115,10 +115,11 @@ func (s *Service) enqueueBatchBaseline(r *http.Request, p *iam.Principal, batch 
 			label    string
 			settings []h.ProvisionAlignmentSetting
 			plan     *alignmentPlan
+			hostKey  string
 		}
 		targets, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (target, error) {
 			var t target
-			err := row.Scan(&t.id, &t.state, &t.host, &t.serial, &t.reported, &t.label, &t.settings, &t.plan)
+			err := row.Scan(&t.id, &t.state, &t.host, &t.serial, &t.reported, &t.label, &t.settings, &t.plan, &t.hostKey)
 			return t, err
 		})
 		if err != nil {
@@ -226,7 +227,7 @@ func (s *Service) enqueueBatchBaseline(r *http.Request, p *iam.Principal, batch 
 					m := h.ProvisionBaselineRecordAlignmentMode(mode)
 					record.AlignmentMode = &m
 				}
-				command := baselineCommand{Host: *t.host, Options: access, Mode: mode, Settings: settings, Apply: apply}
+				command := baselineCommand{Host: *t.host, HostKey: t.hostKey, Options: access, Mode: mode, Settings: settings, Apply: apply}
 				if t.plan != nil {
 					command.AlignmentRelease = &t.plan.Release
 					command.Baseline = t.plan.Baseline
@@ -245,6 +246,9 @@ func (s *Service) enqueueBatchBaseline(r *http.Request, p *iam.Principal, batch 
 				result, _ := json.Marshal(record)
 				writes.Queue(`INSERT INTO provision.baseline_run(baseline_id,target_id,created_by,request_hash,dispatch,result)
  VALUES($1,$2,$3,$4,$5,$6)`, record.BaselineId, t.id, p.UserID, collection.Hash, dispatch, result)
+				if workbench == nil && mode == "" {
+					writes.Queue(`UPDATE provision.install_target SET config=jsonb_set(config,'{discovery_task_id}',to_jsonb($2::uuid)) WHERE target_id=$1`, t.id, job)
+				}
 			}
 			if workbench != nil {
 				writes.Queue(`INSERT INTO provision.implementation_registration(run_id,target_id,baseline_id,state) VALUES($1,$2,$3,'collecting')

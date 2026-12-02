@@ -40,6 +40,12 @@ var unitName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.@:-]{0,126}\.service$
 var implementationUser = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]{0,127}$`)
 
 type implementationTarget struct {
+	nics                                            *[]h.ProvisionDiscoveredNIC
+	bindings                                        []h.ProvisionNICBinding
+	bootMAC                                         string
+	bootPaths                                       []InstallBootPath
+	access                                          *h.ProvisionPXEAccess
+	hostKey                                         string
 	requirements                                    map[string]string
 	volumes                                         *[]h.ProvisionDiscoveredVolume
 	id, asset                                       uuid.UUID
@@ -55,7 +61,7 @@ type implementationTarget struct {
 }
 
 func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch uuid.UUID) (map[uuid.UUID]implementationTarget, error) {
-	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT t.target_id,t.asset_id,t.display_name,t.state,host(t.report_address),t.installed_serial,
+	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT t.target_id,t.asset_id,t.display_name,t.state,host(t.report_address),t.installed_serial,t.config#>'{bootstrap,access}',coalesce(t.config#>>'{bootstrap,host_key}',''),
  coalesce((t.config#>>'{alignment_plan,release_id}')::uuid,m.release_id), m.cmdb_revision_id,
  (coalesce(t.config#>>'{alignment_plan,parameter_revision_id}',t.config->>'parameter_revision_id'))::uuid,
  coalesce(nullif(coalesce(t.config#>'{alignment_plan,host_links}',t.config->'host_links'),'null'::jsonb),'[]'::jsonb),
@@ -69,12 +75,12 @@ func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch
   CROSS JOIN LATERAL jsonb_array_elements(receipt.response->'host_settings') setting
   WHERE setting->>'kind'='runtime_version' AND (setting->>'asset_id' IS NULL OR setting->>'asset_id'=t.asset_id::text)
     AND (setting->>'device_role' IS NULL OR setting->>'device_role'=coalesce(v.attributes->>'device_role',v.attributes#>>'{reviewed_import,device_role}',v.attributes#>>'{reviewed_import,engineering,device.role}'))),'{}'::jsonb), coalesce(t.config#>>'{profile,architecture}',''),coalesce(t.config#>>'{profile,baseline,os}',''),nullif(t.config->>'model_revision_id','')::uuid,coalesce(v.asset_type,''),coalesce(v.attributes->>'device_role',v.attributes#>>'{reviewed_import,device_role}',v.attributes#>>'{reviewed_import,engineering,device.role}','')
-, (
-   SELECT x.discovery->'discovered_volumes' FROM provision.baseline_run x
+, baseline.discovery->'discovered_volumes',coalesce(t.boot_mac,''),t.config->'boot_paths',first_boot.payload->'interfaces',CASE WHEN baseline.discovery#>>'{probe_issues,network.truncated}' IS NULL THEN baseline.discovery->'interfaces' END
+ `+targetJoins+` LEFT JOIN LATERAL (SELECT x.discovery FROM provision.baseline_run x
    WHERE x.target_id=t.target_id AND x.collected_at>=t.installed_at AND x.discovery->>'serial_number'=t.installed_serial
-   AND x.result->>'state' IN ('passed','mismatch','recorded') ORDER BY x.created_at DESC,x.baseline_id DESC LIMIT 1
- )
- `+targetJoins+` LEFT JOIN cmdb.revision_member rm ON rm.tenant_id=m.tenant_id AND rm.revision_id=m.cmdb_revision_id AND rm.section='assets' AND rm.object_id=t.asset_id
+   AND x.result->>'state' IN ('passed','mismatch','recorded') ORDER BY x.collected_at DESC,x.baseline_id DESC LIMIT 1) baseline ON true
+ LEFT JOIN LATERAL (SELECT e.payload FROM provision.install_event e WHERE e.target_id=t.target_id AND e.attempt=t.attempt AND e.payload->>'stage'='installed' LIMIT 1) first_boot ON true
+ LEFT JOIN cmdb.revision_member rm ON rm.tenant_id=m.tenant_id AND rm.revision_id=m.cmdb_revision_id AND rm.section='assets' AND rm.object_id=t.asset_id
  LEFT JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
  WHERE `+scopedManifest+` AND b.batch_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, batch)
 	if err != nil {
@@ -85,8 +91,15 @@ func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch
 	for rows.Next() {
 		var t implementationTarget
 		var assetType, role string
-		if err := rows.Scan(&t.id, &t.asset, &t.label, &t.state, &t.host, &t.serial, &t.release, &t.revision, &t.parameters, &t.links, &t.settings, &t.versions, &t.requirements, &t.architecture, &t.imageOS, &t.model, &assetType, &role, &t.volumes); err != nil {
+		var collected *[]h.ProvisionDiscoveredNIC
+		if err := rows.Scan(&t.id, &t.asset, &t.label, &t.state, &t.host, &t.serial, &t.access, &t.hostKey, &t.release, &t.revision, &t.parameters, &t.links, &t.settings, &t.versions, &t.requirements, &t.architecture, &t.imageOS, &t.model, &assetType, &role, &t.volumes, &t.bootMAC, &t.bootPaths, &t.nics, &collected); err != nil {
 			return nil, err
+		}
+		if collected != nil {
+			filtered := slices.DeleteFunc(*collected, func(v h.ProvisionDiscoveredNIC) bool { return v.Kind != "ethernet" && v.Kind != "infiniband" })
+			if len(filtered) > 0 || t.nics == nil {
+				t.nics = &filtered
+			}
 		}
 		t.role = role
 		t.kind = "server"
@@ -187,6 +200,9 @@ func validateImplementation(groups []h.ProvisionImplementationGroup, targets map
 			return invalid("每组需要唯一名称及至少一台设备")
 		}
 		names[name] = true
+		if err := validateNICSelections(g, targets); err != nil {
+			return err
+		}
 		members := map[uuid.UUID]bool{}
 		packages := map[string]bool{}
 		components := map[string]bool{}
@@ -241,8 +257,8 @@ func validateImplementation(groups []h.ProvisionImplementationGroup, targets map
 			table := 0
 			if a.RouteTable != nil {
 				table = *a.RouteTable
-				if a.Gateway == nil || table < 1 || (table >= 253 && table <= 255) || int64(table) > 4294967295 || *a.RulePriority < 1 || int64(*a.RulePriority) > 4294967295 {
-					return invalid("源策略路由需要有效网关、路由表和优先级")
+				if table < 1 || (table >= 253 && table <= 255) || int64(table) > 4294967295 || *a.RulePriority < 1 || int64(*a.RulePriority) > 4294967295 {
+					return invalid("源策略路由需要有效的路由表和优先级")
 				}
 			}
 			if a.SourceCidr != nil {
@@ -254,10 +270,12 @@ func validateImplementation(groups []h.ProvisionImplementationGroup, targets map
 			if a.Gateway != nil {
 				gateway, e := netip.ParseAddr(*a.Gateway)
 				key := a.TargetId.String() + "/" + strconv.Itoa(ip.Addr().BitLen()) + "/" + strconv.Itoa(table)
-				if e != nil || !ip.Contains(gateway) || gateway == ip.Addr() || gateways[key] {
+				if e != nil || !ip.Contains(gateway) || gateway == ip.Addr() || (a.RouteTable != nil || implementationNetworkPurpose(link) == "inband") && gateways[key] {
 					return invalid("每台设备的同地址族同路由表只能配置一个在子网内的默认网关")
 				}
-				gateways[key] = true
+				if a.RouteTable != nil || implementationNetworkPurpose(link) == "inband" {
+					gateways[key] = true
+				}
 			}
 		}
 	}

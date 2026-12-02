@@ -16,7 +16,11 @@ import { Button } from "@keel/ui/components/button";
 import type { Words } from "./ExecutionShared";
 
 export const stageInfo = {
-  os: { label: ["内核与驱动", "Kernel & drivers"], title: "OS", Icon: Cpu },
+  os: {
+    label: ["内核、驱动与软件", "Kernel, drivers & software"],
+    title: "OS",
+    Icon: Cpu,
+  },
   network: { label: ["网络", "Network"], title: "Network", Icon: Network },
   disk: { label: ["数据卷", "Volumes"], title: "Disk", Icon: HardDrive },
   post: {

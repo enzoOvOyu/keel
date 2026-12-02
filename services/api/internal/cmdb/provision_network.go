@@ -10,9 +10,14 @@ import (
 	"github.com/jackc/pgx/v5"
 	c "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
+	h "keel/services/api/internal/platform/httpapi"
 )
 
 type ProvisionInterfaceFact struct {
+	PCIBDF                     string                     `json:"pci_bdf,omitempty"`
+	PhysicalPort               string                     `json:"physical_port,omitempty"`
+	RDMADevice                 string                     `json:"rdma_device,omitempty"`
+	Neighbors                  []h.ProvisionNICNeighbor   `json:"neighbors,omitempty"`
 	Attachment                 *uuid.UUID                 `json:"attachment_id,omitempty"`
 	VLAN                       int                        `json:"vlan_id,omitempty"`
 	Parent                     string                     `json:"parent,omitempty"`
@@ -45,10 +50,14 @@ func (s *Service) provisionHostInterfaces(r *http.Request, tx pgx.Tx, in Reviewe
 	}
 	names := make(map[string]int, len(in.Interfaces))
 	macs := make(map[string]int, len(in.Interfaces))
+	permanent := make(map[string]int, len(in.Interfaces))
 	for _, iface := range in.Interfaces {
 		names[iface.Name]++
 		if mac := provisionObservedMAC(iface.MAC); mac != nil {
 			macs[*mac]++
+		}
+		if mac := provisionObservedMAC(iface.PermanentMAC); mac != nil && (iface.Kind == "ethernet" || iface.Kind == "infiniband") {
+			permanent[*mac]++
 		}
 	}
 	out := make([]c.CmdbInterfaceStateObservation, 0, len(in.Interfaces))
@@ -58,9 +67,19 @@ func (s *Service) provisionHostInterfaces(r *http.Request, tx pgx.Tx, in Reviewe
 			continue
 		}
 		mac := provisionObservedMAC(iface.MAC)
+		identity := mac
 		var matchMAC *string
-		if mac != nil && macs[*mac] == 1 && iface.Kind != "bond" && iface.Kind != "vlan" {
-			matchMAC = mac
+		if iface.Kind == "ethernet" || iface.Kind == "infiniband" {
+			if burned := provisionObservedMAC(iface.PermanentMAC); burned != nil {
+				identity = burned
+				if permanent[*burned] == 1 {
+					matchMAC = burned
+				}
+			} else if mac != nil && macs[*mac] == 1 {
+				matchMAC = mac
+			} else {
+				identity = nil
+			}
 		}
 		var planned *uuid.UUID
 		if iface.Attachment != nil {
@@ -69,7 +88,8 @@ func (s *Service) provisionHostInterfaces(r *http.Request, tx pgx.Tx, in Reviewe
 				return nil, err
 			}
 		}
-		row := c.CmdbInterfaceRecord{Name: iface.Name, InterfaceKind: iface.Kind, MacAddress: mac, NetworkPurpose: "unknown",
+		// 实体采用物理口的永久地址。Bond 改写的运行地址独立留在下方的状态观测里。
+		row := c.CmdbInterfaceRecord{Name: iface.Name, InterfaceKind: iface.Kind, MacAddress: identity, NetworkPurpose: "unknown",
 			FactState: "observed", ValidFrom: in.ObservedAt, EvidenceRef: evidence}
 		matches, err := tx.Query(ctx, `SELECT DISTINCT ON(ci_id) ci_id,component_id,port_id,name,interface_kind,
 			network_purpose,mac_address::text,valid_from,fact_state
@@ -100,7 +120,7 @@ func (s *Service) provisionHostInterfaces(r *http.Request, tx pgx.Tx, in Reviewe
 			existing := current[0]
 			// 同资产内的精确接口名或唯一 MAC 可复用 CI。存在矛盾时保留原始回采供核对。
 			if (existing.Kind != iface.Kind && existing.Kind != "unknown") ||
-				(existing.MAC != nil && mac != nil && *existing.MAC != *mac) ||
+				(existing.MAC != nil && identity != nil && *existing.MAC != *identity) ||
 				(existing.Name != iface.Name && names[existing.Name] > 0) {
 				continue
 			}

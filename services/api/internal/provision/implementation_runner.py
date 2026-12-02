@@ -67,6 +67,11 @@ def stage_actions(plan, record, journal, apply):
         outcome = dict(kind=step["kind"], subject=subject, started_at=round_now())
         outcomes.append(outcome)
         try:
+            if apply and changed and plan.get("stage") == "os" and step["kind"] in ("runtime_version", "gpu_inventory"):
+                outcome.update(status="pending_reboot", ended_at=round_now())
+                record.update(steps=outcomes, changed=True)
+                persist_checkpoint(journal, record)
+                continue
             actual = implementation_action(step, False)
             status = actual["status"]
             if status == "drift" and apply:

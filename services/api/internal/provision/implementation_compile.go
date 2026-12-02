@@ -159,6 +159,16 @@ func validateStageGroups(groups []h.ProvisionImplementationGroup, targets map[uu
 				}
 			}
 			if p := one.Post; p != nil {
+				for _, m := range values(p.Modules) {
+					if !hardwareModule.MatchString(m) {
+						return invalid("无效的开机模块名：" + m)
+					}
+				}
+				if p.StartupMode != nil && !p.StartupMode.Valid() ||
+					len(value(p.StartupScript)) > 16384 || strings.ContainsRune(value(p.StartupScript), 0) ||
+					(p.StartupScript != nil || p.StartupMode != nil) && (p.StartupMode == nil || *p.StartupMode != "disabled") && strings.TrimSpace(value(p.StartupScript)) == "" {
+					return invalid("启动脚本需要有效的模式和 shell 内容")
+				}
 				if p.Timezone != nil && !zoneName.MatchString(*p.Timezone) {
 					return invalid("时区名称无效")
 				}
@@ -246,24 +256,16 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 	for _, group := range plan.Groups {
 		for _, id := range group.TargetIds {
 			g := effectiveGroup(group, id)
-			t := targets[id]
+			t := bindImplementationNICs(targets[id], values(g.PortBindings))
 			issues := map[string][]string{}
 			n := h.ProvisionImplementationNode{TargetId: id, AssetId: t.asset, Label: t.label, Blocked: []string{}, Steps: []h.ProvisionImplementationStep{}, StageIssues: &issues}
 			add := func(stage, kind string, round int, args, read []string) {
 				step := h.ProvisionImplementationStep{Stage: &stage, Kind: kind, Round: &round, Arguments: args, Readback: read}
-				key := uuid.NewSHA1(t.asset, []byte(jsonText(step))).String()
-				step.StepId = &key
-				// 精确记录进入执行器的参数；动态设备名在同一段脚本中按实际硬件身份解析。
-				cmd := stageCommand(step)
-				step.Command = &cmd
+				identifyStep(t.asset, &step)
 				n.Steps = append(n.Steps, step)
 			}
 			kernel := g.Os != nil && g.Os.KernelRelease != nil
-			driverRound := 1
-			if kernel {
-				driverRound = 2
-			}
-			kernpkgs, drivers := []pinnedPackage{}, []pinnedPackage{}
+			var packages []pinnedPackage
 			for _, name := range slices.Sorted(maps.Keys(t.official)) {
 				pkg := t.official[name]
 				if goal := t.versions["gpu_driver"]; goal != "" && strings.HasPrefix(name, "nvidia-driver-") {
@@ -276,22 +278,21 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 						issues["os"] = append(issues["os"], "驱动包 "+name+"="+pkg.Version+" 与该服务器的驱动目标 "+goal+" 不符")
 					}
 				}
-				if strings.HasPrefix(name, "linux-image-") || strings.HasPrefix(name, "linux-headers-") || strings.HasPrefix(name, "linux-modules-") {
-					kernpkgs = append(kernpkgs, pkg)
-				} else {
-					drivers = append(drivers, pkg)
-				}
+				packages = append(packages, pkg)
 			}
-			addPkgs := func(list []pinnedPackage, round int) {
-				if len(list) > 0 {
-					add("os", "apt_packages", round, []string{jsonText(list)}, []string{"dpkg-query", "-W"})
-				}
+			if len(packages) > 0 {
+				add("os", "apt_packages", 1, []string{jsonText(packages)}, []string{"dpkg-query", "-W"})
 			}
-			addPkgs(kernpkgs, 1)
 			if kernel {
 				add("os", "kernel", 1, []string{*g.Os.KernelRelease}, []string{"uname", "-r"})
 			}
-			addPkgs(drivers, driverRound)
+			gpuDriver := slices.ContainsFunc(packages, func(pkg pinnedPackage) bool { return strings.HasPrefix(pkg.Name, "nvidia-driver-") }) || t.requirements["gpu_driver"] != ""
+			if (t.kind == "gpuServer" || t.kind == "computeTray") && gpuDriver {
+				if kernel {
+					add("os", "driver_module", 1, []string{*g.Os.KernelRelease}, []string{"modinfo", "-k", *g.Os.KernelRelease, "nvidia"})
+				}
+				add("os", "gpu_inventory", 1, []string{"nvidia"}, []string{"nvidia-smi", "--query-gpu=uuid,driver_version", "--format=csv,noheader"})
+			}
 			inherited, blocked := inheritedImplementationSteps(t, g)
 			for _, msg := range blocked {
 				stage := "network"
@@ -314,11 +315,7 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 						}
 						continue
 					}
-					verifyRound := driverRound
-					if len(drivers) > 0 || len(kernpkgs) > 0 || kernel {
-						verifyRound++
-					}
-					add("os", x.Kind, verifyRound, x.Arguments, x.Readback)
+					add("os", x.Kind, 1, x.Arguments, x.Readback)
 				case "timezone", "service_state":
 					add("post", x.Kind, 1, x.Arguments, x.Readback)
 				case "host_network":
@@ -362,10 +359,16 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 			for _, binding := range bindings {
 				add("network", "rdma_binding", 1, []string{jsonText(binding)}, []string{"rdma", "link", "show"})
 			}
+			var modules []string
 			if g.Os != nil {
-				for _, m := range values(g.Os.Modules) {
-					add("os", "module", driverRound, []string{m}, []string{"test", "-d", "/sys/module/" + strings.ReplaceAll(m, "-", "_")})
-				}
+				modules = append(modules, values(g.Os.Modules)...)
+			}
+			if g.Post != nil {
+				modules = append(modules, values(g.Post.Modules)...)
+			}
+			slices.Sort(modules)
+			for _, m := range slices.Compact(modules) {
+				add("post", "module", 1, []string{m}, []string{"test", "-d", "/sys/module/" + strings.ReplaceAll(m, "-", "_")})
 			}
 			for _, v := range values(g.Volumes) {
 				v, msg := resolveDataVolume(v, t.volumes)
@@ -379,6 +382,13 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 				add("disk", "volume", 1, []string{jsonText(v)}, []string{"findmnt", "--mountpoint", v.MountPoint})
 			}
 			if p := g.Post; p != nil {
+				if p.StartupMode != nil || p.StartupScript != nil {
+					mode := "systemd"
+					if p.StartupMode != nil {
+						mode = string(*p.StartupMode)
+					}
+					add("post", "startup_script", 1, []string{mode, value(p.StartupScript)}, []string{"systemctl", "cat"})
+				}
 				if p.Timezone != nil {
 					existing := slices.IndexFunc(t.settings, func(s h.ProvisionAlignmentSetting) bool { return s.Kind == "timezone" })
 					if existing < 0 {
@@ -423,10 +433,10 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 				if b.Kind == "host_network_batch" && a.Kind != "host_network_batch" {
 					return 1
 				}
-				if a.Kind == "runtime_version" && b.Kind != "runtime_version" {
+				if (a.Kind == "runtime_version" || a.Kind == "gpu_inventory") && (b.Kind != "runtime_version" && b.Kind != "gpu_inventory") {
 					return 1
 				}
-				if b.Kind == "runtime_version" && a.Kind != "runtime_version" {
+				if (b.Kind == "runtime_version" || b.Kind == "gpu_inventory") && (a.Kind != "runtime_version" && a.Kind != "gpu_inventory") {
 					return -1
 				}
 				return 0

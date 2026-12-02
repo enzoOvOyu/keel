@@ -28,6 +28,17 @@ func stageCommand(step h.ProvisionImplementationStep) string {
 		return strings.Join(append(lines, "# sha256sum 校验下载工件后按包名暂存", "apt-get -y --no-remove install "+strings.Join(files, " "), "dpkg-query -W "+strings.Join(names, " ")), "\n")
 	case "kernel":
 		return "uname -r\n# /boot/grub/grub.cfg → " + args[0] + "\nupdate-grub\ngrub-reboot \"$verified_menu_entry\""
+	case "startup_script":
+		switch args[0] {
+		case "disabled":
+			return "# 移除 Keel 管理的开机脚本和服务挂载"
+		case "rc_local":
+			return "# /etc/rc.local 执行后运行以下脚本\n" + args[1] + "\n# systemctl add-wants multi-user.target rc-local.service"
+		default:
+			return "# /usr/local/lib/keel/site-startup.sh\n" + args[1] + "\n# systemctl enable keel-site-startup.service"
+		}
+	case "driver_module", "gpu_inventory":
+		return strings.Join(step.Readback, " ")
 	case "module":
 		return "/etc/modules-load.d/80-keel-" + args[0] + ".conf\n" + args[0] + "\nmodprobe " + args[0]
 	case "host_network_batch":

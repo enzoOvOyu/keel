@@ -3,6 +3,7 @@
 import hashlib
 import shlex
 import tempfile
+from functools import cache
 
 
 def execute_argv(args, timeout=240):
@@ -180,6 +181,50 @@ def policy_file(path, body, command, observe, apply):
     return action_result(same and ok, actual)
 
 
+def startup_action(mode, commands, apply):
+    script = Path("/usr/local/lib/keel/site-startup.sh")
+    unit = Path("/etc/systemd/system/keel-site-startup.service")
+    dropin = Path("/etc/systemd/system/rc-local.service.d/80-keel.conf")
+    rc = Path("/etc/rc.local")
+    body = "#!/bin/sh\n" + commands.rstrip() + "\n"
+    service = ("[Unit]\nDescription=Keel site startup\nAfter=network-online.target remote-fs.target\n"
+               "Wants=network-online.target\n[Service]\nType=oneshot\nExecStart=/bin/sh " + str(script)
+               + "\n[Install]\nWantedBy=multi-user.target\n")
+    wanted = {} if mode == "disabled" else {script: body}
+    if mode == "systemd":
+        wanted[unit] = service
+    elif mode == "rc_local":
+        wanted[dropin] = "[Service]\nExecStartPost=/bin/sh " + str(script) + "\n"
+        if rc.exists() and not os.access(rc, os.X_OK):
+            raise ValueError("Existing /etc/rc.local is not executable")
+    active = unit.name if mode == "systemd" else "rc-local.service"
+    files = (script, unit, dropin)
+    if apply:
+        if mode != "disabled":
+            syntax = subprocess.run(["/bin/sh", "-n"], input=commands, text=True, capture_output=True)
+            if syntax.returncode:
+                raise ValueError(syntax.stderr)
+        if unit.exists() and unit not in wanted:
+            execute_argv(["systemctl", "disable", unit.name])
+        for path in files:
+            if path in wanted:
+                atomic_config(path, wanted[path], 0o700 if path == script else 0o644)
+            else:
+                path.unlink(missing_ok=True)
+        if mode == "rc_local" and not rc.exists():
+            atomic_config(rc, "#!/bin/sh\nexit 0\n", 0o755)
+        execute_argv(["systemctl", "daemon-reload"])
+        if mode == "systemd":
+            execute_argv(["systemctl", "enable", unit.name])
+        if mode == "rc_local":
+            execute_argv(["systemctl", "add-wants", "multi-user.target", active])
+    ok = all(path.is_file() and path.read_text() == wanted[path] if path in wanted else not path.exists() for path in files)
+    if mode != "disabled":
+        enabled, _ = probe(["systemctl", "is-enabled", active])
+        ok = ok and (enabled or "").strip() in {"enabled", "static"} and (mode != "rc_local" or os.access(rc, os.X_OK))
+    return action_result(ok, "Removed" if mode == "disabled" and ok else ("Registered for next boot" if ok else "Startup configuration differs"))
+
+
 def volume_action(spec, apply):
     source, mount, fstype = spec["source"], spec["mount_point"], spec["filesystem"]
     opts = spec.get("options") or ["defaults"]
@@ -299,6 +344,31 @@ def volume_action(spec, apply):
     return action_result(persistent and ok, current)
 
 
+def changes_ssh_path(item, artifact, before, parents, route, local):
+    _, _, devices = artifact
+    if parents.isdisjoint(devices):
+        return False
+    wanted = json.loads(item["value"])["policy"]
+    if "mtu" in wanted and any(before.get(d) != str(wanted["mtu"]) for d in parents.intersection(devices)):
+        return True
+    bond = wanted.get("bond_name")
+    if bond and (before.get("members") != " ".join(sorted(devices)) or before.get("mode") != wanted["bond_mode"]):
+        return True
+    logical = bond or devices[0]
+    if wanted.get("vlan_id"):
+        # A separate tagged network can share a physical management interface.
+        import yaml
+        logical = next(iter(yaml.safe_load(artifact[1])["network"]["vlans"]))
+    bindings = wanted.get("addresses") or []
+    if logical != route["dev"] or not bindings:
+        return False
+    if not any(str(ipaddress.ip_interface(b["cidr"]).ip) == local for b in bindings):
+        return True
+    return any(b.get("gateway") and "route_table" not in b and route.get("gateway")
+               and ipaddress.ip_interface(b["cidr"]).version == ipaddress.ip_address(local).version
+               and b["gateway"] != route["gateway"] for b in bindings)
+
+
 def apply_network_group(items, apply):
     artifacts = []
     rows = [align_network(x, False, artifacts=artifacts) for x in items]
@@ -311,11 +381,14 @@ def apply_network_group(items, apply):
             all(r["status"] == "aligned" for r in rows),
             json.dumps([r["after"] for r in rows]),
         )
-    affected = {dev for _, _, devs in artifacts for dev in devs}
+    changes = [(item, row, artifact) for item, row, artifact in zip(items, rows, artifacts)
+               if row["status"] != "aligned"]
+    artifacts = [artifact for _, _, artifact in changes]
     peer = os.environ.get("SSH_CONNECTION", "").split()
-    if peer:
-        route = json.loads(execute_argv(["ip", "-j", "route", "get", peer[0]]))
-        management = route[0].get("dev")
+    if len(peer) == 4:
+        control_route = ["ip", "-j", "route", "get", peer[0], "from", peer[2]]
+        route = json.loads(execute_argv(control_route))[0]
+        management = route["dev"]
         parents = set()
 
         def visit(dev):
@@ -326,7 +399,8 @@ def apply_network_group(items, apply):
                 visit(lower.name[6:])
 
         visit(management)
-        if parents & affected:
+        if any(changes_ssh_path(item, artifact, json.loads(row["before"]), parents, route, peer[2])
+               for item, row, artifact in changes):
             raise ValueError(
                 "Management path would change; connect through an independent management address before applying"
             )
@@ -338,6 +412,10 @@ def apply_network_group(items, apply):
             atomic_config(path, body, 0o600)
         execute_argv(["netplan", "generate"])
         execute_argv(["netplan", "apply"])
+        if len(peer) == 4:
+            after = json.loads(execute_argv(control_route))[0]
+            if after.get("dev") != management or after.get("gateway") != route.get("gateway"):
+                raise ValueError("The SSH return route changed")
         check = apply_network_group(items, False)
         if check["status"] != "aligned":
             raise ValueError("Netplan runtime readback differs")
@@ -383,31 +461,13 @@ def local_gpu_affinities(matrix, gpu_csv, hca):
     ]
 
 
-def cached_neighbors(dev):
-    data, err = probe(["lldpctl", "-f", "json", dev])
-    if err:
-        return []
-    interfaces = json.loads(data).get("lldp", {}).get("interface", [])
-    results = []
-    for item in interfaces if isinstance(interfaces, list) else [interfaces]:
-        record = item.get(dev, {})
-        records = record if isinstance(record, list) else [record]
-        for r in records:
-            port = r.get("port", {})
-            for label, chassis in r.get("chassis", {}).items():
-                results.append(
-                    dict(
-                        system=label,
-                        chassis=chassis.get("id", {}).get("value"),
-                        port=port.get("id", {}).get("value"),
-                        description=port.get("descr"),
-                    )
-                )
-    return results
+@cache
+def collected_neighbors():
+    return nic_neighbors()
 
 
 def check_peer(link, dev):
-    peers = cached_neighbors(dev)
+    peers = collected_neighbors().get(dev, [])
     expected = (link.get("peer_name"), link.get("peer_port_name"))
     if not peers or not all(expected):
         return dict(
@@ -419,7 +479,7 @@ def check_peer(link, dev):
         p
         for p in peers
         if p["system"]
-        and (p["description"] or p["port"])
+        and (p.get("description") or p["port"])
         and not re.fullmatch(r"[0-9a-fA-F:]{17}", p["system"])
     ]
     if not comparable:
@@ -428,7 +488,7 @@ def check_peer(link, dev):
         p
         for p in comparable
         if p["system"].casefold() == expected[0].casefold()
-        and expected[1] in (p["port"], p["description"])
+        and expected[1] in (p["port"], p.get("description"))
     ]
     if not exact:
         matching_system = [
@@ -449,7 +509,13 @@ def verify_rdma_binding(spec):
     dev = physical_interface(link.get("permanent_mac"))
     iface = spec.get("bond") or dev
     if spec.get("vlan"):
-        iface = f"{iface}.{spec['vlan']}"
+        runtime = network_configuration()
+        vlans = [k[:-5] for k, value in runtime.items()
+                 if k.endswith("/vlan") and value == str(spec["vlan"])
+                 and runtime.get(k[:-5]+"/parent") == iface]
+        if len(vlans) != 1:
+            raise ValueError(f"{dev}: expected VLAN {spec['vlan']} on {iface}, found {vlans}")
+        iface = vlans[0]
     root = Path("/sys/class/infiniband")
     pci = Path("/sys/class/net", dev, "device").resolve()
     # GID 属于特定端口、虚拟或物理网口和地址族，不能只看该卡支持 v2。
@@ -555,6 +621,14 @@ def implementation_action(step, apply):
             lambda: (name, Path("/sys/module", name.replace("-", "_")).is_dir()),
             apply,
         )
+    if kind == "startup_script":
+        return startup_action(args[0], args[1], apply)
+    if kind == "driver_module":
+        module, error = probe(["modinfo", "-k", args[0], "-F", "filename", "nvidia"])
+        return action_result(not error and bool(module), error or module)
+    if kind == "gpu_inventory":
+        inventory, error = probe(step["readback"])
+        return action_result(not error and any(row.startswith("GPU-") for row in inventory.splitlines()), error or inventory)
     if kind == "volume":
         return volume_action(json.loads(args[0]), apply)
     if kind == "host_network_batch":

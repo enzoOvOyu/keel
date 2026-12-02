@@ -32,6 +32,12 @@ import {
   supportsNetworkBoot,
 } from "./TargetKind";
 
+import {
+  PxeManagementInputs,
+  pxeManagementPayload,
+  type ManagementInputs,
+} from "./PxeManagementInputs";
+
 const batchLimit = 200;
 export function BatchTargets({
   w,
@@ -57,6 +63,15 @@ export function BatchTargets({
   initialSelection?: string[];
 }) {
   const cache = useQueryClient();
+  const [management, setManagement] = useState<ManagementInputs>({
+    managed: true,
+    credential: "",
+    username: "keel",
+    usePool: false,
+    domain: "",
+    prefix: "",
+    start: "",
+  });
   const [ids, setIDs] = useState<string[]>(initialSelection ?? []);
   const [macs, setMacs] = useState<Record<string, string>>({});
   const [kind, setKind] = useState<InstallationKind | "">("");
@@ -174,6 +189,11 @@ export function BatchTargets({
   const combinedCount = (next: string[]) => new Set([...ids, ...next]).size;
   const limitExceeded = combinedCount(selectableIDs) > batchLimit;
   const canSave =
+    ((!management.managed && !management.credential) ||
+      (management.credential &&
+        (!management.managed || management.username.trim() !== "root") &&
+        /^[a-z_][a-z0-9_-]{0,30}$/.test(management.username.trim()) &&
+        (!management.usePool || (management.prefix && management.domain)))) &&
     canCreate &&
     selected.length === ids.length &&
     ids.length > 0 &&
@@ -196,6 +216,7 @@ export function BatchTargets({
           ? { manifest_id: manifest.manifest_id }
           : { release_id: releaseID, cmdb_revision_id: revision }),
         asset_ids: [...ids].sort(),
+        ...pxeManagementPayload(management),
         boot_targets: bootTargets,
         prepare_boot: queueBoot,
       };
@@ -555,6 +576,12 @@ export function BatchTargets({
           )}
         </p>
       )}
+      <PxeManagementInputs
+        value={management}
+        update={(v) => setManagement((old) => ({ ...old, ...v }))}
+        project={scope.project}
+        w={w}
+      />
       <ErrorNotice error={save.error} />
       <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 border-t bg-card py-3">
         <div className="space-y-1 text-sm">

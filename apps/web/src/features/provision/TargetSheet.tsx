@@ -126,6 +126,32 @@ export function TargetSheet({
             <Field name={w("装机镜像架构", "Installation image architecture")}>
               {target.image_architecture || plan?.architecture}
             </Field>
+            {target.discovery_state && (
+              <Field name={w("装机后采集任务", "Post-install discovery")}>
+                {(
+                  {
+                    pending: w("采集中", "Collecting"),
+                    passed: w("已回采", "Collected"),
+                    recorded: w("已登记", "Recorded"),
+                    mismatch: w(
+                      "已回采，存在基线差异",
+                      "Collected with baseline differences",
+                    ),
+                    failed: w("失败", "Failed"),
+                  } as Record<string, string>
+                )[target.discovery_state] ?? target.discovery_state}
+                {target.discovery_message && (
+                  <span className="block text-muted-foreground">
+                    {target.discovery_message}
+                  </span>
+                )}
+              </Field>
+            )}
+            {target.first_boot_nic_count != null && (
+              <Field name={w("首启物理网卡", "First-boot physical NICs")}>
+                {target.first_boot_nic_count}
+              </Field>
+            )}
             <Field name={w("操作系统", "Operating system")}>
               {firstBoot?.os_version}
             </Field>

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -36,7 +36,7 @@ export function ImplementationWorkbench({
   const batches = useProvisionBatches(cacheKey);
   const list = batches.data?.pages.flatMap((p) => p.items) ?? [];
   const batch = params.get("batch_id") ?? list[0]?.batch_id;
-  const details = useProvisionBatch(cacheKey, batch, false);
+  const details = useProvisionBatch(cacheKey, batch);
   const navigation = [
     ["plan", ClipboardList, w("方案编制", "Plan")],
     ["commands", Terminal, w("命令实施", "Execute")],
@@ -54,7 +54,7 @@ export function ImplementationWorkbench({
     return "/provision/workbench/" + page + "?" + next;
   };
   return (
-    <main className="mx-auto max-w-[105rem] min-w-0 space-y-4">
+    <div className="mx-auto max-w-[105rem] min-w-0 space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">
           {w("服务器实施工作台", "Server implementation")}
@@ -159,7 +159,7 @@ export function ImplementationWorkbench({
           </div>
         ))
       )}
-    </main>
+    </div>
   );
 }
 
@@ -183,6 +183,18 @@ function WorkbenchStages({
   const navigate = useNavigate();
   const cache = useQueryClient();
   const key = [...cacheKey, "implementation", batch.batch_id];
+  const discoveryVersion = targets
+    .filter((t) => t.discovery_task_id || t.installed_at)
+    .map((t) =>
+      [
+        t.target_id,
+        t.installed_at,
+        t.discovery_task_id,
+        t.discovery_state,
+        t.baseline?.collected_at,
+      ].join("/"),
+    )
+    .join(",");
   const workspace = useQuery({
     queryKey: key,
     queryFn: ({ signal }) =>
@@ -193,6 +205,14 @@ function WorkbenchStages({
         })
         .then(unwrap),
   });
+  const previousDiscovery = useRef(discoveryVersion);
+  const refreshWorkspace = workspace.refetch;
+  useEffect(() => {
+    if (previousDiscovery.current !== discoveryVersion) {
+      previousDiscovery.current = discoveryVersion;
+      void refreshWorkspace();
+    }
+  }, [discoveryVersion, refreshWorkspace]);
   const plans = workspace.data?.plans ?? [],
     runs = workspace.data?.runs ?? [];
   const latestConfirmed = plans.find((p) => p.status !== "draft");

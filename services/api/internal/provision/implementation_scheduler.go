@@ -309,6 +309,9 @@ func roundNode(run uuid.UUID, r executionRound, n frozenExecutionNode, boot stri
 			return f.ScriptBatchNode{}, fmt.Errorf("%s 单机本轮工件超过 Flows 输入预算，请拆分该组操作", n.Input.Target)
 		}
 	}
+	if n.Input.Baseline.HostKey != "" {
+		args["provision_host_key"] = n.Input.Baseline.HostKey
+	}
 	return f.ScriptBatchNode{AssetId: n.Asset, DisplayName: n.Label, Host: n.Host, Username: n.User, Input: &args}, nil
 }
 

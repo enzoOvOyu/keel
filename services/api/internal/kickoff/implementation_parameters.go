@@ -671,8 +671,8 @@ func (s *Service) validateHostAddresses(ctx context.Context, actor iam.Principal
 					return invalid("网关必须是同子网内另一个地址")
 				}
 			}
-			if (a.RouteTable == nil) != (a.RulePriority == nil) || a.RouteTable != nil && (a.Gateway == nil || *a.RouteTable < 1 || (*a.RouteTable >= 253 && *a.RouteTable <= 255) || int64(*a.RouteTable) > 4294967295 || *a.RulePriority < 1 || int64(*a.RulePriority) > 4294967295) {
-				return invalid("源地址路由需要网关、路由表和规则优先级")
+			if (a.RouteTable == nil) != (a.RulePriority == nil) || a.RouteTable != nil && (*a.RouteTable < 1 || (*a.RouteTable >= 253 && *a.RouteTable <= 255) || int64(*a.RouteTable) > 4294967295 || *a.RulePriority < 1 || int64(*a.RulePriority) > 4294967295) {
+				return invalid("源地址路由需要有效的路由表和规则优先级")
 			}
 			if a.SourceCidr != nil {
 				src, e := netip.ParsePrefix(*a.SourceCidr)

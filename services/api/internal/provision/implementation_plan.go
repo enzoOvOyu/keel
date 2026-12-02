@@ -107,6 +107,17 @@ func (s *Service) saveWorkbenchPlan(w http.ResponseWriter, r *http.Request, p *i
 	key := uuid.NewSHA1(batch, []byte(fingerprintJSON([]any{doc, sources})))
 	if doc.Action != nil {
 		key = uuid.NewSHA1(batch, []byte(fingerprintJSON(doc)))
+		if status == "confirmed" {
+			// 回采或重新装机可改变同一规划端口的必要执行参数。相同证据的重试沿用原请求。
+			evidence := map[uuid.UUID][]h.ProvisionNICBinding{}
+			for _, g := range doc.Groups {
+				for _, id := range g.TargetIds {
+					t := bindImplementationNICs(targets[id], values(g.PortBindings))
+					evidence[id] = t.bindings
+				}
+			}
+			key = uuid.NewSHA1(batch, []byte(fingerprintJSON([]any{doc, evidence})))
+		}
 	}
 	out := h.ProvisionImplementationPlan{PlanId: key, BatchId: &batch, Status: &status, Groups: doc.Groups}
 	err := s.IAM.Transaction(r, "provision.implementation.plan", batch.String(), func(tx pgx.Tx) error {

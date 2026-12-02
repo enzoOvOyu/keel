@@ -58,6 +58,7 @@ export function useProvisionBatch(
             (!target.boot_expires_at ||
               Date.parse(target.boot_expires_at) > Date.now())) ||
           target.state === "installing" ||
+          target.discovery_state === "pending" ||
           target.boot_preparation_state === "queued" ||
           target.boot_preparation_state === "running" ||
           (target.baseline?.state === "pending" &&

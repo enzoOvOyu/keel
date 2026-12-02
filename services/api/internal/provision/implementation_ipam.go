@@ -27,9 +27,7 @@ type addressAttachment struct {
 	fixed   []h.ProvisionImplementationAddress
 }
 type addressRequest struct {
-	intent cmdb.HostAddressIntent
-	group  int
-	rule   h.ProvisionImplementationAddressRule
+	group int
 }
 
 func attachmentScope(a addressAttachment, rule h.ProvisionImplementationAddressRule) bool {
@@ -148,7 +146,7 @@ func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID
 			return businessFailure(422, "OVERLAPPING_ADDRESS_RULE", "同一设备附件匹配了重复的地址规则")
 		}
 		intents = append(intents, i)
-		requests[slot] = addressRequest{i, index, rule}
+		requests[slot] = addressRequest{index}
 		return nil
 	}
 	for gi, g := range groups {
@@ -194,6 +192,9 @@ func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID
 				}
 			}
 		}
+	}
+	if err := deriveHostRouting(intents); err != nil {
+		return nil, nil, nil, err
 	}
 	if len(intents) == 0 {
 		return out, rows, nil, nil
@@ -258,13 +259,22 @@ func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID
 			continue
 		}
 		req := requests[addressSlot{v.TargetId, v.ConnectionId, *v.AddressDomainId, *v.PrefixId}]
-		// JSON 中的 IPv6 写法可能不同，避免向已发布的同一地址再追加一次。
-		ip, _ := netip.ParsePrefix(*v.Cidr)
-		if slices.ContainsFunc(req.intent.Fixed, func(raw string) bool { old, e := netip.ParsePrefix(raw); return e == nil && old == ip }) {
-			continue
+		a := h.ProvisionImplementationAddress{TargetId: v.TargetId, ConnectionId: v.ConnectionId, Cidr: *v.Cidr, Gateway: v.Gateway, RouteTable: v.RouteTable, SourceCidr: v.SourceCidr, RulePriority: v.RulePriority}
+		ip, _ := netip.ParsePrefix(a.Cidr)
+		idx := slices.IndexFunc(out[req.group].Addresses, func(old h.ProvisionImplementationAddress) bool {
+			existing, _ := netip.ParsePrefix(old.Cidr)
+			return old.TargetId == a.TargetId && old.ConnectionId == a.ConnectionId && existing == ip
+		})
+		if idx >= 0 {
+			out[req.group].Addresses[idx] = a
+		} else if t, inherited := addInheritedRoute(targets[a.TargetId], a); inherited {
+			// 只有 CMDB 确认的分配结果可以补足已发布 CIDR 的路由参数。
+			if commit {
+				targets[a.TargetId] = t
+			}
+		} else {
+			out[req.group].Addresses = append(out[req.group].Addresses, a)
 		}
-		a := h.ProvisionImplementationAddress{TargetId: v.TargetId, ConnectionId: v.ConnectionId, Cidr: *v.Cidr, Gateway: req.rule.Gateway, RouteTable: req.rule.RouteTable, RulePriority: req.rule.RulePriority, SourceCidr: req.rule.SourceCidr}
-		out[req.group].Addresses = append(out[req.group].Addresses, a)
 	}
 	if commit {
 		for rel, selected := range releases {

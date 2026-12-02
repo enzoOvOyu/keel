@@ -26,28 +26,30 @@ import (
 )
 
 type Service struct {
-	HostAddressPrefixes    func(context.Context, iam.Principal, []string) (map[string][]cmdb.HostPrefixRef, error)
-	HostAddressPlan        func(context.Context, iam.Principal, uuid.UUID, uuid.UUID, []cmdb.HostAddressIntent, bool) ([]h.ProvisionImplementationAddressAllocation, []uuid.UUID, error)
-	PublishAddressPlan     func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) (uuid.UUID, error)
-	Gateway                aigateway.Gateway
-	PlanningHandoff        func(context.Context, iam.Principal) (*k.KickoffProvisionHandoff, error)
-	IAM                    *iam.Service
-	Projects               *project.Service
-	Catalog                *Catalog
-	Boot                   *BootArtifacts
-	Worker                 *jobs.Worker
-	Hardware               *HardwareService
-	Flows                  executionFlows
-	CommitBaselineFacts    func(context.Context, iam.Principal, BaselineFacts) (cm.CmdbObservationBulkResponse, error)
-	ResolvedObservationIDs func(context.Context, iam.Principal, []uuid.UUID) ([]uuid.UUID, error)
-	InstallInput           func(context.Context, iam.Principal, ports.ReleaseBinding) (k.ProvisionInput, []InstallConfig, error)
-	FilterTargets          func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID, string, string) (map[uuid.UUID]bool, error)
-	Targets                func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) ([]cm.CmdbAsset, error)
-	Receipts               provisionReceipts
-	ValidateLiveTargets    func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []uuid.UUID, []string) error
-	CheckDeliveryEvidence  func(context.Context, iam.Principal, []DeliveryEvidence) error
-	CaptureRevision        func(context.Context, iam.Principal, string, cm.CmdbRevisionCreate) (cm.CmdbRevisionManifest, error)
-	VerifyDeliverySnapshot func(context.Context, iam.Principal, uuid.UUID, []DeliveryEvidence) error
+	ProvisionLoginPublicKey func(context.Context, iam.Principal, string) (string, error)
+	VerifyProvisionLogin    func(context.Context, uuid.UUID, string, string, string, string, string) error
+	HostAddressPrefixes     func(context.Context, iam.Principal, []string) (map[string][]cmdb.HostPrefixRef, error)
+	HostAddressPlan         func(context.Context, iam.Principal, uuid.UUID, uuid.UUID, []cmdb.HostAddressIntent, bool) ([]h.ProvisionImplementationAddressAllocation, []uuid.UUID, error)
+	PublishAddressPlan      func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) (uuid.UUID, error)
+	Gateway                 aigateway.Gateway
+	PlanningHandoff         func(context.Context, iam.Principal) (*k.KickoffProvisionHandoff, error)
+	IAM                     *iam.Service
+	Projects                *project.Service
+	Catalog                 *Catalog
+	Boot                    *BootArtifacts
+	Worker                  *jobs.Worker
+	Hardware                *HardwareService
+	Flows                   executionFlows
+	CommitBaselineFacts     func(context.Context, iam.Principal, BaselineFacts) (cm.CmdbObservationBulkResponse, error)
+	ResolvedObservationIDs  func(context.Context, iam.Principal, []uuid.UUID) ([]uuid.UUID, error)
+	InstallInput            func(context.Context, iam.Principal, ports.ReleaseBinding) (k.ProvisionInput, []InstallConfig, error)
+	FilterTargets           func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID, string, string) (map[uuid.UUID]bool, error)
+	Targets                 func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) ([]cm.CmdbAsset, error)
+	Receipts                provisionReceipts
+	ValidateLiveTargets     func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []uuid.UUID, []string) error
+	CheckDeliveryEvidence   func(context.Context, iam.Principal, []DeliveryEvidence) error
+	CaptureRevision         func(context.Context, iam.Principal, string, cm.CmdbRevisionCreate) (cm.CmdbRevisionManifest, error)
+	VerifyDeliverySnapshot  func(context.Context, iam.Principal, uuid.UUID, []DeliveryEvidence) error
 }
 
 type provisionReceipts interface {

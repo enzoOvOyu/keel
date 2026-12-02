@@ -108,10 +108,11 @@ class BaselineCollectorTest(unittest.TestCase):
         network = {"version":2,"ethernets":{"eth1":{}}}
         runtime = {"addr_info":[{"local":"192.0.2.51","prefixlen":24}]}
         rules = [{"table":151,"priority":101,"src":"192.0.2.51"}]
+        routes = [{"dst":"default","dev":"eth1","gateway":"192.0.2.1"}, {"dst":"192.0.2.0/24","dev":"eth1"}]
         def probe(args):
             if args == ["netplan","get"]: return json.dumps({"network":network}),""
             if "address" in args:return json.dumps([runtime]),""
-            if "route" in args:return json.dumps([{"dst":"default","dev":"eth1","gateway":"192.0.2.1"}]),""
+            if "route" in args:return json.dumps(routes),""
             return json.dumps(rules),""
         import yaml
         with patch.object(collector,"physical_interface",return_value="eth1"), patch.object(collector,"probe",side_effect=probe), patch.object(collector,"network_configuration",return_value={}):
@@ -119,6 +120,9 @@ class BaselineCollectorTest(unittest.TestCase):
             self.assertEqual(preview["status"],"drift")
             network.update(yaml.safe_load(preview["command"].split("\n",1)[1].rsplit("\nnetplan",1)[0])["network"])
             self.assertEqual(collector.align_network(item,False)["status"],"aligned")
+            direct = routes.pop()
+            self.assertEqual(collector.align_network(item,False)["status"],"drift")
+            routes.append(direct)
             rules.clear()
             self.assertEqual(collector.align_network(item,False)["status"],"drift")
 

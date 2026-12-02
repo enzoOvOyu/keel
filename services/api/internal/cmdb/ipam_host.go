@@ -456,6 +456,15 @@ func (s *Service) hostAddressDomain(r *http.Request, tx pgx.Tx, p iam.Principal,
 		reserved[ip] = true
 		cidr := netip.PrefixFrom(ip, prefix.Bits()).String()
 		row.Cidr = &cidr
+		route := i.routing(ip)
+		if route.Gateway == nil && (i.Purpose == "inband" || i.Purpose == "management") && pfx.GatewayIp != nil {
+			route.Gateway = pfx.GatewayIp
+		}
+		if route.RouteTable != nil && route.SourceCIDR == nil {
+			source := netip.PrefixFrom(ip, ip.BitLen()).String()
+			route.SourceCIDR = &source
+		}
+		row.Gateway, row.SourceCidr, row.RouteTable, row.RulePriority = route.Gateway, route.SourceCIDR, route.RouteTable, route.RulePriority
 		rows = append(rows, row)
 		items = append(items, c.CmdbIPPlanDraftItem{ItemId: itemID, AddressFamily: c.CmdbAddressFamily(family), IpAddress: ip.String(), PrefixLength: prefix.Bits(), AddressUsage: "unicast_exclusive", AssignmentState: "planned", FactState: "planned"})
 	}
@@ -497,8 +506,8 @@ func (s *Service) hostAddressDomain(r *http.Request, tx pgx.Tx, p iam.Principal,
 	// 将已经确认的主机附件及其路由与这次不可变的 IP 修订绑定，后续装机发布直接读取。
 	writes := &pgx.Batch{}
 	for n, i := range intents {
-		route := i.routing(netip.MustParseAddr(items[n].IpAddress))
-		writes.Queue("UPDATE cmdb.ip_plan_revision_item SET asset_id=$3,attachment_id=$4,gateway=$5,source_cidr=$6,route_table=$7,rule_priority=$8 WHERE revision_id=$1 AND item_id=$2", rev, items[n].ItemId, i.Asset, i.Attachment, route.Gateway, route.SourceCIDR, route.RouteTable, route.RulePriority)
+		route := rows[n]
+		writes.Queue("UPDATE cmdb.ip_plan_revision_item SET asset_id=$3,attachment_id=$4,gateway=$5,source_cidr=$6,route_table=$7,rule_priority=$8 WHERE revision_id=$1 AND item_id=$2", rev, items[n].ItemId, i.Asset, i.Attachment, route.Gateway, route.SourceCidr, route.RouteTable, route.RulePriority)
 	}
 	return rows, rev, tx.SendBatch(r.Context(), writes).Close()
 }

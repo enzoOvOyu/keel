@@ -56,7 +56,7 @@ export function ImplementationCommands({
   const [dialog, setDialog] = useState(false);
   const [assist, setAssist] = useState(false);
   const [credential, setCredential] = useState("");
-  const [username, setUsername] = useState("");
+  const [enteredUsername, setUsername] = useState<string>();
   const [through, setThrough] = useState<Stage>("post");
   const [batchSize, setBatchSize] = useState("");
   const [pilot, setPilot] = useState<string[]>([]);
@@ -132,8 +132,22 @@ export function ImplementationCommands({
         .then(unwrap),
   });
   const profiles = options.data?.profiles ?? [];
+  const inherited = selected.map((id) => targetMap.get(id)?.ssh_access);
+  const common =
+    inherited.length &&
+    inherited.every(
+      (a) =>
+        a &&
+        a.credential_ref === inherited[0]?.credential_ref &&
+        a.username === inherited[0]?.username,
+    )
+      ? inherited[0]
+      : undefined;
   const profile =
-    credential || (profiles.length === 1 ? profiles[0].credential_ref : "");
+    credential ||
+    common?.credential_ref ||
+    (profiles.length === 1 ? profiles[0].credential_ref : "");
+  const username = enteredUsername ?? common?.username ?? "";
   const advice = useMutation({
     mutationFn: () =>
       api

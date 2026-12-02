@@ -20,8 +20,13 @@ import (
 
 const collectorVersion = "provision.baseline.v1"
 
+//go:embed pxe_nics.py
+var physicalNICProbe string
+
 //go:embed baseline_collector.py
-var baselineCollector string
+var baselineEntry string
+
+var baselineCollector = physicalNICProbe + "\n" + baselineEntry
 
 type executionFlows interface {
 	SubmitScriptBatch(context.Context, iam.Principal, string, string, f.ScriptBatchSubmit) (f.ScriptBatchSummary, error)
@@ -51,6 +56,10 @@ type DiscoveryHardware struct {
 }
 
 type DiscoveryInterface struct {
+	PCIBDF         string                     `json:"pci_bdf,omitempty"`
+	PhysicalPort   string                     `json:"physical_port,omitempty"`
+	RDMADevice     string                     `json:"rdma_device,omitempty"`
+	Neighbors      []h.ProvisionNICNeighbor   `json:"neighbors,omitempty"`
 	Attachment     *uuid.UUID                 `json:"-"`
 	VLAN           int                        `json:"vlan_id,omitempty"`
 	Parent         string                     `json:"parent,omitempty"`
@@ -90,6 +99,7 @@ type BaselineFacts struct {
 }
 
 type baselineCommand struct {
+	HostKey           string                        `json:"ssh_host_key,omitempty"`
 	Network           []h.ProvisionAlignmentSetting `json:"workbench_network,omitempty"`
 	AlignmentRelease  *uuid.UUID                    `json:"alignment_release_id,omitempty"`
 	Baseline          map[string]string             `json:"alignment_baseline,omitempty"`
@@ -103,11 +113,17 @@ type baselineCommand struct {
 }
 
 func (c baselineCommand) nodeInput(serial string) *map[string]interface{} {
-	if len(c.Settings) == 0 {
+	var input = map[string]interface{}{}
+	if len(c.Settings) > 0 {
+		input["mode"], input["settings"], input["serial"], input["apply"] = c.Mode, c.Settings, serial, c.Apply
+	}
+	if c.HostKey != "" {
+		input["provision_host_key"] = c.HostKey
+	}
+	if len(input) == 0 {
 		return nil
 	}
-	values := map[string]interface{}{"mode": c.Mode, "settings": c.Settings, "serial": serial, "apply": c.Apply}
-	return &values
+	return &input
 }
 
 func freshBaseline(id uuid.UUID) h.ProvisionBaselineRecord {
@@ -278,6 +294,9 @@ func (s *Service) startBaseline(w http.ResponseWriter, r *http.Request) error {
 	hash := fingerprintJSON(in)
 	record := freshBaseline(id)
 	req := baselineCommand{Host: *row.ReportAddress, Options: in, Serial: *row.InstalledSerial, Settings: row.Config.ApprovedSettings}
+	if b := row.Config.Bootstrap; b != nil {
+		req.HostKey = b.HostKey
+	}
 	if plan := row.Config.AlignmentPlan; plan != nil {
 		req.Settings = plan.Settings
 		req.AlignmentRelease = &plan.Release

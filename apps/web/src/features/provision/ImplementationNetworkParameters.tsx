@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@keel/ui/components/dialog";
+import { InstalledInterfaces, PlanPortBinding } from "./InstalledInterfaces";
 import { DomainForm, PrefixForm } from "../cmdb/AddressSpace";
 import { ErrorNotice } from "../admin/common";
 import { ImplementationParameters } from "../kickoff/ImplementationParameters";
@@ -39,6 +40,7 @@ const purposeLabel = (p: string, w: Words) =>
     gpu_compute: w("计算网", "Compute"),
     storage: w("存储前端", "Storage front end"),
     management: w("带内管理", "In-band"),
+    oob: w("带外管理 · BMC", "Out-of-band · BMC"),
     inband: w("带内管理", "In-band"),
     storage_backend: w("存储私有后端", "Private storage back end"),
   })[p] ?? p;
@@ -382,6 +384,10 @@ export function NetworkParameters({
         map.set(target.target_id + "/" + port.connection_id, port);
     return map;
   }, [allSources]);
+  const sourcesById = useMemo(
+    () => new Map(sources.map((s) => [s.target_id, s])),
+    [sources],
+  );
   const releasedLinks = useMemo(() => {
     const map = new Map<string, NonNullable<Source["host_links"]>>();
     for (const target of sources)
@@ -493,6 +499,14 @@ export function NetworkParameters({
           input={{ cmdb_revision_id: batch.cmdb_revision_id }}
         />
       </div>
+      <InstalledInterfaces
+        sources={sources}
+        targets={targets}
+        batch={batch.batch_id}
+        scope={scope}
+        cacheKey={cacheKey}
+        w={w}
+      />
       {!port ? (
         <p className="text-sm text-muted-foreground">
           {w(
@@ -525,88 +539,94 @@ export function NetworkParameters({
               );
             })}
           </div>
-          <section className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold">
-                {w("地址分配规则", "Address allocation rules")}
-              </h3>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!editable.length || !writable}
-                onClick={() =>
-                  patch({
-                    address_rules: [
-                      ...rules,
-                      {
-                        purpose: port.purpose,
-                        network_group: port.group,
-                        address_domain_id:
-                          availableDomains.length === 1
-                            ? availableDomains[0].address_domain_id
-                            : undefined,
-                      },
-                    ],
-                  })
-                }
-              >
-                <Plus />
-                {w("新增规则", "Add rule")}
-              </Button>
-            </div>
-            {!rules.some((r) => ruleKey(r) === key) && (
-              <p className="text-sm text-muted-foreground">
-                {editable.length
-                  ? w(
-                      "本网络尚无批量地址规则。",
-                      "No address rules on this network.",
-                    )
-                  : w(
-                      "此网络由其专用管理流程配置。",
-                      "This network is configured through its own management plane.",
-                    )}
-              </p>
-            )}
-            {rules.map(
-              (rule, i) =>
-                ruleKey(rule) === key && (
-                  <fieldset key={i} disabled={!writable}>
-                    <RuleEditor
-                      rule={rule}
-                      rows={editable}
-                      domains={availableDomains}
-                      manageIPAM={scope.permissions.includes(
-                        "cmdb.ipam.manage",
+          {editable.length > 0 && (
+            <section className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">
+                  {w("地址分配规则", "Address allocation rules")}
+                </h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!editable.length || !writable}
+                  onClick={() =>
+                    patch({
+                      address_rules: [
+                        ...rules,
+                        {
+                          purpose: port.purpose,
+                          network_group: port.group,
+                          address_domain_id:
+                            availableDomains.length === 1
+                              ? availableDomains[0].address_domain_id
+                              : undefined,
+                        },
+                      ],
+                    })
+                  }
+                >
+                  <Plus />
+                  {w("新增规则", "Add rule")}
+                </Button>
+              </div>
+              {!rules.some((r) => ruleKey(r) === key) && (
+                <p className="text-sm text-muted-foreground">
+                  {editable.length
+                    ? w(
+                        assigned === editable.length
+                          ? "此网络已有逐机地址。"
+                          : "可按网段、平面或 Rail 为未分配接口批量配址。",
+                        assigned === editable.length
+                          ? "Addresses are assigned for this network."
+                          : "Allocate missing addresses by subnet, plane or rail.",
+                      )
+                    : w(
+                        "此网络由其专用管理流程配置。",
+                        "This network is configured through its own management plane.",
                       )}
-                      cacheKey={cacheKey}
-                      set={(change) =>
-                        patch({
-                          address_rules: rules.map((r, j) =>
-                            i === j ? { ...r, ...change } : r,
-                          ),
-                        })
-                      }
-                      remove={() =>
-                        patch({
-                          address_rules: rules.filter((_, j) => i !== j),
-                        })
-                      }
-                      w={w}
-                    />
-                  </fieldset>
-                ),
-            )}
-            {domains.hasNextPage && (
-              <Button
-                size="sm"
-                variant="link"
-                onClick={() => domains.fetchNextPage()}
-              >
-                {w("更多地址域", "More address domains")}
-              </Button>
-            )}
-            <ErrorNotice error={domains.error} />
-          </section>
+                </p>
+              )}
+              {rules.map(
+                (rule, i) =>
+                  ruleKey(rule) === key && (
+                    <fieldset key={i} disabled={!writable}>
+                      <RuleEditor
+                        rule={rule}
+                        rows={editable}
+                        domains={availableDomains}
+                        manageIPAM={scope.permissions.includes(
+                          "cmdb.ipam.manage",
+                        )}
+                        cacheKey={cacheKey}
+                        set={(change) =>
+                          patch({
+                            address_rules: rules.map((r, j) =>
+                              i === j ? { ...r, ...change } : r,
+                            ),
+                          })
+                        }
+                        remove={() =>
+                          patch({
+                            address_rules: rules.filter((_, j) => i !== j),
+                          })
+                        }
+                        w={w}
+                      />
+                    </fieldset>
+                  ),
+              )}
+              {domains.hasNextPage && (
+                <Button
+                  size="sm"
+                  variant="link"
+                  onClick={() => domains.fetchNextPage()}
+                >
+                  {w("更多地址域", "More address domains")}
+                </Button>
+              )}
+              <ErrorNotice error={domains.error} />
+            </section>
+          )}
           <section className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">
@@ -708,6 +728,23 @@ export function NetworkParameters({
                               ),
                             ].join(" · ")}
                           </small>
+                          {links.map(
+                            (l) =>
+                              l.local_port_id &&
+                              sourcesById.has(r.id) && (
+                                <PlanPortBinding
+                                  key={l.connection_id}
+                                  portId={l.local_port_id}
+                                  source={sourcesById.get(r.id)!}
+                                  choices={group.port_bindings ?? []}
+                                  change={(port_bindings) =>
+                                    patch({ port_bindings })
+                                  }
+                                  writable={writable}
+                                  w={w}
+                                />
+                              ),
+                          )}
                         </td>
                         <td className="pe-3 font-mono">
                           {[a.plane, a.rail].filter(Boolean).join(" / ") || "—"}
@@ -858,7 +895,14 @@ export function NetworkParameters({
             )}
           </section>
           {!!groups.some(
-            (g) => g.address_rules?.length || g.addresses.length,
+            (g) =>
+              g.address_rules?.length ||
+              g.addresses.length ||
+              allSources.some(
+                (s) =>
+                  g.target_ids.includes(s.target_id) &&
+                  s.networks.some((n) => n.published_cidrs.length),
+              ),
           ) && (
             <Button
               variant="outline"
@@ -897,7 +941,27 @@ export function NetworkParameters({
                             : a.connection_id}
                         </small>
                       </span>
-                      <span className="font-mono">{a.cidr || "—"}</span>
+                      <span className="font-mono">
+                        {a.cidr || "—"}
+                        {a.cidr && !a.reason && (
+                          <small className="block text-muted-foreground">
+                            {[
+                              a.route_table
+                                ? w("路由表 ", "Table ") + a.route_table
+                                : w("主路由表", "Main table"),
+                              a.source_cidr,
+                              a.rule_priority
+                                ? w("优先级 ", "priority ") + a.rule_priority
+                                : "",
+                              a.gateway
+                                ? w("网关 ", "gateway ") + a.gateway
+                                : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </small>
+                        )}
+                      </span>
                       <span>{a.reason || a.status}</span>
                     </div>
                   );

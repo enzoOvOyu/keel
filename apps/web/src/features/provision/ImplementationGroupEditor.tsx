@@ -85,6 +85,7 @@ function keepMembers(group: Group, ids: string[]): Group {
     target_ids: ids,
     addresses: group.addresses.filter((a) => keep.has(a.target_id)),
     overrides: group.overrides?.filter((o) => keep.has(o.target_id)),
+    port_bindings: group.port_bindings?.filter((o) => keep.has(o.target_id)),
   };
 }
 export function GroupEditor({

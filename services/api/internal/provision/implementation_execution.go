@@ -182,10 +182,10 @@ func (s *Service) implementationRun(w http.ResponseWriter, r *http.Request) erro
 			}
 		}
 		runtime.Members = append(runtime.Members, executionMember{Target: id, Asset: t.asset, Label: t.label, Wave: wave, Round: 1, Phase: "apply", State: "queued"})
-		baseline := baselineCommand{Host: *t.host, Serial: *t.serial, Options: h.ProvisionBaselineStart{CredentialRef: in.CredentialRef, Username: in.Username}, AlignmentRelease: &release, ParameterRevision: params, Baseline: map[string]string{}}
+		baseline := baselineCommand{Host: *t.host, HostKey: t.hostKey, Serial: *t.serial, Options: h.ProvisionBaselineStart{CredentialRef: in.CredentialRef, Username: in.Username}, AlignmentRelease: &release, ParameterRevision: params, Baseline: map[string]string{}}
 		// 采集实际硬件/软件；最终对照采用本轮已冻结的目标版本。地址、Bond 与阶段核验取本轮同一工件的读回。
 		for _, step := range node.Steps {
-			if step.Kind == "host_network_batch" && runtime.Through >= 1 && len(step.Arguments) == 1 {
+			if step.Kind == "host_network_batch" && runtime.Through >= 1 && len(step.Arguments) >= 1 {
 				if err := json.Unmarshal([]byte(step.Arguments[0]), &baseline.Network); err != nil {
 					return err
 				}

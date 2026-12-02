@@ -42,11 +42,23 @@ with tempfile.TemporaryDirectory(prefix="keel-ssh-") as directory:
     parameters = dict(batch["parameters"])
     parameters["KEEL_TARGET_ID"] = target["asset_id"]
     parameters["KEEL_BATCH_ID"] = batch["batch_id"]
+    host_key = (target.get("input") or {}).get("provision_host_key") if batch.get("provision_host") else None
+    extra_options = []
+    if host_key:
+        # Enrolled over the scoped first-boot channel and verified by a real SSH login.
+        kind, blob, *_ = host_key.split()
+        if kind != "ssh-ed25519" or not base64.b64decode(blob, validate=True):
+            raise ValueError("Invalid enrolled SSH host key")
+        alias = "keel-" + target["asset_id"]
+        hosts.write_text(alias + " " + kind + " " + blob + "\n")
+        extra_options = ["-o", "HostKeyAlias=" + alias]
     if "input" in target:
         parameters["KEEL_TARGET_INPUT"] = json.dumps(target["input"], ensure_ascii=False, separators=(",", ":"))
     interpreter = ["bash", "-s", "--"] if batch["language"] == "shell" else ["python3", "-u", "-"]
     remote = shlex.join(["env"] + [k + "=" + v for k, v in parameters.items()] + interpreter + batch["arguments"])
-    command = ["ssh", "-T", "-i", str(key), "-p", str(target["port"]),
+    if host_key and target["username"] != "root":
+        remote = 'sudo -n -- env SSH_CONNECTION="$SSH_CONNECTION" ' + remote
+    command = ["ssh", *extra_options, "-T", "-i", str(key), "-p", str(target["port"]),
                "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
                "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile=" + str(hosts),
                "-o", "GlobalKnownHostsFile=/dev/null", "-o", "ConnectTimeout=10",

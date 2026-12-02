@@ -208,11 +208,31 @@ func (s *Service) armInstallTarget(r *http.Request, p *iam.Principal, id uuid.UU
 		if profile.TargetDisk == "" {
 			return targetRecord{}, businessFailure(422, "TARGET_DISK_REQUIRED", "The frozen profile must explicitly identify the installation disk")
 		}
-		if err = s.Boot.stage(profile.BootScript, profile.BootScriptSHA256); err != nil {
-			return targetRecord{}, err
+		if !row.Config.Bootstrap.managedInstaller() {
+			if profile.BootScript == "" {
+				return targetRecord{}, businessFailure(422, "SITE_INSTALLER_REQUIRED", "现场安装模式需要登记引导脚本；Ubuntu Live Server ISO 可在创建批次时选择自动交接")
+			}
+			if err = s.Boot.stage(profile.BootScript, profile.BootScriptSHA256); err != nil {
+				return targetRecord{}, err
+			}
 		}
 		if err = s.Boot.stage(profile.ImageSource, profile.ImageDigest); err != nil {
 			return targetRecord{}, err
+		}
+		if row.Config.Bootstrap.managedInstaller() {
+			iso, e := os.Open(filepath.Join(s.Boot.Cache, profile.ImageDigest))
+			if e != nil {
+				return targetRecord{}, e
+			}
+			for _, name := range []string{"vmlinuz", "initrd"} {
+				if _, e = ubuntuKernelFile(iso, name); e != nil {
+					break
+				}
+			}
+			iso.Close()
+			if e != nil {
+				return targetRecord{}, businessFailure(422, "UBUNTU_INSTALL_MEDIA", "托管 Ubuntu 安装需要包含 casper/vmlinuz 和 initrd 的 Live Server ISO")
+			}
 		}
 	}
 	err = s.IAM.Transaction(r, "provision.target.arm", id.String(), func(tx pgx.Tx) error {
@@ -320,15 +340,36 @@ func (s *Service) bootArtifact(w http.ResponseWriter, r *http.Request) error {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
-	switch r.PathValue("artifact") {
+	kind := r.PathValue("artifact")
+	if row.Config.Bootstrap.managedInstaller() {
+		switch kind {
+		case "boot.ipxe", "vmlinuz", "initrd", "user-data", "meta-data", "vendor-data":
+			return s.managedUbuntuArtifact(w, r, row, base, kind)
+		}
+	}
+	switch kind {
+	case "management-netplan.yaml":
+		if row.Config.Bootstrap == nil {
+			return iam.Missing
+		}
+		return writeBootstrapNetwork(w, row)
 	case "boot.ipxe":
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, err = fmt.Fprintf(w, "#!ipxe\nset keel_plan %s/plan.json\nset keel_image %s/image\nset keel_report %s/report\nchain --autofree %s/entry.ipxe\n", base, base, base, base)
 		return err
+	case "nic-inventory.py":
+		w.Header().Set("Content-Type", "text/x-python; charset=utf-8")
+		_, err = io.WriteString(w, physicalNICProbe+"\nprint(json.dumps(physical_nic_inventory()))\n")
+		return err
 	case "plan.json":
-		iam.JSON(w, 200, h.ProvisionBootPlan{AssetId: row.Target.AssetId, Attempt: row.Target.Attempt, BootMac: *row.Target.BootMac,
+		probeURL := base + "/nic-inventory.py"
+		plan := h.ProvisionBootPlan{NicProbeUrl: &probeURL, AssetId: row.Target.AssetId, Attempt: row.Target.Attempt, BootMac: *row.Target.BootMac,
 			SerialNumber: row.ExpectedSerial, Hostname: nonempty(row.Config.Hostname), Architecture: row.Config.Profile.Architecture,
-			TargetDisk: nonempty(row.Config.Profile.TargetDisk), ImageSha256: row.Config.Profile.ImageDigest, ImageUrl: base + "/image", ReportUrl: base + "/report"})
+			TargetDisk: nonempty(row.Config.Profile.TargetDisk), ImageSha256: row.Config.Profile.ImageDigest, ImageUrl: base + "/image", ReportUrl: base + "/report"}
+		if b := row.Config.Bootstrap; b != nil {
+			plan.SshAuthorizedKey, plan.SshUsername, plan.ManagementNetplanUrl = &b.PublicKey, &b.Access.Username, nonempty(base+"/management-netplan.yaml")
+		}
+		iam.JSON(w, 200, plan)
 		return nil
 	case "entry.ipxe", "image":
 		hash := row.Config.Profile.ImageDigest
@@ -361,7 +402,7 @@ func (s *Service) bootArtifact(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Service) installerReport(w http.ResponseWriter, r *http.Request) error {
-	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
+	r.Body = http.MaxBytesReader(w, r.Body, 512<<10)
 	var in h.ProvisionInstallerReport
 	if err := iam.Decode(r, &in); err != nil {
 		return err
@@ -384,6 +425,28 @@ func (s *Service) installerReport(w http.ResponseWriter, r *http.Request) error 
 		normalized := ip.Unmap().String()
 		in.ManagementIp = &normalized
 		address = &normalized
+	}
+	if in.Stage == "installed" {
+		initial, e := s.bootToken(r, s.IAM.Pool, true)
+		if e != nil {
+			return e
+		}
+		if b := initial.Config.Bootstrap; b != nil && initial.Target.State == "installing" {
+			if initial.Target.BootMac == nil || *initial.Target.BootMac != mac || !strings.EqualFold(value(initial.InstalledSerial), value(in.SerialNumber)) || !b.accepts(*address) || in.SshHostKey == nil {
+				return businessFailure(422, "PXE_MANAGEMENT_IDENTITY", "首启管理地址、序列号或 SSH 主机身份与安装记录不符")
+			}
+			if s.VerifyProvisionLogin == nil {
+				return iam.Unavailable
+			}
+			if e = s.VerifyProvisionLogin(r.Context(), b.Project, b.Access.CredentialRef, b.Access.Username, *address, *in.SshHostKey, *in.SerialNumber); e != nil {
+				message := "首启已回报，等待通过管理地址 " + *address + " 验证 SSH 登录与设备序列号"
+				_, err = s.IAM.Pool.Exec(r.Context(), "UPDATE provision.install_target SET message=$2 WHERE target_id=$1 AND boot_id=$3 AND state='installing'", initial.Target.TargetId, message, initial.BootID)
+				if err != nil {
+					return err
+				}
+				return businessFailure(503, "PXE_SSH_RECONNECT", message)
+			}
+		}
 	}
 	tx, err := s.IAM.Pool.Begin(r.Context())
 	if err != nil {
@@ -417,6 +480,7 @@ func (s *Service) installerReport(w http.ResponseWriter, r *http.Request) error 
 		if !identical {
 			return iam.Conflict
 		}
+		row.Target.FirstBootNicCount, row.Target.DiscoveryTaskId = row.Config.FirstBootNICCount, row.Config.DiscoveryTask
 		iam.JSON(w, 200, row.Target)
 		return nil
 	}
@@ -434,10 +498,29 @@ func (s *Service) installerReport(w http.ResponseWriter, r *http.Request) error 
 	err = tx.QueryRow(ctx, `UPDATE provision.install_target SET state=$2,updated_at=now(),message=$3,
 	 report_address=CASE WHEN $2='installed' THEN $4::inet ELSE report_address END,
 	 installed_serial=CASE WHEN $2 IN ('installing','installed') THEN $5 ELSE installed_serial END,
+	 config=CASE WHEN $2='installed' AND config ? 'bootstrap' AND $6::text IS NOT NULL THEN jsonb_set(config,'{bootstrap,host_key}',to_jsonb($6::text)) ELSE config END,
 	 installed_at=CASE WHEN $2='installed' THEN now() ELSE installed_at END
-	 WHERE target_id=$1 RETURNING updated_at`, row.Target.TargetId, in.Stage, in.Message, address, in.SerialNumber).Scan(&row.Target.UpdatedAt)
+	 WHERE target_id=$1 RETURNING updated_at`, row.Target.TargetId, in.Stage, in.Message, address, in.SerialNumber, in.SshHostKey).Scan(&row.Target.UpdatedAt)
 	if err != nil {
 		return err
+	}
+	if in.Stage == "installed" {
+		if in.Interfaces != nil {
+			count := len(*in.Interfaces)
+			row.Target.FirstBootNicCount = &count
+		}
+		if row.Config.Bootstrap != nil {
+			job, e := s.enqueueFirstBootDiscovery(ctx, tx, row, in)
+			if e != nil {
+				return e
+			}
+			row.Target.DiscoveryTaskId = &job
+		}
+		if _, e := tx.Exec(ctx, `UPDATE provision.install_target SET config=config || jsonb_strip_nulls(jsonb_build_object(
+            'first_boot_nic_count',$2::integer,'discovery_task_id',$3::uuid)) WHERE target_id=$1`,
+			row.Target.TargetId, row.Target.FirstBootNicCount, row.Target.DiscoveryTaskId); e != nil {
+			return e
+		}
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return err

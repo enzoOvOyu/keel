@@ -83,6 +83,7 @@ export function GroupParameters({
   patch: (g: Partial<Group>) => void;
   w: Words;
 }) {
+  const [extraModules, setExtraModules] = useState(false);
   const [newKey, setNewKey] = useState("");
   const [newValue, setNewValue] = useState("");
   const post = group.post ?? {},
@@ -393,6 +394,79 @@ export function GroupParameters({
     );
   return (
     <div className="space-y-5">
+      <section className="space-y-3">
+        <SectionTitle name={w("开机设置", "Boot settings")} />
+        <label className="grid max-w-lg gap-1 text-sm">
+          {w("开机脚本", "Startup script")}
+          <select
+            className={selectStyle}
+            value={post.startup_mode ?? ""}
+            onChange={(e) =>
+              patch({
+                post: {
+                  ...post,
+                  startup_mode: (e.target.value ||
+                    undefined) as typeof post.startup_mode,
+                  startup_script: ["systemd", "rc_local"].includes(
+                    e.target.value,
+                  )
+                    ? post.startup_script
+                    : undefined,
+                },
+              })
+            }
+          >
+            <option value="">
+              {w("沿用当前设置", "Keep current settings")}
+            </option>
+            <option value="systemd">systemd</option>
+            <option value="rc_local">rc.local</option>
+            <option value="disabled">
+              {w(
+                "移除本工作台安装的启动脚本",
+                "Remove the workbench startup script",
+              )}
+            </option>
+          </select>
+        </label>
+        {(post.startup_mode === "systemd" ||
+          post.startup_mode === "rc_local") && (
+          <label className="grid gap-1 text-sm">
+            {w("启动时执行的 shell 命令", "Shell commands at boot")}
+            <textarea
+              className="min-h-24 rounded-md border bg-background p-2 font-mono text-sm"
+              spellCheck={false}
+              value={post.startup_script ?? ""}
+              onChange={(e) =>
+                patch({ post: { ...post, startup_script: e.target.value } })
+              }
+            />
+          </label>
+        )}
+        {extraModules || post.modules?.length || group.os?.modules?.length ? (
+          <ListField
+            label={w("开机加载的 Linux 模块", "Linux modules to load at boot")}
+            value={post.modules ?? group.os?.modules}
+            example="nvidia_peermem"
+            onChange={(modules) =>
+              patch({
+                post: { ...post, modules },
+                os: group.os ? { ...group.os, modules: undefined } : undefined,
+              })
+            }
+          />
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => setExtraModules(true)}
+          >
+            <Plus />
+            {w("指定开机加载模块", "Add a boot module")}
+          </Button>
+        )}
+      </section>
       <div className="grid gap-4 sm:grid-cols-2">
         <ListField
           label={w("NTP 时间源", "NTP servers")}

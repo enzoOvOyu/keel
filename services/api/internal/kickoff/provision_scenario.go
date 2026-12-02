@@ -500,7 +500,7 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 				add(id, "PROVISION_TARGET_DISK_REQUIRED", "target_disk", "Set the target disk for this device")
 			}
 			if !profile.PXEArtifactReferencesValid() {
-				add(id, "PROVISION_BOOT_ARTIFACT_REQUIRED", "project_profile_revision_id", "Choose a configuration with a boot script, image and both SHA-256 digests")
+				add(id, "PROVISION_BOOT_ARTIFACT_REQUIRED", "project_profile_revision_id", "Choose a digest-pinned install image and, for a site installer, a digest-pinned boot script")
 			}
 		}
 		out.Configs = append(out.Configs, provision.Freeze(id, model, group, hostname, bootMAC, profile))

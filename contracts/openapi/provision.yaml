@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.20.0
+  version: 0.21.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -662,7 +662,7 @@ paths:
         - name: artifact
           in: path
           required: true
-          schema: {type: string, enum: [boot.ipxe, plan.json, entry.ipxe, image]}
+          schema: {type: string, enum: [boot.ipxe, plan.json, entry.ipxe, image, nic-inventory.py, management-netplan.yaml, vmlinuz, initrd, user-data, meta-data, vendor-data]}
       responses:
         '200':
           description: 引导资源 / Boot resource
@@ -1438,6 +1438,41 @@ components:
       properties:
         media: {type: string, enum: [nvme, ssd, hdd]}
         min_capacity_bytes: {type: integer, format: int64, minimum: 1}
+    ProvisionNICNeighbor:
+      type: object
+      required: [system, port]
+      properties:
+        system: {type: string}
+        port: {type: string}
+        description: {type: string}
+    ProvisionDiscoveredNIC:
+      type: object
+      required: [name, kind]
+      properties:
+        name: {type: string}
+        kind: {type: string, description: Physical Linux link type.}
+        permanent_mac: {type: string}
+        mac_address: {type: string, description: Current observed address (including a bond address).}
+        pci_bdf: {type: string}
+        physical_port: {type: string}
+        rdma_device: {type: string}
+        neighbors: {type: array, items: {$ref: '#/components/schemas/ProvisionNICNeighbor'}}
+    ProvisionNICBinding:
+      type: object
+      required: [port_id, state]
+      properties:
+        port_id: {type: string, format: uuid}
+        state: {type: string, enum: [awaiting_inventory, unmatched, conflict, matched]}
+        nic_name: {type: string}
+        permanent_mac: {type: string}
+        basis: {type: string, enum: [permanent_mac, boot_port, lldp, operator]}
+    ProvisionNICSelection:
+      type: object
+      required: [target_id, port_id, permanent_mac]
+      properties:
+        target_id: {type: string, format: uuid}
+        port_id: {type: string, format: uuid}
+        permanent_mac: {type: string}
     ProvisionDiscoveredVolume:
       type: object
       required: [source, media, capacity_bytes]
@@ -1461,6 +1496,9 @@ components:
     ProvisionImplementationPost:
       type: object
       properties:
+        startup_script: {type: string, maxLength: 16384, description: Approved POSIX shell commands for subsequent boots.}
+        startup_mode: {type: string, enum: [systemd, rc_local, disabled]}
+        modules: {type: array, items: {type: string}, uniqueItems: true}
         ntp_servers: {type: array, items: {type: string}}
         dns_servers: {type: array, items: {type: string}}
         timezone: {type: string}
@@ -1500,6 +1538,10 @@ components:
         prefix_id: {type: string, format: uuid}
         interface_id: {type: string, format: uuid}
         cidr: {type: string}
+        gateway: {type: string}
+        route_table: {type: integer}
+        rule_priority: {type: integer}
+        source_cidr: {type: string}
         status: {type: string}
         reason: {type: string}
     ProvisionImplementationAddressPreview:
@@ -1612,6 +1654,7 @@ components:
       - services
       - addresses
       properties:
+        port_bindings: {type: array, items: {$ref: '#/components/schemas/ProvisionNICSelection'}, description: Explicit bindings for observed local ports without unique automatic evidence.}
         os: {$ref: '#/components/schemas/ProvisionImplementationOS'}
         volumes: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationVolume'}}
         post: {$ref: '#/components/schemas/ProvisionImplementationPost'}
@@ -1801,6 +1844,9 @@ components:
       type: object
       required: [target_id, kind, versions, settings, networks]
       properties:
+        discovered_nics: {type: array, items: {$ref: '#/components/schemas/ProvisionDiscoveredNIC'}}
+        nic_bindings: {type: array, items: {$ref: '#/components/schemas/ProvisionNICBinding'}}
+        ssh_access: {$ref: '#/components/schemas/ProvisionPXEAccess'}
         runtime_requirements: {type: object, additionalProperties: {type: string}, description: Explicit runtime constraints from the adopted engineering parameters.}
         architecture: {type: string}
         image_os: {type: string}
@@ -1994,12 +2040,29 @@ components:
         pending_on_site:
           type: array
           items: {type: string, enum: [identity, boot, image, disk]}
+    ProvisionPXEAccess:
+      type: object
+      required: [credential_ref, username]
+      properties:
+        credential_ref: {type: string, minLength: 1, maxLength: 120}
+        username: {type: string, pattern: '^[a-z_][a-z0-9_-]{0,30}$'}
+    ProvisionPXEAddressPool:
+      type: object
+      required: [address_domain_id, prefix_id]
+      properties:
+        address_domain_id: {type: string, format: uuid}
+        prefix_id: {type: string, format: uuid}
+        start_address: {type: string}
+        gateway: {type: string}
     ProvisionBatchCreate:
       type: object
       additionalProperties: false
       required: [asset_ids]
       description: Supply exactly one of manifest_id or the pair release_id and cmdb_revision_id.
       properties:
+        installer_mode: {type: string, enum: [managed_ubuntu, site_script], description: 'Without this field existing callers use their pinned site script, or managed Ubuntu if ssh_access is supplied.'}
+        ssh_access: {$ref: '#/components/schemas/ProvisionPXEAccess', description: Enroll the project SSH public key and automatically collect installed host inventory over the verified management path.}
+        management_pool: {$ref: '#/components/schemas/ProvisionPXEAddressPool', description: Optional allocation for unaddressed in-band management attachments.}
         manifest_id: {type: string, format: uuid}
         release_id: {type: string, format: uuid}
         cmdb_revision_id: {type: string, format: uuid}
@@ -2072,6 +2135,12 @@ components:
       type: object
       required: [target_id, asset_id, display_name, state, attempt, updated_at]
       properties:
+        discovery_state: {type: string, description: Per-target result of automatic post-install discovery.}
+        discovery_flow_id: {type: string, format: uuid}
+        discovery_message: {type: string}
+        first_boot_nic_count: {type: integer, minimum: 0}
+        discovery_task_id: {type: string, format: uuid}
+        ssh_access: {$ref: '#/components/schemas/ProvisionPXEAccess'}
         alignment_release_id: {type: string, format: uuid, description: Published configuration baseline adopted after installation.}
         target_id: {type: string, format: uuid}
         asset_id: {type: string, format: uuid}
@@ -2174,6 +2243,10 @@ components:
       type: object
       required: [asset_id, attempt, boot_mac, architecture, image_sha256, image_url, report_url]
       properties:
+        nic_probe_url: {type: string, format: uri, description: Read-only Python probe for a site installer to include in its installed OS receipt.}
+        ssh_username: {type: string, description: Installed host account for verified management access.}
+        ssh_authorized_key: {type: string, description: Project public key to install for ssh_username.}
+        management_netplan_url: {type: string, format: uri, description: Ubuntu Netplan YAML for the installed management attachment.}
         asset_id: {type: string, format: uuid}
         attempt: {type: integer}
         boot_mac: {type: string}
@@ -2189,9 +2262,11 @@ components:
       additionalProperties: false
       required: [event_id, stage, boot_mac]
       properties:
+        interfaces: {type: array, maxItems: 512, items: {$ref: '#/components/schemas/ProvisionDiscoveredNIC'}, description: Physical interfaces observed in the installed OS at first boot.}
         event_id: {type: string, format: uuid}
         stage: {type: string, enum: [installing, installed, failed]}
         boot_mac: {type: string}
+        ssh_host_key: {type: string, maxLength: 1024, description: First boot's Ed25519 host public key.}
         serial_number: {type: string, maxLength: 256}
         os_version: {type: string, maxLength: 256}
         kernel_version: {type: string, maxLength: 256}

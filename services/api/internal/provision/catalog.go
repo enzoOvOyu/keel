@@ -45,6 +45,9 @@ type Profile struct {
 }
 
 type InstallConfig struct {
+	FirstBootNICCount   *int                          `json:"first_boot_nic_count,omitempty"`
+	DiscoveryTask       *uuid.UUID                    `json:"discovery_task_id,omitempty"`
+	Bootstrap           *ubuntuBootstrap              `json:"bootstrap,omitempty"`
 	RuntimeRequirements map[string]string             `json:"runtime_requirements,omitempty"`
 	AlignmentPlan       *alignmentPlan                `json:"alignment_plan,omitempty"`
 	ParameterRevision   *uuid.UUID                    `json:"parameter_revision_id,omitempty"`
@@ -73,8 +76,13 @@ type InstallBootPath struct {
 var digest = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 func (p Profile) PXEArtifactReferencesValid() bool {
-	return filepath.IsLocal(p.ImageSource) && digest.MatchString(p.ImageDigest) &&
-		filepath.IsLocal(p.BootScript) && digest.MatchString(p.BootScriptSHA256)
+	if !filepath.IsLocal(p.ImageSource) || !digest.MatchString(p.ImageDigest) {
+		return false
+	}
+	if p.BootScript == "" && p.BootScriptSHA256 == "" {
+		return strings.EqualFold(filepath.Ext(p.ImageSource), ".iso")
+	}
+	return filepath.IsLocal(p.BootScript) && digest.MatchString(p.BootScriptSHA256)
 }
 
 func LoadCatalog(path string) (*Catalog, error) {

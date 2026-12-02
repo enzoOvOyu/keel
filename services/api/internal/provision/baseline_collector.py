@@ -402,8 +402,14 @@ def host_layer3(issues):
     return addresses, routes
 
 
+if "physical_nic_inventory" not in globals():
+    from runpy import run_path
+    physical_nic_inventory = run_path(str(Path(__file__).with_name("pxe_nics.py")))["physical_nic_inventory"]
+
+
 def host_interfaces(issues=None):
     addresses, routes = host_layer3(issues if issues is not None else {})
+    physical = {p["name"]: p for p in physical_nic_inventory()}
     for path in sorted(Path("/sys/class/net").glob("*")):
         device = path / "device"
         kind = {"1": "ethernet", "32": "infiniband"}.get(read(path / "type"))
@@ -412,7 +418,7 @@ def host_interfaces(issues=None):
         logical = attrs.get("info_kind")
         if logical in ("bond", "vlan"):
             kind = logical
-        elif not kind or not device.is_symlink() or (device / "physfn").is_symlink():
+        elif path.name not in physical:
             continue
         state = read(path / "operstate").casefold()
         state = {"up": "up", "down": "down", "lowerlayerdown": "down"}.get(state, "unknown")
@@ -424,9 +430,7 @@ def host_interfaces(issues=None):
             row["vlan_id"] = attrs.get("info_data", {}).get("id", 0)
             row["parent"] = link.get("link", "")
         elif device.is_symlink():
-            permanent = read(path / "bonding_slave/perm_hwaddr") or link.get("permaddr")
-            if permanent:
-                row["permanent_mac"] = permanent.lower()
+            row.update(physical[path.name])
         if cidrs is not None:
             row["observed_cidrs"] = cidrs
         if routes is not None:
@@ -452,15 +456,10 @@ def probe(args, timeout=15):
 def physical_interface(mac):
     if not mac:
         raise ValueError("规划端口尚未绑定网卡 MAC")
-    matches = []
-    for dev in Path("/sys/class/net").glob("*"):
-        if not (dev / "device").exists():
-            continue
-        permanent = read(dev / "bonding_slave/perm_hwaddr")
-        if not permanent and read(dev / "addr_assign_type") == "0":
-            permanent = read(dev / "address")
-        if permanent.lower() == mac.lower():
-            matches.append(dev.name)
+    if not hasattr(physical_interface, "inventory"):
+        physical_interface.inventory = physical_nic_inventory(neighbors={})
+    matches = [port["name"] for port in physical_interface.inventory
+               if (port.get("permanent_mac") or "").lower() == mac.lower()]
     if len(matches) != 1:
         raise ValueError("无法以永久 MAC 唯一定位网卡")
     return matches[0]
@@ -699,7 +698,11 @@ def align_network(item, apply, artifacts=None):
         if vlan:
             if len(devices)>1 and not bond:
                 raise ValueError("VLAN 需要明确的父接口")
-            tag = f"{bond or devices[0]}.{vlan}"
+            parents = [name for name, spec in (config.get("vlans") or {}).items()
+                       if spec.get("link") == (bond or definitions[0]) and spec.get("id") == vlan]
+            if len(parents) > 1:
+                raise ValueError("多个 VLAN 接口使用相同的父接口及 VLAN ID")
+            tag = parents[0] if parents else f"{bond or devices[0]}.{vlan}"
             if len(tag)>15:
                 raise ValueError("VLAN 接口名超过 Linux 限制")
             want["vlans"] = {tag: {"id": vlan, "link": bond or definitions[0]}}
@@ -717,18 +720,22 @@ def align_network(item, apply, artifacts=None):
             iface["addresses"] = [str(ipaddress.ip_interface(b["cidr"])) for b in bindings]
             for binding in bindings:
                 gateway = binding.get("gateway")
-                if not gateway:
-                    continue
                 address = ipaddress.ip_interface(binding["cidr"])
-                route = {"to": "0.0.0.0/0" if address.version == 4 else "::/0", "via": gateway}
-                if "route_table" in binding:
-                    route["table"] = binding["route_table"]
+                table = binding.get("route_table")
+                if table is not None:
                     iface.setdefault("routing-policy", []).append({
                         "from": binding.get("source_cidr") or f"{address.ip}/{address.max_prefixlen}",
-                        "table": route["table"], "priority": binding["rule_priority"],
+                        "table": table, "priority": binding["rule_priority"],
                     })
-                    iface.setdefault("routes", []).append({"to":str(address.network),"scope":"link","table":route["table"]})
-                iface.setdefault("routes", []).append(route)
+                    connected = {"to": str(address.network), "table": table}
+                    if address.version == 4:
+                        connected["scope"] = "link"
+                    iface.setdefault("routes", []).append(connected)
+                if gateway:
+                    route = {"to": "0.0.0.0/0" if address.version == 4 else "::/0", "via": gateway}
+                    if table is not None:
+                        route["table"] = table
+                    iface.setdefault("routes", []).append(route)
         if not want["ethernets"]:
             want.pop("ethernets")
         def subset(wanted, actual):
@@ -761,15 +768,20 @@ def align_network(item, apply, artifacts=None):
                 actual["addresses"] = sorted(assigned)
                 aligned = aligned and not error and set(iface["addresses"]) <= assigned
                 for binding in bindings:
-                    if not binding.get("gateway"):
+                    if not binding.get("gateway") and "route_table" not in binding:
                         continue
                     address = ipaddress.ip_interface(binding["cidr"])
                     family = "-4" if address.version == 4 else "-6"
                     table = str(binding.get("route_table", "main"))
                     routes, error = probe(["ip", family, "-j", "route", "show", "table", table])
-                    aligned = aligned and not error and any(
-                        r.get("dst") == "default" and r.get("dev") == l3_name and r.get("gateway") == binding["gateway"]
-                        for r in json.loads(routes or "[]"))
+                    records = json.loads(routes or "[]")
+                    aligned = aligned and not error
+                    if binding.get("gateway"):
+                        aligned = aligned and any(r.get("dst") == "default" and r.get("dev") == l3_name
+                                                  and r.get("gateway") == binding["gateway"] for r in records)
+                    if "route_table" in binding:
+                        aligned = aligned and any(r.get("dst") in (str(address.network), str(address.network.network_address) if address.network.prefixlen == address.max_prefixlen else str(address.network))
+                                                  and r.get("dev") == l3_name for r in records)
                     if "route_table" in binding:
                         src = ipaddress.ip_network(binding.get("source_cidr") or f"{address.ip}/{address.max_prefixlen}")
                         rules, error = probe(["ip", family, "-j", "rule", "show"])

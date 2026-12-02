@@ -8674,6 +8674,13 @@ export interface components {
             window_end?: string;
             target_ids: string[];
         };
+        ProvisionNICSelection: {
+            /** Format: uuid */
+            target_id: string;
+            /** Format: uuid */
+            port_id: string;
+            permanent_mac: string;
+        };
         ProvisionImplementationOS: {
             kernel_release?: string;
             modules?: string[];
@@ -8697,6 +8704,11 @@ export interface components {
             initializer_target_id?: string;
         };
         ProvisionImplementationPost: {
+            /** @description Approved POSIX shell commands for subsequent boots. */
+            startup_script?: string;
+            /** @enum {string} */
+            startup_mode?: "systemd" | "rc_local" | "disabled";
+            modules?: string[];
             ntp_servers?: string[];
             dns_servers?: string[];
             timezone?: string;
@@ -8754,6 +8766,8 @@ export interface components {
             source_cidr?: string;
         };
         ProvisionImplementationGroup: {
+            /** @description Explicit bindings for observed local ports without unique automatic evidence. */
+            port_bindings?: components["schemas"]["ProvisionNICSelection"][];
             os?: components["schemas"]["ProvisionImplementationOS"];
             volumes?: components["schemas"]["ProvisionImplementationVolume"][];
             post?: components["schemas"]["ProvisionImplementationPost"];
@@ -8797,6 +8811,10 @@ export interface components {
             /** Format: uuid */
             interface_id?: string;
             cidr?: string;
+            gateway?: string;
+            route_table?: number;
+            rule_priority?: number;
+            source_cidr?: string;
             status: string;
             reason?: string;
         };
@@ -19540,8 +19558,29 @@ export interface components {
             items: components["schemas"]["ProvisionBatch"][];
             next_cursor: string | null;
         };
+        ProvisionPXEAccess: {
+            credential_ref: string;
+            username: string;
+        };
+        ProvisionPXEAddressPool: {
+            /** Format: uuid */
+            address_domain_id: string;
+            /** Format: uuid */
+            prefix_id: string;
+            start_address?: string;
+            gateway?: string;
+        };
         /** @description Supply exactly one of manifest_id or the pair release_id and cmdb_revision_id. */
         ProvisionBatchCreate: {
+            /**
+             * @description Without this field existing callers use their pinned site script, or managed Ubuntu if ssh_access is supplied.
+             * @enum {string}
+             */
+            installer_mode?: "managed_ubuntu" | "site_script";
+            /** @description Enroll the project SSH public key and automatically collect installed host inventory over the verified management path. */
+            ssh_access?: components["schemas"]["ProvisionPXEAccess"];
+            /** @description Optional allocation for unaddressed in-band management attachments. */
+            management_pool?: components["schemas"]["ProvisionPXEAddressPool"];
             /** Format: uuid */
             manifest_id?: string;
             /** Format: uuid */
@@ -19624,6 +19663,15 @@ export interface components {
             message?: string;
         };
         ProvisionInstallTarget: {
+            /** @description Per-target result of automatic post-install discovery. */
+            discovery_state?: string;
+            /** Format: uuid */
+            discovery_flow_id?: string;
+            discovery_message?: string;
+            first_boot_nic_count?: number;
+            /** Format: uuid */
+            discovery_task_id?: string;
+            ssh_access?: components["schemas"]["ProvisionPXEAccess"];
             /**
              * Format: uuid
              * @description Published configuration baseline adopted after installation.
@@ -19765,6 +19813,33 @@ export interface components {
         ProvisionBaselineBatchReceipt: {
             items: components["schemas"]["ProvisionBaselineBatchItem"][];
         };
+        ProvisionNICNeighbor: {
+            system: string;
+            port: string;
+            description?: string;
+        };
+        ProvisionDiscoveredNIC: {
+            name: string;
+            /** @description Physical Linux link type. */
+            kind: string;
+            permanent_mac?: string;
+            /** @description Current observed address (including a bond address). */
+            mac_address?: string;
+            pci_bdf?: string;
+            physical_port?: string;
+            rdma_device?: string;
+            neighbors?: components["schemas"]["ProvisionNICNeighbor"][];
+        };
+        ProvisionNICBinding: {
+            /** Format: uuid */
+            port_id: string;
+            /** @enum {string} */
+            state: "awaiting_inventory" | "unmatched" | "conflict" | "matched";
+            nic_name?: string;
+            permanent_mac?: string;
+            /** @enum {string} */
+            basis?: "permanent_mac" | "boot_port" | "lldp" | "operator";
+        };
         ProvisionHostLink: {
             gpu_affinity?: components["schemas"]["CmdbPlanningGPUAffinity"];
             /** Format: uuid */
@@ -19826,6 +19901,9 @@ export interface components {
             published_cidrs: string[];
         };
         ProvisionImplementationTargetInput: {
+            discovered_nics?: components["schemas"]["ProvisionDiscoveredNIC"][];
+            nic_bindings?: components["schemas"]["ProvisionNICBinding"][];
+            ssh_access?: components["schemas"]["ProvisionPXEAccess"];
             /** @description Explicit runtime constraints from the adopted engineering parameters. */
             runtime_requirements?: {
                 [key: string]: string;
@@ -19908,11 +19986,15 @@ export interface components {
             script_sha256: string;
         };
         ProvisionInstallerReport: {
+            /** @description Physical interfaces observed in the installed OS at first boot. */
+            interfaces?: components["schemas"]["ProvisionDiscoveredNIC"][];
             /** Format: uuid */
             event_id: string;
             /** @enum {string} */
             stage: "installing" | "installed" | "failed";
             boot_mac: string;
+            /** @description First boot's Ed25519 host public key. */
+            ssh_host_key?: string;
             serial_number?: string;
             os_version?: string;
             kernel_version?: string;
@@ -19925,6 +20007,20 @@ export interface components {
             boot_mac: string;
         };
         ProvisionBootPlan: {
+            /**
+             * Format: uri
+             * @description Read-only Python probe for a site installer to include in its installed OS receipt.
+             */
+            nic_probe_url?: string;
+            /** @description Installed host account for verified management access. */
+            ssh_username?: string;
+            /** @description Project public key to install for ssh_username. */
+            ssh_authorized_key?: string;
+            /**
+             * Format: uri
+             * @description Ubuntu Netplan YAML for the installed management attachment.
+             */
+            management_netplan_url?: string;
             /** Format: uuid */
             asset_id: string;
             attempt: number;
@@ -42544,7 +42640,7 @@ export interface operations {
             header?: never;
             path: {
                 token: components["parameters"]["ProvisionBootToken"];
-                artifact: "boot.ipxe" | "plan.json" | "entry.ipxe" | "image";
+                artifact: "boot.ipxe" | "plan.json" | "entry.ipxe" | "image" | "nic-inventory.py" | "management-netplan.yaml" | "vmlinuz" | "initrd" | "user-data" | "meta-data" | "vendor-data";
             };
             cookie?: never;
         };

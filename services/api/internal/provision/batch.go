@@ -214,6 +214,9 @@ func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
+		if err := s.prepareUbuntuBatch(r, p, in, byID, bootMACs, release, revision, uuid.NewSHA1(manifest.ManifestId, []byte(key+"/"+hash))); err != nil {
+			return err
+		}
 		id, err := uuid.NewV7()
 		if err != nil {
 			return err
@@ -413,12 +416,13 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+targetColumns+`,last.result,d.cmdb_revision_id,
 		v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),nullif(v.attributes#>>'{reviewed_import,device_role}',''),nullif(v.attributes#>>'{reviewed_import,engineering,device.role}','')),v.parent_asset_id,v.assembly_template_path,model.model_name,
 		t.expires_at,coalesce(t.expected_serial,t.installed_serial),(t.config-'host_links') || jsonb_build_object('alignment_plan',(t.config->'alignment_plan')-'host_links'),coalesce(jsonb_array_length(nullif(coalesce(t.config#>'{alignment_plan,host_links}',t.config->'host_links'),'null'::jsonb)),0),
-		t.installed_at,t.installed_serial,host(t.report_address),
+		t.installed_at,t.installed_serial,host(t.report_address),discovery.result->>'state',(discovery.result->>'flow_batch_id')::uuid,discovery.result->>'message',
 		CASE WHEN t.boot_prepare_message IS NOT NULL OR j.status IN ('failed','cancelled') THEN 'failed'
 		 WHEN j.status IN ('queued','running') THEN j.status END,
 		coalesce(t.boot_prepare_message,CASE WHEN j.status IN ('failed','cancelled') THEN 'Boot preparation did not finish. Retry preparation.' END)`+targetJoins+
 		` LEFT JOIN kickoff.job j ON j.job_id=t.boot_prepare_job_id`+
 		` LEFT JOIN LATERAL(SELECT result FROM provision.baseline_run WHERE target_id=t.target_id AND `+currentAlignmentRun+` ORDER BY created_at DESC,baseline_id DESC LIMIT 1) last ON true
+		 LEFT JOIN LATERAL (SELECT x.result FROM provision.baseline_run x WHERE x.target_id=t.target_id AND x.result->>'collection_id'=t.config->>'discovery_task_id' ORDER BY x.created_at DESC LIMIT 1) discovery ON true
 		 LEFT JOIN provision.delivery_member dm ON dm.target_id=t.target_id LEFT JOIN provision.delivery d USING(delivery_id)
 		 LEFT JOIN cmdb.revision_member rm ON rm.tenant_id=m.tenant_id AND rm.revision_id=m.cmdb_revision_id AND rm.section='assets' AND rm.object_id=t.asset_id
 		 LEFT JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
@@ -442,9 +446,13 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 		if err = rows.Scan(targetDest(&item, &raw, &item.DeliveredRevisionId,
 			&item.AssetType, &item.DeviceRole, &item.ParentAssetId, &item.AssemblyTemplatePath, &item.ModelName,
 			&item.BootExpiresAt, &serial, &config, &item.HostLinkCount,
-			&item.InstalledAt, &item.InstalledSerialNumber, &item.InstalledManagementAddress,
+			&item.InstalledAt, &item.InstalledSerialNumber, &item.InstalledManagementAddress, &item.DiscoveryState, &item.DiscoveryFlowId, &item.DiscoveryMessage,
 			&item.BootPreparationState, &item.BootPreparationMessage)...); err != nil {
 			return err
+		}
+		item.FirstBootNicCount, item.DiscoveryTaskId = config.FirstBootNICCount, config.DiscoveryTask
+		if config.Bootstrap != nil {
+			item.SshAccess = &config.Bootstrap.Access
 		}
 		if plan := config.AlignmentPlan; plan != nil {
 			item.AlignmentReleaseId = &plan.Release

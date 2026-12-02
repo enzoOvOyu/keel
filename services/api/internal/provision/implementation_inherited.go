@@ -112,17 +112,18 @@ func mergeImplementationAddresses(target implementationTarget, group h.Provision
 			continue
 		}
 		ip, _ := netip.ParsePrefix(address.Cidr)
-		if slices.ContainsFunc(addresses, func(a h.ProvisionImplementationAddress) bool {
+		existingIndex := slices.IndexFunc(addresses, func(a h.ProvisionImplementationAddress) bool {
 			existing, _ := netip.ParsePrefix(a.Cidr)
 			return existing.Addr().BitLen() == ip.Addr().BitLen()
-		}) {
+		})
+		if existingIndex >= 0 {
 			blocked = append(blocked, "此端口已有同地址族的发布地址，补录不能覆盖："+key)
 			continue
 		}
 		if address.Gateway != nil {
 			duplicate := false
 			for _, setting := range settings {
-				if setting.Kind != "host_network" {
+				if setting.Kind != "host_network" || setting.Name == key {
 					continue
 				}
 				var other implementationNetwork
@@ -149,7 +150,8 @@ func mergeImplementationAddresses(target implementationTarget, group h.Provision
 		var originals []json.RawMessage
 		_ = json.Unmarshal(network.Policy["addresses"], &originals)
 		addition, _ := json.Marshal(address)
-		network.Policy["addresses"], _ = json.Marshal(append(originals, addition))
+		originals = append(originals, addition)
+		network.Policy["addresses"], _ = json.Marshal(originals)
 		raw, _ := json.Marshal(network)
 		step := h.ProvisionAlignmentSetting{Kind: "host_network", Name: key, Value: string(raw)}
 		if index < 0 {
@@ -159,6 +161,42 @@ func mergeImplementationAddresses(target implementationTarget, group h.Provision
 		}
 	}
 	return settings, blocked
+}
+
+func addInheritedRoute(t implementationTarget, address h.ProvisionImplementationAddress) (implementationTarget, bool) {
+	for i, s := range t.settings {
+		if s.Kind != "host_network" || s.Name != address.ConnectionId.String() {
+			continue
+		}
+		var spec map[string]json.RawMessage
+		var policy map[string]json.RawMessage
+		var rows []map[string]json.RawMessage
+		if json.Unmarshal([]byte(s.Value), &spec) != nil || json.Unmarshal(spec["policy"], &policy) != nil || json.Unmarshal(policy["addresses"], &rows) != nil {
+			continue
+		}
+		for _, r := range rows {
+			var cidr string
+			if json.Unmarshal(r["cidr"], &cidr) != nil || cidr != address.Cidr {
+				continue
+			}
+			for k, v := range map[string]any{"gateway": address.Gateway, "source_cidr": address.SourceCidr, "route_table": address.RouteTable, "rule_priority": address.RulePriority} {
+				if len(r[k]) != 0 && string(r[k]) != "null" {
+					continue
+				}
+				raw, _ := json.Marshal(v)
+				if string(raw) != "null" {
+					r[k] = raw
+				}
+			}
+			policy["addresses"], _ = json.Marshal(rows)
+			spec["policy"], _ = json.Marshal(policy)
+			raw, _ := json.Marshal(spec)
+			t.settings = slices.Clone(t.settings)
+			t.settings[i].Value = string(raw)
+			return t, true
+		}
+	}
+	return t, false
 }
 
 func sameRouteTable(left, right *int) bool {

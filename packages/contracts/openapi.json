@@ -44876,7 +44876,14 @@
                 "boot.ipxe",
                 "plan.json",
                 "entry.ipxe",
-                "image"
+                "image",
+                "nic-inventory.py",
+                "management-netplan.yaml",
+                "vmlinuz",
+                "initrd",
+                "user-data",
+                "meta-data",
+                "vendor-data"
               ]
             }
           }
@@ -47943,6 +47950,27 @@
           }
         }
       },
+      "ProvisionNICSelection": {
+        "type": "object",
+        "required": [
+          "target_id",
+          "port_id",
+          "permanent_mac"
+        ],
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "permanent_mac": {
+            "type": "string"
+          }
+        }
+      },
       "ProvisionImplementationOS": {
         "type": "object",
         "properties": {
@@ -48027,6 +48055,26 @@
       "ProvisionImplementationPost": {
         "type": "object",
         "properties": {
+          "startup_script": {
+            "type": "string",
+            "maxLength": 16384,
+            "description": "Approved POSIX shell commands for subsequent boots."
+          },
+          "startup_mode": {
+            "type": "string",
+            "enum": [
+              "systemd",
+              "rc_local",
+              "disabled"
+            ]
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
           "ntp_servers": {
             "type": "array",
             "items": {
@@ -48227,6 +48275,13 @@
           "addresses"
         ],
         "properties": {
+          "port_bindings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionNICSelection"
+            },
+            "description": "Explicit bindings for observed local ports without unique automatic evidence."
+          },
           "os": {
             "$ref": "#/components/schemas/ProvisionImplementationOS"
           },
@@ -48384,6 +48439,18 @@
             "format": "uuid"
           },
           "cidr": {
+            "type": "string"
+          },
+          "gateway": {
+            "type": "string"
+          },
+          "route_table": {
+            "type": "integer"
+          },
+          "rule_priority": {
+            "type": "integer"
+          },
+          "source_cidr": {
             "type": "string"
           },
           "status": {
@@ -94094,6 +94161,47 @@
           }
         }
       },
+      "ProvisionPXEAccess": {
+        "type": "object",
+        "required": [
+          "credential_ref",
+          "username"
+        ],
+        "properties": {
+          "credential_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "username": {
+            "type": "string",
+            "pattern": "^[a-z_][a-z0-9_-]{0,30}$"
+          }
+        }
+      },
+      "ProvisionPXEAddressPool": {
+        "type": "object",
+        "required": [
+          "address_domain_id",
+          "prefix_id"
+        ],
+        "properties": {
+          "address_domain_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prefix_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start_address": {
+            "type": "string"
+          },
+          "gateway": {
+            "type": "string"
+          }
+        }
+      },
       "ProvisionBatchCreate": {
         "type": "object",
         "additionalProperties": false,
@@ -94102,6 +94210,22 @@
         ],
         "description": "Supply exactly one of manifest_id or the pair release_id and cmdb_revision_id.",
         "properties": {
+          "installer_mode": {
+            "type": "string",
+            "enum": [
+              "managed_ubuntu",
+              "site_script"
+            ],
+            "description": "Without this field existing callers use their pinned site script, or managed Ubuntu if ssh_access is supplied."
+          },
+          "ssh_access": {
+            "$ref": "#/components/schemas/ProvisionPXEAccess",
+            "description": "Enroll the project SSH public key and automatically collect installed host inventory over the verified management path."
+          },
+          "management_pool": {
+            "$ref": "#/components/schemas/ProvisionPXEAddressPool",
+            "description": "Optional allocation for unaddressed in-band management attachments."
+          },
           "manifest_id": {
             "type": "string",
             "format": "uuid"
@@ -94387,6 +94511,28 @@
           "updated_at"
         ],
         "properties": {
+          "discovery_state": {
+            "type": "string",
+            "description": "Per-target result of automatic post-install discovery."
+          },
+          "discovery_flow_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "discovery_message": {
+            "type": "string"
+          },
+          "first_boot_nic_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "discovery_task_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ssh_access": {
+            "$ref": "#/components/schemas/ProvisionPXEAccess"
+          },
           "alignment_release_id": {
             "type": "string",
             "format": "uuid",
@@ -94834,6 +94980,99 @@
           }
         }
       },
+      "ProvisionNICNeighbor": {
+        "type": "object",
+        "required": [
+          "system",
+          "port"
+        ],
+        "properties": {
+          "system": {
+            "type": "string"
+          },
+          "port": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "ProvisionDiscoveredNIC": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Physical Linux link type."
+          },
+          "permanent_mac": {
+            "type": "string"
+          },
+          "mac_address": {
+            "type": "string",
+            "description": "Current observed address (including a bond address)."
+          },
+          "pci_bdf": {
+            "type": "string"
+          },
+          "physical_port": {
+            "type": "string"
+          },
+          "rdma_device": {
+            "type": "string"
+          },
+          "neighbors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionNICNeighbor"
+            }
+          }
+        }
+      },
+      "ProvisionNICBinding": {
+        "type": "object",
+        "required": [
+          "port_id",
+          "state"
+        ],
+        "properties": {
+          "port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "awaiting_inventory",
+              "unmatched",
+              "conflict",
+              "matched"
+            ]
+          },
+          "nic_name": {
+            "type": "string"
+          },
+          "permanent_mac": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "permanent_mac",
+              "boot_port",
+              "lldp",
+              "operator"
+            ]
+          }
+        }
+      },
       "ProvisionHostLink": {
         "type": "object",
         "required": [
@@ -95027,6 +95266,21 @@
           "networks"
         ],
         "properties": {
+          "discovered_nics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionDiscoveredNIC"
+            }
+          },
+          "nic_bindings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionNICBinding"
+            }
+          },
+          "ssh_access": {
+            "$ref": "#/components/schemas/ProvisionPXEAccess"
+          },
           "runtime_requirements": {
             "type": "object",
             "additionalProperties": {
@@ -95319,6 +95573,14 @@
           "boot_mac"
         ],
         "properties": {
+          "interfaces": {
+            "type": "array",
+            "maxItems": 512,
+            "items": {
+              "$ref": "#/components/schemas/ProvisionDiscoveredNIC"
+            },
+            "description": "Physical interfaces observed in the installed OS at first boot."
+          },
           "event_id": {
             "type": "string",
             "format": "uuid"
@@ -95333,6 +95595,11 @@
           },
           "boot_mac": {
             "type": "string"
+          },
+          "ssh_host_key": {
+            "type": "string",
+            "maxLength": 1024,
+            "description": "First boot's Ed25519 host public key."
           },
           "serial_number": {
             "type": "string",
@@ -95385,6 +95652,24 @@
           "report_url"
         ],
         "properties": {
+          "nic_probe_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Read-only Python probe for a site installer to include in its installed OS receipt."
+          },
+          "ssh_username": {
+            "type": "string",
+            "description": "Installed host account for verified management access."
+          },
+          "ssh_authorized_key": {
+            "type": "string",
+            "description": "Project public key to install for ssh_username."
+          },
+          "management_netplan_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Ubuntu Netplan YAML for the installed management attachment."
+          },
           "asset_id": {
             "type": "string",
             "format": "uuid"

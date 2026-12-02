@@ -30,8 +30,11 @@ func hostAddressApplicable(link h.ProvisionHostLink, purpose string) bool {
 func implementationInputs(targets map[uuid.UUID]implementationTarget) []h.ProvisionImplementationTargetInput {
 	out := make([]h.ProvisionImplementationTargetInput, 0, len(targets))
 	for _, id := range slices.SortedFunc(maps.Keys(targets), func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) }) {
-		target := targets[id]
-		item := h.ProvisionImplementationTargetInput{TargetId: id, Kind: target.kind, DiscoveredVolumes: target.volumes, Architecture: &target.architecture, ImageOs: &target.imageOS, Label: &target.label, AssetId: &target.asset, Role: &target.role, ModelRevisionId: target.model, HostLinks: &target.links, ReleaseId: &target.release, CmdbRevisionId: &target.revision, ParameterRevisionId: target.parameters, RuntimeRequirements: &target.requirements, Versions: target.versions, Settings: target.settings, Networks: []h.ProvisionImplementationNetworkInput{}}
+		target := bindImplementationNICs(targets[id], nil)
+		if target.bindings == nil {
+			target.bindings = []h.ProvisionNICBinding{}
+		}
+		item := h.ProvisionImplementationTargetInput{TargetId: id, DiscoveredNics: target.nics, NicBindings: &target.bindings, SshAccess: target.access, Kind: target.kind, DiscoveredVolumes: target.volumes, Architecture: &target.architecture, ImageOs: &target.imageOS, Label: &target.label, AssetId: &target.asset, Role: &target.role, ModelRevisionId: target.model, HostLinks: &target.links, ReleaseId: &target.release, CmdbRevisionId: &target.revision, ParameterRevisionId: target.parameters, RuntimeRequirements: &target.requirements, Versions: target.versions, Settings: target.settings, Networks: []h.ProvisionImplementationNetworkInput{}}
 		published := map[string][]string{}
 		configuredBonds := map[string]bool{}
 		for _, setting := range target.settings {
@@ -57,9 +60,6 @@ func implementationInputs(targets map[uuid.UUID]implementationTarget) []h.Provis
 		seenAttachments := map[uuid.UUID]bool{}
 		for _, link := range target.links {
 			purpose := implementationNetworkPurpose(link)
-			if purpose == "oob" {
-				continue
-			}
 			key := link.ConnectionId
 			isBond := link.BondId != nil && link.BondOwnerId != nil && *link.BondOwnerId == target.asset
 			if isBond {
@@ -91,17 +91,33 @@ func implementationInputs(targets map[uuid.UUID]implementationTarget) []h.Provis
 // 新方案持有编制时的逐机配置，旧方案使用其历史入口。SSH 就绪和成员归属按执行当时检查。
 func (s *Service) effectiveImplementationNodes(r *http.Request, plan h.ProvisionImplementationPlan, targets map[uuid.UUID]implementationTarget) ([]h.ProvisionImplementationNode, error) {
 	var nodes []h.ProvisionImplementationNode
-	if err := s.IAM.Pool.QueryRow(r.Context(), `SELECT effective_nodes FROM provision.implementation_plan WHERE plan_id=$1`, plan.PlanId).Scan(&nodes); err != nil {
+	var sources map[uuid.UUID]implementationSource
+	if err := s.IAM.Pool.QueryRow(r.Context(), `SELECT effective_nodes,source_revisions FROM provision.implementation_plan WHERE plan_id=$1`, plan.PlanId).Scan(&nodes, &sources); err != nil {
 		return nil, err
 	}
 	if nodes == nil {
 		nodes = implementationNodes(plan, targets)
+	}
+	selections := map[uuid.UUID][]h.ProvisionNICSelection{}
+	for _, g := range plan.Groups {
+		for _, v := range values(g.PortBindings) {
+			selections[v.TargetId] = append(selections[v.TargetId], v)
+		}
 	}
 	for i := range nodes {
 		target, ok := targets[nodes[i].TargetId]
 		if !ok || target.asset != nodes[i].AssetId {
 			nodes[i].Blocked = append(nodes[i].Blocked, "设备已不属于当前实施范围")
 			continue
+		}
+		if source, ok := sources[target.id]; ok {
+			rel := source.Release
+			if source.AdoptedRelease != nil {
+				rel = *source.AdoptedRelease
+			}
+			if rel == target.release && source.CMDB == target.revision {
+				resolveFrozenPorts(&nodes[i], target, selections[target.id])
+			}
 		}
 		if target.state != "installed" || target.host == nil || target.serial == nil {
 			nodes[i].Blocked = append(nodes[i].Blocked, "待装机首启回报或缺少 SSH 管理地址")

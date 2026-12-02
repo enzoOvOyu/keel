@@ -457,3 +457,7 @@ Provision 0.19.0 的批次详情在目标上返回 `image_architecture`。工作
 Kickoff 1.54.0 的装机发布可持有多个地址域的 `ip_plan_revision_ids`。Provision 按服务器 CI、稳定的 Ethernet 或 Bond/VLAN 附件和地址族预览地址，确认后记录地址域的固定分配和对应目标采用的装机 Release。单条已发布 CIDR 可以使用项目中唯一对应的前缀。多域歧义和地址不足返回受影响的目标。PXE 临时租约与已预留的业务地址独立。
 
 CMDB 1.26.0 的接口状态观测及固定快照投影支持 `observed_cidrs`、`observed_routes`。空数组表示采集成功且结果为空，缺字段表示没有该项采集结果。RoCEv2 核验按实际 PCI 设备、网口、HCA 端口与该地址的 GID 类型回读。保留规划模型的 GPU 槽位引用及交换机端口身份，现场 GPU UUID、PCI 拓扑和 LLDP 邻居按实际回执展示。[正式字段](../openapi/provision.yaml) · [CMDB 工程事实](../openapi/cmdb-facts.yaml)
+
+Provision 0.21.0 的装机批次可携带项目 `ssh_access`。Ubuntu 自动安装把公钥及带内管理 Netplan 写入目标系统。带内管理优先继承已确认地址，也可以从项目 IPAM 预留；无静态规划时沿用实际启动口 DHCP。现场脚本可在 `plan.json` 取得登录用户、公钥、管理 Netplan 和物理网卡探针。首启 `installed` 回报目标序列号、管理 IP、系统、内核，以及 `interfaces[]` 的永久 MAC、当前链路地址、PCI BDF、RDMA 设备和可观测的 LLDP 对端。使用项目 SSH 身份的批次完成主机密钥与登录核验后自动排入只读回采；同批同凭据可以共用一次 Flows 任务。每台服务器的安装尝试、现场回执和采集结果分别保留。
+
+工作台 `targets[].discovered_nics` 与 `nic_bindings` 按目标和安装尝试消费，优先使用本次装机之后、序列号相符的完整回采。未回报、空清单、尚不能绑定和互相冲突均有独立语义。计算、带内和存储的端口依据规划永久 MAC、明确绑定的启动口、精确的 LLDP 设备与端口或工程师选择的本机物理口对齐；BMC 留给带外管理。规划 Rail、Plane、Bond、VLAN 和 CIDR 保留上游稳定标识和固定来源。非管理业务附件可生成按源路由规则及同网段直连路由；网关沿用项目输入。命令预览与实际下发共用逐机工件，自动解析仅填补此前缺失的现场 MAC。[正式请求与响应](../openapi/provision.yaml)
