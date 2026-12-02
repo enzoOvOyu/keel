@@ -261,7 +261,7 @@ func run() error {
 	if !preview {
 		go fabricService.Run(ctx)
 	}
-	provisionService := &provision.Service{PlanningHandoff: kickoffService.ReadProvisionPlanningHandoff, IAM: identity, Projects: projects, Catalog: kickoffService.ProvisionCatalog, Worker: worker,
+	provisionService := &provision.Service{Gateway: gateway, PlanningHandoff: kickoffService.ReadProvisionPlanningHandoff, IAM: identity, Projects: projects, Catalog: kickoffService.ProvisionCatalog, Worker: worker,
 		InstallInput: kickoffService.ReadProvisionInstallation, Targets: cmdbService.ProvisionTargets, FilterTargets: cmdbService.FilterProvisionMembers, Receipts: kickoffService,
 		ValidateLiveTargets:    cmdbService.ValidateExecutionTargets,
 		ResolvedObservationIDs: cmdbService.ProvisionResolvedObservationIDs,

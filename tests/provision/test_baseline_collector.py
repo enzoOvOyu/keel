@@ -41,6 +41,28 @@ class BaselineCollectorTest(unittest.TestCase):
             (port / "gid_attrs/types/3").write_text("IB/RoCE v1")
             self.assertEqual(check(False)["status"], "unavailable")
 
+    def test_rail_ip_requires_live_address_gateway_and_source_rule(self):
+        binding = {"cidr":"192.0.2.51/24","route_table":151,"rule_priority":101,"gateway":"192.0.2.1"}
+        policy = {"addresses":[binding]}
+        item = {"kind":"host_network","name":"rail","value":json.dumps({"policy":policy,
+                "members":[{"port_id":"p1","mac":"02:00:00:00:00:01"}],"expected_members":1,"planned_bond":False})}
+        network = {"version":2,"ethernets":{"eth1":{}}}
+        runtime = {"addr_info":[{"local":"192.0.2.51","prefixlen":24}]}
+        rules = [{"table":151,"priority":101,"src":"192.0.2.51"}]
+        def probe(args):
+            if args == ["netplan","get"]: return json.dumps({"network":network}),""
+            if "address" in args:return json.dumps([runtime]),""
+            if "route" in args:return json.dumps([{"dst":"default","dev":"eth1","gateway":"192.0.2.1"}]),""
+            return json.dumps(rules),""
+        import yaml
+        with patch.object(collector,"physical_interface",return_value="eth1"), patch.object(collector,"probe",side_effect=probe), patch.object(collector,"network_configuration",return_value={}):
+            preview=collector.align_network(item,False)
+            self.assertEqual(preview["status"],"drift")
+            network.update(yaml.safe_load(preview["command"].split("\n",1)[1].rsplit("\nnetplan",1)[0])["network"])
+            self.assertEqual(collector.align_network(item,False)["status"],"aligned")
+            rules.clear()
+            self.assertEqual(collector.align_network(item,False)["status"],"drift")
+
     def test_gpu_empty_requires_successful_probe(self):
         with patch.object(collector.subprocess, "check_output", side_effect=FileNotFoundError):
             self.assertEqual(collector.gpu_inventory({}, {})[2], "not_collected")
@@ -81,6 +103,53 @@ class BaselineCollectorTest(unittest.TestCase):
             self.assertEqual(bond["bonding/slaves"]["value"],"eth0 eth1")
             self.assertEqual(bond["bonding/mode"]["value"].split()[0],"active-backup")
             self.assertIn("bond0.3310_sysfs.out", files)
+
+    @unittest.skipUnless(os.getenv("KEEL_B300_EVIDENCE"), "optional B300 field package")
+    def test_field_rail_addresses_and_policy_compile_with_netplan(self):
+        import ipaddress
+        import shutil
+        import yaml
+        if not shutil.which("netplan"):
+            self.skipTest("netplan is unavailable")
+        with tarfile.open(os.environ["KEEL_B300_EVIDENCE"]) as archive:
+            def load(name):
+                member=next(m for m in archive.getmembers() if m.name.endswith("/network/"+name))
+                return json.load(archive.extractfile(member))
+            routes=load("ipv4_routes.out")
+            rules=load("ipv4_policy.out")
+            devices={d["ifname"]:d for d in load("addresses.out")}
+        with tempfile.TemporaryDirectory() as folder:
+            config=Path(folder)/"etc/netplan/90-rails.yaml"
+            config.parent.mkdir(parents=True)
+            generated={}
+            for route in routes:
+                name=route.get("dev","")
+                if route.get("dst")!="default" or not name.startswith("eth_p"):
+                    continue
+                table=int(route["table"])
+                rule=next(r for r in rules if str(r["table"])==str(table))
+                device=devices[name]
+                address=next(a for a in device["addr_info"] if a["family"]=="inet")
+                cidr=f"{address['local']}/{address['prefixlen']}"
+                binding={"cidr":cidr,"source_cidr":f"{rule['src']}/{rule['srclen']}","route_table":table,
+                         "gateway":route["gateway"],"rule_priority":rule["priority"]}
+                self.assertIn(ipaddress.ip_interface(cidr).ip,ipaddress.ip_network(binding["source_cidr"]))
+                item={"name":name,"value":json.dumps({"policy":{"addresses":[binding]},"expected_members":1,
+                      "planned_bond":False,"members":[{"port_id":name,"mac":device["address"]}]})}
+                net={"network":{"version":2,"ethernets":{name:{}}}}
+                def probe(args):
+                    if args==["netplan","get"]:return json.dumps(net),""
+                    if "address" in args:return json.dumps([device]),""
+                    return json.dumps(routes if "route" in args else rules),""
+                with patch.object(collector,"probe",side_effect=probe),patch.object(collector,"physical_interface",return_value=name),patch.object(collector,"network_configuration",return_value={}):
+                    preview=collector.align_network(item,False)
+                    net=yaml.safe_load(preview["command"].split("\n",1)[1].rsplit("\nnetplan",1)[0])
+                    self.assertEqual(collector.align_network(item,False)["status"],"aligned")
+                    generated.update(net["network"]["ethernets"])
+            self.assertEqual(len(generated),16)
+            config.write_text(yaml.safe_dump({"network":{"version":2,"ethernets":generated}}))
+            config.chmod(0o600)
+            subprocess.run(["netplan","generate","--root-dir",folder],capture_output=True,check=True)
 
     def test_host_qos_respects_planned_port_priority_and_rechecks(self):
         desired = {"kind":"host_roce","name":"port-1","value":json.dumps({"priority":3,"mac":"02:00:00:00:00:01","ecn":True})}

@@ -4762,11 +4762,29 @@ type KickoffFileUpload struct {
 	ProjectId    openapi_types.UUID  `json:"project_id"`
 }
 
+// KickoffHostAddress defines model for KickoffHostAddress.
+type KickoffHostAddress struct {
+	AssetId openapi_types.UUID `json:"asset_id"`
+
+	// AttachmentId Planned connection ID or host-owned bond ID.
+	AttachmentId openapi_types.UUID `json:"attachment_id"`
+
+	// Cidr Host address including prefix length.
+	Cidr         string  `json:"cidr"`
+	Gateway      *string `json:"gateway,omitempty"`
+	RouteTable   *int    `json:"route_table,omitempty"`
+	RulePriority *int    `json:"rule_priority,omitempty"`
+
+	// SourceCidr Optional policy source prefix containing the host address. Defaults to the host /32 or /128.
+	SourceCidr *string `json:"source_cidr,omitempty"`
+}
+
 // KickoffHostNetwork defines model for KickoffHostNetwork.
 type KickoffHostNetwork struct {
-	BondMode *KickoffHostNetworkBondMode `json:"bond_mode,omitempty"`
-	BondName *string                     `json:"bond_name,omitempty"`
-	Mtu      *int                        `json:"mtu,omitempty"`
+	Addresses *[]KickoffHostAddress       `json:"addresses,omitempty"`
+	BondMode  *KickoffHostNetworkBondMode `json:"bond_mode,omitempty"`
+	BondName  *string                     `json:"bond_name,omitempty"`
+	Mtu       *int                        `json:"mtu,omitempty"`
 
 	// NetworkGroup Empty denotes the confirmed default group for this purpose.
 	NetworkGroup string                    `json:"network_group"`

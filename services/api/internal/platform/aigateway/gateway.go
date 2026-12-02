@@ -109,6 +109,9 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	}
 	defer tx.Rollback(ctx)
 	permission := "kickoff.import.create"
+	if r.Task == "provision.command_assistance" {
+		permission = "provision.execute"
+	}
 	if r.Task == "flows.authoring" {
 		permission = "flows.manage"
 	}
@@ -125,6 +128,9 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	// are server-owned; provider/model test results must match the current revision.
 
 	profile := r.Task
+	if r.Task == "provision.command_assistance" {
+		profile = "flows.authoring"
+	}
 	if r.Task == "kickoff.device_demand_check" || r.Task == "kickoff.room_drawing" {
 		profile = "kickoff.interactive_engineering_plan"
 	}
@@ -181,7 +187,7 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	if operationTask(r.Task) {
 		usageImport = nil
 		usageOperation = r.OperationID
-		usageProfile = r.Task
+		usageProfile = profile
 	}
 	if e = tx.QueryRow(ctx, `SELECT COALESCE(sum(tokens+reserved_tokens),0) FROM platform.ai_usage WHERE tenant_id=$1 AND (($2::uuid IS NOT NULL AND import_id=$2) OR ($3::uuid IS NOT NULL AND operation_id=$3 AND project_id=$4))`, r.TenantID, usageImport, usageOperation, r.ProjectID).Scan(&spent); e != nil {
 		return m, uuid.Nil, 0, e
@@ -384,7 +390,7 @@ func requestReservation(m route, r Request) (int, error) {
 
 func operationTask(task string) bool {
 	switch task {
-	case "flows.authoring", "fabric.planning", "fabric.diagnostics", "kickoff.device_demand_check", "kickoff.room_drawing":
+	case "provision.command_assistance", "flows.authoring", "fabric.planning", "fabric.diagnostics", "kickoff.device_demand_check", "kickoff.room_drawing":
 		return true
 	default:
 		return false

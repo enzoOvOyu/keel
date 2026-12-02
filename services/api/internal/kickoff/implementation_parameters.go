@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"net/http"
+	"net/netip"
 	"reflect"
 	"regexp"
 	"slices"
@@ -206,7 +208,7 @@ func (s *Service) projectImplementationParameters(w http.ResponseWriter, r *http
 		}
 		seen[key] = true
 		if row.Kind == "runtime_version" {
-			if !slices.Contains([]string{"os", "kernel", "gpu_driver", "nccl", "cuda", "ofed", "doca", "bios", "container_runtime", "dcgm"}, row.Name) || row.Value == "" || len(row.Value) > 120 {
+			if !slices.Contains([]string{"os", "kernel", "gpu_driver", "nccl", "cuda", "ofed", "doca", "bios", "container_runtime", "container_toolkit", "dcgm", "ucx", "mpi", "cuda_toolkit", "nvme_cli", "multipath_tools", "nfs_client", "chrony", "lldpd", "iproute2"}, row.Name) || !provision.ValidRuntimeGoal(row.Value) || len(row.Value) > 120 {
 				return iam.Invalid
 			}
 			continue
@@ -236,12 +238,15 @@ func (s *Service) projectImplementationParameters(w http.ResponseWriter, r *http
 			return iam.Invalid
 		}
 	}
+	if err := s.validateHostAddresses(r.Context(), actor, revision, deref(input.HostNetworks)); err != nil {
+		return err
+	}
 	for _, n := range deref(input.HostNetworks) {
 		if !slices.ContainsFunc(groups, func(g k.KickoffHostNetwork) bool { return g.Purpose == n.Purpose && g.NetworkGroup == n.NetworkGroup }) {
 			return &iam.Failure{Status: 422, Code: "UNPLANNED_NETWORK_GROUP", Message: "网络组未在本次规划端接登记"}
 		}
 		key := "hostnet/" + string(n.Purpose) + "/" + n.NetworkGroup
-		if seen[key] || (n.Purpose != "inband" && n.Purpose != "storage" && n.Purpose != "gpu_compute") || n.Mtu == nil && n.BondName == nil && n.VlanId == nil || n.Mtu != nil && (*n.Mtu < 576 || *n.Mtu > 9216) || (n.BondName == nil) != (n.BondMode == nil) || n.BondName != nil && !alignmentBondName.MatchString(*n.BondName) || n.BondMode != nil && *n.BondMode != "active-backup" && *n.BondMode != "802.3ad" || n.VlanId != nil && (*n.VlanId < 1 || *n.VlanId > 4094) {
+		if seen[key] || (n.Purpose != "inband" && n.Purpose != "storage" && n.Purpose != "gpu_compute") || n.Mtu == nil && n.BondName == nil && n.VlanId == nil && len(deref(n.Addresses)) == 0 || n.Mtu != nil && (*n.Mtu < 576 || *n.Mtu > 9216) || (n.BondName == nil) != (n.BondMode == nil) || n.BondName != nil && !alignmentBondName.MatchString(*n.BondName) || n.BondMode != nil && *n.BondMode != "active-backup" && *n.BondMode != "802.3ad" || n.VlanId != nil && (*n.VlanId < 1 || *n.VlanId > 4094) {
 			return iam.Invalid
 		}
 		seen[key] = true
@@ -376,6 +381,16 @@ func (s *Service) bindHostImplementation(r *http.Request, rev uuid.UUID, v provi
 			return err
 		}
 	}
+	policies := deref(policy.HostNetworks)
+	byAsset := map[uuid.UUID]map[uuid.UUID][]k.KickoffHostAddress{}
+	for _, n := range policies {
+		for _, a := range deref(n.Addresses) {
+			if byAsset[a.AssetId] == nil {
+				byAsset[a.AssetId] = map[uuid.UUID][]k.KickoffHostAddress{}
+			}
+			byAsset[a.AssetId][a.AttachmentId] = append(byAsset[a.AssetId][a.AttachmentId], a)
+		}
+	}
 	for i := range out.Configs {
 		cfg := &out.Configs[i]
 		cfg.Profile.Baseline = maps.Clone(cfg.Profile.Baseline)
@@ -460,7 +475,7 @@ func (s *Service) bindHostImplementation(r *http.Request, rev uuid.UUID, v provi
 				}
 			}
 		}
-		settings = append(settings, hostNetworkSettings(cfg.Asset, links[cfg.Asset], deref(policy.HostNetworks))...)
+		settings = append(settings, hostNetworkSettings(cfg.Asset, links[cfg.Asset], policies, byAsset[cfg.Asset])...)
 		cfg.BindImplementation(policy.RevisionId, settings, links[cfg.Asset])
 	}
 	return nil
@@ -493,7 +508,7 @@ func alignmentPurpose(l h.ProvisionHostLink) string {
 }
 
 // 一份网络参数按稳定的 Bond 成员或单个物理端口展开，保留缺端与未绑定项供复核。
-func hostNetworkSettings(id uuid.UUID, links []h.ProvisionHostLink, policies []k.KickoffHostNetwork) []h.ProvisionAlignmentSetting {
+func hostNetworkSettings(id uuid.UUID, links []h.ProvisionHostLink, policies []k.KickoffHostNetwork, bindings map[uuid.UUID][]k.KickoffHostAddress) []h.ProvisionAlignmentSetting {
 	var out []h.ProvisionAlignmentSetting
 	for _, policy := range policies {
 		type member struct {
@@ -506,6 +521,7 @@ func hostNetworkSettings(id uuid.UUID, links []h.ProvisionHostLink, policies []k
 			Expected int                  `json:"expected_members"`
 			Bond     bool                 `json:"planned_bond"`
 		}
+		policy.Addresses = nil
 		bundles := map[string]*spec{}
 		for _, l := range links {
 			if deref(l.NetworkGroup) != policy.NetworkGroup || alignmentPurpose(l) != string(policy.Purpose) {
@@ -518,7 +534,13 @@ func hostNetworkSettings(id uuid.UUID, links []h.ProvisionHostLink, policies []k
 			}
 			b := bundles[key]
 			if b == nil {
-				b = &spec{Policy: policy, Expected: 1, Bond: bond}
+				local := policy
+				if addresses := bindings[uuid.MustParse(key)]; len(addresses) > 0 {
+					local.Addresses = &addresses
+				} else if local.Mtu == nil && local.BondName == nil && local.VlanId == nil {
+					continue
+				}
+				b = &spec{Policy: local, Expected: 1, Bond: bond}
 				if bond && l.BondMemberCount != nil {
 					b.Expected = *l.BondMemberCount
 				}
@@ -531,4 +553,83 @@ func hostNetworkSettings(id uuid.UUID, links []h.ProvisionHostLink, policies []k
 		}
 	}
 	return out
+}
+
+func (s *Service) validateHostAddresses(ctx context.Context, actor iam.Principal, revision uuid.UUID, networks []k.KickoffHostNetwork) error {
+	ids := map[uuid.UUID]bool{}
+	for _, n := range networks {
+		for _, a := range deref(n.Addresses) {
+			ids[a.AssetId] = true
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	reader, ok := s.CMDB.(interface {
+		ProvisionHostLinks(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) (map[uuid.UUID][]h.ProvisionHostLink, error)
+	})
+	if !ok {
+		return iam.Unavailable
+	}
+	links, err := reader.ProvisionHostLinks(ctx, actor, revision, slices.Collect(maps.Keys(ids)))
+	if err != nil {
+		return err
+	}
+	type attachment struct {
+		asset, id      uuid.UUID
+		purpose, group string
+	}
+	planned := map[attachment]bool{}
+	for asset, items := range links {
+		for _, l := range items {
+			id := l.ConnectionId
+			if l.BondOwnerId != nil && *l.BondOwnerId == asset && l.BondId != nil {
+				id = *l.BondId
+			}
+			planned[attachment{asset, id, alignmentPurpose(l), deref(l.NetworkGroup)}] = true
+		}
+	}
+	invalid := func(message string) error {
+		return &iam.Failure{Status: 422, Code: "INVALID_HOST_ADDRESS", Message: message}
+	}
+	seen := map[string]bool{}
+	for _, n := range networks {
+		for _, a := range deref(n.Addresses) {
+			if !planned[attachment{a.AssetId, a.AttachmentId, string(n.Purpose), n.NetworkGroup}] {
+				return invalid("地址必须绑定本次规划中该服务器和网络组的端口或 Bond")
+			}
+			prefix, e := netip.ParsePrefix(a.Cidr)
+			if e != nil || prefix.Addr().IsUnspecified() || prefix.Addr().IsMulticast() {
+				return invalid("请输入有效的主机 IP/CIDR")
+			}
+			key := string(n.Purpose) + "/" + n.NetworkGroup + "/" + prefix.Addr().String()
+			if seen[key] {
+				return invalid("同一网络内重复分配了 IP 地址")
+			}
+			seen[key] = true
+			if a.Gateway != nil {
+				gateway, e := netip.ParseAddr(*a.Gateway)
+				if e != nil || !prefix.Contains(gateway) || gateway == prefix.Addr() {
+					return invalid("网关必须是同子网内另一个地址")
+				}
+			}
+			if (a.RouteTable == nil) != (a.RulePriority == nil) || a.RouteTable != nil && (a.Gateway == nil || *a.RouteTable < 1 || (*a.RouteTable >= 253 && *a.RouteTable <= 255) || int64(*a.RouteTable) > 4294967295 || *a.RulePriority < 1 || int64(*a.RulePriority) > 4294967295) {
+				return invalid("源地址路由需要网关、路由表和规则优先级")
+			}
+			if a.SourceCidr != nil {
+				src, e := netip.ParsePrefix(*a.SourceCidr)
+				if e != nil || a.RouteTable == nil || !src.Contains(prefix.Addr()) || src != src.Masked() {
+					return invalid("源地址匹配范围须为包含主机 IP 的网络前缀，并指定路由表")
+				}
+			}
+			if a.Gateway != nil {
+				defaultKey := a.AssetId.String() + "/" + fmt.Sprint(prefix.Addr().BitLen(), "/", deref(a.RouteTable))
+				if seen[defaultKey] {
+					return invalid("同一服务器、地址族和路由表只能指定一个默认网关")
+				}
+				seen[defaultKey] = true
+			}
+		}
+	}
+	return nil
 }

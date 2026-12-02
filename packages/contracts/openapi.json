@@ -44012,6 +44012,146 @@
         }
       }
     },
+    "/provision/batches/{batch_id}/alignment-release": {
+      "put": {
+        "operationId": "provisionAdoptAlignmentRelease",
+        "summary": "Adopt a published server configuration baseline for this installation batch",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.plan.write",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionBatchID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "release_id"
+                ],
+                "properties": {
+                  "release_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Number of targets bound to this release",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/alignment/script": {
+      "get": {
+        "operationId": "provisionAlignmentScript",
+        "summary": "Read the alignment script submitted to Flows",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.read",
+        "responses": {
+          "200": {
+            "description": "Python source",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/targets/{target_id}/command-assistance": {
+      "post": {
+        "operationId": "provisionCommandAssistance",
+        "summary": "Assemble recommended commands from the target preview",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.execute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionTargetID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Commands selected from the target's approved settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "recommendations"
+                  ],
+                  "properties": {
+                    "recommendations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "setting_key",
+                          "command",
+                          "reason"
+                        ],
+                        "properties": {
+                          "setting_key": {
+                            "type": "string"
+                          },
+                          "command": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/provision/targets/{target_id}/network-plan": {
       "get": {
         "operationId": "provisionReadTargetNetworkPlan",
@@ -56856,6 +56996,47 @@
           "mode"
         ]
       },
+      "KickoffHostAddress": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "attachment_id",
+          "cidr"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attachment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Planned connection ID or host-owned bond ID."
+          },
+          "cidr": {
+            "type": "string",
+            "description": "Host address including prefix length."
+          },
+          "gateway": {
+            "type": "string"
+          },
+          "route_table": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "rule_priority": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "source_cidr": {
+            "type": "string",
+            "description": "Optional policy source prefix containing the host address. Defaults to the host /32 or /128."
+          }
+        }
+      },
       "KickoffHostNetwork": {
         "type": "object",
         "additionalProperties": false,
@@ -56875,6 +57056,12 @@
               "inband",
               "gpu_compute"
             ]
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffHostAddress"
+            }
           },
           "mtu": {
             "type": "integer",
@@ -92833,6 +93020,11 @@
           "updated_at"
         ],
         "properties": {
+          "alignment_release_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Published configuration baseline adopted after installation."
+          },
           "target_id": {
             "type": "string",
             "format": "uuid"

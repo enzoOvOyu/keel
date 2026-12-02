@@ -19,11 +19,13 @@ import (
 	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/kickoff/ports"
 	k "keel/services/api/internal/kickoffclient"
+	"keel/services/api/internal/platform/aigateway"
 	h "keel/services/api/internal/platform/httpapi"
 	"keel/services/api/internal/project"
 )
 
 type Service struct {
+	Gateway                aigateway.Gateway
 	PlanningHandoff        func(context.Context, iam.Principal) (*k.KickoffProvisionHandoff, error)
 	IAM                    *iam.Service
 	Projects               *project.Service
@@ -51,7 +53,10 @@ type provisionReceipts interface {
 
 func (s *Service) Register(mux *http.ServeMux) {
 	s.registerHardware(mux)
- s.IAM.Route(mux,"GET /api/v1/provision/targets/{target_id}/network-plan","",s.targetNetworkPlan)
+	s.IAM.Route(mux, "PUT /api/v1/provision/batches/{batch_id}/alignment-release", "", s.adoptAlignmentRelease)
+	s.IAM.Route(mux, "POST /api/v1/provision/targets/{target_id}/command-assistance", "", s.commandAssistance)
+	s.IAM.Route(mux, "GET /api/v1/provision/alignment/script", "", s.alignmentScript)
+	s.IAM.Route(mux, "GET /api/v1/provision/targets/{target_id}/network-plan", "", s.targetNetworkPlan)
 	s.IAM.Route(mux, "GET /api/v1/provision/batches", "", s.listBatches)
 	s.IAM.Route(mux, "POST /api/v1/provision/batches", "", s.createBatch)
 	s.IAM.Route(mux, "GET /api/v1/provision/batches/{batch_id}/progress", "", s.batchProgress)

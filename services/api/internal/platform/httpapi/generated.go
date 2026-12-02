@@ -23387,11 +23387,29 @@ type KickoffFileUpload struct {
 	ProjectId    openapi_types.UUID  `json:"project_id"`
 }
 
+// KickoffHostAddress defines model for KickoffHostAddress.
+type KickoffHostAddress struct {
+	AssetId openapi_types.UUID `json:"asset_id"`
+
+	// AttachmentId Planned connection ID or host-owned bond ID.
+	AttachmentId openapi_types.UUID `json:"attachment_id"`
+
+	// Cidr Host address including prefix length.
+	Cidr         string  `json:"cidr"`
+	Gateway      *string `json:"gateway,omitempty"`
+	RouteTable   *int    `json:"route_table,omitempty"`
+	RulePriority *int    `json:"rule_priority,omitempty"`
+
+	// SourceCidr Optional policy source prefix containing the host address. Defaults to the host /32 or /128.
+	SourceCidr *string `json:"source_cidr,omitempty"`
+}
+
 // KickoffHostNetwork defines model for KickoffHostNetwork.
 type KickoffHostNetwork struct {
-	BondMode *KickoffHostNetworkBondMode `json:"bond_mode,omitempty"`
-	BondName *string                     `json:"bond_name,omitempty"`
-	Mtu      *int                        `json:"mtu,omitempty"`
+	Addresses *[]KickoffHostAddress       `json:"addresses,omitempty"`
+	BondMode  *KickoffHostNetworkBondMode `json:"bond_mode,omitempty"`
+	BondName  *string                     `json:"bond_name,omitempty"`
+	Mtu       *int                        `json:"mtu,omitempty"`
 
 	// NetworkGroup Empty denotes the confirmed default group for this purpose.
 	NetworkGroup string                    `json:"network_group"`
@@ -27183,6 +27201,8 @@ type ProvisionInstallBmcTarget struct {
 
 // ProvisionInstallTarget defines model for ProvisionInstallTarget.
 type ProvisionInstallTarget struct {
+	// AlignmentReleaseId Published configuration baseline adopted after installation.
+	AlignmentReleaseId     *openapi_types.UUID                         `json:"alignment_release_id,omitempty"`
 	ApprovedSettings       *[]ProvisionAlignmentSetting                `json:"approved_settings,omitempty"`
 	AssemblyTemplatePath   *string                                     `json:"assembly_template_path,omitempty"`
 	AssetId                openapi_types.UUID                          `json:"asset_id"`
@@ -32755,6 +32775,17 @@ type ProvisionCreateInstallBatchParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// ProvisionAdoptAlignmentReleaseJSONBody defines parameters for ProvisionAdoptAlignmentRelease.
+type ProvisionAdoptAlignmentReleaseJSONBody struct {
+	ReleaseId openapi_types.UUID `json:"release_id"`
+}
+
+// ProvisionAdoptAlignmentReleaseParams defines parameters for ProvisionAdoptAlignmentRelease.
+type ProvisionAdoptAlignmentReleaseParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
 // ProvisionPrepareInstallBatchParams defines parameters for ProvisionPrepareInstallBatch.
 type ProvisionPrepareInstallBatchParams struct {
 	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
@@ -32921,6 +32952,12 @@ type ProvisionStartBaselineCollectionParams struct {
 
 // ProvisionCancelInstallTargetParams defines parameters for ProvisionCancelInstallTarget.
 type ProvisionCancelInstallTargetParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionCommandAssistanceParams defines parameters for ProvisionCommandAssistance.
+type ProvisionCommandAssistanceParams struct {
 	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
 	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
@@ -34327,6 +34364,9 @@ type ProvisionPlanOobPasswordRotationJSONRequestBody = ProvisionOobRotateWrite
 
 // ProvisionCreateInstallBatchJSONRequestBody defines body for ProvisionCreateInstallBatch for application/json ContentType.
 type ProvisionCreateInstallBatchJSONRequestBody = ProvisionBatchCreate
+
+// ProvisionAdoptAlignmentReleaseJSONRequestBody defines body for ProvisionAdoptAlignmentRelease for application/json ContentType.
+type ProvisionAdoptAlignmentReleaseJSONRequestBody ProvisionAdoptAlignmentReleaseJSONBody
 
 // ProvisionPrepareInstallBatchJSONRequestBody defines body for ProvisionPrepareInstallBatch for application/json ContentType.
 type ProvisionPrepareInstallBatchJSONRequestBody = ProvisionBootPreparation
@@ -38496,6 +38536,9 @@ type ServerInterface interface {
 	// ListProjectRoles listProjectRoles
 	// (GET /projects/{project_id}/roles)
 	ListProjectRoles(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params ListProjectRolesParams)
+	// ProvisionAlignmentScript Read the alignment script submitted to Flows
+	// (GET /provision/alignment/script)
+	ProvisionAlignmentScript(w http.ResponseWriter, r *http.Request)
 	// ProvisionGetBios 读取已发现的 BIOS 属性 / Read discovered BIOS attributes
 	// (GET /provision/assets/{asset_id}/bios)
 	ProvisionGetBios(w http.ResponseWriter, r *http.Request, assetId ProvisionAssetID)
@@ -38538,6 +38581,9 @@ type ServerInterface interface {
 	// ProvisionGetInstallBatch 逐设备装机状态 / Read per-device installation state
 	// (GET /provision/batches/{batch_id})
 	ProvisionGetInstallBatch(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID)
+	// ProvisionAdoptAlignmentRelease Adopt a published server configuration baseline for this installation batch
+	// (PUT /provision/batches/{batch_id}/alignment-release)
+	ProvisionAdoptAlignmentRelease(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID, params ProvisionAdoptAlignmentReleaseParams)
 	// ProvisionPrepareInstallBatch 保存启动参数、准备或重试 PXE 引导 / Save boot inputs, queue or retry PXE preparation
 	// (POST /provision/batches/{batch_id}/arm)
 	ProvisionPrepareInstallBatch(w http.ResponseWriter, r *http.Request, batchId ProvisionBatchID, params ProvisionPrepareInstallBatchParams)
@@ -38628,6 +38674,9 @@ type ServerInterface interface {
 	// ProvisionCancelInstallTarget 取消尚未启动的目标 / Withdraw a target before installation begins
 	// (POST /provision/targets/{target_id}/cancel)
 	ProvisionCancelInstallTarget(w http.ResponseWriter, r *http.Request, targetId ProvisionTargetID, params ProvisionCancelInstallTargetParams)
+	// ProvisionCommandAssistance Assemble recommended commands from the target preview
+	// (POST /provision/targets/{target_id}/command-assistance)
+	ProvisionCommandAssistance(w http.ResponseWriter, r *http.Request, targetId ProvisionTargetID, params ProvisionCommandAssistanceParams)
 	// ProvisionGetInstallTargetEvents 装机目标最近的设备回报 / Latest installer reports for a target
 	// (GET /provision/targets/{target_id}/events)
 	ProvisionGetInstallTargetEvents(w http.ResponseWriter, r *http.Request, targetId ProvisionTargetID)
@@ -68438,6 +68487,20 @@ func (siw *ServerInterfaceWrapper) ListProjectRoles(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// ProvisionAlignmentScript operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionAlignmentScript(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionAlignmentScript(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProvisionGetBios operation middleware
 func (siw *ServerInterfaceWrapper) ProvisionGetBios(w http.ResponseWriter, r *http.Request) {
 
@@ -69102,6 +69165,60 @@ func (siw *ServerInterfaceWrapper) ProvisionGetInstallBatch(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ProvisionGetInstallBatch(w, r, batchId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionAdoptAlignmentRelease operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionAdoptAlignmentRelease(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "batch_id" -------------
+	var batchId ProvisionBatchID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "batch_id", r.PathValue("batch_id"), &batchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "batch_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionAdoptAlignmentReleaseParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionAdoptAlignmentRelease(w, r, batchId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -70769,6 +70886,60 @@ func (siw *ServerInterfaceWrapper) ProvisionCancelInstallTarget(w http.ResponseW
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ProvisionCancelInstallTarget(w, r, targetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionCommandAssistance operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionCommandAssistance(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "target_id" -------------
+	var targetId ProvisionTargetID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "target_id", r.PathValue("target_id"), &targetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "target_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionCommandAssistanceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionCommandAssistance(w, r, targetId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -77156,6 +77327,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/projects/{project_id}/members/{member_id}", wrapper.RemoveProjectMember)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/projects/{project_id}/members/{member_id}", wrapper.UpdateProjectMember)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/roles", wrapper.ListProjectRoles)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/alignment/script", wrapper.ProvisionAlignmentScript)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/assets/{asset_id}/bios", wrapper.ProvisionGetBios)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/assets/{asset_id}/oob", wrapper.ProvisionGetOob)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/provision/assets/{asset_id}/oob/binding", wrapper.ProvisionDeleteOobBinding)
@@ -77170,6 +77342,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches", wrapper.ProvisionListInstallBatches)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/batches", wrapper.ProvisionCreateInstallBatch)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches/{batch_id}", wrapper.ProvisionGetInstallBatch)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/provision/batches/{batch_id}/alignment-release", wrapper.ProvisionAdoptAlignmentRelease)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/batches/{batch_id}/arm", wrapper.ProvisionPrepareInstallBatch)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/batches/{batch_id}/baseline", wrapper.ProvisionStartBatchBaselineCollection)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches/{batch_id}/boot-reservations", wrapper.ProvisionGetBatchBootReservations)
@@ -77200,6 +77373,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/targets/{target_id}/arm", wrapper.ProvisionArmInstallTarget)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/targets/{target_id}/baseline", wrapper.ProvisionStartBaselineCollection)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/targets/{target_id}/cancel", wrapper.ProvisionCancelInstallTarget)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/targets/{target_id}/command-assistance", wrapper.ProvisionCommandAssistance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/targets/{target_id}/events", wrapper.ProvisionGetInstallTargetEvents)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/targets/{target_id}/network-plan", wrapper.ProvisionReadTargetNetworkPlan)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/workspace", wrapper.ProvisionGetWorkspace)

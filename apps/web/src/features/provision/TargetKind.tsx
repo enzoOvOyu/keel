@@ -9,9 +9,15 @@ export function targetKind(
 ) {
   if (assetType === "compute_tray") return "computeTray";
   if (assetType === "storage_appliance") return "storageAppliance";
-  if (assetType === "storage" || role === "storage_server")
+  if (
+    assetType === "storage" ||
+    ["storage_server", "storage_compute", "storage"].includes(role ?? "")
+  )
     return "storageServer";
-  if (assetType === "management_server" || role === "management_server")
+  if (
+    assetType === "management_server" ||
+    ["management_server", "management"].includes(role ?? "")
+  )
     return "managementServer";
   if (assetType === "server") {
     if (role === "gpu_compute" || (expectedGPUCount ?? 0) > 0)

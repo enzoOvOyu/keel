@@ -37,6 +37,7 @@ export function AlignmentCollection({
   batchID,
   targets,
   mode,
+  suggestedKeys,
   onClose,
   onSubmitted,
   w,
@@ -46,6 +47,7 @@ export function AlignmentCollection({
   batchID: string;
   targets: Target[];
   mode: AlignmentMode;
+  suggestedKeys?: string[];
   onClose: () => void;
   onSubmitted: () => void;
   w: Words;
@@ -59,7 +61,12 @@ export function AlignmentCollection({
       targets.map((t) => [
         t.target_id,
         (t.baseline?.alignment_results ?? []).flatMap((r, i) =>
-          r.status === "drift" && r.command ? [i] : [],
+          r.status === "drift" &&
+          r.command &&
+          (!suggestedKeys ||
+            suggestedKeys.includes(r.setting.kind + "/" + r.setting.name))
+            ? [i]
+            : [],
         ),
       ]),
     ),

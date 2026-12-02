@@ -44,7 +44,7 @@ export function AlignmentComparison({
   cacheKey: unknown[];
   w: Words;
 }) {
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(true);
   const [expanded, setExpanded] = useState<string>();
   const links = useAlignmentLinks(target, cacheKey);
   const names = new Map<string, Set<string>>();
@@ -127,7 +127,10 @@ export function AlignmentComparison({
           ? states.drift
           : goal == null
             ? w("已采集", "Observed")
-            : actual === goal
+            : actual === goal ||
+                (base?.collected_at &&
+                  goal.includes("..") &&
+                  !(key in differences))
               ? states.aligned
               : w("待核对", "Pending"),
       attention: diff || (missing && goal != null),

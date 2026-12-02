@@ -45,6 +45,7 @@ type Profile struct {
 }
 
 type InstallConfig struct {
+	AlignmentPlan     *alignmentPlan                `json:"alignment_plan,omitempty"`
 	ParameterRevision *uuid.UUID                    `json:"parameter_revision_id,omitempty"`
 	ApprovedSettings  []h.ProvisionAlignmentSetting `json:"approved_settings,omitempty"`
 	HostLinks         []h.ProvisionHostLink         `json:"host_links,omitempty"`

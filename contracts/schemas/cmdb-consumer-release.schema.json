@@ -117,9 +117,11 @@
         "mode"
       ]
     },
+    "KickoffHostAddress": {"type": "object", "additionalProperties": false, "required": ["asset_id", "attachment_id", "cidr"], "properties": {"asset_id": {"type": "string", "format": "uuid"}, "attachment_id": {"type": "string", "format": "uuid", "description": "Planned connection ID or host-owned bond ID."}, "cidr": {"type": "string", "description": "Host address including prefix length."}, "gateway": {"type": "string"}, "route_table": {"type": "integer", "minimum": 1, "maximum": 4294967295}, "rule_priority": {"type": "integer", "minimum": 1, "maximum": 4294967295}, "source_cidr": {"type": "string", "description": "Optional policy source prefix containing the host address. Defaults to the host /32 or /128."}}},
     "KickoffHostNetwork": {
       "type":"object","additionalProperties":false,"required":["network_group","purpose"],
       "properties":{"network_group":{"type":"string","description":"Empty denotes the confirmed default group for this purpose."},"purpose":{"type":"string","enum":["storage","inband","gpu_compute"]},
+        "addresses":{"type":"array","items":{"$ref":"#/$defs/KickoffHostAddress"}},
         "mtu":{"type":"integer","minimum":576,"maximum":9216},"bond_name":{"type":"string","maxLength":15},
         "bond_mode":{"type":"string","enum":["active-backup","802.3ad"]},"vlan_id":{"type":"integer","minimum":1,"maximum":4094}}
     },

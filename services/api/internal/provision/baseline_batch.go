@@ -92,7 +92,7 @@ func (s *Service) startBatchBaseline(w http.ResponseWriter, r *http.Request) err
 		if err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT t.target_id,t.state,host(t.report_address),t.installed_serial,t.installed_at IS NOT NULL,t.display_name,t.config->'approved_settings'
+		rows, err := tx.Query(ctx, `SELECT t.target_id,t.state,host(t.report_address),t.installed_serial,t.installed_at IS NOT NULL,t.display_name,coalesce(t.config#>'{alignment_plan,approved_settings}',t.config->'approved_settings'),(t.config->'alignment_plan')-'host_links'-'approved_settings'
  FROM provision.install_target t WHERE t.batch_id=$1 AND t.target_id=ANY($2) ORDER BY t.target_id FOR UPDATE`, batch, in.TargetIds)
 		if err != nil {
 			return err
@@ -105,10 +105,11 @@ func (s *Service) startBatchBaseline(w http.ResponseWriter, r *http.Request) err
 			reported bool
 			label    string
 			settings []h.ProvisionAlignmentSetting
+			plan     *alignmentPlan
 		}
 		targets, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (target, error) {
 			var t target
-			err := row.Scan(&t.id, &t.state, &t.host, &t.serial, &t.reported, &t.label, &t.settings)
+			err := row.Scan(&t.id, &t.state, &t.host, &t.serial, &t.reported, &t.label, &t.settings, &t.plan)
 			return t, err
 		})
 		if err != nil {
@@ -169,10 +170,15 @@ func (s *Service) startBatchBaseline(w http.ResponseWriter, r *http.Request) err
 					return businessFailure(422, "NO_RELEASED_SETTINGS", "当前设备没有已发布的可实施配置项："+t.label)
 				}
 				if mode == "apply" {
+					var release *string
+					if t.plan != nil {
+						x := t.plan.Release.String()
+						release = &x
+					}
 					var raw json.RawMessage
 					err := tx.QueryRow(ctx, `SELECT result->'alignment_results' FROM provision.baseline_run
- WHERE target_id=$1 AND result->>'collection_id'=$2 AND result->>'alignment_mode'='preview'
- AND result->>'state' IN ('passed','mismatch','recorded') AND jsonb_array_length(result->'alignment_results')>0`, t.id, in.ApplyPreviewId.String()).Scan(&raw)
+ WHERE target_id=$1 AND result->>'collection_id'=$2 AND result->>'alignment_mode'='preview' AND (dispatch->>'alignment_release_id') IS NOT DISTINCT FROM $3::text
+ AND result->>'state' IN ('passed','mismatch','recorded') AND jsonb_array_length(result->'alignment_results')>0`, t.id, in.ApplyPreviewId.String(), release).Scan(&raw)
 					if errors.Is(err, pgx.ErrNoRows) {
 						return businessFailure(409, "ALIGNMENT_PREVIEW_REQUIRED", "This device has no completed configuration preview in the selected run")
 					}
@@ -211,7 +217,13 @@ func (s *Service) startBatchBaseline(w http.ResponseWriter, r *http.Request) err
 					m := h.ProvisionBaselineRecordAlignmentMode(mode)
 					record.AlignmentMode = &m
 				}
-				dispatch, _ := json.Marshal(baselineCommand{Host: *t.host, Options: access, Mode: mode, Settings: settings, Apply: apply})
+				command := baselineCommand{Host: *t.host, Options: access, Mode: mode, Settings: settings, Apply: apply}
+				if t.plan != nil {
+					command.AlignmentRelease = &t.plan.Release
+					command.Baseline = t.plan.Baseline
+					command.ParameterRevision = t.plan.Revision
+				}
+				dispatch, _ := json.Marshal(command)
 				result, _ := json.Marshal(record)
 				writes.Queue(`INSERT INTO provision.baseline_run(baseline_id,target_id,created_by,request_hash,dispatch,result)
  VALUES($1,$2,$3,$4,$5,$6)`, record.BaselineId, t.id, p.UserID, collection.Hash, dispatch, result)

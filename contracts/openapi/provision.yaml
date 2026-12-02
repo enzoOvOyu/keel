@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.13.0
+  version: 0.14.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -10,6 +10,73 @@ tags:
   - name: provision
     description: 装机准备 / Installation preparation
 paths:
+  /provision/batches/{batch_id}/alignment-release:
+    put:
+      operationId: provisionAdoptAlignmentRelease
+      summary: Adopt a published server configuration baseline for this installation batch
+      tags: [provision]
+      x-permission-code: provision.plan.write
+      parameters:
+        - {$ref: '#/components/parameters/ProvisionBatchID'}
+        - {$ref: './cmdb-facts.yaml#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [release_id]
+              properties:
+                release_id: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Number of targets bound to this release
+          content:
+            application/json:
+              schema: {type: integer}
+        '409': {$ref: './platform.yaml#/components/responses/Error'}
+  /provision/alignment/script:
+    get:
+      operationId: provisionAlignmentScript
+      summary: Read the alignment script submitted to Flows
+      tags: [provision]
+      x-permission-code: provision.read
+      responses:
+        '200':
+          description: Python source
+          content:
+            application/json:
+              schema: {type: string}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+  /provision/targets/{target_id}/command-assistance:
+    post:
+      operationId: provisionCommandAssistance
+      summary: Assemble recommended commands from the target preview
+      tags: [provision]
+      x-permission-code: provision.execute
+      parameters:
+        - {$ref: '#/components/parameters/ProvisionTargetID'}
+        - {$ref: './cmdb-facts.yaml#/components/parameters/CSRF'}
+      responses:
+        '200':
+          description: Commands selected from the target's approved settings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recommendations]
+                properties:
+                  recommendations:
+                    type: array
+                    items:
+                      type: object
+                      required: [setting_key, command, reason]
+                      properties:
+                        setting_key: {type: string}
+                        command: {type: string}
+                        reason: {type: string}
+        '409': {$ref: './platform.yaml#/components/responses/Error'}
+        '503': {$ref: './platform.yaml#/components/responses/Error'}
   /provision/workspace:
     get:
       operationId: provisionGetWorkspace
@@ -1304,6 +1371,7 @@ components:
       type: object
       required: [target_id, asset_id, display_name, state, attempt, updated_at]
       properties:
+        alignment_release_id: {type: string, format: uuid, description: Published configuration baseline adopted after installation.}
         target_id: {type: string, format: uuid}
         asset_id: {type: string, format: uuid}
         display_name: {type: string}

@@ -7610,6 +7610,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/provision/batches/{batch_id}/alignment-release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Adopt a published server configuration baseline for this installation batch */
+        put: operations["provisionAdoptAlignmentRelease"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/alignment/script": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the alignment script submitted to Flows */
+        get: operations["provisionAlignmentScript"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/targets/{target_id}/command-assistance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assemble recommended commands from the target preview */
+        post: operations["provisionCommandAssistance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/provision/targets/{target_id}/network-plan": {
         parameters: {
             query?: never;
@@ -10952,11 +11003,28 @@ export interface components {
             pfc_priority?: number;
             ecn_enabled?: boolean;
         };
+        KickoffHostAddress: {
+            /** Format: uuid */
+            asset_id: string;
+            /**
+             * Format: uuid
+             * @description Planned connection ID or host-owned bond ID.
+             */
+            attachment_id: string;
+            /** @description Host address including prefix length. */
+            cidr: string;
+            gateway?: string;
+            route_table?: number;
+            rule_priority?: number;
+            /** @description Optional policy source prefix containing the host address. Defaults to the host /32 or /128. */
+            source_cidr?: string;
+        };
         KickoffHostNetwork: {
             /** @description Empty denotes the confirmed default group for this purpose. */
             network_group: string;
             /** @enum {string} */
             purpose: "storage" | "inband" | "gpu_compute";
+            addresses?: components["schemas"]["KickoffHostAddress"][];
             mtu?: number;
             bond_name?: string;
             /** @enum {string} */
@@ -19145,6 +19213,11 @@ export interface components {
             message?: string;
         };
         ProvisionInstallTarget: {
+            /**
+             * Format: uuid
+             * @description Published configuration baseline adopted after installation.
+             */
+            alignment_release_id?: string;
             /** Format: uuid */
             target_id: string;
             /** Format: uuid */
@@ -41439,6 +41512,93 @@ export interface operations {
             400: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionAdoptAlignmentRelease: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                batch_id: components["parameters"]["ProvisionBatchID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    release_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Number of targets bound to this release */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
+            };
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionAlignmentScript: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Python source */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    provisionCommandAssistance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                target_id: components["parameters"]["ProvisionTargetID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Commands selected from the target's approved settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        recommendations: {
+                            setting_key: string;
+                            command: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
             409: components["responses"]["Error"];
             503: components["responses"]["Error"];
         };

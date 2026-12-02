@@ -159,7 +159,7 @@ func (s *Service) freezeDelivery(r *http.Request, p *iam.Principal, id uuid.UUID
 		}
 		rows, err := tx.Query(ctx, `SELECT t.asset_id,t.installed_serial,run.baseline_id,run.result,run.discovery
 		  FROM provision.install_target t
-		  JOIN LATERAL(SELECT baseline_id,result,discovery FROM provision.baseline_run WHERE target_id=t.target_id
+		  JOIN LATERAL(SELECT baseline_id,result,discovery FROM provision.baseline_run WHERE target_id=t.target_id AND `+currentAlignmentRun+`
 		   ORDER BY created_at DESC,baseline_id DESC LIMIT 1) run ON true
 		  WHERE t.batch_id=$1 AND t.target_id=ANY($2) AND t.state='installed'
 		   AND run.result->>'state'='recorded' ORDER BY t.asset_id`, in.BatchId, in.TargetIds)

@@ -32,7 +32,7 @@ func (s *Service) ListLifecycleSources(ctx context.Context, p iam.Principal) ([]
 	}
 	canReadHardware := s.lifecycleAccess(ctx, p, "provision.oob.read") == nil
 	rows, err := s.IAM.Pool.Query(ctx, `(SELECT 'provision_baseline',x.baseline_id,t.display_name,m.cmdb_revision_id,
-		m.release_id,coalesce(x.collected_at,x.created_at),m.cmdb_revision_id`+lifecycleBaselineFrom+scopedManifest+
+		coalesce((x.dispatch->>'alignment_release_id')::uuid,m.release_id),coalesce(x.collected_at,x.created_at),m.cmdb_revision_id`+lifecycleBaselineFrom+scopedManifest+
 		` ORDER BY x.created_at DESC,x.baseline_id LIMIT 50)
 	 UNION ALL (SELECT 'provision_operation',operation_id,CASE kind WHEN 'bios' THEN 'BIOS operation' ELSE 'Firmware operation' END,
 		NULL::uuid,NULL::uuid,updated_at,NULL::uuid FROM provision.hardware_operation WHERE `+hardwareScope+
@@ -137,7 +137,7 @@ func (s *Service) readLifecycleBaseline(ctx context.Context, p iam.Principal, re
 	if err != nil {
 		return err
 	}
-	err = tx.QueryRow(ctx, `SELECT t.display_name,m.release_id,x.created_at`+lifecycleBaselineFrom+scopedManifest+
+	err = tx.QueryRow(ctx, `SELECT t.display_name,coalesce((x.dispatch->>'alignment_release_id')::uuid,m.release_id),x.created_at`+lifecycleBaselineFrom+scopedManifest+
 		` AND x.baseline_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, req.Baseline.ID).
 		Scan(&out.Source.Label, &out.Source.ReleaseID, &out.Source.CapturedAt)
 	if err != nil {

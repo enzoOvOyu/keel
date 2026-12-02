@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.51.0",
+    "version": "1.52.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -17213,6 +17213,43 @@
         },
         "required": ["network_group", "purpose", "mode"]
       },
+      "KickoffHostAddress": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["asset_id", "attachment_id", "cidr"],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attachment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Planned connection ID or host-owned bond ID."
+          },
+          "cidr": {
+            "type": "string",
+            "description": "Host address including prefix length."
+          },
+          "gateway": {
+            "type": "string"
+          },
+          "route_table": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "rule_priority": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "source_cidr": {
+            "type": "string",
+            "description": "Optional policy source prefix containing the host address. Defaults to the host /32 or /128."
+          }
+        }
+      },
       "KickoffHostNetwork": {
         "type": "object",
         "additionalProperties": false,
@@ -17225,6 +17262,12 @@
           "purpose": {
             "type": "string",
             "enum": ["storage", "inband", "gpu_compute"]
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffHostAddress"
+            }
           },
           "mtu": {
             "type": "integer",

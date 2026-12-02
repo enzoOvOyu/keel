@@ -33,6 +33,9 @@ import { Skeleton } from "@keel/ui/components/skeleton";
 import { Link, useSearchParams } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
 import { AlignmentNetworkPlan } from "./AlignmentNetworkPlan";
+import { AlignmentRelease } from "./AlignmentRelease";
+import { AlignmentPlan } from "./AlignmentPlan";
+import { AlignmentCommands } from "./AlignmentCommands";
 import { AlignmentComparison } from "./AlignmentComparison";
 import { AlignmentCollection } from "./AlignmentCollection";
 import { AlignmentDelivery } from "./AlignmentDelivery";
@@ -164,7 +167,21 @@ export function AlignmentWorkspace({
               ))}
             </SelectContent>
           </Select>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-start gap-2">
+            {batch && scope.permissions.includes("provision.plan.write") && (
+              <AlignmentRelease
+                key={batch.batch_id}
+                scope={scope}
+                batch={batch.batch_id}
+                revision={batch.cmdb_revision_id}
+                current={
+                  detail.data?.targets.find((t) => !t.delivered_revision_id)
+                    ?.alignment_release_id ?? batch.release_id
+                }
+                refresh={refresh}
+                w={w}
+              />
+            )}
             {batch && (
               <span className="text-xs text-muted-foreground">
                 {w("项目规划目标", "Project planning targets")}
@@ -251,6 +268,7 @@ function AlignmentReview({
   const [collection, setCollection] = useState<{
     ids: string[];
     mode: AlignmentMode;
+    suggestedKeys?: string[];
   }>();
   const query = params.get("q") ?? "";
   const filter = params.get("alignment_state") ?? "all";
@@ -261,6 +279,7 @@ function AlignmentReview({
     const state = alignmentState(item);
     counts.set(state, (counts.get(state) ?? 0) + 1);
   }
+  const stage = params.get("stage") || "plan";
   const issue = params.get("issue");
   const rows = targets.filter(
     (item) =>
@@ -296,7 +315,7 @@ function AlignmentReview({
         next.set("batch_id", batchID);
         if (value) next.set(key, value);
         else next.delete(key);
-        if (key !== "target_id") next.delete("target_id");
+        if (key !== "target_id" && key !== "stage") next.delete("target_id");
         if (key === "alignment_state") next.delete("issue");
         return next;
       },
@@ -305,6 +324,34 @@ function AlignmentReview({
 
   return (
     <>
+      <nav
+        aria-label={w("实施工作台", "Implementation workbench")}
+        className="flex gap-1 border-b"
+      >
+        {[
+          ["plan", w("方案编制", "Plan")],
+          ["commands", w("命令实施", "Commands")],
+          ["results", w("实施结果", "Results")],
+        ].map(([key, title]) => (
+          <Button
+            key={key}
+            size="sm"
+            variant="ghost"
+            aria-pressed={stage === key}
+            className={
+              stage === key
+                ? "rounded-none border-b-2 border-primary text-primary"
+                : ""
+            }
+            onClick={() => {
+              setSelected([]);
+              update("stage", key);
+            }}
+          >
+            {title}
+          </Button>
+        ))}
+      </nav>
       <div className="flex flex-wrap items-center gap-2">
         {issue && (
           <Button
@@ -358,7 +405,7 @@ function AlignmentReview({
                 onChange={(event) => update("q", event.target.value)}
               />
             </div>
-            {canExecute && selectable.length > 0 && (
+            {stage === "commands" && canExecute && selectable.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="flex items-center gap-2 text-xs font-medium">
                   <Checkbox
@@ -389,19 +436,21 @@ function AlignmentReview({
                 key={item.target_id}
                 className="flex min-w-0 items-center gap-2 px-3 py-2.5 has-[button[aria-pressed=true]]:bg-primary/5"
               >
-                {canExecute && canCollectAlignment(item) && (
-                  <Checkbox
-                    aria-label={w("选中 ", "Select ") + item.display_name}
-                    checked={selected.includes(item.target_id)}
-                    onCheckedChange={(checked) =>
-                      setSelected((current) =>
-                        checked === true
-                          ? [...current, item.target_id]
-                          : current.filter((key) => key !== item.target_id),
-                      )
-                    }
-                  />
-                )}
+                {stage === "commands" &&
+                  canExecute &&
+                  canCollectAlignment(item) && (
+                    <Checkbox
+                      aria-label={w("选中 ", "Select ") + item.display_name}
+                      checked={selected.includes(item.target_id)}
+                      onCheckedChange={(checked) =>
+                        setSelected((current) =>
+                          checked === true
+                            ? [...current, item.target_id]
+                            : current.filter((key) => key !== item.target_id),
+                        )
+                      }
+                    />
+                  )}
                 <button
                   type="button"
                   aria-pressed={
@@ -445,7 +494,7 @@ function AlignmentReview({
             </p>
           )}
         </section>
-        {chosen.length > 0 ? (
+        {stage === "commands" && chosen.length > 0 ? (
           <section className="min-w-0 rounded-xl border bg-card p-4">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
               <h2 className="text-lg font-semibold">
@@ -513,8 +562,8 @@ function AlignmentReview({
               scope={scope}
               w={w}
               refresh={refresh}
-              collect={(mode) =>
-                setCollection({ ids: [target.target_id], mode })
+              collect={(mode, suggestedKeys) =>
+                setCollection({ ids: [target.target_id], mode, suggestedKeys })
               }
               deliver={() =>
                 setParams((previous) => {
@@ -537,8 +586,13 @@ function AlignmentReview({
             collection.ids.includes(item.target_id),
           )}
           mode={collection.mode}
+          suggestedKeys={collection.suggestedKeys}
           onClose={() => setCollection(undefined)}
           onSubmitted={() => {
+            update(
+              "stage",
+              collection.mode === "preview" ? "commands" : "results",
+            );
             setCollection(undefined);
             setSelected([]);
             refresh();
@@ -564,7 +618,7 @@ function AlignmentDevice({
   scope: Scope;
   w: Words;
   refresh: () => void;
-  collect: (mode: AlignmentMode) => void;
+  collect: (mode: AlignmentMode, suggestedKeys?: string[]) => void;
   deliver: () => void;
 }) {
   const state = alignmentState(target);
@@ -572,13 +626,12 @@ function AlignmentDevice({
   const [recordOpen, setRecordOpen] = useState(false);
   const [showComponents, setShowComponents] = useState(false);
   const baseline = target.baseline;
-  const [tab, setTab] = useState<"compare" | "run" | "network" | "hardware">(
-    "compare",
-  );
+  const [params] = useSearchParams();
+  const stage = params.get("stage") || "plan";
   const nextAction = nextAlignmentAction([target]);
   const inventory = useProvisionBaseline(
     cacheKey,
-    tab === "hardware" && showComponents ? baseline?.baseline_id : undefined,
+    stage === "results" && showComponents ? baseline?.baseline_id : undefined,
   );
   const boot = useProvisionTargetEvents(
     cacheKey,
@@ -641,6 +694,7 @@ function AlignmentDevice({
               assetType={target.asset_type}
               role={target.device_role}
               expectedGPUCount={baseline?.expected_gpu_count}
+              assemblyPath={target.assembly_template_path}
             />
             <Badge
               variant={
@@ -659,16 +713,21 @@ function AlignmentDevice({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {mayExecute && canCollectAlignment(target) && (
-            <Button
-              size="sm"
-              variant={canRecord && state === "passed" ? "outline" : "default"}
-              onClick={() => collect(nextAction)}
-            >
-              <Play /> {actionLabel(nextAction, w)}
-            </Button>
-          )}
-          {nextAction !== "collect" &&
+          {stage === "commands" &&
+            mayExecute &&
+            canCollectAlignment(target) && (
+              <Button
+                size="sm"
+                variant={
+                  canRecord && state === "passed" ? "outline" : "default"
+                }
+                onClick={() => collect(nextAction)}
+              >
+                <Play /> {actionLabel(nextAction, w)}
+              </Button>
+            )}
+          {stage === "commands" &&
+            nextAction !== "collect" &&
             mayExecute &&
             canCollectAlignment(target) && (
               <Button
@@ -679,7 +738,7 @@ function AlignmentDevice({
                 {w("重新采集", "Collect again")}
               </Button>
             )}
-          {canReconcileLegacy && (
+          {stage === "results" && canReconcileLegacy && (
             <Button
               size="sm"
               variant="outline"
@@ -689,7 +748,7 @@ function AlignmentDevice({
               {w("同步早期任务结果", "Sync earlier task result")}
             </Button>
           )}
-          {canRecord && (
+          {stage === "results" && canRecord && (
             <Button
               size="sm"
               variant={state === "passed" ? "default" : "outline"}
@@ -727,46 +786,16 @@ function AlignmentDevice({
             </span>
           )}
         </div>
-        <nav
-          aria-label={w("设备工作区", "Device workspace")}
-          className="flex flex-wrap gap-1 border-b"
-        >
-          {(
-            [
-              ["compare", w("配置对照", "Compare")],
-              ["run", w("执行记录", "Execution record")],
-              ...(target.host_link_count
-                ? [
-                    [
-                      "network",
-                      w("网络端口", "Network ports") +
-                        " · " +
-                        target.host_link_count,
-                    ],
-                  ]
-                : []),
-              ...(baseline?.collected_at
-                ? [["hardware", w("硬件盘点", "Hardware inventory")]]
-                : []),
-            ] as [typeof tab, string][]
-          ).map(([key, label]) => (
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-pressed={tab === key}
-              className={
-                tab === key
-                  ? "rounded-none border-b-2 border-primary text-primary"
-                  : ""
-              }
-              key={key}
-              onClick={() => setTab(key)}
-            >
-              {label}
-            </Button>
-          ))}
-        </nav>
-        {tab === "compare" && (
+        {stage === "commands" && (
+          <AlignmentCommands
+            key={target.target_id + "/" + baseline?.baseline_id}
+            target={target}
+            mayExecute={mayExecute}
+            reviewSelection={(keys) => collect("apply", keys)}
+            w={w}
+          />
+        )}
+        {stage === "plan" && (
           <>
             {state === "pending" && (
               <p role="status" className="text-sm text-muted-foreground">
@@ -802,36 +831,48 @@ function AlignmentDevice({
               </p>
             )}
             <ErrorNotice error={boot.error} retry={() => boot.refetch()} />
-            <AlignmentComparison
-              target={target}
-              observed={observed}
-              cacheKey={cacheKey}
-              w={w}
-            />
+            <AlignmentPlan target={target} cacheKey={cacheKey} w={w} />
           </>
         )}
-        {tab === "network" && (
+        {stage === "plan" && !!target.host_link_count && (
           <>
             <AlignmentNetworkPlan target={target} cacheKey={cacheKey} w={w} />
-            {!!Object.keys(baseline?.host_network ?? {}).length && (
-              <section>
-                <h3 className="font-semibold">
-                  {w("主机 Bond 与 VLAN", "Host bonds and VLANs")}
-                </h3>
-                {Object.entries(baseline?.host_network ?? {}).map(([k, v]) => (
-                  <div
-                    key={k}
-                    className="flex justify-between border-b py-1 text-sm"
-                  >
-                    <span>{k}</span>
-                    <code>{v}</code>
-                  </div>
-                ))}
-              </section>
-            )}
           </>
         )}
-        {tab === "hardware" && baseline?.collected_at && (
+        {stage === "results" && (
+          <AlignmentExecution
+            cacheKey={cacheKey}
+            scope={scope}
+            target={target}
+            w={w}
+          />
+        )}
+        {stage === "results" && (
+          <AlignmentComparison
+            target={target}
+            observed={observed}
+            cacheKey={cacheKey}
+            w={w}
+          />
+        )}
+        {stage === "results" &&
+          !!Object.keys(baseline?.host_network ?? {}).length && (
+            <section>
+              <h3 className="font-semibold">
+                {w("实测 Bond 与 VLAN", "Observed bonds and VLANs")}
+              </h3>
+              {Object.entries(baseline?.host_network ?? {}).map(([k, v]) => (
+                <div
+                  key={k}
+                  className="flex justify-between border-b py-1 text-sm"
+                >
+                  <span>{k}</span>
+                  <code>{v}</code>
+                </div>
+              ))}
+            </section>
+          )}
+        {stage === "results" && baseline?.collected_at && (
           <div className="space-y-2">
             <InventoryEvidence
               baseline={inventory.data ?? baseline}
@@ -853,39 +894,33 @@ function AlignmentDevice({
             </Button>
           </div>
         )}
-        {tab === "compare" && !simulated && baseline?.observation_batch_id && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm">
-            <span>
-              {pendingObservations
-                ? w(
-                    `CMDB 有 ${pendingObservations} 项待处理`,
-                    `${pendingObservations} unresolved observations in CMDB`,
-                  )
-                : w(
-                    "实际配置已提交给 CMDB",
-                    "Actual configuration submitted to CMDB",
-                  )}
-            </span>
-            {scope.permissions.includes("cmdb.read") && (
-              <Button asChild variant="link" size="sm" className="px-0">
-                <Link to={`/cmdb/assets/${target.asset_id}?tab=hardware`}>
-                  {pendingObservations
-                    ? w("查看待处理项", "Review observations")
-                    : w("查看设备资产", "View asset")}
-                </Link>
-              </Button>
-            )}
-          </div>
-        )}
+        {stage === "results" &&
+          !simulated &&
+          baseline?.observation_batch_id && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm">
+              <span>
+                {pendingObservations
+                  ? w(
+                      `CMDB 有 ${pendingObservations} 项待处理`,
+                      `${pendingObservations} unresolved observations in CMDB`,
+                    )
+                  : w(
+                      "实际配置已提交给 CMDB",
+                      "Actual configuration submitted to CMDB",
+                    )}
+              </span>
+              {scope.permissions.includes("cmdb.read") && (
+                <Button asChild variant="link" size="sm" className="px-0">
+                  <Link to={`/cmdb/assets/${target.asset_id}?tab=hardware`}>
+                    {pendingObservations
+                      ? w("查看待处理项", "Review observations")
+                      : w("查看设备资产", "View asset")}
+                  </Link>
+                </Button>
+              )}
+            </div>
+          )}
         <ErrorNotice error={action.error} />
-        {tab === "run" && (
-          <AlignmentExecution
-            cacheKey={cacheKey}
-            scope={scope}
-            target={target}
-            w={w}
-          />
-        )}
       </div>
       <Dialog open={recordOpen} onOpenChange={setRecordOpen}>
         <DialogContent>

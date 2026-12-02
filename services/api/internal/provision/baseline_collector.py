@@ -1,5 +1,6 @@
 """Read system and accelerator facts on an authenticated installed node."""
 import csv
+import ipaddress
 import json
 import os
 import shlex
@@ -518,13 +519,39 @@ def align_network(item, apply):
             if len(tag)>15:
                 raise ValueError("VLAN 接口名超过 Linux 限制")
             want["vlans"] = {tag: {"id": vlan, "link": bond or definitions[0]}}
+        bindings = policy.get("addresses") or []
+        if bindings:
+            if target["planned_bond"] and not bond:
+                raise ValueError("规划 Bond 的地址必须绑定到已指定的 Bond 接口")
+            l3_name = tag if vlan else bond or devices[0]
+            if vlan:
+                iface = want["vlans"][tag]
+            elif bond:
+                iface = want["bonds"][bond]
+            else:
+                iface = want["ethernets"].setdefault(definitions[0], {})
+            iface["addresses"] = [str(ipaddress.ip_interface(b["cidr"])) for b in bindings]
+            for binding in bindings:
+                gateway = binding.get("gateway")
+                if not gateway:
+                    continue
+                address = ipaddress.ip_interface(binding["cidr"])
+                route = {"to": "0.0.0.0/0" if address.version == 4 else "::/0", "via": gateway}
+                if "route_table" in binding:
+                    route["table"] = binding["route_table"]
+                    iface.setdefault("routing-policy", []).append({
+                        "from": binding.get("source_cidr") or f"{address.ip}/{address.max_prefixlen}",
+                        "table": route["table"], "priority": binding["rule_priority"],
+                    })
+                    iface.setdefault("routes", []).append({"to":str(address.network),"scope":"link","table":route["table"]})
+                iface.setdefault("routes", []).append(route)
         if not want["ethernets"]:
             want.pop("ethernets")
         def subset(wanted, actual):
             if isinstance(wanted, dict):
                 return isinstance(actual,dict) and all(subset(v,actual.get(k)) for k,v in wanted.items())
             if isinstance(wanted,list):
-                return isinstance(actual,list) and sorted(wanted)==sorted(actual)
+                return isinstance(actual,list) and all(any(subset(w, a) for a in actual) for w in wanted)
             return wanted == actual
         def observed():
             net, error = probe(["netplan","get"])
@@ -542,6 +569,30 @@ def align_network(item, apply):
                 actual["vlan"] = runtime.get(tag+"/vlan","")
                 actual["parent"] = runtime.get(tag+"/parent","")
                 aligned = aligned and actual["vlan"] == str(vlan) and actual["parent"] == (bond or devices[0])
+            if bindings:
+                raw, error = probe(["ip", "-j", "address", "show", "dev", l3_name])
+                assigned = {str(ipaddress.ip_interface(f"{a['local']}/{a['prefixlen']}"))
+                            for nic in json.loads(raw or "[]") for a in nic.get("addr_info", [])}
+                actual["addresses"] = sorted(assigned)
+                aligned = aligned and not error and set(iface["addresses"]) <= assigned
+                for binding in bindings:
+                    if not binding.get("gateway"):
+                        continue
+                    address = ipaddress.ip_interface(binding["cidr"])
+                    family = "-4" if address.version == 4 else "-6"
+                    table = str(binding.get("route_table", "main"))
+                    routes, error = probe(["ip", family, "-j", "route", "show", "table", table])
+                    aligned = aligned and not error and any(
+                        r.get("dst") == "default" and r.get("dev") == l3_name and r.get("gateway") == binding["gateway"]
+                        for r in json.loads(routes or "[]"))
+                    if "route_table" in binding:
+                        src = ipaddress.ip_network(binding.get("source_cidr") or f"{address.ip}/{address.max_prefixlen}")
+                        rules, error = probe(["ip", family, "-j", "rule", "show"])
+                        aligned = aligned and not error and any(
+                            str(r.get("table")) == table and r.get("priority") == binding["rule_priority"]
+                            and r.get("src","").split("/")[0] == str(src.network_address)
+                            and int(r.get("srclen", r.get("src","").partition("/")[2] or address.max_prefixlen)) == src.prefixlen
+                            for r in json.loads(rules or "[]"))
             actual["persistent"] = persisted
             return aligned and persisted, json.dumps(actual,ensure_ascii=False)
         correct, row["before"] = observed()
@@ -652,16 +703,21 @@ def main():
     for name, args in {
         "ofed": ("ofed_info", "-s"),
         "doca": ("dpkg-query", "-W", "-f=${Version}", "doca-runtime"),
-        **{k: ("dpkg-query", "-W", "-f=" + "${Version}",pkg) for k,pkg in (("dcgm","datacenter-gpu-manager"),("container_runtime","containerd"))},
+        **{k: ("dpkg-query", "-W", "-f=" + "${Version}",pkg) for k,pkg in (("dcgm","datacenter-gpu-manager"),("container_runtime","containerd"),("container_toolkit","nvidia-container-toolkit"),("ucx","libucx0"),("mpi","openmpi-bin"),("nvme_cli","nvme-cli"),("multipath_tools","multipath-tools"),("nfs_client","nfs-common"),("chrony","chrony"),("lldpd","lldpd"),("iproute2","iproute2"))},
         "nccl": ("dpkg-query", "-W", "-f=${Version}", "libnccl2"),
     }.items():
         value, issue = probe(args)
         if issue:
-            issues[name] = issue
+            if "no packages found matching" not in issue.lower():
+                issues[name] = issue
         elif value:
             versions[name] = value[:512]
 
-    cuda = re.search(r"release ([0-9.]+)", command("nvcc", "--version"))
+    nvcc = command("nvcc", "--version")
+    toolkit = re.search(r"\bV([0-9.]+)", nvcc)
+    if toolkit:
+        versions["cuda_toolkit"] = toolkit[1]
+    cuda = re.search(r"release ([0-9.]+)", nvcc)
     if cuda:
         versions["cuda"] = cuda[1]
 

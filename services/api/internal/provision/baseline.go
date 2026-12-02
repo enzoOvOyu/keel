@@ -82,12 +82,15 @@ type BaselineFacts struct {
 }
 
 type baselineCommand struct {
-	Serial   string                        `json:"serial,omitempty"`
-	Apply    []h.ProvisionAlignmentSetting `json:"apply,omitempty"`
-	Settings []h.ProvisionAlignmentSetting `json:"settings,omitempty"`
-	Mode     string                        `json:"mode,omitempty"`
-	Host     string                        `json:"host"`
-	Options  h.ProvisionBaselineStart      `json:"options"`
+	AlignmentRelease  *uuid.UUID                    `json:"alignment_release_id,omitempty"`
+	Baseline          map[string]string             `json:"alignment_baseline,omitempty"`
+	ParameterRevision *uuid.UUID                    `json:"parameter_revision_id,omitempty"`
+	Serial            string                        `json:"serial,omitempty"`
+	Apply             []h.ProvisionAlignmentSetting `json:"apply,omitempty"`
+	Settings          []h.ProvisionAlignmentSetting `json:"settings,omitempty"`
+	Mode              string                        `json:"mode,omitempty"`
+	Host              string                        `json:"host"`
+	Options           h.ProvisionBaselineStart      `json:"options"`
 }
 
 func (c baselineCommand) nodeInput(serial string) *map[string]interface{} {
@@ -141,6 +144,10 @@ func scanBaseline(row pgx.Row) (out baselineState, err error) {
 		if err = json.Unmarshal(entry.raw, entry.out); err != nil {
 			return out, err
 		}
+	}
+	if out.Command.AlignmentRelease != nil {
+		out.Config.Profile.Baseline = out.Command.Baseline
+		out.Config.ParameterRevision = out.Command.ParameterRevision
 	}
 	if discovery != nil {
 		err = json.Unmarshal(discovery, &out.Discovery)
@@ -262,6 +269,12 @@ func (s *Service) startBaseline(w http.ResponseWriter, r *http.Request) error {
 	hash := fingerprintJSON(in)
 	record := freshBaseline(id)
 	req := baselineCommand{Host: *row.ReportAddress, Options: in, Serial: *row.InstalledSerial, Settings: row.Config.ApprovedSettings}
+	if plan := row.Config.AlignmentPlan; plan != nil {
+		req.Settings = plan.Settings
+		req.AlignmentRelease = &plan.Release
+		req.ParameterRevision = plan.Revision
+		req.Baseline = plan.Baseline
+	}
 	raw, _ := json.Marshal(record)
 	dispatch, _ := json.Marshal(req)
 	err = s.IAM.Transaction(r, "provision.baseline.request", id.String(), func(tx pgx.Tx) error {
@@ -537,7 +550,7 @@ func evaluateBaseline(run baselineState, collected DiscoveryResult, endedAt *tim
 	for family, wanted := range run.Config.Profile.Baseline {
 		if value := out.Actual[family]; value == "" {
 			out.Differences[family] = "not_observed"
-		} else if value != wanted {
+		} else if !matchesRuntimeGoal(value, wanted) {
 			out.Differences[family] = value
 		}
 	}

@@ -1,5 +1,10 @@
 import { useState, useDeferredValue } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { SlidersHorizontal, Plus, Trash2 } from "lucide-react";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
@@ -78,6 +83,192 @@ function TargetSelector({
         ))}
       </select>
       <ErrorNotice error={result.error} />
+    </div>
+  );
+}
+
+type HostNetwork = NonNullable<Doc["host_networks"]>[number];
+type Address = NonNullable<HostNetwork["addresses"]>[number];
+
+function HostAddressEditor({
+  revision,
+  network,
+  row,
+  change,
+  remove,
+  w,
+}: {
+  revision: string;
+  network: HostNetwork;
+  row: Address;
+  change: (patch: Partial<Address>) => void;
+  remove: () => void;
+  w: W;
+}) {
+  const links = useInfiniteQuery({
+    queryKey: ["kickoff", "address-links", revision, row.asset_id],
+    enabled: !!row.asset_id,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ signal, pageParam }) => {
+      const page = unwrap(
+        await api.GET("/cmdb/revisions/{revisionId}/engineering", {
+          signal,
+          params: {
+            path: { revisionId: revision },
+            query: {
+              asset_id: row.asset_id,
+              section: "connections",
+              limit: 100,
+              cursor: pageParam,
+            },
+          },
+        }),
+      );
+      if (page.section !== "connections")
+        throw Error(w("未返回规划端接", "Unexpected connection response"));
+      return page;
+    },
+    getNextPageParam: (page) => page.next_cursor || undefined,
+  });
+  const ports = new Map<string, string>();
+  for (const page of links.data?.pages ?? [])
+    for (const link of page.items) {
+      if (
+        link.fact_state !== "planned" ||
+        (link.planning_network_group ?? "") !== network.network_group
+      )
+        continue;
+      const localA = link.owner_asset_a_id === row.asset_id;
+      if (!localA && link.owner_asset_b_id !== row.asset_id) continue;
+      const purpose = link.planning_network_purpose;
+      const kind =
+        purpose === "storage_inband" ? "storage" : link.planning_fabric_type;
+      const scope =
+        kind === "compute"
+          ? "gpu_compute"
+          : kind === "management"
+            ? "inband"
+            : (kind ??
+              (
+                {
+                  storage_frontend: "storage",
+                  compute: "gpu_compute",
+                  roce: "gpu_compute",
+                  infiniband: "gpu_compute",
+                  management: "inband",
+                  inband_management: "inband",
+                } as Record<string, string>
+              )[purpose ?? ""] ??
+              purpose);
+      if (scope !== network.purpose) continue;
+      const bond =
+        link.planning_bond_owner_id === row.asset_id && link.planning_bond_id;
+      const name = localA ? link.endpoint_a_name : link.endpoint_b_name;
+      ports.set(
+        bond || link.connection_id,
+        [bond ? "Bond" : null, name, link.planning_plane, link.planning_rail]
+          .filter(Boolean)
+          .join(" · ") || link.connection_id,
+      );
+    }
+  return (
+    <div className="grid gap-2 border-t py-3 md:grid-cols-3">
+      <TargetSelector
+        revision={revision}
+        value={row.asset_id}
+        change={(asset_id) => change({ asset_id, attachment_id: "" })}
+        w={w}
+      />
+      <label>
+        {w("规划端口 / Bond", "Planned port / bond")}
+        <select
+          required
+          className={selectClass + " w-full"}
+          value={row.attachment_id}
+          onChange={(e) => change({ attachment_id: e.target.value })}
+        >
+          <option value="" />
+          {row.attachment_id && !ports.has(row.attachment_id) && (
+            <option>{row.attachment_id}</option>
+          )}
+          {[...ports].map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        IP / CIDR
+        <Input
+          required
+          value={row.cidr}
+          placeholder="192.0.2.10/24"
+          onChange={(e) => change({ cidr: e.target.value.trim() })}
+        />
+      </label>
+      <label>
+        {w("网关", "Gateway")}
+        <Input
+          value={row.gateway ?? ""}
+          onChange={(e) =>
+            change({ gateway: e.target.value.trim() || undefined })
+          }
+        />
+      </label>
+      <label>
+        {w("源地址路由表", "Source routing table")}
+        <Input
+          type="number"
+          min={1}
+          max={4294967295}
+          value={row.route_table ?? ""}
+          onChange={(e) =>
+            change({
+              route_table: e.target.value ? Number(e.target.value) : undefined,
+            })
+          }
+        />
+      </label>
+      <label>
+        {w("源地址匹配 CIDR", "Source match CIDR")}
+        <Input
+          value={row.source_cidr ?? ""}
+          placeholder={w("默认仅本机 IP", "Defaults to host IP")}
+          onChange={(e) =>
+            change({ source_cidr: e.target.value.trim() || undefined })
+          }
+        />
+      </label>
+      <label>
+        {w("路由规则优先级", "Rule priority")}
+        <Input
+          type="number"
+          min={1}
+          max={4294967295}
+          value={row.rule_priority ?? ""}
+          onChange={(e) =>
+            change({
+              rule_priority: e.target.value
+                ? Number(e.target.value)
+                : undefined,
+            })
+          }
+        />
+      </label>
+      <ErrorNotice error={links.error} />
+      {links.hasNextPage && (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => void links.fetchNextPage()}
+        >
+          {w("更多端口", "More ports")}
+        </Button>
+      )}
+      <Button type="button" variant="ghost" onClick={remove}>
+        {w("移除地址", "Remove address")}
+      </Button>
     </div>
   );
 }
@@ -310,6 +501,16 @@ function ParameterForm({
                       "doca",
                       "bios",
                       "container_runtime",
+                      "container_toolkit",
+                      "cuda_toolkit",
+                      "ucx",
+                      "mpi",
+                      "nvme_cli",
+                      "multipath_tools",
+                      "nfs_client",
+                      "chrony",
+                      "lldpd",
+                      "iproute2",
                       "dcgm",
                     ].map((k) => (
                       <option key={k}>{k}</option>
@@ -344,6 +545,14 @@ function ParameterForm({
               ) : (
                 <Input
                   required
+                  placeholder={
+                    row.kind === "runtime_version"
+                      ? w(
+                          "精确版本或范围，如 13.1..13.2",
+                          "Exact version or range, e.g. 13.1..13.2",
+                        )
+                      : undefined
+                  }
                   value={row.value}
                   onChange={(e) => host(i, { value: e.target.value })}
                 />
@@ -489,6 +698,48 @@ function ParameterForm({
                 >
                   {w("补定主机参数", "Set host parameters")}
                 </Button>
+              )}
+              {row && (
+                <div>
+                  {row.addresses?.map((address, index) => (
+                    <HostAddressEditor
+                      key={index}
+                      revision={doc.cmdb_revision_id}
+                      network={row}
+                      row={address}
+                      w={w}
+                      change={(values) =>
+                        patch({
+                          addresses: row.addresses?.map((v, j) =>
+                            j === index ? { ...v, ...values } : v,
+                          ),
+                        })
+                      }
+                      remove={() =>
+                        patch({
+                          addresses: row.addresses?.filter(
+                            (_, j) => j !== index,
+                          ),
+                        })
+                      }
+                    />
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      patch({
+                        addresses: [
+                          ...(row.addresses ?? []),
+                          { asset_id: "", attachment_id: "", cidr: "" },
+                        ],
+                      })
+                    }
+                  >
+                    {w("添加服务器 IP / CIDR", "Add server IP / CIDR")}
+                  </Button>
+                </div>
               )}
             </div>
           );
@@ -720,8 +971,8 @@ function ParameterForm({
         <DialogFooter>
           <span className="mr-auto text-xs text-muted-foreground">
             {w(
-              "参数用于下次发布的实施目标，当前装机批次保持原版本。",
-              "Changes apply to the next release. This installation batch keeps its pinned targets.",
+              "在装机准备发布方案后，可在配置拉齐选择“更新批次方案”采用。",
+              "Publish the installation input, then use Update batch plan in Configuration alignment.",
             )}
           </span>
           <Button disabled={busy}>

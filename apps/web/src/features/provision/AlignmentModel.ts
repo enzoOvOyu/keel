@@ -86,6 +86,24 @@ export function settingLabel(
     return [
       policy.network_group || policy.purpose,
       [
+        ...(policy.addresses ?? []).map(
+          (a: {
+            cidr: string;
+            gateway?: string;
+            source_cidr?: string;
+            route_table?: number;
+            rule_priority?: number;
+          }) =>
+            [
+              a.cidr + (a.gateway ? " → " + a.gateway : ""),
+              a.route_table != null && w("路由表 ", "Table ") + a.route_table,
+              a.rule_priority != null &&
+                w("优先级 ", "Priority ") + a.rule_priority,
+              a.source_cidr && w("源前缀 ", "Source ") + a.source_cidr,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+        ),
         policy.bond_name,
         policy.bond_mode,
         policy.mtu && "MTU " + policy.mtu,
