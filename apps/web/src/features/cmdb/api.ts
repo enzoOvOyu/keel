@@ -1,3 +1,4 @@
+import { newPlanningID } from "../kickoff/interactive-api";
 import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
@@ -50,7 +51,7 @@ export function useCommandHeaders() {
   return (body: unknown) => {
     const signature = JSON.stringify(body);
     if (attempt.current?.signature !== signature)
-      attempt.current = { signature, key: crypto.randomUUID() };
+      attempt.current = { signature, key: newPlanningID() };
     return { ...csrfHeaders(), "Idempotency-Key": attempt.current.key };
   };
 }

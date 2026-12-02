@@ -97,7 +97,7 @@ export function TargetSheet({
                 <Link
                   to={`/provision/workbench/plan?batch_id=${batch.batch_id}&target_id=${target.target_id}`}
                 >
-                  {w("查看实际配置", "View installed configuration")}{" "}
+                  {w("编制实施方案", "Open implementation plan")}{" "}
                   <ArrowUpRight />
                 </Link>
               </Button>
@@ -122,6 +122,9 @@ export function TargetSheet({
             </Field>
             <Field name={w("管理地址", "Management address")}>
               {target.installed_management_address ?? firstBoot?.management_ip}
+            </Field>
+            <Field name={w("装机镜像架构", "Installation image architecture")}>
+              {target.image_architecture || plan?.architecture}
             </Field>
             <Field name={w("操作系统", "Operating system")}>
               {firstBoot?.os_version}

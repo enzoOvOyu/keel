@@ -1,9 +1,7 @@
 package provision
 
 import (
-	"crypto/sha256"
 	_ "embed"
-	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/netip"
@@ -14,33 +12,45 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	f "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/platform/aigateway"
 	h "keel/services/api/internal/platform/httpapi"
 )
 
+//go:embed implementation_actions.py
+var implementationActions string
+
 //go:embed implementation_runner.py
 var implementationEntry string
 
-// 两个工作台共享已实现的 Linux 网口、Bond/VLAN 和 RDMA 适配。新工作台保留独立执行入口。
-var implementationScript = strings.SplitN(baselineCollector, "\nif __name__ == ", 2)[0] + "\n" + implementationEntry
+// 重启恢复使用本次工件自带的同一套网卡适配器，避免启动时和初次实施的 QoS 设置分叉。
+var implementationScript = func() string {
+	support := strings.SplitN(baselineCollector, "\nif __name__ == ", 2)[0]
+	literal := "r'''" + support + "\n'''"
+	if strings.Contains(support, "'''") {
+		literal = strconv.Quote(support)
+	}
+	return "KEEL_HOST_ADAPTER = " + literal + "\nexec(compile(KEEL_HOST_ADAPTER, '<keel-host-adapter>', 'exec'))\n" + implementationActions + "\n" + implementationEntry
+}()
 
 const implementationPlanScope = " FROM provision.implementation_plan p JOIN provision.install_batch b USING(batch_id) JOIN provision.install_manifest m USING(manifest_id) WHERE " + scopedManifest
-const implementationSchema = "provision.implementation.v1"
+const implementationSchema = "provision.implementation.v2"
 
 var unitName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.@:-]{0,126}\.service$`)
 var implementationUser = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]{0,127}$`)
 
 type implementationTarget struct {
-	id, asset          uuid.UUID
-	label, state, kind string
-	host, serial       *string
-	links              []h.ProvisionHostLink
-	settings           []h.ProvisionAlignmentSetting
-	versions           map[string]string
-	release, revision  uuid.UUID
-	parameters         *uuid.UUID
+	volumes                                         *[]h.ProvisionDiscoveredVolume
+	id, asset                                       uuid.UUID
+	label, state, kind, role, architecture, imageOS string
+	official                                        map[string]pinnedPackage
+	model                                           *uuid.UUID
+	host, serial                                    *string
+	links                                           []h.ProvisionHostLink
+	settings                                        []h.ProvisionAlignmentSetting
+	versions                                        map[string]string
+	release, revision                               uuid.UUID
+	parameters                                      *uuid.UUID
 }
 
 func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch uuid.UUID) (map[uuid.UUID]implementationTarget, error) {
@@ -50,7 +60,12 @@ func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch
  coalesce(nullif(coalesce(t.config#>'{alignment_plan,host_links}',t.config->'host_links'),'null'::jsonb),'[]'::jsonb),
  coalesce(nullif(coalesce(t.config#>'{alignment_plan,approved_settings}',t.config->'approved_settings'),'null'::jsonb),'[]'::jsonb),
  coalesce(nullif(coalesce(t.config#>'{alignment_plan,baseline}',t.config#>'{profile,baseline}'),'null'::jsonb),'{}'::jsonb),
- coalesce(v.asset_type,''),coalesce(v.attributes->>'device_role',v.attributes#>>'{reviewed_import,device_role}',v.attributes#>>'{reviewed_import,engineering,device.role}','')
+ coalesce(t.config#>>'{profile,architecture}',''),coalesce(t.config#>>'{profile,baseline,os}',''),nullif(t.config->>'model_revision_id','')::uuid,coalesce(v.asset_type,''),coalesce(v.attributes->>'device_role',v.attributes#>>'{reviewed_import,device_role}',v.attributes#>>'{reviewed_import,engineering,device.role}','')
+, (
+   SELECT x.discovery->'discovered_volumes' FROM provision.baseline_run x
+   WHERE x.target_id=t.target_id AND x.collected_at>=t.installed_at AND x.discovery->>'serial_number'=t.installed_serial
+   AND x.result->>'state' IN ('passed','mismatch','recorded') ORDER BY x.created_at DESC,x.baseline_id DESC LIMIT 1
+ )
  `+targetJoins+` LEFT JOIN cmdb.revision_member rm ON rm.tenant_id=m.tenant_id AND rm.revision_id=m.cmdb_revision_id AND rm.section='assets' AND rm.object_id=t.asset_id
  LEFT JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
  WHERE `+scopedManifest+` AND b.batch_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, batch)
@@ -62,9 +77,10 @@ func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch
 	for rows.Next() {
 		var t implementationTarget
 		var assetType, role string
-		if err := rows.Scan(&t.id, &t.asset, &t.label, &t.state, &t.host, &t.serial, &t.release, &t.revision, &t.parameters, &t.links, &t.settings, &t.versions, &assetType, &role); err != nil {
+		if err := rows.Scan(&t.id, &t.asset, &t.label, &t.state, &t.host, &t.serial, &t.release, &t.revision, &t.parameters, &t.links, &t.settings, &t.versions, &t.architecture, &t.imageOS, &t.model, &assetType, &role, &t.volumes); err != nil {
 			return nil, err
 		}
+		t.role = role
 		t.kind = "server"
 		switch {
 		case assetType == "compute_tray":
@@ -111,34 +127,16 @@ func (s *Service) implementationWorkspace(w http.ResponseWriter, r *http.Request
 		if err != nil {
 			return err
 		}
-		if err = validateImplementation(draft.Groups, targets); err != nil {
-			return err
-		}
-		out := h.ProvisionImplementationPlan{PlanId: uuid.New(), Groups: draft.Groups}
-		sources := map[uuid.UUID]implementationSource{}
-		for _, group := range out.Groups {
-			for _, id := range group.TargetIds {
-				target := targets[id]
-				sources[id] = implementationSource{target.release, target.revision, target.parameters}
-			}
-		}
-		effective := implementationNodes(out, targets)
-		err = s.IAM.Transaction(r, "provision.implementation.plan", batch.String(), func(tx pgx.Tx) error {
-			return tx.QueryRow(r.Context(), `INSERT INTO provision.implementation_plan(plan_id,batch_id,groups,effective_nodes,source_revisions) VALUES($1,$2,$3,$4,$5) RETURNING created_at`, out.PlanId, batch, out.Groups, effective, sources).Scan(&out.CreatedAt)
-		})
-		if err != nil {
-			return err
-		}
-		iam.JSON(w, 201, out)
-		return nil
+		return s.saveWorkbenchPlan(w, r, p, batch, draft, targets)
 	}
-	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT p.plan_id,p.created_at,p.groups`+implementationPlanScope+` AND b.batch_id=$4 ORDER BY p.created_at DESC,p.plan_id DESC LIMIT 25`, p.TenantID, p.ProjectID, p.DeploymentID, batch)
+	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT p.plan_id,p.created_at,p.groups,p.status,p.ip_plan_revision_ids`+implementationPlanScope+` AND b.batch_id=$4 ORDER BY p.created_at DESC,p.plan_id DESC LIMIT 25`, p.TenantID, p.ProjectID, p.DeploymentID, batch)
 	if err != nil {
 		return err
 	}
 	plans, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (h.ProvisionImplementationPlan, error) {
 		var v h.ProvisionImplementationPlan
-		e := row.Scan(&v.PlanId, &v.CreatedAt, &v.Groups)
+		v.BatchId = &batch
+		e := row.Scan(&v.PlanId, &v.CreatedAt, &v.Groups, &v.Status, &v.IpPlanRevisionIds)
 		return v, e
 	})
 	if err != nil {
@@ -151,6 +149,7 @@ func (s *Service) implementationWorkspace(w http.ResponseWriter, r *http.Request
 	}
 	runs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (h.ProvisionImplementationRun, error) {
 		var v h.ProvisionImplementationRun
+		v.BatchId = &batch
 		e := row.Scan(&v.RunId, &v.FlowId, &v.PlanId, &v.CreatedAt, &v.TargetIds)
 		return v, e
 	})
@@ -172,7 +171,6 @@ func validateImplementation(groups []h.ProvisionImplementationGroup, targets map
 	}
 	assigned := map[uuid.UUID]bool{}
 	names := map[string]bool{}
-	addresses := map[string]bool{}
 	gateways := map[string]bool{}
 	attachmentAddresses := map[string]bool{}
 	for _, g := range groups {
@@ -227,15 +225,8 @@ func validateImplementation(groups []h.ProvisionImplementationGroup, targets map
 			if !hostAddressApplicable(link, implementationNetworkPurpose(link)) || link.BondId != nil && (a.ConnectionId != *link.BondId || !implementationBondReady(target, a.ConnectionId)) {
 				return invalid("地址需要独立 Ethernet 接口或已发布接口配置的 Bond")
 			}
-			domain := ""
-			if link.FabricId != nil {
-				domain = link.FabricId.String()
-			}
-			key := domain + "/" + ip.Addr().String()
-			if addresses[key] {
-				return invalid(name + " 含重复地址 " + ip.Addr().String())
-			}
-			addresses[key] = true
+			// CMDB IPAM checks exclusivity in the selected address domain. Fabric identity
+			// cannot distinguish routed VRFs sharing the same Fabric.
 			if (a.RouteTable == nil) != (a.RulePriority == nil) {
 				return invalid("源策略路由需要同时填写路由表和优先级")
 			}
@@ -272,63 +263,22 @@ func (s *Service) implementationPlan(r *http.Request, p *iam.Principal) (h.Provi
 	if err != nil {
 		return plan, batch, err
 	}
-	err = s.IAM.Pool.QueryRow(r.Context(), `SELECT p.plan_id,p.created_at,p.groups,b.batch_id`+implementationPlanScope+` AND p.plan_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, id).Scan(&plan.PlanId, &plan.CreatedAt, &plan.Groups, &batch)
+	err = s.IAM.Pool.QueryRow(r.Context(), `SELECT p.plan_id,p.created_at,p.groups,p.status,p.ip_plan_revision_ids,b.batch_id`+implementationPlanScope+` AND p.plan_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, id).Scan(&plan.PlanId, &plan.CreatedAt, &plan.Groups, &plan.Status, &plan.IpPlanRevisionIds, &batch)
+	plan.BatchId = &batch
 	return plan, batch, visibleRowError(err)
 }
 
-func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UUID]implementationTarget) []h.ProvisionImplementationNode {
-	nodes := []h.ProvisionImplementationNode{}
-	for _, g := range plan.Groups {
-		for _, id := range g.TargetIds {
-			t := targets[id]
-			g := g
-			g.Packages = slices.DeleteFunc(slices.Clone(g.Packages), func(pkg h.ProvisionImplementationPackage) bool { return componentAlreadyReleased(t, pkg) })
-			node := h.ProvisionImplementationNode{TargetId: id, AssetId: t.asset, Label: t.label, Steps: []h.ProvisionImplementationStep{}, Blocked: []string{}}
-			if len(g.Packages) > 0 {
-				args := []string{"apt-get", "-y", "--no-remove", "install"}
-				readback := []string{"dpkg-query", "-W", "-f=${db:Status-Abbrev} ${Package}=${Version}\\n"}
-				for _, pkg := range g.Packages {
-					args = append(args, pkg.Name+"="+pkg.Version)
-					readback = append(readback, pkg.Name)
-				}
-				node.Steps = append(node.Steps, h.ProvisionImplementationStep{Kind: "packages", Arguments: args, Readback: readback})
-			}
-			inherited, issues := inheritedImplementationSteps(t, g)
-			for len(inherited) > 0 && (inherited[0].Kind == "driver_package" || inherited[0].Kind == "software_package") {
-				node.Steps = append(node.Steps, inherited[0])
-				inherited = inherited[1:]
-			}
-			for _, unit := range g.Services {
-				action, boot := "stop", "disable"
-				if unit.Active {
-					action = "start"
-				}
-				if unit.Enabled {
-					boot = "enable"
-				}
-				node.Steps = append(node.Steps, h.ProvisionImplementationStep{Kind: "service", Arguments: []string{unit.Name, action, boot}, Readback: []string{"systemctl", "show", unit.Name, "-p", "ActiveState", "-p", "UnitFileState"}})
-			}
-			node.Steps = append(node.Steps, inherited...)
-			node.Blocked = append(node.Blocked, issues...)
-			nodes = append(nodes, node)
-		}
-	}
-	return nodes
-}
-
-func scriptDigest() string {
-	digest := sha256.Sum256([]byte(implementationScript))
-	return hex.EncodeToString(digest[:])
-}
-
-func (s *Service) implementationPreview(w http.ResponseWriter, r *http.Request) error {
-	p, err := s.scope(r, "provision.read")
+func (s *Service) implementationAssist(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.execute")
 	if err != nil {
 		return err
 	}
 	plan, batch, err := s.implementationPlan(r, p)
 	if err != nil {
 		return err
+	}
+	if s.Gateway == nil {
+		return iam.Unavailable
 	}
 	targets, err := s.implementationTargets(r, p, batch)
 	if err != nil {
@@ -338,27 +288,47 @@ func (s *Service) implementationPreview(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		return err
 	}
-	raw, _ := json.Marshal(nodes)
-	iam.JSON(w, 200, h.ProvisionImplementationPreview{PlanId: plan.PlanId, Nodes: nodes, Script: implementationScript, ScriptSha256: fingerprintJSON([]string{scriptDigest(), string(raw)})})
-	return nil
-}
-
-func (s *Service) implementationAssist(w http.ResponseWriter, r *http.Request) error {
-	p, err := s.scope(r, "provision.execute")
-	if err != nil {
-		return err
+	type groupReview struct {
+		Name          string                             `json:"group"`
+		Kind          string                             `json:"role"`
+		Targets       int                                `json:"hosts"`
+		Architectures map[string]int                     `json:"image_architectures"`
+		Networks      map[string]int                     `json:"network_ports"`
+		Packages      []h.ProvisionImplementationPackage `json:"approved_packages"`
+		Stages        map[string]int                     `json:"compiled_actions"`
+		Issues        map[string]int                     `json:"stage_issues"`
 	}
-	plan, _, err := s.implementationPlan(r, p)
-	if err != nil {
-		return err
+	reviewed := make([]groupReview, 0, len(plan.Groups))
+	byTarget := map[uuid.UUID]h.ProvisionImplementationNode{}
+	for _, node := range nodes {
+		byTarget[node.TargetId] = node
 	}
-	if s.Gateway == nil {
-		return iam.Unavailable
+	for _, g := range plan.Groups {
+		group := groupReview{Name: g.Name, Kind: string(g.Kind), Targets: len(g.TargetIds), Packages: g.Packages, Architectures: map[string]int{}, Networks: map[string]int{}, Stages: map[string]int{}, Issues: map[string]int{}}
+		for _, id := range g.TargetIds {
+			t := targets[id]
+			group.Architectures[t.architecture]++
+			for _, l := range t.links {
+				group.Networks[implementationNetworkPurpose(l)+"/"+value(l.Plane)+"/"+l.Technology]++
+			}
+			n := byTarget[id]
+			for _, step := range n.Steps {
+				group.Stages[value(step.Stage)+"/"+step.Kind]++
+			}
+			if n.StageIssues != nil {
+				for stage, messages := range *n.StageIssues {
+					for _, m := range messages {
+						group.Issues[stage+": "+m]++
+					}
+				}
+			}
+		}
+		reviewed = append(reviewed, group)
 	}
-	raw, _ := json.Marshal(plan.Groups)
+	raw, _ := json.Marshal(reviewed)
 	reply, err := s.Gateway.GenerateStructured(r.Context(), aigateway.Request{
-		TenantID: *p.TenantID, ProjectID: *p.ProjectID, ActorID: p.UserID, OperationID: uuid.New(), Task: "provision.command_assistance", SchemaVersion: "v1", SkillVersion: "v1", PromptVersion: "v1", Context: raw,
-		Prompt: "Review the supplied server groups for package dependencies, service ordering, version and network omissions. Answer with brief Chinese engineering suggestions. Use only the supplied approval context. Do not output executable commands or invent versions.",
+		TenantID: *p.TenantID, ProjectID: *p.ProjectID, ActorID: p.UserID, OperationID: uuid.New(), Task: "provision.command_assistance", SchemaVersion: "v1", SkillVersion: "v2", PromptVersion: "v2", Context: raw,
+		Prompt: "逐组审阅已批准的软件、装机镜像、Kickoff 网络和 OS/Network/Disk/Post 已编译动作。最多给四条有明确对象、影响和修改位置的建议，已满足且无缺项返回空数组。缺少现场证据不要推断。不得捏造软件版本或要求改变已发布的网络，不产生可执行命令。",
 		Schema: json.RawMessage(`{"type":"object","additionalProperties":false,"required":["suggestions"],"properties":{"suggestions":{"type":"array","items":{"type":"string"}}}}`)})
 	if err != nil {
 		return businessFailure(503, "PROVISION_AI_UNAVAILABLE", "AI 实施建议不可用")
@@ -368,105 +338,5 @@ func (s *Service) implementationAssist(w http.ResponseWriter, r *http.Request) e
 		return err
 	}
 	iam.JSON(w, 200, out)
-	return nil
-}
-
-func (s *Service) implementationRun(w http.ResponseWriter, r *http.Request) error {
-	p, err := s.scope(r, "provision.execute")
-	if err != nil {
-		return err
-	}
-	key, err := requestKey(r)
-	if err != nil {
-		return err
-	}
-	plan, batch, err := s.implementationPlan(r, p)
-	if err != nil {
-		return err
-	}
-	var in h.ProvisionImplementationStart
-	if err = iam.Decode(r, &in); err != nil {
-		return err
-	}
-	if !sortedIDs(in.TargetIds) || len(in.TargetIds) > 100 || !implementationUser.MatchString(in.Username) || in.CredentialRef == "" {
-		return iam.Invalid
-	}
-	if s.Flows == nil {
-		return iam.Unavailable
-	}
-	out := h.ProvisionImplementationRun{RunId: uuid.NewSHA1(plan.PlanId, []byte(p.UserID.String()+"/"+key)), PlanId: plan.PlanId, TargetIds: in.TargetIds}
-	hash := fingerprintJSON(in)
-	var savedHash, script string
-	var nodes []f.ScriptBatchNode
-	read := func() error {
-		return s.IAM.Pool.QueryRow(r.Context(), `SELECT request_hash,created_at,flow_id,script,nodes FROM provision.implementation_run WHERE run_id=$1`, out.RunId).Scan(&savedHash, &out.CreatedAt, &out.FlowId, &script, &nodes)
-	}
-	err = read()
-	if err == pgx.ErrNoRows {
-		targets, e := s.implementationTargets(r, p, batch)
-		if e != nil {
-			return e
-		}
-		compiled, e := s.effectiveImplementationNodes(r, plan, targets)
-		if e != nil {
-			return e
-		}
-		raw, _ := json.Marshal(compiled)
-		if in.ScriptSha256 != fingerprintJSON([]string{scriptDigest(), string(raw)}) {
-			return businessFailure(409, "IMPLEMENTATION_PREVIEW_CHANGED", "命令预览已变化，请重新读取")
-		}
-		remaining := map[uuid.UUID]bool{}
-		for _, id := range in.TargetIds {
-			remaining[id] = true
-		}
-		for _, item := range compiled {
-			if !remaining[item.TargetId] {
-				continue
-			}
-			if len(item.Blocked) > 0 || len(item.Steps) == 0 {
-				return businessFailure(422, "IMPLEMENTATION_TARGET_UNAVAILABLE", item.Label+" 尚无可执行命令")
-			}
-			t := targets[item.TargetId]
-			data := map[string]any{"target_id": t.id, "serial": *t.serial, "steps": item.Steps}
-			nodes = append(nodes, f.ScriptBatchNode{AssetId: t.asset, DisplayName: &t.label, Host: *t.host, Username: in.Username, Input: &data})
-			delete(remaining, item.TargetId)
-		}
-		if len(remaining) > 0 {
-			return iam.Invalid
-		}
-		err = s.IAM.Transaction(r, "provision.implementation.run", out.RunId.String(), func(tx pgx.Tx) error {
-			var current uuid.UUID
-			if e := tx.QueryRow(r.Context(), `SELECT plan_id FROM provision.implementation_plan WHERE batch_id=$1 ORDER BY created_at DESC,plan_id DESC LIMIT 1`, batch).Scan(&current); e != nil {
-				return e
-			}
-			if current != plan.PlanId {
-				return businessFailure(409, "IMPLEMENTATION_PLAN_SUPERSEDED", "请使用当前方案重新预览")
-			}
-			_, e := tx.Exec(r.Context(), `INSERT INTO provision.implementation_run(run_id,plan_id,request_hash,script,nodes) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, out.RunId, plan.PlanId, hash, implementationScript, nodes)
-			return e
-		})
-		if err != nil {
-			return err
-		}
-		err = read()
-	}
-	if err != nil {
-		return err
-	}
-	if savedHash != hash {
-		return iam.Conflict
-	}
-	if out.FlowId == nil {
-		schema, ref := implementationSchema, out.RunId.String()
-		result, e := s.Flows.SubmitScriptBatch(r.Context(), *p, "provision", "provision-implementation:"+ref, f.ScriptBatchSubmit{Name: "Provision implementation", BusinessRef: &ref, CredentialRef: in.CredentialRef, Targets: nodes, Script: f.ScriptBatchScript{Language: "python", Content: &script}, ResultSchemaVersion: &schema})
-		if e != nil {
-			return e
-		}
-		if _, e = s.IAM.Pool.Exec(r.Context(), `UPDATE provision.implementation_run SET flow_id=$2 WHERE run_id=$1`, out.RunId, result.BatchId); e != nil {
-			return e
-		}
-		out.FlowId = &result.BatchId
-	}
-	iam.JSON(w, 202, out)
 	return nil
 }

@@ -169,9 +169,14 @@ func (s *Service) ApplyReviewedProvisionDiscovery(ctx context.Context, p iam.Pri
 			return commandResult{}, err
 		}
 		for _, iface := range network {
-			batch.Items = append(batch.Items, add("interface/"+iface.InterfaceId.String(), in.AssetID, "network.interface_state",
-				map[string]any{"interface_id": iface.InterfaceId.String(), "mac_address": iface.MacAddress,
-					"oper_state": string(iface.OperState), "oper_speed_bps": iface.OperSpeedBps}))
+			value := map[string]any{"interface_id": iface.InterfaceId.String(), "mac_address": iface.MacAddress, "oper_state": string(iface.OperState), "oper_speed_bps": iface.OperSpeedBps}
+			if iface.ObservedCidrs != nil {
+				value["observed_cidrs"] = *iface.ObservedCidrs
+			}
+			if iface.ObservedRoutes != nil {
+				value["observed_routes"] = *iface.ObservedRoutes
+			}
+			batch.Items = append(batch.Items, add("interface/"+iface.InterfaceId.String(), in.AssetID, "network.interface_state", value))
 		}
 		if err := validateProvisionObservation(batch); err != nil {
 			return commandResult{}, err
@@ -290,6 +295,7 @@ type ProvisionDeliveryEvidence struct {
 	AssetID     uuid.UUID   `json:"asset_id"`
 	Serial      string      `json:"serial"`
 	SoftwareIDs []uuid.UUID `json:"software_ids"`
+	NetworkIDs  []uuid.UUID `json:"network_ids,omitempty"`
 	GPUUUIDs    []string    `json:"gpu_uuids"`
 }
 
@@ -309,7 +315,7 @@ func (s *Service) CheckProvisionDeliveryEvidence(ctx context.Context, p iam.Prin
 	input, _ := json.Marshal(targets)
 	var ok bool
 	err := s.IAM.Pool.QueryRow(ctx, `WITH wanted AS (
-	  SELECT * FROM jsonb_to_recordset($2::jsonb) AS x(asset_id uuid,serial text,software_ids uuid[],gpu_uuids text[]))
+	  SELECT * FROM jsonb_to_recordset($2::jsonb) AS x(asset_id uuid,serial text,software_ids uuid[],gpu_uuids text[],network_ids uuid[]))
 	 SELECT NOT EXISTS(SELECT 1 FROM wanted w WHERE
 	   NOT EXISTS(SELECT 1 FROM cmdb.external_ref e WHERE e.tenant_id=$1 AND e.ci_id=w.asset_id
 		   AND e.identifier_type='serial_number' AND lower(e.normalized_value)=lower(w.serial) AND e.verification_state NOT IN('candidate','rejected')
@@ -321,6 +327,10 @@ func (s *Service) CheckProvisionDeliveryEvidence(ctx context.Context, p iam.Prin
 		   AND NOT EXISTS(SELECT 1 FROM cmdb.fact_observation latest WHERE latest.tenant_id=o.tenant_id AND latest.ci_id=o.ci_id
 		    AND latest.field_path=o.field_path AND latest.status='accepted' AND latest.observed_at>o.observed_at
 		    AND latest.assertion#>>'{value,software_family}'=o.assertion#>>'{value,software_family}')))
+	   OR EXISTS(SELECT 1 FROM unnest(w.network_ids) AS net(id) WHERE NOT EXISTS(
+			SELECT 1 FROM cmdb.fact_observation o JOIN cmdb.network_interface_state_period st ON st.tenant_id=o.tenant_id
+			AND st.interface_id=(o.assertion#>>'{value,interface_id}')::uuid AND st.valid_from=o.observed_at AND st.recorded_to IS NULL AND st.valid_to IS NULL
+			WHERE o.tenant_id=$1 AND o.observation_id=net.id AND o.ci_id=w.asset_id AND o.status='accepted' AND o.field_path='network.interface_state'))
 	   OR EXISTS(SELECT 1 FROM unnest(w.gpu_uuids) AS gpu(id) WHERE NOT EXISTS(
 		  SELECT 1 FROM cmdb.hardware_component_period p JOIN cmdb.external_ref e ON e.tenant_id=p.tenant_id AND e.ci_id=p.ci_id
 		   WHERE p.tenant_id=$1 AND p.root_asset_id=w.asset_id AND p.recorded_to IS NULL
@@ -344,7 +354,7 @@ func (s *Service) VerifyProvisionDeliverySnapshot(ctx context.Context, p iam.Pri
 	var complete bool
 	// 按快照一次读取三类凭证，再做集合差，避免为每张 GPU 重扫固定快照。
 	err := s.IAM.Pool.QueryRow(ctx, `WITH wanted AS (
-	 SELECT * FROM jsonb_to_recordset($3::jsonb) AS x(asset_id uuid,serial text,software_ids uuid[],gpu_uuids text[])
+	 SELECT * FROM jsonb_to_recordset($3::jsonb) AS x(asset_id uuid,serial text,software_ids uuid[],gpu_uuids text[],network_ids uuid[])
 	), identity_refs AS MATERIALIZED (
 	 SELECT e.ci_id,e.identifier_type,e.normalized_value
 	 FROM cmdb.revision_member r JOIN cmdb.external_ref e ON e.tenant_id=r.tenant_id AND e.external_ref_id=r.external_refs_ref
@@ -355,9 +365,16 @@ func (s *Service) VerifyProvisionDeliverySnapshot(ctx context.Context, p iam.Pri
 	 EXCEPT
 	 SELECT ci_id,upper(normalized_value) FROM identity_refs WHERE identifier_type='serial_number'
 	), missing_software AS (
-	 SELECT unnest(software_ids) FROM wanted
+	 SELECT unnest(software_ids || coalesce(network_ids,ARRAY[]::uuid[])) FROM wanted
 	 EXCEPT
 	 SELECT observations_ref FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2 AND section='observations'
+	), missing_network_states AS (
+	 SELECT o.ci_id,(o.assertion#>>'{value,interface_id}')::uuid,o.observed_at FROM wanted w
+	   CROSS JOIN LATERAL unnest(w.network_ids) n(id) JOIN cmdb.fact_observation o ON o.tenant_id=$1 AND o.observation_id=n.id
+	 EXCEPT
+	 SELECT r.object_id,p.interface_id,p.valid_from FROM cmdb.revision_network_member r
+	  JOIN cmdb.network_interface_state_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.interface_state_ref
+	  WHERE r.tenant_id=$1 AND r.revision_id=$2 AND r.section='network_interface_states'
 	), missing_gpus AS (
 	 SELECT w.asset_id,lower(gpu.id) FROM wanted w CROSS JOIN LATERAL unnest(w.gpu_uuids) gpu(id)
 	 EXCEPT
@@ -368,7 +385,7 @@ func (s *Service) VerifyProvisionDeliverySnapshot(ctx context.Context, p iam.Pri
 	 WHERE r.tenant_id=$1 AND r.revision_id=$2 AND r.section='components' AND h.fact_state IN('observed','verified')
 	)
 	SELECT NOT EXISTS(
-	 SELECT 1 FROM missing_serials UNION ALL SELECT 1 FROM missing_software UNION ALL SELECT 1 FROM missing_gpus
+	 SELECT 1 FROM missing_serials UNION ALL SELECT 1 FROM missing_software UNION ALL SELECT 1 FROM missing_gpus UNION ALL SELECT 1 FROM missing_network_states
 	)`, p.TenantID, revision, input).Scan(&complete)
 	if err != nil {
 		return err

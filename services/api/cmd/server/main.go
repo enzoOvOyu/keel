@@ -261,7 +261,7 @@ func run() error {
 	if !preview {
 		go fabricService.Run(ctx)
 	}
-	provisionService := &provision.Service{Gateway: gateway, PlanningHandoff: kickoffService.ReadProvisionPlanningHandoff, IAM: identity, Projects: projects, Catalog: kickoffService.ProvisionCatalog, Worker: worker,
+	provisionService := &provision.Service{HostAddressPrefixes: cmdbService.HostAddressPrefixes, HostAddressPlan: cmdbService.HostAddressPlan, PublishAddressPlan: kickoffService.PublishProvisionIPPlan, Gateway: gateway, PlanningHandoff: kickoffService.ReadProvisionPlanningHandoff, IAM: identity, Projects: projects, Catalog: kickoffService.ProvisionCatalog, Worker: worker,
 		InstallInput: kickoffService.ReadProvisionInstallation, Targets: cmdbService.ProvisionTargets, FilterTargets: cmdbService.FilterProvisionMembers, Receipts: kickoffService,
 		ValidateLiveTargets:    cmdbService.ValidateExecutionTargets,
 		ResolvedObservationIDs: cmdbService.ProvisionResolvedObservationIDs,
@@ -294,6 +294,7 @@ func run() error {
 	}
 	worker.Handlers[jobs.KindProvisionBoot] = provisionService.HandleBootPreparation
 	worker.Handlers[jobs.KindProvisionBaseline] = provisionService.HandleBaselineCollection
+	worker.Handlers[jobs.KindProvisionImplementation] = provisionService.HandleImplementationRun
 
 	provisionService.Hardware, err = provisionHardware(cmdbService, secrets, configuration.ObjectStorage)
 	if err != nil {

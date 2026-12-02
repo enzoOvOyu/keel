@@ -13,6 +13,13 @@ import (
 )
 
 type ProvisionInterfaceFact struct {
+	Attachment                 *uuid.UUID                 `json:"attachment_id,omitempty"`
+	VLAN                       int                        `json:"vlan_id,omitempty"`
+	Parent                     string                     `json:"parent,omitempty"`
+	Members                    []string                   `json:"members,omitempty"`
+	PermanentMAC               string                     `json:"permanent_mac,omitempty"`
+	ObservedCidrs              *[]string                  `json:"observed_cidrs,omitempty"`
+	ObservedRoutes             *[]c.CmdbObservedHostRoute `json:"observed_routes,omitempty"`
 	Name, Kind, MAC, OperState string
 	OperSpeedBPS               *int
 }
@@ -47,21 +54,28 @@ func (s *Service) provisionHostInterfaces(r *http.Request, tx pgx.Tx, in Reviewe
 	out := make([]c.CmdbInterfaceStateObservation, 0, len(in.Interfaces))
 	for _, iface := range in.Interfaces {
 		if names[iface.Name] != 1 || !provisionLocalInterface.MatchString(iface.Name) ||
-			(iface.Kind != "ethernet" && iface.Kind != "infiniband") {
+			(iface.Kind != "ethernet" && iface.Kind != "infiniband" && iface.Kind != "bond" && iface.Kind != "vlan") {
 			continue
 		}
 		mac := provisionObservedMAC(iface.MAC)
 		var matchMAC *string
-		if mac != nil && macs[*mac] == 1 {
+		if mac != nil && macs[*mac] == 1 && iface.Kind != "bond" && iface.Kind != "vlan" {
 			matchMAC = mac
+		}
+		var planned *uuid.UUID
+		if iface.Attachment != nil {
+			if err := tx.QueryRow(ctx, `SELECT (SELECT interface_id FROM cmdb.ip_attachment_interface
+				WHERE tenant_id=$1 AND asset_id=$2 AND attachment_id=$3 AND vlan_id=$4)`, p.TenantID, in.AssetID, iface.Attachment, iface.VLAN).Scan(&planned); err != nil {
+				return nil, err
+			}
 		}
 		row := c.CmdbInterfaceRecord{Name: iface.Name, InterfaceKind: iface.Kind, MacAddress: mac, NetworkPurpose: "unknown",
 			FactState: "observed", ValidFrom: in.ObservedAt, EvidenceRef: evidence}
 		matches, err := tx.Query(ctx, `SELECT DISTINCT ON(ci_id) ci_id,component_id,port_id,name,interface_kind,
 			network_purpose,mac_address::text,valid_from,fact_state
-		  FROM cmdb.network_interface_period WHERE tenant_id=$1 AND owner_asset_id=$2 AND (name=$3 OR mac_address=$4::macaddr)
+		  FROM cmdb.network_interface_period WHERE tenant_id=$1 AND owner_asset_id=$2 AND ((($5::uuid IS NOT NULL) AND ci_id=$5) OR name=$3 OR mac_address=$4::macaddr)
 		   AND valid_to IS NULL AND recorded_to IS NULL
-		  ORDER BY ci_id,(fact_state='observed') DESC,valid_from DESC LIMIT 2`, p.TenantID, in.AssetID, iface.Name, matchMAC)
+		  ORDER BY ci_id,(fact_state='observed') DESC,valid_from DESC LIMIT 2`, p.TenantID, in.AssetID, iface.Name, matchMAC, planned)
 		if err != nil {
 			return nil, err
 		}
@@ -117,7 +131,7 @@ func (s *Service) provisionHostInterfaces(r *http.Request, tx pgx.Tx, in Reviewe
 		if speed != nil && (*speed <= 0 || state != "up") {
 			speed = nil
 		}
-		out = append(out, c.CmdbInterfaceStateObservation{InterfaceId: id, MacAddress: mac, OperState: c.CmdbInterfaceStateObservationOperState(state), OperSpeedBps: speed})
+		out = append(out, c.CmdbInterfaceStateObservation{InterfaceId: id, MacAddress: mac, OperState: c.CmdbInterfaceStateObservationOperState(state), OperSpeedBps: speed, ObservedCidrs: iface.ObservedCidrs, ObservedRoutes: iface.ObservedRoutes})
 	}
 	return out, nil
 }

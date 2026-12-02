@@ -40,6 +40,7 @@ type NetworkDiscoveryResult struct {
 	Historical bool
 }
 type networkDiscoveryKey struct{}
+type hostIPPlanKey struct{}
 type networkDiscoverySource struct{ Provenance c.CmdbProvenanceRef }
 
 func networkWritePermission(r *http.Request) string {
@@ -49,7 +50,7 @@ func networkWritePermission(r *http.Request) string {
 	return "cmdb.assets.update"
 }
 func networkReadPermission(r *http.Request) string {
-	if r.Context().Value(networkDiscoveryKey{}) != nil {
+	if r.Context().Value(networkDiscoveryKey{}) != nil || r.Context().Value(hostIPPlanKey{}) != nil {
 		return "cmdb.assets.read"
 	}
 	return "cmdb.assets.update"

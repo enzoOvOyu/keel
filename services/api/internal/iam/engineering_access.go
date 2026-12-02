@@ -20,13 +20,12 @@ func (s *Service) EngineeringGrantsWithDB(ctx context.Context, db database.DBTX,
 	if p.TenantID == nil {
 		return grants, Denied
 	}
-	rows, e := db.Query(ctx, `SELECT DISTINCT b.project_id,b.deployment_id FROM iam.role_binding b
- JOIN iam.role r USING(role_id) JOIN iam.role_permission rp USING(role_id)
+	rows, e := db.Query(ctx, `SELECT DISTINCT b.project_id,b.deployment_id FROM iam.project_permission_grant b
  JOIN iam.membership tm ON tm.user_id=b.user_id AND tm.tenant_id=b.tenant_id
  JOIN iam.tenant t ON t.tenant_id=b.tenant_id JOIN iam.app_user u ON u.user_id=b.user_id
  JOIN project.project pr ON pr.project_id=b.project_id AND pr.tenant_id=b.tenant_id
  JOIN project.member m ON m.project_id=b.project_id AND m.user_id=b.user_id
- WHERE b.user_id=$1 AND b.tenant_id=$2 AND rp.permission_code=$3 AND r.scope IN('project','deployment')
+ WHERE b.user_id=$1 AND b.tenant_id=$2 AND b.permission_code=$3
  AND t.status='active' AND u.status='active' AND m.status='active' ORDER BY b.project_id,b.deployment_id`, p.UserID, p.TenantID, permission)
 	if e != nil {
 		return nil, e

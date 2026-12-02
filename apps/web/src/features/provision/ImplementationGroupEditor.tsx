@@ -1,370 +1,569 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
-import type { S, Target, Words } from "./ExecutionShared";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@keel/ui/components/dialog";
+import {
+  GitBranch,
+  Search,
+  ArrowRight,
+  UsersRound,
+  Undo2,
+  Save,
+} from "lucide-react";
+import { useSearchParams } from "@/routing";
+import { ErrorNotice } from "../admin/common";
+import type { S, Scope, Target, Words } from "./ExecutionShared";
+import { debianArch } from "./UbuntuBaselineSelector";
+import { GroupParameters } from "./ImplementationGroupParameters";
+import { NetworkParameters } from "./ImplementationNetworkParameters";
+import {
+  PageControls,
+  SegmentNav,
+  type Stage,
+  roleIcon,
+  stages,
+} from "./WorkbenchControls";
 
-const selectStyle = "h-9 min-w-0 rounded-md border bg-background px-2 text-sm";
-import { Plus, Trash2 } from "lucide-react";
-import { Link } from "@/routing";
-import { ImplementationGroupParameters } from "./ImplementationGroupParameters";
-import { targetKind } from "./TargetKind";
 type Group = S["ProvisionImplementationGroup"];
-const fallbackKind = (t: Target) =>
-  targetKind(t.asset_type, t.device_role, t.baseline?.expected_gpu_count) ??
-  "server";
+type Source = S["ProvisionImplementationTargetInput"];
+const kinds: ReadonlySet<string> = new Set([
+  "gpuServer",
+  "computeTray",
+  "cpuServer",
+  "managementServer",
+  "storageServer",
+  "server",
+]);
+function groupedTargets(
+  targets: Source[],
+  roleLabel: (s: string) => string,
+): Group[] {
+  const groups = new Map<string, Group>();
+  for (const t of targets) {
+    if (!kinds.has(t.kind)) continue;
+    const arch = debianArch(t.architecture) ?? t.architecture;
+    const key = JSON.stringify([
+      t.kind,
+      t.role ?? "",
+      arch ?? "",
+      t.image_os ?? "",
+    ]);
+    const group = groups.get(key) ?? {
+      name: roleLabel(t.kind),
+      kind: t.kind as Group["kind"],
+      target_ids: [],
+      packages: [],
+      services: [],
+      addresses: [],
+    };
+    group.target_ids.push(t.target_id);
+    groups.set(key, group);
+  }
+  const duplicates = new Map<string, number>();
+  for (const g of groups.values())
+    duplicates.set(g.name, (duplicates.get(g.name) ?? 0) + 1);
+  const input = new Map(targets.map((t) => [t.target_id, t]));
+  for (const g of groups.values()) {
+    if ((duplicates.get(g.name) ?? 0) > 1) {
+      const source = input.get(g.target_ids[0])!;
+      g.name = [g.name, source.role, source.architecture, source.image_os]
+        .filter(Boolean)
+        .join(" · ");
+    }
+  }
+  return [...groups.values()];
+}
+function keepMembers(group: Group, ids: string[]): Group {
+  const keep = new Set(ids);
+  return {
+    ...group,
+    target_ids: ids,
+    addresses: group.addresses.filter((a) => keep.has(a.target_id)),
+    overrides: group.overrides?.filter((o) => keep.has(o.target_id)),
+  };
+}
 export function GroupEditor({
   initial,
+  historical,
   targets,
   sources,
-  writable,
-  busy,
-  save,
-  commands,
-  w,
+  batch,
+  cacheKey,
+  scope,
   roleLabel,
+  w,
+  busy,
+  error,
+  save,
 }: {
   initial: Group[];
+  historical: boolean;
   targets: Target[];
-  sources: S["ProvisionImplementationTargetInput"][];
-  writable: boolean;
-  busy: boolean;
-  save: (groups: Group[]) => void;
-  commands?: string;
+  sources: Source[];
+  batch: S["ProvisionBatch"];
+  cacheKey: unknown[];
+  scope: Scope;
+  roleLabel: (s: string) => string;
   w: Words;
-  roleLabel: (kind: string) => string;
+  busy: boolean;
+  error: unknown;
+  save: (groups: Group[], action: "draft" | "confirm") => void;
 }) {
-  const kindsByTarget = new Map(
-    sources.map((source) => [source.target_id, source.kind]),
+  const [params, setParams] = useSearchParams();
+  const seed = useMemo(
+    () => (initial.length ? initial : groupedTargets(sources, roleLabel)),
+    [initial, sources, roleLabel],
   );
-  const kindOf = (target: Target) =>
-    (kindsByTarget.get(target.target_id) as
-      Group["kind"] | "storageAppliance" | undefined) ?? fallbackKind(target);
-  const [groups, setGroups] = useState(() => {
-    if (initial.length) return initial;
-    const groups = new Map<Group["kind"], Group>();
-    for (const target of targets) {
-      const kind = kindOf(target);
-      if (kind === "storageAppliance") continue;
-      const group = groups.get(kind) ?? {
-        kind,
-        name: roleLabel(kind),
-        target_ids: [],
-        packages: [],
-        services: [],
-        addresses: [],
-      };
-      group.target_ids.push(target.target_id);
-      groups.set(kind, group);
-    }
-    return [...groups.values()];
-  });
-  const [index, setIndex] = useState(0);
-  const group = groups[index];
-  const kinds = [
-    ...new Set(
-      targets
-        .map(kindOf)
-        .filter((k): k is Group["kind"] => k !== "storageAppliance"),
+  const [groups, setGroups] = useState(seed);
+  const remaining = useMemo(() => {
+    const used = new Set(groups.flatMap((g) => g.target_ids));
+    return sources.filter((t) => kinds.has(t.kind) && !used.has(t.target_id));
+  }, [groups, sources]);
+  const [dirty, setDirty] = useState(false);
+  const [showMembers, setShowMembers] = useState(false);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [checked, setChecked] = useState<string[]>([]);
+  const [splitName, setSplitName] = useState("");
+  const byTarget = useMemo(
+    () => new Map(targets.map((t) => [t.target_id, t])),
+    [targets],
+  );
+  const byInput = useMemo(
+    () => new Map(sources.map((t) => [t.target_id, t])),
+    [sources],
+  );
+  const queryTarget =
+    params.get("target_id") ||
+    targets.find(
+      (t) =>
+        t.asset_id === params.get("q") || t.asset_id === params.get("asset"),
+    )?.target_id;
+  const requested = params.get("group");
+  const index = Math.max(
+    0,
+    groups.findIndex((g) =>
+      requested
+        ? g.name === requested
+        : g.target_ids.includes(queryTarget ?? ""),
     ),
-  ];
-  const patch = (patch: Partial<Group>) =>
-    setGroups((rows) =>
-      rows.map((row, i) => (i === index ? { ...row, ...patch } : row)),
-    );
-  const otherTargets = new Set(
-    groups.flatMap((row, i) => (i === index ? [] : row.target_ids)),
   );
+  const group = groups[index];
+  const rawStage = params.get("stage") as Stage;
+  const stage = stages.includes(rawStage) ? rawStage : "os";
+  const overrideId = params.get("override");
+  const override = group?.overrides?.find((t) => t.target_id === overrideId);
+  const activeOverride =
+    !!overrideId &&
+    !!group?.target_ids.includes(overrideId) &&
+    stage !== "network";
+  const selectedMembers = useMemo(
+    () =>
+      group?.target_ids
+        .map((id) => byInput.get(id))
+        .filter((t): t is Source => !!t) ?? [],
+    [group, byInput],
+  );
+  const writable =
+    !historical && scope.permissions.includes("provision.plan.write");
+  const select = (values: Record<string, string | null>) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [k, v] of Object.entries(values))
+          if (v) next.set(k, v);
+          else next.delete(k);
+        return next;
+      },
+      { replace: true },
+    );
+  const update = (patch: Partial<Group>) => {
+    setDirty(true);
+    setGroups((gs) => gs.map((g, i) => (i === index ? { ...g, ...patch } : g)));
+  };
+  const patch = (p: Partial<Group>) => {
+    if (!activeOverride) {
+      update(p);
+      return;
+    }
+    const old = group.overrides ?? [];
+    update({
+      overrides: [
+        ...old.filter((o) => o.target_id !== overrideId),
+        { ...override, ...p, target_id: overrideId! },
+      ],
+    });
+  };
+  const members =
+    group?.target_ids.filter((id) => {
+      const t = byTarget.get(id);
+      const input = byInput.get(id);
+      const q = search.trim().toLowerCase();
+      return (
+        !q ||
+        [
+          t?.display_name,
+          t?.model_name,
+          t?.asset_id,
+          id,
+          ...(input?.host_links ?? []).map((n) => n.unit),
+        ].some((v) => v?.toLowerCase().includes(q))
+      );
+    }) ?? [];
+  const split = () => {
+    if (
+      !group ||
+      checked.length === 0 ||
+      checked.length >= group.target_ids.length ||
+      !splitName.trim() ||
+      groups.some((g) => g.name === splitName.trim())
+    )
+      return;
+    const moved = new Set(checked);
+    const newGroup = { ...keepMembers(group, checked), name: splitName.trim() };
+    setGroups((gs) => [
+      ...gs.map((g, i) =>
+        i === index
+          ? keepMembers(
+              g,
+              g.target_ids.filter((id) => !moved.has(id)),
+            )
+          : g,
+      ),
+      newGroup,
+    ]);
+    setDirty(true);
+    setShowMembers(false);
+    select({ group: newGroup.name, override: null });
+  };
+  if (!group)
+    return (
+      <p className="py-8 text-sm text-muted-foreground">
+        {w("本批次没有适用服务器。", "This batch has no eligible servers.")}
+      </p>
+    );
+  const effective = activeOverride ? { ...group, ...override } : group;
+  const memberText = (id: string) =>
+    byTarget.get(id)?.display_name ?? byInput.get(id)?.label ?? id;
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        save(groups);
-      }}
-      className="space-y-3"
-    >
-      <div className="flex justify-between gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!writable || !kinds.length}
-          onClick={() => {
-            setIndex(groups.length);
-            setGroups([
-              ...groups,
-              {
-                name: "",
-                kind: kinds[0]!,
-                target_ids: [],
-                packages: [],
-                services: [],
-                addresses: [],
-              },
-            ]);
-          }}
-        >
-          <Plus />
-          {w("新增实施组", "Add group")}
-        </Button>
-        <div className="flex gap-2">
-          {commands && (
-            <Button asChild variant="outline">
-              <Link to={commands}>{w("查看命令", "View commands")}</Link>
+    <div className="space-y-3">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)]">
+        <aside className="min-w-0 overflow-hidden rounded-xl border bg-card self-start">
+          <h2 className="flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold">
+            <UsersRound className="size-4 text-primary" />
+            {w("实施组", "Server groups")}
+          </h2>
+          <div className="flex overflow-auto p-1.5 lg:max-h-[62vh] lg:flex-col">
+            {groups.map((g, i) => {
+              const Icon = roleIcon(g.kind);
+              return (
+                <button
+                  type="button"
+                  key={g.name}
+                  onClick={() => select({ group: g.name, override: null })}
+                  aria-pressed={index === i}
+                  className={
+                    "flex shrink-0 items-center gap-3 rounded-md px-3 py-3 text-left text-sm transition-colors focus-visible:outline-ring " +
+                    (index === i
+                      ? "bg-primary/10 text-primary"
+                      : "hover:bg-muted")
+                  }
+                >
+                  <Icon className="size-4 shrink-0" />
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {g.name}
+                  </span>
+                  <span className="font-mono text-xs tabular-nums">
+                    {g.target_ids.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {remaining.length > 0 && writable && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full border-t rounded-none"
+              onClick={() => {
+                const additions = groupedTargets(remaining, roleLabel);
+                const names = new Set(groups.map((g) => g.name));
+                additions.forEach((g) => {
+                  const base = g.name;
+                  let n = 2;
+                  while (names.has(g.name)) g.name = base + " · " + n++;
+                  names.add(g.name);
+                });
+                setGroups((gs) => [...gs, ...additions]);
+                setDirty(true);
+                select({ group: additions[0].name, override: null });
+              }}
+            >
+              {w("纳入剩余服务器", "Include remaining servers")} ·{" "}
+              {remaining.length}
             </Button>
           )}
-          <Button disabled={!writable || busy || !groups.length}>
-            {w("保存方案", "Save plan")}
-          </Button>
-        </div>
-      </div>
-      <div className="grid min-w-0 gap-3 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside className="space-y-1 rounded-lg border bg-card p-2">
-          {groups.map((g, i) => (
-            <Button
-              type="button"
-              key={i}
-              className="w-full justify-between"
-              variant={i === index ? "secondary" : "ghost"}
-              onClick={() => setIndex(i)}
-            >
-              {g.name || roleLabel(g.kind)}
-              <span>{g.target_ids.length}</span>
-            </Button>
-          ))}
         </aside>
-        {group ? (
-          <fieldset
-            disabled={!writable || busy}
-            className="min-w-0 space-y-4 rounded-lg border bg-card p-4"
-          >
-            <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-              <Input
-                required
-                aria-label={w("组名称", "Group name")}
-                placeholder={w("组名称", "Group name")}
-                value={group.name}
-                onChange={(e) => patch({ name: e.target.value })}
-              />
-              <select
-                value={group.kind}
-                aria-label={w("服务器类型", "Server type")}
-                className={selectStyle}
-                onChange={(e) =>
-                  patch({
-                    kind: e.target.value as Group["kind"],
-                    target_ids: [],
-                    addresses: [],
-                    packages: [],
-                    services: [],
-                  })
-                }
-              >
-                {kinds.map((k) => (
-                  <option key={k} value={k}>
-                    {roleLabel(k)}
-                  </option>
-                ))}
-              </select>
-              <Button
-                type="button"
-                variant="ghost"
-                aria-label={w("删除组", "Remove group")}
-                onClick={() => {
-                  setGroups(groups.filter((_, i) => i !== index));
-                  setIndex(Math.max(0, index - 1));
-                }}
-              >
-                <Trash2 />
-              </Button>
+        <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
+          <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
+            <div>
+              <h2 className="text-lg font-semibold">{group.name}</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {group.target_ids.length} {w("台服务器", "servers")}{" "}
+                {group.overrides?.length
+                  ? " · " +
+                    group.overrides.length +
+                    " " +
+                    w("个单机例外", "server overrides")
+                  : ""}
+              </p>
             </div>
-            <section>
-              <h2 className="mb-2 font-medium">{w("目标设备", "Targets")}</h2>
-              <div className="grid max-h-44 gap-2 overflow-auto sm:grid-cols-2">
-                {targets
-                  .filter((t) => kindOf(t) === group.kind)
-                  .map((t) => (
-                    <label key={t.target_id} className="flex gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        disabled={otherTargets.has(t.target_id)}
-                        checked={group.target_ids.includes(t.target_id)}
-                        onChange={(e) =>
-                          patch(
-                            e.target.checked
-                              ? {
-                                  target_ids: [
-                                    ...group.target_ids,
-                                    t.target_id,
-                                  ],
-                                }
-                              : {
-                                  target_ids: group.target_ids.filter(
-                                    (id) => id !== t.target_id,
-                                  ),
-                                  addresses: group.addresses.filter(
-                                    (a) => a.target_id !== t.target_id,
-                                  ),
-                                },
-                          )
-                        }
-                      />
-                      {t.display_name}
-                      {t.model_name && (
-                        <span className="text-muted-foreground">
-                          {t.model_name}
-                        </span>
-                      )}
-                    </label>
-                  ))}
-              </div>
-            </section>
-            <ImplementationGroupParameters
-              key={index}
-              group={group}
-              sources={sources}
-              targets={targets}
-              patch={patch}
-              w={w}
-            />
-            <section className="space-y-2">
-              <h2 className="font-medium">
-                {w("附加软件包", "Additional packages")}
-              </h2>
-              {group.packages.map(
-                (p, i) =>
-                  !p.component && (
-                    <div key={i} className="flex gap-2">
-                      <Input
-                        required
-                        aria-label={w("包名", "Package name")}
-                        placeholder={w("包名", "Package name")}
-                        value={p.name}
-                        onChange={(e) =>
-                          patch({
-                            packages: group.packages.map((x, j) =>
-                              i === j ? { ...x, name: e.target.value } : x,
-                            ),
-                          })
-                        }
-                      />
-                      <Input
-                        required
-                        aria-label={w("精确版本", "Exact version")}
-                        placeholder={w("精确版本", "Exact version")}
-                        value={p.version}
-                        onChange={(e) =>
-                          patch({
-                            packages: group.packages.map((x, j) =>
-                              i === j ? { ...x, version: e.target.value } : x,
-                            ),
-                          })
-                        }
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        aria-label={w("移除包", "Remove package")}
-                        onClick={() =>
-                          patch({
-                            packages: group.packages.filter((_, j) => i !== j),
-                          })
-                        }
-                      >
-                        <Trash2 />
-                      </Button>
-                    </div>
-                  ),
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  patch({
-                    packages: [...group.packages, { name: "", version: "" }],
-                  })
-                }
-              >
-                <Plus />
-                {w("添加软件包", "Add package")}
-              </Button>
-            </section>
-            <section className="space-y-2">
-              <h2 className="font-medium">{w("服务", "Services")}</h2>
-              {group.services.map((item, i) => (
-                <div key={i} className="flex flex-wrap items-center gap-2">
-                  <Input
-                    required
-                    className="w-48"
-                    aria-label={w("服务名", "Service name")}
-                    placeholder="example.service"
-                    value={item.name}
-                    onChange={(e) =>
-                      patch({
-                        services: group.services.map((x, j) =>
-                          i === j ? { ...x, name: e.target.value } : x,
-                        ),
-                      })
-                    }
-                  />
-                  {(["active", "enabled"] as const).map((field) => (
-                    <label key={field} className="flex gap-1 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={item[field]}
-                        onChange={(e) =>
-                          patch({
-                            services: group.services.map((x, j) =>
-                              i === j ? { ...x, [field]: e.target.checked } : x,
-                            ),
-                          })
-                        }
-                      />
-                      {field === "active"
-                        ? w("运行", "Active")
-                        : w("开机启用", "Enabled at boot")}
-                    </label>
-                  ))}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setShowMembers(true);
+                setChecked([]);
+                setSplitName("");
+                setSearch("");
+                setPage(0);
+              }}
+            >
+              <GitBranch />
+              {w("成员与例外", "Members & overrides")}
+            </Button>
+          </header>
+          <SegmentNav
+            value={stage}
+            select={(s) => select({ stage: s })}
+            w={w}
+          />
+          <fieldset
+            disabled={(!writable && stage !== "network") || busy}
+            className="min-w-0 space-y-4 p-4 sm:p-5"
+          >
+            {activeOverride && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted px-3 py-2 text-sm">
+                <span>
+                  {w("单机例外", "Server override")} ·{" "}
+                  <b>{memberText(overrideId!)}</b>
+                </span>
+                <div className="flex gap-1">
+                  {override && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        update({
+                          overrides: group.overrides?.filter(
+                            (o) => o.target_id !== overrideId,
+                          ),
+                        })
+                      }
+                    >
+                      <Undo2 />
+                      {w("恢复组设置", "Restore group values")}
+                    </Button>
+                  )}
                   <Button
-                    type="button"
                     variant="ghost"
-                    aria-label={w("移除服务", "Remove service")}
-                    onClick={() =>
-                      patch({
-                        services: group.services.filter((_, j) => i !== j),
-                      })
-                    }
+                    size="sm"
+                    onClick={() => select({ override: null })}
                   >
-                    <Trash2 />
+                    {w("返回组设置", "Group settings")}
                   </Button>
                 </div>
-              ))}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  patch({
-                    services: [
-                      ...group.services,
-                      { name: "", active: true, enabled: true },
-                    ],
-                  })
-                }
-              >
-                <Plus />
-                {w("添加服务", "Add service")}
-              </Button>
-            </section>
-          </fieldset>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {w(
-              "建立实施组后设置服务器参数。",
-              "Create a group to configure servers.",
+              </div>
             )}
-          </p>
-        )}
+            {stage === "network" ? (
+              <NetworkParameters
+                key={group.name}
+                group={group}
+                groups={groups}
+                sources={selectedMembers}
+                allSources={sources}
+                readOnly={historical}
+                targets={targets}
+                scope={scope}
+                batch={batch}
+                cacheKey={cacheKey}
+                patch={update}
+                w={w}
+              />
+            ) : (
+              <GroupParameters
+                batch={batch.batch_id}
+                cacheKey={cacheKey}
+                key={
+                  group.name +
+                  "/" +
+                  stage +
+                  "/" +
+                  (activeOverride ? overrideId : "")
+                }
+                stage={stage}
+                group={effective}
+                sources={
+                  activeOverride
+                    ? selectedMembers.filter((t) => t.target_id === overrideId)
+                    : selectedMembers
+                }
+                targets={targets}
+                patch={patch}
+                w={w}
+              />
+            )}
+          </fieldset>
+          <footer className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/20 px-5 py-3">
+            <span className="text-xs text-muted-foreground" role="status">
+              {!writable
+                ? w("只读", "Read only")
+                : busy
+                  ? w("正在保存…", "Saving…")
+                  : dirty
+                    ? w("有未保存的修改", "Unsaved changes")
+                    : initial.length
+                      ? w("已保存", "Saved")
+                      : w("尚未保存", "Not saved")}
+            </span>
+            {writable && (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => save(groups, "draft")}
+                >
+                  <Save />
+                  {w("保存草稿", "Save draft")}
+                </Button>
+                <Button disabled={busy} onClick={() => save(groups, "confirm")}>
+                  {w("确认方案并生成命令", "Confirm & generate commands")}
+                  <ArrowRight />
+                </Button>
+              </div>
+            )}
+          </footer>
+        </section>
       </div>
-    </form>
+      <ErrorNotice error={error} />
+      <Dialog open={showMembers} onOpenChange={setShowMembers}>
+        <DialogContent className="max-h-[85vh] overflow-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {group.name} · {w("成员与例外", "Members & overrides")}
+            </DialogTitle>
+          </DialogHeader>
+          <label className="flex items-center gap-2">
+            <Search className="size-4 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder={w(
+                "搜索服务器、型号、CI 或 SU",
+                "Search server, model, CI or SU",
+              )}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(0);
+              }}
+            />
+          </label>
+          {writable && (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={
+                  members.length > 0 &&
+                  members.every((id) => checked.includes(id))
+                }
+                onChange={(e) =>
+                  setChecked(
+                    e.target.checked
+                      ? [...new Set([...checked, ...members])]
+                      : checked.filter((id) => !members.includes(id)),
+                  )
+                }
+              />
+              {w("选择全部筛选结果", "Select all filtered servers")} (
+              {members.length})
+            </label>
+          )}
+          <div className="divide-y">
+            {members.slice(page * 12, page * 12 + 12).map((id) => (
+              <div key={id} className="flex items-center gap-3 py-2 text-sm">
+                {writable && (
+                  <input
+                    aria-label={memberText(id)}
+                    type="checkbox"
+                    checked={checked.includes(id)}
+                    onChange={(e) =>
+                      setChecked(
+                        e.target.checked
+                          ? [...checked, id]
+                          : checked.filter((t) => t !== id),
+                      )
+                    }
+                  />
+                )}
+                <span className="min-w-0 flex-1 truncate">
+                  {memberText(id)}
+                  <small className="ml-2 text-muted-foreground">
+                    {byTarget.get(id)?.model_name}
+                  </small>
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setShowMembers(false);
+                    select({
+                      override: id,
+                      stage: stage === "network" ? "os" : stage,
+                    });
+                  }}
+                >
+                  {w("单机参数", "Server settings")}
+                  <ArrowRight />
+                </Button>
+              </div>
+            ))}
+          </div>
+          <PageControls
+            page={page}
+            total={members.length}
+            size={12}
+            change={setPage}
+            w={w}
+          />
+          {writable && (
+            <div className="flex items-center gap-2 border-t pt-3">
+              <Input
+                aria-label={w("新组名称", "New group name")}
+                placeholder={w("新组名称", "New group name")}
+                value={splitName}
+                onChange={(e) => setSplitName(e.target.value)}
+              />
+              <Button
+                variant="outline"
+                disabled={
+                  !checked.length ||
+                  checked.length >= group.target_ids.length ||
+                  !splitName.trim() ||
+                  groups.some((g) => g.name === splitName.trim())
+                }
+                onClick={split}
+              >
+                {w("拆分为新组", "Split into group")} ({checked.length})
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

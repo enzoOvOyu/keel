@@ -13,9 +13,10 @@ import (
 )
 
 type implementationSource struct {
-	Release    uuid.UUID  `json:"release_id"`
-	CMDB       uuid.UUID  `json:"cmdb_revision_id"`
-	Parameters *uuid.UUID `json:"parameter_revision_id,omitempty"`
+	AdoptedRelease *uuid.UUID `json:"adopted_release_id,omitempty"`
+	Release        uuid.UUID  `json:"release_id"`
+	CMDB           uuid.UUID  `json:"cmdb_revision_id"`
+	Parameters     *uuid.UUID `json:"parameter_revision_id,omitempty"`
 }
 
 func implementationNetworkPurpose(link h.ProvisionHostLink) string {
@@ -30,7 +31,7 @@ func implementationInputs(targets map[uuid.UUID]implementationTarget) []h.Provis
 	out := make([]h.ProvisionImplementationTargetInput, 0, len(targets))
 	for _, id := range slices.SortedFunc(maps.Keys(targets), func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) }) {
 		target := targets[id]
-		item := h.ProvisionImplementationTargetInput{TargetId: id, Kind: target.kind, Versions: target.versions, Settings: target.settings, Networks: []h.ProvisionImplementationNetworkInput{}}
+		item := h.ProvisionImplementationTargetInput{TargetId: id, Kind: target.kind, DiscoveredVolumes: target.volumes, Architecture: &target.architecture, ImageOs: &target.imageOS, Label: &target.label, AssetId: &target.asset, Role: &target.role, ModelRevisionId: target.model, HostLinks: &target.links, ReleaseId: &target.release, CmdbRevisionId: &target.revision, ParameterRevisionId: target.parameters, Versions: target.versions, Settings: target.settings, Networks: []h.ProvisionImplementationNetworkInput{}}
 		published := map[string][]string{}
 		configuredBonds := map[string]bool{}
 		for _, setting := range target.settings {

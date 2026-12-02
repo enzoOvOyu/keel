@@ -458,6 +458,7 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 			item.ApprovedSettings = &config.ApprovedSettings
 		}
 
+		item.ImageArchitecture = nonempty(profile.Architecture)
 		item.ProfileName, item.ImageDigest = nonempty(profile.Name), nonempty(profile.ImageDigest)
 		item.TargetDisk, item.BootMethod, item.BootNetwork = nonempty(profile.TargetDisk), nonempty(profile.BootMethod), nonempty(profile.BootNetwork)
 		if len(profile.Baseline) > 0 {

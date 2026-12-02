@@ -43,7 +43,7 @@ func (s *Service) publishScenario(w http.ResponseWriter, r *http.Request) error 
 	if err = iam.Decode(r, &in); err != nil {
 		return err
 	}
-	if in.ExpectedRevision < 1 || in.ReadinessId == uuid.Nil || in.ScenarioRevisionId == uuid.Nil || in.CmdbRevisionId == uuid.Nil || in.IpPlanRevisionId != nil || in.Reason == "" {
+	if in.ExpectedRevision < 1 || in.ReadinessId == uuid.Nil || in.ScenarioRevisionId == uuid.Nil || in.CmdbRevisionId == uuid.Nil || in.IpPlanRevisionId != nil || len(deref(in.IpPlanRevisionIds)) > 0 || in.Reason == "" {
 		return iam.Invalid
 	}
 	adapter, ok := s.CMDB.(releaseRevisionReader)

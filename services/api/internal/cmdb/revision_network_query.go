@@ -64,7 +64,10 @@ func (s *Service) revisionNetworkEngineering(w http.ResponseWriter, r *http.Requ
 		body += `||jsonb_build_object('interface_id',p.interface_id,'configuration',jsonb_build_object('addressing',jsonb_build_array(` + networkAddressJSON + `)))`
 	case "network_interface_states":
 		labels = pinnedNetworkEndpoint("iface", "interfaces", "p.interface_id") + pinnedNetworkEndpoint("iface_port", "ports", "iface.port_id")
-		body += `||` + value + `||jsonb_strip_nulls(jsonb_build_object('interface_name',iface.name,'port_id',iface.port_id,'port_name',iface_port.name))`
+		// PostgreSQL's JSON inet form omits /32 and /128; CIDRs on the wire always carry the host prefix.
+		body += `||(` + value + ` - 'observed_cidrs')||jsonb_strip_nulls(jsonb_build_object('observed_cidrs',
+			CASE WHEN p.observed_cidrs IS NOT NULL THEN ARRAY(SELECT host(x)||'/'||masklen(x) FROM unnest(p.observed_cidrs) WITH ORDINALITY addr(x,i) ORDER BY i) END,
+			'interface_name',iface.name,'port_id',iface.port_id,'port_name',iface_port.name))`
 	case "network_adjacencies":
 		labels = pinnedNetworkEndpoint("local_endpoint", "ports", "p.local_port_id") +
 			pinnedNetworkEndpoint("remote_endpoint", "ports", "p.remote_port_id") + `

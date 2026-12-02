@@ -897,6 +897,7 @@ function PxeTargetQueue({
                   <p className="mt-1 text-xs text-muted-foreground">
                     {[
                       target.profile_name ?? plan?.profile_name,
+                      target.image_architecture || plan?.architecture,
                       target.target_disk ?? plan?.target_disk,
                     ]
                       .filter(Boolean)

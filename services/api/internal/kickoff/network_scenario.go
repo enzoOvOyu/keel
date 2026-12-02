@@ -298,7 +298,7 @@ func (s *Service) publishNetwork(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	var in k.KickoffPublish
-	if iam.Decode(r, &in) != nil || in.Reason == "" || in.IpPlanRevisionId != nil || len(in.AcknowledgedWarningIds) > 0 {
+	if iam.Decode(r, &in) != nil || in.Reason == "" || in.IpPlanRevisionId != nil || len(deref(in.IpPlanRevisionIds)) > 0 || len(in.AcknowledgedWarningIds) > 0 {
 		return iam.Invalid
 	}
 	reader, ok := s.CMDB.(networkFacts)

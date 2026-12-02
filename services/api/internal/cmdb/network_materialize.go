@@ -3,6 +3,7 @@ package cmdb
 import (
 	"encoding/json"
 	"net/http"
+	"net/netip"
 	"time"
 
 	"github.com/google/uuid"
@@ -66,26 +67,43 @@ func (s *Service) materializeNetworkObservation(r *http.Request, tx pgx.Tx, item
 		_, e := tx.Exec(r.Context(), `INSERT INTO cmdb.network_software_period(period_id,tenant_id,asset_id,software_family,version,valid_from,recorded_from,provenance) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, uuid.New(), tenant, item.CiId, value.Family, value.Version, item.ObservedAt, known, provenance)
 		return e
 	case "network.interface_state":
-		var value struct {
-			ID    uuid.UUID `json:"interface_id"`
-			MAC   *string   `json:"mac_address"`
-			State string    `json:"oper_state"`
-			Speed *int64    `json:"oper_speed_bps"`
-		}
+		var value c.CmdbInterfaceStateObservation
 		if json.Unmarshal(raw, &value) != nil {
 			return iam.Invalid
 		}
+		if value.ObservedCidrs != nil {
+			for _, cidr := range *value.ObservedCidrs {
+				if _, err := netip.ParsePrefix(cidr); err != nil {
+					return iam.Invalid
+				}
+			}
+		}
+		if value.ObservedRoutes != nil {
+			for _, route := range *value.ObservedRoutes {
+				prefix, e := netip.ParsePrefix(route.Destination)
+				if e != nil || (prefix.Addr().Is4()) != (route.Family == "ipv4") || len(route.Table) == 0 {
+					return iam.Invalid
+				}
+				for _, raw := range []*string{route.Gateway, route.PreferredSource} {
+					if raw != nil {
+						if _, e := netip.ParseAddr(*raw); e != nil {
+							return iam.Invalid
+						}
+					}
+				}
+			}
+		}
 		var owner uuid.UUID
-		if e := tx.QueryRow(r.Context(), `SELECT owner_asset_id FROM cmdb.network_interface_period WHERE tenant_id=$1 AND ci_id=$2 AND fact_state='observed' AND recorded_to IS NULL AND valid_to IS NULL`, tenant, value.ID).Scan(&owner); e != nil {
+		if e := tx.QueryRow(r.Context(), `SELECT owner_asset_id FROM cmdb.network_interface_period WHERE tenant_id=$1 AND ci_id=$2 AND fact_state='observed' AND recorded_to IS NULL AND valid_to IS NULL`, tenant, value.InterfaceId).Scan(&owner); e != nil {
 			return e
 		}
 		if owner != item.CiId {
 			return iam.Denied
 		}
-		if e := closeNetworkPeriod(r, tx, "network_interface_state_period", "interface_id", value.ID, item.ObservedAt, known, "", nil); e != nil {
+		if e := closeNetworkPeriod(r, tx, "network_interface_state_period", "interface_id", value.InterfaceId, item.ObservedAt, known, "", nil); e != nil {
 			return e
 		}
-		_, e := tx.Exec(r.Context(), `INSERT INTO cmdb.network_interface_state_period(period_id,tenant_id,interface_id,mac_address,oper_state,oper_speed_bps,valid_from,recorded_from,provenance) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, uuid.New(), tenant, value.ID, value.MAC, value.State, value.Speed, item.ObservedAt, known, provenance)
+		_, e := tx.Exec(r.Context(), `INSERT INTO cmdb.network_interface_state_period(period_id,tenant_id,interface_id,mac_address,oper_state,oper_speed_bps,valid_from,recorded_from,provenance,observed_cidrs,observed_routes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::text[]::inet[],$11)`, uuid.New(), tenant, value.InterfaceId, value.MacAddress, value.OperState, value.OperSpeedBps, item.ObservedAt, known, provenance, value.ObservedCidrs, value.ObservedRoutes)
 		return e
 	case "network.adjacency":
 		var value struct {

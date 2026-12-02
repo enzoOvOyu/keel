@@ -1,0 +1,101 @@
+package provision
+
+import (
+	"encoding/json"
+	"slices"
+	"strings"
+
+	"github.com/google/uuid"
+	h "keel/services/api/internal/platform/httpapi"
+)
+
+// Bind only when the runtime Linux interfaces and the frozen physical MAC set agree.
+// In particular, a Bond or a VLAN can share its MAC with a physical member.
+func bindObservedAttachments(ifaces []DiscoveryInterface, plans []h.ProvisionAlignmentSetting) {
+	byName := map[string]*DiscoveryInterface{}
+	byMAC := map[string][]string{}
+	for i := range ifaces {
+		v := &ifaces[i]
+		byName[v.Name] = v
+		if v.Kind == "ethernet" || v.Kind == "infiniband" {
+			mac := v.PermanentMAC
+			if mac == "" {
+				mac = v.MAC
+			}
+			if mac != "" {
+				key := strings.ToLower(mac)
+				byMAC[key] = append(byMAC[key], v.Name)
+			}
+		}
+	}
+	claims := map[*DiscoveryInterface]uuid.UUID{}
+	bind := func(iface *DiscoveryInterface, id uuid.UUID) {
+		if prev, exists := claims[iface]; exists && prev != id {
+			claims[iface] = uuid.Nil
+			iface.Attachment = nil
+			return
+		}
+		claims[iface] = id
+		iface.Attachment = &id
+	}
+	for _, plan := range plans {
+		var spec implementationNetwork
+		if plan.Kind != "host_network" || json.Unmarshal([]byte(plan.Value), &spec) != nil || spec.Expected == 0 || len(spec.Members) != spec.Expected {
+			continue
+		}
+		names := []string{}
+		for _, member := range spec.Members {
+			if member.Port == nil || member.MAC == nil {
+				break
+			}
+			real := byMAC[strings.ToLower(*member.MAC)]
+			if len(real) != 1 || slices.Contains(names, real[0]) {
+				break
+			}
+			names = append(names, real[0])
+			bind(byName[real[0]], *member.Port)
+		}
+		if len(names) != spec.Expected {
+			continue
+		}
+		parent := names[0]
+		owner := spec.Members[0].Port
+		if spec.Bond {
+			var bond string
+			if json.Unmarshal(spec.Policy["bond_name"], &bond) != nil {
+				continue
+			}
+			iface := byName[bond]
+			if iface == nil || iface.Kind != "bond" {
+				continue
+			}
+			members := slices.Clone(iface.Members)
+			slices.Sort(members)
+			slices.Sort(names)
+			id, err := uuid.Parse(plan.Name)
+			if err != nil || !slices.Equal(members, names) {
+				continue
+			}
+			bind(iface, id)
+			parent = bond
+			owner = &id
+		}
+		var vlan int
+		if json.Unmarshal(spec.Policy["vlan_id"], &vlan) == nil && vlan > 0 {
+			var selected *DiscoveryInterface
+			for i := range ifaces {
+				v := &ifaces[i]
+				if v.Kind == "vlan" && v.Parent == parent && v.VLAN == vlan {
+					if selected != nil {
+						selected = nil
+						break
+					}
+					selected = v
+				}
+			}
+			if selected != nil {
+				bind(selected, *owner)
+			}
+		}
+	}
+}

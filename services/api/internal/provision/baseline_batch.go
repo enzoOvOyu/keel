@@ -47,6 +47,15 @@ func (s *Service) startBatchBaseline(w http.ResponseWriter, r *http.Request) err
 	if err := iam.Decode(r, &in); err != nil {
 		return err
 	}
+	var out h.ProvisionBaselineBatchReceipt
+	if err = s.enqueueBatchBaseline(r, p, batch, key, in, nil, &out); err != nil {
+		return err
+	}
+	iam.JSON(w, http.StatusAccepted, out)
+	return nil
+}
+
+func (s *Service) enqueueBatchBaseline(r *http.Request, p *iam.Principal, batch uuid.UUID, key string, in h.ProvisionBaselineBatchStart, workbench *registrationBatch, out *h.ProvisionBaselineBatchReceipt) error {
 	access := h.ProvisionBaselineStart{CredentialRef: in.CredentialRef, Username: in.Username, Port: in.Port}
 	if !sortedIDs(in.TargetIds) || !normalizeBaselineAccess(&access) {
 		return iam.Invalid
@@ -75,8 +84,8 @@ func (s *Service) startBatchBaseline(w http.ResponseWriter, r *http.Request) err
 		collection.Baselines[i] = uuid.NewSHA1(requestID, target[:])
 	}
 	payload, _ := json.Marshal(collection)
-	out := h.ProvisionBaselineBatchReceipt{Items: make([]h.ProvisionBaselineBatchItem, 0, len(in.TargetIds))}
-	err = s.IAM.Transaction(r, "provision.baseline.batch", batch.String(), func(tx pgx.Tx) error {
+	out.Items = make([]h.ProvisionBaselineBatchItem, 0, len(in.TargetIds))
+	return s.IAM.Transaction(r, "provision.baseline.batch", batch.String(), func(tx pgx.Tx) error {
 		ctx := r.Context()
 		if err := s.Projects.CheckEngineeringScope(ctx, tx, p, *p.ProjectID, p.DeploymentID, "provision.execute", true); err != nil {
 			return err
@@ -223,20 +232,29 @@ func (s *Service) startBatchBaseline(w http.ResponseWriter, r *http.Request) err
 					command.Baseline = t.plan.Baseline
 					command.ParameterRevision = t.plan.Revision
 				}
+				if workbench != nil {
+					command = workbench.commands[t.id]
+					if t.serial == nil || *t.serial != command.Serial || t.host == nil || *t.host != command.Host {
+						writes.Queue(`INSERT INTO provision.implementation_registration(run_id,target_id,state,message) VALUES($1,$2,'failed',$3)
+							ON CONFLICT(run_id,target_id) DO UPDATE SET state='failed',message=excluded.message`, workbench.run, t.id, t.label+" 首启身份或管理地址已变化，请重新确认主机")
+						writes.Queue(`DELETE FROM provision.implementation_active_host l USING provision.install_target it WHERE it.target_id=$2 AND l.run_id=$1 AND l.asset_id=it.asset_id`, workbench.run, t.id)
+						continue
+					}
+				}
 				dispatch, _ := json.Marshal(command)
 				result, _ := json.Marshal(record)
 				writes.Queue(`INSERT INTO provision.baseline_run(baseline_id,target_id,created_by,request_hash,dispatch,result)
  VALUES($1,$2,$3,$4,$5,$6)`, record.BaselineId, t.id, p.UserID, collection.Hash, dispatch, result)
 			}
+			if workbench != nil {
+				writes.Queue(`INSERT INTO provision.implementation_registration(run_id,target_id,baseline_id,state) VALUES($1,$2,$3,'collecting')
+				   ON CONFLICT(run_id,target_id) DO UPDATE SET baseline_id=excluded.baseline_id,state='collecting',message=''
+				   WHERE provision.implementation_registration.baseline_id IS NULL`, workbench.run, t.id, record.BaselineId)
+			}
 			out.Items = append(out.Items, h.ProvisionBaselineBatchItem{TargetId: t.id, Baseline: record})
 		}
 		return tx.SendBatch(ctx, writes).Close()
 	})
-	if err != nil {
-		return err
-	}
-	iam.JSON(w, http.StatusAccepted, out)
-	return nil
 }
 
 func (s *Service) HandleBaselineCollection(ctx context.Context, job jobs.Job, checkpoint func(json.RawMessage) error) error {

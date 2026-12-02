@@ -1,162 +1,195 @@
-"""Execute the saved Provision implementation plan for one confirmed host."""
+"""Execute one authorized host round, or recover its checkpoint after reconnecting."""
+import base64
 import fcntl
 import hashlib
-import ipaddress
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+import zlib
 from datetime import datetime, timezone
+from pathlib import Path
+from uuid import UUID
 
 
-def run(arguments):
-    result = subprocess.run(arguments, capture_output=True, text=True, timeout=300)
-    if result.stdout:
-        print(result.stdout, end="")
-    if result.stderr:
-        print(result.stderr, end="", file=sys.stderr)
-    if result.returncode:
-        raise RuntimeError(f"{arguments[0]} returned {result.returncode}")
-    return result.stdout.strip()
+CHECKPOINT_ROOT = Path("/var/lib/keel/provision/implementation")
+BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
 
 
-def configure_address(args):
-    import yaml
-
-    mac, cidr, gateway = args
-    address = ipaddress.ip_interface(cidr)
-    interfaces = json.loads(run(["ip", "-j", "link", "show"]))
-    names = [item["ifname"] for item in interfaces if item.get("address", "").lower() == mac.lower()]
-    if len(names) != 1:
-        raise RuntimeError("Planned MAC does not identify a unique interface")
-    name = names[0]
-    raw = yaml.safe_load(run(["netplan", "get"]))
-    definitions = raw.get("network", raw).get("ethernets", {})
-    keys = [k for k, v in definitions.items() if k == name
-            or v.get("set-name") == name
-            or v.get("match", {}).get("macaddress", "").lower() == mac.lower()]
-    if len(keys) != 1:
-        raise RuntimeError("Interface has no unique existing Netplan definition")
-    network = {"addresses": [str(address)]}
-    if gateway:
-        network["routes"] = [{"to": "default", "via": gateway}]
-    fragment = {"network": {"version": 2, "ethernets": {keys[0]: network}}}
-    suffix = hashlib.sha256((mac.lower() + "/" + str(address.version)).encode()).hexdigest()[:16]
-    dest = Path("/etc/netplan") / ("95-keel-implementation-" + suffix + ".yaml")
-    previous = dest.read_bytes() if dest.exists() else None
-    tmp = dest.with_suffix(".tmp")
-    try:
-        with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as handle:
-            yaml.safe_dump(fragment, handle)
-        tmp.replace(dest)
-        run(["netplan", "generate"])
-        run(["netplan", "apply"])
-        facts = json.loads(run(["ip", "-j", "address", "show", "dev", name]))
-        if not any(str(ipaddress.ip_interface(f"{i['local']}/{i['prefixlen']}")) == str(address)
-                   for item in facts for i in item.get("addr_info", [])):
-            raise RuntimeError("Address readback differs from the approved address")
-        if gateway:
-            family = "-4" if address.version == 4 else "-6"
-            routes = json.loads(run(["ip", family, "-j", "route", "show", "default"]))
-            if not any(item.get("gateway") == gateway and item.get("dev") == name for item in routes):
-                raise RuntimeError("Gateway readback differs from the approved gateway")
-        return f"{name} {address}" + (f" via {gateway}" if gateway else "")
-    except Exception:
-        if previous is None:
-            dest.unlink(missing_ok=True)
-        else:
-            dest.write_bytes(previous)
-        run(["netplan", "apply"])
-        raise
-    finally:
-        tmp.unlink(missing_ok=True)
-
-
-def apply_step(step, versions):
-    args = step["arguments"]
-    if step["kind"] == "packages":
-        run([args[0], "--simulate", "--no-remove", "install", *args[4:]])
-        run(args)
-        evidence = run(step["readback"])
-        installed = {line[3:].strip() for line in evidence.splitlines() if line.startswith("ii ")}
-        if not set(args[4:]).issubset(installed):
-            raise RuntimeError("Installed package versions differ from the approved versions")
-        return evidence
-    if step["kind"] == "service":
-        name, action, boot = args
-        run(["systemctl", boot, name])
-        run(["systemctl", action, name])
-        evidence = run(step["readback"])
-        expected = {"ActiveState=" + ("active" if action == "start" else "inactive"),
-                    "UnitFileState=" + ("enabled" if boot == "enable" else "disabled")}
-        if not expected.issubset(evidence.splitlines()):
-            raise RuntimeError("Service readback differs from the approved state")
-        return evidence
-    if step["kind"] == "address":
-        return configure_address(args)
-    if step["kind"] == "runtime_version":
-        name, goal = args
-        value = versions.get(name, "")
-        def comparable(value):
-            if not re.fullmatch(r"[0-9]{1,9}(\.[0-9]{1,9}){0,7}", value):
-                return None
-            parts = tuple(map(int, value.split(".")))
-            return parts + (0,) * (8 - len(parts))
-        if ".." in goal:
-            lower, upper = goal.split("..",1)
-            number = comparable(value)
-            matched = number is not None and (not lower or number >= comparable(lower)) and (not upper or number <= comparable(upper))
-        else:
-            matched = value == goal
-        if not matched:
-            raise RuntimeError(f"{name}: expected {goal}, observed {value or 'unavailable'}")
-        return value
-    if step["kind"] in {"driver_package", "software_package", "timezone", "service_state", "host_network", "host_roce_version", "host_roce"}:
-        setting = {"kind": step["kind"], "name": args[0], "value": args[1]}
-        identity = read("/sys/class/dmi/id/product_serial")
-        row = alignment_settings({"mode": "apply", "serial": identity, "settings": [setting], "apply": [setting]}, identity)[0]
-        if row.get("command"):
-            print(row["command"])
-        if row["status"] != "aligned":
-            raise RuntimeError(row.get("detail") or f"{row['status']}: {row.get('after', '')}")
-        return row.get("after") or row.get("detail") or "aligned"
-    raise RuntimeError("Unknown implementation step")
-
-
-def now():
+def round_now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def round_serial():
+    for path in ("/sys/class/dmi/id/product_serial", "/proc/device-tree/serial-number"):
+        if Path(path).is_file():
+            value = Path(path).read_text().rstrip("\x00").strip()
+            if value:
+                return value
+    raise RuntimeError("Cannot determine the server's hardware serial")
+
+
+def persist_checkpoint(path, record):
+    # fsync the replacement and its directory before queuing a reboot.
+    temporary = path.with_suffix(".tmp")
+    with temporary.open("w") as stream:
+        json.dump(record, stream, separators=(",", ":"))
+        stream.flush()
+        os.fsync(stream.fileno())
+    temporary.replace(path)
+    descriptor = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def round_subject(step):
+    return str(step.get("step_id") or (step.get("readback") or [step["kind"]])[0])[:256]
+
+
+def step_digest(steps):
+    return hashlib.sha256(json.dumps(steps, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def stage_actions(plan, record, journal, apply):
+    steps = plan.get("steps", [])
+    signature = step_digest(steps)
+    if record.get("artifact", signature) != signature:
+        raise RuntimeError("The local checkpoint belongs to different approved commands")
+    record["artifact"] = signature
+    record["command_set"] = plan.get("command_set")
+    changed = record.get("changed", False) if apply else False
+    previous = {item["subject"]: item for item in record.get("steps", [])}
+    outcomes = []
+    for step in steps:
+        subject = round_subject(step)
+        outcome = dict(kind=step["kind"], subject=subject, started_at=round_now())
+        outcomes.append(outcome)
+        try:
+            actual = implementation_action(step, False)
+            status = actual["status"]
+            if status == "drift" and apply:
+                if previous.get(subject, {}).get("status") == "applying" and step["kind"] == "volume" and json.loads(step["arguments"][0]).get("mode") == "create":
+                    raise RuntimeError("Previous volume operation was interrupted; inspect the volume before creating it again")
+                changed = True
+                outcome["status"] = "applying"
+                record.update(state="running", steps=outcomes, changed=True)
+                persist_checkpoint(journal, record)
+                actual = implementation_action(step, True)
+                status = actual["status"]
+            if status == "reboot_required" and apply:
+                changed = True
+                outcome["status"] = "pending_reboot"
+            elif status == "aligned":
+                outcome["status"] = "verified"
+            else:
+                raise RuntimeError(str(actual.get("detail") or actual.get("readback") or status))
+            outcome["readback"] = str(actual.get("readback") or actual.get("after") or status)
+        except Exception as exc:
+            outcome.update(status="failed", error=str(exc)[:1200], ended_at=round_now())
+            record.update(state="failed", changed=changed, message=outcome["error"], steps=outcomes)
+            if apply:
+                persist_checkpoint(journal, record)
+            return record
+        outcome["ended_at"] = round_now()
+        if apply:
+            record.update(steps=outcomes, changed=changed)
+            persist_checkpoint(journal, record)
+    record.update(state="verified", changed=changed, steps=outcomes, message="")
+    if apply:
+        persist_checkpoint(journal, record)
+    return record
+
+
+def round_result(plan):
+    boot = str(UUID(BOOT_ID.read_text().strip()))
+    rid, target = str(UUID(plan["run_id"])), str(UUID(plan["target_id"]))
+    stage, number = plan["stage"], int(plan["round"])
+    if stage not in ("os", "network", "disk", "post") or number < 1:
+        raise ValueError("Invalid host stage")
+    if round_serial().casefold() != plan["serial"].strip().casefold():
+        raise RuntimeError("SSH destination serial differs from the installed host")
+    directory = CHECKPOINT_ROOT / rid / target
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    journal = directory / f"{stage}-{number}.json"
+    record = json.loads(journal.read_text()) if journal.exists() else {}
+    phase = plan["phase"]
+    if phase == "apply":
+        # A lost receipt can be recovered without repeating an already completed command.
+        if record.get("artifact") and record["artifact"] != step_digest(plan["steps"]):
+            raise RuntimeError("The local checkpoint belongs to different approved commands")
+        if record.get("state") != "verified":
+            record.setdefault("boot_id", boot)
+            record = stage_actions(plan, record, journal, apply=True)
+    elif phase == "recover":
+        if not record or record.get("state") not in {"verified", "failed"}:
+            return dict(state="failed", message="未找到完整的变更回执，请核对本机状态后重试该轮", boot_id=boot,
+                        steps=record.get("steps", []))
+    elif phase == "reboot":
+        if not record or record.get("state") != "verified" or not record.get("changed"):
+            raise RuntimeError("A completed change checkpoint is required before reboot")
+        if record["boot_id"] != plan["boot_id"]:
+            raise RuntimeError("Reboot request does not match the approved boot checkpoint")
+        if boot == plan["boot_id"] and not record.get("reboot_queued"):
+            # systemd owns the timer independently of the current SSH connection.
+            unit = f"keel-provision-{rid[:8]}-{target[:8]}-{stage}-{number}"
+            active = subprocess.run(["systemctl", "is-active", "--quiet", unit + ".timer"], check=False)
+            if active.returncode:
+                subprocess.run(["systemd-run", "--unit", unit, "--on-active=10s",
+                                "--timer-property=AccuracySec=1s", "systemctl", "reboot"], check=True, timeout=20)
+            record["reboot_queued"] = True
+            persist_checkpoint(journal, record)
+        return dict(state="verified", boot_id=boot, changed=False)
+    elif phase == "verify":
+        if boot == plan["boot_id"]:
+            return dict(state="waiting", message="等待 boot ID 更新", boot_id=boot)
+        if not record or record.get("boot_id") != plan["boot_id"]:
+            raise RuntimeError("Missing pre-reboot checkpoint for this server and round")
+        record = stage_actions(plan, dict(record), journal, apply=False)
+        record["boot_id"] = boot
+        if record["state"] == "verified":
+            persist_checkpoint(journal.with_suffix(".verified.json"), record)
+    else:
+        raise ValueError("Unsupported implementation phase")
+    return record
+
+
+def publish_round(plan, result):
+    result = dict(result, run_id=plan["run_id"], dispatch_id=plan["dispatch_id"], target_id=plan["target_id"])
+    # Full step values remain in the checkpoint and the execution log. Keep the
+    # structured transport within Flows' per-target result budget.
+    for step in result.get("steps", []):
+        print(json.dumps(step, ensure_ascii=False), flush=True)
+    result["verified_count"] = sum(step.get("status") in {"verified", "pending_reboot"} for step in result.get("steps", []))
+    envelope = dict(schema_version="provision.implementation.v2", data=result)
+    blob = json.dumps(envelope, ensure_ascii=False, separators=(",", ":"))
+    if len(blob.encode()) > 64512:
+        for step in result.get("steps", []):
+            for key in ("readback","error"):
+                if key in step:
+                    step[key] = step[key][:120]
+        blob = json.dumps(envelope, ensure_ascii=False, separators=(",", ":"))
+        if len(blob.encode()) > 64512:
+            result["message"] = (result.get("message", "") + " · 完整步骤见本轮 Flows 日志").strip(" ·")
+            result.pop("steps", None)
+            blob = json.dumps(envelope, ensure_ascii=False, separators=(",", ":"))
+    print("KEEL_RESULT_JSON=" + blob, flush=True)
 
 
 def main():
     plan = json.loads(os.environ["KEEL_TARGET_INPUT"])
-    serial = Path("/sys/class/dmi/id/product_serial").read_text().strip()
-    if not serial or serial.casefold() != plan["serial"].strip().casefold():
-        raise RuntimeError("SSH destination does not match the installed server")
-    outcomes = []
-    failed = False
-    blocked = False
-    versions = None
-    for index, step in enumerate(plan["steps"]):
-        result = {"index": index, "kind": step["kind"], "started_at": now(), "status": "skipped"}
-        if step["kind"].startswith("host_") or step["kind"] == "runtime_version":
-            result["subject"] = step["readback"][0]
-        if not blocked or step["kind"] == "runtime_version":
-            try:
-                if step["kind"] == "runtime_version" and versions is None:
-                    versions, _, _, _ = collect_versions()
-                result.update(status="verified", readback=apply_step(step, versions)[-1200:])
-            except (RuntimeError, OSError, ValueError, ImportError, subprocess.TimeoutExpired) as error:
-                result.update(status="failed", error=str(error)[:600])
-                failed = True
-                blocked = blocked or step["kind"] != "runtime_version"
-        result["ended_at"] = now()
-        outcomes.append(result)
-    print("KEEL_RESULT_JSON=" + json.dumps({"schema_version": "provision.implementation.v1",
-          "data": {"target_id": plan["target_id"], "verified": not failed, "steps": outcomes}}, separators=(",", ":")))
+    if "packed" in plan:
+        plan = json.loads(zlib.decompress(base64.b64decode(plan["packed"], validate=True)))
+    try:
+        with open("/run/lock/keel-provision-implementation.lock", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            result = round_result(plan)
+    except Exception as exc:
+        result = dict(state="failed", message=str(exc)[:1200])
+    publish_round(plan, result)
+    return 1 if result["state"] == "failed" else 0
 
 
 if __name__ == "__main__":
-    with open("/run/lock/keel-provision-implementation.lock", "a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        main()
+    sys.exit(main())

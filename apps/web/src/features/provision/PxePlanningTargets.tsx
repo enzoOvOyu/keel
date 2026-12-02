@@ -233,7 +233,11 @@ export function PxePlanningTargets({
                         .join(" · ") || "—"}
                     </TableCell>
                     <TableCell>
-                      {match.map((p) => p.name).join(" · ") ||
+                      {match
+                        .map((p) =>
+                          [p.name, p.architecture].filter(Boolean).join(" · "),
+                        )
+                        .join(" / ") ||
                         (zh ? "尚无匹配配置" : "No matching profile")}
                     </TableCell>
                   </TableRow>

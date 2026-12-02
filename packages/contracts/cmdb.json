@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel CMDB & IPAM Domain API",
-    "version": "1.25.0",
+    "version": "1.26.0",
     "description": "Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network intent/configuration; Provision owns installation plans/execution. This API exposes CMDB facts and consumer-specific read projections, not the other modules’ business resources. Tenant scope is derived from authenticated context.",
     "license": {
       "name": "Proprietary",
@@ -13584,6 +13584,40 @@
           }
         }
       },
+      "CmdbObservedHostRoute": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["family", "destination", "table"],
+        "properties": {
+          "family": {
+            "type": "string",
+            "enum": ["ipv4", "ipv6"]
+          },
+          "destination": {
+            "type": "string",
+            "description": "Destination CIDR, including 0.0.0.0/0 or ::/0 for the default route."
+          },
+          "table": {
+            "type": "string",
+            "description": "Linux routing table name or numeric identifier returned by iproute2."
+          },
+          "gateway": {
+            "type": "string"
+          },
+          "preferred_source": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Weight of this observed multipath next hop."
+          }
+        }
+      },
       "CmdbNetworkAddressConfig": {
         "type": "object",
         "additionalProperties": false,
@@ -14037,6 +14071,20 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "observed_cidrs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Kernel-reported host IPv4/IPv6 addresses with prefix length on this interface. Missing means unavailable."
+          },
+          "observed_routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbObservedHostRoute"
+            },
+            "description": "Kernel unicast routing entries whose outgoing interface is this CI, with route table and address family. Missing means unavailable."
+          },
           "asset_id": {
             "type": "string",
             "format": "uuid"
@@ -18533,6 +18581,20 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "observed_cidrs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Kernel-reported host IPv4/IPv6 addresses with prefix length on this interface. Missing means unavailable."
+          },
+          "observed_routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbObservedHostRoute"
+            },
+            "description": "Kernel unicast routing entries whose outgoing interface is this CI, with route table and address family. Missing means unavailable."
+          },
           "interface_id": {
             "type": "string",
             "format": "uuid"

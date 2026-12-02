@@ -4,6 +4,108 @@
  */
 
 export interface paths {
+    "/provision/batches/{batch_id}/ubuntu-packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search packages in verified Ubuntu indexes for the batch image */
+        get: operations["provisionListUbuntuPackages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/implementation-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ReadImplementationRun */
+        get: operations["provisionReadImplementationRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/implementation-runs/{run_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ResumeImplementationRun */
+        post: operations["provisionResumeImplementationRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/implementation-runs/{run_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** PauseImplementationRun */
+        post: operations["provisionPauseImplementationRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/implementation-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ReadImplementationPlan */
+        get: operations["provisionReadImplementationPlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/batches/{batch_id}/workbench/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** PreviewAddresses */
+        post: operations["provisionPreviewAddresses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/provision/hardware-inspections": {
         parameters: {
             query?: never;
@@ -8488,6 +8590,220 @@ export interface components {
             /** @description The same complete step array is in the scoped stdout artifact when it exceeds the structured result budget. */
             steps_in_stdout?: boolean;
         };
+        ProvisionUbuntuPackage: {
+            name: string;
+            version: string;
+            architecture: string;
+            suite: string;
+            component: string;
+            sha256: string;
+            kernel_release?: string;
+            headers_name?: string;
+            headers_version?: string;
+            headers_sha256?: string;
+        };
+        ProvisionUbuntuCatalog: {
+            items: components["schemas"]["ProvisionUbuntuPackage"][];
+            total: number;
+            synced_at: string;
+            source_url: string;
+        };
+        ProvisionImplementationOutcome: {
+            kind: string;
+            status: string;
+            subject?: string;
+            readback?: string;
+            error?: string;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            ended_at?: string;
+        };
+        ProvisionImplementationRound: {
+            stage: string;
+            phase: string;
+            attempt: number;
+            state: string;
+            round?: number;
+            /** Format: uuid */
+            flow_id?: string;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            ended_at?: string;
+            boot_id?: string;
+            message?: string;
+            steps?: components["schemas"]["ProvisionImplementationOutcome"][];
+        };
+        ProvisionImplementationRunTarget: {
+            /** Format: uuid */
+            target_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            label: string;
+            state: string;
+            stage: string;
+            message?: string;
+            registration_state?: string;
+            registration_message?: string;
+            /** Format: uuid */
+            baseline_id?: string;
+            rounds: components["schemas"]["ProvisionImplementationRound"][];
+        };
+        ProvisionImplementationRun: {
+            /** Format: uuid */
+            batch_id?: string;
+            state?: string;
+            /** Format: date-time */
+            ended_at?: string;
+            targets?: components["schemas"]["ProvisionImplementationRunTarget"][];
+            /** Format: uuid */
+            run_id: string;
+            /** Format: uuid */
+            flow_id?: string;
+            /** Format: uuid */
+            plan_id: string;
+            /** Format: date-time */
+            created_at: string;
+            target_ids: string[];
+        };
+        ProvisionImplementationResume: {
+            /** Format: date-time */
+            window_start?: string;
+            /** Format: date-time */
+            window_end?: string;
+            target_ids: string[];
+        };
+        ProvisionImplementationOS: {
+            kernel_release?: string;
+            modules?: string[];
+        };
+        ProvisionVolumeSelector: {
+            /** @enum {string} */
+            media: "nvme" | "ssd" | "hdd";
+            /** Format: int64 */
+            min_capacity_bytes?: number;
+        };
+        ProvisionImplementationVolume: {
+            selector?: components["schemas"]["ProvisionVolumeSelector"];
+            /** @enum {string} */
+            mode: "existing" | "mount" | "create";
+            source: string;
+            mount_point: string;
+            /** @enum {string} */
+            filesystem: "ext4" | "xfs" | "nfs4";
+            options?: string[];
+            /** Format: uuid */
+            initializer_target_id?: string;
+        };
+        ProvisionImplementationPost: {
+            ntp_servers?: string[];
+            dns_servers?: string[];
+            timezone?: string;
+            sysctls?: {
+                [key: string]: string;
+            };
+        };
+        ProvisionImplementationPackage: {
+            source_sha256?: string;
+            source_suite?: string;
+            architecture?: string;
+            name: string;
+            version: string;
+            /** @description Role-specific software component selected in the workbench. */
+            component?: string;
+        };
+        ProvisionImplementationService: {
+            name: string;
+            active: boolean;
+            enabled: boolean;
+        };
+        ProvisionImplementationOverride: {
+            /** Format: uuid */
+            target_id: string;
+            os?: components["schemas"]["ProvisionImplementationOS"];
+            volumes?: components["schemas"]["ProvisionImplementationVolume"][];
+            post?: components["schemas"]["ProvisionImplementationPost"];
+            packages?: components["schemas"]["ProvisionImplementationPackage"][];
+            services?: components["schemas"]["ProvisionImplementationService"][];
+        };
+        ProvisionImplementationAddressRule: {
+            network_group: string;
+            purpose: string;
+            /** Format: uuid */
+            address_domain_id?: string;
+            /** Format: uuid */
+            prefix_id?: string;
+            plane?: string;
+            rail?: string;
+            start_address?: string;
+            gateway?: string;
+            route_table?: number;
+            rule_priority?: number;
+            source_cidr?: string;
+        };
+        ProvisionImplementationAddress: {
+            /** Format: uuid */
+            target_id: string;
+            /** Format: uuid */
+            connection_id: string;
+            cidr: string;
+            gateway?: string;
+            route_table?: number;
+            rule_priority?: number;
+            source_cidr?: string;
+        };
+        ProvisionImplementationGroup: {
+            os?: components["schemas"]["ProvisionImplementationOS"];
+            volumes?: components["schemas"]["ProvisionImplementationVolume"][];
+            post?: components["schemas"]["ProvisionImplementationPost"];
+            overrides?: components["schemas"]["ProvisionImplementationOverride"][];
+            address_rules?: components["schemas"]["ProvisionImplementationAddressRule"][];
+            name: string;
+            /** @enum {string} */
+            kind: "gpuServer" | "computeTray" | "cpuServer" | "managementServer" | "storageServer" | "server";
+            target_ids: string[];
+            packages: components["schemas"]["ProvisionImplementationPackage"][];
+            services: components["schemas"]["ProvisionImplementationService"][];
+            addresses: components["schemas"]["ProvisionImplementationAddress"][];
+        };
+        ProvisionImplementationPlan: {
+            /** Format: uuid */
+            batch_id?: string;
+            status?: string;
+            ip_plan_revision_ids?: string[];
+            /** Format: uuid */
+            plan_id: string;
+            groups: components["schemas"]["ProvisionImplementationGroup"][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        ProvisionImplementationDraft: {
+            /** @enum {string} */
+            action?: "draft" | "confirm";
+            /** Format: uuid */
+            base_plan_id?: string;
+            groups: components["schemas"]["ProvisionImplementationGroup"][];
+        };
+        ProvisionImplementationAddressAllocation: {
+            /** Format: uuid */
+            target_id: string;
+            /** Format: uuid */
+            connection_id: string;
+            /** Format: uuid */
+            address_domain_id?: string;
+            /** Format: uuid */
+            prefix_id?: string;
+            /** Format: uuid */
+            interface_id?: string;
+            cidr?: string;
+            status: string;
+            reason?: string;
+        };
+        ProvisionImplementationAddressPreview: {
+            allocations: components["schemas"]["ProvisionImplementationAddressAllocation"][];
+            total: number;
+        };
         /** @enum {string} */
         ProvisionHardwareInspectionKind: "verify" | "inventory" | "bios";
         ProvisionHardwareInspectionRequest: {
@@ -14223,6 +14539,7 @@ export interface components {
             payload: {
                 device_set_hash: string;
                 implementation_parameters?: components["schemas"]["KickoffImplementationParameters"];
+                ip_plan_revision_ids?: string[];
                 /** Format: uuid */
                 profile_catalog_revision: string;
                 compatibility_matrix_revision: string | null;
@@ -14260,6 +14577,8 @@ export interface components {
             cmdb_revision_id: string;
             /** Format: uuid */
             ip_plan_revision_id: string | null;
+            /** @description Provisioning only. Exact IPAM commits attached to this release, one per address domain. */
+            ip_plan_revision_ids?: string[];
             acknowledged_warning_ids: string[];
             reason: string;
         };
@@ -14739,6 +15058,19 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
         };
+        CmdbObservedHostRoute: {
+            /** @enum {string} */
+            family: "ipv4" | "ipv6";
+            /** @description Destination CIDR, including 0.0.0.0/0 or ::/0 for the default route. */
+            destination: string;
+            /** @description Linux routing table name or numeric identifier returned by iproute2. */
+            table: string;
+            gateway?: string;
+            preferred_source?: string;
+            metric?: number;
+            /** @description Weight of this observed multipath next hop. */
+            weight?: number;
+        };
         /** @description Observed interface address configuration. These are device facts, not IPAM allocations or planning. */
         CmdbNetworkAddressConfig: {
             interface_name: string;
@@ -14847,6 +15179,10 @@ export interface components {
             roce?: components["schemas"]["CmdbNetworkRoCEConfig"];
         };
         CmdbPinnedNetworkRecord: {
+            /** @description Kernel-reported host IPv4/IPv6 addresses with prefix length on this interface. Missing means unavailable. */
+            observed_cidrs?: string[];
+            /** @description Kernel unicast routing entries whose outgoing interface is this CI, with route table and address family. Missing means unavailable. */
+            observed_routes?: components["schemas"]["CmdbObservedHostRoute"][];
             /** Format: uuid */
             asset_id: string;
             /** Format: uuid */
@@ -16424,6 +16760,10 @@ export interface components {
             valid_to: string | null;
         };
         CmdbInterfaceStateObservation: {
+            /** @description Kernel-reported host IPv4/IPv6 addresses with prefix length on this interface. Missing means unavailable. */
+            observed_cidrs?: string[];
+            /** @description Kernel unicast routing entries whose outgoing interface is this CI, with route table and address family. Missing means unavailable. */
+            observed_routes?: components["schemas"]["CmdbObservedHostRoute"][];
             /** Format: uuid */
             interface_id: string;
             mac_address: string | null;
@@ -19307,6 +19647,8 @@ export interface components {
             boot_preparation_state?: "queued" | "running" | "failed";
             boot_preparation_message?: string;
             profile_name?: string;
+            /** @description CPU architecture of the exact boot image frozen for this target. */
+            image_architecture?: string;
             image_digest?: string;
             target_disk?: string;
             /** @description Model name from the target binding in the frozen CMDB revision. */
@@ -19423,116 +19765,8 @@ export interface components {
         ProvisionBaselineBatchReceipt: {
             items: components["schemas"]["ProvisionBaselineBatchItem"][];
         };
-        ProvisionImplementationPackage: {
-            name: string;
-            version: string;
-            /** @description Role-specific software component selected in the workbench. */
-            component?: string;
-        };
-        ProvisionImplementationService: {
-            name: string;
-            active: boolean;
-            enabled: boolean;
-        };
-        ProvisionImplementationAddress: {
-            /** Format: uuid */
-            target_id: string;
-            /** Format: uuid */
-            connection_id: string;
-            cidr: string;
-            gateway?: string;
-            route_table?: number;
-            rule_priority?: number;
-            source_cidr?: string;
-        };
-        ProvisionImplementationGroup: {
-            name: string;
-            /** @enum {string} */
-            kind: "gpuServer" | "computeTray" | "cpuServer" | "managementServer" | "storageServer" | "server";
-            target_ids: string[];
-            packages: components["schemas"]["ProvisionImplementationPackage"][];
-            services: components["schemas"]["ProvisionImplementationService"][];
-            addresses: components["schemas"]["ProvisionImplementationAddress"][];
-        };
-        ProvisionImplementationPlan: {
-            /** Format: uuid */
-            plan_id: string;
-            groups: components["schemas"]["ProvisionImplementationGroup"][];
-            /** Format: date-time */
-            created_at: string;
-        };
-        ProvisionImplementationRun: {
-            /** Format: uuid */
-            run_id: string;
-            /** Format: uuid */
-            flow_id?: string;
-            /** Format: uuid */
-            plan_id: string;
-            /** Format: date-time */
-            created_at: string;
-            target_ids: string[];
-        };
-        ProvisionImplementationNetworkInput: {
-            /** Format: uuid */
-            connection_id: string;
-            purpose: string;
-            group: string;
-            technology: string;
-            port_name?: string;
-            rail?: string;
-            plane?: string;
-            allow_address: boolean;
-            published_cidrs: string[];
-        };
-        ProvisionImplementationTargetInput: {
-            /** Format: uuid */
-            target_id: string;
-            kind: string;
-            versions: {
-                [key: string]: string;
-            };
-            settings: components["schemas"]["ProvisionAlignmentSetting"][];
-            networks: components["schemas"]["ProvisionImplementationNetworkInput"][];
-        };
-        ProvisionImplementationWorkspace: {
-            plans: components["schemas"]["ProvisionImplementationPlan"][];
-            runs: components["schemas"]["ProvisionImplementationRun"][];
-            targets: components["schemas"]["ProvisionImplementationTargetInput"][];
-        };
-        ProvisionImplementationDraft: {
-            groups: components["schemas"]["ProvisionImplementationGroup"][];
-        };
-        ProvisionImplementationStep: {
-            kind: string;
-            arguments: string[];
-            readback: string[];
-        };
-        ProvisionImplementationNode: {
-            /** Format: uuid */
-            target_id: string;
-            /** Format: uuid */
-            asset_id: string;
-            label: string;
-            steps: components["schemas"]["ProvisionImplementationStep"][];
-            blocked: string[];
-        };
-        ProvisionImplementationPreview: {
-            /** Format: uuid */
-            plan_id: string;
-            script: string;
-            script_sha256: string;
-            nodes: components["schemas"]["ProvisionImplementationNode"][];
-        };
-        ProvisionImplementationAdvice: {
-            suggestions: string[];
-        };
-        ProvisionImplementationStart: {
-            target_ids: string[];
-            credential_ref: string;
-            username: string;
-            script_sha256: string;
-        };
         ProvisionHostLink: {
+            gpu_affinity?: components["schemas"]["CmdbPlanningGPUAffinity"];
             /** Format: uuid */
             connection_id: string;
             peer_name?: string;
@@ -19569,6 +19803,105 @@ export interface components {
             /** @description Explicit PFC priorities released for this host port. */
             pfc_priorities?: number[];
             ecn_enabled?: boolean;
+        };
+        ProvisionDiscoveredVolume: {
+            /** @description Stable by-id block device or filesystem UUID from this host. */
+            source: string;
+            media: string;
+            /** Format: int64 */
+            capacity_bytes: number;
+            filesystem?: string;
+            mount_point?: string;
+        };
+        ProvisionImplementationNetworkInput: {
+            /** Format: uuid */
+            connection_id: string;
+            purpose: string;
+            group: string;
+            technology: string;
+            port_name?: string;
+            rail?: string;
+            plane?: string;
+            allow_address: boolean;
+            published_cidrs: string[];
+        };
+        ProvisionImplementationTargetInput: {
+            architecture?: string;
+            image_os?: string;
+            label?: string;
+            /** Format: uuid */
+            asset_id?: string;
+            role?: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            host_links?: components["schemas"]["ProvisionHostLink"][];
+            /** @description Complete supported local data volume discovery for the installed identity. Absent when unavailable. */
+            discovered_volumes?: components["schemas"]["ProvisionDiscoveredVolume"][];
+            /** Format: uuid */
+            release_id?: string;
+            /** Format: uuid */
+            cmdb_revision_id?: string;
+            /** Format: uuid */
+            parameter_revision_id?: string;
+            /** Format: uuid */
+            target_id: string;
+            kind: string;
+            versions: {
+                [key: string]: string;
+            };
+            settings: components["schemas"]["ProvisionAlignmentSetting"][];
+            networks: components["schemas"]["ProvisionImplementationNetworkInput"][];
+        };
+        ProvisionImplementationWorkspace: {
+            plans: components["schemas"]["ProvisionImplementationPlan"][];
+            runs: components["schemas"]["ProvisionImplementationRun"][];
+            targets: components["schemas"]["ProvisionImplementationTargetInput"][];
+        };
+        ProvisionImplementationStep: {
+            stage?: string;
+            round?: number;
+            step_id?: string;
+            command?: string;
+            blocking_reason?: string;
+            kind: string;
+            arguments: string[];
+            readback: string[];
+        };
+        ProvisionImplementationNode: {
+            stage_issues?: {
+                [key: string]: string[];
+            };
+            /** Format: uuid */
+            target_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            label: string;
+            steps: components["schemas"]["ProvisionImplementationStep"][];
+            blocked: string[];
+        };
+        ProvisionImplementationPreview: {
+            total?: number;
+            /** Format: uuid */
+            plan_id: string;
+            script: string;
+            script_sha256: string;
+            nodes: components["schemas"]["ProvisionImplementationNode"][];
+        };
+        ProvisionImplementationAdvice: {
+            suggestions: string[];
+        };
+        ProvisionImplementationStart: {
+            through_stage?: string;
+            batch_size?: number;
+            pilot_target_ids?: string[];
+            /** Format: date-time */
+            window_start?: string;
+            /** Format: date-time */
+            window_end?: string;
+            target_ids: string[];
+            credential_ref: string;
+            username: string;
+            script_sha256: string;
         };
         ProvisionInstallerReport: {
             /** Format: uuid */
@@ -19627,6 +19960,8 @@ export interface components {
             next_cursor: string | null;
         };
         ProvisionDeliveryCreate: {
+            /** Format: uuid */
+            implementation_run_id?: string;
             /** Format: uuid */
             batch_id: string;
             target_ids: string[];
@@ -20631,6 +20966,7 @@ export interface components {
         };
     };
     parameters: {
+        ProvisionBatchID: string;
         /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
         CSRF: string;
         ProvisionAssetID: string;
@@ -20663,7 +20999,6 @@ export interface components {
         WorkbenchIfMatch: string;
         ProvisionReleaseID: string;
         ProvisionRevisionID: string;
-        ProvisionBatchID: string;
         ProvisionTargetID: string;
         ProvisionBootToken: string;
     };
@@ -20673,6 +21008,165 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    provisionListUbuntuPackages: {
+        parameters: {
+            query?: {
+                architecture?: string;
+                suite?: string;
+                kind?: string;
+                q?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                batch_id: components["parameters"]["ProvisionBatchID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed archive package candidates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionUbuntuCatalog"];
+                };
+            };
+        };
+    };
+    provisionReadImplementationRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Run */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionImplementationRun"];
+                };
+            };
+        };
+    };
+    provisionResumeImplementationRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionImplementationResume"];
+            };
+        };
+        responses: {
+            /** @description Run */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionImplementationRun"];
+                };
+            };
+        };
+    };
+    provisionPauseImplementationRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Run */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionImplementationRun"];
+                };
+            };
+        };
+    };
+    provisionReadImplementationPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionImplementationPlan"];
+                };
+            };
+        };
+    };
+    provisionPreviewAddresses: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionImplementationDraft"];
+            };
+        };
+        responses: {
+            /** @description AddressPreview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionImplementationAddressPreview"];
+                };
+            };
+        };
+    };
     provisionInspectHardwareBatch: {
         parameters: {
             query?: never;
@@ -41788,7 +42282,12 @@ export interface operations {
     };
     provisionPreviewImplementation: {
         parameters: {
-            query?: never;
+            query?: {
+                offset?: number;
+                limit?: number;
+                target_id?: string;
+                include_script?: boolean;
+            };
             header?: never;
             path: {
                 plan_id: string;

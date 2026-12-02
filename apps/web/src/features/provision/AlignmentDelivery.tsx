@@ -18,6 +18,7 @@ import { Link } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
 import { newPlanningID } from "../kickoff/interactive-api";
 import { useProvisionDeliveries } from "./Execution";
+import { phaseLabel } from "./WorkbenchControls";
 import { executeHeaders, State } from "./ExecutionShared";
 import type { Batch, S, Scope, Target, Words } from "./ExecutionShared";
 import { isSimulation, pendingDeliveryIdentity } from "./AlignmentModel";
@@ -42,6 +43,7 @@ export function AlignmentDelivery({
   cacheKey,
   batch,
   targets,
+  run,
   loading,
   refresh,
   w,
@@ -50,6 +52,7 @@ export function AlignmentDelivery({
   cacheKey: unknown[];
   batch?: Batch;
   targets: Target[];
+  run?: S["ProvisionImplementationRun"];
   loading: boolean;
   refresh: () => void;
   w: Words;
@@ -64,8 +67,14 @@ export function AlignmentDelivery({
     !isSimulation(target) &&
     (target.delivered_revision_id ||
       published?.asset_ids.includes(target.asset_id));
+  const runTargets = new Map(run?.targets?.map((t) => [t.target_id, t]));
+  const canDeliver = (target: Target) =>
+    run
+      ? runTargets.get(target.target_id)?.registration_state === "recorded" &&
+        !isSimulation(target)
+      : eligible(target);
   const candidates = targets.filter(
-    (target) => eligible(target) && !didDeliver(target),
+    (target) => canDeliver(target) && !didDeliver(target),
   );
   const selected = candidates.filter((target) =>
     ids.includes(target.target_id),
@@ -73,7 +82,7 @@ export function AlignmentDelivery({
   const priorCount = targets.filter(didDeliver).length;
   const waiting = targets.filter(
     (target) =>
-      !isSimulation(target) && !didDeliver(target) && !eligible(target),
+      !isSimulation(target) && !didDeliver(target) && !canDeliver(target),
   );
   const publish = useMutation({
     mutationFn: (input: Review) =>
@@ -82,6 +91,7 @@ export function AlignmentDelivery({
           params: { header: executeHeaders(input.key) },
           body: {
             batch_id: input.batchID,
+            implementation_run_id: run?.run_id,
             target_ids: input.targets.map((item) => item.target_id).sort(),
           },
         })
@@ -294,6 +304,18 @@ export function AlignmentDelivery({
                           <Badge variant="outline">
                             {w("模拟", "Simulated")}
                           </Badge>
+                        ) : run ? (
+                          <span className="text-xs text-muted-foreground">
+                            {runTargets.get(target.target_id)
+                              ?.registration_message ||
+                              phaseLabel(
+                                runTargets.get(target.target_id)
+                                  ?.registration_state ??
+                                  runTargets.get(target.target_id)?.state ??
+                                  "pending",
+                                w,
+                              )}
+                          </span>
                         ) : pendingDeliveryIdentity(target.baseline) &&
                           !target.delivered_revision_id ? (
                           <span className="text-xs text-muted-foreground">

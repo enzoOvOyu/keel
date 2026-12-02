@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,12 +21,14 @@ type DeliveryEvidence struct {
 	AssetID     uuid.UUID   `json:"asset_id"`
 	Serial      string      `json:"serial"`
 	SoftwareIDs []uuid.UUID `json:"software_ids"`
+	NetworkIDs  []uuid.UUID `json:"network_ids,omitempty"`
 	GPUUUIDs    []string    `json:"gpu_uuids"`
 }
 
 type deliveryBaselineEvidence struct {
 	DeliveryEvidence
-	BaselineID uuid.UUID `json:"baseline_id"`
+	BaselineID        uuid.UUID  `json:"baseline_id"`
+	ImplementationRun *uuid.UUID `json:"implementation_run_id,omitempty"`
 }
 
 type frozenDelivery struct {
@@ -157,12 +160,27 @@ func (s *Service) freezeDelivery(r *http.Request, p *iam.Principal, id uuid.UUID
 		if err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT t.asset_id,t.installed_serial,run.baseline_id,run.result,run.discovery
-		  FROM provision.install_target t
-		  JOIN LATERAL(SELECT baseline_id,result,discovery FROM provision.baseline_run WHERE target_id=t.target_id AND `+currentAlignmentRun+`
-		   ORDER BY created_at DESC,baseline_id DESC LIMIT 1) run ON true
-		  WHERE t.batch_id=$1 AND t.target_id=ANY($2) AND t.state='installed'
-		   AND run.result->>'state'='recorded' ORDER BY t.asset_id`, in.BatchId, in.TargetIds)
+		var rows pgx.Rows
+		if in.ImplementationRunId != nil {
+			rows, err = tx.Query(ctx, `SELECT t.asset_id,t.installed_serial,bl.baseline_id,bl.result,bl.discovery
+				FROM provision.implementation_registration g JOIN provision.baseline_run bl USING(baseline_id,target_id)
+				JOIN provision.implementation_run x USING(run_id) JOIN provision.implementation_plan p USING(plan_id)
+				JOIN provision.install_target t ON t.target_id=g.target_id AND t.batch_id=p.batch_id
+				WHERE p.batch_id=$1 AND t.target_id=ANY($2) AND x.run_id=$3
+				AND (x.runtime->>'through')::int=3 AND EXISTS(
+					SELECT 1 FROM jsonb_array_elements(x.runtime->'members') m
+					WHERE m->>'target'=t.target_id::text AND m->>'state'='completed')
+				AND t.state='installed' AND g.state='recorded' AND bl.result->>'state'='recorded' ORDER BY t.asset_id`, in.BatchId, in.TargetIds, in.ImplementationRunId)
+		} else {
+			rows, err = tx.Query(ctx, `SELECT t.asset_id,t.installed_serial,run.baseline_id,run.result,run.discovery
+				FROM provision.install_target t JOIN LATERAL(SELECT baseline_id,result,discovery FROM provision.baseline_run
+				WHERE target_id=t.target_id AND `+currentAlignmentRun+`
+				ORDER BY created_at DESC,baseline_id DESC LIMIT 1) run ON true
+				WHERE t.batch_id=$1 AND t.target_id=ANY($2) AND t.state='installed' AND run.result->>'state'='recorded'
+				AND NOT EXISTS(SELECT 1 FROM provision.implementation_run x JOIN provision.implementation_plan p USING(plan_id)
+				    WHERE p.batch_id=$1 AND x.runtime IS NOT NULL AND EXISTS(SELECT 1 FROM jsonb_array_elements(x.runtime->'members') m
+				    WHERE m->>'target'=t.target_id::text)) ORDER BY t.asset_id`, in.BatchId, in.TargetIds)
+		}
 		if err != nil {
 			return err
 		}
@@ -172,7 +190,7 @@ func (s *Service) freezeDelivery(r *http.Request, p *iam.Principal, id uuid.UUID
 		assets := []uuid.UUID{}
 		incompleteGPUInventory := make(map[uuid.UUID]bool)
 		for rows.Next() {
-			ev := deliveryBaselineEvidence{DeliveryEvidence: DeliveryEvidence{GPUUUIDs: []string{}}}
+			ev := deliveryBaselineEvidence{ImplementationRun: in.ImplementationRunId, DeliveryEvidence: DeliveryEvidence{GPUUUIDs: []string{}}}
 			var result, raw json.RawMessage
 			if err = rows.Scan(&ev.AssetID, &ev.Serial, &ev.BaselineID, &result, &raw); err != nil {
 				return err
@@ -189,6 +207,13 @@ func (s *Service) freezeDelivery(r *http.Request, p *iam.Principal, id uuid.UUID
 				return iam.Conflict
 			}
 			ev.SoftwareIDs = *record.ObservationIds
+			if ev.ImplementationRun != nil && record.Observations != nil {
+				for _, obs := range *record.Observations {
+					if strings.HasPrefix(obs.ItemId, "interface/") && obs.Status == "accepted" && obs.ObservationId != nil {
+						ev.NetworkIDs = append(ev.NetworkIDs, *obs.ObservationId)
+					}
+				}
+			}
 			gpus, coverage := discoveryGPUInventory(discovery)
 			incompleteGPUInventory[ev.AssetID] = coverage != "observed"
 			for _, gpu := range gpus {

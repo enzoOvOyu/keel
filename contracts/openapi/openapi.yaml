@@ -50,6 +50,18 @@ tags:
       CMDB-owned immutable fact projections consumed by Topology, Fabric
       and Provision; Kickoff releases remain Kickoff-owned.
 paths:
+  /provision/batches/{batch_id}/ubuntu-packages:
+    $ref: "./provision.yaml#/paths/~1provision~1batches~1{batch_id}~1ubuntu-packages"
+  /provision/implementation-runs/{run_id}:
+    $ref: "./provision.yaml#/paths/~1provision~1implementation-runs~1{run_id}"
+  /provision/implementation-runs/{run_id}/resume:
+    $ref: "./provision.yaml#/paths/~1provision~1implementation-runs~1{run_id}~1resume"
+  /provision/implementation-runs/{run_id}/pause:
+    $ref: "./provision.yaml#/paths/~1provision~1implementation-runs~1{run_id}~1pause"
+  /provision/implementation-plans/{plan_id}:
+    $ref: "./provision.yaml#/paths/~1provision~1implementation-plans~1{plan_id}"
+  /provision/batches/{batch_id}/workbench/addresses:
+    $ref: "./provision.yaml#/paths/~1provision~1batches~1{batch_id}~1workbench~1addresses"
   /provision/hardware-inspections:
     $ref: ./provision.yaml#/paths/~1provision~1hardware-inspections
   /fabric/devices/{asset_id}/history:

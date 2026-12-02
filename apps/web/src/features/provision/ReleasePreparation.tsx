@@ -1366,6 +1366,7 @@ function InputForm({
                             {reason ? tr(reason) : profile?.name}
                             <div className="text-xs">
                               {[
+                                profile?.architecture,
                                 current.overrides[a.asset_id]?.boot_mac,
                                 current.overrides[a.asset_id]?.target_disk ||
                                   profile?.target_disk,

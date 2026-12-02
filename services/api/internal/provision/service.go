@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"keel/services/api/internal/cmdb"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/jobs"
@@ -25,6 +26,9 @@ import (
 )
 
 type Service struct {
+	HostAddressPrefixes    func(context.Context, iam.Principal, []string) (map[string][]cmdb.HostPrefixRef, error)
+	HostAddressPlan        func(context.Context, iam.Principal, uuid.UUID, uuid.UUID, []cmdb.HostAddressIntent, bool) ([]h.ProvisionImplementationAddressAllocation, []uuid.UUID, error)
+	PublishAddressPlan     func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) (uuid.UUID, error)
 	Gateway                aigateway.Gateway
 	PlanningHandoff        func(context.Context, iam.Principal) (*k.KickoffProvisionHandoff, error)
 	IAM                    *iam.Service
@@ -53,11 +57,17 @@ type provisionReceipts interface {
 
 func (s *Service) Register(mux *http.ServeMux) {
 	s.registerHardware(mux)
+	s.IAM.Route(mux, "POST /api/v1/provision/batches/{batch_id}/workbench/addresses", "", s.previewWorkbenchAddresses)
+	s.IAM.Route(mux, "GET /api/v1/provision/implementation-plans/{plan_id}", "", s.readWorkbenchPlan)
+	s.IAM.Route(mux, "GET /api/v1/provision/batches/{batch_id}/ubuntu-packages", "", s.ubuntuCatalog)
 	s.IAM.Route(mux, "GET /api/v1/provision/batches/{batch_id}/workbench", "", s.implementationWorkspace)
 	s.IAM.Route(mux, "POST /api/v1/provision/batches/{batch_id}/workbench", "", s.implementationWorkspace)
 	s.IAM.Route(mux, "GET /api/v1/provision/implementation-plans/{plan_id}/preview", "", s.implementationPreview)
 	s.IAM.Route(mux, "POST /api/v1/provision/implementation-plans/{plan_id}/assist", "", s.implementationAssist)
 	s.IAM.Route(mux, "POST /api/v1/provision/implementation-plans/{plan_id}/run", "", s.implementationRun)
+	s.IAM.Route(mux, "GET /api/v1/provision/implementation-runs/{run_id}", "", s.implementationRunDetail)
+	s.IAM.Route(mux, "POST /api/v1/provision/implementation-runs/{run_id}/resume", "", s.implementationControl)
+	s.IAM.Route(mux, "POST /api/v1/provision/implementation-runs/{run_id}/pause", "", s.implementationControl)
 	s.IAM.Route(mux, "PUT /api/v1/provision/batches/{batch_id}/alignment-release", "", s.adoptAlignmentRelease)
 	s.IAM.Route(mux, "POST /api/v1/provision/targets/{target_id}/command-assistance", "", s.commandAssistance)
 	s.IAM.Route(mux, "GET /api/v1/provision/alignment/script", "", s.alignmentScript)

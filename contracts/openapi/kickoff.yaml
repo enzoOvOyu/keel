@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.53.0
+  version: 1.54.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -6825,6 +6825,12 @@ components:
             - string
             - "null"
           format: uuid
+        ip_plan_revision_ids:
+          type: array
+          uniqueItems: true
+          maxItems: 200
+          items: {type: string, format: uuid}
+          description: Provisioning only. Exact IPAM commits attached to this release, one per address domain.
         acknowledged_warning_ids:
           type: array
           items:

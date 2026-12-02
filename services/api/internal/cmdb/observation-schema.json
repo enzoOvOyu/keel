@@ -475,6 +475,20 @@
               }
             ]
           },
+          "observed_cidrs": {
+            "description": "Kernel-reported host IPv4/IPv6 addresses with prefix length on this interface. Missing means unavailable.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "observed_routes": {
+            "description": "Kernel unicast routing entries whose outgoing interface is this CI, with route table and address family. Missing means unavailable.",
+            "items": {
+              "$ref": "#/components/schemas/CmdbObservedHostRoute"
+            },
+            "type": "array"
+          },
           "oper_speed_bps": {
             "anyOf": [
               {
@@ -2308,6 +2322,47 @@
           "procurement"
         ],
         "type": "string"
+      },
+      "CmdbObservedHostRoute": {
+        "additionalProperties": false,
+        "properties": {
+          "destination": {
+            "description": "Destination CIDR, including 0.0.0.0/0 or ::/0 for the default route.",
+            "type": "string"
+          },
+          "family": {
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ],
+            "type": "string"
+          },
+          "gateway": {
+            "type": "string"
+          },
+          "metric": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "preferred_source": {
+            "type": "string"
+          },
+          "table": {
+            "description": "Linux routing table name or numeric identifier returned by iproute2.",
+            "type": "string"
+          },
+          "weight": {
+            "description": "Weight of this observed multipath next hop.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "family",
+          "destination",
+          "table"
+        ],
+        "type": "object"
       },
       "CmdbRelationObservation": {
         "additionalProperties": false,

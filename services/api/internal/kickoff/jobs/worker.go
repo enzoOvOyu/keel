@@ -17,6 +17,7 @@ import (
 
 const KindProvisionBoot = "provision_boot"
 const KindProvisionBaseline = "provision_baseline"
+const KindProvisionImplementation = "provision_implementation"
 const KindLifecycleComparison = "lifecycle_comparison"
 const KindLifecycleSuite = "lifecycle_suite"
 
@@ -55,7 +56,7 @@ func (w *Worker) enqueue(ctx context.Context, db interface {
 		return uuid.Nil, errors.New("invalid kickoff job")
 	}
 	switch kind {
-	case "import", "projection", "fabric", KindProvisionBoot, KindProvisionBaseline, KindLifecycleComparison, KindLifecycleSuite:
+	case "import", "projection", "fabric", KindProvisionBoot, KindProvisionBaseline, KindProvisionImplementation, KindLifecycleComparison, KindLifecycleSuite:
 	default:
 		return uuid.Nil, errors.New("invalid kickoff job")
 	}
@@ -96,7 +97,7 @@ func (w *Worker) checkpoint(ctx context.Context, j Job, value json.RawMessage) e
 func (w *Worker) finish(ctx context.Context, j Job, runErr error) error {
 	if errors.Is(runErr, ErrYield) {
 		delay := 0
-		if j.Kind == KindLifecycleSuite || j.Kind == KindProvisionBaseline {
+		if j.Kind == KindLifecycleSuite || j.Kind == KindProvisionBaseline || j.Kind == KindProvisionImplementation {
 			delay = 5
 		}
 		_, err := w.Pool.Exec(ctx, `UPDATE kickoff.job SET status='queued',attempts=0,available_at=now()+$3*interval '1 second',lease_token=NULL,lease_until=NULL,updated_at=now() WHERE job_id=$1 AND lease_token=$2 AND status='running' AND lease_until>now() AND NOT cancel_requested`, j.ID, j.Token, delay)
@@ -135,7 +136,7 @@ func (w *Worker) Run(ctx context.Context) error {
 			return errors.New("unsupported job handler")
 		}
 		switch k {
-		case "import", "projection", "knowledge_ingest", "knowledge_pack", "fabric", KindProvisionBoot, KindProvisionBaseline, KindLifecycleComparison, KindLifecycleSuite:
+		case "import", "projection", "knowledge_ingest", "knowledge_pack", "fabric", KindProvisionBoot, KindProvisionBaseline, KindProvisionImplementation, KindLifecycleComparison, KindLifecycleSuite:
 		default:
 			return errors.New("unsupported job handler")
 		}

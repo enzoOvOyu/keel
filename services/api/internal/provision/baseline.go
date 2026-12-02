@@ -51,26 +51,34 @@ type DiscoveryHardware struct {
 }
 
 type DiscoveryInterface struct {
-	Name         string `json:"name"`
-	Kind         string `json:"kind"`
-	MAC          string `json:"mac_address,omitempty"`
-	OperState    string `json:"oper_state"`
-	OperSpeedBPS *int   `json:"oper_speed_bps,omitempty"`
+	Attachment     *uuid.UUID                 `json:"-"`
+	VLAN           int                        `json:"vlan_id,omitempty"`
+	Parent         string                     `json:"parent,omitempty"`
+	Members        []string                   `json:"members,omitempty"`
+	PermanentMAC   string                     `json:"permanent_mac,omitempty"`
+	ObservedCidrs  *[]string                  `json:"observed_cidrs,omitempty"`
+	ObservedRoutes *[]c.CmdbObservedHostRoute `json:"observed_routes,omitempty"`
+	Name           string                     `json:"name"`
+	Kind           string                     `json:"kind"`
+	MAC            string                     `json:"mac_address,omitempty"`
+	OperState      string                     `json:"oper_state"`
+	OperSpeedBPS   *int                       `json:"oper_speed_bps,omitempty"`
 }
 
 type DiscoveryResult struct {
-	Alignment         []h.ProvisionAlignmentResult `json:"alignment,omitempty"`
-	HostNetwork       map[string]string            `json:"host_network,omitempty"`
-	ProbeIssues       map[string]string            `json:"probe_issues,omitempty"`
-	BootID            string                       `json:"boot_id"`
-	Serial            string                       `json:"serial_number"`
-	Manufacturer      string                       `json:"manufacturer"`
-	Software          map[string]string            `json:"software"`
-	GPU               []DiscoveryGPU               `json:"gpu"`
-	GPUInventoryState string                       `json:"gpu_inventory_state,omitempty"`
-	Hardware          []DiscoveryHardware          `json:"hardware,omitempty"`
-	Interfaces        []DiscoveryInterface         `json:"interfaces,omitempty"`
-	HardwareTruncated bool                         `json:"hardware_truncated,omitempty"`
+	Volumes           *[]h.ProvisionDiscoveredVolume `json:"discovered_volumes,omitempty"`
+	Alignment         []h.ProvisionAlignmentResult   `json:"alignment,omitempty"`
+	HostNetwork       map[string]string              `json:"host_network,omitempty"`
+	ProbeIssues       map[string]string              `json:"probe_issues,omitempty"`
+	BootID            string                         `json:"boot_id"`
+	Serial            string                         `json:"serial_number"`
+	Manufacturer      string                         `json:"manufacturer"`
+	Software          map[string]string              `json:"software"`
+	GPU               []DiscoveryGPU                 `json:"gpu"`
+	GPUInventoryState string                         `json:"gpu_inventory_state,omitempty"`
+	Hardware          []DiscoveryHardware            `json:"hardware,omitempty"`
+	Interfaces        []DiscoveryInterface           `json:"interfaces,omitempty"`
+	HardwareTruncated bool                           `json:"hardware_truncated,omitempty"`
 }
 
 type BaselineFacts struct {
@@ -82,6 +90,7 @@ type BaselineFacts struct {
 }
 
 type baselineCommand struct {
+	Network           []h.ProvisionAlignmentSetting `json:"workbench_network,omitempty"`
 	AlignmentRelease  *uuid.UUID                    `json:"alignment_release_id,omitempty"`
 	Baseline          map[string]string             `json:"alignment_baseline,omitempty"`
 	ParameterRevision *uuid.UUID                    `json:"parameter_revision_id,omitempty"`
@@ -578,45 +587,78 @@ func (s *Service) recordBaselineFacts(w http.ResponseWriter, r *http.Request) er
 	if err != nil {
 		return err
 	}
+	var out h.ProvisionBaselineRecord
+	if err = s.persistBaselineFacts(r, p, id, &out); err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+
+func (s *Service) persistBaselineFacts(r *http.Request, p *iam.Principal, id uuid.UUID, out *h.ProvisionBaselineRecord) error {
+	if err := s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, p, *p.ProjectID, p.DeploymentID, "provision.approve", true); err != nil {
+		return err
+	}
 	run, err := readBaseline(r, s.IAM.Pool, p, id, "")
 	if err != nil {
 		return err
 	}
-	out := run.Record
+	*out = run.Record
+	var previous []byte
 	if out.ObservationBatchId != nil {
-		iam.JSON(w, 200, out)
-		return nil
-	}
-	if (out.State != "passed" && out.State != "mismatch") || run.Discovery == nil || out.CollectedAt == nil || out.FlowBatchId == nil {
-		return businessFailure(409, "BASELINE_NOT_VERIFIED", "Collector evidence matched to the installed device identity is required")
-	}
-	if s.CommitBaselineFacts == nil {
-		return iam.Unavailable
-	}
-	discovery := *run.Discovery
-	discovery.GPU, _ = discoveryGPUInventory(discovery)
-	receipt, err := s.CommitBaselineFacts(r.Context(), *p, BaselineFacts{AssetID: run.AssetID, BaselineID: id, FlowID: *out.FlowBatchId, ObservedAt: *out.CollectedAt, Discovery: discovery})
-	if err != nil {
-		return err
-	}
-	out.ObservationBatchId = &receipt.BatchId
-	var ids []uuid.UUID
-	var dispositions []h.ProvisionObservationDisposition
-	allSoftware := true
-	nSoftware := 0
-	for _, item := range receipt.Items {
-		dispositions = append(dispositions, h.ProvisionObservationDisposition{ItemId: item.ItemId, Status: string(item.Status), Message: item.Message, ObservationId: item.ObservationId})
-		if strings.HasPrefix(item.ItemId, "software/") {
-			nSoftware++
-			if item.Status == "accepted" && item.ObservationId != nil {
-				ids = append(ids, *item.ObservationId)
-			} else {
-				allSoftware = false
+		previous, _ = json.Marshal(out)
+		if err = s.refreshBaselineObservations(r.Context(), *p, out); err != nil {
+			return err
+		}
+	} else {
+		if (out.State != "passed" && out.State != "mismatch") || run.Discovery == nil || out.CollectedAt == nil || out.FlowBatchId == nil {
+			return businessFailure(409, "BASELINE_NOT_VERIFIED", "Collector evidence matched to the installed device identity is required")
+		}
+		if s.CommitBaselineFacts == nil {
+			return iam.Unavailable
+		}
+		discovery := *run.Discovery
+		discovery.GPU, _ = discoveryGPUInventory(discovery)
+		bindObservedAttachments(discovery.Interfaces, run.Command.Network)
+		receipt, err := s.CommitBaselineFacts(r.Context(), *p, BaselineFacts{AssetID: run.AssetID, BaselineID: id, FlowID: *out.FlowBatchId, ObservedAt: *out.CollectedAt, Discovery: discovery})
+		if err != nil {
+			return err
+		}
+		out.ObservationBatchId = &receipt.BatchId
+		dispositions := make([]h.ProvisionObservationDisposition, 0, len(receipt.Items))
+		for _, item := range receipt.Items {
+			dispositions = append(dispositions, h.ProvisionObservationDisposition{ItemId: item.ItemId, Status: string(item.Status), Message: item.Message, ObservationId: item.ObservationId})
+		}
+		if len(run.Command.Network) > 0 {
+			count := 0
+			for _, d := range dispositions {
+				if strings.HasPrefix(d.ItemId, "interface/") {
+					count++
+				}
+			}
+			if count < len(discovery.Interfaces) {
+				if out.ProbeIssues == nil {
+					out.ProbeIssues = &map[string]string{}
+				}
+				(*out.ProbeIssues)["network.identity"] = fmt.Sprintf("%d 个接口未能唯一关联到 CMDB", len(discovery.Interfaces)-count)
 			}
 		}
+		out.Observations = &dispositions
 	}
-	out.Observations = &dispositions
-	if nSoftware > 0 && allSoftware {
+	var ids []uuid.UUID
+	if out.Observations != nil {
+		for _, item := range *out.Observations {
+			if !strings.HasPrefix(item.ItemId, "software/") {
+				continue
+			}
+			if item.Status != "accepted" || item.ObservationId == nil {
+				ids = nil
+				break
+			}
+			ids = append(ids, *item.ObservationId)
+		}
+	}
+	if len(ids) > 0 {
 		out.ObservationIds = &ids
 		if out.State == "passed" {
 			out.State = "recorded"
@@ -627,16 +669,22 @@ func (s *Service) recordBaselineFacts(w http.ResponseWriter, r *http.Request) er
 		if err := s.Projects.CheckEngineeringScope(r.Context(), tx, p, *p.ProjectID, p.DeploymentID, "provision.approve", true); err != nil {
 			return err
 		}
-		return tx.QueryRow(r.Context(), `UPDATE provision.baseline_run SET result=CASE WHEN result->>'state' IN ('passed','mismatch')
-		 AND result->>'observation_batch_id' IS NULL THEN $2 ELSE result END
-		 WHERE baseline_id=$1 RETURNING result`, id, raw).Scan(&raw)
+		if err := tx.QueryRow(r.Context(), `UPDATE provision.baseline_run SET result=CASE WHEN (result->>'state' IN ('passed','mismatch') AND result->>'observation_batch_id' IS NULL)
+		    OR result=$3::jsonb THEN $2 ELSE result END WHERE baseline_id=$1 RETURNING result`, id, raw, previous).Scan(&raw); err != nil {
+			return err
+		}
+		if err := json.Unmarshal(raw, out); err != nil {
+			return err
+		}
+		state, message := registrationDisposition(out)
+		_, err := tx.Exec(r.Context(), `UPDATE provision.implementation_registration SET state=$2,message=$3 WHERE baseline_id=$1`, id, state, message)
+		return err
 	})
 	if err != nil {
 		return err
 	}
-	if err = json.Unmarshal(raw, &out); err != nil {
+	if err = json.Unmarshal(raw, out); err != nil {
 		return err
 	}
-	iam.JSON(w, 200, out)
 	return nil
 }

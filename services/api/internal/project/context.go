@@ -135,7 +135,7 @@ func (s *Service) contextData(r *http.Request, project, dep *uuid.UUID) (map[str
 	}
 	permissions := []string{}
 	if project != nil {
-		rows, e := s.IAM.Pool.Query(r.Context(), `SELECT DISTINCT rp.permission_code FROM iam.role_binding b JOIN iam.role_permission rp USING(role_id) WHERE b.user_id=$1 AND b.project_id=$2 AND b.tenant_id=$3 AND (b.deployment_id IS NULL OR b.deployment_id=$4) ORDER BY rp.permission_code`, p.UserID, project, p.TenantID, dep)
+		rows, e := s.IAM.Pool.Query(r.Context(), `SELECT DISTINCT b.permission_code FROM iam.project_permission_grant b WHERE b.user_id=$1 AND b.project_id=$2 AND b.tenant_id=$3 AND (b.deployment_id IS NULL OR b.deployment_id=$4) ORDER BY b.permission_code`, p.UserID, project, p.TenantID, dep)
 		if e != nil {
 			return nil, e
 		}

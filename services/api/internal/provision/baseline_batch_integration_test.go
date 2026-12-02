@@ -49,22 +49,33 @@ func (s *batchCollectionFixtureFlows) ReadScriptBatch(_ context.Context, _ iam.P
 			{TargetId: s.good.String(), Completed: true, Status: "success", EndedAt: &at,
 				ScriptOutput: &f.ScriptBatchOutput{SchemaVersion: collectorVersion, Data: map[string]any{
 					"serial_number": "fixture-good", "software": map[string]string{"os": "linux", "kernel": "6.8"},
+					"interfaces": []any{map[string]any{"name": "bond0.77", "kind": "vlan", "vlan_id": 77, "parent": "bond0", "oper_state": "up",
+						"observed_cidrs": []string{"192.0.2.31/24", "2001:db8::7/128"}, "observed_routes": []any{map[string]any{"family": "ipv4", "destination": "0.0.0.0/0", "table": "120", "gateway": "192.0.2.1", "metric": 10}}}},
 				}}},
 		}},
 	}, nil
 }
 
-func TestProvisionBatchCollectionPersistsIndependentDeviceResults(t *testing.T) {
+type installedHostFixture struct {
+	ctx                                    context.Context
+	pool                                   *pgxpool.Pool
+	tenant, user, project, revision, batch uuid.UUID
+	session                                string
+	assets, targets                        []uuid.UUID
+}
+
+func newInstalledHostFixture(t *testing.T) installedHostFixture {
+	t.Helper()
 	if os.Getenv("INTEGRATION") != "1" {
 		t.Skip("isolated PostgreSQL required")
 	}
-	ctx, stop := context.WithTimeout(context.Background(), 15*time.Second)
-	defer stop()
+	ctx, stop := context.WithTimeout(context.Background(), 30*time.Second)
+	t.Cleanup(stop)
 	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(pool.Close)
 	exec := func(query string, args ...any) {
 		t.Helper()
 		if _, err := pool.Exec(ctx, query, args...); err != nil {
@@ -98,9 +109,9 @@ func TestProvisionBatchCollectionPersistsIndependentDeviceResults(t *testing.T) 
  VALUES($1,$2,$3,$4,$5,2,$6,$6,now())`, manifest, tenant, projectID, release, revision, user)
 	exec(`INSERT INTO provision.install_batch(batch_id,manifest_id,request_key,request_hash,created_by,target_count)
  VALUES($1,$2,'fixture','fixture',$3,2)`, batch, manifest, user)
-	flow := &batchCollectionFixtureFlows{id: uuid.New(), good: uuid.New(), bad: uuid.New()}
+	assets := []uuid.UUID{uuid.New(), uuid.New()}
 	targets := []uuid.UUID{uuid.New(), uuid.New()}
-	for i, asset := range []uuid.UUID{flow.good, flow.bad} {
+	for i, asset := range assets {
 		label := []string{"fixture-good", "fixture-bad"}[i]
 		exec(`INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name) VALUES($1,$2,'asset',$3)`, asset, tenant, label)
 		exec(`INSERT INTO cmdb.asset(ci_id,tenant_id,asset_type,fact_state,planned_asset_key,provenance)
@@ -108,6 +119,14 @@ func TestProvisionBatchCollectionPersistsIndependentDeviceResults(t *testing.T) 
 		exec(`INSERT INTO provision.install_target(target_id,batch_id,asset_id,display_name,config,state,report_address,installed_serial,installed_at)
  VALUES($1,$2,$3,$4,'{"profile":{"baseline":{"os":"linux"}}}','installed',$5,$4,now()-interval '1 minute')`, targets[i], batch, asset, label, fmt.Sprintf("192.0.2.%d", 10+i))
 	}
+
+	return installedHostFixture{ctx, pool, tenant, user, projectID, revision, batch, session, assets, targets}
+}
+
+func TestProvisionBatchCollectionPersistsIndependentDeviceResults(t *testing.T) {
+	setup := newInstalledHostFixture(t)
+	ctx, pool, revision, projectID, batch, session, targets := setup.ctx, setup.pool, setup.revision, setup.project, setup.batch, setup.session, setup.targets
+	flow := &batchCollectionFixtureFlows{id: uuid.New(), good: setup.assets[0], bad: setup.assets[1]}
 	identity := &iam.Service{Pool: pool}
 	worker := &jobs.Worker{Pool: pool, Concurrency: 1, Lease: 5 * time.Second}
 	service := &Service{IAM: identity, Projects: &project.Service{IAM: identity}, Worker: worker, Flows: flow}

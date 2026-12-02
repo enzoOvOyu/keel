@@ -449,3 +449,11 @@ Fabric 0.38.0 的方案核查按组返回计算网络及当前选择范围的 `r
 已确认计算或存储网络选择 `roce` 时，新发布的网络目标携带整数 `roce_version: 2`。CMDB 在对应规划连接固定 `planning_roce_version`，Topology 的 `planned_rocev2_links` 统计这些规划记录。历史 Planning Revision 保留原始记录。PFC、ECN、MTU 及无损策略依各组已确认的参数实施。
 
 Fabric 依据已发布网络目标选定 RoCE 交换机端口。Provision 由稳定端口和永久 MAC 对应实际 HCA、端口及 netdev，分别核对 v2 GID 与 RDMA CM 默认模式。通信验收保留两端选定 GID 及 RDMA／NCCL 实测结果。原生 IB、普通 Ethernet、带外及存储私有后端沿用各自规划。
+
+### 服务器实施与装机镜像
+
+Provision 0.19.0 的批次详情在目标上返回 `image_architecture`。工作台 `targets[].architecture` 读取同一目标冻结的镜像配置。软件包目录按目标架构筛选，APT 使用 amd64 或 arm64；混合批次按主机分组。软件包以发行版、架构、包名、精确版本和签名索引中的 SHA256 定位。
+
+Kickoff 1.54.0 的装机发布可持有多个地址域的 `ip_plan_revision_ids`。Provision 按服务器 CI、稳定的 Ethernet 或 Bond/VLAN 附件和地址族预览地址，确认后记录地址域的固定分配和对应目标采用的装机 Release。单条已发布 CIDR 可以使用项目中唯一对应的前缀。多域歧义和地址不足返回受影响的目标。PXE 临时租约与已预留的业务地址独立。
+
+CMDB 1.26.0 的接口状态观测及固定快照投影支持 `observed_cidrs`、`observed_routes`。空数组表示采集成功且结果为空，缺字段表示没有该项采集结果。RoCEv2 核验按实际 PCI 设备、网口、HCA 端口与该地址的 GID 类型回读。保留规划模型的 GPU 槽位引用及交换机端口身份，现场 GPU UUID、PCI 拓扑和 LLDP 邻居按实际回执展示。[正式字段](../openapi/provision.yaml) · [CMDB 工程事实](../openapi/cmdb-facts.yaml)

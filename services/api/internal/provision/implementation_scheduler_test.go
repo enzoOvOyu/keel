@@ -1,0 +1,280 @@
+package provision
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"keel/services/api/internal/cmdb"
+	c "keel/services/api/internal/cmdbclient"
+	f "keel/services/api/internal/flowsclient"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/jobs"
+	h "keel/services/api/internal/platform/httpapi"
+	"keel/services/api/internal/project"
+)
+
+func TestImplementationLostRebootReceiptUsesReadback(t *testing.T) {
+	m := executionMember{Target: uuid.New(), Stage: 0, Round: 1, Phase: "apply"}
+	rt := executionRuntime{Through: 3}
+	n := frozenExecutionNode{}
+	now := time.Now()
+	advanceReceipt(&m, &rt, n, executionRound{Phase: "apply", Stage: "os"}, roundReceipt{State: "verified", Boot: "before", Changed: true}, now)
+	if m.Phase != "reboot" || m.Boot != "before" {
+		t.Fatal(m)
+	}
+	advanceReceipt(&m, &rt, n, executionRound{Phase: "reboot"}, roundReceipt{State: "unavailable"}, now)
+	advanceReceipt(&m, &rt, n, executionRound{Phase: "verify"}, roundReceipt{State: "waiting", Boot: "before"}, now)
+	if m.Phase != "verify" || m.State != "waiting_reconnect" {
+		t.Fatal(m)
+	}
+	advanceReceipt(&m, &rt, n, executionRound{Phase: "verify"}, roundReceipt{State: "verified", Boot: "before"}, now)
+	if m.State != "failed" {
+		t.Fatal("old boot was accepted")
+	}
+	m.State = "queued"
+	advanceReceipt(&m, &rt, n, executionRound{Phase: "verify"}, roundReceipt{State: "verified", Boot: "after"}, now)
+	if m.Stage != 1 || m.Phase != "apply" {
+		t.Fatal(m)
+	}
+}
+
+func TestImplementationSecondOSRoundBeforeNetwork(t *testing.T) {
+	n := frozenExecutionNode{}
+	r := 2
+	n.Input.Steps = []h.ProvisionImplementationStep{{Kind: "packages", Round: &r}}
+	m := executionMember{Stage: 0, Round: 1}
+	advanceMember(&m, &executionRuntime{Through: 3}, n)
+	if m.Stage != 0 || m.Round != 2 {
+		t.Fatalf("expected second OS round: %+v", m)
+	}
+}
+
+type implementationFlowsFixture struct {
+	executionFlows
+	submissions map[string]uuid.UUID
+	requests    map[uuid.UUID]f.ScriptBatchSubmit
+	lastBoot    map[uuid.UUID]string
+	stageOrder  map[uuid.UUID][]string
+}
+
+func (s *implementationFlowsFixture) SubmitScriptBatch(_ context.Context, _ iam.Principal, which, key string, in f.ScriptBatchSubmit) (f.ScriptBatchSummary, error) {
+	if which != "provision" || len(in.Targets) == 0 || in.Script.Content == nil || in.ResultSchemaVersion == nil || *in.ResultSchemaVersion != implementationSchema {
+		return f.ScriptBatchSummary{}, fmt.Errorf("invalid dispatch")
+	}
+	id, ok := s.submissions[key]
+	if !ok {
+		id = uuid.New()
+		s.submissions[key] = id
+		s.requests[id] = in
+		for _, node := range in.Targets {
+			params := *node.Input
+			s.stageOrder[node.AssetId] = append(s.stageOrder[node.AssetId], fmt.Sprint(params["stage"], "/", params["phase"]))
+		}
+	}
+	return f.ScriptBatchSummary{BatchId: id, DispatchState: "dispatched"}, nil
+}
+func (s *implementationFlowsFixture) ReadScriptBatch(_ context.Context, _ iam.Principal, id uuid.UUID, _ string, _ int) (f.ScriptBatchDetail, error) {
+	at := time.Now().UTC()
+	in := s.requests[id]
+	var items []f.WorkbenchBatchTarget
+	for _, node := range in.Targets {
+		p := *node.Input
+		phase := fmt.Sprint(p["phase"])
+		if s.lastBoot[node.AssetId] == "" {
+			s.lastBoot[node.AssetId] = uuid.NewString()
+		}
+		if phase == "reboot" {
+			s.lastBoot[node.AssetId] = uuid.NewString()
+		}
+		d := map[string]any{"target_id": p["target_id"], "run_id": p["run_id"], "dispatch_id": p["dispatch_id"], "boot_id": s.lastBoot[node.AssetId], "changed": phase == "apply", "state": "verified", "command_set": p["command_set"], "verified_count": 1}
+		items = append(items, f.WorkbenchBatchTarget{TargetId: node.AssetId.String(), Status: "success", Completed: true, EndedAt: &at, ScriptOutput: &f.ScriptBatchOutput{SchemaVersion: implementationSchema, Data: d}})
+	}
+	return f.ScriptBatchDetail{Execution: &f.WorkbenchExecutionSummary{EndedAt: &at}, Progress: &f.WorkbenchBatchPage{Items: items}}, nil
+}
+
+func TestImplementationRunResumesFromSQLAcrossRounds(t *testing.T) {
+	x := newInstalledHostFixture(t)
+	ctx, pool := x.ctx, x.pool
+	var plan = uuid.New()
+	flow := &implementationFlowsFixture{submissions: map[string]uuid.UUID{}, requests: map[uuid.UUID]f.ScriptBatchSubmit{}, lastBoot: map[uuid.UUID]string{}, stageOrder: map[uuid.UUID][]string{}}
+	var nodes []h.ProvisionImplementationNode
+	for i, id := range x.targets {
+		n := h.ProvisionImplementationNode{TargetId: id, AssetId: x.assets[i], Label: fmt.Sprintf("node-%d", i), Blocked: []string{}}
+		for _, stage := range implementationStages {
+			n.Steps = append(n.Steps, h.ProvisionImplementationStep{Kind: "fixture", Stage: &stage, Arguments: []string{}, Readback: []string{}})
+		}
+		nodes = append(nodes, n)
+	}
+	_, err := pool.Exec(ctx, `INSERT INTO provision.implementation_plan(plan_id,batch_id,groups,effective_nodes,runner_script) VALUES($1,$2,'[]',$3,$4)`, plan, x.batch, nodes, implementationScript)
+	if err != nil {
+		t.Fatal(err)
+	}
+	identity := &iam.Service{Pool: pool}
+	worker := &jobs.Worker{Pool: pool}
+	service := &Service{IAM: identity, Projects: &project.Service{IAM: identity}, Worker: worker, Flows: flow}
+	store := &cmdb.Service{IAM: identity, Projects: service.Projects}
+	for i, id := range x.assets {
+		_, err = pool.Exec(ctx, `INSERT INTO cmdb.asset_version(tenant_id,ci_id,revision,ci_type,display_name,lifecycle_state,asset_type,fact_state,planned_asset_key,provenance,attributes,created_at,updated_at)
+		 SELECT c.tenant_id,c.ci_id,c.revision,c.ci_type,c.display_name,c.lifecycle_state,a.asset_type,a.fact_state,a.planned_asset_key,a.provenance,a.attributes,c.created_at,c.updated_at
+		 FROM cmdb.asset a JOIN cmdb.ci c USING(tenant_id,ci_id) WHERE c.ci_id=$1 ON CONFLICT DO NOTHING`, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = pool.Exec(ctx, `INSERT INTO cmdb.project_ci_assignment(assignment_id,tenant_id,project_id,ci_id,valid_from) VALUES(gen_random_uuid(),$1,$2,$3,now()-interval '1 day')`, x.tenant, x.project, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = pool.Exec(ctx, `INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,valid_from,first_seen_at,last_seen_at,verification_state,manufacturer_id)
+		 SELECT gen_random_uuid(),$1,$2,'test','management_server','serial_number',upper($3),$3,now()-interval '1 day',now(),now(),'verified',manufacturer_id FROM cmdb.manufacturer ORDER BY manufacturer_id LIMIT 1`, x.tenant, id, []string{"fixture-good", "fixture-bad"}[i])
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	service.Targets = func(_ context.Context, _ iam.Principal, rev uuid.UUID, ids []uuid.UUID) ([]c.CmdbAsset, error) {
+		if rev != x.revision {
+			return nil, fmt.Errorf("wrong planning revision")
+		}
+		var out []c.CmdbAsset
+		for _, id := range ids {
+			out = append(out, c.CmdbAsset{AssetId: id, AssetType: "management_server"})
+		}
+		return out, nil
+	}
+	service.CommitBaselineFacts = func(ctx context.Context, actor iam.Principal, in BaselineFacts) (c.CmdbObservationBulkResponse, error) {
+		var ifaces []cmdb.ProvisionInterfaceFact
+		for _, val := range in.Discovery.Interfaces {
+			ifaces = append(ifaces, cmdb.ProvisionInterfaceFact(val))
+		}
+		return store.ApplyReviewedProvisionDiscovery(ctx, actor, cmdb.ReviewedProvisionDiscovery{Interfaces: ifaces, AssetID: in.AssetID, FlowID: in.FlowID, ReviewID: in.BaselineID, Serial: in.Discovery.Serial, Software: in.Discovery.Software, ObservedAt: in.ObservedAt})
+	}
+	service.CheckDeliveryEvidence = func(ctx context.Context, p iam.Principal, rows []DeliveryEvidence) error {
+		return store.CheckProvisionDeliveryEvidence(ctx, p, []cmdb.ProvisionDeliveryEvidence{cmdb.ProvisionDeliveryEvidence(rows[0])})
+	}
+	service.CaptureRevision = store.CaptureEngineeringRevision
+	service.VerifyDeliverySnapshot = func(ctx context.Context, p iam.Principal, id uuid.UUID, rows []DeliveryEvidence) error {
+		return store.VerifyProvisionDeliverySnapshot(ctx, p, id, []cmdb.ProvisionDeliveryEvidence{cmdb.ProvisionDeliveryEvidence(rows[0])})
+	}
+	identity.RegisterExtra = func(mux *http.ServeMux) { service.Register(mux); store.Register(mux) }
+	mux := http.NewServeMux()
+	identity.Register(mux)
+	call := func(method, path, key string, body any, expected int) h.ProvisionImplementationRun {
+		t.Helper()
+		data, _ := json.Marshal(body)
+		r := httptest.NewRequest(method, "http://keel.test/api/v1/provision/"+path, bytes.NewReader(data))
+		r.Header.Set("X-Project-ID", x.project.String())
+		r.Header.Set("Idempotency-Key", key)
+		r.Header.Set("X-CSRF-Token", "fixture")
+		r.AddCookie(&http.Cookie{Name: "keel_session", Value: x.session})
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != expected {
+			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
+		}
+		var out h.ProvisionImplementationRun
+		if w.Code < 300 {
+			if e := json.Unmarshal(w.Body.Bytes(), &out); e != nil {
+				t.Fatal(e)
+			}
+		}
+		return out
+	}
+	through := "post"
+	req := h.ProvisionImplementationStart{TargetIds: x.targets, CredentialRef: "test-ssh-profile", Username: "operator", ScriptSha256: implementationFingerprint(implementationScript, nodes), ThroughStage: &through}
+	path := "implementation-plans/" + plan.String() + "/run"
+	result := call("POST", path, "run-1", req, 202)
+	again := call("POST", path, "run-1", req, 202)
+	if again.RunId != result.RunId || len(flow.requests) != 0 {
+		t.Fatal("start must persist one run before dispatch")
+	}
+	call("POST", path, "run-2", req, 409)
+	resultPath := "implementation-runs/" + result.RunId.String()
+	call("GET", "implementation-runs/"+uuid.NewString(), "", nil, 404)
+	call("POST", resultPath+"/pause", "pause", nil, 200)
+	call("POST", resultPath+"/resume", "resume", h.ProvisionImplementationResume{TargetIds: req.TargetIds}, 200)
+	j := jobs.Job{TenantID: x.tenant, ProjectID: x.project, MaxAttempts: 4}
+	j.Payload, _ = json.Marshal(implementationJob{Actor: x.user, Run: result.RunId})
+	for i := 0; i < 45; i++ {
+		e := service.HandleImplementationRun(ctx, j, func(json.RawMessage) error { return nil })
+		if e != nil && !errors.Is(e, jobs.ErrYield) {
+			t.Fatal(e)
+		}
+		result = call("GET", resultPath, "", nil, 200)
+		if result.State != nil && *result.State == "completed" {
+			break
+		}
+	}
+	if result.State == nil || *result.State != "completed" || result.Targets == nil || len(*result.Targets) != 2 || len(flow.submissions) != 10 {
+		t.Fatalf("rounds didn't converge: %+v, dispatches %d", result, len(flow.submissions))
+	}
+	for _, node := range *result.Targets {
+		if len(node.Rounds) != 10 || node.Stage != "post" {
+			t.Fatal(node)
+		}
+	}
+	// One failed collector must not prevent registering the other target or allow
+	// delivery by substituting another run's baseline.
+	collect := &batchCollectionFixtureFlows{id: uuid.New(), good: x.assets[0], bad: x.assets[1]}
+	service.Flows = collect
+	if e := service.HandleImplementationRun(ctx, j, func(json.RawMessage) error { return nil }); !errors.Is(e, jobs.ErrYield) {
+		t.Fatalf("baseline enqueue: %v", e)
+	}
+	var capture jobs.Job
+	if e := pool.QueryRow(ctx, `SELECT job_id,tenant_id,project_id,payload FROM kickoff.job WHERE project_id=$1 AND kind=$2`, x.project, jobs.KindProvisionBaseline).Scan(&capture.ID, &capture.TenantID, &capture.ProjectID, &capture.Payload); e != nil {
+		t.Fatal(e)
+	}
+	if e := service.HandleBaselineCollection(ctx, capture, func(json.RawMessage) error { return nil }); e != nil {
+		t.Fatal(e)
+	}
+	if e := service.HandleImplementationRun(ctx, j, func(json.RawMessage) error { return nil }); e != nil {
+		t.Fatal(e)
+	}
+	final := call("GET", resultPath, "", nil, 200)
+	for _, node := range *final.Targets {
+		wanted := "recorded"
+		if node.AssetId == collect.bad {
+			wanted = "failed"
+		}
+		if node.RegistrationState == nil || *node.RegistrationState != wanted || node.BaselineId == nil {
+			t.Fatalf("unexpected registration %+v", node)
+		}
+	}
+	good := []uuid.UUID{x.targets[0]}
+	call("POST", "deliveries", "missing-run", h.ProvisionDeliveryCreate{BatchId: x.batch, TargetIds: good}, 409)
+	call("POST", "deliveries", "wrong-run", h.ProvisionDeliveryCreate{BatchId: x.batch, ImplementationRunId: &plan, TargetIds: good}, 409)
+	call("POST", "deliveries", "failed-host", h.ProvisionDeliveryCreate{BatchId: x.batch, ImplementationRunId: &result.RunId, TargetIds: []uuid.UUID{x.targets[1]}}, 409)
+	call("POST", "deliveries", "qualified-host", h.ProvisionDeliveryCreate{BatchId: x.batch, ImplementationRunId: &result.RunId, TargetIds: good}, 201)
+	var receipts int
+	if e := pool.QueryRow(ctx, `SELECT count(*) FROM provision.delivery d JOIN cmdb.revision_member rm ON rm.revision_id=d.cmdb_revision_id AND rm.section='observations'
+		WHERE d.batch_id=$1 AND d.evidence->0->>'implementation_run_id'=$2`, x.batch, result.RunId.String()).Scan(&receipts); e != nil || receipts != 3 {
+		t.Fatalf("expected two software and one interface observation: %d %v", receipts, e)
+	}
+	var actual uuid.UUID
+	if e := pool.QueryRow(ctx, `SELECT cmdb_revision_id FROM provision.delivery WHERE batch_id=$1`, x.batch).Scan(&actual); e != nil {
+		t.Fatal(e)
+	}
+	r := httptest.NewRequest("GET", "http://keel.test/api/v1/cmdb/revisions/"+actual.String()+"/engineering?section=network_interface_states", nil)
+	r.Header.Set("X-Project-ID", x.project.String())
+	r.AddCookie(&http.Cookie{Name: "keel_session", Value: x.session})
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, r)
+	var page struct {
+		Items []c.CmdbPinnedNetworkRecord `json:"items"`
+	}
+	if e := json.Unmarshal(w.Body.Bytes(), &page); w.Code != 200 || e != nil || len(page.Items) != 1 {
+		t.Fatalf("pinned network query: %d %.600s", w.Code, w.Body.String())
+	}
+	iface := page.Items[0]
+	if iface.ObservedCidrs == nil || !slices.Contains(*iface.ObservedCidrs, "2001:db8::7/128") || iface.ObservedRoutes == nil || len(*iface.ObservedRoutes) != 1 || (*iface.ObservedRoutes)[0].Table != "120" || value((*iface.ObservedRoutes)[0].Gateway) != "192.0.2.1" {
+		t.Fatalf("lost host addressing or policy route %+v", iface)
+	}
+
+}

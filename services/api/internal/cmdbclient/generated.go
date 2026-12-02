@@ -63,16 +63,16 @@ func (e CmdbAddressDomainCreateScopeType) Valid() bool {
 
 // Defines values for CmdbAddressFamily.
 const (
-	Ipv4 CmdbAddressFamily = "ipv4"
-	Ipv6 CmdbAddressFamily = "ipv6"
+	CmdbAddressFamilyIpv4 CmdbAddressFamily = "ipv4"
+	CmdbAddressFamilyIpv6 CmdbAddressFamily = "ipv6"
 )
 
 // Valid indicates whether the value is a known member of the CmdbAddressFamily enum.
 func (e CmdbAddressFamily) Valid() bool {
 	switch e {
-	case Ipv4:
+	case CmdbAddressFamilyIpv4:
 		return true
-	case Ipv6:
+	case CmdbAddressFamilyIpv6:
 		return true
 	default:
 		return false
@@ -2428,6 +2428,24 @@ func (e CmdbObservationSource) Valid() bool {
 	case CmdbObservationSourceRedfish:
 		return true
 	case CmdbObservationSourceSlurm:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbObservedHostRouteFamily.
+const (
+	CmdbObservedHostRouteFamilyIpv4 CmdbObservedHostRouteFamily = "ipv4"
+	CmdbObservedHostRouteFamilyIpv6 CmdbObservedHostRouteFamily = "ipv6"
+)
+
+// Valid indicates whether the value is a known member of the CmdbObservedHostRouteFamily enum.
+func (e CmdbObservedHostRouteFamily) Valid() bool {
+	switch e {
+	case CmdbObservedHostRouteFamilyIpv4:
+		return true
+	case CmdbObservedHostRouteFamilyIpv6:
 		return true
 	default:
 		return false
@@ -6919,10 +6937,16 @@ type CmdbInterfaceResponse struct {
 
 // CmdbInterfaceStateObservation defines model for CmdbInterfaceStateObservation.
 type CmdbInterfaceStateObservation struct {
-	InterfaceId  openapi_types.UUID                     `json:"interface_id"`
-	MacAddress   *string                                `json:"mac_address"`
-	OperSpeedBps *int                                   `json:"oper_speed_bps"`
-	OperState    CmdbInterfaceStateObservationOperState `json:"oper_state"`
+	InterfaceId openapi_types.UUID `json:"interface_id"`
+	MacAddress  *string            `json:"mac_address"`
+
+	// ObservedCidrs Kernel-reported host IPv4/IPv6 addresses with prefix length on this interface. Missing means unavailable.
+	ObservedCidrs *[]string `json:"observed_cidrs,omitempty"`
+
+	// ObservedRoutes Kernel unicast routing entries whose outgoing interface is this CI, with route table and address family. Missing means unavailable.
+	ObservedRoutes *[]CmdbObservedHostRoute               `json:"observed_routes,omitempty"`
+	OperSpeedBps   *int                                   `json:"oper_speed_bps"`
+	OperState      CmdbInterfaceStateObservationOperState `json:"oper_state"`
 }
 
 // CmdbInterfaceStateObservationOperState defines model for CmdbInterfaceStateObservation.OperState.
@@ -7657,6 +7681,25 @@ type CmdbObservationResultStatus string
 // CmdbObservationSource defines model for CmdbObservationSource.
 type CmdbObservationSource string
 
+// CmdbObservedHostRoute defines model for CmdbObservedHostRoute.
+type CmdbObservedHostRoute struct {
+	// Destination Destination CIDR, including 0.0.0.0/0 or ::/0 for the default route.
+	Destination     string                      `json:"destination"`
+	Family          CmdbObservedHostRouteFamily `json:"family"`
+	Gateway         *string                     `json:"gateway,omitempty"`
+	Metric          *int                        `json:"metric,omitempty"`
+	PreferredSource *string                     `json:"preferred_source,omitempty"`
+
+	// Table Linux routing table name or numeric identifier returned by iproute2.
+	Table string `json:"table"`
+
+	// Weight Weight of this observed multipath next hop.
+	Weight *int `json:"weight,omitempty"`
+}
+
+// CmdbObservedHostRouteFamily defines model for CmdbObservedHostRoute.Family.
+type CmdbObservedHostRouteFamily string
+
 // CmdbObservedSoftwareFact defines model for CmdbObservedSoftwareFact.
 type CmdbObservedSoftwareFact struct {
 	CiId           openapi_types.UUID                     `json:"ci_id"`
@@ -7774,16 +7817,22 @@ type CmdbPinnedModelRevisionCatalogScope string
 
 // CmdbPinnedNetworkRecord defines model for CmdbPinnedNetworkRecord.
 type CmdbPinnedNetworkRecord struct {
-	AssetId           openapi_types.UUID                `json:"asset_id"`
-	Configuration     *CmdbNetworkConfiguration         `json:"configuration,omitempty"`
-	DisplayName       string                            `json:"display_name"`
-	FactState         CmdbPinnedNetworkRecordFactState  `json:"fact_state"`
-	InterfaceId       *openapi_types.UUID               `json:"interface_id,omitempty"`
-	InterfaceName     *string                           `json:"interface_name,omitempty"`
-	Kind              CmdbPinnedNetworkRecordKind       `json:"kind"`
-	LocalPortId       *openapi_types.UUID               `json:"local_port_id,omitempty"`
-	LocalPortName     *string                           `json:"local_port_name,omitempty"`
-	MacAddress        *string                           `json:"mac_address,omitempty"`
+	AssetId       openapi_types.UUID               `json:"asset_id"`
+	Configuration *CmdbNetworkConfiguration        `json:"configuration,omitempty"`
+	DisplayName   string                           `json:"display_name"`
+	FactState     CmdbPinnedNetworkRecordFactState `json:"fact_state"`
+	InterfaceId   *openapi_types.UUID              `json:"interface_id,omitempty"`
+	InterfaceName *string                          `json:"interface_name,omitempty"`
+	Kind          CmdbPinnedNetworkRecordKind      `json:"kind"`
+	LocalPortId   *openapi_types.UUID              `json:"local_port_id,omitempty"`
+	LocalPortName *string                          `json:"local_port_name,omitempty"`
+	MacAddress    *string                          `json:"mac_address,omitempty"`
+
+	// ObservedCidrs Kernel-reported host IPv4/IPv6 addresses with prefix length on this interface. Missing means unavailable.
+	ObservedCidrs *[]string `json:"observed_cidrs,omitempty"`
+
+	// ObservedRoutes Kernel unicast routing entries whose outgoing interface is this CI, with route table and address family. Missing means unavailable.
+	ObservedRoutes    *[]CmdbObservedHostRoute          `json:"observed_routes,omitempty"`
 	OperSpeedBps      *int64                            `json:"oper_speed_bps,omitempty"`
 	OperState         *CmdbPinnedNetworkRecordOperState `json:"oper_state,omitempty"`
 	PeriodId          openapi_types.UUID                `json:"period_id"`

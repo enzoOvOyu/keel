@@ -228,7 +228,7 @@ func (s *Service) applyRevisionCapture(r *http.Request, tx pgx.Tx, in contract.C
 	return s.captureRevision(r, tx, in, "cmdb.assets.update", "cmdb.assets.update", false, true)
 }
 
-func (s *Service) captureRevision(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate, permission, visibility string, placementContext, engineeringWrite bool) (commandResult, error) {
+func (s *Service) captureRevision(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate, permission, visibility string, placementContext, engineeringWrite bool, ipPlans ...uuid.UUID) (commandResult, error) {
 	var result commandResult
 	p := iam.Current(r)
 	if e := s.Projects.CheckEngineeringScope(r.Context(), tx, p, in.ProjectId, in.DeploymentId, permission, engineeringWrite); e != nil {
@@ -312,7 +312,7 @@ WHERE `+directVisibleCI, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Gra
 			return result, failure(422, "REVISION_ASSET_SCOPE_MISMATCH", "Every selected asset must belong to the requested scope and be authorized")
 		}
 	}
-	m := contract.CmdbRevisionManifest{TenantId: *p.TenantID, ProjectId: in.ProjectId, DeploymentId: in.DeploymentId, ValidAt: valid, KnownAt: known, SourceRevisionIds: in.SourceRevisionIds, ModelRevisionIds: []uuid.UUID{}, IpPlanRevisionIds: []uuid.UUID{}}
+	m := contract.CmdbRevisionManifest{TenantId: *p.TenantID, ProjectId: in.ProjectId, DeploymentId: in.DeploymentId, ValidAt: valid, KnownAt: known, SourceRevisionIds: in.SourceRevisionIds, ModelRevisionIds: []uuid.UUID{}, IpPlanRevisionIds: append([]uuid.UUID{}, ipPlans...)}
 	add := func(name string, tuples []revisionTuple) {
 		m.Sections = append(m.Sections, struct {
 			Count        int    `json:"count"`

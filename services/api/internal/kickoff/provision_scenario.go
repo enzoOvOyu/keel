@@ -49,7 +49,7 @@ func (s *Service) loadProvision(r *http.Request, project uuid.UUID, deployment *
 		GroupBindings: []k.KickoffProfileBinding{}, DeviceOverrides: []k.KickoffOverride{}, NetworkDependencyReleaseIds: []uuid.UUID{}}
 	statement := `SELECT s.revision,s.scenario_revision_id,s.readiness_id,s.updated_at,v.preparation,c.cmdb_revision_id,
 	 coalesce(c.result->>'state','in_progress'), (SELECT r.release_id FROM kickoff.scenario_release r
-	 WHERE r.scenario_key='provisioning' AND r.readiness_id=s.readiness_id)
+	 WHERE r.scenario_key='provisioning' AND r.readiness_id=s.readiness_id ORDER BY r.created_at DESC,r.release_id DESC LIMIT 1)
 	 FROM kickoff.scenario_provision s JOIN kickoff.scenario_provision_version v USING(scenario_revision_id)
 	 LEFT JOIN kickoff.scenario_provision_check c ON c.readiness_id=s.readiness_id
 	 WHERE s.scenario_id=$1 AND s.tenant_id=$2 AND s.project_id=$3 AND s.deployment_id IS NOT DISTINCT FROM $4::uuid`

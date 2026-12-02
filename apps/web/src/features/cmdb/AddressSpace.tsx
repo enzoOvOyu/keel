@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { Plus, Loader2, Network, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
+import type { components } from "@keel/api-client/schema";
 import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
@@ -385,7 +386,11 @@ function Empty({ text }: { text: string }) {
     </div>
   );
 }
-function DomainForm({ done }: { done: () => Promise<void> }) {
+export function DomainForm({
+  done,
+}: {
+  done: (domain: components["schemas"]["CmdbAddressDomain"]) => Promise<void>;
+}) {
   const { t } = useTranslation();
   const scope = useCatalogScope();
   const headers = useCommandHeaders();
@@ -420,9 +425,9 @@ function DomainForm({ done }: { done: () => Promise<void> }) {
         }),
       );
     },
-    onSuccess: async () => {
+    onSuccess: async (response) => {
       toast.success(t("ipam.saved"));
-      await done();
+      await done(response.data);
     },
   });
   return (
@@ -468,12 +473,12 @@ function DomainForm({ done }: { done: () => Promise<void> }) {
     </form>
   );
 }
-function PrefixForm({
+export function PrefixForm({
   domainId,
   done,
 }: {
   domainId: string;
-  done: () => Promise<void>;
+  done: (prefix: components["schemas"]["CmdbPrefix"]) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const headers = useCommandHeaders();
@@ -503,9 +508,9 @@ function PrefixForm({
         }),
       );
     },
-    onSuccess: async () => {
+    onSuccess: async (response) => {
       toast.success(t("ipam.saved"));
-      await done();
+      await done(response.data);
     },
   });
   return (

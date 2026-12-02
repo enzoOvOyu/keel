@@ -329,6 +329,25 @@ function rows(page: RecordPage, c: Copy): FactRow[] {
           [c("接口 ID", "Interface ID"), v.interface_id],
           [c("端口 ID", "Port ID"), v.port_id],
           ["MAC", v.mac_address],
+          [c("实际地址", "Observed addresses"), v.observed_cidrs?.join(" · ")],
+          [
+            c("实际路由", "Observed routes"),
+            v.observed_routes
+              ?.map((route) =>
+                [
+                  route.destination,
+                  route.gateway ? `→ ${route.gateway}` : undefined,
+                  `${c("表", "table")} ${route.table}`,
+                  route.preferred_source &&
+                    `${c("源", "src")} ${route.preferred_source}`,
+                  route.metric != null && `metric ${route.metric}`,
+                  route.weight != null && `weight ${route.weight}`,
+                ]
+                  .filter(Boolean)
+                  .join(" "),
+              )
+              .join(" · "),
+          ],
         ],
         evidence: v.provenance,
       }));

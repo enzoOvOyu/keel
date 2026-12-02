@@ -30,7 +30,7 @@ func (s *Service) publishProvision(w http.ResponseWriter, r *http.Request) error
 		return err
 	}
 	if in.ExpectedRevision < 1 || in.CmdbRevisionId == uuid.Nil || in.ScenarioRevisionId == uuid.Nil || in.ReadinessId == uuid.Nil ||
-		in.IpPlanRevisionId != nil || len(in.AcknowledgedWarningIds) > 0 || strings.TrimSpace(in.Reason) == "" {
+		len(in.AcknowledgedWarningIds) > 0 || strings.TrimSpace(in.Reason) == "" {
 		return iam.Invalid
 	}
 	facts, ok := s.CMDB.(releaseRevisionReader)
@@ -44,6 +44,10 @@ func (s *Service) publishProvision(w http.ResponseWriter, r *http.Request) error
 	}
 	if manifest.ProjectId != project || !sameUUID(manifest.DeploymentId, deployment) {
 		return iam.Missing
+	}
+	refs := provisionIPRefs(in.IpPlanRevisionId, in.IpPlanRevisionIds)
+	if err = s.verifyProvisionIPRefs(r.Context(), actor, project, deployment, in.CmdbRevisionId, refs); err != nil {
+		return err
 	}
 	_, raw, err := s.writeResponse(r, "provision_publish", []any{project, deployment, in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
 		if err := s.scope(r, tx, project, deployment, "kickoff.release.publish"); err != nil {
@@ -64,7 +68,17 @@ func (s *Service) publishProvision(w http.ResponseWriter, r *http.Request) error
 		if state.CurrentReleaseId != nil {
 			var saved json.RawMessage
 			err = tx.QueryRow(r.Context(), `SELECT payload FROM kickoff.scenario_release WHERE release_id=$1`, *state.CurrentReleaseId).Scan(&saved)
-			return *state.CurrentReleaseId, saved, err
+			if err != nil {
+				return uuid.Nil, nil, err
+			}
+			var previous k.ProvisionInput
+			if err = json.Unmarshal(saved, &previous); err != nil {
+				return uuid.Nil, nil, err
+			}
+			if len(refs) == 0 || slices.Equal(refs, deref(previous.Payload.IpPlanRevisionIds)) {
+				return previous.ReleaseId, saved, nil
+			}
+			return s.deriveProvisionIPRelease(r.Context(), tx, actor, previous, refs)
 		}
 		var saved json.RawMessage
 		err = tx.QueryRow(r.Context(), `SELECT resolved FROM kickoff.scenario_provision_check WHERE readiness_id=$1`, in.ReadinessId).Scan(&saved)
@@ -84,6 +98,14 @@ func (s *Service) publishProvision(w http.ResponseWriter, r *http.Request) error
 			}
 		}
 		out := newProvisionRelease(manifest, actor, v, resolved, in)
+		if len(refs) > 0 {
+			if err = s.applyProvisionIPRefs(r.Context(), actor, out, resolved.Configs); err != nil {
+				return v.ID, nil, err
+			}
+			for i, cfg := range resolved.Configs {
+				out.Payload.Targets[i].ResolvedConfigRevision = cfg.Revision
+			}
+		}
 		raw := marsh(out)
 		_, err = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_release(release_id,tenant_id,project_id,deployment_id,scenario_key,scenario_revision_id,readiness_id,cmdb_revision_id,payload)
 		 VALUES($1,$2,$3,$4,'provisioning',$5,$6,$7,$8)`, out.ReleaseId, out.TenantId, project, deployment, in.ScenarioRevisionId, in.ReadinessId, in.CmdbRevisionId, raw)
@@ -105,6 +127,12 @@ func newProvisionRelease(manifest cm.CmdbRevisionManifest, actor iam.Principal, 
 	}
 	out.ReadinessSummary.State = "ready"
 	out.ReadinessSummary.WarningRefs = []string{}
+	if refs := provisionIPRefs(in.IpPlanRevisionId, in.IpPlanRevisionIds); len(refs) > 0 {
+		out.Payload.IpPlanRevisionIds = &refs
+		for _, id := range refs {
+			out.SourceRevisionIds = append(out.SourceRevisionIds, id.String())
+		}
+	}
 	out.Payload.DeviceSetHash = networkDeviceHash(v.Preparation.DeviceIds)
 	out.Payload.ImplementationParameters = resolved.Parameters
 	if resolved.Parameters != nil && resolved.Parameters.RevisionId != nil {
@@ -173,7 +201,7 @@ func (s *Service) ReadProvisionInstallation(ctx context.Context, actor iam.Princ
 	if err != nil {
 		return release, nil, err
 	}
-	if binding.Consumer != "provision" || binding.IPPlanRevisionID != nil ||
+	if binding.Consumer != "provision" || binding.IPPlanRevisionID != nil && !slices.Contains(deref(release.Payload.IpPlanRevisionIds), *binding.IPPlanRevisionID) ||
 		release.ProjectId != binding.Scope.ProjectId || !sameUUID(release.DeploymentId, binding.Scope.DeploymentId) ||
 		release.CmdbRevisionId != binding.CMDBRevisionID {
 		return release, nil, failure("RELEASE_BINDING_MISMATCH")
@@ -202,6 +230,9 @@ func (s *Service) ReadProvisionInstallation(ctx context.Context, actor iam.Princ
 	}
 	if len(frozen.Configs) != len(release.Payload.Targets) || frozen.Catalog != release.Payload.ProfileCatalogRevision {
 		return release, nil, failure("RELEASE_MANIFEST_MISMATCH")
+	}
+	if err = s.applyProvisionIPRefs(ctx, actor, release, frozen.Configs); err != nil {
+		return release, nil, err
 	}
 	for i, target := range release.Payload.Targets {
 		config := frozen.Configs[i]

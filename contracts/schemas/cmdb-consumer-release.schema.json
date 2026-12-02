@@ -630,6 +630,7 @@
               "pattern": "^[a-f0-9]{64}$"
             },
             "implementation_parameters": {"$ref":"#/$defs/KickoffImplementationParameters"},
+            "ip_plan_revision_ids": {"type":"array","uniqueItems":true,"maxItems":200,"items":{"type":"string","format":"uuid"}},
             "profile_catalog_revision": {
               "type": "string",
               "format": "uuid"

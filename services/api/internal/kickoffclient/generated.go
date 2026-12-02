@@ -5939,9 +5939,12 @@ type KickoffPublish struct {
 	CmdbRevisionId         openapi_types.UUID   `json:"cmdb_revision_id"`
 	ExpectedRevision       int64                `json:"expected_revision"`
 	IpPlanRevisionId       *openapi_types.UUID  `json:"ip_plan_revision_id"`
-	ReadinessId            openapi_types.UUID   `json:"readiness_id"`
-	Reason                 string               `json:"reason"`
-	ScenarioRevisionId     openapi_types.UUID   `json:"scenario_revision_id"`
+
+	// IpPlanRevisionIds Provisioning only. Exact IPAM commits attached to this release, one per address domain.
+	IpPlanRevisionIds  *[]openapi_types.UUID `json:"ip_plan_revision_ids,omitempty"`
+	ReadinessId        openapi_types.UUID    `json:"readiness_id"`
+	Reason             string                `json:"reason"`
+	ScenarioRevisionId openapi_types.UUID    `json:"scenario_revision_id"`
 }
 
 // KickoffRAGFlowDiagnostic defines model for KickoffRAGFlowDiagnostic.
@@ -6913,6 +6916,7 @@ type ProvisionInput struct {
 		CompatibilityMatrixRevision *openapi_types.UUID              `json:"compatibility_matrix_revision"`
 		DeviceSetHash               string                           `json:"device_set_hash"`
 		ImplementationParameters    *KickoffImplementationParameters `json:"implementation_parameters,omitempty"`
+		IpPlanRevisionIds           *[]openapi_types.UUID            `json:"ip_plan_revision_ids,omitempty"`
 		NetworkDependencyReleaseIds []openapi_types.UUID             `json:"network_dependency_release_ids"`
 		ProfileCatalogRevision      openapi_types.UUID               `json:"profile_catalog_revision"`
 		Targets                     []struct {

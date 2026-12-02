@@ -17,6 +17,19 @@ spec.loader.exec_module(collector)
 
 
 class BaselineCollectorTest(unittest.TestCase):
+    def test_data_volume_discovery_excludes_system_remote_and_unidentified_media(self):
+        base = {"type": "disk", "name": "/dev/disk-fixture", "tran": "sata", "size": 8000000000,
+                "rota": False, "uuid": "aaaa-bbbb", "fstype": "xfs", "mountpoints": [None]}
+        disks = [base, dict(base, mountpoints=["/"]), dict(base, children=[{"mountpoints": ["/boot"]}]),
+                 dict(base, rm=True), dict(base, ro=True), dict(base, tran="iscsi"), dict(base, tran="nvme")]
+        with patch.object(collector, "command", return_value=json.dumps({"blockdevices": disks})), patch.object(collector, "read", return_value="tcp"):
+            self.assertEqual(collector.discovered_data_volumes(), [
+                {"source": "UUID=aaaa-bbbb", "capacity_bytes": 8000000000, "media": "ssd", "filesystem": "xfs", "mount_point": ""}
+            ])
+        with patch.object(collector, "command", return_value=json.dumps({"blockdevices": [base, dict(base, rota=None)]})):
+            self.assertIsNone(collector.discovered_data_volumes())
+
+
     def test_roce_version_requires_usable_gid_and_default_readback(self):
         item = {"kind": "host_roce_version", "name": "port", "value": json.dumps({"mac": "00:00:00:00:00:01", "version": 2})}
         with tempfile.TemporaryDirectory() as folder, patch.object(collector, "physical_interface", return_value="eth5"):
@@ -40,6 +53,52 @@ class BaselineCollectorTest(unittest.TestCase):
                 self.assertEqual(check(True)["status"], "aligned")
             (port / "gid_attrs/types/3").write_text("IB/RoCE v1")
             self.assertEqual(check(False)["status"], "unavailable")
+
+    def test_first_pxe_rail_persists_permanent_mac_and_survives_rename(self):
+        import yaml
+        mac = "02:80:00:00:00:10"
+        net = {"version": 2, "ethernets": {"pxe": {"match": {"name": "eno*"}, "dhcp4": True}}}
+        addr = {"local": "192.0.2.8", "prefixlen": 31}
+        item = {"name": "rail0", "value": json.dumps({"members": [{"port_id": "p-1", "mac": mac}],
+                "policy": {"addresses": [{"cidr": "192.0.2.8/31"}]}, "planned_bond": False, "expected_members": 1})}
+        def probe(argv):
+            if argv == ["netplan", "get"]:
+                return json.dumps({"network": net}), ""
+            return json.dumps([{"addr_info": [addr]}]), ""
+        with patch.object(collector, "physical_interface", side_effect=["enp7s0", "renamed0"]), patch.object(collector, "probe", side_effect=probe), patch.object(collector, "network_configuration", return_value={}):
+            first = []
+            self.assertEqual(collector.align_network(item, False, first)["status"], "drift")
+            written = yaml.safe_load(first[0][1])["network"]["ethernets"]
+            self.assertEqual(len(written), 1)
+            entry = next(iter(written.values()))
+            self.assertEqual(entry, {"match": {"macaddress": mac}, "addresses": ["192.0.2.8/31"]})
+            net["ethernets"].update(written)
+            second = []
+            self.assertEqual(collector.align_network(item, False, second)["status"], "aligned")
+            self.assertEqual(second[0][1], first[0][1])
+        self.assertEqual(net["ethernets"]["pxe"], {"match": {"name": "eno*"}, "dhcp4": True})
+        # 使用真正的 netplan 生成临时根目录配置，不改变本机网络。
+        import shutil
+        if shutil.which("netplan"):
+            with tempfile.TemporaryDirectory() as folder:
+                file = Path(folder) / "etc/netplan/99-keel-rail.yaml"
+                file.parent.mkdir(parents=True)
+                file.write_text(first[0][1])
+                file.chmod(0o600)
+                subprocess.run(["netplan", "generate", "--root-dir", folder], check=True, capture_output=True)
+
+    def test_netplan_unrelated_interfaces_and_shared_match(self):
+        mac = "02:80:00:00:00:10"
+        def resolve(mapping):
+            return collector.netplan_physical_definition({"ethernets": mapping}, "enp5s0", mac)
+        for broad in [{"name": "enp*"}, {}]:
+            with self.subTest(broad=broad), self.assertRaisesRegex(ValueError, "多张网卡"):
+                resolve({"default": {"match": broad}, "exact": {"match": {"macaddress": mac}}})
+        with self.assertRaisesRegex(ValueError, "多个 Netplan"):
+            resolve({"enp5s0": {}, "exact": {"match": {"macaddress": mac}}})
+        with self.assertRaisesRegex(ValueError, "已被占用"):
+            resolve({"kp-028000000010": {"match": {"macaddress": "02:80:00:00:00:99"}}})
+        self.assertEqual(resolve({"exact": {"match": {"name": "enp5s0"}}}), ("exact", {}))
 
     def test_rail_ip_requires_live_address_gateway_and_source_rule(self):
         binding = {"cidr":"192.0.2.51/24","route_table":151,"rule_priority":101,"gateway":"192.0.2.1"}

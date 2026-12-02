@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
+import { Plus, Trash2, HardDrive } from "lucide-react";
+import { UbuntuBaselineSelector } from "./UbuntuBaselineSelector";
+import { selectStyle, type Stage } from "./WorkbenchControls";
 import type { S, Target, Words } from "./ExecutionShared";
 
 type Group = S["ProvisionImplementationGroup"];
 type Source = S["ProvisionImplementationTargetInput"];
-
-const components = {
+const componentLabels: Record<string, string> = {
   gpu_driver: "GPU Driver",
   cuda_toolkit: "CUDA Toolkit",
   nccl: "NCCL",
@@ -23,504 +25,613 @@ const components = {
   chrony: "Chrony",
   lldpd: "LLDP",
 };
-type Component = keyof typeof components;
-const aliases: Partial<Record<Component, string[]>> = {
-  gpu_driver: ["nvidia-driver"],
-  cuda_toolkit: ["cuda-toolkit"],
-  nccl: ["libnccl2"],
-  dcgm: ["datacenter-gpu-manager"],
-  container_runtime: ["containerd", "containerd.io"],
-  container_toolkit: ["nvidia-container-toolkit"],
-  doca: ["doca-runtime", "doca-ofed"],
-  ofed: ["mlnx-ofed", "mlnx-ofed-kernel-dkms"],
-  ucx: ["libucx0"],
-  mpi: ["openmpi-bin"],
-  nvme_cli: ["nvme-cli"],
-  multipath_tools: ["multipath-tools"],
-  nfs_client: ["nfs-common"],
-  chrony: ["chrony"],
-  lldpd: ["lldpd"],
-};
-
-const roleComponents: Partial<Record<Group["kind"], Component[]>> = {
-  gpuServer: [
-    "gpu_driver",
-    "cuda_toolkit",
-    "nccl",
-    "dcgm",
-    "container_runtime",
-    "container_toolkit",
-    "doca",
-    "ofed",
-    "ucx",
-    "mpi",
-  ],
-  computeTray: [
-    "gpu_driver",
-    "cuda_toolkit",
-    "nccl",
-    "dcgm",
-    "container_runtime",
-    "container_toolkit",
-    "doca",
-    "ofed",
-    "ucx",
-    "mpi",
-  ],
+const gpuComponents = [
+  "gpu_driver",
+  "cuda_toolkit",
+  "nccl",
+  "dcgm",
+  "doca",
+  "ofed",
+  "ucx",
+  "mpi",
+  "container_runtime",
+  "container_toolkit",
+];
+const roleComponents: Record<string, string[]> = {
+  gpuServer: gpuComponents,
+  computeTray: gpuComponents,
+  cpuServer: ["ofed", "nfs_client", "chrony", "container_runtime"],
   managementServer: ["chrony", "lldpd", "container_runtime"],
   storageServer: [
     "nvme_cli",
     "multipath_tools",
     "nfs_client",
-    "chrony",
     "ofed",
+    "chrony",
   ],
-  cpuServer: ["chrony", "nfs_client", "container_runtime"],
 };
-
-const family = (cidr: string) => (cidr.includes(":") ? "ipv6" : "ipv4");
-const networkKey = (n: Source["networks"][number]) =>
-  n.purpose + "/" + n.group + "/" + n.technology;
-
-export function ImplementationGroupParameters({
+function ListField({
+  label,
+  value = [],
+  onChange,
+  example,
+}: {
+  label: string;
+  value?: string[];
+  onChange: (values: string[]) => void;
+  example?: string;
+}) {
+  const [typing, setTyping] = useState<string>();
+  return (
+    <label className="grid gap-1.5 text-sm">
+      {label}
+      <Input
+        placeholder={example}
+        value={typing ?? value.join(", ")}
+        onFocus={(e) => setTyping(e.target.value)}
+        onChange={(e) => {
+          setTyping(e.target.value);
+          onChange(e.target.value.split(/[\s,，]+/).filter(Boolean));
+        }}
+        onBlur={() => setTyping(undefined)}
+      />
+    </label>
+  );
+}
+function Remove({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      <Trash2 />
+    </Button>
+  );
+}
+function SectionTitle({
+  name,
+  children,
+}: {
+  name: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="text-sm font-semibold">{name}</h3>
+      {children}
+    </div>
+  );
+}
+export function GroupParameters({
+  stage,
+  batch,
+  cacheKey,
   group,
   sources,
   targets,
   patch,
   w,
 }: {
+  stage: Stage;
+  batch: string;
+  cacheKey: unknown[];
   group: Group;
   sources: Source[];
   targets: Target[];
-  patch: (update: Partial<Group>) => void;
+  patch: (g: Partial<Group>) => void;
   w: Words;
 }) {
-  const [network, setNetwork] = useState("");
-  const [capture, setCapture] = useState(false);
-  const [batchText, setBatchText] = useState("");
-  const [batchError, setBatchError] = useState("");
-  const sameGroup = sources.filter((source) =>
-    group.target_ids.includes(source.target_id),
-  );
-  const targetLabels = new Map(
-    targets.map((t) => [t.target_id, t.display_name]),
-  );
-  const software = roleComponents[group.kind] ?? ["chrony"];
-  const byNetwork = new Map<
-    string,
-    {
-      devices: Set<string>;
-      ports: Set<string>;
-      label: string;
-      technology: string;
-    }
-  >();
-  const missing = sameGroup.flatMap((source) =>
-    source.networks.flatMap((port) => {
-      const key = networkKey(port);
-      const entry = byNetwork.get(key) ?? {
-        devices: new Set(),
-        ports: new Set(),
-        label: port.group || port.purpose,
-        technology: port.technology,
-      };
-      entry.devices.add(source.target_id);
-      entry.ports.add(source.target_id + "/" + port.connection_id);
-      byNetwork.set(key, entry);
-      if (!port.allow_address || port.published_cidrs.length) return [];
-      return [{ key, target: source.target_id, port }];
-    }),
-  );
-  const current = byNetwork.has(network)
-    ? network
-    : byNetwork.keys().next().value;
-  const eligible = missing.filter((row) => row.key === current);
-  const setAddress = (target: string, connection: string, cidr: string) => {
-    const index = group.addresses.findIndex(
-      (a) => a.target_id === target && a.connection_id === connection,
-    );
-    if (!cidr.trim()) {
-      patch({ addresses: group.addresses.filter((_, i) => i !== index) });
-      return;
-    }
+  const [newKey, setNewKey] = useState("");
+  const [newValue, setNewValue] = useState("");
+  const os = group.os ?? {},
+    post = group.post ?? {},
+    volumes = group.volumes ?? [];
+  const setVolume = (i: number, data: Partial<(typeof volumes)[number]>) =>
     patch({
-      addresses:
-        index < 0
-          ? [
-              ...group.addresses,
-              { target_id: target, connection_id: connection, cidr },
-            ]
-          : group.addresses.map((a, i) => (i === index ? { ...a, cidr } : a)),
+      volumes: volumes.map((v, j) => (i === j ? { ...v, ...data } : v)),
     });
-  };
-  const applyAddresses = () => {
-    const rows = batchText.trim().split(/\n/);
-    const inputs = rows.map((line) =>
-      line.split(/[\t,]/).map((value) => value.trim()),
+  if (stage === "os") {
+    const requirements = new Map<string, Set<string>>();
+    for (const source of sources)
+      for (const [k, v] of Object.entries(source.versions)) {
+        const values = requirements.get(k) ?? new Set<string>();
+        values.add(v);
+        requirements.set(k, values);
+      }
+    const components = roleComponents[group.kind] ?? [];
+    return (
+      <div className="space-y-5">
+        <UbuntuBaselineSelector
+          batch={batch}
+          cacheKey={cacheKey}
+          group={group}
+          sources={sources}
+          components={Object.fromEntries(
+            components
+              .filter((c) => c !== "gpu_driver")
+              .map((c) => [c, componentLabels[c]]),
+          )}
+          patch={patch}
+          w={w}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          {os.kernel_release && (
+            <div className="grid gap-1 text-sm">
+              <span>{w("启动内核目标", "Target boot kernel")}</span>
+              <code>{os.kernel_release}</code>
+            </div>
+          )}
+          <ListField
+            label={w("加载的内核模块", "Kernel modules to load")}
+            value={os.modules}
+            onChange={(modules) => patch({ os: { ...os, modules } })}
+          />
+        </div>
+        {requirements.size > 0 && (
+          <section className="space-y-2">
+            <SectionTitle
+              name={w("交接的运行版本要求", "Released runtime requirements")}
+            />
+            <dl className="grid gap-x-6 sm:grid-cols-2">
+              {[...requirements].map(([k, v]) => (
+                <div
+                  key={k}
+                  className="flex items-baseline justify-between gap-2 border-b py-2 text-sm"
+                >
+                  <dt>{componentLabels[k] ?? k}</dt>
+                  <dd className="break-all text-right font-mono text-xs">
+                    {[...v].sort().join(" / ")}
+                    {v.size > 1 && (
+                      <span className="ms-2 text-muted-foreground">
+                        {w("逐机继承", "Per server")}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+      </div>
     );
-    const values = new Map<string, Group["addresses"][number]>();
-    for (const [
-      device,
-      port,
-      cidr,
-      gateway,
-      table,
-      priority,
-      source,
-    ] of inputs) {
-      const matches = eligible.filter(
-        (row) =>
-          targetLabels.get(row.target) === device &&
-          (row.port.rail === port || row.port.port_name === port),
-      );
-      if (matches.length !== 1 || !cidr) {
-        setBatchError(
-          w(
-            "无法唯一匹配设备及 Rail 或接口：",
-            "Device and Rail or port do not uniquely match: ",
-          ) +
-            device +
-            " / " +
-            port,
-        );
-        return;
-      }
-      const item = matches[0]!;
-      const route_table = table ? Number(table) : undefined;
-      const rule_priority = priority ? Number(priority) : undefined;
-      if (
-        (table && !Number.isInteger(route_table)) ||
-        (priority && !Number.isInteger(rule_priority))
-      ) {
-        setBatchError(
-          w(
-            "路由表和优先级须为整数",
-            "Routing table and priority must be integers",
-          ),
-        );
-        return;
-      }
-      const key =
-        item.target + "/" + item.port.connection_id + "/" + family(cidr);
-      if (values.has(key)) {
-        setBatchError(
-          w("同一接口和地址族出现重复行", "Duplicate port and address family"),
-        );
-        return;
-      }
-      values.set(key, {
-        target_id: item.target,
-        connection_id: item.port.connection_id,
-        cidr,
-        gateway: gateway || undefined,
-        route_table,
-        rule_priority,
-        source_cidr: source || undefined,
-      });
-    }
-    patch({
-      addresses: [
-        ...group.addresses.filter(
-          (a) =>
-            !values.has(
-              a.target_id + "/" + a.connection_id + "/" + family(a.cidr),
-            ),
-        ),
-        ...values.values(),
-      ],
-    });
-    setBatchText("");
-    setBatchError("");
-    setCapture(false);
-  };
-  return (
-    <div className="space-y-4">
-      <section className="space-y-2 border-t pt-3">
-        <h2 className="font-semibold">
-          {w("系统与软件实施要求", "Software requirements")}
-        </h2>
-        {["os", "kernel"].map((name) => {
-          const values = [
-            ...new Set(
-              sameGroup.flatMap((src) =>
-                src.versions[name] ? [src.versions[name]] : [],
-              ),
-            ),
-          ];
-          return (
-            !!values.length && (
-              <p key={name} className="text-sm">
-                {name === "os" ? w("系统", "OS") : w("内核", "Kernel")} ·{" "}
-                {values.join(" / ")}
-              </p>
-            )
-          );
-        })}
-        {software.map((component) => {
-          const matches = (name: string) =>
-            (aliases[component] ?? []).some(
-              (prefix) => name === prefix || name.startsWith(prefix + "-"),
-            );
-          const inherited = sameGroup.map((src) => ({
-            version:
-              src.versions[component] ??
-              (component === "cuda_toolkit" ? src.versions.cuda : undefined),
-            packages: src.settings.filter(
-              (s) =>
-                (s.kind === "driver_package" ||
-                  s.kind === "software_package") &&
-                matches(s.name),
-            ),
-          }));
-          const versions = [
-            ...new Set(
-              inherited.flatMap((row) => (row.version ? [row.version] : [])),
-            ),
-          ];
-          const packages = [
-            ...new Set(
-              inherited.flatMap((row) =>
-                row.packages.map((item) => item.name + "=" + item.value),
-              ),
-            ),
-          ];
-          const complete =
-            inherited.length > 0 &&
-            inherited.every((row) => row.packages.length > 0);
-          const index = group.packages.findIndex(
-            (p) => p.component === component,
-          );
-          const entry = group.packages[index];
-          return (
-            <div
-              key={component}
-              className="grid gap-2 border-b px-1 py-2 md:grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)]"
-            >
-              <strong className="text-sm">{components[component]}</strong>
-              <div className="space-y-1 text-sm">
-                {versions.length > 0 && (
-                  <p>
-                    {w("版本要求", "Version requirement")} ·{" "}
-                    {versions.join(" / ")}
-                  </p>
-                )}
-                {packages.length > 0 && (
-                  <p>
-                    {w("已确认安装包", "Approved packages")} ·{" "}
-                    {packages.join(" / ")}
-                  </p>
-                )}
-                {!complete &&
-                  (entry ? (
-                    <div className="flex flex-wrap gap-2">
-                      <Input
-                        required
-                        className="w-52"
-                        aria-label={
-                          components[component] + " " + w("包名", "package")
-                        }
-                        placeholder={w("批准的软件包名", "Approved package")}
-                        value={entry.name}
-                        onChange={(e) =>
-                          patch({
-                            packages: group.packages.map((p, i) =>
-                              i === index ? { ...p, name: e.target.value } : p,
-                            ),
-                          })
-                        }
-                      />
-                      <Input
-                        required
-                        className="w-40"
-                        aria-label={
-                          components[component] +
-                          " " +
-                          w("安装版本", "install version")
-                        }
-                        placeholder={w("精确安装版本", "Exact install version")}
-                        value={entry.version}
-                        onChange={(e) =>
-                          patch({
-                            packages: group.packages.map((p, i) =>
-                              i === index
-                                ? { ...p, version: e.target.value }
-                                : p,
-                            ),
-                          })
-                        }
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() =>
-                          patch({
-                            packages: group.packages.filter(
-                              (_, i) => i !== index,
-                            ),
-                          })
-                        }
-                      >
-                        {w("移除", "Remove")}
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() =>
-                        patch({
-                          packages: [
-                            ...group.packages,
-                            { component, name: "", version: "" },
-                          ],
+  }
+  if (stage === "disk")
+    return (
+      <section className="space-y-3">
+        <SectionTitle name={w("持久数据卷", "Persistent data volumes")}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              patch({
+                volumes: [
+                  ...volumes,
+                  {
+                    mode: "existing",
+                    source: "",
+                    filesystem: "xfs",
+                    mount_point: "",
+                  },
+                ],
+              })
+            }
+          >
+            <Plus />
+            {w("配置数据卷", "Configure volume")}
+          </Button>
+        </SectionTitle>
+        {!volumes.length && (
+          <p className="py-6 text-sm text-muted-foreground">
+            {w(
+              "本组沿用现有磁盘布局。",
+              "This group keeps its current disk layout.",
+            )}
+          </p>
+        )}
+        {volumes.map((v, i) => (
+          <div key={i} className="space-y-3 border-t pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <HardDrive className="size-4 text-primary" />
+              <select
+                aria-label={w("卷操作", "Volume operation")}
+                className={selectStyle + " flex-1"}
+                value={v.mode}
+                onChange={(e) =>
+                  setVolume(i, {
+                    mode: e.target.value as typeof v.mode,
+                    ...(e.target.value === "create" && v.filesystem === "nfs4"
+                      ? { filesystem: "xfs", source: "" }
+                      : {}),
+                    ...(e.target.value !== "create"
+                      ? { initializer_target_id: undefined }
+                      : {}),
+                  })
+                }
+              >
+                <option value="existing">
+                  {w("核对已有卷", "Verify existing volume")}
+                </option>
+                <option value="mount">
+                  {w("挂载已分配卷", "Mount assigned volume")}
+                </option>
+                <option value="create">
+                  {w("初始化空白数据卷", "Initialize blank data volume")}
+                </option>
+              </select>
+              <Remove
+                label={w("移除数据卷", "Remove volume")}
+                onClick={() =>
+                  patch({ volumes: volumes.filter((_, j) => j !== i) })
+                }
+              />
+            </div>
+            {v.filesystem !== "nfs4" && (
+              <div
+                className="flex flex-wrap items-center gap-1"
+                role="group"
+                aria-label={w("设备选择方式", "Device selection")}
+              >
+                <Button
+                  size="sm"
+                  variant={!v.selector ? "secondary" : "ghost"}
+                  aria-pressed={!v.selector}
+                  onClick={() =>
+                    setVolume(i, { selector: undefined, source: v.source })
+                  }
+                >
+                  {w("指定稳定设备", "Stable device")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant={v.selector ? "secondary" : "ghost"}
+                  aria-pressed={!!v.selector}
+                  onClick={() =>
+                    setVolume(i, {
+                      selector: v.selector ?? { media: "nvme" },
+                      source: "",
+                      initializer_target_id: undefined,
+                    })
+                  }
+                >
+                  {w("按每台主机的介质和容量", "Media & capacity per server")}
+                </Button>
+              </div>
+            )}
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              {v.selector ? (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <label className="grid gap-1 text-sm">
+                    {w("本地磁盘介质", "Local disk media")}
+                    <select
+                      className={selectStyle}
+                      value={v.selector.media}
+                      onChange={(e) =>
+                        setVolume(i, {
+                          selector: {
+                            ...v.selector!,
+                            media: e.target.value as NonNullable<
+                              typeof v.selector
+                            >["media"],
+                          },
                         })
                       }
                     >
-                      {w("设定安装包", "Set install package")}
-                    </Button>
+                      <option value="nvme">PCIe NVMe</option>
+                      <option value="ssd">SATA / SAS SSD</option>
+                      <option value="hdd">HDD</option>
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-sm">
+                    {w(
+                      "最小容量（GiB，可选）",
+                      "Minimum capacity (GiB, optional)",
+                    )}
+                    <Input
+                      type="number"
+                      step="1"
+                      min="1"
+                      value={
+                        v.selector.min_capacity_bytes != null
+                          ? v.selector.min_capacity_bytes / 2 ** 30
+                          : ""
+                      }
+                      onChange={(e) =>
+                        setVolume(i, {
+                          selector: {
+                            ...v.selector!,
+                            min_capacity_bytes: e.target.value
+                              ? Number(e.target.value) * 2 ** 30
+                              : undefined,
+                          },
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+              ) : (
+                <label className="grid gap-1 text-sm">
+                  {v.filesystem === "nfs4"
+                    ? w("服务器及导出路径", "Server and export")
+                    : w(
+                        "稳定设备路径或卷 UUID",
+                        "Stable device path or volume UUID",
+                      )}
+                  <Input
+                    value={v.source}
+                    className="font-mono"
+                    list={
+                      sources.length === 1 && v.filesystem !== "nfs4"
+                        ? "stable-disks-" + i
+                        : undefined
+                    }
+                    placeholder={
+                      v.filesystem === "nfs4"
+                        ? "storage.example:/export"
+                        : "/dev/disk/by-id/…"
+                    }
+                    onChange={(e) => setVolume(i, { source: e.target.value })}
+                  />
+                  {sources.length === 1 && v.filesystem !== "nfs4" && (
+                    <datalist id={"stable-disks-" + i}>
+                      {sources[0].discovered_volumes
+                        ?.filter(
+                          (d) =>
+                            d.source &&
+                            (v.mode !== "create" ||
+                              (!d.filesystem &&
+                                d.source.startsWith("/dev/disk/by-id/"))),
+                        )
+                        .map((d) => (
+                          <option key={d.source} value={d.source}>
+                            {d.media.toUpperCase()} ·{" "}
+                            {(d.capacity_bytes / 2 ** 30).toFixed(1)} GiB
+                          </option>
+                        ))}
+                    </datalist>
+                  )}
+                </label>
+              )}
+              <label className="grid gap-1 text-sm">
+                {w("文件系统", "Filesystem")}
+                <select
+                  className={selectStyle}
+                  value={v.filesystem}
+                  onChange={(e) =>
+                    setVolume(i, {
+                      filesystem: e.target.value as typeof v.filesystem,
+                      ...(e.target.value === "nfs4" || v.filesystem === "nfs4"
+                        ? {
+                            source: "",
+                            selector: undefined,
+                            initializer_target_id: undefined,
+                          }
+                        : {}),
+                    })
+                  }
+                >
+                  {[
+                    "ext4",
+                    "xfs",
+                    ...(v.mode === "create" ? [] : ["nfs4"]),
+                  ].map((f) => (
+                    <option key={f}>{f}</option>
                   ))}
-              </div>
+                </select>
+              </label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-sm">
+                {w("挂载点", "Mount point")}
+                <Input
+                  value={v.mount_point}
+                  placeholder="/data"
+                  onChange={(e) =>
+                    setVolume(i, { mount_point: e.target.value })
+                  }
+                />
+              </label>
+              <ListField
+                label={w("挂载选项", "Mount options")}
+                value={v.options}
+                onChange={(options) => setVolume(i, { options })}
+              />
+            </div>
+            {v.selector && (
+              <p className="text-xs text-muted-foreground">
+                {sources.filter((t) => t.discovered_volumes != null).length} /{" "}
+                {sources.length}{" "}
+                {w(
+                  "台已有完整本地盘发现。未发现或匹配多块时，在单机例外里指定稳定设备。",
+                  "servers with complete local disk discovery. Set a server override for missing or ambiguous matches.",
+                )}
+              </p>
+            )}
+            {v.mode === "create" && !v.selector && (
+              <label className="grid gap-1 text-sm">
+                {w(
+                  "共享卷的唯一初始化主机",
+                  "Single initializer for shared volume",
+                )}
+                <select
+                  className={selectStyle}
+                  value={v.initializer_target_id ?? ""}
+                  onChange={(e) =>
+                    setVolume(i, {
+                      initializer_target_id: e.target.value || undefined,
+                    })
+                  }
+                >
+                  <option value="">
+                    {w("各主机的独立本地卷", "Separate local volumes per host")}
+                  </option>
+                  {targets
+                    .filter((t) => group.target_ids.includes(t.target_id))
+                    .map((t) => (
+                      <option key={t.target_id} value={t.target_id}>
+                        {t.display_name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+          </div>
+        ))}
+      </section>
+    );
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ListField
+          label={w("NTP 时间源", "NTP servers")}
+          value={post.ntp_servers}
+          onChange={(ntp_servers) => patch({ post: { ...post, ntp_servers } })}
+        />
+        <ListField
+          label={w("DNS 服务器", "DNS servers")}
+          value={post.dns_servers}
+          onChange={(dns_servers) => patch({ post: { ...post, dns_servers } })}
+        />
+        <label className="grid gap-1 text-sm">
+          {w("系统时区", "Timezone")}
+          <Input
+            value={post.timezone ?? ""}
+            onChange={(e) =>
+              patch({
+                post: { ...post, timezone: e.target.value || undefined },
+              })
+            }
+            placeholder={w("沿用当前值", "Keep current value")}
+          />
+        </label>
+      </div>
+      <section className="space-y-2">
+        <SectionTitle name="sysctl" />
+        {Object.entries(post.sysctls ?? {}).map(([k, v]) => (
+          <div
+            key={k}
+            className="grid items-center gap-2 sm:grid-cols-[1fr_1fr_auto]"
+          >
+            <code className="break-all text-xs">{k}</code>
+            <Input
+              aria-label={k}
+              value={v}
+              onChange={(e) =>
+                patch({
+                  post: {
+                    ...post,
+                    sysctls: { ...post.sysctls, [k]: e.target.value },
+                  },
+                })
+              }
+            />
+            <Remove
+              label={w("移除参数", "Remove parameter") + " " + k}
+              onClick={() => {
+                const rows = { ...post.sysctls };
+                delete rows[k];
+                patch({ post: { ...post, sysctls: rows } });
+              }}
+            />
+          </div>
+        ))}
+        <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+          <Input
+            aria-label={w("sysctl 参数名", "sysctl parameter name")}
+            value={newKey}
+            placeholder={w("参数名", "Parameter")}
+            onChange={(e) => setNewKey(e.target.value)}
+          />
+          <Input
+            aria-label={w("sysctl 值", "sysctl value")}
+            value={newValue}
+            placeholder={w("目标值", "Target value")}
+            onChange={(e) => setNewValue(e.target.value)}
+          />
+          <Button
+            variant="outline"
+            disabled={
+              !newKey.trim() ||
+              !newValue.trim() ||
+              Object.hasOwn(post.sysctls ?? {}, newKey.trim())
+            }
+            onClick={() => {
+              patch({
+                post: {
+                  ...post,
+                  sysctls: {
+                    ...post.sysctls,
+                    [newKey.trim()]: newValue.trim(),
+                  },
+                },
+              });
+              setNewKey("");
+              setNewValue("");
+            }}
+          >
+            <Plus />
+            {w("添加参数", "Add parameter")}
+          </Button>
+        </div>
+      </section>
+      <section className="space-y-3">
+        <SectionTitle name={w("系统服务", "System services")}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              patch({
+                services: [
+                  ...group.services,
+                  { name: "", active: true, enabled: true },
+                ],
+              })
+            }
+          >
+            <Plus />
+            {w("添加服务", "Add service")}
+          </Button>
+        </SectionTitle>
+        {group.services.map((s, i) => {
+          const set = (p: Partial<typeof s>) =>
+            patch({
+              services: group.services.map((r, j) =>
+                j === i ? { ...r, ...p } : r,
+              ),
+            });
+          return (
+            <div key={i} className="flex flex-wrap items-center gap-3">
+              <Input
+                className="min-w-24 flex-1 font-mono"
+                aria-label={w("服务单元名", "Service unit name")}
+                value={s.name}
+                placeholder="example.service"
+                onChange={(e) => set({ name: e.target.value })}
+              />
+              {(["active", "enabled"] as const).map((k) => (
+                <label key={k} className="flex items-center gap-1.5 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={s[k]}
+                    onChange={(e) => set({ [k]: e.target.checked })}
+                  />
+                  {k === "active"
+                    ? w("运行", "Active")
+                    : w("开机启用", "At boot")}
+                </label>
+              ))}
+              <Remove
+                label={w("移除服务", "Remove service")}
+                onClick={() =>
+                  patch({ services: group.services.filter((_, j) => i !== j) })
+                }
+              />
             </div>
           );
         })}
-      </section>
-      <section className="space-y-2 border-t pt-3">
-        <h2 className="font-semibold">
-          {w("主机网络实施要求", "Host network requirements")}
-        </h2>
-        <div className="flex flex-wrap gap-2">
-          {[...byNetwork].map(([key, item]) => (
-            <Button
-              type="button"
-              key={key}
-              variant={key === current ? "secondary" : "outline"}
-              onClick={() => {
-                setNetwork(key);
-                setCapture(false);
-              }}
-            >
-              {(
-                {
-                  compute: w("计算网", "Compute"),
-                  management: w("带内管理", "In-band management"),
-                  storage: w("存储前端", "Storage front end"),
-                  storage_backend: w("存储私有后端", "Private storage back end"),
-                } as Record<string, string>
-              )[key.split("/")[0]!] ?? item.label}{" "}
-              · {item.technology || w("技术待确认", "Technology pending")} ·{" "}
-              {item.ports.size} {w("接口目标", "interface targets")}
-            </Button>
-          ))}
-        </div>
-        {current && (
-          <div className="space-y-2 text-sm">
-            {sameGroup
-              .flatMap((src) =>
-                src.settings
-                  .filter((s) => s.kind === "host_network")
-                  .flatMap((setting) => {
-                    const port = src.networks.find(
-                      (n) =>
-                        n.connection_id === setting.name &&
-                        networkKey(n) === current,
-                    );
-                    if (!port) return [];
-                    try {
-                      const policy = JSON.parse(setting.value).policy;
-                      const fields = [
-                        policy.mtu && "MTU " + policy.mtu,
-                        policy.bond_name && "Bond " + policy.bond_name,
-                        policy.bond_mode,
-                        policy.vlan_id && "VLAN " + policy.vlan_id,
-                      ];
-                      return [fields.filter(Boolean).join(" · ")];
-                    } catch {
-                      return [];
-                    }
-                  }),
-              )
-              .filter(Boolean)
-              .filter((label, i, all) => all.indexOf(label) === i)
-              .map((label) => (
-                <p key={label}>
-                  {w("已确认", "Approved")} · {label}
-                </p>
-              ))}
-            {eligible.length > 0 && (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCapture(!capture)}
-                >
-                  {w("填写待分配地址", "Assign addresses")} · {eligible.length}
-                </Button>
-                {capture && (
-                  <div className="space-y-3">
-                    <label className="block">
-                      {w(
-                        "批量粘贴：设备名、接口或 Rail、IP/CIDR、网关、路由表、优先级、源 CIDR",
-                        "Paste rows: device, port or Rail, IP/CIDR, gateway, table, priority, source CIDR",
-                      )}
-                      <textarea
-                        rows={3}
-                        className="mt-1 block w-full rounded-md border bg-background p-2 font-mono text-xs"
-                        value={batchText}
-                        onChange={(e) => setBatchText(e.target.value)}
-                      />
-                    </label>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={!batchText.trim()}
-                      onClick={applyAddresses}
-                    >
-                      {w("填入地址", "Apply addresses")}
-                    </Button>
-                    {batchError && <p role="alert">{batchError}</p>}
-                    <div className="max-h-64 overflow-auto">
-                      {eligible.slice(0, 50).map((row) => (
-                        <label
-                          key={row.target + row.port.connection_id}
-                          className="flex items-center justify-between gap-2 border-b py-1"
-                        >
-                          {[
-                            targetLabels.get(row.target),
-                            row.port.plane,
-                            row.port.rail || row.port.port_name,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                          <Input
-                            className="w-36"
-                            placeholder="IP/CIDR"
-                            value={
-                              group.addresses.find(
-                                (a) =>
-                                  a.target_id === row.target &&
-                                  a.connection_id === row.port.connection_id,
-                              )?.cidr ?? ""
-                            }
-                            onChange={(e) =>
-                              setAddress(
-                                row.target,
-                                row.port.connection_id,
-                                e.target.value,
-                              )
-                            }
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        )}
       </section>
     </div>
   );

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.18.0
+  version: 0.19.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -10,6 +10,111 @@ tags:
   - name: provision
     description: 装机准备 / Installation preparation
 paths:
+  /provision/batches/{batch_id}/ubuntu-packages:
+    get:
+      operationId: provisionListUbuntuPackages
+      summary: Search packages in verified Ubuntu indexes for the batch image
+      tags: [provision]
+      x-permission-code: provision.read
+      parameters:
+        - {$ref: '#/components/parameters/ProvisionBatchID'}
+        - {name: architecture, in: query, schema: {type: string}}
+        - {name: suite, in: query, schema: {type: string}}
+        - {name: kind, in: query, schema: {type: string}}
+        - {name: q, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer}}
+        - {name: offset, in: query, schema: {type: integer}}
+      responses:
+        '200':
+          description: Signed archive package candidates
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProvisionUbuntuCatalog'}
+  /provision/batches/{batch_id}/workbench/addresses:
+    post:
+      operationId: provisionPreviewAddresses
+      summary: PreviewAddresses
+      tags: [provision]
+      x-permission-code: provision.read
+      parameters:
+        - {name: batch_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: './cmdb-facts.yaml#/components/parameters/CSRF'}
+        - {name: offset, in: query, schema: {type: integer}}
+        - {name: limit, in: query, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProvisionImplementationDraft'}
+      responses:
+        '200':
+          description: AddressPreview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProvisionImplementationAddressPreview'}
+  /provision/implementation-plans/{plan_id}:
+    get:
+      operationId: provisionReadImplementationPlan
+      summary: ReadImplementationPlan
+      tags: [provision]
+      x-permission-code: provision.read
+      parameters:
+        - {name: plan_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Plan
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProvisionImplementationPlan'}
+  /provision/implementation-runs/{run_id}/pause:
+    post:
+      operationId: provisionPauseImplementationRun
+      summary: PauseImplementationRun
+      tags: [provision]
+      x-permission-code: provision.execute
+      parameters:
+        - {name: run_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: './cmdb-facts.yaml#/components/parameters/CSRF'}
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProvisionImplementationRun'}
+  /provision/implementation-runs/{run_id}/resume:
+    post:
+      operationId: provisionResumeImplementationRun
+      summary: ResumeImplementationRun
+      tags: [provision]
+      x-permission-code: provision.execute
+      parameters:
+        - {name: run_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: './cmdb-facts.yaml#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProvisionImplementationResume'}
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProvisionImplementationRun'}
+  /provision/implementation-runs/{run_id}:
+    get:
+      operationId: provisionReadImplementationRun
+      summary: ReadImplementationRun
+      tags: [provision]
+      x-permission-code: provision.read
+      parameters:
+        - {name: run_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProvisionImplementationRun'}
   /provision/batches/{batch_id}/workbench:
     get:
       operationId: provisionReadImplementation
@@ -64,6 +169,10 @@ paths:
       - provision
       x-permission-code: provision.read
       parameters:
+      - {name: offset, in: query, schema: {type: integer}}
+      - {name: limit, in: query, schema: {type: integer}}
+      - {name: target_id, in: query, schema: {type: string, format: uuid}}
+      - {name: include_script, in: query, schema: {type: boolean}}
       - name: plan_id
         in: path
         required: true
@@ -1296,12 +1405,165 @@ components:
       in: query
       schema: {type: integer, minimum: 1, maximum: 200, default: 50}
   schemas:
+    ProvisionUbuntuCatalog:
+      type: object
+      required: [items, total, synced_at, source_url]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ProvisionUbuntuPackage'}}
+        total: {type: integer}
+        synced_at: {type: string}
+        source_url: {type: string}
+    ProvisionUbuntuPackage:
+      type: object
+      required: [name, version, architecture, suite, component, sha256]
+      properties:
+        name: {type: string}
+        version: {type: string}
+        architecture: {type: string}
+        suite: {type: string}
+        component: {type: string}
+        sha256: {type: string}
+        kernel_release: {type: string}
+        headers_name: {type: string}
+        headers_version: {type: string}
+        headers_sha256: {type: string}
+    ProvisionImplementationOS:
+      type: object
+      properties:
+        kernel_release: {type: string}
+        modules: {type: array, items: {type: string}}
+    ProvisionVolumeSelector:
+      type: object
+      required: [media]
+      properties:
+        media: {type: string, enum: [nvme, ssd, hdd]}
+        min_capacity_bytes: {type: integer, format: int64, minimum: 1}
+    ProvisionDiscoveredVolume:
+      type: object
+      required: [source, media, capacity_bytes]
+      properties:
+        source: {type: string, description: Stable by-id block device or filesystem UUID from this host.}
+        media: {type: string}
+        capacity_bytes: {type: integer, format: int64, minimum: 1}
+        filesystem: {type: string}
+        mount_point: {type: string}
+    ProvisionImplementationVolume:
+      type: object
+      required: [mode, source, mount_point, filesystem]
+      properties:
+        selector: {$ref: '#/components/schemas/ProvisionVolumeSelector'}
+        mode: {type: string, enum: [existing, mount, create]}
+        source: {type: string}
+        mount_point: {type: string}
+        filesystem: {type: string, enum: [ext4, xfs, nfs4]}
+        options: {type: array, items: {type: string}}
+        initializer_target_id: {type: string, format: uuid}
+    ProvisionImplementationPost:
+      type: object
+      properties:
+        ntp_servers: {type: array, items: {type: string}}
+        dns_servers: {type: array, items: {type: string}}
+        timezone: {type: string}
+        sysctls: {type: object, additionalProperties: {type: string}}
+    ProvisionImplementationOverride:
+      type: object
+      required: [target_id]
+      properties:
+        target_id: {type: string, format: uuid}
+        os: {$ref: '#/components/schemas/ProvisionImplementationOS'}
+        volumes: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationVolume'}}
+        post: {$ref: '#/components/schemas/ProvisionImplementationPost'}
+        packages: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationPackage'}}
+        services: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationService'}}
+    ProvisionImplementationAddressRule:
+      type: object
+      required: [network_group, purpose]
+      properties:
+        network_group: {type: string}
+        purpose: {type: string}
+        address_domain_id: {type: string, format: uuid, x-go-type-skip-optional-pointer: true}
+        prefix_id: {type: string, format: uuid, x-go-type-skip-optional-pointer: true}
+        plane: {type: string}
+        rail: {type: string}
+        start_address: {type: string}
+        gateway: {type: string}
+        route_table: {type: integer}
+        rule_priority: {type: integer}
+        source_cidr: {type: string}
+    ProvisionImplementationAddressAllocation:
+      type: object
+      required: [target_id, connection_id, status]
+      properties:
+        target_id: {type: string, format: uuid}
+        connection_id: {type: string, format: uuid}
+        address_domain_id: {type: string, format: uuid}
+        prefix_id: {type: string, format: uuid}
+        interface_id: {type: string, format: uuid}
+        cidr: {type: string}
+        status: {type: string}
+        reason: {type: string}
+    ProvisionImplementationAddressPreview:
+      type: object
+      required: [allocations, total]
+      properties:
+        allocations: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationAddressAllocation'}}
+        total: {type: integer}
+    ProvisionImplementationResume:
+      type: object
+      required: [target_ids]
+      properties:
+        window_start: {type: string, format: date-time}
+        window_end: {type: string, format: date-time}
+        target_ids: {type: array, items: {type: string, format: uuid}}
+    ProvisionImplementationOutcome:
+      type: object
+      required: [kind, status]
+      properties:
+        kind: {type: string}
+        status: {type: string}
+        subject: {type: string}
+        readback: {type: string}
+        error: {type: string}
+        started_at: {type: string, format: date-time}
+        ended_at: {type: string, format: date-time}
+    ProvisionImplementationRound:
+      type: object
+      required: [stage, phase, attempt, state]
+      properties:
+        stage: {type: string}
+        phase: {type: string}
+        attempt: {type: integer}
+        state: {type: string}
+        round: {type: integer}
+        flow_id: {type: string, format: uuid}
+        started_at: {type: string, format: date-time}
+        ended_at: {type: string, format: date-time}
+        boot_id: {type: string}
+        message: {type: string}
+        steps: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationOutcome'}}
+    ProvisionImplementationRunTarget:
+      type: object
+      required: [target_id, asset_id, label, state, stage, rounds]
+      properties:
+        target_id: {type: string, format: uuid}
+        asset_id: {type: string, format: uuid}
+        label: {type: string}
+        state: {type: string}
+        stage: {type: string}
+        message: {type: string}
+        registration_state: {type: string}
+        registration_message: {type: string}
+        baseline_id: {type: string, format: uuid}
+        rounds: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationRound'}}
     ProvisionImplementationPackage:
       type: object
       required:
       - name
       - version
       properties:
+        source_sha256: {type: string}
+        source_suite: {type: string}
+        architecture: {type: string}
         name:
           type: string
         version:
@@ -1350,6 +1612,11 @@ components:
       - services
       - addresses
       properties:
+        os: {$ref: '#/components/schemas/ProvisionImplementationOS'}
+        volumes: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationVolume'}}
+        post: {$ref: '#/components/schemas/ProvisionImplementationPost'}
+        overrides: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationOverride'}}
+        address_rules: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationAddressRule'}}
         name:
           type: string
         kind:
@@ -1383,6 +1650,8 @@ components:
       required:
       - groups
       properties:
+        action: {type: string, enum: [draft, confirm]}
+        base_plan_id: {type: string, format: uuid}
         groups:
           type: array
           items:
@@ -1394,6 +1663,9 @@ components:
       - groups
       - created_at
       properties:
+        batch_id: {type: string, format: uuid}
+        status: {type: string}
+        ip_plan_revision_ids: {type: array, items: {type: string, format: uuid}}
         plan_id:
           type: string
           format: uuid
@@ -1411,6 +1683,11 @@ components:
       - arguments
       - readback
       properties:
+        stage: {type: string}
+        round: {type: integer}
+        step_id: {type: string}
+        command: {type: string}
+        blocking_reason: {type: string}
         kind:
           type: string
         arguments:
@@ -1430,6 +1707,7 @@ components:
       - steps
       - blocked
       properties:
+        stage_issues: {type: object, additionalProperties: {type: array, items: {type: string}}}
         target_id:
           type: string
           format: uuid
@@ -1454,6 +1732,7 @@ components:
       - script_sha256
       - nodes
       properties:
+        total: {type: integer}
         plan_id:
           type: string
           format: uuid
@@ -1473,6 +1752,11 @@ components:
       - username
       - script_sha256
       properties:
+        through_stage: {type: string}
+        batch_size: {type: integer}
+        pilot_target_ids: {type: array, items: {type: string, format: uuid}}
+        window_start: {type: string, format: date-time}
+        window_end: {type: string, format: date-time}
         target_ids:
           type: array
           items:
@@ -1492,6 +1776,10 @@ components:
       - created_at
       - target_ids
       properties:
+        batch_id: {type: string, format: uuid}
+        state: {type: string}
+        ended_at: {type: string, format: date-time}
+        targets: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationRunTarget'}}
         run_id:
           type: string
           format: uuid
@@ -1513,6 +1801,17 @@ components:
       type: object
       required: [target_id, kind, versions, settings, networks]
       properties:
+        architecture: {type: string}
+        image_os: {type: string}
+        label: {type: string}
+        asset_id: {type: string, format: uuid}
+        role: {type: string}
+        model_revision_id: {type: string, format: uuid}
+        host_links: {type: array, items: {$ref: '#/components/schemas/ProvisionHostLink'}}
+        discovered_volumes: {type: array, items: {$ref: '#/components/schemas/ProvisionDiscoveredVolume'}, description: Complete supported local data volume discovery for the installed identity. Absent when unavailable.}
+        release_id: {type: string, format: uuid}
+        cmdb_revision_id: {type: string, format: uuid}
+        parameter_revision_id: {type: string, format: uuid}
         target_id: {type: string, format: uuid}
         kind: {type: string}
         versions: {type: object, additionalProperties: {type: string}}
@@ -1785,6 +2084,7 @@ components:
         boot_preparation_state: {type: string, enum: [queued, running, failed]}
         boot_preparation_message: {type: string}
         profile_name: {type: string}
+        image_architecture: {type: string, description: CPU architecture of the exact boot image frozen for this target.}
         image_digest: {type: string}
         target_disk: {type: string}
         model_name: {type: string, description: Model name from the target binding in the frozen CMDB revision.}
@@ -1901,6 +2201,7 @@ components:
       type: object
       required: [connection_id, peer_asset_id, technology]
       properties:
+        gpu_affinity: {$ref: './cmdb-facts.yaml#/components/schemas/CmdbPlanningGPUAffinity'}
         connection_id: {type: string, format: uuid}
         peer_name: {type: string}
         peer_port_name: {type: string}
@@ -2058,6 +2359,7 @@ components:
       additionalProperties: false
       required: [batch_id, target_ids]
       properties:
+        implementation_run_id: {type: string, format: uuid}
         batch_id: {type: string, format: uuid}
         target_ids:
           type: array

@@ -444,6 +444,74 @@ type CmdbIpAddressDomain struct {
 	CreatedBy       uuid.UUID
 }
 
+type CmdbIpAssignment struct {
+	AssignmentID    uuid.UUID
+	TenantID        uuid.UUID
+	ProjectID       uuid.UUID
+	DeploymentID    pgtype.UUID
+	AddressDomainID uuid.UUID
+	InterfaceID     uuid.UUID
+	Address         netip.Addr
+	PrefixLength    int32
+	AddressUsage    string
+	State           string
+	FactState       string
+	ProvenanceRef   pgtype.Text
+	SourceImportID  pgtype.UUID
+	SharedGroupID   pgtype.UUID
+	Revision        int32
+	RevisionID      uuid.UUID
+}
+
+type CmdbIpAttachmentInterface struct {
+	TenantID     uuid.UUID
+	AssetID      uuid.UUID
+	AttachmentID uuid.UUID
+	VlanID       int32
+	InterfaceID  uuid.UUID
+}
+
+type CmdbIpPlanDraft struct {
+	DraftID         uuid.UUID
+	TenantID        uuid.UUID
+	ProjectID       uuid.UUID
+	DeploymentID    pgtype.UUID
+	AddressDomainID uuid.UUID
+	SourceImportID  pgtype.UUID
+	BaseRevisionID  pgtype.UUID
+	Revision        int32
+	State           string
+	Validation      []byte
+	CommittedID     pgtype.UUID
+	CreatedAt       pgtype.Timestamptz
+}
+
+type CmdbIpPlanDraftItem struct {
+	DraftID uuid.UUID
+	ItemID  string
+	Item    []byte
+}
+
+type CmdbIpPlanRevision struct {
+	RevisionID     uuid.UUID
+	DraftID        uuid.UUID
+	CmdbRevisionID uuid.UUID
+	SnapshotHash   string
+	CreatedAt      pgtype.Timestamptz
+}
+
+type CmdbIpPlanRevisionItem struct {
+	RevisionID   uuid.UUID
+	ItemID       string
+	Assignment   []byte
+	AssetID      pgtype.UUID
+	AttachmentID pgtype.UUID
+	Gateway      *netip.Addr
+	SourceCidr   *netip.Prefix
+	RouteTable   pgtype.Int4
+	RulePriority pgtype.Int4
+}
+
 type CmdbIpPrefix struct {
 	PrefixID        uuid.UUID
 	TenantID        uuid.UUID
@@ -708,18 +776,20 @@ type CmdbNetworkInterfacePeriod struct {
 }
 
 type CmdbNetworkInterfaceStatePeriod struct {
-	PeriodID     uuid.UUID
-	TenantID     uuid.UUID
-	InterfaceID  uuid.UUID
-	MacAddress   net.HardwareAddr
-	OperState    string
-	OperSpeedBps pgtype.Int8
-	FactState    string
-	ValidFrom    pgtype.Timestamptz
-	ValidTo      pgtype.Timestamptz
-	RecordedFrom pgtype.Timestamptz
-	RecordedTo   pgtype.Timestamptz
-	Provenance   []byte
+	PeriodID       uuid.UUID
+	TenantID       uuid.UUID
+	InterfaceID    uuid.UUID
+	MacAddress     net.HardwareAddr
+	OperState      string
+	OperSpeedBps   pgtype.Int8
+	FactState      string
+	ValidFrom      pgtype.Timestamptz
+	ValidTo        pgtype.Timestamptz
+	RecordedFrom   pgtype.Timestamptz
+	RecordedTo     pgtype.Timestamptz
+	Provenance     []byte
+	ObservedCidrs  []netip.Addr
+	ObservedRoutes []byte
 }
 
 type CmdbNetworkPortConfigurationPeriod struct {
@@ -1643,6 +1713,14 @@ type IamPermission struct {
 	Scope string
 }
 
+type IamProjectPermissionGrant struct {
+	UserID         pgtype.UUID
+	TenantID       pgtype.UUID
+	ProjectID      pgtype.UUID
+	DeploymentID   pgtype.UUID
+	PermissionCode string
+}
+
 type IamRateLimit struct {
 	Bucket      string
 	Attempts    int32
@@ -2546,13 +2624,44 @@ type ProvisionHardwareTarget struct {
 	UpdatedAt    pgtype.Timestamptz
 }
 
+type ProvisionImplementationActiveHost struct {
+	AssetID uuid.UUID
+	RunID   uuid.UUID
+}
+
 type ProvisionImplementationPlan struct {
-	PlanID          uuid.UUID
-	BatchID         uuid.UUID
-	CreatedAt       pgtype.Timestamptz
-	Groups          []byte
-	EffectiveNodes  []byte
-	SourceRevisions []byte
+	PlanID            uuid.UUID
+	BatchID           uuid.UUID
+	CreatedAt         pgtype.Timestamptz
+	Groups            []byte
+	EffectiveNodes    []byte
+	SourceRevisions   []byte
+	Status            string
+	IpPlanRevisionIds []uuid.UUID
+	RunnerScript      pgtype.Text
+}
+
+type ProvisionImplementationRegistration struct {
+	RunID      uuid.UUID
+	TargetID   uuid.UUID
+	BaselineID pgtype.UUID
+	Attempt    int32
+	State      string
+	Message    string
+}
+
+type ProvisionImplementationRound struct {
+	RoundID     uuid.UUID
+	RunID       uuid.UUID
+	Stage       string
+	RoundNumber int32
+	Phase       string
+	Attempt     int32
+	Targets     []uuid.UUID
+	FlowID      pgtype.UUID
+	CreatedAt   pgtype.Timestamptz
+	EndedAt     pgtype.Timestamptz
+	Results     []byte
 }
 
 type ProvisionImplementationRun struct {
@@ -2563,6 +2672,8 @@ type ProvisionImplementationRun struct {
 	FlowID      pgtype.UUID
 	Script      string
 	Nodes       []byte
+	Runtime     []byte
+	Generation  int64
 }
 
 type ProvisionInstallBatch struct {

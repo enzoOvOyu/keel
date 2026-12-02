@@ -434,7 +434,12 @@ export function BatchTargets({
                     </TableCell>
                     <TableCell className="whitespace-normal break-words py-3 align-top">
                       <p>
-                        {target.profile_name || target.boot_method}{" "}
+                        {[
+                          target.profile_name || target.boot_method,
+                          target.architecture,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}{" "}
                         {validImage && (
                           <span
                             className="text-xs text-muted-foreground"

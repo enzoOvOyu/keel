@@ -1,5 +1,6 @@
 """Read system and accelerator facts on an authenticated installed node."""
 import csv
+from fnmatch import fnmatchcase
 import ipaddress
 import json
 import os
@@ -221,6 +222,53 @@ def pci_inventory(labels, slots):
         })
 
 
+def discovered_data_volumes():
+    # 只把可单独采用的本地盘交给组规则；运行期还会按稳定身份重新检查全部签名与挂载。
+    raw = command("lsblk", "--json", "--tree", "--paths", "--bytes", "--output=NAME,TYPE,SIZE,ROTA,TRAN,FSTYPE,UUID,MOUNTPOINTS,RO,RM")
+    try:
+        disks = json.loads(raw)["blockdevices"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    aliases = {}
+    for link in sorted(Path("/dev/disk/by-id").glob("*")):
+        if link.is_symlink():
+            aliases.setdefault(os.path.realpath(link), []).append(str(link))
+    volumes = []
+    for disk in disks:
+        if disk.get("type") != "disk" or disk.get("children") or disk.get("ro") in (True, 1, "1") or disk.get("rm") in (True, 1, "1"):
+            continue
+        if disk.get("tran") not in {"nvme", "ata", "sata", "sas"}:
+            continue
+        if disk["tran"] == "nvme" and read(Path("/sys/class/block",Path(disk["name"]).name,"device","transport")) != "pcie":
+            controller = re.fullmatch(r"(nvme[0-9]+)n[0-9]+", Path(disk["name"]).name)
+            if not controller or read(Path("/sys/class/nvme",controller[1],"transport")) != "pcie":
+                continue
+        mounts = [m for m in disk.get("mountpoints") or [] if m]
+        protected = {"/", "/boot", "/etc", "/usr", "/var", "/root", "/run", "/dev", "/sys", "/proc"}
+        if len(mounts) > 1 or any(not m.startswith("/") or "/" + m.strip("/").split("/")[0] in protected for m in mounts):
+            continue
+        if disk["tran"] == "nvme":
+            media = "nvme"
+        elif disk.get("rota") in (True, 1, "1"):
+            media = "hdd"
+        elif disk.get("rota") in (False, 0, "0"):
+            media = "ssd"
+        else:
+            # 介质未识别时，不能证明选择结果唯一。
+            return None
+        stable = next(iter(aliases.get(disk["name"], [])), "")
+        if not stable and disk.get("uuid"):
+            stable = "UUID=" + disk["uuid"]
+        size = str(disk.get("size") or "")
+        if not size.isdecimal() or int(size) < 1:
+            return None
+        volumes.append({
+            "source": stable, "capacity_bytes": int(size), "media": media,
+            "filesystem": disk.get("fstype") or "", "mount_point": next(iter(mounts), ""),
+        })
+    return volumes
+
+
 def drive_inventory():
     try:
         block_info = json.loads(command("lsblk", "--json", "--nodeps", "--output=NAME,SERIAL,VENDOR,MODEL,TRAN"))
@@ -297,21 +345,96 @@ def gpu_inventory(labels, slots):
     return gpus, drivers, "observed" if gpus and complete else "not_collected"
 
 
-def host_interfaces():
+def host_layer3(issues):
+    def kernel(args):
+        value, err = probe(["ip", "-j", *args])
+        if err:
+            issues["ip " + " ".join(args)] = err
+            return None
+        try:
+            return json.loads(value)
+        except (ValueError, TypeError):
+            issues["ip " + " ".join(args)] = "Invalid iproute2 JSON"
+            return None
+
+    addresses, routes = {}, {}
+    links = kernel(["-d", "address", "show"])
+    for link in links or []:
+        name = link.get("ifname")
+        if not name:
+            continue
+        cidrs = []
+        for addr in link.get("addr_info", []):
+            if addr.get("family") in ("inet", "inet6") and addr.get("local") and "prefixlen" in addr:
+                cidrs.append(str(ipaddress.ip_interface(f'{addr["local"]}/{addr["prefixlen"]}')))
+        addresses[name] = (link, sorted(set(cidrs)))
+    for flag, family in [("-4", "ipv4"), ("-6", "ipv6")]:
+        entries = kernel([flag, "route", "show", "table", "all"])
+        if entries is None:
+            routes = None
+            break
+        for entry in entries:
+            if entry.get("type", "unicast") != "unicast":
+                continue
+            dest = entry.get("dst")
+            if not dest:
+                continue
+            if dest == "default":
+                dest = "0.0.0.0/0" if flag == "-4" else "::/0"
+            dest = str(ipaddress.ip_network(dest, strict=False))
+            for hop in entry.get("nexthops", [entry]):
+                dev = hop.get("dev")
+                if not dev:
+                    continue
+                route = dict(family=family, destination=dest, table=str(entry.get("table", "main")))
+                via = hop.get("gateway") or hop.get("via")
+                if isinstance(via, dict):
+                    via = via.get("host")
+                if via:
+                    route["gateway"] = via
+                if entry.get("prefsrc"):
+                    route["preferred_source"] = entry["prefsrc"]
+                if "metric" in entry:
+                    route["metric"] = entry["metric"]
+                if "weight" in hop:
+                    route["weight"] = hop["weight"]
+                routes.setdefault(dev, []).append(route)
+    return addresses, routes
+
+
+def host_interfaces(issues=None):
+    addresses, routes = host_layer3(issues if issues is not None else {})
     for path in sorted(Path("/sys/class/net").glob("*")):
         device = path / "device"
         kind = {"1": "ethernet", "32": "infiniband"}.get(read(path / "type"))
-        # A bridge, veth, VLAN, bond or SR-IOV VF is not a host's physical adapter interface.
-        if not kind or not device.is_symlink() or (device / "physfn").is_symlink():
+        link, cidrs = addresses.get(path.name, ({}, None))
+        attrs = link.get("linkinfo", {})
+        logical = attrs.get("info_kind")
+        if logical in ("bond", "vlan"):
+            kind = logical
+        elif not kind or not device.is_symlink() or (device / "physfn").is_symlink():
             continue
         state = read(path / "operstate").casefold()
         state = {"up": "up", "down": "down", "lowerlayerdown": "down"}.get(state, "unknown")
         speed = read(path / "speed")
         row = {"name": path.name, "kind": kind, "oper_state": state}
+        if kind == "bond":
+            row["members"] = sorted(read(path / "bonding/slaves").split())
+        elif kind == "vlan":
+            row["vlan_id"] = attrs.get("info_data", {}).get("id", 0)
+            row["parent"] = link.get("link", "")
+        elif device.is_symlink():
+            permanent = read(path / "bonding_slave/perm_hwaddr") or link.get("permaddr")
+            if permanent:
+                row["permanent_mac"] = permanent.lower()
+        if cidrs is not None:
+            row["observed_cidrs"] = cidrs
+        if routes is not None:
+            row["observed_routes"] = routes.get(path.name, [])
         if state == "up" and speed.isdecimal() and 0 < int(speed) <= 10_000_000:
             row["oper_speed_bps"] = int(speed) * 1_000_000
         mac = read(path / "address").lower()
-        if kind == "ethernet" and re.fullmatch(r"[0-9a-f]{2}(?::[0-9a-f]{2}){5}", mac):
+        if kind in ("ethernet", "bond", "vlan") and re.fullmatch(r"[0-9a-f]{2}(?::[0-9a-f]{2}){5}", mac):
             row["mac_address"] = mac
         yield row
 
@@ -491,7 +614,54 @@ def align_roce(item, apply):
     return row
 
 
-def align_network(item, apply):
+def netplan_physical_definition(config, name, mac):
+    """Resolve one NIC without changing a definition shared by other physical NICs."""
+    key_for_mac = "kp-" + mac.replace(":", "")
+    candidates = []
+    for key, definition in (config.get("ethernets") or {}).items():
+        attrs = definition or {}
+        match = attrs.get("match")
+        if match is None:
+            if key == name:
+                candidates.append(key)
+            continue
+        wanted_mac = str(match.get("macaddress", "")).lower()
+        if wanted_mac and wanted_mac != mac:
+            if attrs.get("set-name") == name:
+                raise ValueError("Netplan 接口重命名与永久 MAC 不一致：" + name)
+            continue
+        pattern = match.get("name")
+        renamed = attrs.get("set-name") == name
+        if pattern and not renamed and not fnmatchcase(name, pattern):
+            continue
+        drivers = match.get("driver")
+        if drivers:
+            driver_path = Path("/sys/class/net") / name / "device/driver"
+            if not driver_path.is_symlink():
+                raise ValueError("无法核对已有 Netplan 驱动匹配：" + key)
+            driver = driver_path.resolve().name
+            if not any(fnmatchcase(driver, p) for p in ([drivers] if isinstance(drivers, str) else drivers)):
+                continue
+        if not wanted_mac and (not pattern or any(c in pattern for c in "*?[")):
+            raise ValueError("现有 Netplan 规则可匹配多张网卡，不能用作此单口：" + key)
+        candidates.append(key)
+    if len(candidates) > 1:
+        raise ValueError("多个 Netplan 定义匹配同一网卡：" + name)
+    if candidates:
+        key = candidates[0]
+        if key != key_for_mac:
+            return key, {}
+        existing = (config["ethernets"][key] or {}).get("match") or {}
+        if str(existing.get("macaddress", "")).lower() != mac:
+            raise ValueError("规划网卡定义标识已被占用：" + key)
+        return key, {"match": existing}
+    if any(isinstance(section, dict) and key_for_mac in section for section in config.values()):
+        raise ValueError("规划网卡定义标识已被占用：" + key_for_mac)
+    # Netplan 的 ID 仅用于引用，物理网卡名仍由系统分配，持久绑定以永久 MAC 为准。
+    return key_for_mac, {"match": {"macaddress": mac}}
+
+
+def align_network(item, apply, artifacts=None):
     target = json.loads(item["value"])
     policy = target["policy"]
     members = target["members"]
@@ -513,15 +683,13 @@ def align_network(item, apply):
             name = physical_interface(mac)
             if name in devices:
                 raise ValueError("同一网卡不能重复用作两个成员")
-            candidates = [key for key, attrs in (config.get("ethernets") or {}).items()
-                          if key == name or (attrs or {}).get("set-name") == name or
-                          str(((attrs or {}).get("match") or {}).get("macaddress", "")).lower() == mac]
-            if len(candidates) != 1:
-                raise ValueError("未找到唯一 Netplan 接口定义：" + name)
+            key, ethernet = netplan_physical_definition(config, name, mac)
             devices.append(name)
-            definitions.append(candidates[0])
+            definitions.append(key)
             if "mtu" in policy:
-                want["ethernets"][candidates[0]] = {"mtu": policy["mtu"]}
+                ethernet["mtu"] = policy["mtu"]
+            if ethernet:
+                want["ethernets"][key] = ethernet
         bond = policy.get("bond_name")
         if bond:
             if not target["planned_bond"] or len(devices)<2:
@@ -616,6 +784,8 @@ def align_network(item, apply):
         row["after"] = row["before"]
         dest = Path("/etc/netplan") / ("99-keel-" + item["name"] + ".yaml")
         body = yaml.safe_dump({"network":want},sort_keys=True)
+        if artifacts is not None:
+            artifacts.append((dest,body,devices))
         row["command"] = str(dest) + "\n" + body + "\nnetplan generate && netplan apply"
         if apply and not correct:
             previous = dest.read_bytes() if dest.exists() else None
@@ -755,6 +925,7 @@ def main():
     alignment = alignment_settings(request, read("/sys/class/dmi/id/product_serial"))
     versions, issues, gpus, gpu_state = collect_versions()
 
+    labels, slots = pci_labels(), pci_slots()
     inventory = chain(cpu_inventory(), dimm_inventory(), pci_inventory(labels, slots), drive_inventory(), power_supply_inventory())
     result = {
         "boot_id": read("/proc/sys/kernel/random/boot_id"),
@@ -777,10 +948,11 @@ def main():
             gpu.pop("name", None)
             gpu.pop("slot", None)
         result["hardware_truncated"] = True
-    for interface in host_interfaces():
+    for interface in host_interfaces(issues):
         result["interfaces"].append(interface)
         if len(result["interfaces"]) > min(64, 186 - len(gpus)) or len(json.dumps(payload, separators=(",", ":"))) > 60_000:
             result["interfaces"].pop()
+            issues["network.truncated"] = "Interface capture exceeds the structured evidence budget"
             result["hardware_truncated"] = True
             break
     for component in inventory:
@@ -789,6 +961,12 @@ def main():
             result["hardware"].pop()
             result["hardware_truncated"] = True
             break
+    volumes = discovered_data_volumes()
+    if volumes is not None:
+        result["discovered_volumes"] = volumes
+        if len(json.dumps(payload, separators=(",", ":"))) > 60_000:
+            # 部分清单不能用来判定某盘唯一匹配。
+            del result["discovered_volumes"]
     print("KEEL_RESULT_JSON=" + json.dumps(payload, separators=(",", ":")))
 
 

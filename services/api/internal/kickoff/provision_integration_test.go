@@ -103,6 +103,8 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	flow := &fixtureProvisionFlow{t: t, id: uuid.New(), manufacturer: makerName}
 	installation.Boot = &provision.BootArtifacts{Root: artifactRoot, Cache: t.TempDir(), PublicURL: "http://keel.test"}
 	installation.Flows = flow
+	installation.HostAddressPrefixes, installation.HostAddressPlan = facts.HostAddressPrefixes, facts.HostAddressPlan
+	installation.PublishAddressPlan = svc.PublishProvisionIPPlan
 	installation.ValidateLiveTargets = facts.ValidateExecutionTargets
 	installation.CaptureRevision = facts.CaptureEngineeringRevision
 	installation.VerifyDeliverySnapshot = func(ctx context.Context, p iam.Principal, revision uuid.UUID, in []provision.DeliveryEvidence) error {
@@ -122,11 +124,15 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		for _, item := range in.Discovery.Interfaces {
 			interfaces = append(interfaces, cmdb.ProvisionInterfaceFact(item))
 		}
-		return facts.ApplyReviewedProvisionDiscovery(ctx, p, cmdb.ReviewedProvisionDiscovery{
+		result, err := facts.ApplyReviewedProvisionDiscovery(ctx, p, cmdb.ReviewedProvisionDiscovery{
 			AssetID: in.AssetID, FlowID: in.FlowID, ReviewID: in.BaselineID, ObservedAt: in.ObservedAt,
 			Serial: in.Discovery.Serial, Software: in.Discovery.Software, Manufacturer: in.Discovery.Manufacturer,
 			BootID: in.Discovery.BootID, GPU: gpus, Hardware: hardware, Interfaces: interfaces,
 		})
+		if err != nil {
+			t.Logf("CMDB writeback: %v", err)
+		}
+		return result, err
 	}
 	installation.CheckDeliveryEvidence = func(ctx context.Context, p iam.Principal, in []provision.DeliveryEvidence) error {
 		return facts.CheckProvisionDeliveryEvidence(ctx, p, []cmdb.ProvisionDeliveryEvidence{cmdb.ProvisionDeliveryEvidence(in[0])})
@@ -677,8 +683,12 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		match = fmt.Sprint(call("GET", "/cmdb/assets/"+host, nil, "", 200)["data"].(map[string]any)["revision"])
 		call("POST", "/cmdb/assets/"+host+"/interfaces", map[string]any{"name": "eno7", "interface_kind": "ethernet", "network_purpose": "management",
 			"port_id": hostPort, "mac_address": mac, "fact_state": "observed", "valid_from": time.Now().UTC(), "evidence_ref": "fixture:production-readback"}, "", 201)
-		call("POST", "/cmdb/connections", map[string]any{"connection_type": "physical", "a_termination_point_ci_id": hostPort, "z_termination_point_ci_id": peerPort,
-			"fact_state": "planned", "valid_from": time.Now().UTC(), "source_ref": "fixture:production-boot"}, "", 201)
+		// The import path materializes compute and in-band roles on the planned period.
+		link := uuid.New()
+		exec("INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name) VALUES($1,$2,'connection','Planned in-band link')", link, tenant)
+		exec(`INSERT INTO cmdb.physical_connection(tenant_id,ci_id,endpoint_a_id,endpoint_b_id,physical_port_a_id,physical_port_b_id,connection_kind,technology) VALUES($1,$2,$3,$4,$3,$4,'physical','ethernet')`, tenant, link, hostPort, peerPort)
+		exec(`INSERT INTO cmdb.connection_period(period_id,tenant_id,connection_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision,valid_from,recorded_from,provenance,planning_network_group,planning_network_purpose)
+ VALUES(gen_random_uuid(),$1,$2,$3,$4,'planned',1,now(),now(),$5,'management','inband')`, tenant, link, host, peer, marsh(provenance))
 		match = "1"
 
 		captureBoot := func(source string) string {
@@ -763,6 +773,70 @@ func TestProvisionFrozenRelease(t *testing.T) {
 			"targets": []any{map[string]any{"target_id": targetID, "boot_mac": wrongMAC}}}, "", 202)
 		if queued["items"].([]any)[0].(map[string]any)["state"] != "failed" {
 			t.Fatal(queued)
+		}
+
+		// Confirm addressing on the installed server without replacing the original PXE manifest.
+		exec(`UPDATE provision.install_target SET state='installed',installed_serial='HOST-IPAM', report_address='192.0.2.20', installed_at=now() WHERE target_id=$1`, targetID)
+		domain, prefix := uuid.New(), uuid.New()
+		exec("INSERT INTO cmdb.ip_address_domain(address_domain_id,tenant_id,project_id,name,scope_type,created_by) VALUES($1,$2,$3,'Management','project',$4)", domain, tenant, projectID, user)
+		exec("INSERT INTO cmdb.ip_prefix(prefix_id,tenant_id,address_domain_id,prefix,gateway_ip,valid_from,created_by) VALUES($1,$2,$3,'198.51.100.0/29','198.51.100.1',now(),$4)", prefix, tenant, domain, user)
+		exec("INSERT INTO iam.role_binding(binding_id,user_id,role_id) SELECT gen_random_uuid(),$1,role_id FROM iam.role WHERE protected AND name='Platform Admin' AND scope='platform'", user)
+		workbench := batchURL + "/workbench"
+		entry := call("GET", workbench, nil, "", 200)["targets"].([]any)[0].(map[string]any)
+		group := map[string]any{"kind": entry["kind"], "name": "Linux management", "target_ids": []string{targetID}, "addresses": []any{}, "packages": []any{}, "services": []any{},
+			"address_rules": []any{map[string]any{"address_domain_id": domain, "prefix_id": prefix, "purpose": "management", "network_group": "management"}},
+			"post":          map[string]any{"timezone": "Etc/UTC"}}
+		doc := map[string]any{"action": "confirm", "groups": []any{group}}
+		allocations := call("POST", workbench+"/addresses", doc, "", 200)["allocations"].([]any)
+		if len(allocations) != 1 || allocations[0].(map[string]any)["cidr"] != "198.51.100.2/29" {
+			t.Fatal("wrong host address preview", allocations)
+		}
+		planDoc := call("POST", workbench, doc, "", 201)
+		if len(planDoc["ip_plan_revision_ids"].([]any)) != 1 {
+			t.Fatal("missing IP revision", planDoc)
+		}
+		replay := call("POST", workbench, doc, "", 201)
+		if replay["plan_id"] != planDoc["plan_id"] || string(marsh(replay["ip_plan_revision_ids"])) != string(marsh(planDoc["ip_plan_revision_ids"])) {
+			t.Fatal("replayed confirmation changed IP revisions", replay)
+		}
+
+		adopted := call("GET", workbench, nil, "", 200)["targets"].([]any)[0].(map[string]any)
+		if adopted["release_id"] == publishedID || !strings.Contains(string(marsh(adopted["networks"])), "198.51.100.2/29") {
+			t.Fatal("installation target did not adopt the IP plan", adopted)
+		}
+		var count int
+		if err = pool.QueryRow(ctx, "SELECT count(*) FROM kickoff.consumer_receipt WHERE release_id=$1 AND consumer_module='provision'", adopted["release_id"]).Scan(&count); err != nil || count != 1 {
+			t.Fatal("missing revision receipt", count, err)
+		}
+		planURL := "/provision/implementation-plans/" + planDoc["plan_id"].(string)
+		preview := call("GET", planURL+"/preview?include_script=false", nil, "", 200)
+		run := call("POST", planURL+"/run", map[string]any{"credential_ref": "fixture-ssh", "username": "runner", "target_ids": []string{targetID}, "script_sha256": preview["script_sha256"]}, "ipam-execution", 202)
+		if run["run_id"] == nil {
+			t.Fatal("no scheduled run", run)
+		}
+		// One missing prefix leaves this host's Network stage open, while the independent IPv6 domain commits.
+		nextDomain, nextPrefix, invalidDomain := uuid.New(), uuid.New(), uuid.New()
+		for _, d := range []uuid.UUID{nextDomain, invalidDomain} {
+			exec("INSERT INTO cmdb.ip_address_domain(address_domain_id,tenant_id,project_id,name,scope_type,created_by) VALUES($1,$2,$3,$5,'project',$4)", d, tenant, projectID, user, d.String())
+		}
+		exec("INSERT INTO cmdb.ip_prefix(prefix_id,tenant_id,address_domain_id,prefix,valid_from,created_by) VALUES($1,$2,$3,'2001:db8:123::/64',now(),$4)", nextPrefix, tenant, nextDomain, user)
+		group["address_rules"] = []any{
+			map[string]any{"address_domain_id": nextDomain, "prefix_id": nextPrefix, "purpose": "management", "network_group": "management"},
+			map[string]any{"address_domain_id": invalidDomain, "prefix_id": uuid.New(), "purpose": "management", "network_group": "management"},
+		}
+		doc["base_plan_id"] = planDoc["plan_id"]
+		partial := call("POST", workbench, doc, "", 201)
+		partialPreview := call("GET", "/provision/implementation-plans/"+partial["plan_id"].(string)+"/preview?include_script=false", nil, "", 200)
+		node := partialPreview["nodes"].([]any)[0].(map[string]any)
+		if !strings.Contains(string(marsh(node["stage_issues"])), "前缀") {
+			t.Fatal("network conflict missing", node["stage_issues"])
+		}
+		adopted = call("GET", workbench, nil, "", 200)["targets"].([]any)[0].(map[string]any)
+		if !strings.Contains(string(marsh(adopted["networks"])), "2001:db8:123::1/64") {
+			t.Fatal("independent IPv6 address did not publish", adopted["networks"])
+		}
+		if err = pool.QueryRow(ctx, "SELECT count(*) FROM cmdb.ip_assignment WHERE address_domain_id=$1", invalidDomain).Scan(&count); err != nil || count != 0 {
+			t.Fatal("partial commit in invalid domain", count, err)
 		}
 	})
 }
