@@ -33,11 +33,15 @@ import { Skeleton } from "@keel/ui/components/skeleton";
 import { Link, useSearchParams } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
 import { AlignmentNetworkPlan } from "./AlignmentNetworkPlan";
+import { AlignmentComparison } from "./AlignmentComparison";
 import { AlignmentCollection } from "./AlignmentCollection";
 import { AlignmentDelivery } from "./AlignmentDelivery";
 import { AlignmentExecution } from "./AlignmentExecution";
 import {
-  settingLabel,
+  nextAlignmentAction,
+  actionLabel,
+  differenceGroup,
+  type AlignmentMode,
   alignmentState,
   canCollectAlignment,
   isSimulation,
@@ -71,19 +75,6 @@ const statuses = {
 function statusLabel(state: keyof typeof statuses, w: Words) {
   return w(statuses[state][0], statuses[state][1]);
 }
-
-const softwareFields: Record<string, [string, string]> = {
-  os: ["操作系统", "Operating system"],
-  kernel: ["内核", "Kernel"],
-  gpu_driver: ["GPU 驱动", "GPU driver"],
-  bios: ["BIOS", "BIOS"],
-  bmc_firmware: ["BMC 固件", "BMC firmware"],
-  cuda: ["CUDA", "CUDA"],
-  nccl: ["NCCL", "NCCL"],
-  ofed: ["OFED / RDMA", "OFED / RDMA"],
-  doca: ["DOCA", "DOCA"],
-  gpu_inventory: ["GPU 盘点", "GPU inventory"],
-};
 
 export function AlignmentWorkspace({
   scope,
@@ -122,11 +113,6 @@ export function AlignmentWorkspace({
         <h1 className="text-2xl font-semibold tracking-tight">
           {w("配置拉齐", "Configuration alignment")}
         </h1>
-        {batch?.cmdb_revision_id && (
-          <ImplementationParameters
-            input={{ cmdb_revision_id: batch.cmdb_revision_id }}
-          />
-        )}
         <Button
           variant={delivery ? "secondary" : "outline"}
           size="sm"
@@ -178,6 +164,18 @@ export function AlignmentWorkspace({
               ))}
             </SelectContent>
           </Select>
+          <div className="ml-auto flex items-center gap-2">
+            {batch && (
+              <span className="text-xs text-muted-foreground">
+                {w("项目规划目标", "Project planning targets")}
+              </span>
+            )}{" "}
+            {batch?.cmdb_revision_id && (
+              <ImplementationParameters
+                input={{ cmdb_revision_id: batch.cmdb_revision_id }}
+              />
+            )}
+          </div>
           {list.hasNextPage && (
             <Button
               size="sm"
@@ -250,7 +248,10 @@ function AlignmentReview({
 }) {
   const [params, setParams] = useSearchParams();
   const [selected, setSelected] = useState<string[]>([]);
-  const [collection, setCollection] = useState<string[]>();
+  const [collection, setCollection] = useState<{
+    ids: string[];
+    mode: AlignmentMode;
+  }>();
   const query = params.get("q") ?? "";
   const filter = params.get("alignment_state") ?? "all";
   const id = params.get("target_id");
@@ -261,12 +262,6 @@ function AlignmentReview({
     counts.set(state, (counts.get(state) ?? 0) + 1);
   }
   const issue = params.get("issue");
-  const differences = new Map<string, number>();
-  for (const t of targets) {
-    for (const field of Object.keys(t.baseline?.differences ?? {})) {
-      differences.set(field, (differences.get(field) ?? 0) + 1);
-    }
-  }
   const rows = targets.filter(
     (item) =>
       (!issue || issue in (item.baseline?.differences ?? {})) &&
@@ -289,6 +284,9 @@ function AlignmentReview({
   const selectable = rows.filter(canCollectAlignment);
   const selectableIDs = new Set(selectable.map((item) => item.target_id));
   const chosen = selected.filter((key) => selectableIDs.has(key));
+  const chosenIDs = new Set(chosen);
+  const groupTargets = selectable.filter((t) => chosenIDs.has(t.target_id));
+  const groupAction = nextAlignmentAction(groupTargets);
   const allSelected =
     selectable.length > 0 && chosen.length === selectable.length;
   const update = (key: string, value?: string) =>
@@ -308,20 +306,15 @@ function AlignmentReview({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        {Array.from(differences, ([key, count]) => (
+        {issue && (
           <Button
-            key={key}
             size="sm"
-            variant={issue === key ? "secondary" : "outline"}
-            aria-pressed={issue === key}
-            onClick={() => update("issue", issue === key ? undefined : key)}
+            variant="outline"
+            onClick={() => update("issue", undefined)}
           >
-            {softwareFields[key]
-              ? w(...softwareFields[key])
-              : key.replace(/^alignment\//, "")}{" "}
-            · {count}
+            {differenceGroup(issue, w)} ×
           </Button>
-        ))}
+        )}
         {(["all", ...Object.keys(statuses)] as const)
           .filter(
             (state) => state === "all" || state === filter || counts.has(state),
@@ -378,14 +371,15 @@ function AlignmentReview({
                   />
                   {w("选择本组设备", "Select eligible devices")}
                 </label>
-                <Button
-                  size="sm"
-                  disabled={!chosen.length}
-                  onClick={() => setCollection(chosen)}
-                >
-                  <Play /> {w("批量配置", "Configure selected")}
-                  {chosen.length > 0 ? ` · ${chosen.length}` : ""}
-                </Button>
+                {chosen.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setSelected([])}
+                  >
+                    {w("清除选择", "Clear")}
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -410,8 +404,13 @@ function AlignmentReview({
                 )}
                 <button
                   type="button"
-                  aria-pressed={target?.target_id === item.target_id}
-                  onClick={() => update("target_id", item.target_id)}
+                  aria-pressed={
+                    !chosen.length && target?.target_id === item.target_id
+                  }
+                  onClick={() => {
+                    setSelected([]);
+                    update("target_id", item.target_id);
+                  }}
                   className="min-w-0 flex-1 rounded-md p-1 text-left hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <span
@@ -420,10 +419,21 @@ function AlignmentReview({
                   >
                     {item.display_name}
                   </span>
+                  <TargetKind
+                    assetType={item.asset_type}
+                    role={item.device_role}
+                    expectedGPUCount={item.baseline?.expected_gpu_count}
+                  />
                   <span
                     className={`mt-0.5 block text-xs ${["failed", "mismatch"].includes(alignmentState(item)) ? "text-destructive" : "text-muted-foreground"}`}
                   >
                     {statusLabel(alignmentState(item), w)}
+                    {Object.keys(item.baseline?.differences ?? {}).length > 0 &&
+                      " · " +
+                        differenceGroup(
+                          Object.keys(item.baseline!.differences)[0],
+                          w,
+                        )}
                   </span>
                 </button>
               </li>
@@ -435,24 +445,87 @@ function AlignmentReview({
             </p>
           )}
         </section>
-        {target && (
-          <AlignmentDevice
-            key={target.target_id}
-            target={target}
-            cacheKey={cacheKey}
-            scope={scope}
-            w={w}
-            refresh={refresh}
-            collect={() => setCollection([target.target_id])}
-            deliver={() =>
-              setParams((previous) => {
-                const next = new URLSearchParams(previous);
-                next.set("batch_id", batchID);
-                next.set("section", "delivery");
-                return next;
-              })
-            }
-          />
+        {chosen.length > 0 ? (
+          <section className="min-w-0 rounded-xl border bg-card p-4">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+              <h2 className="text-lg font-semibold">
+                {w("已选设备", "Selected devices")} · {chosen.length}
+              </h2>
+              <Button
+                size="sm"
+                onClick={() =>
+                  setCollection({ ids: chosen, mode: groupAction })
+                }
+              >
+                <Play />
+                {actionLabel(groupAction, w)}
+              </Button>
+            </header>
+            <div className="flex flex-wrap gap-3 py-3 text-sm">
+              {Array.from(
+                new Set(
+                  groupTargets.flatMap((t) =>
+                    Object.keys(t.baseline?.differences ?? {}).map((key) =>
+                      differenceGroup(key, w),
+                    ),
+                  ),
+                ),
+              ).map((group) => (
+                <span key={group}>
+                  {group} ·{" "}
+                  {
+                    groupTargets.filter((t) =>
+                      Object.keys(t.baseline?.differences ?? {}).some(
+                        (key) => differenceGroup(key, w) === group,
+                      ),
+                    ).length
+                  }{" "}
+                  {w("台", "devices")}
+                </span>
+              ))}
+            </div>
+            <ul className="max-h-[58vh] divide-y overflow-auto">
+              {groupTargets.map((t) => (
+                <li key={t.target_id}>
+                  <button
+                    className="flex w-full items-center justify-between gap-2 px-2 py-3 text-left text-sm hover:bg-muted"
+                    onClick={() => {
+                      setSelected([]);
+                      update("target_id", t.target_id);
+                    }}
+                  >
+                    <strong>{t.display_name}</strong>
+                    <span>
+                      {statusLabel(alignmentState(t), w)} ·{" "}
+                      {w("查看设备", "Inspect")} →
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          target && (
+            <AlignmentDevice
+              key={target.target_id}
+              target={target}
+              cacheKey={cacheKey}
+              scope={scope}
+              w={w}
+              refresh={refresh}
+              collect={(mode) =>
+                setCollection({ ids: [target.target_id], mode })
+              }
+              deliver={() =>
+                setParams((previous) => {
+                  const next = new URLSearchParams(previous);
+                  next.set("batch_id", batchID);
+                  next.set("section", "delivery");
+                  return next;
+                })
+              }
+            />
+          )
         )}
       </div>
       {collection && (
@@ -461,8 +534,9 @@ function AlignmentReview({
           cacheKey={cacheKey}
           batchID={batchID}
           targets={targets.filter((item) =>
-            collection.includes(item.target_id),
+            collection.ids.includes(item.target_id),
           )}
+          mode={collection.mode}
           onClose={() => setCollection(undefined)}
           onSubmitted={() => {
             setCollection(undefined);
@@ -490,7 +564,7 @@ function AlignmentDevice({
   scope: Scope;
   w: Words;
   refresh: () => void;
-  collect: () => void;
+  collect: (mode: AlignmentMode) => void;
   deliver: () => void;
 }) {
   const state = alignmentState(target);
@@ -498,11 +572,14 @@ function AlignmentDevice({
   const [recordOpen, setRecordOpen] = useState(false);
   const [showComponents, setShowComponents] = useState(false);
   const baseline = target.baseline;
+  const [tab, setTab] = useState<"compare" | "run" | "network" | "hardware">(
+    "compare",
+  );
+  const nextAction = nextAlignmentAction([target]);
   const inventory = useProvisionBaseline(
     cacheKey,
-    showComponents ? baseline?.baseline_id : undefined,
+    tab === "hardware" && showComponents ? baseline?.baseline_id : undefined,
   );
-  const desired = target.desired_software ?? {};
   const boot = useProvisionTargetEvents(
     cacheKey,
     target,
@@ -520,17 +597,6 @@ function AlignmentDevice({
           ? { kernel: firstBoot.kernel_version }
           : null),
       } as Record<string, string>);
-  const differences = baseline?.differences ?? {};
-  const fieldSet = new Set([...Object.keys(desired), ...Object.keys(observed)]);
-  const fields = [
-    ...new Set([
-      ...Object.keys(differences).filter(
-        (key) => !key.startsWith("alignment/"),
-      ),
-      ...Object.keys(softwareFields).filter((key) => fieldSet.has(key)),
-      ...fieldSet,
-    ]),
-  ];
   const pendingObservations =
     baseline?.observations?.filter((item) =>
       ["candidate", "conflict", "rejected"].includes(item.status),
@@ -594,10 +660,25 @@ function AlignmentDevice({
         </div>
         <div className="flex flex-wrap gap-2">
           {mayExecute && canCollectAlignment(target) && (
-            <Button size="sm" onClick={collect}>
-              <Play /> {w("配置与采集", "Configure and collect")}
+            <Button
+              size="sm"
+              variant={canRecord && state === "passed" ? "outline" : "default"}
+              onClick={() => collect(nextAction)}
+            >
+              <Play /> {actionLabel(nextAction, w)}
             </Button>
           )}
+          {nextAction !== "collect" &&
+            mayExecute &&
+            canCollectAlignment(target) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => collect("collect")}
+              >
+                {w("重新采集", "Collect again")}
+              </Button>
+            )}
           {canReconcileLegacy && (
             <Button
               size="sm"
@@ -628,207 +709,129 @@ function AlignmentDevice({
         </div>
       </header>
       <div className="space-y-4 p-4">
-        <dl className="grid gap-3 text-sm sm:grid-cols-3">
-          {[
-            [
-              w("管理地址", "Management address"),
-              target.installed_management_address,
-            ],
-            [w("设备序列号", "Serial number"), target.installed_serial_number],
-            [
-              w("安装完成", "Installation completed"),
-              <DateValue value={target.installed_at} />,
-            ],
-          ].map(([label, value], index) => (
-            <div
-              key={index}
-              className="min-w-0 rounded-lg bg-muted/35 px-3 py-2.5"
-            >
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="mt-1 break-words font-medium">{value || "—"}</dd>
-            </div>
-          ))}
-        </dl>
-        <AlignmentNetworkPlan target={target} cacheKey={cacheKey} w={w} />
-        {state === "pending" && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {w(
-              "正在后台采集，完成后自动更新核验结果。",
-              "Collection runs in the background. Verification updates automatically.",
-            )}
-          </p>
-        )}
-        {baseline?.message &&
-          ["mismatch", "failed"].includes(baseline.state) && (
-            <p
-              role="status"
-              className="rounded-lg border border-destructive/25 p-3 text-sm"
-            >
-              {baseline.message}
-            </p>
+        <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+          {target.installed_management_address && (
+            <span>
+              IP <code>{target.installed_management_address}</code>
+            </span>
           )}
-        {state === "mismatch" && (
-          <p className="text-sm text-muted-foreground">
-            {w(
-              "请按下方差异处理设备配置，完成后重新采集核验。",
-              "Resolve the differences below, then collect again to verify the result.",
-            )}
-          </p>
-        )}
-        {state === "uncollected" && (
-          <p className="text-sm text-muted-foreground">
-            {w(
-              "设备已完成安装。采集后可核对实际系统、驱动及硬件。",
-              "The device is installed. Collect software, drivers and hardware to check the installed configuration.",
-            )}
-          </p>
-        )}
-        {state === "preinstall" && (
-          <p className="text-sm text-muted-foreground">
-            {w(
-              "首次启动回报后可发起采集。",
-              "Collection starts after the first boot report.",
-            )}
-          </p>
-        )}
-        {state === "noAccess" && (
-          <p className="text-sm text-muted-foreground">
-            {w(
-              "核对 PXE 的首次启动回报，确认管理地址和设备序列号后再采集。",
-              "Check the PXE first-boot report for the management address and serial number before collecting.",
-            )}
-          </p>
-        )}
-        <ErrorNotice error={boot.error} retry={() => boot.refetch()} />
-        {!!baseline?.alignment_results?.length && (
-          <section className="space-y-2">
-            <h3 className="font-semibold">
-              {baseline.alignment_mode === "apply"
-                ? w("实施与复采结果", "Changes and readback")
-                : baseline.alignment_mode === "preview"
-                  ? w("逐项变更预览", "Configuration preview")
-                  : w("配置核查结果", "Configuration checks")}
-            </h3>
-            {baseline.alignment_results.map((r) => (
-              <div
-                className="rounded-md border p-3 text-sm"
-                key={r.setting.kind + r.setting.name}
-              >
-                <strong>{settingLabel(r.setting, w)[0]}</strong> ·{" "}
-                {
-                  {
-                    aligned: w("已一致", "Aligned"),
-                    drift: w("有差异", "Different"),
-                    failed: w("失败", "Failed"),
-                    unavailable: w("无法核查", "Unavailable"),
-                  }[r.status]
-                }
-                <div>
-                  {w("变更前", "Before")} {r.before || "—"} ·{" "}
-                  {w("目标", "Target")} {settingLabel(r.setting, w)[1]}
-                  {baseline.alignment_mode === "apply" && (
-                    <>
-                      {" "}
-                      · {w("复采", "Readback")} {r.after || "—"}
-                    </>
-                  )}
-                </div>
-                <code className="break-all">{r.command}</code>
-                {r.detail && <p>{r.detail}</p>}
-              </div>
-            ))}
-          </section>
-        )}
-        {!!Object.keys(baseline?.host_network ?? {}).length && (
-          <section>
-            <h3 className="font-semibold">
-              {w("主机 Bond 与 VLAN", "Host bonds and VLANs")}
-            </h3>
-            {Object.entries(baseline?.host_network ?? {}).map(([k, v]) => (
-              <div
-                key={k}
-                className="flex justify-between border-b py-1 text-sm"
-              >
-                <span>{k}</span>
-                <code>{v}</code>
-              </div>
-            ))}
-          </section>
-        )}
-        {!!Object.keys(baseline?.probe_issues ?? {}).length && (
-          <section>
-            <h3 className="font-semibold">
-              {w("未取得的观测", "Unavailable observations")}
-            </h3>
-            {Object.entries(baseline?.probe_issues ?? {}).map(([k, v]) => (
-              <p key={k} className="break-words py-1 text-sm">
-                <strong>{k}</strong> · {v}
+          {target.installed_serial_number && (
+            <span>
+              SN <code>{target.installed_serial_number}</code>
+            </span>
+          )}
+          {target.installed_at && (
+            <span>
+              {w("安装完成", "Installed")}{" "}
+              <DateValue value={target.installed_at} />
+            </span>
+          )}
+        </div>
+        <nav
+          aria-label={w("设备工作区", "Device workspace")}
+          className="flex flex-wrap gap-1 border-b"
+        >
+          {(
+            [
+              ["compare", w("配置对照", "Compare")],
+              ["run", w("执行记录", "Execution record")],
+              ...(target.host_link_count
+                ? [
+                    [
+                      "network",
+                      w("网络端口", "Network ports") +
+                        " · " +
+                        target.host_link_count,
+                    ],
+                  ]
+                : []),
+              ...(baseline?.collected_at
+                ? [["hardware", w("硬件盘点", "Hardware inventory")]]
+                : []),
+            ] as [typeof tab, string][]
+          ).map(([key, label]) => (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-pressed={tab === key}
+              className={
+                tab === key
+                  ? "rounded-none border-b-2 border-primary text-primary"
+                  : ""
+              }
+              key={key}
+              onClick={() => setTab(key)}
+            >
+              {label}
+            </Button>
+          ))}
+        </nav>
+        {tab === "compare" && (
+          <>
+            {state === "pending" && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {w(
+                  "正在后台采集，完成后自动更新核验结果。",
+                  "Collection runs in the background. Verification updates automatically.",
+                )}
               </p>
-            ))}
-          </section>
+            )}
+            {baseline?.message &&
+              ["mismatch", "failed"].includes(baseline.state) && (
+                <p
+                  role="status"
+                  className="rounded-lg border border-destructive/25 p-3 text-sm"
+                >
+                  {baseline.message}
+                </p>
+              )}
+            {state === "preinstall" && (
+              <p className="text-sm text-muted-foreground">
+                {w(
+                  "首次启动回报后可发起采集。",
+                  "Collection starts after the first boot report.",
+                )}
+              </p>
+            )}
+            {state === "noAccess" && (
+              <p className="text-sm text-muted-foreground">
+                {w(
+                  "核对 PXE 的首次启动回报，确认管理地址和设备序列号后再采集。",
+                  "Check the PXE first-boot report for the management address and serial number before collecting.",
+                )}
+              </p>
+            )}
+            <ErrorNotice error={boot.error} retry={() => boot.refetch()} />
+            <AlignmentComparison
+              target={target}
+              observed={observed}
+              cacheKey={cacheKey}
+              w={w}
+            />
+          </>
         )}
-        {fields.length > 0 && (
-          <div className="overflow-auto rounded-lg border">
-            <table className="w-full min-w-[25rem] text-left text-sm">
-              <caption className="sr-only">
-                {w("目标与实际配置", "Expected and installed configuration")}
-              </caption>
-              <thead className="border-b bg-muted/50">
-                <tr>
-                  <th scope="col" className="px-3 py-2.5">
-                    {w("配置项", "Setting")}
-                  </th>
-                  <th scope="col" className="px-3 py-2.5">
-                    {w("目标配置", "Expected")}
-                  </th>
-                  <th scope="col" className="px-3 py-2.5">
-                    {w("实际采集", "Installed")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {fields.map((key) => {
-                  const differs = key in differences;
-                  const expected =
-                    desired[key] ??
-                    (key === "gpu_inventory"
-                      ? baseline?.expected_gpu_count
-                      : undefined);
-                  const actual =
-                    observed[key] ?? (differs ? differences[key] : undefined);
-                  const label = softwareFields[key];
-                  return (
-                    <tr
-                      key={key}
-                      className={differs ? "bg-destructive/5" : undefined}
-                    >
-                      <th
-                        scope="row"
-                        className="break-words px-3 py-2.5 font-medium"
-                      >
-                        {label ? w(...label) : key}
-                      </th>
-                      <td className="break-words px-3 py-2.5">
-                        {expected ?? "—"}
-                      </td>
-                      <td className="break-words px-3 py-2.5">
-                        {actual === "not_observed"
-                          ? w("未采集", "Not collected")
-                          : (actual ?? "—")}
-                        {differs && (
-                          <span className="ml-2 text-xs text-destructive">
-                            {w("差异", "Difference")}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        {tab === "network" && (
+          <>
+            <AlignmentNetworkPlan target={target} cacheKey={cacheKey} w={w} />
+            {!!Object.keys(baseline?.host_network ?? {}).length && (
+              <section>
+                <h3 className="font-semibold">
+                  {w("主机 Bond 与 VLAN", "Host bonds and VLANs")}
+                </h3>
+                {Object.entries(baseline?.host_network ?? {}).map(([k, v]) => (
+                  <div
+                    key={k}
+                    className="flex justify-between border-b py-1 text-sm"
+                  >
+                    <span>{k}</span>
+                    <code>{v}</code>
+                  </div>
+                ))}
+              </section>
+            )}
+          </>
         )}
-        {baseline?.collected_at && (
+        {tab === "hardware" && baseline?.collected_at && (
           <div className="space-y-2">
             <InventoryEvidence
               baseline={inventory.data ?? baseline}
@@ -850,7 +853,7 @@ function AlignmentDevice({
             </Button>
           </div>
         )}
-        {!simulated && baseline?.observation_batch_id && (
+        {tab === "compare" && !simulated && baseline?.observation_batch_id && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm">
             <span>
               {pendingObservations
@@ -875,12 +878,14 @@ function AlignmentDevice({
           </div>
         )}
         <ErrorNotice error={action.error} />
-        <AlignmentExecution
-          cacheKey={cacheKey}
-          scope={scope}
-          target={target}
-          w={w}
-        />
+        {tab === "run" && (
+          <AlignmentExecution
+            cacheKey={cacheKey}
+            scope={scope}
+            target={target}
+            w={w}
+          />
+        )}
       </div>
       <Dialog open={recordOpen} onOpenChange={setRecordOpen}>
         <DialogContent>

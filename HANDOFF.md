@@ -151,6 +151,8 @@
 
 ## Provision
 
+- 配置拉齐工作台以批次选择目标，单机对照规划与实测，按当前状态采集、预览或应用已选变更。网络项按稳定端口查看关联端接，执行记录按设备读取 Flows 结果。服务器逐接口 IP/CIDR 尚未进入实施参数及主机下发，管理地址用于建立 SSH 会话。[工作台验收](docs/qa/provision-alignment/README.md)
+
 - 已确认的计算网与存储 RoCE 接入统一采用 RoCEv2。固定规划连接保留协议版本，Fabric 继承适用端口，Provision 按端口核对 GID 和 RDMA CM 默认模式，Validation 使用指定 v2 GID 的实测记录判断协议。Topology 的计数表示规划连接。[交接字段与证据](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md)
 
 - Kickoff 1.50.0、Fabric 0.39.0、Provision 0.12.0 共用已入库规划的实施参数。两侧工作台按自己的固定快照打开同一编辑器，发布后装机批次固定逐 CI、逐端口目标。配置拉齐支持逐机选择预览差异、同批下发、失败节点重试和执行后复采。B300、H200、GB300 的 10 个模拟目标有 81 条逐端口对账记录，6 台完成 Flows 模拟变更及复采。B300 现场包用于回放核对。真实网络变更与正式主机 IPAM 分配仍有独立验收边界。[验收记录](docs/qa/provision-alignment/README.md) · [消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#统一实施参数与服务器端对照)

@@ -20,7 +20,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@keel/ui/components/select";
-import { settingLabel } from "./AlignmentModel";
+import {
+  actionLabel,
+  nextAlignmentAction,
+  type AlignmentMode,
+  settingLabel,
+} from "./AlignmentModel";
 import { ErrorNotice } from "../admin/common";
 import { newPlanningID } from "../kickoff/interactive-api";
 import { executeHeaders } from "./ExecutionShared";
@@ -31,6 +36,7 @@ export function AlignmentCollection({
   cacheKey,
   batchID,
   targets,
+  mode,
   onClose,
   onSubmitted,
   w,
@@ -39,32 +45,26 @@ export function AlignmentCollection({
   cacheKey: unknown[];
   batchID: string;
   targets: Target[];
+  mode: AlignmentMode;
   onClose: () => void;
   onSubmitted: () => void;
   w: Words;
 }) {
   const [requestID] = useState(newPlanningID);
   const [credential, setCredential] = useState("");
-  const [mode, setMode] = useState<"collect" | "preview" | "apply">("collect");
+
   const preview = targets[0]?.baseline?.collection_id;
   const [changes, setChanges] = useState<Record<string, number[]>>(() =>
     Object.fromEntries(
       targets.map((t) => [
         t.target_id,
         (t.baseline?.alignment_results ?? []).flatMap((r, i) =>
-          r.status === "drift" ? [i] : [],
+          r.status === "drift" && r.command ? [i] : [],
         ),
       ]),
     ),
   );
-  const canApply =
-    !!preview &&
-    targets.every(
-      (t) =>
-        t.baseline?.alignment_mode === "preview" &&
-        t.baseline.collection_id === preview &&
-        t.baseline.alignment_results?.some((r) => r.status === "drift"),
-    );
+  const canApply = nextAlignmentAction(targets) === "apply";
   const [username, setUsername] = useState("");
   const [port, setPort] = useState("22");
   const options = useQuery({
@@ -121,13 +121,12 @@ export function AlignmentCollection({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {w("配置操作", "Configuration operation")} · {targets.length}{" "}
-            {w("台", "devices")}
+            {actionLabel(mode, w)} · {targets.length} {w("台", "devices")}
           </DialogTitle>
           <DialogDescription>
             {w(
-              "通过已验证的管理地址读取系统、驱动和硬件。所选设备共用一次执行配置，结果会逐台回到这里。",
-              "Read system, driver and hardware data over the verified management addresses. The devices share one execution profile and receive individual results.",
+              "所选设备共用一次 SSH 任务，每台设备按自己的目标执行。",
+              "One SSH task runs against the selected devices with per-device targets.",
             )}
           </DialogDescription>
         </DialogHeader>
@@ -138,30 +137,6 @@ export function AlignmentCollection({
             submit.mutate();
           }}
         >
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                "collect",
-                "preview",
-                ...(canApply ? ["apply" as const] : []),
-              ] as const
-            ).map((k) => (
-              <Button
-                type="button"
-                key={k}
-                size="sm"
-                variant={mode === k ? "secondary" : "outline"}
-                aria-pressed={mode === k}
-                onClick={() => setMode(k)}
-              >
-                {k === "collect"
-                  ? w("仅采集", "Collect")
-                  : k === "preview"
-                    ? w("预览规划变更", "Preview planned changes")
-                    : w("应用已预览变更", "Apply preview")}
-              </Button>
-            ))}
-          </div>
           {mode === "preview" && (
             <div className="max-h-56 overflow-auto divide-y">
               {targets.map((t) => (
@@ -192,7 +167,8 @@ export function AlignmentCollection({
                   <strong>{t.display_name}</strong>
                   {t.baseline?.alignment_results?.map(
                     (r, i) =>
-                      r.status === "drift" && (
+                      r.status === "drift" &&
+                      r.command && (
                         <label className="block py-1" key={i}>
                           <input
                             type="checkbox"
@@ -295,6 +271,9 @@ export function AlignmentCollection({
               disabled={
                 (mode === "preview" &&
                   targets.some((t) => !t.approved_settings?.length)) ||
+                (mode === "apply" &&
+                  (!canApply ||
+                    !Object.values(changes).some((v) => v.length))) ||
                 !credentialRef ||
                 !username.trim() ||
                 !port ||

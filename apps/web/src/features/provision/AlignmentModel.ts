@@ -1,4 +1,4 @@
-import type { S, Target } from "./ExecutionShared";
+import type { S, Target, Words } from "./ExecutionShared";
 
 export function pendingDeliveryIdentity(
   baseline?: S["ProvisionBaselineRecord"],
@@ -62,7 +62,8 @@ export function settingLabel(
   setting: S["ProvisionAlignmentSetting"],
   w: (zh: string, en: string) => string,
 ) {
-  if (setting.kind === "host_roce_version") return [w("RDMA CM 默认协议","RDMA CM default protocol"), "RoCEv2"];
+  if (setting.kind === "host_roce_version")
+    return [w("RDMA CM 默认协议", "RDMA CM default protocol"), "RoCEv2"];
   if (setting.kind !== "host_network" && setting.kind !== "host_roce")
     return [setting.name || w("系统时区", "Time zone"), setting.value];
   try {
@@ -100,4 +101,51 @@ export function settingLabel(
       w("目标格式无法读取", "Unreadable target"),
     ];
   }
+}
+
+export type AlignmentMode = "collect" | "preview" | "apply";
+
+export function nextAlignmentAction(targets: Target[]): AlignmentMode {
+  const preview = targets[0]?.baseline?.collection_id;
+  if (
+    preview &&
+    targets.every(
+      (t) =>
+        t.baseline?.collection_id === preview &&
+        t.baseline.alignment_mode === "preview",
+    ) &&
+    targets.some((t) =>
+      t.baseline?.alignment_results?.some(
+        (r) => r.status === "drift" && r.command,
+      ),
+    )
+  )
+    return "apply";
+  if (
+    targets.length &&
+    targets.every(
+      (t) => t.approved_settings?.length && t.baseline?.collected_at,
+    )
+  )
+    return "preview";
+  return "collect";
+}
+
+export function actionLabel(mode: AlignmentMode, w: Words) {
+  return mode === "collect"
+    ? w("采集并核对", "Collect and compare")
+    : mode === "preview"
+      ? w("预览变更", "Preview changes")
+      : w("执行已选变更", "Apply selected changes");
+}
+
+export function differenceGroup(key: string, w: Words) {
+  if (key.startsWith("alignment/host_")) return w("主机网络", "Host network");
+  if (/gpu_inventory|serial|hardware|bios|firmware/.test(key))
+    return w("硬件", "Hardware");
+  if (/driver|cuda|nccl|ofed|doca/.test(key))
+    return w("驱动与运行时", "Drivers and runtimes");
+  if (/package|service/.test(key))
+    return w("软件与服务", "Software and services");
+  return w("系统", "System");
 }
