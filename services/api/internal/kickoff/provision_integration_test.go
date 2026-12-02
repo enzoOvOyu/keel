@@ -24,6 +24,7 @@ import (
 	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/kickoff/ports"
 	k "keel/services/api/internal/kickoffclient"
+	h "keel/services/api/internal/platform/httpapi"
 	"keel/services/api/internal/project"
 	"keel/services/api/internal/provision"
 )
@@ -689,6 +690,17 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		exec(`INSERT INTO cmdb.physical_connection(tenant_id,ci_id,endpoint_a_id,endpoint_b_id,physical_port_a_id,physical_port_b_id,connection_kind,technology) VALUES($1,$2,$3,$4,$3,$4,'physical','ethernet')`, tenant, link, hostPort, peerPort)
 		exec(`INSERT INTO cmdb.connection_period(period_id,tenant_id,connection_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision,valid_from,recorded_from,provenance,planning_network_group,planning_network_purpose)
  VALUES(gen_random_uuid(),$1,$2,$3,$4,'planned',1,now(),now(),$5,'management','inband')`, tenant, link, host, peer, marsh(provenance))
+		computeLinks := map[string]string{}
+		for _, plane := range []string{"A", "B"} {
+			local, remote := newPort(host, "compute"+plane), newPort(peer, "swp"+plane)
+			id := uuid.New()
+			computeLinks[id.String()] = plane
+			exec("INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name) VALUES($1,$2,'connection','Planned compute link')", id, tenant)
+			exec("INSERT INTO cmdb.physical_connection(tenant_id,ci_id,endpoint_a_id,endpoint_b_id,physical_port_a_id,physical_port_b_id,connection_kind,technology) VALUES($1,$2,$3,$4,$3,$4,'physical','ethernet')", tenant, id, local, remote)
+			exec(`INSERT INTO cmdb.connection_period(period_id,tenant_id,connection_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision,valid_from,recorded_from,provenance,planning_network_group,planning_network_purpose,planning_plane,planning_rail,planning_roce_version)
+				VALUES(gen_random_uuid(),$1,$2,$3,$4,'planned',1,now(),now(),$5,'training','gpu_compute',$6,'1',2)`, tenant, id, host, peer, marsh(provenance), plane)
+		}
+
 		match = "1"
 
 		captureBoot := func(source string) string {
@@ -786,13 +798,44 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		group := map[string]any{"kind": entry["kind"], "name": "Linux management", "target_ids": []string{targetID}, "addresses": []any{}, "packages": []any{}, "services": []any{},
 			"address_rules": []any{map[string]any{"address_domain_id": domain, "prefix_id": prefix, "purpose": "management", "network_group": "management"}},
 			"post":          map[string]any{"timezone": "Etc/UTC"}}
+		computeDomain, computePool := uuid.New(), uuid.New()
+		exec("INSERT INTO cmdb.ip_address_domain(address_domain_id,tenant_id,project_id,name,scope_type,created_by) VALUES($1,$2,$3,'RoCE test','project',$4)", computeDomain, tenant, projectID, user)
+		exec("INSERT INTO cmdb.ip_prefix(prefix_id,tenant_id,address_domain_id,prefix,valid_from,created_by) VALUES($1,$2,$3,'10.67.0.0/24',now(),$4)", computePool, tenant, computeDomain, user)
+		group["address_rules"] = append(group["address_rules"].([]any), map[string]any{"address_domain_id": computeDomain, "prefix_id": computePool, "purpose": "compute", "network_group": "training", "address_family": "ipv4", "subnet_by": "plane"})
 		doc := map[string]any{"action": "confirm", "groups": []any{group}}
-		allocations := call("POST", workbench+"/addresses", doc, "", 200)["allocations"].([]any)
-		if len(allocations) != 1 || allocations[0].(map[string]any)["cidr"] != "198.51.100.2/29" {
-			t.Fatal("wrong host address preview", allocations)
+		addressPreview := func(purpose, network string) map[string]any {
+			return call("POST", workbench+"/addresses", map[string]any{"groups": []any{group}, "address_scope": map[string]any{"group_name": group["name"], "purpose": purpose, "network_group": network, "address_family": "ipv4"}}, "", 200)
 		}
+		management := addressPreview("management", "management")
+		allocations := management["allocations"].([]any)
+		if len(allocations) != 1 || allocations[0].(map[string]any)["cidr"] != "198.51.100.2/29" {
+			t.Fatal("wrong management preview", allocations)
+		}
+		training := addressPreview("compute", "training")
+		compute := training["allocations"].([]any)
+		if len(compute) != 2 {
+			t.Fatal("compute scope did not return both planes", training)
+		}
+		assigned := map[string]string{}
+		subnets := map[string]bool{}
+		for _, row := range compute {
+			v := row.(map[string]any)
+			id := v["connection_id"].(string)
+			cidr, ok := v["cidr"].(string)
+			if !ok || computeLinks[id] == "" || v["status"] != "proposed" || v["route_table"] == nil || v["source_cidr"] == nil {
+				t.Fatal("invalid RoCE address or route", v)
+			}
+			assigned[id] = cidr
+			subnets[v["subnet_cidr"].(string)] = true
+		}
+		var beforeAssign, beforePrefix int
+		if err = pool.QueryRow(ctx, "SELECT (SELECT count(*) FROM cmdb.ip_assignment WHERE address_domain_id=$1), (SELECT count(*) FROM cmdb.ip_prefix WHERE address_domain_id=$1)", computeDomain).Scan(&beforeAssign, &beforePrefix); err != nil || beforeAssign != 0 || beforePrefix != 1 || len(subnets) != 2 {
+			t.Fatal("preview wrote to IPAM or mixed planes", beforeAssign, beforePrefix, subnets, err)
+		}
+		group["address_reviews"] = []any{management["review"], training["review"]}
+
 		planDoc := call("POST", workbench, doc, "", 201)
-		if len(planDoc["ip_plan_revision_ids"].([]any)) != 1 {
+		if len(planDoc["ip_plan_revision_ids"].([]any)) != 2 {
 			t.Fatal("missing IP revision", planDoc)
 		}
 		replay := call("POST", workbench, doc, "", 201)
@@ -810,11 +853,61 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		}
 		planURL := "/provision/implementation-plans/" + planDoc["plan_id"].(string)
 		preview := call("GET", planURL+"/preview?include_script=false", nil, "", 200)
+		var nodes []h.ProvisionImplementationNode
+		if e := json.Unmarshal(marsh(preview["nodes"]), &nodes); e != nil || len(nodes) != 1 || nodes[0].TargetId.String() != targetID {
+			t.Fatal("confirmed node", e)
+		}
+		routes := map[string]string{}
+		rdma := map[string]string{}
+		for _, step := range nodes[0].Steps {
+			switch step.Kind {
+			case "host_network_batch":
+				var settings []h.ProvisionAlignmentSetting
+				if e := json.Unmarshal([]byte(step.Arguments[0]), &settings); e != nil {
+					t.Fatal(e)
+				}
+				for _, setting := range settings {
+					var intent struct {
+						Policy k.KickoffHostNetwork `json:"policy"`
+					}
+					if e := json.Unmarshal([]byte(setting.Value), &intent); e != nil {
+						t.Fatal(e)
+					}
+					if intent.Policy.Addresses != nil {
+						for _, addr := range *intent.Policy.Addresses {
+							if addr.RouteTable != nil && addr.SourceCidr != nil {
+								routes[setting.Name] = addr.Cidr
+							}
+						}
+					}
+				}
+			case "rdma_binding":
+				var binding struct {
+					Link  h.ProvisionHostLink `json:"link"`
+					CIDRs []string            `json:"cidrs"`
+				}
+				if e := json.Unmarshal([]byte(step.Arguments[0]), &binding); e != nil || len(binding.CIDRs) != 1 {
+					t.Fatal("host RDMA command", e, binding)
+				}
+				rdma[binding.Link.ConnectionId.String()] = binding.CIDRs[0]
+			}
+		}
+		for id, cidr := range assigned {
+			if routes[id] != cidr || rdma[id] != cidr {
+				t.Fatal("reviewed CIDR differs from network or RDMA command", id, cidr, routes, rdma)
+			}
+			var exact int
+			if err = pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.ip_plan_revision_item WHERE asset_id=$1 AND attachment_id=$2 AND (assignment->>'ip_address') || '/' || (assignment->>'prefix_length')=$3`, host, id, cidr).Scan(&exact); err != nil || exact != 1 {
+				t.Fatal("reviewed connection does not own the confirmed IP", id, cidr, exact, err)
+			}
+		}
+
 		run := call("POST", planURL+"/run", map[string]any{"credential_ref": "fixture-ssh", "username": "runner", "target_ids": []string{targetID}, "script_sha256": preview["script_sha256"]}, "ipam-execution", 202)
 		if run["run_id"] == nil {
 			t.Fatal("no scheduled run", run)
 		}
 		// One missing prefix leaves this host's Network stage open, while the independent IPv6 domain commits.
+		delete(group, "address_reviews")
 		nextDomain, nextPrefix, invalidDomain := uuid.New(), uuid.New(), uuid.New()
 		for _, d := range []uuid.UUID{nextDomain, invalidDomain} {
 			exec("INSERT INTO cmdb.ip_address_domain(address_domain_id,tenant_id,project_id,name,scope_type,created_by) VALUES($1,$2,$3,$5,'project',$4)", d, tenant, projectID, user, d.String())

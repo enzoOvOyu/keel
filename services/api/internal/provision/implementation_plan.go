@@ -68,15 +68,25 @@ func (s *Service) previewWorkbenchAddresses(w http.ResponseWriter, r *http.Reque
 	if err != nil {
 		return err
 	}
-	_, rows, _, err := s.implementationAddresses(r, targets, doc.Groups, uuid.Nil, nil)
+	networks := addressNetworkInputs(targets)
+	_, rows, _, err := s.implementationAddresses(r, targets, doc.Groups, uuid.Nil, nil, workbenchAddressOptions{scope: doc.AddressScope}, networks)
 	if err != nil {
 		return err
 	}
-	start, end, err := windowBounds(r, len(rows), 50)
+	out := h.ProvisionImplementationAddressPreview{Allocations: rows, Total: len(rows)}
+	if doc.AddressScope != nil {
+		ports, e := addressScopePorts(*doc.AddressScope, doc.Groups, networks)
+		if e != nil {
+			return e
+		}
+		out = reviewedAddresses(*doc.AddressScope, ports, rows)
+	}
+	start, end, err := windowBounds(r, out.Total, 50)
 	if err != nil {
 		return err
 	}
-	iam.JSON(w, 200, h.ProvisionImplementationAddressPreview{Allocations: append([]h.ProvisionImplementationAddressAllocation{}, rows[start:end]...), Total: len(rows)})
+	out.Allocations = append([]h.ProvisionImplementationAddressAllocation{}, out.Allocations[start:end]...)
+	iam.JSON(w, 200, out)
 	return nil
 }
 
@@ -168,16 +178,44 @@ func (s *Service) saveWorkbenchPlan(w http.ResponseWriter, r *http.Request, p *i
 			if e = resolveWorkbenchPackages(ctx, doc.Groups, targets); e != nil {
 				return e
 			}
-			resolved, rows, _, e := s.implementationAddresses(r, targets, doc.Groups, key, nil)
+			networks := addressNetworkInputs(targets)
+			resolved, rows, _, e := s.implementationAddresses(r, targets, doc.Groups, key, nil, workbenchAddressOptions{}, networks)
 			if e != nil {
 				return e
 			}
 			if e = validateImplementation(resolved, targets); e != nil {
 				return e
 			}
+			reviewedDomains := map[uuid.UUID]bool{}
+			for _, g := range doc.Groups {
+				for _, review := range values(g.AddressReviews) {
+					if review.GroupName != g.Name || value(review.Digest) == "" {
+						return iam.Invalid
+					}
+					ports, e := addressScopePorts(review, doc.Groups, networks)
+					if e != nil {
+						return e
+					}
+					updated := reviewedAddresses(review, ports, rows)
+					if value(updated.Review.Digest) != value(review.Digest) {
+						return businessFailure(409, "ADDRESS_PREVIEW_CHANGED", g.Name+" · "+review.NetworkGroup+" 的可分配地址已变化，请在网络页重新自动配址")
+					}
+					for _, row := range updated.Allocations {
+						if row.AddressDomainId != nil {
+							reviewedDomains[*row.AddressDomainId] = true
+						}
+					}
+				}
+			}
+			pinned := map[addressSlot]string{}
+			for _, row := range rows {
+				if row.Status != "conflict" && row.AddressDomainId != nil && row.PrefixId != nil && row.Cidr != nil {
+					pinned[addressSlot{row.TargetId, row.ConnectionId, *row.AddressDomainId, *row.PrefixId}] = *row.Cidr
+				}
+			}
 			blockedDomains := blockConflictingAddressDomains(rows)
 			var confirmed []h.ProvisionImplementationAddressAllocation
-			resolved, confirmed, revisions, e = s.implementationAddresses(r, targets, doc.Groups, key, blockedDomains)
+			resolved, confirmed, revisions, e = s.implementationAddresses(r, targets, doc.Groups, key, blockedDomains, workbenchAddressOptions{pinned: pinned, reviewedDomains: reviewedDomains}, networks)
 			if e != nil {
 				return e
 			}

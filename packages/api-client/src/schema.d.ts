@@ -8746,6 +8746,13 @@ export interface components {
             address_domain_id?: string;
             /** Format: uuid */
             prefix_id?: string;
+            /** @enum {string} */
+            address_family?: "ipv4" | "ipv6";
+            /**
+             * @description Explicit subnet boundaries inside the selected pool. Omit for a shared registered subnet.
+             * @enum {string}
+             */
+            subnet_by?: "vlan" | "plane" | "rail" | "plane_rail";
             plane?: string;
             rail?: string;
             start_address?: string;
@@ -8753,6 +8760,15 @@ export interface components {
             route_table?: number;
             rule_priority?: number;
             source_cidr?: string;
+        };
+        ProvisionImplementationAddressScope: {
+            group_name: string;
+            purpose: string;
+            network_group: string;
+            /** @enum {string} */
+            address_family: "ipv4" | "ipv6";
+            /** @description Identifies the complete allocation displayed for this scope */
+            digest?: string;
         };
         ProvisionImplementationAddress: {
             /** Format: uuid */
@@ -8773,6 +8789,7 @@ export interface components {
             post?: components["schemas"]["ProvisionImplementationPost"];
             overrides?: components["schemas"]["ProvisionImplementationOverride"][];
             address_rules?: components["schemas"]["ProvisionImplementationAddressRule"][];
+            address_reviews?: components["schemas"]["ProvisionImplementationAddressScope"][];
             name: string;
             /** @enum {string} */
             kind: "gpuServer" | "computeTray" | "cpuServer" | "managementServer" | "storageServer" | "server";
@@ -8793,6 +8810,7 @@ export interface components {
             created_at: string;
         };
         ProvisionImplementationDraft: {
+            address_scope?: components["schemas"]["ProvisionImplementationAddressScope"];
             /** @enum {string} */
             action?: "draft" | "confirm";
             /** Format: uuid */
@@ -8810,6 +8828,9 @@ export interface components {
             prefix_id?: string;
             /** Format: uuid */
             interface_id?: string;
+            address_family?: string;
+            subnet_cidr?: string;
+            issue_code?: string;
             cidr?: string;
             gateway?: string;
             route_table?: number;
@@ -8821,6 +8842,11 @@ export interface components {
         ProvisionImplementationAddressPreview: {
             allocations: components["schemas"]["ProvisionImplementationAddressAllocation"][];
             total: number;
+            review?: components["schemas"]["ProvisionImplementationAddressScope"];
+            /** @description Number of missing host addresses per subnet in the selected scope. */
+            shortages?: {
+                [key: string]: number;
+            };
         };
         /** @enum {string} */
         ProvisionHardwareInspectionKind: "verify" | "inventory" | "bios";
@@ -19898,6 +19924,9 @@ export interface components {
             rail?: string;
             plane?: string;
             allow_address: boolean;
+            vlan_id?: number;
+            mtu?: number;
+            bond_name?: string;
             published_cidrs: string[];
         };
         ProvisionImplementationTargetInput: {

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.21.0
+  version: 0.22.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -1521,6 +1521,8 @@ components:
         purpose: {type: string}
         address_domain_id: {type: string, format: uuid, x-go-type-skip-optional-pointer: true}
         prefix_id: {type: string, format: uuid, x-go-type-skip-optional-pointer: true}
+        address_family: {type: string, enum: [ipv4, ipv6]}
+        subnet_by: {type: string, enum: [vlan, plane, rail, plane_rail], description: Explicit subnet boundaries inside the selected pool. Omit for a shared registered subnet.}
         plane: {type: string}
         rail: {type: string}
         start_address: {type: string}
@@ -1537,6 +1539,9 @@ components:
         address_domain_id: {type: string, format: uuid}
         prefix_id: {type: string, format: uuid}
         interface_id: {type: string, format: uuid}
+        address_family: {type: string}
+        subnet_cidr: {type: string}
+        issue_code: {type: string}
         cidr: {type: string}
         gateway: {type: string}
         route_table: {type: integer}
@@ -1544,12 +1549,23 @@ components:
         source_cidr: {type: string}
         status: {type: string}
         reason: {type: string}
+    ProvisionImplementationAddressScope:
+      type: object
+      required: [group_name, purpose, network_group, address_family]
+      properties:
+        group_name: {type: string}
+        purpose: {type: string}
+        network_group: {type: string}
+        address_family: {type: string, enum: [ipv4, ipv6]}
+        digest: {type: string, description: Identifies the complete allocation displayed for this scope, across all pages.}
     ProvisionImplementationAddressPreview:
       type: object
       required: [allocations, total]
       properties:
         allocations: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationAddressAllocation'}}
         total: {type: integer}
+        review: {$ref: '#/components/schemas/ProvisionImplementationAddressScope'}
+        shortages: {type: object, additionalProperties: {type: integer}, description: Number of missing host addresses per subnet in the selected scope.}
     ProvisionImplementationResume:
       type: object
       required: [target_ids]
@@ -1660,6 +1676,7 @@ components:
         post: {$ref: '#/components/schemas/ProvisionImplementationPost'}
         overrides: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationOverride'}}
         address_rules: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationAddressRule'}}
+        address_reviews: {type: array, items: {$ref: '#/components/schemas/ProvisionImplementationAddressScope'}}
         name:
           type: string
         kind:
@@ -1693,6 +1710,7 @@ components:
       required:
       - groups
       properties:
+        address_scope: {$ref: '#/components/schemas/ProvisionImplementationAddressScope'}
         action: {type: string, enum: [draft, confirm]}
         base_plan_id: {type: string, format: uuid}
         groups:
@@ -1880,6 +1898,9 @@ components:
         rail: {type: string}
         plane: {type: string}
         allow_address: {type: boolean}
+        vlan_id: {type: integer}
+        mtu: {type: integer}
+        bond_name: {type: string}
         published_cidrs: {type: array, items: {type: string}}
     ProvisionImplementationWorkspace:
       type: object

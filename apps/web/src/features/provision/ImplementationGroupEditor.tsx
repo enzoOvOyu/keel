@@ -83,6 +83,7 @@ function keepMembers(group: Group, ids: string[]): Group {
   return {
     ...group,
     target_ids: ids,
+    address_reviews: undefined,
     addresses: group.addresses.filter((a) => keep.has(a.target_id)),
     overrides: group.overrides?.filter((o) => keep.has(o.target_id)),
     port_bindings: group.port_bindings?.filter((o) => keep.has(o.target_id)),
@@ -121,6 +122,15 @@ export function GroupEditor({
     [initial, sources, roleLabel],
   );
   const [groups, setGroups] = useState(seed);
+  const releasedTargets = useMemo(
+    () =>
+      new Set(
+        sources
+          .filter((t) => t.networks.some((n) => n.published_cidrs.length > 0))
+          .map((t) => t.target_id),
+      ),
+    [sources],
+  );
   const remaining = useMemo(() => {
     const used = new Set(groups.flatMap((g) => g.target_ids));
     return sources.filter((t) => kinds.has(t.kind) && !used.has(t.target_id));
@@ -387,7 +397,7 @@ export function GroupEditor({
                 group={group}
                 groups={groups}
                 sources={selectedMembers}
-                allSources={sources}
+                releasedTargets={releasedTargets}
                 readOnly={historical}
                 targets={targets}
                 scope={scope}

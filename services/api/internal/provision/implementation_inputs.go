@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"keel/services/api/internal/kickoff/ports"
+	k "keel/services/api/internal/kickoffclient"
 	h "keel/services/api/internal/platform/httpapi"
 )
 
@@ -36,25 +37,20 @@ func implementationInputs(targets map[uuid.UUID]implementationTarget) []h.Provis
 		}
 		item := h.ProvisionImplementationTargetInput{TargetId: id, DiscoveredNics: target.nics, NicBindings: &target.bindings, SshAccess: target.access, Kind: target.kind, DiscoveredVolumes: target.volumes, Architecture: &target.architecture, ImageOs: &target.imageOS, Label: &target.label, AssetId: &target.asset, Role: &target.role, ModelRevisionId: target.model, HostLinks: &target.links, ReleaseId: &target.release, CmdbRevisionId: &target.revision, ParameterRevisionId: target.parameters, RuntimeRequirements: &target.requirements, Versions: target.versions, Settings: target.settings, Networks: []h.ProvisionImplementationNetworkInput{}}
 		published := map[string][]string{}
-		configuredBonds := map[string]bool{}
+		policies := map[string]k.KickoffHostNetwork{}
 		for _, setting := range target.settings {
 			if setting.Kind != "host_network" {
 				continue
 			}
-			var spec implementationNetwork
+			var spec struct {
+				Policy k.KickoffHostNetwork `json:"policy"`
+			}
 			if json.Unmarshal([]byte(setting.Value), &spec) != nil {
 				continue
 			}
-			var bondName string
-			configuredBonds[setting.Name] = json.Unmarshal(spec.Policy["bond_name"], &bondName) == nil && bondName != ""
-			var addresses []struct {
-				CIDR string `json:"cidr"`
-			}
-			if json.Unmarshal(spec.Policy["addresses"], &addresses) != nil {
-				continue
-			}
-			for _, a := range addresses {
-				published[setting.Name] = append(published[setting.Name], a.CIDR)
+			policies[setting.Name] = spec.Policy
+			for _, address := range values(spec.Policy.Addresses) {
+				published[setting.Name] = append(published[setting.Name], address.Cidr)
 			}
 		}
 		seenAttachments := map[uuid.UUID]bool{}
@@ -73,7 +69,8 @@ func implementationInputs(targets map[uuid.UUID]implementationTarget) []h.Provis
 			if link.RoceVersion != nil && *link.RoceVersion == 2 {
 				technology = "RoCEv2"
 			}
-			allowAddress := hostAddressApplicable(link, purpose) && (link.BondId == nil || isBond && configuredBonds[key.String()])
+			policy := policies[key.String()]
+			allowAddress := hostAddressApplicable(link, purpose) && (link.BondId == nil || isBond && value(policy.BondName) != "")
 			// 既有工作台以 compute 和 management 作为分组键。
 			switch purpose {
 			case "gpu_compute":
@@ -81,7 +78,7 @@ func implementationInputs(targets map[uuid.UUID]implementationTarget) []h.Provis
 			case "inband":
 				purpose = "management"
 			}
-			item.Networks = append(item.Networks, h.ProvisionImplementationNetworkInput{ConnectionId: key, Purpose: purpose, Group: value(link.NetworkGroup), Technology: technology, PortName: link.LocalPortName, Rail: link.Rail, Plane: link.Plane, AllowAddress: allowAddress, PublishedCidrs: append([]string{}, published[key.String()]...)})
+			item.Networks = append(item.Networks, h.ProvisionImplementationNetworkInput{ConnectionId: key, VlanId: policy.VlanId, Mtu: policy.Mtu, BondName: policy.BondName, Purpose: purpose, Group: value(link.NetworkGroup), Technology: technology, PortName: link.LocalPortName, Rail: link.Rail, Plane: link.Plane, AllowAddress: allowAddress, PublishedCidrs: append([]string{}, published[key.String()]...)})
 		}
 		out = append(out, item)
 	}

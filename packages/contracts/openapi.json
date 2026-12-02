@@ -48204,6 +48204,23 @@
             "format": "uuid",
             "x-go-type-skip-optional-pointer": true
           },
+          "address_family": {
+            "type": "string",
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ]
+          },
+          "subnet_by": {
+            "type": "string",
+            "enum": [
+              "vlan",
+              "plane",
+              "rail",
+              "plane_rail"
+            ],
+            "description": "Explicit subnet boundaries inside the selected pool. Omit for a shared registered subnet."
+          },
           "plane": {
             "type": "string"
           },
@@ -48224,6 +48241,38 @@
           },
           "source_cidr": {
             "type": "string"
+          }
+        }
+      },
+      "ProvisionImplementationAddressScope": {
+        "type": "object",
+        "required": [
+          "group_name",
+          "purpose",
+          "network_group",
+          "address_family"
+        ],
+        "properties": {
+          "group_name": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "address_family": {
+            "type": "string",
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ]
+          },
+          "digest": {
+            "type": "string",
+            "description": "Identifies the complete allocation displayed for this scope",
+            "across all pages.": null
           }
         }
       },
@@ -48304,6 +48353,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProvisionImplementationAddressRule"
+            }
+          },
+          "address_reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionImplementationAddressScope"
             }
           },
           "name": {
@@ -48391,6 +48446,9 @@
           "groups"
         ],
         "properties": {
+          "address_scope": {
+            "$ref": "#/components/schemas/ProvisionImplementationAddressScope"
+          },
           "action": {
             "type": "string",
             "enum": [
@@ -48438,6 +48496,15 @@
             "type": "string",
             "format": "uuid"
           },
+          "address_family": {
+            "type": "string"
+          },
+          "subnet_cidr": {
+            "type": "string"
+          },
+          "issue_code": {
+            "type": "string"
+          },
           "cidr": {
             "type": "string"
           },
@@ -48476,6 +48543,16 @@
           },
           "total": {
             "type": "integer"
+          },
+          "review": {
+            "$ref": "#/components/schemas/ProvisionImplementationAddressScope"
+          },
+          "shortages": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Number of missing host addresses per subnet in the selected scope."
           }
         }
       },
@@ -95247,6 +95324,15 @@
           },
           "allow_address": {
             "type": "boolean"
+          },
+          "vlan_id": {
+            "type": "integer"
+          },
+          "mtu": {
+            "type": "integer"
+          },
+          "bond_name": {
+            "type": "string"
           },
           "published_cidrs": {
             "type": "array",

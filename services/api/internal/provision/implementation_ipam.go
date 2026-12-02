@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"github.com/jackc/pgx/v5"
 	k "keel/services/api/internal/kickoffclient"
 	"maps"
@@ -36,6 +37,36 @@ func attachmentScope(a addressAttachment, rule h.ProvisionImplementationAddressR
 }
 func (a addressAttachment) intent(rule h.ProvisionImplementationAddressRule) cmdb.HostAddressIntent {
 	i := cmdb.HostAddressIntent{Target: a.target.id, Asset: a.target.asset, Attachment: a.network.ConnectionId, Domain: rule.AddressDomainId, Prefix: rule.PrefixId, Purpose: implementationNetworkPurpose(a.link), Start: rule.StartAddress, Gateway: rule.Gateway, SourceCIDR: rule.SourceCidr, RouteTable: rule.RouteTable, RulePriority: rule.RulePriority, VLAN: a.vlan, Bond: a.link.BondId != nil && *a.link.BondId == a.network.ConnectionId}
+	if rule.AddressFamily != nil {
+		i.Family = string(*rule.AddressFamily)
+	}
+	if rule.SubnetBy != nil {
+		var boundary []string
+		switch *rule.SubnetBy {
+		case "vlan":
+			if a.vlan > 0 {
+				boundary = []string{fmt.Sprint(a.vlan)}
+			}
+		case "plane":
+			if v := value(a.network.Plane); v != "" {
+				boundary = []string{v}
+			}
+		case "rail":
+			if v := value(a.network.Rail); v != "" {
+				boundary = []string{v}
+			}
+		case "plane_rail":
+			if plane, rail := value(a.network.Plane), value(a.network.Rail); plane != "" && rail != "" {
+				boundary = []string{plane, rail}
+			}
+		}
+		if len(boundary) == 0 {
+			i.SegmentIssue = "本接口缺少按所选边界划分子网所需的信息：" + string(*rule.SubnetBy)
+		} else {
+			identity, _ := json.Marshal([]any{a.link.FabricId, a.network.Purpose, a.network.Group, *rule.SubnetBy, boundary})
+			i.Segment = string(identity)
+		}
+	}
 	if a.link.LocalPortId != nil {
 		i.Port = *a.link.LocalPortId
 	}
@@ -52,56 +83,63 @@ func (a addressAttachment) intent(rule h.ProvisionImplementationAddressRule) cmd
 }
 func groupAttachments(g h.ProvisionImplementationGroup, targets map[uuid.UUID]implementationTarget, networks map[uuid.UUID][]h.ProvisionImplementationNetworkInput) ([]addressAttachment, error) {
 	var out []addressAttachment
+	fixed := map[hostAttachmentKey][]h.ProvisionImplementationAddress{}
+	for _, v := range g.Addresses {
+		k := hostAttachmentKey{v.TargetId, v.ConnectionId}
+		fixed[k] = append(fixed[k], v)
+	}
 	for _, id := range g.TargetIds {
 		t, ok := targets[id]
 		if !ok {
 			return nil, iam.Missing
 		}
+		links := map[uuid.UUID]h.ProvisionHostLink{}
+		for _, link := range t.links {
+			k := link.ConnectionId
+			if link.BondId != nil && link.BondOwnerId != nil && *link.BondOwnerId == t.asset {
+				k = *link.BondId
+			}
+			if _, exists := links[k]; !exists {
+				links[k] = link
+			}
+		}
+		released := map[string][]h.ProvisionImplementationAddress{}
+		for _, v := range t.settings {
+			if v.Kind != "host_network" {
+				continue
+			}
+			var item struct {
+				Policy struct {
+					Addresses []h.ProvisionImplementationAddress `json:"addresses"`
+				} `json:"policy"`
+			}
+			if err := json.Unmarshal([]byte(v.Value), &item); err != nil {
+				return nil, err
+			}
+			released[v.Name] = item.Policy.Addresses
+		}
 		for _, n := range networks[id] {
 			if !n.AllowAddress {
 				continue
 			}
-			pos := slices.IndexFunc(t.links, func(l h.ProvisionHostLink) bool { return implementationAttachment(t, l, n.ConnectionId) })
-			if pos < 0 {
+			link, ok := links[n.ConnectionId]
+			if !ok {
 				return nil, iam.Missing
 			}
-			a := addressAttachment{target: t, network: n, link: t.links[pos]}
-			for _, v := range t.settings {
-				if v.Kind != "host_network" || v.Name != n.ConnectionId.String() {
-					continue
-				}
-				var spec implementationNetwork
-				if err := json.Unmarshal([]byte(v.Value), &spec); err != nil {
-					return nil, err
-				}
-				if raw := spec.Policy["vlan_id"]; len(raw) > 0 {
-					if err := json.Unmarshal(raw, &a.vlan); err != nil {
-						return nil, err
-					}
-				}
-				if raw := spec.Policy["addresses"]; len(raw) > 0 {
-					if err := json.Unmarshal(raw, &a.fixed); err != nil {
-						return nil, err
-					}
-				}
+			a := addressAttachment{target: t, network: n, link: link}
+			if n.VlanId != nil {
+				a.vlan = *n.VlanId
 			}
-			for _, v := range g.Addresses {
-				if v.TargetId == id && v.ConnectionId == n.ConnectionId {
-					a.fixed = append(a.fixed, v)
-				}
-			}
+			a.fixed = append(slices.Clone(released[n.ConnectionId.String()]), fixed[hostAttachmentKey{id, n.ConnectionId}]...)
 			out = append(out, a)
 		}
 	}
 	return out, nil
 }
-func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID]implementationTarget, groups []h.ProvisionImplementationGroup, key uuid.UUID, blockedDomains map[uuid.UUID]bool) ([]h.ProvisionImplementationGroup, []h.ProvisionImplementationAddressAllocation, []uuid.UUID, error) {
+
+func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID]implementationTarget, groups []h.ProvisionImplementationGroup, key uuid.UUID, blockedDomains map[uuid.UUID]bool, opts workbenchAddressOptions, networks map[uuid.UUID][]h.ProvisionImplementationNetworkInput) ([]h.ProvisionImplementationGroup, []h.ProvisionImplementationAddressAllocation, []uuid.UUID, error) {
 	commit := blockedDomains != nil
 	out := slices.Clone(groups)
-	networks := map[uuid.UUID][]h.ProvisionImplementationNetworkInput{}
-	for _, i := range implementationInputs(targets) {
-		networks[i.TargetId] = i.Networks
-	}
 	attachments := make([][]addressAttachment, len(groups))
 	var rawCIDRs []string
 	for n, g := range groups {
@@ -142,6 +180,9 @@ func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID
 		}
 		base = a.target.revision
 		slot := addressSlot{i.Target, i.Attachment, i.Domain, i.Prefix}
+		if cidr := opts.pinned[slot]; cidr != "" && !slices.Contains(i.Fixed, cidr) {
+			i.Fixed = append(i.Fixed, cidr)
+		}
 		if _, ok := requests[slot]; ok {
 			return businessFailure(422, "OVERLAPPING_ADDRESS_RULE", "同一设备附件匹配了重复的地址规则")
 		}
@@ -150,21 +191,56 @@ func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID
 		return nil
 	}
 	for gi, g := range groups {
-		for _, rule := range values(g.AddressRules) {
-			if rule.AddressDomainId == uuid.Nil || rule.PrefixId == uuid.Nil || rule.Purpose == "" {
+		rules := values(g.AddressRules)
+		netRules := map[[2]string][]int{}
+		found := make([]bool, len(rules))
+		for j, rule := range rules {
+			if rule.AddressDomainId == uuid.Nil || rule.PrefixId == uuid.Nil || rule.Purpose == "" || rule.AddressFamily != nil && !rule.AddressFamily.Valid() || rule.SubnetBy != nil && (!rule.SubnetBy.Valid() || rule.AddressFamily == nil) {
 				return nil, nil, nil, iam.Invalid
 			}
-			found := false
-			for _, a := range attachments[gi] {
-				if attachmentScope(a, rule) {
-					found = true
-					if err := add(gi, a, rule); err != nil {
-						return nil, nil, nil, err
-					}
+			index := [2]string{rule.Purpose, rule.NetworkGroup}
+			netRules[index] = append(netRules[index], j)
+		}
+		for _, a := range attachments[gi] {
+			candidates := netRules[[2]string{a.network.Purpose, a.network.Group}]
+			best := map[string]int{}
+			for _, j := range candidates {
+				rule := rules[j]
+				if !attachmentScope(a, rule) {
+					continue
+				}
+				found[j] = true
+				if rule.AddressFamily != nil {
+					f := string(*rule.AddressFamily)
+					best[f] = max(best[f], addressRuleSpecificity(rule))
 				}
 			}
-			if !found {
-				return nil, nil, nil, businessFailure(422, "ADDRESS_SCOPE_EMPTY", "本组没有符合此网络组、平面和 Rail 的主机附件")
+			for _, j := range candidates {
+				rule := rules[j]
+				if !attachmentScope(a, rule) || rule.AddressFamily != nil && addressRuleSpecificity(rule) < best[string(*rule.AddressFamily)] {
+					continue
+				}
+				if err := add(gi, a, rule); err != nil {
+					return nil, nil, nil, err
+				}
+			}
+		}
+		if slices.Contains(found, false) {
+			return nil, nil, nil, businessFailure(422, "ADDRESS_SCOPE_EMPTY", "本组没有符合所选网络、平面和 Rail 的主机接口")
+		}
+		reviews := slices.Clone(values(g.AddressReviews))
+		if opts.scope != nil && opts.scope.GroupName == g.Name {
+			reviews = append(reviews, *opts.scope)
+		}
+		for _, review := range reviews {
+			if err := inheritAddressSubnet(g, attachments[gi], review, refsByCIDR, func(a addressAttachment, rule h.ProvisionImplementationAddressRule) error {
+				slot := addressSlot{a.target.id, a.network.ConnectionId, rule.AddressDomainId, rule.PrefixId}
+				if _, exists := requests[slot]; exists {
+					return nil
+				}
+				return add(gi, a, rule)
+			}); err != nil {
+				return nil, nil, nil, err
 			}
 		}
 		for _, a := range attachments[gi] {
@@ -174,6 +250,11 @@ func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID
 					_, ok := requests[addressSlot{a.target.id, a.network.ConnectionId, ref.Domain, ref.Prefix}]
 					return ok
 				})
+				if !match {
+					match = slices.ContainsFunc(values(g.AddressRules), func(rule h.ProvisionImplementationAddressRule) bool {
+						return rule.AddressFamily != nil && string(*rule.AddressFamily) == addressFamily(v.Cidr) && attachmentScope(a, rule)
+					})
+				}
 				if match {
 					continue
 				}
@@ -187,6 +268,8 @@ func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID
 				}
 				ref := candidates[0]
 				rule := h.ProvisionImplementationAddressRule{AddressDomainId: ref.Domain, PrefixId: ref.Prefix, Purpose: a.network.Purpose, NetworkGroup: a.network.Group, Gateway: v.Gateway, RouteTable: v.RouteTable, RulePriority: v.RulePriority, SourceCidr: v.SourceCidr}
+				family := h.ProvisionImplementationAddressRuleAddressFamily(addressFamily(v.Cidr))
+				rule.AddressFamily = &family
 				if err := add(gi, a, rule); err != nil {
 					return nil, nil, nil, err
 				}
@@ -195,6 +278,20 @@ func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID
 	}
 	if err := deriveHostRouting(intents); err != nil {
 		return nil, nil, nil, err
+	}
+	if scope := opts.scope; scope != nil {
+		ports, err := addressScopePorts(*scope, groups, networks)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		domains := map[uuid.UUID]bool{}
+		for _, i := range intents {
+			if ports[hostAttachmentKey{i.Target, i.Attachment}] && (i.Family == "" || i.Family == string(scope.AddressFamily)) {
+				domains[i.Domain] = true
+			}
+		}
+		// 同池的其他组只参与可用空间计算，独立地址域不进入本次预览。
+		intents = slices.DeleteFunc(intents, func(i cmdb.HostAddressIntent) bool { return !domains[i.Domain] })
 	}
 	if len(intents) == 0 {
 		return out, rows, nil, nil
@@ -227,7 +324,10 @@ func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID
 				if !errors.As(err, &problem) || problem.Code != "IPAM_ALLOCATION_CONFLICT" {
 					return nil, rows, refs, err
 				}
-				// Allocation changed after preview; this entire domain rolled back. Other domains continue.
+				if opts.reviewedDomains[domain] {
+					return nil, rows, refs, businessFailure(409, "ADDRESS_PREVIEW_CHANGED", "网段占用已变化，请重新预览本组地址")
+				}
+				// 旧方案没有确认过逐口预览时，继续沿用地址域独立提交的语义。
 				for i := range result {
 					if result[i].Status != "conflict" {
 						result[i].Status = "conflict"
@@ -254,6 +354,18 @@ func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID
 		}
 	}
 	rows = append(rows, allocated...)
+	type assignedAddress struct {
+		target, connection uuid.UUID
+		cidr               netip.Prefix
+	}
+	positions := make(map[assignedAddress]int)
+	for _, g := range out {
+		for j, old := range g.Addresses {
+			ip, _ := netip.ParsePrefix(old.Cidr)
+			positions[assignedAddress{old.TargetId, old.ConnectionId, ip}] = j
+		}
+	}
+
 	for _, v := range allocated {
 		if v.Status == "conflict" || v.Cidr == nil {
 			continue
@@ -261,11 +373,8 @@ func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID
 		req := requests[addressSlot{v.TargetId, v.ConnectionId, *v.AddressDomainId, *v.PrefixId}]
 		a := h.ProvisionImplementationAddress{TargetId: v.TargetId, ConnectionId: v.ConnectionId, Cidr: *v.Cidr, Gateway: v.Gateway, RouteTable: v.RouteTable, SourceCidr: v.SourceCidr, RulePriority: v.RulePriority}
 		ip, _ := netip.ParsePrefix(a.Cidr)
-		idx := slices.IndexFunc(out[req.group].Addresses, func(old h.ProvisionImplementationAddress) bool {
-			existing, _ := netip.ParsePrefix(old.Cidr)
-			return old.TargetId == a.TargetId && old.ConnectionId == a.ConnectionId && existing == ip
-		})
-		if idx >= 0 {
+		key := assignedAddress{a.TargetId, a.ConnectionId, ip}
+		if idx, exists := positions[key]; exists {
 			out[req.group].Addresses[idx] = a
 		} else if t, inherited := addInheritedRoute(targets[a.TargetId], a); inherited {
 			// 只有 CMDB 确认的分配结果可以补足已发布 CIDR 的路由参数。
@@ -273,6 +382,7 @@ func (s *Service) implementationAddresses(r *http.Request, targets map[uuid.UUID
 				targets[a.TargetId] = t
 			}
 		} else {
+			positions[key] = len(out[req.group].Addresses)
 			out[req.group].Addresses = append(out[req.group].Addresses, a)
 		}
 	}

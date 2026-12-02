@@ -24,6 +24,7 @@ type HostAddressIntent struct {
 	Bond                                            bool
 	VLAN                                            int
 	Purpose                                         string
+	Family, Segment, SegmentIssue                   string
 	Start, Gateway, SourceCIDR                      *string
 	RouteTable, RulePriority                        *int
 	Fixed                                           []string
@@ -333,15 +334,48 @@ func (s *Service) hostAddressDomain(r *http.Request, tx pgx.Tx, p iam.Principal,
 	}
 	seen := map[string]bool{}
 	next := map[string]netip.Addr{}
+	segments := hostSegments(*p.ProjectID, space, intents, bindings)
+	children := newSegmentPrefixes(space, segments)
+	// 已登记的小网段属于其独立三层网络。大池分配也须绕过这些网段。
+	nested := make(map[string][]netip.Prefix)
+	poolChildren := func(prefix netip.Prefix) []netip.Prefix {
+		key := prefix.String()
+		if blocks, ok := nested[key]; ok {
+			return blocks
+		}
+		var blocks []netip.Prefix
+		for _, child := range space.prefixes {
+			c := netip.MustParsePrefix(child.Prefix)
+			if c.Bits() > prefix.Bits() && prefix.Contains(c.Addr()) {
+				blocks = append(blocks, c)
+			}
+		}
+		for _, child := range children {
+			c := netip.MustParsePrefix(child.Prefix)
+			if c.Bits() > prefix.Bits() && prefix.Contains(c.Addr()) {
+				blocks = append(blocks, c)
+			}
+		}
+		nested[key] = blocks
+		return blocks
+	}
 	conflict := false
 	for _, i := range intents {
 		row := h.ProvisionImplementationAddressAllocation{TargetId: i.Target, ConnectionId: i.Attachment, AddressDomainId: &domain, PrefixId: &i.Prefix}
-		pfx, ok := space.prefixes[i.Prefix]
+		pfx, issue := childPrefixFor(segments, *p.ProjectID, i, space)
 		prefix, ep := netip.ParsePrefix(pfx.Prefix)
 		b := bindings[i.bindingKey()]
 		row.InterfaceId = b.id
 		msg := ""
-		if !ok || ep != nil {
+		if i.SegmentIssue != "" {
+			msg = i.SegmentIssue
+		} else if issue != "" {
+			msg = issue
+			if seg := segments[segmentID(*p.ProjectID, i)]; seg != nil && seg.exhausted {
+				code := "prefix_exhausted"
+				row.IssueCode = &code
+			}
+		} else if ep != nil {
 			msg = "前缀与所选地址域不符"
 		} else if prefix.Masked().Addr().IsMulticast() {
 			msg = "主机单播分配不能使用多播前缀"
@@ -358,6 +392,16 @@ func (s *Service) hostAddressDomain(r *http.Request, tx pgx.Tx, p iam.Principal,
 		if prefix.Addr().Is6() {
 			family = "ipv6"
 		}
+		if prefix.IsValid() {
+			row.SubnetCidr = &pfx.Prefix
+			if i.Family != "" && i.Family != family {
+				msg = "前缀与所选地址族不符"
+			}
+		}
+		if i.Family != "" {
+			family = i.Family
+		}
+		row.AddressFamily = &family
 		itemID := i.Target.String() + "/" + i.Attachment.String() + "/" + family
 		if seen[itemID] {
 			msg = "同一附件和地址族匹配多条分配规则"
@@ -423,6 +467,17 @@ func (s *Service) hostAddressDomain(r *http.Request, tx pgx.Tx, p iam.Principal,
 					start = pos
 				}
 				for msg == "" && start.IsValid() && prefix.Contains(start) {
+					skipped := false
+					for _, block := range poolChildren(prefix) {
+						if block.Contains(start) {
+							start = lastPrefixAddress(block).Next()
+							skipped = true
+							break
+						}
+					}
+					if skipped {
+						continue
+					}
 					if availableHost(start, prefix, pfx.GatewayIp) && !reserved[start] && !preselected[start] && !gateways[start] && len(space.byAddress[start]) == 0 {
 						ip = start
 						next[pool] = start.Next()
@@ -433,9 +488,15 @@ func (s *Service) hostAddressDomain(r *http.Request, tx pgx.Tx, p iam.Principal,
 				}
 				if !ip.IsValid() && msg == "" {
 					msg = "前缀的可用地址不足"
+					code := "prefix_exhausted"
+					row.IssueCode = &code
+					next[pool] = start
 				}
 			}
 			if ip.IsValid() {
+				if slices.ContainsFunc(poolChildren(prefix), func(block netip.Prefix) bool { return block.Contains(ip) }) {
+					msg = "该地址属于另一个已登记的子网"
+				}
 				if !availableHost(ip, prefix, pfx.GatewayIp) || reserved[ip] || gateways[ip] {
 					msg = "地址已预留或被本次其他接口使用"
 				}
@@ -457,7 +518,7 @@ func (s *Service) hostAddressDomain(r *http.Request, tx pgx.Tx, p iam.Principal,
 		cidr := netip.PrefixFrom(ip, prefix.Bits()).String()
 		row.Cidr = &cidr
 		route := i.routing(ip)
-		if route.Gateway == nil && (i.Purpose == "inband" || i.Purpose == "management") && pfx.GatewayIp != nil {
+		if route.Gateway == nil && (i.Purpose == "inband" || i.Purpose == "management" || route.RouteTable != nil) && pfx.GatewayIp != nil {
 			route.Gateway = pfx.GatewayIp
 		}
 		if route.RouteTable != nil && route.SourceCIDR == nil {
@@ -476,6 +537,11 @@ func (s *Service) hostAddressDomain(r *http.Request, tx pgx.Tx, p iam.Principal,
 	}
 	if savedRevision != nil {
 		return rows, *savedRevision, nil
+	}
+	for _, child := range children {
+		if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.ip_prefix(prefix_id,tenant_id,address_domain_id,prefix,valid_from,created_by) VALUES($1,$2,$3,$4::cidr,transaction_timestamp(),$5)`, child.PrefixId, p.TenantID, domain, child.Prefix, p.UserID); e != nil {
+			return nil, uuid.Nil, e
+		}
 	}
 	for pos, i := range intents {
 		id, e := s.ensureHostIPInterface(r, tx, base, i, bindings[i.bindingKey()])

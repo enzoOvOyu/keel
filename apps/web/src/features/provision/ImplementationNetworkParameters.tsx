@@ -1,982 +1,940 @@
-import { useMemo, useState } from "react";
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
-import { Cable, Plus, Trash2, Eye } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@keel/ui/components/dialog";
-import { InstalledInterfaces, PlanPortBinding } from "./InstalledInterfaces";
-import { DomainForm, PrefixForm } from "../cmdb/AddressSpace";
+  Cable,
+  Cpu,
+  Database,
+  Network,
+  RadioTower,
+  Server,
+} from "lucide-react";
 import { ErrorNotice } from "../admin/common";
-import { ImplementationParameters } from "../kickoff/ImplementationParameters";
+import { InstalledInterfaces, PlanPortBinding } from "./InstalledInterfaces";
+import {
+  NetworkAddressPool,
+  useRuleFamilies,
+  type Family,
+  type PoolRule,
+} from "./NetworkAddressPool";
 import type { Scope, S, Target, Words } from "./ExecutionShared";
 import { PageControls, selectStyle } from "./WorkbenchControls";
 
 type Group = S["ProvisionImplementationGroup"];
 type Source = S["ProvisionImplementationTargetInput"];
-type Rule = NonNullable<Group["address_rules"]>[number];
 type Port = Source["networks"][number];
-type Row = { id: string; label: string; port: Port };
-const familyOf = (v: string) => (v.includes(":") ? "IPv6" : "IPv4");
-function ruleKey(n: {
-  purpose: string;
-  group?: string;
-  network_group?: string;
-}) {
-  return JSON.stringify([n.purpose, n.group ?? n.network_group ?? ""]);
-}
-const purposeLabel = (p: string, w: Words) =>
-  ({
-    compute: w("计算网", "Compute"),
-    gpu_compute: w("计算网", "Compute"),
-    storage: w("存储前端", "Storage front end"),
-    management: w("带内管理", "In-band"),
-    oob: w("带外管理 · BMC", "Out-of-band · BMC"),
-    inband: w("带内管理", "In-band"),
-    storage_backend: w("存储私有后端", "Private storage back end"),
-  })[p] ?? p;
-function RuleEditor({
-  rule,
-  rows,
-  domains,
-  manageIPAM,
-  cacheKey,
-  set,
-  remove,
-  w,
-}: {
-  rule: Rule;
-  rows: Row[];
-  domains: S["CmdbAddressDomain"][];
-  manageIPAM: boolean;
-  cacheKey: unknown[];
-  set: (p: Partial<Rule>) => void;
-  remove: () => void;
-  w: Words;
-}) {
-  const cache = useQueryClient();
-  const [create, setCreate] = useState<"domain" | "prefix">();
-  const [advanced, setAdvanced] = useState(
-    !!(rule.source_cidr || rule.route_table || rule.rule_priority),
-  );
-  const prefixes = useInfiniteQuery({
-    queryKey: [...cacheKey, "ipam-prefixes", rule.address_domain_id],
-    enabled: !!rule.address_domain_id,
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) =>
-      api
-        .GET("/ipam/prefixes", {
-          signal,
-          params: {
-            query: {
-              address_domain_id: rule.address_domain_id,
-              limit: 100,
-              cursor: pageParam,
-            },
-          },
-        })
-        .then(unwrap),
-    getNextPageParam: (p) => p.next_cursor ?? undefined,
-  });
-  const options = prefixes.data?.pages.flatMap((p) => p.items) ?? [];
-  const planes = [
-    ...new Set(rows.map((r) => r.port.plane).filter((v): v is string => !!v)),
-  ].sort();
-  const rails = [
-    ...new Set(
-      rows
-        .filter((r) => !rule.plane || r.port.plane === rule.plane)
-        .map((r) => r.port.rail)
-        .filter((v): v is string => !!v),
-    ),
-  ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  const count = rows.filter(
-    (r) =>
-      (!rule.plane || rule.plane === r.port.plane) &&
-      (!rule.rail || rule.rail === r.port.rail),
-  ).length;
-  return (
-    <div className="space-y-3 border-t py-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium">
-          {rule.network_group || purposeLabel(rule.purpose, w)}
-        </span>
-        {!!planes.length && (
-          <select
-            className={selectStyle}
-            aria-label={w("目标平面", "Target plane")}
-            value={rule.plane ?? ""}
-            onChange={(e) =>
-              set({ plane: e.target.value || undefined, rail: undefined })
-            }
-          >
-            <option value="">{w("所有平面", "All planes")}</option>
-            {planes.map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-        )}
-        {!!rails.length && (
-          <select
-            className={selectStyle}
-            aria-label="Rail"
-            value={rule.rail ?? ""}
-            onChange={(e) => set({ rail: e.target.value || undefined })}
-          >
-            <option value="">{w("所有 Rail", "All rails")}</option>
-            {rails.map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </select>
-        )}
-        <span className="ms-auto text-xs text-muted-foreground">
-          {count} {w("个接口", "interfaces")}
-        </span>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={w("移除地址规则", "Remove address rule")}
-          onClick={remove}
-        >
-          <Trash2 />
-        </Button>
-      </div>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <label className="grid gap-1 text-sm">
-          {w("地址域 / VRF", "Address domain / VRF")}
-          <select
-            className={selectStyle}
-            value={rule.address_domain_id ?? ""}
-            onChange={(e) =>
-              set({
-                address_domain_id: e.target.value || undefined,
-                prefix_id: undefined,
-              })
-            }
-          >
-            <option value="">{w("选择地址域", "Select domain")}</option>
-            {domains.map((d) => (
-              <option key={d.address_domain_id} value={d.address_domain_id}>
-                {d.name}
-                {d.vrf_name ? " · " + d.vrf_name : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 text-sm">
-          {w("分配前缀", "Source prefix")}
-          <select
-            className={selectStyle}
-            value={rule.prefix_id ?? ""}
-            disabled={!rule.address_domain_id}
-            onChange={(e) => {
-              const p = options.find((p) => p.prefix_id === e.target.value);
-              set({
-                prefix_id: e.target.value || undefined,
-                gateway: p?.gateway_ip ?? undefined,
-              });
-            }}
-          >
-            <option value="">{w("选择前缀", "Select prefix")}</option>
-            {options.map((p) => (
-              <option key={p.prefix_id} value={p.prefix_id}>
-                {p.prefix}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 text-sm">
-          {w("起始地址（可选）", "Starting address (optional)")}
-          <Input
-            className="font-mono"
-            value={rule.start_address ?? ""}
-            onChange={(e) =>
-              set({ start_address: e.target.value || undefined })
-            }
-          />
-        </label>
-      </div>
-      {manageIPAM && (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="link" size="xs" onClick={() => setCreate("domain")}>
-            {w("登记地址域", "Register address domain")}
-          </Button>
-          {rule.address_domain_id && (
-            <Button
-              variant="link"
-              size="xs"
-              onClick={() => setCreate("prefix")}
-            >
-              {w("登记前缀", "Register prefix")}
-            </Button>
-          )}
-        </div>
-      )}
-      <Dialog
-        open={!!create}
-        onOpenChange={(open) => {
-          if (!open) setCreate(undefined);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {create === "domain"
-                ? w("登记地址域", "Register address domain")
-                : w("登记前缀", "Register prefix")}
-            </DialogTitle>
-          </DialogHeader>
-          {create === "domain" ? (
-            <DomainForm
-              done={async (d) => {
-                set({
-                  address_domain_id: d.address_domain_id,
-                  prefix_id: undefined,
-                  gateway: undefined,
-                });
-                setCreate(undefined);
-                await Promise.all([
-                  cache.invalidateQueries({
-                    queryKey: [...cacheKey, "ipam-domains"],
-                  }),
-                  cache.invalidateQueries({ queryKey: ["cmdb"] }),
-                ]);
-              }}
-            />
-          ) : (
-            create === "prefix" &&
-            rule.address_domain_id && (
-              <PrefixForm
-                domainId={rule.address_domain_id}
-                done={async (p) => {
-                  set({
-                    prefix_id: p.prefix_id,
-                    gateway: p.gateway_ip || undefined,
-                  });
-                  setCreate(undefined);
-                  await Promise.all([
-                    cache.invalidateQueries({
-                      queryKey: [
-                        ...cacheKey,
-                        "ipam-prefixes",
-                        rule.address_domain_id,
-                      ],
-                    }),
-                    cache.invalidateQueries({ queryKey: ["cmdb"] }),
-                  ]);
-                }}
-              />
-            )
-          )}
-        </DialogContent>
-      </Dialog>
-      <ErrorNotice error={prefixes.error} />
-      {prefixes.hasNextPage && (
-        <Button
-          size="sm"
-          variant="link"
-          onClick={() => prefixes.fetchNextPage()}
-        >
-          {w("加载更多前缀", "Load more prefixes")}
-        </Button>
-      )}
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="grid min-w-48 gap-1 text-xs text-muted-foreground">
-          {w("网关（可选）", "Gateway (optional)")}
-          <Input
-            value={rule.gateway ?? ""}
-            onChange={(e) => set({ gateway: e.target.value || undefined })}
-          />
-        </label>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-pressed={advanced}
-          onClick={() => setAdvanced(!advanced)}
-        >
-          {w("源策略路由", "Source policy routing")}
-        </Button>
-      </div>
-      {advanced && (
-        <div className="grid gap-2 sm:grid-cols-3">
-          {(["source_cidr", "route_table", "rule_priority"] as const).map(
-            (field, i) => (
-              <label
-                key={field}
-                className="grid gap-1 text-xs text-muted-foreground"
-              >
-                {
-                  [
-                    w("源网段", "Source CIDR"),
-                    w("路由表", "Route table"),
-                    w("规则优先级", "Rule priority"),
-                  ][i]
-                }
-                <Input
-                  type={i > 0 ? "number" : "text"}
-                  value={rule[field] ?? ""}
-                  onChange={(e) =>
-                    set({
-                      [field]: e.target.value
-                        ? i > 0
-                          ? Number(e.target.value)
-                          : e.target.value
-                        : undefined,
-                    })
-                  }
-                />
-              </label>
-            ),
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-export function NetworkParameters({
-  group,
-  groups,
-  sources,
-  allSources,
-  readOnly,
-  targets,
-  scope,
-  batch,
-  cacheKey,
-  patch,
-  w,
-}: {
+type Link = NonNullable<Source["host_links"]>[number];
+type Address = Group["addresses"][number];
+type Review = S["ProvisionImplementationAddressScope"];
+type Allocation = S["ProvisionImplementationAddressAllocation"];
+type Row = {
+  source: Source;
+  label: string;
+  port: Port;
+  links: Link[];
+  management?: string;
+};
+type Props = {
   group: Group;
   groups: Group[];
+  releasedTargets: ReadonlySet<string>;
   sources: Source[];
-  allSources: Source[];
   readOnly: boolean;
   targets: Target[];
   scope: Scope;
   batch: S["ProvisionBatch"];
   cacheKey: unknown[];
-  patch: (p: Partial<Group>) => void;
+  patch: (values: Partial<Group>) => void;
+  w: Words;
+};
+const familyOf = (ip: string): Family => (ip.includes(":") ? "ipv6" : "ipv4");
+const networkKey = (purpose: string, name: string) =>
+  JSON.stringify([purpose, name]);
+const rowKey = (target: string, port: string) => target + "/" + port;
+const pageSize = 20;
+const networkInfo = (p: string, w: Words) =>
+  (
+    ({
+      compute: [w("计算网", "Compute"), Cpu, 0],
+      gpu_compute: [w("计算网", "Compute"), Cpu, 0],
+      storage: [w("存储前端", "Storage front end"), Database, 1],
+      management: [w("带内管理", "In-band management"), Network, 2],
+      inband: [w("带内管理", "In-band management"), Network, 2],
+      oob: [w("带外管理", "Out-of-band management"), RadioTower, 3],
+      storage_backend: [
+        w("存储私有后端", "Private storage back end"),
+        Database,
+        4,
+      ],
+    }) as const
+  )[p] ?? ([p, Cable, 5] as const);
+const sameScope = (a: Review, b: Review) =>
+  a.group_name === b.group_name &&
+  a.purpose === b.purpose &&
+  a.network_group === b.network_group &&
+  a.address_family === b.address_family;
+
+function FixedAddress({
+  row,
+  family,
+  current,
+  apply,
+  cancel,
+  w,
+}: {
+  row: Row;
+  family: Family;
+  current?: Address;
+  apply: (a?: Address) => void;
+  cancel: () => void;
   w: Words;
 }) {
-  const writable =
-    !readOnly && scope.permissions.includes("provision.plan.write");
-  const [selected, setSelected] = useState("");
-  const [af, setAF] = useState("IPv4");
-  const [page, setPage] = useState(0);
-  const [previewPage, setPreviewPage] = useState(0);
-  const labels = useMemo(
-    () => new Map(targets.map((t) => [t.target_id, t.display_name])),
-    [targets],
-  );
-  const portsByConnection = useMemo(() => {
-    const map = new Map<string, Port>();
-    for (const target of allSources)
-      for (const port of target.networks)
-        map.set(target.target_id + "/" + port.connection_id, port);
-    return map;
-  }, [allSources]);
-  const sourcesById = useMemo(
-    () => new Map(sources.map((s) => [s.target_id, s])),
-    [sources],
-  );
-  const releasedLinks = useMemo(() => {
-    const map = new Map<string, NonNullable<Source["host_links"]>>();
-    for (const target of sources)
-      for (const link of target.host_links ?? []) {
-        const id =
-          link.bond_id && link.bond_owner_id === target.asset_id
-            ? link.bond_id
-            : link.connection_id;
-        const k = target.target_id + "/" + id;
-        const group = map.get(k);
-        if (group) group.push(link);
-        else map.set(k, [link]);
-      }
-    return map;
-  }, [sources]);
-  const sections = useMemo(() => {
-    const m = new Map<string, Row[]>();
-    for (const s of sources)
-      for (const port of s.networks) {
-        const key = ruleKey(port),
-          row = {
-            id: s.target_id,
-            label: labels.get(s.target_id) ?? s.label ?? s.target_id,
-            port,
-          };
-        const list = m.get(key);
-        if (list) list.push(row);
-        else m.set(key, [row]);
-      }
-    return m;
-  }, [sources, labels]);
-  const key = sections.has(selected) ? selected : sections.keys().next().value;
-  const rows = key ? (sections.get(key) ?? []) : [];
-  const port = rows[0]?.port;
-  const domains = useInfiniteQuery({
-    queryKey: [...cacheKey, "ipam-domains"],
-    enabled: !!port,
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) =>
-      api
-        .GET("/ipam/address-domains", {
-          signal,
-          params: {
-            query: { project_id: scope.project, limit: 100, cursor: pageParam },
-          },
-        })
-        .then(unwrap),
-    getNextPageParam: (p) => p.next_cursor ?? undefined,
-  });
-  const availableDomains = domains.data?.pages.flatMap((p) => p.items) ?? [];
-  const rules = group.address_rules ?? [];
-  const addrMap = useMemo(
-    () =>
-      new Map(
-        group.addresses.map((a) => [
-          [a.target_id, a.connection_id, familyOf(a.cidr)].join("/"),
-          a,
-        ]),
-      ),
-    [group.addresses],
-  );
-  const [editing, setEditing] = useState<Row>();
-  const [address, setAddress] = useState("");
-  const [routing, setRouting] = useState<
-    Pick<
-      Group["addresses"][number],
-      "gateway" | "source_cidr" | "route_table" | "rule_priority"
-    >
-  >({});
-  const [invalid, setInvalid] = useState("");
-  const editable = rows.filter((r) => r.port.allow_address);
-  const assigned = editable.filter(
-    (r) =>
-      r.port.published_cidrs.some((c) => familyOf(c) === af) ||
-      addrMap.has([r.id, r.port.connection_id, af].join("/")),
-  ).length;
-  const preview = useMutation({
-    mutationFn: ({
-      groups: input,
-      offset,
-    }: {
-      groups: Group[];
-      offset: number;
-    }) =>
-      api
-        .POST("/provision/batches/{batch_id}/workbench/addresses", {
-          params: {
-            path: { batch_id: batch.batch_id },
-            query: { limit: 20, offset },
-            header: csrfHeaders(),
-          },
-          body: { groups: input, action: "draft" },
-        })
-        .then(unwrap),
-  });
-
-  function show(p: number) {
-    setPreviewPage(p);
-
-    preview.mutate({ groups, offset: p * 20 });
-  }
+  const [cidr, setCidr] = useState(current?.cidr ?? "");
+  const [route, setRoute] = useState<Partial<Address>>(current ?? {});
+  const [invalid, setInvalid] = useState(false);
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">
-          {w("交接网络", "Released networks")}
-        </h3>
-        <ImplementationParameters
-          input={{ cmdb_revision_id: batch.cmdb_revision_id }}
-        />
+    <div className="space-y-2 border-s-2 border-primary/60 p-3">
+      <h4 className="text-sm font-medium">
+        {w("指定固定地址", "Set fixed address")} · {row.label} /{" "}
+        {row.port.bond_name ?? row.port.port_name}
+      </h4>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="grid gap-1 text-xs">
+          IP/CIDR
+          <Input
+            autoFocus
+            value={cidr}
+            onChange={(e) => {
+              setCidr(e.target.value);
+              setInvalid(false);
+            }}
+          />
+        </label>
+        {(
+          ["gateway", "source_cidr", "route_table", "rule_priority"] as const
+        ).map((k, i) => (
+          <label className="grid w-28 gap-1 text-xs" key={k}>
+            {
+              [
+                w("网关", "Gateway"),
+                w("源 CIDR", "Source CIDR"),
+                w("路由表", "Route table"),
+                w("优先级", "Priority"),
+              ][i]
+            }
+            <Input
+              value={route[k] ?? ""}
+              type={i > 1 ? "number" : "text"}
+              onChange={(e) =>
+                setRoute({
+                  ...route,
+                  [k]: e.target.value
+                    ? i > 1
+                      ? Number(e.target.value)
+                      : e.target.value
+                    : undefined,
+                })
+              }
+            />
+          </label>
+        ))}
+        <Button
+          size="sm"
+          onClick={() => {
+            const ip = cidr.trim();
+            if (ip && (!ip.includes("/") || familyOf(ip) !== family)) {
+              setInvalid(true);
+              return;
+            }
+            apply(
+              ip
+                ? {
+                    ...route,
+                    cidr: ip,
+                    target_id: row.source.target_id,
+                    connection_id: row.port.connection_id,
+                  }
+                : undefined,
+            );
+          }}
+        >
+          {w("应用", "Apply")}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={cancel}>
+          {w("取消", "Cancel")}
+        </Button>
       </div>
-      <InstalledInterfaces
-        sources={sources}
-        targets={targets}
-        batch={batch.batch_id}
-        scope={scope}
-        cacheKey={cacheKey}
-        w={w}
-      />
-      {!port ? (
-        <p className="text-sm text-muted-foreground">
+      {invalid && (
+        <p role="alert" className="text-xs text-destructive">
           {w(
-            "本组未交接主机网络接口。",
-            "No host network interfaces were released for this group.",
+            "请填入所选地址族的主机 IP/CIDR。",
+            "Enter a host CIDR in the selected address family.",
           )}
         </p>
+      )}
+    </div>
+  );
+}
+
+export function NetworkParameters(props: Props) {
+  const { sources, targets, w } = props;
+  const [selected, select] = useState("");
+  const [inspect, setInspect] = useState(false);
+  const networks = useMemo(() => {
+    const sections = new Map<string, Row[]>();
+    const byId = new Map(targets.map((t) => [t.target_id, t]));
+    for (const source of sources) {
+      const byAttachment = new Map<string, Link[]>();
+      for (const l of source.host_links ?? []) {
+        const id =
+          l.bond_id && l.bond_owner_id === source.asset_id
+            ? l.bond_id
+            : l.connection_id;
+        const members = byAttachment.get(id) ?? [];
+        members.push(l);
+        byAttachment.set(id, members);
+      }
+      const target = byId.get(source.target_id);
+      for (const port of source.networks) {
+        const key = networkKey(port.purpose, port.group);
+        const rows = sections.get(key) ?? [];
+        rows.push({
+          source,
+          port,
+          label: target?.display_name ?? source.label ?? source.target_id,
+          links: byAttachment.get(port.connection_id) ?? [],
+          management: target?.installed_management_address,
+        });
+        sections.set(key, rows);
+      }
+    }
+    return [...sections].sort(
+      ([, a], [, b]) =>
+        networkInfo(a[0].port.purpose, w)[2] -
+          networkInfo(b[0].port.purpose, w)[2] ||
+        Number(b.some((v) => v.port.technology === "RoCEv2")) -
+          Number(a.some((v) => v.port.technology === "RoCEv2")) ||
+        a[0].port.group.localeCompare(b[0].port.group),
+    );
+  }, [sources, targets, w]);
+  const section = networks.find(([key]) => key === selected) ?? networks[0];
+  return (
+    <div className="min-w-0 space-y-4">
+      <div
+        className="flex flex-wrap items-center gap-1.5"
+        role="group"
+        aria-label={w("交接网络", "Released networks")}
+      >
+        {networks.map(([key, rows]) => {
+          const p = rows[0].port;
+          const [label, Icon] = networkInfo(p.purpose, w);
+          return (
+            <Button
+              key={key}
+              size="sm"
+              variant={!inspect && key === section?.[0] ? "secondary" : "ghost"}
+              aria-pressed={!inspect && key === section?.[0]}
+              onClick={() => {
+                select(key);
+                setInspect(false);
+              }}
+            >
+              <Icon />
+              {label}
+              {p.group && p.group !== p.purpose && (
+                <span className="text-xs opacity-75">{p.group}</span>
+              )}
+            </Button>
+          );
+        })}
+        <Button
+          className="ms-auto"
+          size="sm"
+          variant={inspect ? "secondary" : "ghost"}
+          aria-pressed={inspect}
+          onClick={() => setInspect(!inspect)}
+        >
+          <Server />
+          {w("网卡回采", "NIC inventory")}
+        </Button>
+      </div>
+      {inspect ? (
+        <InstalledInterfaces
+          sources={sources}
+          targets={targets}
+          batch={props.batch.batch_id}
+          scope={props.scope}
+          cacheKey={props.cacheKey}
+          w={w}
+        />
+      ) : section ? (
+        <NetworkSection key={section[0]} rows={section[1]} {...props} />
       ) : (
-        <>
-          <div className="flex flex-wrap gap-2">
-            {[...sections].map(([k, entries]) => {
-              const l = entries[0].port;
-              return (
-                <Button
-                  variant={k === key ? "secondary" : "outline"}
-                  size="sm"
-                  key={k}
-                  aria-pressed={k === key}
-                  onClick={() => {
-                    setSelected(k);
-                    setPage(0);
-                    setEditing(undefined);
-                  }}
-                >
-                  <Cable />
-                  {purposeLabel(l.purpose, w)}
-                  {l.group && " · " + l.group}{" "}
-                  <span className="font-mono text-xs">{entries.length}</span>
-                </Button>
-              );
-            })}
-          </div>
-          {editable.length > 0 && (
-            <section className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold">
-                  {w("地址分配规则", "Address allocation rules")}
-                </h3>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={!editable.length || !writable}
-                  onClick={() =>
-                    patch({
-                      address_rules: [
-                        ...rules,
-                        {
-                          purpose: port.purpose,
-                          network_group: port.group,
-                          address_domain_id:
-                            availableDomains.length === 1
-                              ? availableDomains[0].address_domain_id
-                              : undefined,
-                        },
-                      ],
-                    })
-                  }
-                >
-                  <Plus />
-                  {w("新增规则", "Add rule")}
-                </Button>
-              </div>
-              {!rules.some((r) => ruleKey(r) === key) && (
-                <p className="text-sm text-muted-foreground">
-                  {editable.length
-                    ? w(
-                        assigned === editable.length
-                          ? "此网络已有逐机地址。"
-                          : "可按网段、平面或 Rail 为未分配接口批量配址。",
-                        assigned === editable.length
-                          ? "Addresses are assigned for this network."
-                          : "Allocate missing addresses by subnet, plane or rail.",
-                      )
-                    : w(
-                        "此网络由其专用管理流程配置。",
-                        "This network is configured through its own management plane.",
-                      )}
-                </p>
-              )}
-              {rules.map(
-                (rule, i) =>
-                  ruleKey(rule) === key && (
-                    <fieldset key={i} disabled={!writable}>
-                      <RuleEditor
-                        rule={rule}
-                        rows={editable}
-                        domains={availableDomains}
-                        manageIPAM={scope.permissions.includes(
-                          "cmdb.ipam.manage",
-                        )}
-                        cacheKey={cacheKey}
-                        set={(change) =>
-                          patch({
-                            address_rules: rules.map((r, j) =>
-                              i === j ? { ...r, ...change } : r,
-                            ),
-                          })
-                        }
-                        remove={() =>
-                          patch({
-                            address_rules: rules.filter((_, j) => i !== j),
-                          })
-                        }
-                        w={w}
-                      />
-                    </fieldset>
-                  ),
-              )}
-              {domains.hasNextPage && (
-                <Button
-                  size="sm"
-                  variant="link"
-                  onClick={() => domains.fetchNextPage()}
-                >
-                  {w("更多地址域", "More address domains")}
-                </Button>
-              )}
-              <ErrorNotice error={domains.error} />
-            </section>
+        <p className="text-sm text-muted-foreground">
+          {w(
+            "本组尚未交接主机网络接口。",
+            "No host interfaces were released for this group.",
           )}
-          <section className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold">
-                {w("逐机接口与固定地址", "Interfaces & fixed addresses")}
-              </h3>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function NetworkSection(props: Props & { rows: Row[] }) {
+  const { rows, group, w } = props;
+  const p = rows[0].port;
+  const savedFamily = group.address_rules?.find(
+    (r) => r.network_group === p.group && r.purpose === p.purpose,
+  )?.address_family;
+  const families = new Set(
+    rows.flatMap((r) => r.port.published_cidrs.map(familyOf)),
+  );
+  const [family, setFamily] = useState<Family>(
+    savedFamily ??
+      (families.size === 1 && families.has("ipv6") ? "ipv6" : "ipv4"),
+  );
+  const roce = rows.some((r) => r.port.technology === "RoCEv2");
+  return (
+    <>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-semibold">
+            {roce ? "RoCEv2 " : ""}
+            {networkInfo(p.purpose, w)[0]}
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {new Set(rows.map((r) => r.source.target_id)).size}{" "}
+            {w("台服务器", "servers")} · {rows.length}{" "}
+            {w("个规划接口", "planned interfaces")}
+          </p>
+        </div>
+        {rows.some((r) => r.port.allow_address) && (
+          <div
+            role="group"
+            aria-label={w("地址族", "Address family")}
+            className="inline-flex rounded-md border p-0.5"
+          >
+            {(["ipv4", "ipv6"] as const).map((f) => (
+              <Button
+                key={f}
+                size="xs"
+                variant={family === f ? "secondary" : "ghost"}
+                onClick={() => setFamily(f)}
+                aria-pressed={f === family}
+              >
+                {f === "ipv4" ? "IPv4" : "IPv6"}
+              </Button>
+            ))}
+          </div>
+        )}
+      </header>
+      <AddressWorkspace key={family} {...props} family={family} />
+    </>
+  );
+}
+
+function AddressWorkspace({
+  rows,
+  group,
+  groups,
+  releasedTargets,
+  scope,
+  batch,
+  patch,
+  readOnly,
+  family,
+  w,
+}: Props & { rows: Row[]; family: Family }) {
+  const port = rows[0].port;
+  const writable =
+    !readOnly && scope.permissions.includes("provision.plan.write");
+  const editable = useMemo(
+    () => rows.filter((r) => r.port.allow_address),
+    [rows],
+  );
+  const scopeKey: Review = {
+    group_name: group.name,
+    purpose: port.purpose,
+    network_group: port.group,
+    address_family: family,
+  };
+  const relevant = (rule: PoolRule) =>
+    rule.network_group === port.group && rule.purpose === port.purpose;
+  const stored = group.address_rules ?? [];
+  const legacyFamilies = useRuleFamilies(
+    stored.filter(relevant),
+    scope.project,
+  );
+  const active = stored.filter(
+    (r) =>
+      relevant(r) &&
+      (r.address_family ?? legacyFamilies[r.prefix_id ?? ""]) === family,
+  );
+  const coverageKey = (r: { plane?: string; rail?: string }) =>
+    JSON.stringify([r.plane ?? "", r.rail ?? ""]);
+  const boundaries = new Map<string, { plane?: string; rail?: string }>();
+  boundaries.set(coverageKey({}), {});
+  for (const { port: p } of editable) {
+    for (const item of [
+      p.plane ? { plane: p.plane } : undefined,
+      p.rail ? { rail: p.rail } : undefined,
+      p.plane && p.rail ? { plane: p.plane, rail: p.rail } : undefined,
+    ]) {
+      if (item) boundaries.set(coverageKey(item), item);
+    }
+  }
+  const [coverage, setCoverage] = useState(() => coverageKey(active[0] ?? {}));
+  const boundary = boundaries.get(coverage) ?? {};
+  const slot = active.find((r) => coverageKey(r) === coverage);
+  const defaultRule: PoolRule = {
+    purpose: port.purpose,
+    network_group: port.group,
+    address_family: family,
+    ...boundary,
+  };
+  const allTagged =
+    editable.length > 0 && editable.every((r) => r.port.vlan_id);
+  if (allTagged && new Set(editable.map((r) => r.port.vlan_id)).size > 1)
+    defaultRule.subnet_by = "vlan";
+  const [editingRule, setEditingRule] = useState<PoolRule>();
+  const rule = editingRule ?? slot ?? defaultRule;
+  const [page, setPage] = useState(0);
+  const [fixed, setFixed] = useState<Row>();
+  const [notice, setNotice] = useState("");
+  const [display, setDisplay] =
+    useState<S["ProvisionImplementationAddressPreview"]>();
+  const seq = useRef(0);
+  const controller = useRef<AbortController | undefined>(undefined);
+  useEffect(
+    () => () => {
+      seq.current++;
+      controller.current?.abort();
+    },
+    [],
+  );
+  const reset = () => {
+    seq.current++;
+    controller.current?.abort();
+    setDisplay(undefined);
+    setPage(0);
+    setNotice("");
+  };
+  const oldReviews = () =>
+    group.address_reviews?.filter((r) => !sameScope(r, scopeKey));
+  const baseRules = (r?: PoolRule) => {
+    const kept = stored
+      .filter((v) => !r || v !== slot)
+      .map((v) =>
+        v.address_family || !legacyFamilies[v.prefix_id ?? ""]
+          ? v
+          : { ...v, address_family: legacyFamilies[v.prefix_id!] },
+      );
+    return r ? [...kept, r] : kept;
+  };
+  const updateRule = (r: PoolRule) => {
+    reset();
+    setEditingRule(r);
+    if (r.prefix_id && r.address_domain_id)
+      patch({ address_rules: baseRules(r), address_reviews: oldReviews() });
+    else if (slot)
+      patch({
+        address_rules: stored.filter((v) => v !== slot),
+        address_reviews: oldReviews(),
+      });
+  };
+  const [activeDoc, setActiveDoc] = useState<Group[]>();
+  const run = useMutation({
+    mutationFn: async ({
+      doc,
+      p,
+      request,
+      signal,
+    }: {
+      doc: Group[];
+      p: number;
+      request: number;
+      signal: AbortSignal;
+    }) => {
+      const data = unwrap(
+        await api.POST("/provision/batches/{batch_id}/workbench/addresses", {
+          params: {
+            path: { batch_id: batch.batch_id },
+            query: { limit: pageSize, offset: p * pageSize },
+            header: csrfHeaders(),
+          },
+          signal,
+          body: { groups: doc, action: "draft", address_scope: scopeKey },
+        }),
+      );
+      return { data, request, p };
+    },
+    onSuccess: ({ data, request, p }) => {
+      if (seq.current !== request) return;
+      setDisplay(data);
+      setPage(p);
+      if (!p && data.review?.digest && writable) {
+        patch({ address_reviews: [...(oldReviews() ?? []), data.review] });
+      }
+    },
+  });
+  const fixedMap = useMemo(
+    () =>
+      new Map(
+        group.addresses
+          .filter((a) => familyOf(a.cidr) === family)
+          .map((a) => [rowKey(a.target_id, a.connection_id), a]),
+      ),
+    [group.addresses, family],
+  );
+  const byId = useMemo(
+    () =>
+      new Map(
+        rows.map((r) => [rowKey(r.source.target_id, r.port.connection_id), r]),
+      ),
+    [rows],
+  );
+  const released = editable.some((r) =>
+    r.port.published_cidrs.some((c) => familyOf(c) === family),
+  );
+  const load = (doc: Group[], p: number) => {
+    controller.current?.abort();
+    controller.current = new AbortController();
+    run.mutate({
+      doc,
+      p,
+      request: ++seq.current,
+      signal: controller.current.signal,
+    });
+  };
+  function allocate(r?: PoolRule) {
+    reset();
+    if (!r && !active.length && !released && !fixedMap.size) {
+      setNotice(
+        w(
+          "为这个网络选择分配网段，或在这里登记 CIDR。",
+          "Choose an address pool for this network, or register its CIDR here.",
+        ),
+      );
+      return;
+    }
+    const rules = baseRules(r);
+    const revised = {
+      ...group,
+      address_rules: rules,
+      address_reviews: oldReviews(),
+    };
+    const domains = new Set(
+      rules.filter(relevant).map((v) => v.address_domain_id),
+    );
+    const doc = groups.flatMap((g) => {
+      const item = g === group ? revised : g;
+      const applicable = (item.address_rules ?? []).filter(
+        (v) => g === group || !domains.size || domains.has(v.address_domain_id),
+      );
+      const targetIds =
+        g === group ||
+        applicable.length ||
+        item.addresses.length ||
+        item.address_reviews?.length
+          ? item.target_ids
+          : item.target_ids.filter((id) => releasedTargets.has(id));
+      if (!targetIds.length) return [];
+      return [
+        {
+          name: item.name,
+          kind: item.kind,
+          target_ids: targetIds,
+          packages: [],
+          services: [],
+          addresses: item.addresses,
+          address_rules: applicable,
+          address_reviews: item.address_reviews,
+        },
+      ];
+    });
+    if (r) {
+      patch({ address_rules: rules, address_reviews: revised.address_reviews });
+      setEditingRule(undefined);
+    }
+    setActiveDoc(doc);
+    load(doc, 0);
+  }
+  const pending = new Map<string, { total: number; missing: number }>();
+  for (const row of editable) {
+    const plane = row.port.plane ?? "";
+    const count = pending.get(plane) ?? { total: 0, missing: 0 };
+    count.total++;
+    if (
+      !row.port.published_cidrs.some((v) => familyOf(v) === family) &&
+      !fixedMap.has(rowKey(row.source.target_id, row.port.connection_id))
+    )
+      count.missing++;
+    pending.set(plane, count);
+  }
+  const listed: { row: Row; result?: Allocation }[] = display
+    ? display.allocations.flatMap((a) => {
+        const row = byId.get(rowKey(a.target_id, a.connection_id));
+        return row ? [{ row, result: a }] : [];
+      })
+    : rows
+        .slice(page * pageSize, (page + 1) * pageSize)
+        .map((row) => ({ row }));
+  const status = (a?: Allocation) =>
+    a
+      ? ({
+          proposed: w("拟分配", "Proposed"),
+          planned: w("沿用规划", "Retain planned"),
+          allocated: w("IPAM 已分配", "IPAM assigned"),
+          conflict: w("待处理", "Needs attention"),
+          unmapped: w("待选网段", "Choose a subnet"),
+        }[a.status] ?? a.status)
+      : "";
+  const outcomes = display?.allocations.reduce(
+    (counts, row) => {
+      const state =
+        row.status === "planned" || row.status === "allocated"
+          ? "retained"
+          : row.status;
+      counts[state] = (counts[state] ?? 0) + 1;
+      return counts;
+    },
+    {} as Record<string, number>,
+  );
+  const changePage = (p: number) => {
+    if (display && activeDoc) load(activeDoc, p);
+    else setPage(p);
+  };
+  return (
+    <div className="space-y-3">
+      {editable.length > 0 && (
+        <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs tabular-nums">
+          {display?.review?.digest && (
+            <strong role="status">
+              {w(
+                "已预览，确认方案时写入 IPAM",
+                "Preview ready · saved to IPAM on plan confirmation",
+              )}
+            </strong>
+          )}
+          {[...pending]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([plane, c]) => (
+              <span key={plane}>
+                {plane && (
+                  <strong>
+                    {w("平面", "Plane")} {plane} ·{" "}
+                  </strong>
+                )}
+                {display ? (
+                  <>
+                    {c.total} {w("个接口", "interfaces")}
+                  </>
+                ) : (
+                  <>
+                    {c.missing} / {c.total}{" "}
+                    {w("口待配址", "ports without an address")}
+                  </>
+                )}
+              </span>
+            ))}
+        </div>
+      )}
+      {!!editable.length && writable && (
+        <>
+          {boundaries.size > 1 && (
+            <label className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              {w("网段适用范围", "Apply pool to")}
               <select
                 className={selectStyle}
-                aria-label={w("地址族", "Address family")}
-                value={af}
+                value={coverage}
                 onChange={(e) => {
-                  setAF(e.target.value);
-                  setEditing(undefined);
+                  setCoverage(e.target.value);
+                  setEditingRule(undefined);
+                  reset();
                 }}
               >
-                <option>IPv4</option>
-                <option>IPv6</option>
-              </select>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {[
-                new Set(rows.map((r) => r.id)).size +
-                  " " +
-                  w("台服务器", "servers"),
-                editable.length +
-                  " " +
-                  w("个可配地址接口", "addressable interfaces"),
-                af +
-                  " " +
-                  w("已指定", "assigned") +
-                  " " +
-                  assigned +
-                  " / " +
-                  editable.length,
-              ].join(" · ")}
-            </p>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="text-xs text-muted-foreground">
-                  <tr>
+                {[...boundaries].map(([key, v]) => (
+                  <option key={key} value={key}>
                     {[
-                      w("服务器", "Server"),
-                      w("接口", "Interface"),
-                      "Plane / Rail",
-                      w("地址 / CIDR", "Address / CIDR"),
-                      "",
-                    ].map((t, i) => (
-                      <th className="py-2 pe-3 font-medium" key={i}>
-                        {t}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {rows.slice(page * 12, page * 12 + 12).map((r) => {
-                    const a = r.port;
-                    const links =
-                      releasedLinks.get(r.id + "/" + a.connection_id) ?? [];
-                    const members = links
-                      .map((l) => l.local_port_name)
-                      .filter(Boolean);
-                    const isBond = links.some(
-                      (l) => l.bond_id === a.connection_id,
-                    );
-                    const linkFlags = new Set<string>();
-                    for (const link of links) {
-                      if (link.line_rate_bps)
-                        linkFlags.add(
-                          (link.line_rate_bps / 1e9).toLocaleString() + " Gb/s",
-                        );
-                      if (link.roce_version === 2) linkFlags.add("RoCEv2");
-                      const priorities =
-                        link.pfc_priorities ??
-                        (link.pfc_priority == null ? [] : [link.pfc_priority]);
-                      if (priorities.length)
-                        linkFlags.add("PFC " + priorities.join(","));
-                      if (link.ecn_enabled != null)
-                        linkFlags.add(
-                          "ECN " +
-                            (link.ecn_enabled ? w("开", "on") : w("关", "off")),
-                        );
-                    }
-                    const published = a.published_cidrs.filter(
-                      (c) => familyOf(c) === af,
-                    );
-                    const fixed = addrMap.get(
-                      [r.id, a.connection_id, af].join("/"),
-                    );
-                    return (
-                      <tr key={r.id + "/" + a.connection_id}>
-                        <td className="py-2 pe-3">{r.label}</td>
-                        <td className="pe-3">
-                          {isBond
-                            ? "Bond · " + members.join(" + ")
-                            : (a.port_name ?? "—")}
-                          <small className="ms-1 text-muted-foreground">
-                            {[
-                              ...new Set(
-                                [a.technology, ...linkFlags].filter(Boolean),
-                              ),
-                            ].join(" · ")}
-                          </small>
-                          {links.map(
-                            (l) =>
-                              l.local_port_id &&
-                              sourcesById.has(r.id) && (
-                                <PlanPortBinding
-                                  key={l.connection_id}
-                                  portId={l.local_port_id}
-                                  source={sourcesById.get(r.id)!}
-                                  choices={group.port_bindings ?? []}
-                                  change={(port_bindings) =>
-                                    patch({ port_bindings })
-                                  }
-                                  writable={writable}
-                                  w={w}
-                                />
-                              ),
-                          )}
-                        </td>
-                        <td className="pe-3 font-mono">
-                          {[a.plane, a.rail].filter(Boolean).join(" / ") || "—"}
-                        </td>
-                        <td className="pe-3 font-mono">
-                          {published.join(", ") || fixed?.cidr || "—"}
-                        </td>
-                        <td className="text-right">
-                          {writable && !published.length && a.allow_address && (
-                            <Button
-                              variant="link"
-                              size="sm"
-                              onClick={() => {
-                                setEditing(r);
-                                setAddress(fixed?.cidr ?? "");
-                                setRouting({
-                                  gateway: fixed?.gateway,
-                                  source_cidr: fixed?.source_cidr,
-                                  route_table: fixed?.route_table,
-                                  rule_priority: fixed?.rule_priority,
-                                });
-                                setInvalid("");
-                              }}
-                            >
-                              {fixed ? w("修改", "Edit") : w("指定", "Set")}
-                            </Button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <PageControls
-              page={page}
-              size={12}
-              total={rows.length}
-              change={setPage}
-              w={w}
-            />
-            {editing && (
-              <div className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
-                <label className="grid gap-1">
-                  {editing.label} ·{" "}
-                  {editing.port.port_name || editing.port.rail} · {af}
-                  <Input
-                    className="font-mono"
-                    aria-label="CIDR"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                  />
-                </label>
-                {(
-                  [
-                    "gateway",
-                    "source_cidr",
-                    "route_table",
-                    "rule_priority",
-                  ] as const
-                ).map((field, i) => (
-                  <label
-                    key={field}
-                    className="grid min-w-28 flex-1 gap-1 text-xs"
-                  >
-                    {
-                      [
-                        w("网关", "Gateway"),
-                        w("源网段", "Source CIDR"),
-                        w("路由表", "Route table"),
-                        w("规则优先级", "Rule priority"),
-                      ][i]
-                    }
-                    <Input
-                      value={routing[field] ?? ""}
-                      type={i > 1 ? "number" : "text"}
-                      onChange={(e) =>
-                        setRouting({
-                          ...routing,
-                          [field]: e.target.value
-                            ? i > 1
-                              ? Number(e.target.value)
-                              : e.target.value
-                            : undefined,
-                        })
-                      }
-                    />
-                  </label>
+                      v.plane && w("平面 ", "Plane ") + v.plane,
+                      v.rail && "Rail " + v.rail,
+                    ]
+                      .filter(Boolean)
+                      .join(" / ") || w("整个网络组", "Entire network group")}
+                    {active.some((r) => coverageKey(r) === key)
+                      ? " · " + w("已设置", "Configured")
+                      : ""}
+                  </option>
                 ))}
+              </select>
+              {slot && (
                 <Button
-                  size="sm"
+                  variant="link"
+                  size="xs"
                   onClick={() => {
-                    const cidr = address.trim();
-                    if (
-                      cidr &&
-                      (!cidr.includes("/") || familyOf(cidr) !== af)
-                    ) {
-                      setInvalid(
-                        w(
-                          "请填写当前地址族的 CIDR。",
-                          "Enter a CIDR in the selected address family.",
-                        ),
-                      );
-                      return;
-                    }
-                    const retained = group.addresses.filter(
-                      (a) =>
-                        !(
-                          a.target_id === editing.id &&
-                          a.connection_id === editing.port.connection_id &&
-                          familyOf(a.cidr) === af
-                        ),
-                    );
+                    reset();
+                    setEditingRule(undefined);
                     patch({
-                      addresses: cidr
-                        ? [
-                            ...retained,
-                            {
-                              ...addrMap.get(
-                                [
-                                  editing.id,
-                                  editing.port.connection_id,
-                                  af,
-                                ].join("/"),
-                              ),
-                              ...routing,
-                              target_id: editing.id,
-                              connection_id: editing.port.connection_id,
-                              cidr,
-                            },
-                          ]
-                        : retained,
+                      address_rules: stored.filter((r) => r !== slot),
+                      address_reviews: oldReviews(),
                     });
-                    setEditing(undefined);
                   }}
                 >
-                  {w("应用", "Apply")}
+                  {w("清除网段设置", "Clear pool selection")}
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setEditing(undefined)}
-                >
-                  {w("取消", "Cancel")}
-                </Button>
-                {invalid && <span role="alert">{invalid}</span>}
-              </div>
-            )}
-          </section>
-          {!!groups.some(
-            (g) =>
-              g.address_rules?.length ||
-              g.addresses.length ||
-              allSources.some(
-                (s) =>
-                  g.target_ids.includes(s.target_id) &&
-                  s.networks.some((n) => n.published_cidrs.length),
-              ),
-          ) && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={preview.isPending}
-              onClick={() => show(0)}
-            >
-              <Eye />
-              {w("预览方案地址分配", "Preview plan addresses")}
-            </Button>
+              )}
+            </label>
           )}
-          <ErrorNotice error={preview.error} />
-          {preview.data && preview.variables?.groups === groups && (
-            <section className="space-y-2 border-t pt-3" aria-live="polite">
-              <h3 className="text-sm font-semibold">
-                {w("本方案地址预览", "Plan address preview")} ·{" "}
-                {preview.data.total}
-              </h3>
-              <div className="divide-y">
-                {preview.data.allocations.map((a, i) => {
-                  const net = portsByConnection.get(
-                    a.target_id + "/" + a.connection_id,
-                  );
-                  return (
-                    <div
-                      key={i}
-                      className="grid gap-1 py-2 text-sm sm:grid-cols-[1fr_1fr_1fr]"
-                    >
-                      <span>
-                        {labels.get(a.target_id) ?? a.target_id}
-                        <small className="block text-muted-foreground">
-                          {net
-                            ? [net.port_name, net.group, net.plane, net.rail]
-                                .filter(Boolean)
-                                .join(" · ")
-                            : a.connection_id}
-                        </small>
-                      </span>
-                      <span className="font-mono">
-                        {a.cidr || "—"}
-                        {a.cidr && !a.reason && (
-                          <small className="block text-muted-foreground">
-                            {[
-                              a.route_table
-                                ? w("路由表 ", "Table ") + a.route_table
-                                : w("主路由表", "Main table"),
-                              a.source_cidr,
-                              a.rule_priority
-                                ? w("优先级 ", "priority ") + a.rule_priority
-                                : "",
-                              a.gateway
-                                ? w("网关 ", "gateway ") + a.gateway
-                                : "",
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
+          <NetworkAddressPool
+            rule={rule}
+            ports={editable
+              .filter(
+                ({ port: p }) =>
+                  (!boundary.plane || p.plane === boundary.plane) &&
+                  (!boundary.rail || p.rail === boundary.rail),
+              )
+              .map((r) => r.port)}
+            scope={scope}
+            family={family}
+            w={w}
+            pending={run.isPending}
+            canInherit={released}
+            update={updateRule}
+            allocate={allocate}
+          />
+          {notice && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {notice}
+            </p>
+          )}
+          <ErrorNotice error={run.error} />
+        </>
+      )}
+      {display && outcomes && (
+        <p className="text-xs text-muted-foreground" role="status">
+          <strong className="text-foreground">
+            {display.total > display.allocations.length
+              ? w("本页预览", "This page")
+              : w("分配预览", "Allocation preview")}
+          </strong>
+          {Object.entries({
+            proposed: w("拟分配", "proposed"),
+            retained: w("沿用", "retained"),
+            unmapped: w("待选网段", "need a subnet"),
+            conflict: w("需处理", "need attention"),
+          })
+            .filter(([state]) => outcomes[state])
+            .map(([state, label]) => (
+              <span key={state}>
+                {" "}
+                · {label} {outcomes[state]}
+              </span>
+            ))}
+        </p>
+      )}
+      {display?.shortages &&
+        Object.entries(display.shortages).map(([cidr, n]) => (
+          <p
+            key={cidr}
+            role="alert"
+            className="text-sm font-medium text-destructive"
+          >
+            {cidr} · {w("还缺", "Short by")} {n}{" "}
+            {w("个可用地址", "available addresses")}
+          </p>
+        ))}
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b text-xs text-muted-foreground">
+            <tr>
+              {[
+                w("服务器", "Server"),
+                w("规划接口", "Planned interface"),
+                "Plane / Rail",
+                w("现有地址", "Existing address"),
+                ...(editable.length
+                  ? [w("分配结果 / CIDR", "Allocation / CIDR"), ""]
+                  : []),
+              ].map((v, i) => (
+                <th className="whitespace-nowrap px-2 py-2 font-medium" key={i}>
+                  {v}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {listed.map(({ row, result }) => {
+              const p = row.port,
+                id = rowKey(row.source.target_id, p.connection_id);
+              const fixedA = fixedMap.get(id);
+              const pub = p.published_cidrs.filter(
+                (ip) => familyOf(ip) === family,
+              );
+              const original =
+                pub.join(", ") ||
+                fixedA?.cidr ||
+                (result?.status === "allocated" ? result.cidr : undefined);
+              const policy = [
+                p.mtu && "MTU " + p.mtu,
+                p.vlan_id && "VLAN " + p.vlan_id,
+                ...new Set(
+                  row.links
+                    .flatMap((l) => [
+                      l.line_rate_bps ? l.line_rate_bps / 1e9 + " Gb/s" : "",
+                      l.pfc_priorities?.length
+                        ? "PFC " + l.pfc_priorities.join(",")
+                        : l.pfc_priority != null
+                          ? "PFC " + l.pfc_priority
+                          : "",
+                      l.ecn_enabled != null
+                        ? "ECN " +
+                          (l.ecn_enabled ? w("开", "on") : w("关", "off"))
+                        : "",
+                    ])
+                    .filter(Boolean),
+                ),
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              return (
+                <tr
+                  key={id + (result?.prefix_id ?? "")}
+                  className="align-top hover:bg-muted/30"
+                >
+                  <td className="px-2 py-2 font-medium">
+                    {row.label}
+                    {p.purpose === "management" && row.management && (
+                      <small className="block font-mono text-muted-foreground">
+                        {w("PXE 管理 IP", "PXE management IP")} {row.management}
+                      </small>
+                    )}
+                  </td>
+                  <td className="px-2 py-2">
+                    <span className="font-mono">
+                      {p.bond_name ?? p.port_name ?? "—"}
+                    </span>
+                    {p.bond_name && (
+                      <small className="block text-muted-foreground">
+                        {row.links
+                          .map((l) => l.local_port_name)
+                          .filter(Boolean)
+                          .join(" + ")}
+                      </small>
+                    )}
+                    {policy && (
+                      <small className="block text-muted-foreground">
+                        {policy}
+                      </small>
+                    )}
+                    {row.links.map(
+                      (l) =>
+                        l.local_port_id && (
+                          <PlanPortBinding
+                            key={l.connection_id}
+                            portId={l.local_port_id}
+                            source={row.source}
+                            choices={group.port_bindings ?? []}
+                            change={(port_bindings) => patch({ port_bindings })}
+                            writable={writable}
+                            w={w}
+                          />
+                        ),
+                    )}
+                  </td>
+                  <td className="px-2 py-2 font-mono">
+                    {[p.plane, p.rail].filter(Boolean).join(" / ") || "—"}
+                  </td>
+                  <td className="px-2 py-2 font-mono">
+                    {original || "—"}
+                    {fixedA && !pub.length && (
+                      <small className="block font-sans text-muted-foreground">
+                        {w("指定地址", "Fixed address")}
+                      </small>
+                    )}
+                  </td>
+                  {!!editable.length && (
+                    <>
+                      <td className="px-2 py-2">
+                        <span className="font-mono">{result?.cidr ?? "—"}</span>
+                        {result && (
+                          <small
+                            className={
+                              result.status === "conflict"
+                                ? "block text-destructive"
+                                : "block text-muted-foreground"
+                            }
+                          >
+                            {result.reason || status(result)}
                           </small>
                         )}
-                      </span>
-                      <span>{a.reason || a.status}</span>
-                    </div>
-                  );
-                })}
-              </div>
-              <PageControls
-                page={previewPage}
-                size={20}
-                total={preview.data.total}
-                change={show}
-                w={w}
-              />
-            </section>
+                        {result?.route_table && (
+                          <small className="block text-muted-foreground">
+                            {w("源路由表", "Source table")} {result.route_table}
+                            {result.gateway ? " · " + result.gateway : ""}
+                          </small>
+                        )}
+                      </td>
+                      <td className="px-1 py-2 text-right">
+                        {writable && p.allow_address && !pub.length && (
+                          <Button
+                            variant="link"
+                            size="xs"
+                            onClick={() => setFixed(row)}
+                          >
+                            {w("指定地址", "Set address")}
+                          </Button>
+                        )}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <PageControls
+        page={page}
+        size={pageSize}
+        total={display?.total ?? rows.length}
+        change={changePage}
+        w={w}
+      />
+      {fixed && (
+        <FixedAddress
+          row={fixed}
+          family={family}
+          current={fixedMap.get(
+            rowKey(fixed.source.target_id, fixed.port.connection_id),
           )}
-        </>
+          w={w}
+          cancel={() => setFixed(undefined)}
+          apply={(a) => {
+            reset();
+            const kept = group.addresses.filter(
+              (x) =>
+                x.target_id !== fixed.source.target_id ||
+                x.connection_id !== fixed.port.connection_id ||
+                familyOf(x.cidr) !== family,
+            );
+            patch({
+              addresses: a ? [...kept, a] : kept,
+              address_reviews: oldReviews(),
+            });
+            setFixed(undefined);
+          }}
+        />
+      )}
+      {port.purpose === "oob" && (
+        <p className="text-xs text-muted-foreground">
+          {w(
+            "BMC 地址沿用带外管理。",
+            "BMC addresses are managed out of band.",
+          )}
+        </p>
       )}
     </div>
   );

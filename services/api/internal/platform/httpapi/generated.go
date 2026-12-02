@@ -11569,6 +11569,66 @@ func (e ProvisionHardwareState) Valid() bool {
 	}
 }
 
+// Defines values for ProvisionImplementationAddressRuleAddressFamily.
+const (
+	ProvisionImplementationAddressRuleAddressFamilyIpv4 ProvisionImplementationAddressRuleAddressFamily = "ipv4"
+	ProvisionImplementationAddressRuleAddressFamilyIpv6 ProvisionImplementationAddressRuleAddressFamily = "ipv6"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionImplementationAddressRuleAddressFamily enum.
+func (e ProvisionImplementationAddressRuleAddressFamily) Valid() bool {
+	switch e {
+	case ProvisionImplementationAddressRuleAddressFamilyIpv4:
+		return true
+	case ProvisionImplementationAddressRuleAddressFamilyIpv6:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionImplementationAddressRuleSubnetBy.
+const (
+	ProvisionImplementationAddressRuleSubnetByPlane     ProvisionImplementationAddressRuleSubnetBy = "plane"
+	ProvisionImplementationAddressRuleSubnetByPlaneRail ProvisionImplementationAddressRuleSubnetBy = "plane_rail"
+	ProvisionImplementationAddressRuleSubnetByRail      ProvisionImplementationAddressRuleSubnetBy = "rail"
+	ProvisionImplementationAddressRuleSubnetByVlan      ProvisionImplementationAddressRuleSubnetBy = "vlan"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionImplementationAddressRuleSubnetBy enum.
+func (e ProvisionImplementationAddressRuleSubnetBy) Valid() bool {
+	switch e {
+	case ProvisionImplementationAddressRuleSubnetByPlane:
+		return true
+	case ProvisionImplementationAddressRuleSubnetByPlaneRail:
+		return true
+	case ProvisionImplementationAddressRuleSubnetByRail:
+		return true
+	case ProvisionImplementationAddressRuleSubnetByVlan:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionImplementationAddressScopeAddressFamily.
+const (
+	ProvisionImplementationAddressScopeAddressFamilyIpv4 ProvisionImplementationAddressScopeAddressFamily = "ipv4"
+	ProvisionImplementationAddressScopeAddressFamilyIpv6 ProvisionImplementationAddressScopeAddressFamily = "ipv6"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionImplementationAddressScopeAddressFamily enum.
+func (e ProvisionImplementationAddressScopeAddressFamily) Valid() bool {
+	switch e {
+	case ProvisionImplementationAddressScopeAddressFamilyIpv4:
+		return true
+	case ProvisionImplementationAddressScopeAddressFamilyIpv6:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisionImplementationDraftAction.
 const (
 	ProvisionImplementationDraftActionConfirm ProvisionImplementationDraftAction = "confirm"
@@ -27513,39 +27573,70 @@ type ProvisionImplementationAddress struct {
 // ProvisionImplementationAddressAllocation defines model for ProvisionImplementationAddressAllocation.
 type ProvisionImplementationAddressAllocation struct {
 	AddressDomainId *openapi_types.UUID `json:"address_domain_id,omitempty"`
+	AddressFamily   *string             `json:"address_family,omitempty"`
 	Cidr            *string             `json:"cidr,omitempty"`
 	ConnectionId    openapi_types.UUID  `json:"connection_id"`
 	Gateway         *string             `json:"gateway,omitempty"`
 	InterfaceId     *openapi_types.UUID `json:"interface_id,omitempty"`
+	IssueCode       *string             `json:"issue_code,omitempty"`
 	PrefixId        *openapi_types.UUID `json:"prefix_id,omitempty"`
 	Reason          *string             `json:"reason,omitempty"`
 	RouteTable      *int                `json:"route_table,omitempty"`
 	RulePriority    *int                `json:"rule_priority,omitempty"`
 	SourceCidr      *string             `json:"source_cidr,omitempty"`
 	Status          string              `json:"status"`
+	SubnetCidr      *string             `json:"subnet_cidr,omitempty"`
 	TargetId        openapi_types.UUID  `json:"target_id"`
 }
 
 // ProvisionImplementationAddressPreview defines model for ProvisionImplementationAddressPreview.
 type ProvisionImplementationAddressPreview struct {
 	Allocations []ProvisionImplementationAddressAllocation `json:"allocations"`
-	Total       int                                        `json:"total"`
+	Review      *ProvisionImplementationAddressScope       `json:"review,omitempty"`
+
+	// Shortages Number of missing host addresses per subnet in the selected scope.
+	Shortages *map[string]int `json:"shortages,omitempty"`
+	Total     int             `json:"total"`
 }
 
 // ProvisionImplementationAddressRule defines model for ProvisionImplementationAddressRule.
 type ProvisionImplementationAddressRule struct {
-	AddressDomainId openapi_types.UUID `json:"address_domain_id,omitempty"`
-	Gateway         *string            `json:"gateway,omitempty"`
-	NetworkGroup    string             `json:"network_group"`
-	Plane           *string            `json:"plane,omitempty"`
-	PrefixId        openapi_types.UUID `json:"prefix_id,omitempty"`
-	Purpose         string             `json:"purpose"`
-	Rail            *string            `json:"rail,omitempty"`
-	RouteTable      *int               `json:"route_table,omitempty"`
-	RulePriority    *int               `json:"rule_priority,omitempty"`
-	SourceCidr      *string            `json:"source_cidr,omitempty"`
-	StartAddress    *string            `json:"start_address,omitempty"`
+	AddressDomainId openapi_types.UUID                               `json:"address_domain_id,omitempty"`
+	AddressFamily   *ProvisionImplementationAddressRuleAddressFamily `json:"address_family,omitempty"`
+	Gateway         *string                                          `json:"gateway,omitempty"`
+	NetworkGroup    string                                           `json:"network_group"`
+	Plane           *string                                          `json:"plane,omitempty"`
+	PrefixId        openapi_types.UUID                               `json:"prefix_id,omitempty"`
+	Purpose         string                                           `json:"purpose"`
+	Rail            *string                                          `json:"rail,omitempty"`
+	RouteTable      *int                                             `json:"route_table,omitempty"`
+	RulePriority    *int                                             `json:"rule_priority,omitempty"`
+	SourceCidr      *string                                          `json:"source_cidr,omitempty"`
+	StartAddress    *string                                          `json:"start_address,omitempty"`
+
+	// SubnetBy Explicit subnet boundaries inside the selected pool. Omit for a shared registered subnet.
+	SubnetBy *ProvisionImplementationAddressRuleSubnetBy `json:"subnet_by,omitempty"`
 }
+
+// ProvisionImplementationAddressRuleAddressFamily defines model for ProvisionImplementationAddressRule.AddressFamily.
+type ProvisionImplementationAddressRuleAddressFamily string
+
+// ProvisionImplementationAddressRuleSubnetBy Explicit subnet boundaries inside the selected pool. Omit for a shared registered subnet.
+type ProvisionImplementationAddressRuleSubnetBy string
+
+// ProvisionImplementationAddressScope defines model for ProvisionImplementationAddressScope.
+type ProvisionImplementationAddressScope struct {
+	AddressFamily ProvisionImplementationAddressScopeAddressFamily `json:"address_family"`
+
+	// Digest Identifies the complete allocation displayed for this scope
+	Digest       *string `json:"digest,omitempty"`
+	GroupName    string  `json:"group_name"`
+	NetworkGroup string  `json:"network_group"`
+	Purpose      string  `json:"purpose"`
+}
+
+// ProvisionImplementationAddressScopeAddressFamily defines model for ProvisionImplementationAddressScope.AddressFamily.
+type ProvisionImplementationAddressScopeAddressFamily string
 
 // ProvisionImplementationAdvice defines model for ProvisionImplementationAdvice.
 type ProvisionImplementationAdvice struct {
@@ -27554,9 +27645,10 @@ type ProvisionImplementationAdvice struct {
 
 // ProvisionImplementationDraft defines model for ProvisionImplementationDraft.
 type ProvisionImplementationDraft struct {
-	Action     *ProvisionImplementationDraftAction `json:"action,omitempty"`
-	BasePlanId *openapi_types.UUID                 `json:"base_plan_id,omitempty"`
-	Groups     []ProvisionImplementationGroup      `json:"groups"`
+	Action       *ProvisionImplementationDraftAction  `json:"action,omitempty"`
+	AddressScope *ProvisionImplementationAddressScope `json:"address_scope,omitempty"`
+	BasePlanId   *openapi_types.UUID                  `json:"base_plan_id,omitempty"`
+	Groups       []ProvisionImplementationGroup       `json:"groups"`
 }
 
 // ProvisionImplementationDraftAction defines model for ProvisionImplementationDraft.Action.
@@ -27564,13 +27656,14 @@ type ProvisionImplementationDraftAction string
 
 // ProvisionImplementationGroup defines model for ProvisionImplementationGroup.
 type ProvisionImplementationGroup struct {
-	AddressRules *[]ProvisionImplementationAddressRule `json:"address_rules,omitempty"`
-	Addresses    []ProvisionImplementationAddress      `json:"addresses"`
-	Kind         ProvisionImplementationGroupKind      `json:"kind"`
-	Name         string                                `json:"name"`
-	Os           *ProvisionImplementationOS            `json:"os,omitempty"`
-	Overrides    *[]ProvisionImplementationOverride    `json:"overrides,omitempty"`
-	Packages     []ProvisionImplementationPackage      `json:"packages"`
+	AddressReviews *[]ProvisionImplementationAddressScope `json:"address_reviews,omitempty"`
+	AddressRules   *[]ProvisionImplementationAddressRule  `json:"address_rules,omitempty"`
+	Addresses      []ProvisionImplementationAddress       `json:"addresses"`
+	Kind           ProvisionImplementationGroupKind       `json:"kind"`
+	Name           string                                 `json:"name"`
+	Os             *ProvisionImplementationOS             `json:"os,omitempty"`
+	Overrides      *[]ProvisionImplementationOverride     `json:"overrides,omitempty"`
+	Packages       []ProvisionImplementationPackage       `json:"packages"`
 
 	// PortBindings Explicit bindings for observed local ports without unique automatic evidence.
 	PortBindings *[]ProvisionNICSelection         `json:"port_bindings,omitempty"`
@@ -27586,14 +27679,17 @@ type ProvisionImplementationGroupKind string
 // ProvisionImplementationNetworkInput defines model for ProvisionImplementationNetworkInput.
 type ProvisionImplementationNetworkInput struct {
 	AllowAddress   bool               `json:"allow_address"`
+	BondName       *string            `json:"bond_name,omitempty"`
 	ConnectionId   openapi_types.UUID `json:"connection_id"`
 	Group          string             `json:"group"`
+	Mtu            *int               `json:"mtu,omitempty"`
 	Plane          *string            `json:"plane,omitempty"`
 	PortName       *string            `json:"port_name,omitempty"`
 	PublishedCidrs []string           `json:"published_cidrs"`
 	Purpose        string             `json:"purpose"`
 	Rail           *string            `json:"rail,omitempty"`
 	Technology     string             `json:"technology"`
+	VlanId         *int               `json:"vlan_id,omitempty"`
 }
 
 // ProvisionImplementationNode defines model for ProvisionImplementationNode.
