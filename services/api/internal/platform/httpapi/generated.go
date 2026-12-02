@@ -27238,6 +27238,19 @@ type ProvisionImplementationGroup struct {
 // ProvisionImplementationGroupKind defines model for ProvisionImplementationGroup.Kind.
 type ProvisionImplementationGroupKind string
 
+// ProvisionImplementationNetworkInput defines model for ProvisionImplementationNetworkInput.
+type ProvisionImplementationNetworkInput struct {
+	AllowAddress   bool               `json:"allow_address"`
+	ConnectionId   openapi_types.UUID `json:"connection_id"`
+	Group          string             `json:"group"`
+	Plane          *string            `json:"plane,omitempty"`
+	PortName       *string            `json:"port_name,omitempty"`
+	PublishedCidrs []string           `json:"published_cidrs"`
+	Purpose        string             `json:"purpose"`
+	Rail           *string            `json:"rail,omitempty"`
+	Technology     string             `json:"technology"`
+}
+
 // ProvisionImplementationNode defines model for ProvisionImplementationNode.
 type ProvisionImplementationNode struct {
 	AssetId  openapi_types.UUID            `json:"asset_id"`
@@ -27249,8 +27262,10 @@ type ProvisionImplementationNode struct {
 
 // ProvisionImplementationPackage defines model for ProvisionImplementationPackage.
 type ProvisionImplementationPackage struct {
-	Name    string `json:"name"`
-	Version string `json:"version"`
+	// Component Role-specific software component selected in the workbench.
+	Component *string `json:"component,omitempty"`
+	Name      string  `json:"name"`
+	Version   string  `json:"version"`
 }
 
 // ProvisionImplementationPlan defines model for ProvisionImplementationPlan.
@@ -27299,10 +27314,20 @@ type ProvisionImplementationStep struct {
 	Readback  []string `json:"readback"`
 }
 
+// ProvisionImplementationTargetInput defines model for ProvisionImplementationTargetInput.
+type ProvisionImplementationTargetInput struct {
+	Kind     string                                `json:"kind"`
+	Networks []ProvisionImplementationNetworkInput `json:"networks"`
+	Settings []ProvisionAlignmentSetting           `json:"settings"`
+	TargetId openapi_types.UUID                    `json:"target_id"`
+	Versions map[string]string                     `json:"versions"`
+}
+
 // ProvisionImplementationWorkspace defines model for ProvisionImplementationWorkspace.
 type ProvisionImplementationWorkspace struct {
-	Plans []ProvisionImplementationPlan `json:"plans"`
-	Runs  []ProvisionImplementationRun  `json:"runs"`
+	Plans   []ProvisionImplementationPlan        `json:"plans"`
+	Runs    []ProvisionImplementationRun         `json:"runs"`
+	Targets []ProvisionImplementationTargetInput `json:"targets"`
 }
 
 // ProvisionInstallBmcPreparation defines model for ProvisionInstallBmcPreparation.

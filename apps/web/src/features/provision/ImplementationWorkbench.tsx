@@ -177,6 +177,7 @@ function WorkbenchStages({
         (previous) => ({
           plans: [plan, ...(previous?.plans ?? [])],
           runs: previous?.runs ?? [],
+          targets: previous?.targets ?? [],
         }),
       );
       setParams((previous) => {
@@ -201,7 +202,7 @@ function WorkbenchStages({
           key={selected?.plan_id}
           initial={selected?.groups ?? []}
           targets={targets}
-          cacheKey={cacheKey}
+          sources={workspace.data?.targets ?? []}
           writable={scope.permissions.includes("provision.plan.write")}
           busy={save.isPending}
           save={(groups) => save.mutate(groups)}

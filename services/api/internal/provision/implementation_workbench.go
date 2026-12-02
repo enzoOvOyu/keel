@@ -39,10 +39,14 @@ type implementationTarget struct {
 	links              []h.ProvisionHostLink
 	settings           []h.ProvisionAlignmentSetting
 	versions           map[string]string
+	release, revision  uuid.UUID
+	parameters         *uuid.UUID
 }
 
 func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch uuid.UUID) (map[uuid.UUID]implementationTarget, error) {
 	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT t.target_id,t.asset_id,t.display_name,t.state,host(t.report_address),t.installed_serial,
+ coalesce((t.config#>>'{alignment_plan,release_id}')::uuid,m.release_id), m.cmdb_revision_id,
+ (coalesce(t.config#>>'{alignment_plan,parameter_revision_id}',t.config->>'parameter_revision_id'))::uuid,
  coalesce(nullif(coalesce(t.config#>'{alignment_plan,host_links}',t.config->'host_links'),'null'::jsonb),'[]'::jsonb),
  coalesce(nullif(coalesce(t.config#>'{alignment_plan,approved_settings}',t.config->'approved_settings'),'null'::jsonb),'[]'::jsonb),
  coalesce(nullif(coalesce(t.config#>'{alignment_plan,baseline}',t.config#>'{profile,baseline}'),'null'::jsonb),'{}'::jsonb),
@@ -58,7 +62,7 @@ func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch
 	for rows.Next() {
 		var t implementationTarget
 		var assetType, role string
-		if err := rows.Scan(&t.id, &t.asset, &t.label, &t.state, &t.host, &t.serial, &t.links, &t.settings, &t.versions, &assetType, &role); err != nil {
+		if err := rows.Scan(&t.id, &t.asset, &t.label, &t.state, &t.host, &t.serial, &t.release, &t.revision, &t.parameters, &t.links, &t.settings, &t.versions, &assetType, &role); err != nil {
 			return nil, err
 		}
 		t.kind = "server"
@@ -111,8 +115,16 @@ func (s *Service) implementationWorkspace(w http.ResponseWriter, r *http.Request
 			return err
 		}
 		out := h.ProvisionImplementationPlan{PlanId: uuid.New(), Groups: draft.Groups}
+		sources := map[uuid.UUID]implementationSource{}
+		for _, group := range out.Groups {
+			for _, id := range group.TargetIds {
+				target := targets[id]
+				sources[id] = implementationSource{target.release, target.revision, target.parameters}
+			}
+		}
+		effective := implementationNodes(out, targets)
 		err = s.IAM.Transaction(r, "provision.implementation.plan", batch.String(), func(tx pgx.Tx) error {
-			return tx.QueryRow(r.Context(), `INSERT INTO provision.implementation_plan(plan_id,batch_id,groups) VALUES($1,$2,$3) RETURNING created_at`, out.PlanId, batch, out.Groups).Scan(&out.CreatedAt)
+			return tx.QueryRow(r.Context(), `INSERT INTO provision.implementation_plan(plan_id,batch_id,groups,effective_nodes,source_revisions) VALUES($1,$2,$3,$4,$5) RETURNING created_at`, out.PlanId, batch, out.Groups, effective, sources).Scan(&out.CreatedAt)
 		})
 		if err != nil {
 			return err
@@ -145,7 +157,11 @@ func (s *Service) implementationWorkspace(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		return err
 	}
-	iam.JSON(w, 200, h.ProvisionImplementationWorkspace{Plans: append([]h.ProvisionImplementationPlan{}, plans...), Runs: append([]h.ProvisionImplementationRun{}, runs...)})
+	targets, err := s.implementationTargets(r, p, batch)
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, 200, h.ProvisionImplementationWorkspace{Plans: append([]h.ProvisionImplementationPlan{}, plans...), Runs: append([]h.ProvisionImplementationRun{}, runs...), Targets: implementationInputs(targets)})
 	return nil
 }
 
@@ -167,6 +183,7 @@ func validateImplementation(groups []h.ProvisionImplementationGroup, targets map
 		names[name] = true
 		members := map[uuid.UUID]bool{}
 		packages := map[string]bool{}
+		components := map[string]bool{}
 		services := map[string]bool{}
 		for _, id := range g.TargetIds {
 			t, found := targets[id]
@@ -180,6 +197,12 @@ func validateImplementation(groups []h.ProvisionImplementationGroup, targets map
 			if packages[pkg.Name] || !alignmentPackage.MatchString(pkg.Name) || !alignmentVersion.MatchString(pkg.Version) {
 				return invalid(name + " 的软件包需要唯一包名及精确版本")
 			}
+			if pkg.Component != nil {
+				if _, supported := implementationPackageAliases[*pkg.Component]; !supported || components[*pkg.Component] {
+					return invalid(name + " 的软件组件重复或不适用")
+				}
+				components[*pkg.Component] = true
+			}
 			packages[pkg.Name] = true
 		}
 		for _, unit := range g.Services {
@@ -190,7 +213,7 @@ func validateImplementation(groups []h.ProvisionImplementationGroup, targets map
 		}
 		for _, a := range g.Addresses {
 			target := targets[a.TargetId]
-			i := slices.IndexFunc(target.links, func(l h.ProvisionHostLink) bool { return l.ConnectionId == a.ConnectionId })
+			i := slices.IndexFunc(target.links, func(l h.ProvisionHostLink) bool { return implementationAttachment(target, l, a.ConnectionId) })
 			ip, e := netip.ParsePrefix(a.Cidr)
 			if !members[a.TargetId] || i < 0 || e != nil || ip.Addr().IsUnspecified() || ip.Addr().IsMulticast() {
 				return invalid(name + " 的地址需使用组内主机及其已规划连接和有效 CIDR")
@@ -201,8 +224,8 @@ func validateImplementation(groups []h.ProvisionImplementationGroup, targets map
 				return invalid("同一端口每个地址族只可设置一个静态地址")
 			}
 			attachmentAddresses[attachment] = true
-			if (link.FabricType != nil && *link.FabricType == "oob") || link.Technology == "infiniband" || link.BondId != nil {
-				return invalid("此版仅支持独立 Ethernet 主机端口的静态地址")
+			if (link.FabricType != nil && *link.FabricType == "oob") || link.Technology == "infiniband" || link.BondId != nil && (a.ConnectionId != *link.BondId || !implementationBondReady(target, a.ConnectionId)) {
+				return invalid("地址需要独立 Ethernet 接口或已发布接口配置的 Bond")
 			}
 			domain := ""
 			if link.FabricId != nil {
@@ -258,6 +281,8 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 	for _, g := range plan.Groups {
 		for _, id := range g.TargetIds {
 			t := targets[id]
+			g := g
+			g.Packages = slices.DeleteFunc(slices.Clone(g.Packages), func(pkg h.ProvisionImplementationPackage) bool { return componentAlreadyReleased(t, pkg) })
 			node := h.ProvisionImplementationNode{TargetId: id, AssetId: t.asset, Label: t.label, Steps: []h.ProvisionImplementationStep{}, Blocked: []string{}}
 			if len(g.Packages) > 0 {
 				args := []string{"apt-get", "-y", "--no-remove", "install"}
@@ -285,9 +310,6 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 			}
 			node.Steps = append(node.Steps, inherited...)
 			node.Blocked = append(node.Blocked, issues...)
-			if t.state != "installed" || t.host == nil || t.serial == nil {
-				node.Blocked = append(node.Blocked, "待装机首启回报或缺少 SSH 管理地址")
-			}
 			nodes = append(nodes, node)
 		}
 	}
@@ -312,7 +334,10 @@ func (s *Service) implementationPreview(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		return err
 	}
-	nodes := implementationNodes(plan, targets)
+	nodes, err := s.effectiveImplementationNodes(r, plan, targets)
+	if err != nil {
+		return err
+	}
 	raw, _ := json.Marshal(nodes)
 	iam.JSON(w, 200, h.ProvisionImplementationPreview{PlanId: plan.PlanId, Nodes: nodes, Script: implementationScript, ScriptSha256: fingerprintJSON([]string{scriptDigest(), string(raw)})})
 	return nil
@@ -382,7 +407,10 @@ func (s *Service) implementationRun(w http.ResponseWriter, r *http.Request) erro
 		if e != nil {
 			return e
 		}
-		compiled := implementationNodes(plan, targets)
+		compiled, e := s.effectiveImplementationNodes(r, plan, targets)
+		if e != nil {
+			return e
+		}
 		raw, _ := json.Marshal(compiled)
 		if in.ScriptSha256 != fingerprintJSON([]string{scriptDigest(), string(raw)}) {
 			return businessFailure(409, "IMPLEMENTATION_PREVIEW_CHANGED", "命令预览已变化，请重新读取")

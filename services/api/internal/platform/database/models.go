@@ -2547,10 +2547,12 @@ type ProvisionHardwareTarget struct {
 }
 
 type ProvisionImplementationPlan struct {
-	PlanID    uuid.UUID
-	BatchID   uuid.UUID
-	CreatedAt pgtype.Timestamptz
-	Groups    []byte
+	PlanID          uuid.UUID
+	BatchID         uuid.UUID
+	CreatedAt       pgtype.Timestamptz
+	Groups          []byte
+	EffectiveNodes  []byte
+	SourceRevisions []byte
 }
 
 type ProvisionImplementationRun struct {

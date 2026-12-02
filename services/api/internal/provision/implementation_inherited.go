@@ -90,7 +90,7 @@ func mergeImplementationAddresses(target implementationTarget, group h.Provision
 		if address.TargetId != target.id {
 			continue
 		}
-		i := slices.IndexFunc(target.links, func(l h.ProvisionHostLink) bool { return l.ConnectionId == address.ConnectionId })
+		i := slices.IndexFunc(target.links, func(l h.ProvisionHostLink) bool { return implementationAttachment(target, l, address.ConnectionId) })
 		if i < 0 {
 			blocked = append(blocked, "补录地址的规划连接已不在当前发布范围："+address.ConnectionId.String())
 			continue
@@ -166,4 +166,49 @@ func sameRouteTable(left, right *int) bool {
 		return left == right
 	}
 	return *left == *right
+}
+
+func implementationAttachment(target implementationTarget, link h.ProvisionHostLink, id uuid.UUID) bool {
+	return link.ConnectionId == id || link.BondId != nil && *link.BondId == id && link.BondOwnerId != nil && *link.BondOwnerId == target.asset
+}
+
+func implementationBondReady(target implementationTarget, id uuid.UUID) bool {
+	for _, setting := range target.settings {
+		if setting.Kind != "host_network" || setting.Name != id.String() {
+			continue
+		}
+		var network implementationNetwork
+		var name string
+		if json.Unmarshal([]byte(setting.Value), &network) == nil && json.Unmarshal(network.Policy["bond_name"], &name) == nil && name != "" {
+			return true
+		}
+	}
+	return false
+}
+
+var implementationPackageAliases = map[string][]string{
+	"gpu_driver": {"nvidia-driver"}, "cuda_toolkit": {"cuda-toolkit"}, "nccl": {"libnccl2"},
+	"dcgm": {"datacenter-gpu-manager"}, "container_runtime": {"containerd", "containerd.io"},
+	"container_toolkit": {"nvidia-container-toolkit"}, "doca": {"doca-runtime", "doca-ofed"},
+	"ofed": {"mlnx-ofed", "mlnx-ofed-kernel-dkms"}, "ucx": {"libucx0"}, "mpi": {"openmpi-bin"},
+	"nvme_cli": {"nvme-cli"}, "multipath_tools": {"multipath-tools"}, "nfs_client": {"nfs-common"},
+	"chrony": {"chrony"}, "lldpd": {"lldpd"},
+}
+
+// 组内补录只对还没有发布同组件安装包的主机生效。
+func componentAlreadyReleased(target implementationTarget, pkg h.ProvisionImplementationPackage) bool {
+	if pkg.Component == nil {
+		return false
+	}
+	for _, setting := range target.settings {
+		if setting.Kind != "driver_package" && setting.Kind != "software_package" {
+			continue
+		}
+		for _, name := range implementationPackageAliases[*pkg.Component] {
+			if setting.Name == name || strings.HasPrefix(setting.Name, name+"-") {
+				return true
+			}
+		}
+	}
+	return false
 }

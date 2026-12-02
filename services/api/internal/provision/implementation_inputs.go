@@ -1,0 +1,106 @@
+package provision
+
+import (
+	"encoding/json"
+	"maps"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/google/uuid"
+	h "keel/services/api/internal/platform/httpapi"
+)
+
+type implementationSource struct {
+	Release    uuid.UUID  `json:"release_id"`
+	CMDB       uuid.UUID  `json:"cmdb_revision_id"`
+	Parameters *uuid.UUID `json:"parameter_revision_id,omitempty"`
+}
+
+func implementationInputs(targets map[uuid.UUID]implementationTarget) []h.ProvisionImplementationTargetInput {
+	out := make([]h.ProvisionImplementationTargetInput, 0, len(targets))
+	value := func(p *string) string {
+		if p != nil {
+			return *p
+		}
+		return ""
+	}
+	for _, id := range slices.SortedFunc(maps.Keys(targets), func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) }) {
+		target := targets[id]
+		item := h.ProvisionImplementationTargetInput{TargetId: id, Kind: target.kind, Versions: target.versions, Settings: target.settings, Networks: []h.ProvisionImplementationNetworkInput{}}
+		published := map[string][]string{}
+		configuredBonds := map[string]bool{}
+		for _, setting := range target.settings {
+			if setting.Kind != "host_network" {
+				continue
+			}
+			var spec implementationNetwork
+			if json.Unmarshal([]byte(setting.Value), &spec) != nil {
+				continue
+			}
+			var bondName string
+			configuredBonds[setting.Name] = json.Unmarshal(spec.Policy["bond_name"], &bondName) == nil && bondName != ""
+			var addresses []struct {
+				CIDR string `json:"cidr"`
+			}
+			if json.Unmarshal(spec.Policy["addresses"], &addresses) != nil {
+				continue
+			}
+			for _, a := range addresses {
+				published[setting.Name] = append(published[setting.Name], a.CIDR)
+			}
+		}
+		seenAttachments := map[uuid.UUID]bool{}
+		for _, link := range target.links {
+			purpose := value(link.FabricType)
+			if value(link.Purpose) == "storage_inband" {
+				purpose = "storage"
+			}
+			if purpose == "" {
+				purpose = value(link.Purpose)
+			}
+			if purpose == "oob" {
+				continue
+			}
+			key := link.ConnectionId
+			isBond := link.BondId != nil && link.BondOwnerId != nil && *link.BondOwnerId == target.asset
+			if isBond {
+				key = *link.BondId
+			}
+			if seenAttachments[key] {
+				continue
+			}
+			seenAttachments[key] = true
+			technology := link.Technology
+			if link.RoceVersion != nil && *link.RoceVersion == 2 {
+				technology = "RoCEv2"
+			}
+			allowAddress := link.Technology != "infiniband" && (link.BondId == nil || isBond && configuredBonds[key.String()])
+			item.Networks = append(item.Networks, h.ProvisionImplementationNetworkInput{ConnectionId: key, Purpose: purpose, Group: value(link.NetworkGroup), Technology: technology, PortName: link.LocalPortName, Rail: link.Rail, Plane: link.Plane, AllowAddress: allowAddress, PublishedCidrs: append([]string{}, published[key.String()]...)})
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+// 新方案持有编制时的逐机配置，旧方案使用其历史入口。SSH 就绪和成员归属按执行当时检查。
+func (s *Service) effectiveImplementationNodes(r *http.Request, plan h.ProvisionImplementationPlan, targets map[uuid.UUID]implementationTarget) ([]h.ProvisionImplementationNode, error) {
+	var nodes []h.ProvisionImplementationNode
+	if err := s.IAM.Pool.QueryRow(r.Context(), `SELECT effective_nodes FROM provision.implementation_plan WHERE plan_id=$1`, plan.PlanId).Scan(&nodes); err != nil {
+		return nil, err
+	}
+	if nodes == nil {
+		nodes = implementationNodes(plan, targets)
+	}
+	for i := range nodes {
+		target, ok := targets[nodes[i].TargetId]
+		if !ok || target.asset != nodes[i].AssetId {
+			nodes[i].Blocked = append(nodes[i].Blocked, "设备已不属于当前实施范围")
+			continue
+		}
+		if target.state != "installed" || target.host == nil || target.serial == nil {
+			nodes[i].Blocked = append(nodes[i].Blocked, "待装机首启回报或缺少 SSH 管理地址")
+		}
+	}
+	return nodes, nil
+}

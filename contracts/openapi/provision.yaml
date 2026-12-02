@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.16.0
+  version: 0.17.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -1306,6 +1306,7 @@ components:
           type: string
         version:
           type: string
+        component: {type: string, description: Role-specific software component selected in the workbench.}
     ProvisionImplementationService:
       type: object
       required:
@@ -1508,11 +1509,38 @@ components:
           items:
             type: string
             format: uuid
+    ProvisionImplementationTargetInput:
+      type: object
+      required: [target_id, kind, versions, settings, networks]
+      properties:
+        target_id: {type: string, format: uuid}
+        kind: {type: string}
+        versions: {type: object, additionalProperties: {type: string}}
+        settings:
+          type: array
+          items: {$ref: '#/components/schemas/ProvisionAlignmentSetting'}
+        networks:
+          type: array
+          items: {$ref: '#/components/schemas/ProvisionImplementationNetworkInput'}
+    ProvisionImplementationNetworkInput:
+      type: object
+      required: [connection_id, purpose, group, technology, allow_address, published_cidrs]
+      properties:
+        connection_id: {type: string, format: uuid}
+        purpose: {type: string}
+        group: {type: string}
+        technology: {type: string}
+        port_name: {type: string}
+        rail: {type: string}
+        plane: {type: string}
+        allow_address: {type: boolean}
+        published_cidrs: {type: array, items: {type: string}}
     ProvisionImplementationWorkspace:
       type: object
       required:
       - plans
       - runs
+      - targets
       properties:
         plans:
           type: array
@@ -1522,6 +1550,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProvisionImplementationRun'
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProvisionImplementationTargetInput'
     ProvisionImplementationAdvice:
       type: object
       required:

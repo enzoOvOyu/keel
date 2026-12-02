@@ -19424,6 +19424,8 @@ export interface components {
         ProvisionImplementationPackage: {
             name: string;
             version: string;
+            /** @description Role-specific software component selected in the workbench. */
+            component?: string;
         };
         ProvisionImplementationService: {
             name: string;
@@ -19468,9 +19470,32 @@ export interface components {
             created_at: string;
             target_ids: string[];
         };
+        ProvisionImplementationNetworkInput: {
+            /** Format: uuid */
+            connection_id: string;
+            purpose: string;
+            group: string;
+            technology: string;
+            port_name?: string;
+            rail?: string;
+            plane?: string;
+            allow_address: boolean;
+            published_cidrs: string[];
+        };
+        ProvisionImplementationTargetInput: {
+            /** Format: uuid */
+            target_id: string;
+            kind: string;
+            versions: {
+                [key: string]: string;
+            };
+            settings: components["schemas"]["ProvisionAlignmentSetting"][];
+            networks: components["schemas"]["ProvisionImplementationNetworkInput"][];
+        };
         ProvisionImplementationWorkspace: {
             plans: components["schemas"]["ProvisionImplementationPlan"][];
             runs: components["schemas"]["ProvisionImplementationRun"][];
+            targets: components["schemas"]["ProvisionImplementationTargetInput"][];
         };
         ProvisionImplementationDraft: {
             groups: components["schemas"]["ProvisionImplementationGroup"][];

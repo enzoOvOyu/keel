@@ -1,23 +1,21 @@
 import { useState } from "react";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
-import { ErrorNotice } from "../admin/common";
 import type { S, Target, Words } from "./ExecutionShared";
 
 const selectStyle = "h-9 min-w-0 rounded-md border bg-background px-2 text-sm";
 import { Plus, Trash2 } from "lucide-react";
 import { Link } from "@/routing";
-import { useAlignmentLinks } from "./AlignmentNetworkPlan";
-import { ImplementationReleasedPlan } from "./ImplementationReleasedPlan";
+import { ImplementationGroupParameters } from "./ImplementationGroupParameters";
 import { targetKind } from "./TargetKind";
 type Group = S["ProvisionImplementationGroup"];
-const kindOf = (t: Target) =>
+const fallbackKind = (t: Target) =>
   targetKind(t.asset_type, t.device_role, t.baseline?.expected_gpu_count) ??
   "server";
 export function GroupEditor({
   initial,
   targets,
-  cacheKey,
+  sources,
   writable,
   busy,
   save,
@@ -27,7 +25,7 @@ export function GroupEditor({
 }: {
   initial: Group[];
   targets: Target[];
-  cacheKey: unknown[];
+  sources: S["ProvisionImplementationTargetInput"][];
   writable: boolean;
   busy: boolean;
   save: (groups: Group[]) => void;
@@ -35,6 +33,12 @@ export function GroupEditor({
   w: Words;
   roleLabel: (kind: string) => string;
 }) {
+  const kindsByTarget = new Map(
+    sources.map((source) => [source.target_id, source.kind]),
+  );
+  const kindOf = (target: Target) =>
+    (kindsByTarget.get(target.target_id) as
+      Group["kind"] | "storageAppliance" | undefined) ?? fallbackKind(target);
   const [groups, setGroups] = useState(() => {
     if (initial.length) return initial;
     const groups = new Map<Group["kind"], Group>();
@@ -149,6 +153,8 @@ export function GroupEditor({
                     kind: e.target.value as Group["kind"],
                     target_ids: [],
                     addresses: [],
+                    packages: [],
+                    services: [],
                   })
                 }
               >
@@ -211,59 +217,63 @@ export function GroupEditor({
                   ))}
               </div>
             </section>
-            <ImplementationReleasedPlan
-              targets={targets.filter((t) =>
-                group.target_ids.includes(t.target_id),
-              )}
-              cacheKey={cacheKey}
+            <ImplementationGroupParameters
+              key={index}
+              group={group}
+              sources={sources}
+              targets={targets}
+              patch={patch}
               w={w}
             />
             <section className="space-y-2">
               <h2 className="font-medium">
-                {w("安装软件包", "Install packages")}
+                {w("附加软件包", "Additional packages")}
               </h2>
-              {group.packages.map((p, i) => (
-                <div key={i} className="flex gap-2">
-                  <Input
-                    required
-                    aria-label={w("包名", "Package name")}
-                    placeholder={w("包名", "Package name")}
-                    value={p.name}
-                    onChange={(e) =>
-                      patch({
-                        packages: group.packages.map((x, j) =>
-                          i === j ? { ...x, name: e.target.value } : x,
-                        ),
-                      })
-                    }
-                  />
-                  <Input
-                    required
-                    aria-label={w("精确版本", "Exact version")}
-                    placeholder={w("精确版本", "Exact version")}
-                    value={p.version}
-                    onChange={(e) =>
-                      patch({
-                        packages: group.packages.map((x, j) =>
-                          i === j ? { ...x, version: e.target.value } : x,
-                        ),
-                      })
-                    }
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    aria-label={w("移除包", "Remove package")}
-                    onClick={() =>
-                      patch({
-                        packages: group.packages.filter((_, j) => i !== j),
-                      })
-                    }
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-              ))}
+              {group.packages.map(
+                (p, i) =>
+                  !p.component && (
+                    <div key={i} className="flex gap-2">
+                      <Input
+                        required
+                        aria-label={w("包名", "Package name")}
+                        placeholder={w("包名", "Package name")}
+                        value={p.name}
+                        onChange={(e) =>
+                          patch({
+                            packages: group.packages.map((x, j) =>
+                              i === j ? { ...x, name: e.target.value } : x,
+                            ),
+                          })
+                        }
+                      />
+                      <Input
+                        required
+                        aria-label={w("精确版本", "Exact version")}
+                        placeholder={w("精确版本", "Exact version")}
+                        value={p.version}
+                        onChange={(e) =>
+                          patch({
+                            packages: group.packages.map((x, j) =>
+                              i === j ? { ...x, version: e.target.value } : x,
+                            ),
+                          })
+                        }
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        aria-label={w("移除包", "Remove package")}
+                        onClick={() =>
+                          patch({
+                            packages: group.packages.filter((_, j) => i !== j),
+                          })
+                        }
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  ),
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -345,55 +355,6 @@ export function GroupEditor({
                 {w("添加服务", "Add service")}
               </Button>
             </section>
-            <section className="space-y-2">
-              <h2 className="font-medium">
-                {w("逐机静态地址", "Per-host static addresses")}
-              </h2>
-              {group.addresses.map((address, i) => (
-                <AddressRow
-                  key={i}
-                  address={address}
-                  targets={targets.filter((t) =>
-                    group.target_ids.includes(t.target_id),
-                  )}
-                  cacheKey={cacheKey}
-                  w={w}
-                  update={(data) =>
-                    patch({
-                      addresses: group.addresses.map((x, j) =>
-                        i === j ? { ...x, ...data } : x,
-                      ),
-                    })
-                  }
-                  remove={() =>
-                    patch({
-                      addresses: group.addresses.filter((_, j) => i !== j),
-                    })
-                  }
-                />
-              ))}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!group.target_ids.length}
-                onClick={() =>
-                  patch({
-                    addresses: [
-                      ...group.addresses,
-                      {
-                        target_id: group.target_ids[0]!,
-                        connection_id: "",
-                        cidr: "",
-                      },
-                    ],
-                  })
-                }
-              >
-                <Plus />
-                {w("添加地址", "Add address")}
-              </Button>
-            </section>
           </fieldset>
         ) : (
           <p className="text-sm text-muted-foreground">
@@ -405,128 +366,5 @@ export function GroupEditor({
         )}
       </div>
     </form>
-  );
-}
-
-function AddressRow({
-  address,
-  targets,
-  cacheKey,
-  w,
-  update,
-  remove,
-}: {
-  address: Group["addresses"][number];
-  targets: Target[];
-  cacheKey: unknown[];
-  w: Words;
-  update: (data: Partial<Group["addresses"][number]>) => void;
-  remove: () => void;
-}) {
-  const target = targets.find((t) => t.target_id === address.target_id);
-  const links = useAlignmentLinks(
-    target ?? ({ target_id: "" } as Target),
-    cacheKey,
-  );
-  return (
-    <div className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_1fr_auto]">
-      <select
-        className={selectStyle}
-        aria-label={w("服务器", "Server")}
-        value={address.target_id}
-        onChange={(e) =>
-          update({ target_id: e.target.value, connection_id: "" })
-        }
-      >
-        {targets.map((t) => (
-          <option key={t.target_id} value={t.target_id}>
-            {t.display_name}
-          </option>
-        ))}
-      </select>
-      <select
-        required
-        className={selectStyle}
-        aria-label={w("规划网口", "Planned port")}
-        value={address.connection_id}
-        onChange={(e) => update({ connection_id: e.target.value })}
-      >
-        <option value="">{w("选择网口", "Select a port")}</option>
-        {links.data
-          ?.filter(
-            (l) =>
-              l.fabric_type !== "oob" &&
-              l.technology !== "infiniband" &&
-              !l.bond_id,
-          )
-          .map((l) => (
-            <option value={l.connection_id} key={l.connection_id}>
-              {l.local_port_name} · {l.network_group || l.fabric_type}
-            </option>
-          ))}
-      </select>
-      <Input
-        required
-        aria-label="IP / CIDR"
-        placeholder="IP / CIDR"
-        value={address.cidr}
-        onChange={(e) => update({ cidr: e.target.value.trim() })}
-      />
-      <Input
-        aria-label={w("网关", "Gateway")}
-        placeholder={w("网关", "Gateway")}
-        value={address.gateway ?? ""}
-        onChange={(e) =>
-          update({ gateway: e.target.value.trim() || undefined })
-        }
-      />
-      <div className="col-span-full grid gap-2 md:grid-cols-3">
-        <Input
-          type="number"
-          min={1}
-          max={4294967295}
-          aria-label={w("路由表", "Routing table")}
-          placeholder={w("路由表", "Routing table")}
-          value={address.route_table ?? ""}
-          onChange={(e) =>
-            update({
-              route_table: e.target.value ? Number(e.target.value) : undefined,
-            })
-          }
-        />
-        <Input
-          type="number"
-          min={1}
-          max={4294967295}
-          aria-label={w("规则优先级", "Rule priority")}
-          placeholder={w("规则优先级", "Rule priority")}
-          value={address.rule_priority ?? ""}
-          onChange={(e) =>
-            update({
-              rule_priority: e.target.value
-                ? Number(e.target.value)
-                : undefined,
-            })
-          }
-        />
-        <Input
-          aria-label={w("源 CIDR", "Source CIDR")}
-          placeholder={w("源 CIDR（可选）", "Source CIDR (optional)")}
-          value={address.source_cidr ?? ""}
-          onChange={(e) =>
-            update({ source_cidr: e.target.value.trim() || undefined })
-          }
-        />
-      </div>
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={w("移除地址", "Remove address")}
-        onClick={remove}
-      >
-        <Trash2 />
-      </Button>
-      <ErrorNotice error={links.error} />
-    </div>
   );
 }
