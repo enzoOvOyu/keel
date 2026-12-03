@@ -72,10 +72,49 @@ export function isNetworkHost(g: Group) {
   ].includes(g.asset_type);
 }
 
-export function reconcileStorageScopes(next: Input, current: Input): Input {
+export function supportsRackAccessGroups(compute: Group[]): boolean {
+  return (
+    compute.length > 0 &&
+    compute.every(
+      (group) =>
+        group.asset_type === "server" &&
+        ["h100", "h200", "b200", "b300"].includes(group.platform ?? ""),
+    )
+  );
+}
+
+export function reconcileNetworkScopes(next: Input, current: Input): Input {
+  if (next.device_groups === current.device_groups) return next;
   const storage = next.site_constraints?.storage_groups;
-  if (!storage?.length || next.device_groups === current.device_groups)
-    return next;
+  const requirements = next.site_constraints?.network_requirements;
+  const obsolete = requirements?.filter(
+    (r) =>
+      r.access_group_nodes &&
+      !supportsRackAccessGroups(
+        networkDemand(
+          next.device_groups.filter(
+            (g) => (g.network_group ?? "") === r.network_group,
+          ),
+        ).compute,
+      ),
+  );
+  if (obsolete?.length) {
+    next = {
+      ...next,
+      site_constraints: {
+        ...next.site_constraints,
+        network_requirements: requirements?.flatMap((r) => {
+          if (!obsolete.includes(r)) return [r];
+          const { network_group, plane, ...other } = r;
+          delete other.access_group_nodes;
+          return Object.values(other).some((v) => v !== undefined)
+            ? [{ network_group, plane, ...other }]
+            : [];
+        }),
+      },
+    };
+  }
+  if (!storage?.length) return next;
   const hostScopes = (groups: Group[]) =>
     new Set(
       groups.filter(isNetworkHost).map((group) => group.network_group ?? ""),

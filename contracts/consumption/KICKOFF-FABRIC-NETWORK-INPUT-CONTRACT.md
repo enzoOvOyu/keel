@@ -411,6 +411,17 @@ Kickoff 1.43.0 的每次成功生成只持久化一套工程方案，使用兼�
 
 同算法版本下仅调整线缆时，沿用原方案的落位。未涉及重排端接时沿用已登记的双端与规划线速。不同算法版本重新生成。历史多方案结果继续按原键读取，已确认发布继续引用原生成和固定 CMDB Revision。
 
+Kickoff 1.55.0 增加计算网络组参数 `site_constraints.network_requirements[].access_group_nodes`（32、64，缺省沿用已选型号的接入规则）。项目中的接入组身份为网络组与 `network.compute_access_group` 的组合，显式选择时随主机和主机到 Leaf 的规划端接传递。厂商 SU、GPU 槽位、网络平面、Rail 和型号修订继续分别记录。计算接入端接 Excel 在末列列出本期接入组。
+
+| 计算网参考 | 32 台接入 | 64 台接入 |
+|---|---|---|
+| DGX B300 Spectrum-X 双平面 | 项目采用 HGX 的双 Rail 配对方式。A、B 每面各四台 Leaf，每台服务器各面八条 400G | 每面八台 Leaf，每台 Leaf 专属一条 Rail，每台服务器两面共十六条 400G |
+| HGX B300 双平面，HGX H100/H200/B200 单平面 RoCE | 每面四台 Leaf，每台接一对 Rail（1/5、2/6、3/7、4/8） | 一组包含两个独立 32 台物理块。各块沿用对应的 Rail 配对 |
+| H100/H200/B200 八条单通道，项目指定以太网双平面 | 每面四条独立 Rail，节点总计八条链路 | 每面仍有四条 Rail，按最多 64 台接入核算端口和上联 |
+| DGX H100/H200/B200 InfiniBand | 一个 32 节点物理块、八条 Rail，UFM 需要的端口沿用已选型号和管理节点核算 | 项目组包含两个 32 节点物理块，保留各块的 Leaf 与独立 Rail |
+
+`compute_access_review` 按网络组保存两种尺寸在参考端口密度下的 Leaf 预算、每台主机连接 Leaf 数，以及损失一台 Leaf 时的直接影响。有接入的节点、全部接齐的节点、已接 Leaf、接入端接数和本期失效影响来自最终有双端的规划记录。完整接入要求本机在所有必需的 Rail 与平面上均有匹配的型号端口和规划线速。线速单位为单向 Gbps。空余组位不产生设备和线缆。发布及施工使用用户确认的一套端接。[DGX B300](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) · [HGX B300](https://docs.nvidia.com/reference-architectures/hgx-ai-factory/network-logical-architecture/) · [HGX H100/H200/B200](https://docs.nvidia.com/reference-architectures/hgx-ai-factory-h100-h200-b200/network-logical-architecture/) · [DGX H200 InfiniBand](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/network-fabrics.html)
+
 ### 17.13 设备规划功耗
 
 Kickoff 1.45.0 在设备需求核查和生成结果中返回按设备组和固定型号修订记录的 `power_estimates`。两处沿同一计算规则取值。设备组显示每台或每整柜的功耗、组数量、参考值和估算系数。已核实的整机最大功耗直接用于规划。缺少该值时，使用型号已登记的厂商规划参考值。只有典型值时以 `design_power_factor` 放大，缺省 1.25。旧输入的小于 1 的系数按 1 使用。型号缺少上述可用功耗时，核查提示补充型号数据。

@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-01.9"
+const Version = "planning-2026-12-03.1"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -111,6 +111,7 @@ type rack struct {
 type pair struct {
 	a, b, pa, pb, plane, technology, group     string
 	planningPlane, planningUnit, rail, purpose string
+	accessGroup                                string
 	ap, bp                                     cm.CmdbPortTemplate
 	linkRateBPS                                int
 }
@@ -492,6 +493,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	units, unitIssues := computeUnitAssessment(in, ds, pairs, assignments, proposal.PatternIds...)
 	solution := c.KickoffPlanningSolution{SolutionKey: engineeringSolutionKey, Title: "Engineering plan", Issues: append(issues, unitIssues...), Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
 	solution.PowerEstimates = planningPowerEstimates(in, models, policy)
+	solution.ComputeAccessReview = computeAccessReview(assignments, ds, pairs, in.SiteConstraints)
 	if len(units) > 0 {
 		solution.ComputeUnits = &units
 	}
@@ -1087,6 +1089,9 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		}
 		if e.planningUnit != "" {
 			engineering["network.planning_unit"] = e.planningUnit
+		}
+		if e.accessGroup != "" {
+			engineering["network.compute_access_group"] = e.accessGroup
 		}
 		if e.plane == "compute" {
 			if e.planningPlane == "" {
@@ -1710,6 +1715,8 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		patterns[id] = true
 	}
 	dual := patterns["ethernet-dual-plane"]
+	computeRequirement := requirements[networkRequirementKey{group, "compute"}]
+	access := rackAccessLayout(reference, dual, int(value(computeRequirement.AccessGroupNodes)))
 	referenceDemand := map[int]int{}
 	railDemand := map[int]int64{}
 	planeBandwidth := [2]int64{}
@@ -1829,6 +1836,14 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			if referenceNodes >= dgxIBReferenceNodesWithUFM && units <= len(reference.SUSpineCounts) {
 				minimumSpines = reference.SUSpineCounts[units-1]
 			}
+		} else if access.groupNodes != 0 {
+			leafDemand = make([]int64, access.leafCount(referenceNodes))
+			spineDemand = make([]int64, access.planes)
+			for i := range leafDemand {
+				leafDemand[i] = access.downlinks(referenceNodes, i)
+				spineDemand[i%access.planes] += leafDemand[i] * int64(reference.LaneRateBps)
+			}
+			minimumSpines = access.planes
 		} else {
 			layout := referenceDualLayout(reference, referenceNodes)
 			if dual && layout.nodesPerCohort > 0 {
@@ -1865,7 +1880,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			}
 		}
 	}
-	if dual && structured && reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes < dgxB300ReferenceNodes {
+	if access.groupNodes == 0 && dual && structured && reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes < dgxB300ReferenceNodes {
 		var leafChannels []int
 		for _, candidates := range [][]c.KickoffInteractiveDeviceGroup{out, unassigned} {
 			for _, g := range candidates {
@@ -1966,7 +1981,6 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		item.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &group, Required: &minimumCore, Available: ptr(existing["super_spine"])}
 		issues = append(issues, item)
 	}
-	computeRequirement := requirements[networkRequirementKey{group, "compute"}]
 	coreRatio := max(float64(1), float64(value(computeRequirement.MaxInterSuOversubscription)))
 	for _, role := range []string{"leaf", "spine", "super_spine", "oob_switch", ManagementSwitchRole, "storage_switch"} {
 		demand := leafDemand
@@ -2300,6 +2314,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		kept = appendSiteReservations(kept, reservations)
 		wiringIssues = append(wiringIssues, computeRequirementIssues(in, ds, pairs, proposal.PatternIds)...)
 		assignments := computeUnitAssignments(ds, proposal, in.SiteConstraints)
+		solution.ComputeAccessReview = computeAccessReview(assignments, ds, pairs, in.SiteConstraints)
 		wiringIssues = append(wiringIssues, architectureScaleFindings(assignments, ds)...)
 		wiringIssues = append(wiringIssues, computeNodeBandwidthFindings(proposal, ds, pairs, true, in.SiteConstraints)...)
 		units, issues := computeUnitAssessment(in, ds, pairs, assignments, proposal.PatternIds...)
@@ -2324,6 +2339,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 			engineering := value(r.Item.Attributes.Engineering)
 			rate, _ := strconv.Atoi(engineering["network.planning_line_rate_bps"])
 			e := pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: engineering["network.group"], technology: value(r.Technology), purpose: connectionIntent(engineering), ap: ap, bp: bp, planningPlane: engineering["network.planning_plane"], planningUnit: engineering["network.planning_unit"], rail: engineering["network.planning_rail"], linkRateBPS: rate}
+			e.accessGroup = engineering["network.compute_access_group"]
 			pairs = append(pairs, e)
 		}
 	}

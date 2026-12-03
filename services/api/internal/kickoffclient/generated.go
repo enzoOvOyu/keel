@@ -3058,6 +3058,24 @@ func (e KickoffSiteFacilityGroupKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffSiteNetworkRequirementAccessGroupNodes.
+const (
+	KickoffAccess32 KickoffSiteNetworkRequirementAccessGroupNodes = 32
+	KickoffAccess64 KickoffSiteNetworkRequirementAccessGroupNodes = 64
+)
+
+// Valid indicates whether the value is a known member of the KickoffSiteNetworkRequirementAccessGroupNodes enum.
+func (e KickoffSiteNetworkRequirementAccessGroupNodes) Valid() bool {
+	switch e {
+	case KickoffAccess32:
+		return true
+	case KickoffAccess64:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffSiteNetworkRequirementComputePattern.
 const (
 	KickoffGroupDualPlane KickoffSiteNetworkRequirementComputePattern = "ethernet-dual-plane"
@@ -4178,6 +4196,39 @@ type KickoffCommit struct {
 	ChunkIds           []openapi_types.UUID `json:"chunk_ids"`
 	ExpectedRevision   int64                `json:"expected_revision"`
 	ReviewRevision     int64                `json:"review_revision"`
+}
+
+// KickoffComputeAccessOption Design quantities at reference port density and one-way lane rate. A 64-node InfiniBand group contains two physical 32-node blocks.
+type KickoffComputeAccessOption struct {
+	BlockNodes       int `json:"block_nodes"`
+	GroupCount       int `json:"group_count"`
+	GroupNodes       int `json:"group_nodes"`
+	LaneGbps         int `json:"lane_gbps"`
+	LeafCount        int `json:"leaf_count"`
+	LeavesPerNode    int `json:"leaves_per_node"`
+	LinksPerNode     int `json:"links_per_node"`
+	MaxAffectedNodes int `json:"max_affected_nodes"`
+
+	// NodeLossGbps Maximum one-way bandwidth lost by an affected server after one Leaf failure.
+	NodeLossGbps int `json:"node_loss_gbps"`
+}
+
+// KickoffComputeAccessReview Comparison for the project node count, alongside exact counts from the generated host-to-Leaf connections. Alternatives do not create a second solution.
+type KickoffComputeAccessReview struct {
+	AccessLinks     int `json:"access_links"`
+	ConnectedLeaves int `json:"connected_leaves"`
+	ConnectedNodes  int `json:"connected_nodes"`
+
+	// FullyConnectedNodes Servers with every required distinct compute rail and plane at the planned lane rate. Available for new generations.
+	FullyConnectedNodes *int                         `json:"fully_connected_nodes,omitempty"`
+	MaxAffectedNodes    int                          `json:"max_affected_nodes"`
+	NetworkGroup        string                       `json:"network_group"`
+	NodeLossGbps        int                          `json:"node_loss_gbps"`
+	Options             []KickoffComputeAccessOption `json:"options"`
+	PlannedNodes        int                          `json:"planned_nodes"`
+
+	// SelectedGroupNodes Explicit choice only. Omission means the original automatic reference policy was used.
+	SelectedGroupNodes *int `json:"selected_group_nodes,omitempty"`
 }
 
 // KickoffComputeUnitPlan defines model for KickoffComputeUnitPlan.
@@ -5819,6 +5870,7 @@ type KickoffPlanningSheet struct {
 type KickoffPlanningSolution struct {
 	AlgorithmVersion             string                            `json:"algorithm_version"`
 	CableCount                   int                               `json:"cable_count"`
+	ComputeAccessReview          *[]KickoffComputeAccessReview     `json:"compute_access_review,omitempty"`
 	ComputeNetworks              *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
 	ComputeUnits                 *[]KickoffComputeUnitPlan         `json:"compute_units,omitempty"`
 	ConnectionCount              int                               `json:"connection_count"`
@@ -6579,6 +6631,9 @@ type KickoffSiteFacilityGroupKind string
 
 // KickoffSiteNetworkRequirement defines model for KickoffSiteNetworkRequirement.
 type KickoffSiteNetworkRequirement struct {
+	// AccessGroupNodes Project compute access grouping for eight-GPU rack servers. Omission preserves existing model-reference wiring. Does not redefine the vendor SU.
+	AccessGroupNodes *KickoffSiteNetworkRequirementAccessGroupNodes `json:"access_group_nodes,omitempty"`
+
 	// CompactReferenceSu Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable.
 	CompactReferenceSu *bool `json:"compact_reference_su,omitempty"`
 
@@ -6617,6 +6672,9 @@ type KickoffSiteNetworkRequirement struct {
 	NetworkGroup       string                             `json:"network_group"`
 	Plane              KickoffSiteNetworkRequirementPlane `json:"plane"`
 }
+
+// KickoffSiteNetworkRequirementAccessGroupNodes Project compute access grouping for eight-GPU rack servers. Omission preserves existing model-reference wiring. Does not redefine the vendor SU.
+type KickoffSiteNetworkRequirementAccessGroupNodes int
 
 // KickoffSiteNetworkRequirementComputePattern Explicit wiring pattern for this compute group.
 type KickoffSiteNetworkRequirementComputePattern string

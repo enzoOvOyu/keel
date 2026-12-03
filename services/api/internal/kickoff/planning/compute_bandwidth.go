@@ -44,6 +44,7 @@ func architectureScaleFindings(units map[string]computeUnit, ds []device) []c.Ki
 	counts, gpus := map[key]int{}, map[key]int{}
 	references := map[key]c.KickoffEngineeringReference{}
 	memberKind := map[key]string{}
+	explicitEthernetAccess := map[key]bool{}
 	coreCount := map[string]int{}
 	for _, d := range ds {
 		if networkRole(d.role) == "super_spine" {
@@ -58,11 +59,14 @@ func architectureScaleFindings(units map[string]computeUnit, ds []device) []c.Ki
 		gpus[k] += plannedGPUCount(d.model)
 		references[k] = u.reference
 		memberKind[k] = d.kind
+		explicitEthernetAccess[k] = u.accessGroup != "" && u.pattern != "ib-rail-leaf-spine"
 	}
 	var issues []c.KickoffPlanningIssue
 	for k, n := range counts {
-		if finding := computeScaleShortfall(references[k], n, memberKind[k], k.group, k.reference); finding != nil {
-			issues = append(issues, *finding)
+		if !explicitEthernetAccess[k] {
+			if finding := computeScaleShortfall(references[k], n, memberKind[k], k.group, k.reference); finding != nil {
+				issues = append(issues, *finding)
+			}
 		}
 		scale, ok := skill.ArchitectureScale(k.reference)
 		if !ok {

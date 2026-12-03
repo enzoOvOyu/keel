@@ -198,8 +198,8 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 }
 
 type railAssignment struct {
-	group, plane int
-	label        string
+	group, plane, rail int
+	label              string
 }
 
 // 小规模项目可在各自的平面内共享 Leaf，同时保留原端口的 Rail 标识。
@@ -308,7 +308,7 @@ func referenceRail(rule *skill.WiringProfile, port cm.CmdbPortTemplate, dual boo
 	if rule.NativeRailPorts {
 		for i, path := range rule.RailPortPaths {
 			if port.TemplatePath == path && speed(port) == rule.LaneRateBps {
-				return railAssignment{group: i, label: strconv.Itoa(i + 1)}, true
+				return railAssignment{group: i, rail: i + 1, label: strconv.Itoa(i + 1)}, true
 			}
 		}
 		return railAssignment{}, false
@@ -339,7 +339,7 @@ func referenceRail(rule *skill.WiringProfile, port cm.CmdbPortTemplate, dual boo
 		for group, rails := range rule.RailGroups {
 			for _, rail := range rails {
 				if rail == railNumber {
-					return railAssignment{group: group, plane: plane, label: strconv.Itoa(rail)}, true
+					return railAssignment{group: group, plane: plane, rail: rail, label: strconv.Itoa(rail)}, true
 				}
 			}
 		}

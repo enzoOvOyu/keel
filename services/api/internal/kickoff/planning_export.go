@@ -154,6 +154,13 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 		exportPaths:     {"路径", "起点", "终点", "长度 m", "路径类型", "支持的介质"},
 	}
 	linkHeaders := []string{"规划键", "本端机柜", "本端设备", "本端端口", "本端模块型号 / 料号", "对端机柜", "对端设备", "对端端口", "对端模块型号 / 料号", "线缆型号", "标准长度 m", "线缆型号修订", "介质", "网络用途", "技术", "线速 bps", "网络组", "平面", "Rail", "SU", "施工路径下界 m", "施工路径上界 m", "路径口径", "Bond 所属设备", "Bond 计划成员数", "线缆组件键", "组件型号修订", "组件标准长度 mm", "状态", "本端模块修订 ID", "对端模块修订 ID"}
+	groupedAccess := slices.ContainsFunc(deref(solution.ComputeAccessReview), func(r c.KickoffComputeAccessReview) bool {
+		return r.SelectedGroupNodes != nil
+	})
+	accessHeaders := linkHeaders
+	if groupedAccess {
+		accessHeaders = append(slices.Clone(linkHeaders), "计算网接入组")
+	}
 	for _, name := range []string{exportResources, exportDevices, exportPower, exportMaterials} {
 		if _, err = newTable(name, headers[name]); err != nil {
 			return err
@@ -216,7 +223,16 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 				deref(record.ConnectorA), deref(record.ConnectorB), excelOptional(record.TargetSpeedBps), deref(record.Message))
 		case "connection":
 			link := planningExportLink(record, devices, opticLabels)
-			table, e := newTable(link.sheet, linkHeaders)
+			headers := linkHeaders
+			if link.sheet == exportComputeAccess && groupedAccess {
+				headers = accessHeaders
+				group := ""
+				if record.Item != nil {
+					group = deref(record.Item.Attributes.Engineering)["network.compute_access_group"]
+				}
+				link.columns = append(link.columns, group)
+			}
+			table, e := newTable(link.sheet, headers)
 			if e != nil {
 				return e
 			}

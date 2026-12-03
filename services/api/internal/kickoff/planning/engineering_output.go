@@ -373,6 +373,9 @@ func recordComputeMembership(records []c.KickoffPlanningRecord, units map[string
 			engineering = map[string]string{}
 		}
 		engineering["network.compute_unit"] = unit.key
+		if unit.accessGroup != "" {
+			engineering["network.compute_access_group"] = unit.accessGroup
+		}
 		engineering["network.compute_reference"] = unit.reference.ReferenceId
 		engineering["network.compute_reference_nodes"] = fmt.Sprint(unit.reference.ScalableUnitSize)
 		requirement, constrained := requirements[networkRequirementKey{unit.group, "compute"}]

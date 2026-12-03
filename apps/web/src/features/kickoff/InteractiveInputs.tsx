@@ -67,7 +67,7 @@ import {
   updateRoomPowerGroups,
 } from "./RoomPowerSettings";
 import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
-import { reconcileStorageScopes, storageMode } from "./network-demand";
+import { reconcileNetworkScopes, storageMode } from "./network-demand";
 import {
   inputAction,
   type PlanningInputTarget,
@@ -401,7 +401,7 @@ export function PlanningInputs({
       v.room_layouts !== value.room_layouts
     )
       v = syncRoomPowerMembership(v, value);
-    v = computeProfiles(reconcileStorageScopes(v, value));
+    v = computeProfiles(reconcileNetworkScopes(v, value));
     onChange(
       v.device_groups !== value.device_groups && !hasStorageDemand(v)
         ? { ...v, include_storage: false }

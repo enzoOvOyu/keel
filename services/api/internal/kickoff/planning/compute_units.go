@@ -17,6 +17,8 @@ type computeUnit struct {
 	key, group, pattern string
 	reference           c.KickoffEngineeringReference
 	ordinal             int
+	nodeOrdinal         int
+	accessGroup         string
 }
 
 // A Compute Unit is derived from the selected reference and stable device
@@ -27,6 +29,10 @@ func computeUnitAssignments(ds []device, proposal c.KickoffEngineeringProposal, 
 		return nil
 	}
 	recipes := deviceComputeRecipes(proposal, ds, site...)
+	var requirements map[networkRequirementKey]c.KickoffSiteNetworkRequirement
+	if len(site) > 0 {
+		requirements = networkRequirements(site[0])
+	}
 	references := map[string]c.KickoffEngineeringReference{}
 	for _, ref := range skill.EngineeringCatalog().References {
 		references[ref.ReferenceId] = ref
@@ -39,6 +45,7 @@ func computeUnitAssignments(ds []device, proposal c.KickoffEngineeringProposal, 
 	}
 	sort.Slice(roots, func(i, j int) bool { return roots[i].key < roots[j].key })
 	counts := map[[2]string]int{}
+	layouts := map[string]accessLayout{}
 	out := make(map[string]computeUnit, len(roots))
 	for _, d := range roots {
 		group := value(d.groupInput.NetworkGroup)
@@ -48,11 +55,24 @@ func computeUnitAssignments(ds []device, proposal c.KickoffEngineeringProposal, 
 			continue
 		}
 		scope := [2]string{group, ref.ReferenceId}
-		unit := counts[scope] / ref.ScalableUnitSize
+		node := counts[scope]
+		unit := node / ref.ScalableUnitSize
 		counts[scope]++
+		var accessGroup string
+		if size := requirements[networkRequirementKey{group, "compute"}].AccessGroupNodes; size != nil && d.kind == "server" {
+			layout, known := layouts[group]
+			if !known {
+				rule := skill.ReferenceWiringForModel(scopeComputeProposal(proposal, recipe), string(value(d.groupInput.Platform)), d.model.ModelId)
+				layout = rackAccessLayout(rule, recipe.pattern == "ethernet-dual-plane", int(*size))
+				layouts[group] = layout
+			}
+			if layout.groupNodes > 0 {
+				accessGroup = fmt.Sprintf("access-%d/%d", layout.groupNodes, node/layout.groupNodes+1)
+			}
+		}
 		out[d.key] = computeUnit{
 			key: ref.ReferenceId + "/SU-" + strconv.Itoa(unit+1), group: group,
-			pattern: recipe.pattern, reference: ref, ordinal: unit,
+			pattern: recipe.pattern, reference: ref, ordinal: unit, nodeOrdinal: node, accessGroup: accessGroup,
 		}
 	}
 	for _, d := range ds {

@@ -188,6 +188,7 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 		}
 		sized, modeIssues := ApplyProposalModes(draft, proposal, models)
 		sized, suggestions := SizeSwitches(sized, proposal, models)
+		requirements := networkRequirements(draft.SiteConstraints)
 		for _, network := range scopedNetworks {
 			label := network.NetworkGroup
 			if label == "" {
@@ -207,11 +208,13 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 			}
 			var quantity int
 			var kind string
+			var platform string
 			var model uuid.UUID
 			for _, g := range draft.DeviceGroups {
 				if value(g.NetworkGroup) == network.NetworkGroup && (g.AssetType == "server" || g.AssetType == "rack_scale_system") && usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
 					quantity += g.Quantity
 					kind = g.AssetType
+					platform = string(value(g.Platform))
 					model = models[value(g.ModelRevisionId)].ModelId
 				}
 			}
@@ -232,7 +235,16 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 			if network.ReferenceId == "dgx-h200-superpod-ib" && quantity == dgxIBReferenceNodesWithUFM {
 				add("compute", label+" · "+local("UFM 首档为 31 台计算主机，网络按 32 节点 SU 定容。", "The first UFM-equipped tier has 31 compute hosts and network capacity sized for a 32-node SU."))
 			}
-			if finding := computeScaleShortfall(ref, quantity, kind, network.NetworkGroup, ref.ReferenceId); finding != nil {
+			accessSize := requirements[networkRequirementKey{network.NetworkGroup, "compute"}].AccessGroupNodes
+			var access accessLayout
+			if accessSize != nil {
+				scoped := c.KickoffEngineeringProposal{ReferenceId: ref.ReferenceId, PatternIds: []string{network.PatternId}}
+				access = rackAccessLayout(skill.ReferenceWiringForModel(scoped, platform, model), network.PatternId == "ethernet-dual-plane", int(*accessSize))
+			}
+			if access.groupNodes > 0 && network.PatternId != "ib-rail-leaf-spine" {
+				option := access.option(quantity)
+				add("compute", fmt.Sprintf(local("%s · %d 台服务器按每组 %d 台接入，参考接入预算为 %d 台 Leaf，每台主机 %d 条链路。", "%s · %d servers in groups of %d. Reference budget: %d Leaf switches and %d links per server."), label, quantity, option.GroupNodes, option.LeafCount, option.LinksPerNode))
+			} else if finding := computeScaleShortfall(ref, quantity, kind, network.NetworkGroup, ref.ReferenceId); finding != nil {
 				suggestions = append(suggestions, *finding)
 			} else if quantity > 0 {
 				unit := local("台 GPU 服务器", "GPU servers")

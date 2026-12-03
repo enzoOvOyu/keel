@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import type { components } from "@keel/api-client/schema";
 import { Cpu, Database, Network, Server, Zap } from "lucide-react";
+import {
+  ComputeAccessComparison,
+  planningLineRate as rate,
+} from "./ComputeAccessComparison";
 import { storageSolutions, storageTransports } from "./network-demand";
 import type { NetworkWords } from "./network-demand";
 
@@ -8,9 +12,6 @@ type S = components["schemas"];
 type Solution = S["KickoffPlanningSolution"];
 type Group = S["KickoffInteractiveDeviceGroup"];
 type Network = S["KickoffEffectiveComputeNetwork"];
-
-const rate = (gbps: number) =>
-  gbps >= 1000 ? `${gbps / 1000} Tbps` : `${gbps} Gbps`;
 
 function FabricSummary({
   network,
@@ -42,6 +43,9 @@ function FabricSummary({
       : undefined;
   };
   const access = measured("SITE_REQUIREMENT_COMPUTE_ACCESS");
+  const wiring = solution.compute_access_review?.find(
+    (r) => r.network_group === scope,
+  );
   const survives = measured("SITE_REQUIREMENT_COMPUTE_SURVIVAL");
   const media =
     network.technology === "infiniband"
@@ -121,6 +125,7 @@ function FabricSummary({
       {details.length > 0 && (
         <p className="text-muted-foreground">{details.join(" · ")}</p>
       )}
+      {wiring && <ComputeAccessComparison review={wiring} w={w} />}
     </div>
   );
 }

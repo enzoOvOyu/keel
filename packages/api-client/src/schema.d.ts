@@ -11533,6 +11533,34 @@ export interface components {
             cooling_zones?: string[];
             planes: components["schemas"]["KickoffComputeUnitPlane"][];
         };
+        /** @description Design quantities at reference port density and one-way lane rate. A 64-node InfiniBand group contains two physical 32-node blocks. */
+        KickoffComputeAccessOption: {
+            group_nodes: number;
+            block_nodes: number;
+            group_count: number;
+            leaf_count: number;
+            leaves_per_node: number;
+            links_per_node: number;
+            max_affected_nodes: number;
+            /** @description Maximum one-way bandwidth lost by an affected server after one Leaf failure. */
+            node_loss_gbps: number;
+            lane_gbps: number;
+        };
+        /** @description Comparison for the project node count, alongside exact counts from the generated host-to-Leaf connections. Alternatives do not create a second solution. */
+        KickoffComputeAccessReview: {
+            network_group: string;
+            planned_nodes: number;
+            /** @description Explicit choice only. Omission means the original automatic reference policy was used. */
+            selected_group_nodes?: number;
+            options: components["schemas"]["KickoffComputeAccessOption"][];
+            connected_nodes: number;
+            /** @description Servers with every required distinct compute rail and plane at the planned lane rate. Available for new generations. */
+            fully_connected_nodes?: number;
+            connected_leaves: number;
+            access_links: number;
+            max_affected_nodes: number;
+            node_loss_gbps: number;
+        };
         KickoffSiteNetworkRequirement: {
             network_group: string;
             /** @enum {string} */
@@ -11549,6 +11577,11 @@ export interface components {
             compute_pattern?: "roce-rail-leaf-spine" | "ib-rail-leaf-spine" | "ethernet-dual-plane";
             /** @description Applicable catalog reference ID for this compute group. */
             compute_reference?: string;
+            /**
+             * @description Project compute access grouping for eight-GPU rack servers. Omission preserves existing model-reference wiring. Does not redefine the vendor SU.
+             * @enum {integer}
+             */
+            access_group_nodes?: 32 | 64;
             /** @description Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown. */
             compute_cluster?: string;
             /** @description User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location. */
@@ -11619,6 +11652,7 @@ export interface components {
             /** @description Engineering metrics for the generated revision. Catalog coverage, orderable length and SKU count are reported separately. */
             objective: number[];
             compute_units?: components["schemas"]["KickoffComputeUnitPlan"][];
+            compute_access_review?: components["schemas"]["KickoffComputeAccessReview"][];
             compute_networks?: components["schemas"]["KickoffEffectiveComputeNetwork"][];
             effective_network_requirements?: components["schemas"]["KickoffSiteNetworkRequirement"][];
             effective_storage_requirements?: components["schemas"]["KickoffSiteStorageGroup"][];

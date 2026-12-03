@@ -40,6 +40,7 @@ import {
   storageMode,
   storageSolutions,
   storageTransports,
+  supportsRackAccessGroups,
   type NetworkArea,
 } from "./network-demand";
 import { SheetClose } from "@keel/ui/components/sheet";
@@ -399,6 +400,7 @@ export function NetworkPlanningInputs({
       )}
       {(reference?.reference_id ?? effectiveCompute?.reference_id) ===
         "dgx-b300-spectrum" &&
+        !selectedRequirement.access_group_nodes &&
         dualPlane && (
           <p className="text-sm text-muted-foreground">
             {demand.compute.reduce(
@@ -412,6 +414,24 @@ export function NetworkPlanningInputs({
               : w("按 64 台／SU 定容", "Sized at 64 servers per SU")}
           </p>
         )}
+      {supportsRackAccessGroups(demand.compute) && (
+        <PlanningChoices
+          label={w("计算网接入分组", "Compute access grouping")}
+          value={String(selectedRequirement.access_group_nodes ?? "auto")}
+          options={[
+            ["auto", w("按型号参考", "Model reference")],
+            ["32", w("32 台 / 组", "32 nodes / group")],
+            ["64", w("64 台 / 组", "64 nodes / group")],
+          ]}
+          onChange={(size) =>
+            update("compute", {
+              access_group_nodes:
+                size === "32" ? 32 : size === "64" ? 64 : undefined,
+              compact_reference_su: undefined,
+            })
+          }
+        />
+      )}
       {demand.compute.length > 0 && (
         <div className="space-y-3 border-t pt-3">
           <p className="text-sm font-medium">

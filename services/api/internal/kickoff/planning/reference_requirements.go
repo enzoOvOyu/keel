@@ -126,7 +126,9 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 			req.ComputeReference = ptr(recipe.reference)
 			defaults = append(defaults, "compute_reference")
 		}
-		if recipe.reference == "dgx-b300-spectrum" {
+		if req.AccessGroupNodes != nil {
+			req.CompactReferenceSu = nil
+		} else if recipe.reference == "dgx-b300-spectrum" {
 			compact := nodes[group] < dgxB300ReferenceNodes
 			if req.CompactReferenceSu == nil || *req.CompactReferenceSu != compact {
 				req.CompactReferenceSu = &compact

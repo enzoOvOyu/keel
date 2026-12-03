@@ -413,6 +413,13 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				}
 			}
 			structured := reference != nil
+			access := rackAccessLayout(reference, dual, int(value(requirement.AccessGroupNodes)))
+			if plane == "compute" && requirement.AccessGroupNodes != nil && access.groupNodes == 0 {
+				finding := issue("network", "COMPUTE_PATTERN_CONFLICT", group, "当前服务器型号或计算网络没有所选接入分组的端口规则，请核对计算网参考或恢复按参考架构接入 / The selected access grouping has no wiring rule for this model and fabric. Review the compute reference or restore automatic access.", 1)
+				finding.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: ptr(group), Plane: ptr("compute")}
+				issues = append(issues, finding)
+				continue
+			}
 			referenceNodes, leafCohorts := 0, 0
 			wiringNodes := 0
 			unitByDevice := map[string]int{}
@@ -435,7 +442,14 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					// 增配的 Leaf 继续按同一 SU/Rail 顺序接入，不形成空组。
 					leafCohorts = ((referenceNodes + reference.SUSize - 1) / reference.SUSize) * len(reference.RailGroups)
 				}
-				if reference.SUSize == 0 {
+				if reference.SUSize == 0 && access.groupNodes != 0 {
+					leafCohorts = access.leafCount(referenceNodes)
+					for _, d := range endpoints {
+						if member, ok := computeUnits[d.key]; ok {
+							unitByDevice[d.key] = member.nodeOrdinal / access.blockNodes
+						}
+					}
+				} else if reference.SUSize == 0 {
 					tranche := referenceNodes
 					if reference.NativeRailPorts && reference.ReferenceID == "gb200-nvl72" {
 						gb200SLG = true
@@ -517,7 +531,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			spineLoad := map[string]int64{}
 			leafUnit := map[string]string{}
 			usesLocalSpines := plannedLayout.nodesPerCohort == 0 || plannedLayout.usesLocalSpines
-			if dual && structured && reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes < dgxB300ReferenceNodes {
+			if access.groupNodes == 0 && dual && structured && reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes < dgxB300ReferenceNodes {
 				leafChannels := make([]int, 0, min(2, len(leaves)))
 				for _, leaf := range leaves[:min(2, len(leaves))] {
 					leafChannels = append(leafChannels, len(referenceSwitchPorts(reference, leaf.model, ports[leaf.key])))
@@ -541,6 +555,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			if structured {
 				for i, leaf := range leaves {
 					switch {
+					case access.groupNodes != 0 && reference.SUSize == 0 && i < leafCohorts:
+						reservedUplink[leaf.key] = access.downlinks(referenceNodes, i) * int64(reference.LaneRateBps)
 					case plannedLayout.usesLocalSpines && i < leafCohorts:
 						reservedUplink[leaf.key] = plannedLayout.leafDownlinks(reference, wiringNodes, i) * int64(reference.LaneRateBps)
 					case gb200SLG && i < leafCohorts:
@@ -617,6 +633,11 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				storageLaneByPeer := map[string]string{}
 				storageLaneDemand := map[string]int{}
 				eps := ports[d.key]
+				groupedHost := access.groupNodes != 0 && usesGPUFabric(d.kind, d.role) && reference.Supports(string(value(d.groupInput.Platform)))
+				var mappedRails [2]uint16
+				if groupedHost {
+					unmapped += access.planes * access.railsPerPlane
+				}
 				if plane == "storage" && storageAppliance(d) {
 					for _, port := range eps {
 						if lane := storagePeerLane(port.TemplatePath); lane != "" {
@@ -676,8 +697,21 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					found := false
 					slot, bucket, mapped := computeCohort(reference, ap, pn, rails, unitByDevice[d.key], dual)
 					if !mapped {
-						unmapped++
+						if !groupedHost {
+							unmapped++
+						}
 						continue
+					}
+					if groupedHost {
+						mask := uint16(1) << (slot.rail - 1)
+						if mappedRails[slot.plane]&mask != 0 {
+							continue
+						}
+						mappedRails[slot.plane] |= mask
+						unmapped--
+					}
+					if access.groupNodes != 0 && reference.SUSize == 0 {
+						bucket = access.bucket(slot, unitByDevice[d.key])
 					}
 					if leafCohorts > 0 {
 						bucket %= leafCohorts
@@ -725,13 +759,15 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 							out[len(out)-1].planningPlane = planeKey
 						}
 						if plane == "compute" {
-							unit := computeUnits[d.key].key
+							member := computeUnits[d.key]
+							unit := member.key
 							if prior, exists := leafUnit[leaf.key]; !exists {
 								leafUnit[leaf.key] = unit
 							} else if prior != unit {
 								leafUnit[leaf.key] = ""
 							}
 							out[len(out)-1].planningUnit = unit
+							out[len(out)-1].accessGroup = member.accessGroup
 						}
 						if structured {
 							out[len(out)-1].rail = slot.label

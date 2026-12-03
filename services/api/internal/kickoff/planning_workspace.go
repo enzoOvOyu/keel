@@ -185,6 +185,7 @@ func validateSitePlanningInput(in c.KickoffInteractiveInput) error {
 			r.ComputeTechnology != nil && (r.Plane != c.KickoffRequirementCompute || !r.ComputeTechnology.Valid()) ||
 			r.ComputePattern != nil && (r.Plane != c.KickoffRequirementCompute || !r.ComputePattern.Valid()) ||
 			r.ComputeReference != nil && (r.Plane != c.KickoffRequirementCompute || strings.TrimSpace(*r.ComputeReference) == "") ||
+			r.AccessGroupNodes != nil && (r.Plane != c.KickoffRequirementCompute || !r.AccessGroupNodes.Valid()) ||
 			r.MinimumSurvivingGbps != nil && (r.Plane != c.KickoffRequirementCompute || *r.MinimumSurvivingGbps <= 0) ||
 			r.MinimumNodeAccessGbps != nil && (r.Plane != c.KickoffRequirementCompute || *r.MinimumNodeAccessGbps <= 0) ||
 			(deref(r.IndependentFailureDomains) || r.CompactReferenceSu != nil) && r.Plane != c.KickoffRequirementCompute ||
