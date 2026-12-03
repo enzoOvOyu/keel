@@ -27670,7 +27670,7 @@ type ProvisionImplementationAddressRuleSubnetBy string
 type ProvisionImplementationAddressScope struct {
 	AddressFamily ProvisionImplementationAddressScopeAddressFamily `json:"address_family"`
 
-	// Digest Identifies the complete allocation displayed for this scope
+	// Digest Identifies the complete allocation displayed for this scope, across all pages.
 	Digest       *string `json:"digest,omitempty"`
 	GroupName    string  `json:"group_name"`
 	NetworkGroup string  `json:"network_group"`

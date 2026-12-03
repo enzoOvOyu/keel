@@ -8767,7 +8767,7 @@ export interface components {
             network_group: string;
             /** @enum {string} */
             address_family: "ipv4" | "ipv6";
-            /** @description Identifies the complete allocation displayed for this scope */
+            /** @description Identifies the complete allocation displayed for this scope, across all pages. */
             digest?: string;
         };
         ProvisionImplementationAddress: {

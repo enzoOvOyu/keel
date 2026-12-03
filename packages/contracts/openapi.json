@@ -48294,8 +48294,7 @@
           },
           "digest": {
             "type": "string",
-            "description": "Identifies the complete allocation displayed for this scope",
-            "across all pages.": null
+            "description": "Identifies the complete allocation displayed for this scope, across all pages."
           }
         }
       },

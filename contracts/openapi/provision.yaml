@@ -1559,7 +1559,7 @@ components:
         purpose: {type: string}
         network_group: {type: string}
         address_family: {type: string, enum: [ipv4, ipv6]}
-        digest: {type: string, description: Identifies the complete allocation displayed for this scope, across all pages.}
+        digest: {type: string, description: "Identifies the complete allocation displayed for this scope, across all pages."}
     ProvisionImplementationAddressPreview:
       type: object
       required: [allocations, total]
