@@ -407,20 +407,20 @@ Kickoff 1.42.0 使用已选设备及其型号能力进行交换机定容、端�
 
 ### 17.12 本期工程方案
 
-Kickoff 1.56.0 将设备定容和落位各执行一次。有适用接线规则的 H100、H200、B200、B300 机架式计算网在同一 `generation_id` 自动生成 `access_32` 和 `access_64` 两份完整接线。两份共用设备、型号修订和机柜 U 位，各自持久化端口双端、线缆、物料和核查结果。混合项目在两份中只调整适用的计算网络组；整柜专用规则、存储和管理要求沿用原规划。无适用组时继续使用 `balanced`。缩编 DGX B300 不足 32 台时保留按现有设备定容的物理接线，两份标记各自交付组。
+Kickoff `1.57.0` 按本期服务器型号修订、服务器或整柜形态、网络组、计算网络技术、端口模式及已选交换机匹配 NVIDIA 参考架构。RAGFlow 在草稿绑定的已发布知识包中按适用参考分别检索。AI 可引用获准章节；SU 大小与物理端口配对由版本化规则决定。缺少型号能力、物料或来源支持时保留对应核查结果。
 
-工程输入无需提供接入尺寸。生成结果用 `solutions[].compute_access_group_nodes` 标记接法，每份的 `effective_network_requirements[].access_group_nodes` 记录各计算网络组生效的尺寸。项目接入组身份为网络组与 `network.compute_access_group` 的组合，随主机、接入端接及 Excel 传递。厂商 SU、网络平面、Rail 和型号修订各自记录。
-
-集中核查按 `generation_id + solution_key` 切换、查看和导出；首次打开可预览，确认入库要求用户选定。正式提交通过已有 select 操作以 `staged_solution` 固定唯一接法，CMDB 及场景交接只读取该接法。仅重算线缆时逐份保留已生成的落位与适用的双端。跨算法版本重新生成；历史记录按原方案键和固定 Revision 读取。
-
-| 计算网参考 | 32 台接入 | 64 台接入 |
+| 设备与计算网络 | 官方 SU | 接线与核查口径 |
 |---|---|---|
-| DGX B300 Spectrum-X 双平面 | 项目采用 HGX 的双 Rail 配对方式。A、B 每面各四台 Leaf，每台服务器各面八条 400G | 每面八台 Leaf，每台 Leaf 专属一条 Rail，每台服务器两面共十六条 400G |
-| HGX B300 双平面，HGX H100/H200/B200 单平面 RoCE | 每面四台 Leaf，每台接一对 Rail（1/5、2/6、3/7、4/8） | 一组包含两个独立 32 台物理块。各块沿用对应的 Rail 配对 |
-| H100/H200/B200 八条单通道，项目指定以太网双平面 | 每面四条独立 Rail，节点总计八条链路 | 每面仍有四条 Rail，按最多 64 台接入核算端口和上联 |
-| DGX H100/H200/B200 InfiniBand | 一个 32 节点物理块、八条 Rail，UFM 需要的端口沿用已选型号和管理节点核算 | 项目组包含两个 32 节点物理块，保留各块的 Leaf 与独立 Rail |
+| DGX H100、H200、B200 SuperPOD · NDR | 32 台服务器 | 每节点八条计算 Rail。规划有 UFM 时按其实际端口占用核算。[H100](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html) · [H200](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/network-fabrics.html) · [B200](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/abstract.html) |
+| DGX B300 SuperPOD · Spectrum-X | 64 台服务器 | 双平面，每节点 16 条 400GbE 接入。[架构](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) |
+| DGX B300 SuperPOD · Quantum-X800 | 72 台服务器 | Q3400-RA，每节点八条原生 800G XDR。[Table 3](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/dgx-superpod-architecture.html) |
+| HGX H100／H200／B200、HGX B300 Enterprise | 4 台服务器 | 32、64 台部署图对应 8、16 个 SU。按适用产品使用对应 Rail 与端口。[H100/H200/B200](https://docs.nvidia.com/reference-architectures/hgx-ai-factory-h100-h200-b200/network-logical-architecture/) · [B300](https://docs.nvidia.com/reference-architectures/hgx-ai-factory/network-logical-architecture/) |
+| DGX GB200 NVL72 SuperPOD | 8 个整柜 | 归属按柜核算，机外端接定位到计算托盘。[GB200](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/dgx-superpod-architecture.html) |
+| GB300 NVL72 Enterprise Spectrum-X；DGX GB300 SuperPOD Quantum-X800 | Enterprise 每 SU 1 柜；SuperPOD 每 SU 8 柜 | Quantum-X800 每个计算托盘四条 800G Rail，按对应交换机料号匹配。[Enterprise](https://docs.nvidia.com/reference-architectures/enterprise-reference-architecture-overview/design-tenets/) · [SuperPOD](https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf) |
 
-`compute_access_review` 按网络组保存两种尺寸在参考端口密度下的 Leaf 预算、每台主机连接 Leaf 数，以及损失一台 Leaf 时的直接影响。有接入的节点、全部接齐的节点、已接 Leaf、每台主机的不同 Leaf 对端数范围、接入端接数和本期失效影响逐份从最终有双端的规划记录计算。完整接入要求本机在所有必需的 Rail 与平面上均有匹配的型号端口和规划线速。线速单位为单向 Gbps。空余组位不产生设备和线缆。发布及施工使用用户确认的一套端接。[DGX B300](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) · [HGX B300](https://docs.nvidia.com/reference-architectures/hgx-ai-factory/network-logical-architecture/) · [HGX H100/H200/B200](https://docs.nvidia.com/reference-architectures/hgx-ai-factory-h100-h200-b200/network-logical-architecture/) · [DGX H200 InfiniBand](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/network-fabrics.html)
+每套适用架构独立定容、落位，生成 SU、两端端接、线缆、物料、备件及工程约束结果。按 `generation_id + solution_key` 查询、预览、导出和确认。多方案按 `effective_device_groups` 读取各自采用的型号和数量。`compute_units[].reference_nodes` 和 `planned_nodes` 分别记录参考单元容量和实际规划数量。`effective_network_requirements[].access_group_nodes` 只在有适用物理布线块时返回。`compute_access_review` 统计当前方案实际接齐的节点、端接、Rail 和 Leaf 对端。
+
+确认入库以 `staged_solution` 固定唯一方案。历史批次和固定 Revision 继续按原键读取，预览其他方案不改变已采用版本。
 
 ### 17.13 设备规划功耗
 

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.56.0",
+    "version": "1.57.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -12803,7 +12803,7 @@
             "type": "integer",
             "enum": [32, 64],
             "x-enum-varnames": ["KickoffAccess32", "KickoffAccess64"],
-            "description": "Effective compute access grouping of a generated wiring alternative. Earlier drafts may supply this field. New interactive generations derive both sizes from the selected reference and inventory. Vendor SU sizing is independent."
+            "description": "Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units."
           },
           "compute_cluster": {
             "type": "string",
@@ -14530,9 +14530,16 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "effective_device_groups": {
+            "type": "array",
+            "description": "Model revisions, quantities, roles and port modes after sizing this particular reference design. Historical plans can use generation.matched_groups.",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveDeviceGroup"
+            }
+          },
           "compute_access_group_nodes": {
             "type": "integer",
-            "description": "Access group size (32 or 64) applied to eligible compute fabrics in this materialized wiring alternative."
+            "description": "Historical project wiring group size. Official SU sizes and references are recorded per group in compute_units."
           },
           "implementation_parameters": {
             "$ref": "#/components/schemas/KickoffImplementationParameters"

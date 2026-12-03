@@ -1,7 +1,6 @@
 package planning
 
 import (
-	"fmt"
 	"maps"
 	"math/bits"
 	"slices"
@@ -27,56 +26,43 @@ func WithoutDraftAccessGrouping(in c.KickoffInteractiveInput) c.KickoffInteracti
 	return in
 }
 
-type wiringAlternative struct {
-	key  string
-	size int
-	site *c.KickoffSitePlanningConstraints
-}
-
-// 只为同一网络组内全部 GPU 主机均有适用接线规则的网络生成备选。两份共用设备和机柜，只改变各自计算网的接入。
-func wiringAlternatives(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) []wiringAlternative {
+// 接入组描述物理布线块。SU 归属单独由匹配的厂商参考计算。
+func officialAccessGroups(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) *c.KickoffSitePlanningConstraints {
 	recipes := matchComputeRecipes(proposal, in.DeviceGroups, models, in.SiteConstraints)
-	eligible := map[string]bool{}
-	nodes := map[string]int{}
-	for _, g := range in.DeviceGroups {
-		if !usesGPUFabric(g.AssetType, hostPlanningRole(g)) || g.AssetType == "compute_tray" {
+	site := value(in.SiteConstraints)
+	requirements := slices.Clone(value(site.NetworkRequirements))
+	for i := range requirements {
+		r := &requirements[i]
+		if r.Plane != c.KickoffRequirementCompute {
 			continue
 		}
-		group := value(g.NetworkGroup)
-		nodes[group] += g.Quantity
-		if permitted, seen := eligible[group]; seen && !permitted {
+		recipe := recipes[r.NetworkGroup]
+		if recipe.conflict {
 			continue
 		}
-		recipe := recipes[group]
-		model, found := models[value(g.ModelRevisionId)]
-		rule := skill.ReferenceWiringForModel(scopeComputeProposal(proposal, recipe), string(value(g.Platform)), model.ModelId)
-		eligible[group] = found && g.AssetType == "server" && !recipe.conflict && recipe.reference != "" && rackAccessLayout(rule, recipe.pattern == "ethernet-dual-plane", 32).groupNodes != 0
-	}
-	groups := slices.DeleteFunc(slices.Sorted(maps.Keys(eligible)), func(group string) bool { return !eligible[group] })
-	if len(groups) == 0 {
-		return []wiringAlternative{{key: engineeringSolutionKey, site: in.SiteConstraints}}
-	}
-	var choices []wiringAlternative
-	for _, size := range []int{32, 64} {
-		site := value(in.SiteConstraints)
-		requirements := slices.Clone(value(site.NetworkRequirements))
-		for _, group := range groups {
-			i := slices.IndexFunc(requirements, func(r c.KickoffSiteNetworkRequirement) bool {
-				return r.NetworkGroup == group && r.Plane == c.KickoffRequirementCompute
-			})
-			if i < 0 {
-				i = len(requirements)
-				requirements = append(requirements, c.KickoffSiteNetworkRequirement{NetworkGroup: group, Plane: c.KickoffRequirementCompute})
+		size := 0
+		switch recipe.reference {
+		case "dgx-h100-superpod-ib", "dgx-h200-superpod-ib", "dgx-b200-superpod-ib":
+			size = 32
+		case "dgx-b300-spectrum":
+			if !value(r.CompactReferenceSu) {
+				size = 64
 			}
-			requirements[i].AccessGroupNodes = ptr(c.KickoffSiteNetworkRequirementAccessGroupNodes(size))
-			if nodes[group] >= 32 {
-				requirements[i].CompactReferenceSu = nil
+		case "hgx-b300", "hgx-h100-h200-b200":
+			// Enterprise RA 的 SU 为四台；完整机架式接线图按每 32 台一块复制。
+			if recipe.pattern != "ethernet-dual-plane" || recipe.reference == "hgx-b300" {
+				size = 32
 			}
 		}
-		site.NetworkRequirements = &requirements
-		choices = append(choices, wiringAlternative{key: fmt.Sprintf("access_%d", size), size: size, site: &site})
+		if size > 0 {
+			r.AccessGroupNodes = ptr(c.KickoffSiteNetworkRequirementAccessGroupNodes(size))
+		}
 	}
-	return choices
+	if len(requirements) == 0 {
+		return in.SiteConstraints
+	}
+	site.NetworkRequirements = &requirements
+	return &site
 }
 
 // 接入组决定哪些主机可以共用 Leaf。厂商 SU 独立承担算力、机架和跨 SU 核算。
@@ -173,7 +159,7 @@ func computeAccessReview(units map[string]computeUnit, ds []device, pairs []pair
 			rule = skill.ReferenceWiringForModel(proposal, string(value(d.groupInput.Platform)), d.model.ModelId)
 			rules[group], dual[group] = rule, unit.pattern == "ethernet-dual-plane"
 		}
-		if rackAccessLayout(rule, dual[group], 32).groupNodes == 0 {
+		if rule == nil || len(rule.RailGroups) == 0 {
 			continue
 		}
 		r := reviews[group]
@@ -190,9 +176,18 @@ func computeAccessReview(units map[string]computeUnit, ds []device, pairs []pair
 	if len(reviews) == 0 {
 		return nil
 	}
+	expected := map[string]int{}
 	for group, r := range reviews {
-		for _, size := range []int{32, 64} {
-			r.Options = append(r.Options, rackAccessLayout(rules[group], dual[group], size).option(r.PlannedNodes))
+		r.Options = []c.KickoffComputeAccessOption{}
+		rule := rules[group]
+		for _, rails := range rule.RailGroups {
+			expected[group] += len(rails)
+		}
+		if dual[group] && len(rule.PortRails) == 0 {
+			expected[group] *= 2
+		}
+		if layout := rackAccessLayout(rule, dual[group], value(r.SelectedGroupNodes)); layout.groupNodes != 0 {
+			r.Options = append(r.Options, layout.option(r.PlannedNodes))
 		}
 		r.FullyConnectedNodes = ptr(0)
 	}
@@ -211,7 +206,7 @@ func computeAccessReview(units map[string]computeUnit, ds []device, pairs []pair
 			r.ConnectedNodes++
 		}
 		next := mask | wiredRailBit(rules[group], dual[group], edge)
-		if mask != next && bits.OnesCount16(next) == r.Options[0].LinksPerNode {
+		if mask != next && bits.OnesCount16(next) == expected[group] {
 			(*r.FullyConnectedNodes)++
 		}
 		railCoverage[edge.a] = next

@@ -20,7 +20,8 @@ func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in 
 	if len(networks) == 0 {
 		return nil, nil, "", nil
 	}
-	var refs, targets []string
+	refs, _ := in.Context["review_reference_ids"].([]string)
+	var targets []string
 	input, _ := in.Context["input"].(map[string]any)
 	scope, _ := input["site_scope"].(map[string]any)
 	scales, _ := scope["reference_scale_review"].([]map[string]any)

@@ -146,7 +146,8 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 
 	// A missing switch or appliance affects sizing, but the selected GPU
 	// revisions are enough to recommend their compute reference.
-	current, networks := ApplyReferenceRequirements(in, RecommendComputeProposal(in, models), models)
+	primary := ReferencePlans(in, RecommendComputeProposal(in, models), models)[0]
+	current, networks := ApplyReferenceRequirements(primary.Input, primary.Proposal, models)
 	if len(networks) > 0 {
 		result.ComputeNetworks = &networks
 	}
@@ -170,8 +171,12 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 			draft.SiteConstraints = &site
 		}
 		catalog := skill.EngineeringCatalog()
-		proposal := RecommendComputeProposal(draft, models)
-		draft, scopedNetworks := ApplyReferenceRequirements(draft, proposal, models)
+		design := primary
+		if len(draft.DeviceGroups) != len(in.DeviceGroups) {
+			design = ReferencePlans(draft, RecommendComputeProposal(draft, models), models)[0]
+		}
+		proposal := design.Proposal
+		draft, scopedNetworks := ApplyReferenceRequirements(design.Input, proposal, models)
 		for _, key := range keys {
 			if !scopes[key].gpu || scopes[key].incomplete || slices.ContainsFunc(networks, func(n c.KickoffEffectiveComputeNetwork) bool {
 				return n.NetworkGroup == key && n.ReferenceId != ""

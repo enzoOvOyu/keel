@@ -1856,6 +1856,51 @@
       "state": "approved",
       "original_checksum": "2a60310e415ba0d888ad1c2c12d1b35c1486ed47922f1cd49efae18fc309dc98",
       "license_note": "Official NVIDIA source for internal engineering reference."
+    },
+    {
+      "key": "dgx-b300-superpod-xdr-architecture",
+      "title": "NVIDIA DGX SuperPOD with DGX B300 and Quantum-X800 — Architecture",
+      "url": "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/dgx-superpod-architecture.html",
+      "canonical_url": "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/dgx-superpod-architecture.html",
+      "document_version": "NVIDIA reference retrieved 2026-12-03",
+      "applicability": "DGX B300 with Quantum-X800. Table 3 provides SU component counts. Excludes the Spectrum-X recipe.",
+      "domain_tags": [
+        "b300",
+        "infiniband",
+        "compute",
+        "network-infrastructure"
+      ],
+      "local_path": "var/knowledge-sources/nvidia/dgx-b300-superpod-xdr-architecture-article-v2-bef12bd6f7cb.md",
+      "checksum": "bef12bd6f7cb844d0c8f13cad1cc74a03e268594a2ddb058a2fd63805ab2d51f",
+      "size_bytes": 2309,
+      "publisher": "NVIDIA",
+      "license_note": "Official NVIDIA reference for internal engineering use.",
+      "state": "downloaded_unscanned",
+      "approval_state": "not_reviewed",
+      "original_path": "var/knowledge-sources/nvidia/dgx-b300-superpod-xdr-architecture-0c20154cda4e.html",
+      "original_checksum": "0c20154cda4e3fca66ab07e600646ffa61a283e0f0b859a479eba1eb7a54694c",
+      "export_version": "article-tables-v2"
+    },
+    {
+      "key": "dgx-gb300-superpod-xdr",
+      "title": "NVIDIA DGX SuperPOD with DGX GB300 Systems — Reference Architecture",
+      "url": "https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf",
+      "canonical_url": "https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf",
+      "document_version": "NVIDIA reference retrieved 2026-12-03",
+      "applicability": "DGX GB300 rack-scale Quantum-X800 architecture, rack membership and compute fabrics. Excludes the Enterprise Ethernet recipe.",
+      "domain_tags": [
+        "gb300",
+        "infiniband",
+        "compute",
+        "network-infrastructure"
+      ],
+      "local_path": "var/knowledge-sources/nvidia/dgx-gb300-superpod-xdr-021d690f0660.pdf",
+      "checksum": "021d690f066054899b2bb5889ff339fbdb01ae5240c10dd69547bd340ad28c4c",
+      "size_bytes": 7867409,
+      "publisher": "NVIDIA",
+      "license_note": "Official NVIDIA reference for internal engineering use.",
+      "state": "downloaded_unscanned",
+      "approval_state": "not_reviewed"
     }
   ],
   "active_publication": {

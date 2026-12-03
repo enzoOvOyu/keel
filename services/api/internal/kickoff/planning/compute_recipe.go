@@ -233,8 +233,9 @@ func RecommendComputeProposal(in c.KickoffInteractiveInput, models map[uuid.UUID
 // compute group has an applicable reference. Otherwise AI or the engineer
 // still needs to select an architecture for the unresolved groups.
 func ResolveReviewedCompute(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffEngineeringProposal, []c.KickoffEffectiveComputeNetwork, bool) {
-	proposal := RecommendComputeProposal(in, models)
-	_, networks := ApplyReferenceRequirements(in, proposal, models)
+	design := ReferencePlans(in, RecommendComputeProposal(in, models), models)[0]
+	proposal := design.Proposal
+	_, networks := ApplyReferenceRequirements(design.Input, proposal, models)
 	resolved := map[string]bool{}
 	for _, n := range networks {
 		resolved[n.NetworkGroup] = n.ReferenceId != ""

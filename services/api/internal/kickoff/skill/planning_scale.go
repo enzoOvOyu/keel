@@ -11,6 +11,11 @@ type PlanningArchitectureScale struct {
 }
 
 var architectureScales = map[string]PlanningArchitectureScale{
+	"dgx-gb300-xdr": {128, 128, 0, "https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf",
+		"Eight DGX GB300 racks per SU. Four 800G native rails per compute tray, two Leaf switches per rail per SU. Table 3 sizes the spine tier for 2 through 16 SUs."},
+	"dgx-b300-xdr": {576, 1296, 4,
+		"https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/dgx-superpod-architecture.html",
+		"72 DGX B300 systems per SU. Eight native 800G XDR rails per server, Q3400-RA data ports and dedicated FNM connectivity for UFM."},
 	"dgx-b300-spectrum": {512, 1024, 4,
 		"https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/dgx-superpod-architecture.html",
 		"64 nodes per SU. The 512-node twin-planar wiring figure and 1024-node BOM table have different coverage. Count 2 × 400G per GPU on separate planes; do not convert BOM cable counts to endpoint channels."},

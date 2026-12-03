@@ -1,0 +1,14 @@
+const names: Record<string, string> = {
+    "dgx-gb300-xdr": "DGX GB300 SuperPOD · Quantum-X800",
+    "dgx-b300-xdr": "DGX B300 SuperPOD · Quantum-X800",
+    "dgx-b300-spectrum": "DGX B300 SuperPOD · Spectrum-X",
+    "hgx-b300": "HGX B300 AI Factory",
+    "hgx-h100-h200-b200": "HGX H100 / H200 / B200 AI Factory",
+    "gb300-nvl72": "GB300 NVL72 AI Factory",
+    "gb200-nvl72": "DGX GB200 SuperPOD",
+    "dgx-h100-superpod-ib": "DGX H100 SuperPOD",
+    "dgx-h200-superpod-ib": "DGX H200 SuperPOD",
+    "dgx-b200-superpod-ib": "DGX B200 SuperPOD",
+  };
+
+export function computeReferenceName(id: string) { return names[id] ?? id; }

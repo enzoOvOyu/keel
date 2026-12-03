@@ -55,7 +55,7 @@ import {
   type PlanningRecord,
   type PlanningRun,
 } from "./planning-review-data";
-import { ComputeWiringChoice } from "./ComputeAccessComparison";
+import { ComputeWiringChoice, solutionTitle } from "./ComputeAccessComparison";
 import { PlanningSummary } from "./PlanningSummary";
 import { PlanningPlacementCanvas } from "./PlanningPlacementCanvas";
 import { computeQuantityConflict } from "./planning-review-input";
@@ -115,7 +115,7 @@ export function PlanningReview({
   planId,
   generation,
   selectedSolution,
-  chosenSolution,
+  choices,
   savedInput,
   onAdjust,
   onStage,
@@ -126,7 +126,7 @@ export function PlanningReview({
   planId: string;
   generation: PlanningRun;
   selectedSolution: string;
-  chosenSolution?: string;
+  choices: PlanningRun["solutions"];
   savedInput?: S["KickoffInteractiveInput"];
   onAdjust: (target?: PlanningInputTarget) => void;
   onStage: (extras: Record<string, number>) => void;
@@ -175,8 +175,7 @@ export function PlanningReview({
     JSON.parse(sessionStorage.getItem(spareDraftKey) || "{}"),
   );
   const locked = !!generation.staged_solution;
-  const wirings = generation.solutions.filter(s => s.compute_access_group_nodes != null);
-  const needsChoice = wirings.length > 1 && !chosenSolution;
+  const previewOnly = locked && selectedSolution !== generation.staged_solution;
   const spareRows = usePlanningRecords(
     planId,
     generation.generation_id,
@@ -268,7 +267,7 @@ export function PlanningReview({
       .filter((r) => r.model_revision_id)
       .map((r) => [r.model_revision_id!, r.label]),
   );
-  const importId = generation.staging_import_id;
+  const importId = previewOnly ? undefined : generation.staging_import_id;
   const job = useQuery({
     queryKey: ["planning-commit", scope.data?.project_id, importId],
     enabled: !!importId,
@@ -307,7 +306,7 @@ export function PlanningReview({
   const done = job.data?.state === "completed";
   const working =
     staging ||
-    ["queued", "running"].includes(generation.staging_state || "") ||
+    (!previewOnly && ["queued", "running"].includes(generation.staging_state || "")) ||
     (!!task && ["preparing", "running", "committing"].includes(task.state));
   useEffect(() => {
     if (done) {
@@ -330,9 +329,7 @@ export function PlanningReview({
       const object = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = object;
-      a.download = solution?.compute_access_group_nodes
-        ? `engineering-plan-access-${solution.compute_access_group_nodes}.xlsx`
-        : "engineering-plan.xlsx";
+      a.download = `engineering-plan-${selectedSolution}.xlsx`;
       a.click();
       URL.revokeObjectURL(object);
       setExported(`${generation.generation_id}:${selectedSolution}`);
@@ -570,7 +567,7 @@ export function PlanningReview({
     currentInputVersion !== generation.input_version;
   const quantityConflict = computeQuantityConflict(savedInput);
   const inputGroups = savedInput?.device_groups;
-  const matched = generation.matched_groups ?? [];
+  const matched = solution.effective_device_groups ?? generation.matched_groups ?? [];
   // The run returns effective groups after Go has validated and applied the proposal.
   const constrainedGroups = matched.filter(
     (g) =>
@@ -619,25 +616,12 @@ export function PlanningReview({
             </p>
           </div>
         </div>
-        {wirings.length > 1 && (
-          <ComputeWiringChoice
-            solutions={wirings}
-            chosen={chosenSolution}
-            locked={locked}
+        {choices.length > 1 && (
+          <ComputeWiringChoice solutions={choices} selected={selectedSolution} staged={generation.staged_solution}
             onChoose={(key) => url({
-              generation: generation.generation_id,
-              solution: key,
-              review_group: "",
-              review_device_group: "",
-            })}
-            w={w}
-          />
-        )}
-        {needsChoice && (
-          <p className="px-5 pb-3 text-sm font-medium">
-            {w(`下方预览每组 ${solution.compute_access_group_nodes} 台的接线，确认入库前请选择接法。`,
-               `Previewing ${solution.compute_access_group_nodes}-node wiring. Choose an alternative before confirming the plan.`)}
-          </p>
+              generation: generation.generation_id, solution: key,
+              review_device_group: "", review_group: "", review_plane: "", review_placement_group: "", rack: "", review_room: "",
+            })} w={w} />
         )}
         <PlanningSummary
           solution={solution}
@@ -1425,7 +1409,7 @@ export function PlanningReview({
               {w("型号与架构方案", "Models & architecture")}
             </h3>
             <span className="text-xs text-muted-foreground">
-              {generation.matched_groups?.length || 0} {w("组", "groups")}
+              {matched.length} {w("组", "groups")}
             </span>
           </div>
           <SheetTrigger asChild>
@@ -1480,7 +1464,7 @@ export function PlanningReview({
               </ul>
             )}
             <div className="mt-4 divide-y border-y">
-              {generation.matched_groups?.map((g) => (
+              {matched.map((g) => (
                 <div className="py-2 text-sm" key={g.group_key}>
                   <b>{g.model_description}</b>
                   <span className="ml-2 text-muted-foreground">
@@ -1507,13 +1491,13 @@ export function PlanningReview({
                 <Download className="size-5 text-primary" />
               )}
               <h3 className="font-semibold">
-                {done
+                {previewOnly ? w("备选方案预览", "Alternative plan preview") : done
                   ? w("本方案已入库", "Solution committed")
                   : w("确认当前结果", "Confirm current result")}
               </h3>
             </div>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {done
+              {previewOnly ? w("已采用的方案可在上方查看。", "The adopted design is available above.") : done
                 ? w(
                     "规划设备、落位和连接已写入CMDB，可继续准备消费场景。",
                     "Planned devices, placements and connections are in CMDB.",
@@ -1529,7 +1513,7 @@ export function PlanningReview({
                 {w("当前方案表格已导出", "Current solution exported")}
               </p>
             )}
-            {!done && historical && (
+            {!previewOnly && !done && historical && (
               <p className="mt-2 text-sm text-warning">
                 {w(
                   `此方案基于输入版本 ${generation.input_version}，当前为版本 ${currentInputVersion}。请查看或重新生成当前输入版本的方案后入库。`,
@@ -1539,7 +1523,7 @@ export function PlanningReview({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {!done && (
+            {!previewOnly && !done && (
               <Button
                 variant="ghost"
                 onClick={() => onAdjust()}
@@ -1570,9 +1554,9 @@ export function PlanningReview({
                   <ArrowRight className="size-4" />
                 </Link>
               </Button>
-            ) : (
+            ) : !previewOnly && (
               <Button
-                disabled={!canStage || working || needsChoice}
+                disabled={!canStage || working}
                 onClick={() => {
                   setChecked(false);
                   setConfirm(generation.generation_id);
@@ -1590,7 +1574,7 @@ export function PlanningReview({
           </div>
         </div>
         <ErrorNotice error={exportError || job.error || tasks.error} />
-        {generation.stage_error && (
+        {!previewOnly && generation.stage_error && (
           <p className="mt-3 text-sm text-destructive">
             {generation.stage_error}
           </p>
@@ -1650,10 +1634,7 @@ export function PlanningReview({
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-lg bg-muted/40 p-4 text-sm">
-            <b>{w("本期工程方案", "Current engineering plan")}{solution.compute_access_group_nodes && w(
-              ` · 每组 ${solution.compute_access_group_nodes} 台`,
-              ` · ${solution.compute_access_group_nodes} nodes per group`,
-            )}</b>
+            <b>{solutionTitle(solution, w)}</b>
             <p className="mt-2 text-muted-foreground">
               {solution.device_count} {w("个规划资产", "planned assets")} ·{" "}
               {solution.rack_count} {w("个使用机柜", "racks used")} ·{" "}

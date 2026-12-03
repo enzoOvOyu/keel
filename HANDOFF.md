@@ -36,13 +36,11 @@
 
 ### 交互式工程开局
 
-**生成器定版基线。** 当前算法 `planning-2026-12-03.3`，Kickoff OpenAPI `1.56.0`，设备需求核查 `device-demand-v4`。同一次生成共用设备清单、机柜和落位。适用的机架式八卡计算网自动生成两份完整接线，其余计算架构继续按既有规则生成。同算法仅重算线缆时逐份保留已确认的型号与落位。历史方案与固定发布按原键及 Revision 读取。[生成器入口](services/api/internal/kickoff/planning/engine.go) · [本期方案契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1712-本期工程方案)
+**生成器定版基线。** 算法 `planning-2026-12-03.4`，Kickoff OpenAPI `1.57.0`。按项目实际型号、计算网和端口能力选择官方 SU。NDR、Spectrum-X、Quantum-X800 和 HGX Enterprise 各用对应单位与连接规则。单一适用参考生成一套，多份适用参考各自定容、落位、生成端接、线缆和备件。RAGFlow 按适用参考检索固定知识包。[生成器](services/api/internal/kickoff/planning/reference_plans.go) · [逐型号 SU 与来源](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1712-本期工程方案)
 
 **存储接入与方案续写。** 存储组未指定独立对端数时按客户组所选型号、端口用途、线速与接法计算。GB300 单托盘只有一个符合条件的存储口时默认单对端，显式双对端按两条独立路径核查。已确认方案入库失败可在原批次重试。B300 大型项目的 200 台待写设备已全部完成，固定 Revision 为 `ed69acc7-5722-4806-9172-e1496fea7614`，含 9,444 条规划端接。[型号规则](services/api/internal/kickoff/planning/site.go) · [批次续写](services/api/internal/kickoff/planning_confirmation.go)
 
-**集中核查选择接线。** 工程输入按设备、规模和计算网参考定容。符合接入规则的 H100、H200、B200、B300 无需在输入阶段指定尺寸。集中核查并列显示每组 32／64 台的实际完整接入、端接数、Leaf 对端数和单 Leaf 故障影响。按 `generation_id + solution_key` 查看明细及导出。确认入库固定其中一份，场景交接沿用相同的 `staged_solution`。NDR 的 64 台交付组仍分为两个最多 32 台的物理块。[接线回归](services/api/internal/kickoff/planning/access_group_test.go) · [核查界面](docs/qa/kickoff-generator-replan/compute-access-comparison.png)
-
-本地项目「八卡服务器 · 32／64 节点接入核查」的草稿 `bb59e78c-7917-45a5-99b5-55a80239f960`，64 台 DGX B300、16 台 Leaf、8 台 Spine。同一输入生成两份，每份导出核对 1,024 条接入、1,024 条上联，每台服务器分别接 8／16 台 Leaf。选 64 台接法后，待入库清单中的全部 2,457 条物理连接逐端口一致，包含 1,024 条带 64 台分组的接入，另一份接法混入 0 条。验收至待入库清单。仅重算线缆的生成 `01a23997-ebe9-7121-9406-9aa38db3a4ff` 保留两份可选结果。
+**集中核查选择方案。** 通过 `generation_id + solution_key` 选择本期规划。摘要、落位、设备、端接、线缆、备件和 Excel 读取同一份结果。已采用的方案按 `staged_solution` 固定；其他结果仍可只读预览。新版布线规则带有独立回归，项目级贯穿验收由用户统一安排。[接线规则回归](services/api/internal/kickoff/planning/access_group_test.go) · [集中核查](apps/web/src/features/kickoff/PlanningReview.tsx)
 - 集中检查的「备件规划」按本期型号修订汇总实施用量和方案备件，可选填额外备件。整机逐台、线缆和模块按 SKU 数量入项目备件库，随原确认入库固定。已用 B300 项目 `eceb8d86-c35d-4c11-88c5-32bac6ce6b6d` 验收，固定 Revision `893e1557-e52e-45c2-b9ff-8a9eb16ded9a` 完成 730/730 条入库，14 台自动交换机备件和 4 条手填备件记录均未进入 12 台 Fabric 目标或 10 台 Provision 目标。 [规划入库契约](contracts/consumption/KICKOFF-CMDB-PLANNING-CONTRACT.md#备件规划)
 
 - **网络实施准备。** 交互式开局使用「Fabric 实施交接」绑定当前已入库方案、发布并接收网络输入，显示实际实施设备。资料开局使用原缺项计算。B300 小规模和 H200 小规模已在本地通过浏览器交接。 [消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#14-kickoff-网络实施缺项检查)

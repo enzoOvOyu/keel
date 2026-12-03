@@ -150,6 +150,8 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 		rule := profiles[group]
 		if rule != nil && rule.Source != "" {
 			network.SourceUrl = ptr(rule.Source)
+		} else if scale, ok := skill.ArchitectureScale(recipe.reference); ok {
+			network.SourceUrl = ptr(scale.Source)
 		}
 		if recipe.pattern == "ethernet-dual-plane" && rule != nil {
 			if req.IndependentFailureDomains == nil {

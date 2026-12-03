@@ -75,6 +75,14 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 	if err = json.Unmarshal(resultRaw, &solution); err != nil {
 		return err
 	}
+	if solution.EffectiveDeviceGroups != nil {
+		input.DeviceGroups = *solution.EffectiveDeviceGroups
+	}
+	if solution.EffectiveNetworkRequirements != nil {
+		site := deref(input.SiteConstraints)
+		site.NetworkRequirements = solution.EffectiveNetworkRequirements
+		input.SiteConstraints = &site
+	}
 	opticLabels, err := s.planningExportOptics(r.Context(), *iam.Current(r), id, key)
 	if err != nil {
 		return err
@@ -98,7 +106,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	revision := fmt.Sprintf("输入版本 %d · 方案修订 %d · 生成批次 %s", inputVersion, proposalVersion, id)
+	revision := fmt.Sprintf("输入版本 %d · 方案修订 %d · 生成批次 %s · 接线方案 %s", inputVersion, proposalVersion, id, key)
 	tables := map[string]*workbookTable{}
 	newTable := func(name string, headers []string) (*workbookTable, error) {
 		if t := tables[name]; t != nil {

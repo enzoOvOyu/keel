@@ -553,12 +553,24 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		}
 	}
 	input, constraintIssues := planning.ApplyPlacementConstraints(input, proposal)
-	input, computeNetworks := planning.ApplyReferenceRequirements(input, proposal, models)
-	input, modeIssues := planning.ApplyProposalModes(input, proposal, models)
-	demandInput := input
-	input, sizingIssues := planning.SizeSwitches(input, proposal, models)
-	spareRecords := planning.PlannedSpareRecords(demandInput, sizingIssues)
-	modeIssues = append(append(modeIssues, sizingIssues...), constraintIssues...)
+	demand := input
+	designs := planning.ReferencePlans(input, proposal, models)
+	type preparedDesign struct {
+		input    c.KickoffInteractiveInput
+		proposal c.KickoffEngineeringProposal
+		networks []c.KickoffEffectiveComputeNetwork
+		issues   []c.KickoffPlanningIssue
+		spares   []c.KickoffPlanningRecord
+	}
+	prepared := make(map[string]preparedDesign, len(designs))
+	for _, d := range designs {
+		design, networks := planning.ApplyReferenceRequirements(d.Input, d.Proposal, models)
+		design, modes := planning.ApplyProposalModes(design, d.Proposal, models)
+		sized, issues := planning.SizeSwitches(design, d.Proposal, models)
+		issues = append(issues, d.Spares...)
+		prepared[d.Key] = preparedDesign{sized, d.Proposal, networks, append(append(modes, issues...), constraintIssues...), planning.PlannedSpareRecords(demand, issues)}
+	}
+	input = prepared[designs[0].Key].input
 	if _, e = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET matched_input=$2 WHERE generation_id=$1`, payload.GenerationID, marsh(input)); e != nil {
 		return e
 	}
@@ -574,11 +586,24 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 	var priorInput c.KickoffInteractiveInput
 	_ = json.Unmarshal(priorInputRaw, &priorInput)
-	if priorID != nil && priorAlgorithm == planning.Version && priorProposalRev == proposalRev && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
-		priorSolutions := []c.KickoffPlanningSolution{}
+	var priorSolutions []c.KickoffPlanningSolution
+	if priorID != nil {
 		if e = json.Unmarshal(priorSolutionsRaw, &priorSolutions); e != nil {
 			return e
 		}
+	}
+	sameDesigns := len(priorSolutions) == len(designs) && len(designs) > 0
+	for _, solution := range priorSolutions {
+		d, ok := prepared[solution.SolutionKey]
+		previous := priorInput
+		if solution.EffectiveDeviceGroups != nil {
+			previous.DeviceGroups = *solution.EffectiveDeviceGroups
+		}
+		current := d.input
+		previous.SiteConstraints, current.SiteConstraints = nil, nil // Site inputs are checked on the primary design below.
+		sameDesigns = sameDesigns && ok && planning.SamePlacementInputs(previous, current)
+	}
+	if sameDesigns && priorID != nil && priorAlgorithm == planning.Version && priorProposalRev == proposalRev && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
 		// Recalculating cables reuses the prior generation's exact catalog;
 		// only an explicit user SKU choice may extend it. Full regeneration refreshes it.
 		var pinned planningModelsSnapshot
@@ -610,10 +635,6 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		if e = stage("cables"); e != nil {
 			return e
 		}
-		var rewire []c.KickoffEngineeringProposal
-		if planning.CableRoutingChanged(priorInput, input) {
-			rewire = append(rewire, proposal)
-		}
 		result = planning.Result{Records: map[string][]c.KickoffPlanningRecord{}, SpineRequired: map[string]map[string]bool{}, Metrics: map[string]float32{"reused_placement": 1}}
 		for _, solution := range priorSolutions {
 			key := solution.SolutionKey
@@ -625,7 +646,11 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			if err != nil {
 				return err
 			}
-			variant := input
+			variant := prepared[key].input
+			var rewire []c.KickoffEngineeringProposal
+			if planning.CableRoutingChanged(priorInput, input) {
+				rewire = append(rewire, prepared[key].proposal)
+			}
 			if solution.EffectiveNetworkRequirements != nil {
 				site := deref(input.SiteConstraints)
 				site.NetworkRequirements = solution.EffectiveNetworkRequirements
@@ -640,14 +665,35 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			}
 		}
 	} else {
-		result, e = planning.ComputeWithProgress(input, proposal, models, cables, modelTypes, stage)
-		if e != nil {
-			return e
+		result = planning.Result{Records: map[string][]c.KickoffPlanningRecord{}, SpineRequired: map[string]map[string]bool{}, Metrics: map[string]float32{}}
+		for _, d := range designs {
+			design := prepared[d.Key]
+			computed, err := planning.ComputeWithProgress(design.input, design.proposal, models, cables, modelTypes, stage)
+			if err != nil {
+				return err
+			}
+			solution := computed.Solutions[0]
+			records, spine := computed.Records[solution.SolutionKey], computed.SpineRequired[solution.SolutionKey]
+			solution.SolutionKey = d.Key
+			result.Solutions = append(result.Solutions, solution)
+			result.Records[d.Key], result.SpineRequired[d.Key] = records, spine
+			for name, n := range computed.Metrics {
+				if name == "devices" || name == "process_heap_bytes" {
+					result.Metrics[name] = max(result.Metrics[name], n)
+				} else {
+					result.Metrics[name] += n
+				}
+			}
 		}
 	}
 
 	for i := range result.Solutions {
 		key := result.Solutions[i].SolutionKey
+		design := prepared[key]
+		if len(designs) > 1 {
+			result.Solutions[i].EffectiveDeviceGroups = &design.input.DeviceGroups
+		}
+		computeNetworks, modeIssues, spareRecords := design.networks, design.issues, design.spares
 		if len(computeNetworks) > 0 {
 			networks := slices.Clone(computeNetworks)
 			for n := range networks {

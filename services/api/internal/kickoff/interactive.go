@@ -354,6 +354,7 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 		}
 		recommended, networks, resolved := planning.ResolveReviewedCompute(input, templates)
 		aiContext := skill.PlanningContext(input, modelContext, networks...)
+		aiContext["review_reference_ids"] = planning.ReferenceSearchIDs(input, recommended, templates)
 		aiContext["reviewed_compute_networks"] = networks
 		aiContext["compute_review_complete"] = resolved
 		if planning.HasComputeOverrides(input.SiteConstraints) {

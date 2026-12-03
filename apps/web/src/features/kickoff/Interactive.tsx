@@ -474,11 +474,9 @@ function InteractiveProject() {
       void cache.invalidateQueries({ queryKey: [...rootKey, "plan", id] });
     },
   });
-  const requestedWiring = run.data?.solutions.find(
-    (s) => s.compute_access_group_nodes && s.solution_key === params.get("solution"),
-  );
-  const chosenSolution = run.data?.staged_solution || requestedWiring?.solution_key;
-  const selectedSolution = chosenSolution || run.data?.solutions[0]?.solution_key || "";
+  const choices = run.data?.solutions ?? [];
+  const requested = choices.find(s => s.solution_key === params.get("solution"));
+  const selectedSolution = requested?.solution_key || run.data?.staged_solution || choices[0]?.solution_key || "";
   const stage = useMutation({
     mutationFn: async (additionalSpares: Record<string, number>) =>
       unwrap(
@@ -986,7 +984,7 @@ function InteractiveProject() {
       ) : step === "scenarios" ? (
         <InteractiveScenarioWorkspace
           planningGeneration={generation}
-          groups={run.data?.matched_groups}
+          groups={run.data?.solutions.find(s => s.solution_key === run.data?.staged_solution)?.effective_device_groups ?? run.data?.matched_groups}
           solution={run.data?.solutions.find(s => s.solution_key === run.data?.staged_solution)}
           planningImportId={run.data?.staging_import_id ?? undefined}
         />
@@ -996,7 +994,7 @@ function InteractiveProject() {
           planId={id}
           generation={run.data}
           selectedSolution={selectedSolution}
-          chosenSolution={chosenSolution}
+          choices={choices}
           savedInput={
             selected?.input_version === run.data.input_version
               ? selected.input

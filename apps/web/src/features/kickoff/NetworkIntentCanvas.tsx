@@ -1,3 +1,4 @@
+import { computeReferenceName } from "./compute-reference";
 import "@xyflow/react/dist/style.css";
 import { useMemo, useState } from "react";
 import {
@@ -623,16 +624,7 @@ export function NetworkIntentCanvas({
         )
       : edges;
 
-  const names: Record<string, string> = {
-    "dgx-b300-spectrum": "DGX B300 SuperPOD · Spectrum-X",
-    "hgx-b300": "HGX B300 AI Factory",
-    "hgx-h100-h200-b200": "HGX H100 / H200 / B200 AI Factory",
-    "gb300-nvl72": "GB300 NVL72 AI Factory",
-    "gb200-nvl72": "DGX GB200 SuperPOD",
-    "dgx-h100-superpod-ib": "DGX H100 SuperPOD",
-    "dgx-h200-superpod-ib": "DGX H200 SuperPOD",
-    "dgx-b200-superpod-ib": "DGX B200 SuperPOD",
-  };
+
 
   return (
     <div
@@ -655,7 +647,7 @@ export function NetworkIntentCanvas({
                 className="flex flex-wrap gap-x-3 gap-y-1"
               >
                 <span className="font-semibold">
-                  {names[reference.reference_id] ?? reference.reference_id}
+                  {computeReferenceName(reference.reference_id)}
                 </span>
                 <span>
                   1 SU = {reference.scalable_unit_size}

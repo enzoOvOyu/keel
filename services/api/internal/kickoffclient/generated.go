@@ -5877,19 +5877,22 @@ type KickoffPlanningSolution struct {
 	AlgorithmVersion string `json:"algorithm_version"`
 	CableCount       int    `json:"cable_count"`
 
-	// ComputeAccessGroupNodes Access group size (32 or 64) applied to eligible compute fabrics in this materialized wiring alternative.
-	ComputeAccessGroupNodes      *int                              `json:"compute_access_group_nodes,omitempty"`
-	ComputeAccessReview          *[]KickoffComputeAccessReview     `json:"compute_access_review,omitempty"`
-	ComputeNetworks              *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
-	ComputeUnits                 *[]KickoffComputeUnitPlan         `json:"compute_units,omitempty"`
-	ConnectionCount              int                               `json:"connection_count"`
-	CrossRowCount                int                               `json:"cross_row_count"`
-	DeviceCount                  int                               `json:"device_count"`
-	EffectiveNetworkRequirements *[]KickoffSiteNetworkRequirement  `json:"effective_network_requirements,omitempty"`
-	EffectiveStorageRequirements *[]KickoffSiteStorageGroup        `json:"effective_storage_requirements,omitempty"`
-	EstimatedRoutes              *int                              `json:"estimated_routes,omitempty"`
-	ImplementationParameters     *KickoffImplementationParameters  `json:"implementation_parameters,omitempty"`
-	Issues                       []KickoffPlanningIssue            `json:"issues"`
+	// ComputeAccessGroupNodes Historical project wiring group size. Official SU sizes and references are recorded per group in compute_units.
+	ComputeAccessGroupNodes *int                              `json:"compute_access_group_nodes,omitempty"`
+	ComputeAccessReview     *[]KickoffComputeAccessReview     `json:"compute_access_review,omitempty"`
+	ComputeNetworks         *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
+	ComputeUnits            *[]KickoffComputeUnitPlan         `json:"compute_units,omitempty"`
+	ConnectionCount         int                               `json:"connection_count"`
+	CrossRowCount           int                               `json:"cross_row_count"`
+	DeviceCount             int                               `json:"device_count"`
+
+	// EffectiveDeviceGroups Model revisions, quantities, roles and port modes after sizing this particular reference design. Historical plans can use generation.matched_groups.
+	EffectiveDeviceGroups        *[]KickoffInteractiveDeviceGroup `json:"effective_device_groups,omitempty"`
+	EffectiveNetworkRequirements *[]KickoffSiteNetworkRequirement `json:"effective_network_requirements,omitempty"`
+	EffectiveStorageRequirements *[]KickoffSiteStorageGroup       `json:"effective_storage_requirements,omitempty"`
+	EstimatedRoutes              *int                             `json:"estimated_routes,omitempty"`
+	ImplementationParameters     *KickoffImplementationParameters `json:"implementation_parameters,omitempty"`
+	Issues                       []KickoffPlanningIssue           `json:"issues"`
 
 	// Objective Engineering metrics for the generated revision. Catalog coverage, orderable length and SKU count are reported separately.
 	Objective            []float32                       `json:"objective"`
@@ -6640,7 +6643,7 @@ type KickoffSiteFacilityGroupKind string
 
 // KickoffSiteNetworkRequirement defines model for KickoffSiteNetworkRequirement.
 type KickoffSiteNetworkRequirement struct {
-	// AccessGroupNodes Effective compute access grouping of a generated wiring alternative. Earlier drafts may supply this field. New interactive generations derive both sizes from the selected reference and inventory. Vendor SU sizing is independent.
+	// AccessGroupNodes Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
 	AccessGroupNodes *KickoffSiteNetworkRequirementAccessGroupNodes `json:"access_group_nodes,omitempty"`
 
 	// CompactReferenceSu Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable.
@@ -6682,7 +6685,7 @@ type KickoffSiteNetworkRequirement struct {
 	Plane              KickoffSiteNetworkRequirementPlane `json:"plane"`
 }
 
-// KickoffSiteNetworkRequirementAccessGroupNodes Effective compute access grouping of a generated wiring alternative. Earlier drafts may supply this field. New interactive generations derive both sizes from the selected reference and inventory. Vendor SU sizing is independent.
+// KickoffSiteNetworkRequirementAccessGroupNodes Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
 type KickoffSiteNetworkRequirementAccessGroupNodes int
 
 // KickoffSiteNetworkRequirementComputePattern Explicit wiring pattern for this compute group.

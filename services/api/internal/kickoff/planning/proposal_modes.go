@@ -57,7 +57,11 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 		}
 		modes := []c.KickoffPlanningPortMode{}
 		seen := map[string]bool{}
+		rule := skill.ReferenceWiringForModel(scopeComputeProposal(p, recipes[value(g.NetworkGroup)]), string(value(g.Platform)), models[*g.ModelRevisionId].ModelId)
 		for _, mode := range selection.PortModes {
+			if rule != nil && rule.NativeRailPorts && slices.Contains(rule.RailPortPaths, mode.TemplatePath) {
+				continue
+			}
 			if !allowed[mode.TemplatePath][mode.ModeName] || seen[mode.TemplatePath] {
 				issues = append(issues, issue("network", "PORT_MODE_NOT_IN_MODEL", g.GroupKey+"/"+mode.TemplatePath, "架构候选模式不在精确型号中，未应用 / Candidate mode absent from exact revision", 1))
 				continue

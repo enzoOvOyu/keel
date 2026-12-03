@@ -46,6 +46,22 @@ func sameReferenceDocument(reference, source string) bool {
 	if a.Hostname() != b.Hostname() || a.Scheme != "https" || b.Scheme != "https" {
 		return false
 	}
+	// NVIDIA 的 Enterprise RA 已从 /enterprise-reference-architectures/<产品>/latest/
+	// 迁移至 /reference-architectures/<产品>/。只接受同一出版方、同一产品族。
+	family := func(u *url.URL) string {
+		if u.Host != "docs.nvidia.com" {
+			return ""
+		}
+		parts := strings.Split(strings.Trim(u.Path, "/"), "/")
+		if len(parts) >= 3 && (parts[0] == "reference-architectures" ||
+			parts[0] == "enterprise-reference-architectures" && parts[2] == "latest") {
+			return parts[1]
+		}
+		return ""
+	}
+	if f := family(a); f != "" && f == family(b) {
+		return true
+	}
 	if a.Path == b.Path {
 		return true
 	}
@@ -110,9 +126,7 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 		topics["storage"] = `"storage network" OR "storage fabric" OR storage`
 	}
 	reviewRefs, _ := in.Context["review_reference_ids"].([]string)
-	if len(reviewRefs) > 0 {
-		topics["scale_out"] = `"component counts" OR "scale out" OR "scalable unit" OR "uplinks per leaf"`
-	}
+	topics["scale_out"] = `"scalable unit" OR "per SU" OR "nodes per unit" OR "component counts" OR "uplinks per leaf"`
 	if scope, ok := input["site_scope"].(map[string]any); ok {
 		for _, topic := range []struct{ key, name, query string }{
 			{"reference_scale_review", "scale_out", `"component counts" OR "scale out" OR "spine-leaf group" OR "scalable unit" OR "uplinks per leaf" OR "oversubscription" OR "non-blocking"`},
@@ -166,6 +180,17 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 		}
 		return false
 	}
+	sameProduct := func(candidate c.KickoffEngineeringReference, preferredID string) bool {
+		if preferredID == candidate.ReferenceId {
+			return true
+		}
+		for _, other := range catalog.References {
+			if other.ReferenceId == preferredID && other.PreferredModelIds != nil && candidate.PreferredModelIds != nil {
+				return slices.ContainsFunc(*other.PreferredModelIds, func(id uuid.UUID) bool { return slices.Contains(*candidate.PreferredModelIds, id) })
+			}
+		}
+		return false
+	}
 	queries := []knowledge.PlanningQuery{}
 	seen := map[string]bool{}
 	for _, ref := range catalog.References {
@@ -174,7 +199,7 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 		}
 		applicable := len(reviewRefs) > 0 // the generator has already selected these references
 		for _, family := range platforms {
-			if contains(ref.Platforms, family) && (preferred[family] == "" || preferred[family] == ref.ReferenceId) {
+			if contains(ref.Platforms, family) && (preferred[family] == "" || sameProduct(ref, preferred[family])) {
 				applicable = true
 			}
 		}
@@ -183,7 +208,9 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 		}
 		if !compatible(ref) {
 			// 具体设备型号不兼容时，让操作者调整组网要求，避免候选切换到其它产品的资料。
-			if slices.ContainsFunc(platforms, func(family string) bool { return preferred[family] == ref.ReferenceId }) {
+			if slices.ContainsFunc(platforms, func(family string) bool { return preferred[family] == ref.ReferenceId }) && !slices.ContainsFunc(catalog.References, func(other c.KickoffEngineeringReference) bool {
+				return sameProduct(other, ref.ReferenceId) && compatible(other)
+			}) {
 				conflict := &PlanningReferenceIntentConflict{ReferenceID: ref.ReferenceId}
 				for _, pattern := range catalog.Patterns {
 					if pattern.NetworkPlane == "compute" && contains(ref.PatternIds, pattern.PatternId) {
@@ -315,12 +342,7 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 	} else {
 		storage <- storageRetrieval{status: "not_configured"}
 	}
-	reviewRefs, _ := in.Context["review_reference_ids"].([]string)
-	if len(reviewRefs) == 0 || slices.ContainsFunc(reviewRefs, func(ref string) bool {
-		return !hasPublishedSizingEvidence(state, ref)
-	}) {
-		state.Retrieval = r.addPlanningRAGFlow(retrievalCtx, in, platforms, sourceMetadata, &state)
-	}
+	state.Retrieval = r.addPlanningRAGFlow(retrievalCtx, in, platforms, sourceMetadata, &state)
 	if len(published) > 0 {
 		if state.Retrieval == nil {
 			state.Retrieval = &RetrievalEvidence{Profiles: platforms, Status: "published_pack"}
@@ -419,14 +441,24 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 				modes = append(modes, network.PatternId)
 			}
 		}
-		if len(modes) == 0 || len(searches) == 6 {
-			continue
-		}
 		targeted := query
-		targeted.Profiles = ref.Platforms
+		targeted.Profiles = slices.DeleteFunc(slices.Clone(ref.Platforms), func(family string) bool {
+			return len(platforms) > 0 && !slices.Contains(platforms, family)
+		})
 		targeted.Limit = 4
+		// 在已发布知识包内优先查本架构的计算网章节，避免同型号不同传输技术抢占结果。
+		for _, page := range ref.SourceUrls {
+			for id, source := range sources {
+				if strings.SplitN(page, "#", 2)[0] == strings.SplitN(source.URL, "#", 2)[0] && (targeted.SourceRevision == uuid.Nil || id.String() < targeted.SourceRevision.String()) {
+					targeted.SourceRevision = id
+				}
+			}
+			if targeted.SourceRevision != uuid.Nil {
+				break
+			}
+		}
 		targeted.Question = strings.ReplaceAll(ref.ReferenceId, "-", " ") + " " + strings.Join(modes, " ") +
-			" applicable SU scale table node count footnotes, rails, per-plane access rates, breakout and uplinks; north-south tray P2P connections, dedicated versus converged in-band and storage ports"
+			" official scalable unit definition: servers or NVL72 racks per SU, number of SUs versus total deployed nodes, UFM reservation, compute fabric technology, rails, per-plane rate and Leaf port mapping"
 		if summary, ok := in.Context["input"].(map[string]any); ok {
 			if scope, ok := summary["site_scope"].(map[string]any); ok {
 				if rows, ok := scope["reference_scale_review"].([]map[string]any); ok {

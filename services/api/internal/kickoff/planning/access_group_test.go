@@ -226,60 +226,124 @@ func TestWiringAlternativesRespectEachComputeGroup(t *testing.T) {
 	*input.SiteConstraints.NetworkRequirements = append(*input.SiteConstraints.NetworkRequirements, c.KickoffSiteNetworkRequirement{Plane: "storage", NetworkGroup: "train"})
 	proposal := RecommendComputeProposal(input, models)
 	input, _ = ApplyReferenceRequirements(input, proposal, models)
-	choices := wiringAlternatives(input, proposal, models)
-	if len(choices) != 2 {
-		t.Fatal(choices)
-	}
-	for _, choice := range choices {
-		count := 0
-		for _, req := range *choice.site.NetworkRequirements {
-			if req.Plane == "compute" {
-				if int(value(req.AccessGroupNodes)) != choice.size {
-					t.Fatal(choice.key, req)
-				}
-				count++
-			} else if req.AccessGroupNodes != nil {
-				t.Fatal("grouping on storage network", req)
-			}
+	site := officialAccessGroups(input, proposal, models)
+	for _, req := range *site.NetworkRequirements {
+		want := 32
+		if req.NetworkGroup == "train" {
+			want = 64
 		}
-		if count != 4 {
-			t.Fatal("missing compute group", count)
+		if req.Plane != "compute" {
+			want = 0
+		}
+		if int(value(req.AccessGroupNodes)) != want {
+			t.Fatalf("unexpected %s/%s grouping: %+v", req.NetworkGroup, req.Plane, req.AccessGroupNodes)
 		}
 	}
 }
 
-func TestAutomaticWiringAlternativesShareInventory(t *testing.T) {
-	in, models := accessInput("b300", "ethernet-dual-plane", 64, dgxB300Model)
-	// 32/64 两份都取自同一个草稿，从不让历史接入尺寸改变上游设备定容。
-	legacy := ptr(c.KickoffAccess32)
-	(*in.SiteConstraints.NetworkRequirements)[0].AccessGroupNodes = legacy
-	clean := WithoutDraftAccessGrouping(in)
-	if (*in.SiteConstraints.NetworkRequirements)[0].AccessGroupNodes != legacy {
-		t.Fatal("changed saved draft")
-	}
-	proposal := RecommendComputeProposal(clean, models)
-	input, _ := ApplyReferenceRequirements(clean, proposal, models)
-	input, _ = ApplyProposalModes(input, proposal, models)
-	input, _ = SizeSwitches(input, proposal, models)
-	alternatives := wiringAlternatives(input, proposal, models)
-	if len(alternatives) != 2 || (*input.SiteConstraints.NetworkRequirements)[0].AccessGroupNodes != nil {
-		t.Fatal("alternatives leaked into the common input", alternatives)
-	}
-	ds, _ := planningDevices(input, models, Policy(input))
-	for _, choice := range alternatives {
-		units := computeUnitAssignments(ds, proposal, choice.site)
-		pairs, _, _ := networkWithSiteReservations(ds, proposal, choice.site, nil)
-		actual := (*computeAccessReview(units, ds, pairs, choice.site))[0]
-		if choice.key != fmt.Sprintf("access_%d", choice.size) || value(actual.SelectedGroupNodes) != choice.size ||
-			actual.AccessLinks != 1024 || value(actual.FullyConnectedNodes) != 64 ||
-			value(actual.MinLeafPeersPerNode) != choice.size/4 || value(actual.MaxLeafPeersPerNode) != choice.size/4 {
-			t.Fatalf("unexpected materialized wiring %s: %+v", choice.key, actual)
+func TestOfficialSUNoDuplicatePlans(t *testing.T) {
+	for _, test := range []struct {
+		platform, id, pattern string
+		size                  int
+	}{
+		{"h100", "eb439d87-7169-4498-ae58-5515862b98db", "ib-rail-leaf-spine", 32},
+		{"h200", "2aa16539-7bf5-57ab-b5bc-947fb2c1fb08", "ib-rail-leaf-spine", 32},
+		{"b200", "05c56846-351f-44bc-a5c5-0ebfcdc01265", "ib-rail-leaf-spine", 32},
+		{"b300", dgxB300Model.String(), "ethernet-dual-plane", 64},
+	} {
+		for _, nodes := range []int{4, 32, 64} {
+			in, models := accessInput(test.platform, test.pattern, nodes, uuid.MustParse(test.id))
+			(*in.SiteConstraints.NetworkRequirements)[0].AccessGroupNodes = ptr(c.KickoffAccess32)
+			proposal := RecommendComputeProposal(in, models)
+			choices := ReferencePlans(in, proposal, models)
+			if len(choices) != 1 {
+				t.Fatalf("%s %d: %d plans", test.platform, nodes, len(choices))
+			}
+			if (*in.SiteConstraints.NetworkRequirements)[0].AccessGroupNodes == nil {
+				t.Fatal("changed saved input")
+			}
+			in, networks := ApplyReferenceRequirements(choices[0].Input, choices[0].Proposal, models)
+			if len(networks) != 1 || networks[0].SourceUrl == nil {
+				t.Fatalf("missing official reference: %+v", networks)
+			}
+			in, _ = ApplyProposalModes(in, choices[0].Proposal, models)
+			in, _ = SizeSwitches(in, choices[0].Proposal, models)
+			ds, _ := planningDevices(in, models, Policy(in))
+			site := officialAccessGroups(in, choices[0].Proposal, models)
+			units := computeUnitAssignments(ds, choices[0].Proposal, site)
+			for _, u := range units {
+				if u.reference.ScalableUnitSize != test.size {
+					t.Fatal("wrong reference SU", u.reference)
+				}
+			}
+			pairs, _, _ := networkWithSiteReservations(ds, choices[0].Proposal, site, nil)
+			review := computeAccessReview(units, ds, pairs, site)
+			if review == nil || len(*review) != 1 || value((*review)[0].FullyConnectedNodes) != nodes || len((*review)[0].Options) > 1 {
+				t.Fatalf("%s %d: incomplete reference wiring: %+v", test.platform, nodes, review)
+			}
 		}
 	}
-	in.DeviceGroups[0].AssetType = "rack_scale_system"
-	in.DeviceGroups[0].Platform = ptr(c.KickoffInteractiveDeviceGroupPlatform("gb300"))
-	rack := wiringAlternatives(WithoutDraftAccessGrouping(in), proposal, models)
-	if len(rack) != 1 || rack[0].key != engineeringSolutionKey {
-		t.Fatal("offered a rack-server layout for rack-scale hardware")
+}
+
+func TestB300OfficialEthernetAndXDRUseDistinctEquipment(t *testing.T) {
+	in, models := accessInput("b300", "ethernet-dual-plane", 72, dgxB300Model)
+	in.NetworkTechnology = "recommend"
+	in.SiteConstraints = nil
+	host := models[*in.DeviceGroups[0].ModelRevisionId]
+	hp := slices.Clone(*host.PortTemplates)
+	for i := range hp {
+		hp[i].PortKind = "physical"
+	}
+	host.PortTemplates = &hp
+	models[host.ModelRevisionId] = host
+	eth := models[*in.DeviceGroups[1].ModelRevisionId]
+	eth.Specification.Infrastructure = &cm.CmdbInfrastructureProfile{Category: "switch", SwitchAsic: ptr("NVIDIA Spectrum-4")}
+	models[eth.ModelRevisionId] = eth
+	ib := eth
+	ib.ModelRevisionId = uuid.New()
+	ib.ModelId = uuid.New()
+	ib.Specification.Extensions = ptr(map[string]interface{}{"manufacturer_part_number": "920-9B36F-00RX-8S0"})
+	ib.Specification.Infrastructure = &cm.CmdbInfrastructureProfile{Category: "switch", SwitchAsic: ptr("NVIDIA Quantum-3")}
+	ports := make([]cm.CmdbPortTemplate, 72)
+	for i := range ports {
+		path := fmt.Sprintf("ports/%d", i+1)
+		ports[i] = cm.CmdbPortTemplate{Name: path, TemplatePath: path, PortKind: "physical", SupportedSpeedBps: []int{1600000000000}, BreakoutModes: ptr([]cm.CmdbBreakoutMode{{ModeName: "2x800G", ChildCount: 2, ChildSpeedBps: 800000000000}})}
+	}
+	ib.PortTemplates = &ports
+	models[ib.ModelRevisionId] = ib
+	stock := in.DeviceGroups[1]
+	stock.GroupKey = "quantum"
+	stock.ModelRevisionId = &ib.ModelRevisionId
+	stock.Quantity = 12
+	in.DeviceGroups = append(in.DeviceGroups, stock)
+	proposal := RecommendComputeProposal(in, models)
+	designs := ReferencePlans(in, proposal, models)
+	if len(designs) != 2 {
+		t.Fatal("expected both official references", designs)
+	}
+	for _, d := range designs {
+		v, nets := ApplyReferenceRequirements(d.Input, d.Proposal, models)
+		if len(nets) != 1 || nets[0].ReferenceId == "" || len(d.Spares) != 1 {
+			t.Fatalf("invalid project choice: %+v", d)
+		}
+		v, _ = ApplyProposalModes(v, d.Proposal, models)
+		v, _ = SizeSwitches(v, d.Proposal, models)
+		ds, _ := planningDevices(v, models, Policy(v))
+		site := officialAccessGroups(v, d.Proposal, models)
+		units := computeUnitAssignments(ds, d.Proposal, site)
+		pairs, findings, _ := networkWithSiteReservations(ds, d.Proposal, site, nil)
+		r := (*computeAccessReview(units, ds, pairs, site))[0]
+		links, size := 16, 64
+		if nets[0].ReferenceId == "dgx-b300-xdr" {
+			links, size = 8, 72
+		}
+		if r.AccessLinks != links*72 || value(r.FullyConnectedNodes) != 72 {
+			t.Fatalf("%s %+v issues %+v", d.Key, r, findings)
+		}
+		for _, u := range units {
+			if u.reference.ScalableUnitSize != size {
+				t.Fatal("wrong SU", d.Key, u)
+			}
+		}
 	}
 }

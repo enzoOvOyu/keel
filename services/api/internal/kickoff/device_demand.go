@@ -77,8 +77,10 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 		for _, platform := range input.EquipmentProfiles {
 			profiles = append(profiles, string(platform))
 		}
+		searchContext := skill.PlanningContext(input, modelContext, networks...)
+		searchContext["review_reference_ids"] = planning.ReferenceSearchIDs(input, planning.RecommendComputeProposal(input, models), models)
 		evidence, missing, candidate, retrieval := s.Skill.DemandReferenceEvidence(r.Context(), skill.Input{
-			PackRevision: pack, Context: skill.PlanningContext(input, modelContext, networks...), EquipmentProfiles: profiles,
+			PackRevision: pack, Context: searchContext, EquipmentProfiles: profiles,
 		}, networks)
 		if len(missing) > 0 {
 			msg := "已按型号和定容规则核算；知识包缺少适用条款：" + strings.Join(missing, "、")

@@ -438,7 +438,17 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					}
 				}
 				wiringNodes = referenceNodes
-				// 不足一个 32 台组的缩编 B300 保留既有 A/B 端口预算和直连规则，两份只标记交付组。
+				if reference.NativeRailPorts && reference.NodesPerLeafCohort > 0 {
+					racks := map[string]bool{}
+					for _, d := range endpoints {
+						if d.kind == "compute_tray" {
+							racks[d.parent] = true
+							unitByDevice[d.key] = computeUnits[d.key].nodeOrdinal / reference.NodesPerLeafCohort
+						}
+					}
+					wiringNodes = len(racks)
+				}
+				// 历史接入组按当时的缩编端口预算重算。
 				if access.groupNodes != 0 && reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes < 32 && value(requirement.CompactReferenceSu) {
 					access = accessLayout{}
 				}
@@ -609,9 +619,24 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						managerLeaves = append(slices.Clone(leaves[start:]), leaves[:start]...)
 					}
 				}
-				issues = append(issues, connectInfiniBandManagers(group, fabricManagers, managerLeaves, ports, add)...)
+				managerPorts := ports
+				if reference != nil && reference.FabricManagementPorts {
+					// XDR uses dedicated FNM ports. Leave missing FNM inventory visible
+					// without consuming any of the 144 compute data channels.
+					managerPorts = make(map[string][]cm.CmdbPortTemplate, len(managerLeaves))
+					for _, leaf := range managerLeaves {
+						for _, p := range Slots(leaf.model, "all") {
+							if strings.HasPrefix(strings.ToLower(p.TemplatePath), "fnm/") {
+								managerPorts[leaf.key] = append(managerPorts[leaf.key], p)
+							}
+						}
+					}
+				}
+				issues = append(issues, connectInfiniBandManagers(group, fabricManagers, managerLeaves, managerPorts, add)...)
 				for _, link := range out[start:] {
-					availableBandwidth[link.b] -= int64(speed(link.bp))
+					if reference == nil || !reference.FabricManagementPorts {
+						availableBandwidth[link.b] -= int64(speed(link.bp))
+					}
 				}
 			}
 			if plane == "storage" && mode == "dedicated" && storagePlan.Intent != nil {

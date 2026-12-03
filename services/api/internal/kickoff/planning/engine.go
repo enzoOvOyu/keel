@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-03.3"
+const Version = "planning-2026-12-03.4"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -475,72 +475,64 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	allocate(ds, rs, demandPairs, policy, in, draftPlanes)
 	rs = repairPlacement(ds, rs, in, models, policy)
 	out.Metrics["allocation_ms"] = float32(time.Since(placeStart).Microseconds()) / 1000
-	commonIssues := issues
-	for i, choice := range wiringAlternatives(in, proposal, models) {
-		variant := in
-		variant.SiteConstraints = choice.site
-		routing := routingForPlacement(rs, variant, policy)
-		reservations := map[string][]sitePortReservation{}
-		pairs, networkIssues, spineRequired := networkWithSiteReservations(ds, proposal, choice.site, reservations, routing)
-		if i == 0 && improve(ds, variant, models, pairs, policy) {
-			rs, _ = rebuildRacks(ds, variant, models, policy)
-			routing = routingForPlacement(rs, variant, policy)
-			clear(reservations)
-			pairs, networkIssues, spineRequired = networkWithSiteReservations(ds, proposal, choice.site, reservations, routing)
-		}
-		out.SpineRequired[choice.key] = spineRequired
-		issues := slices.Clone(commonIssues)
-		issues = append(issues, networkIssues...)
-		issues = append(issues, computeRequirementIssues(variant, ds, pairs, proposal.PatternIds)...)
-		issues = append(issues, densityRequirementIssues(in, ds)...)
-		issues = append(issues, siteFacilityIssues(in, ds)...)
-		assignments := computeUnitAssignments(ds, proposal, choice.site)
-		issues = append(issues, architectureScaleFindings(assignments, ds)...)
-		issues = append(issues, computeNodeBandwidthFindings(proposal, ds, pairs, true, choice.site)...)
-		units, unitIssues := computeUnitAssessment(variant, ds, pairs, assignments, proposal.PatternIds...)
-		solution := c.KickoffPlanningSolution{SolutionKey: choice.key, Title: "Engineering plan", Issues: append(issues, unitIssues...), Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
-		if choice.size != 0 {
-			solution.ComputeAccessGroupNodes = ptr(choice.size)
-			solution.Title = fmt.Sprintf("%d-node compute access", choice.size)
-		}
-		if choice.site != nil {
-			solution.EffectiveNetworkRequirements = choice.site.NetworkRequirements
-			solution.EffectiveStorageRequirements = choice.site.StorageGroups
-		}
-		solution.PowerEstimates = planningPowerEstimates(in, models, policy)
-		solution.ComputeAccessReview = computeAccessReview(assignments, ds, pairs, choice.site)
-		if len(units) > 0 {
-			solution.ComputeUnits = &units
-		}
-		records := placementRecords(&solution, ds, rs, policy, choice.site)
-		if finding := rackExpansionFinding(ds, rs, in, models, policy); finding != nil {
-			solution.Issues = append(solution.Issues, *finding)
-		}
-		records = recordComputeMembership(records, assignments, choice.site)
-		records = appendSiteReservations(records, reservations)
-		if err := notify("cables/" + choice.key); err != nil {
-			return out, err
-		}
-		cableStart := time.Now()
-		connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, pairs, cables, variant, policy, kinds, cableIndex)
-		retainOpticSelections(records, connections)
-		records = append(records, connections...)
-		records = append(records, bom...)
-		solution.ConnectionCount = len(pairs)
-		setCableSummary(&solution, bom, cross, procurement, slack)
-		solution.Issues = append(solution.Issues, extraIssues...)
-		solution.Issues = append(solution.Issues, sitePathIssues(variant, ds, pairs, connections, cables)...)
-		out.Metrics["cable_ms"] += float32(time.Since(cableStart).Microseconds()) / 1000
-		solution.Issues = groupIssues(solution.Issues)
-		summarizeCoverage(&solution, records, rs, policy)
-		for n, i := range solution.Issues {
-			records = append(records, c.KickoffPlanningRecord{RecordKey: fmt.Sprintf("90-issue:%05d", n), Kind: "issue", Label: i.Subject, Status: string(i.Severity), Message: ptr(i.Code + ": " + i.Message), Quantity: ptr(i.Count)})
-		}
-		sort.Slice(records, func(i, j int) bool { return records[i].RecordKey < records[j].RecordKey })
-		out.Records[choice.key] = records
-		out.Solutions = append(out.Solutions, solution)
-		out.Metrics["connections"] += float32(solution.ConnectionCount)
+	variant := in
+	variant.SiteConstraints = officialAccessGroups(in, proposal, models)
+	routing := routingForPlacement(rs, variant, policy)
+	reservations := map[string][]sitePortReservation{}
+	pairs, networkIssues, spineRequired := networkWithSiteReservations(ds, proposal, variant.SiteConstraints, reservations, routing)
+	if improve(ds, variant, models, pairs, policy) {
+		rs, _ = rebuildRacks(ds, variant, models, policy)
+		routing = routingForPlacement(rs, variant, policy)
+		clear(reservations)
+		pairs, networkIssues, spineRequired = networkWithSiteReservations(ds, proposal, variant.SiteConstraints, reservations, routing)
 	}
+	out.SpineRequired[engineeringSolutionKey] = spineRequired
+	issues = append(issues, networkIssues...)
+	issues = append(issues, computeRequirementIssues(variant, ds, pairs, proposal.PatternIds)...)
+	issues = append(issues, densityRequirementIssues(in, ds)...)
+	issues = append(issues, siteFacilityIssues(in, ds)...)
+	assignments := computeUnitAssignments(ds, proposal, variant.SiteConstraints)
+	issues = append(issues, architectureScaleFindings(assignments, ds)...)
+	issues = append(issues, computeNodeBandwidthFindings(proposal, ds, pairs, true, variant.SiteConstraints)...)
+	units, unitIssues := computeUnitAssessment(variant, ds, pairs, assignments, proposal.PatternIds...)
+	solution := c.KickoffPlanningSolution{SolutionKey: engineeringSolutionKey, Title: "Engineering plan", Issues: append(issues, unitIssues...), Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
+	if variant.SiteConstraints != nil {
+		solution.EffectiveNetworkRequirements = variant.SiteConstraints.NetworkRequirements
+		solution.EffectiveStorageRequirements = variant.SiteConstraints.StorageGroups
+	}
+	solution.PowerEstimates = planningPowerEstimates(in, models, policy)
+	solution.ComputeAccessReview = computeAccessReview(assignments, ds, pairs, variant.SiteConstraints)
+	if len(units) > 0 {
+		solution.ComputeUnits = &units
+	}
+	records := placementRecords(&solution, ds, rs, policy, variant.SiteConstraints)
+	if finding := rackExpansionFinding(ds, rs, in, models, policy); finding != nil {
+		solution.Issues = append(solution.Issues, *finding)
+	}
+	records = recordComputeMembership(records, assignments, variant.SiteConstraints)
+	records = appendSiteReservations(records, reservations)
+	if err := notify("cables/" + engineeringSolutionKey); err != nil {
+		return out, err
+	}
+	cableStart := time.Now()
+	connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, pairs, cables, variant, policy, kinds, cableIndex)
+	retainOpticSelections(records, connections)
+	records = append(records, connections...)
+	records = append(records, bom...)
+	solution.ConnectionCount = len(pairs)
+	setCableSummary(&solution, bom, cross, procurement, slack)
+	solution.Issues = append(solution.Issues, extraIssues...)
+	solution.Issues = append(solution.Issues, sitePathIssues(variant, ds, pairs, connections, cables)...)
+	out.Metrics["cable_ms"] += float32(time.Since(cableStart).Microseconds()) / 1000
+	solution.Issues = groupIssues(solution.Issues)
+	summarizeCoverage(&solution, records, rs, policy)
+	for n, i := range solution.Issues {
+		records = append(records, c.KickoffPlanningRecord{RecordKey: fmt.Sprintf("90-issue:%05d", n), Kind: "issue", Label: i.Subject, Status: string(i.Severity), Message: ptr(i.Code + ": " + i.Message), Quantity: ptr(i.Count)})
+	}
+	sort.Slice(records, func(i, j int) bool { return records[i].RecordKey < records[j].RecordKey })
+	out.Records[engineeringSolutionKey] = records
+	out.Solutions = append(out.Solutions, solution)
+	out.Metrics["connections"] += float32(solution.ConnectionCount)
 	out.Metrics["total_ms"] = float32(time.Since(start).Microseconds()) / 1000
 	var memoryAfter runtime.MemStats
 	runtime.ReadMemStats(&memoryAfter)
@@ -1735,7 +1727,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 	referenceDemand := map[int]int{}
 	railDemand := map[int]int64{}
 	planeBandwidth := [2]int64{}
-	referenceNodes := 0
+	referenceNodes, computeTrays := 0, 0
 	var computeBps int64
 	endpointRate := 0
 	for _, g := range groups {
@@ -1747,6 +1739,13 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		groupRails := max(1, demandRails(g, model, models))
 		if structured && reference.Supports(string(value(g.Platform))) {
 			referenceNodes += g.Quantity
+			if reference.NativeRailPorts && reference.NodesPerLeafCohort > 0 && g.AssetType == "rack_scale_system" {
+				for _, member := range value(model.AssemblyTemplates) {
+					if member.AssetType == "compute_tray" && templateAllowsPurpose(member, "compute") {
+						computeTrays += g.Quantity * member.Quantity
+					}
+				}
+			}
 		}
 		for n, port := range ports {
 			slot, cohort, mapped := computeCohort(reference, port, n, groupRails, 0, dual)
@@ -1825,29 +1824,40 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 
 			}
 		} else if reference.SUSize > 0 {
-			units := (referenceNodes + reference.SUSize - 1) / reference.SUSize
+			fabricNodes := referenceNodes
+			if reference.NativeRailPorts && reference.NodesPerLeafCohort > 0 {
+				// Rack SU identity counts cabinets. The wire-side budget counts compute trays.
+				fabricNodes = computeTrays
+			}
+			units := (fabricNodes + reference.SUSize - 1) / reference.SUSize
 			leafDemand = make([]int64, units*len(reference.RailGroups))
 			nodesPerRail := reference.SUSize
-			if referenceNodes < dgxIBReferenceNodesWithUFM {
-				nodesPerRail = referenceNodes
+			if fabricNodes < dgxIBReferenceNodesWithUFM && !reference.FabricManagementPorts {
+				nodesPerRail = fabricNodes
 			}
 			// 管理端口占用接入侧预算。保留原 SU 上联规模，额外的管理需求不当成 GPU 流量。
 			managerLinks := 0
 			for _, g := range groups {
-				if hostPlanningRole(g) != fabricManagerRole {
+				if reference.FabricManagementPorts || hostPlanningRole(g) != fabricManagerRole {
 					continue
 				}
 				model, _ := planningModel(g, models[value(g.ModelRevisionId)])
 				managerLinks += g.Quantity * len(infiniBandManagementPorts(model))
 			}
-			start := ufmLeafStart(referenceNodes, reference.SUSize, len(reference.RailGroups))
+			start := ufmLeafStart(fabricNodes, reference.SUSize, len(reference.RailGroups))
 			for i := range leafDemand {
-				active := min(reference.SUSize, referenceNodes-(i/len(reference.RailGroups))*reference.SUSize)
+				active := min(reference.SUSize, fabricNodes-(i/len(reference.RailGroups))*reference.SUSize)
 				ordinal := (i - start + len(leafDemand)) % len(leafDemand)
 				reserved := (managerLinks + len(leafDemand) - 1 - ordinal) / len(leafDemand)
 				leafDemand[i] = int64(max(nodesPerRail, active+reserved))
 			}
 			spineDemand = []int64{int64(len(leafDemand)*nodesPerRail) * int64(reference.LaneRateBps)}
+			for _, tier := range reference.SpineTiers {
+				if referenceNodes <= tier.MaxNodes {
+					minimumSpines = tier.Spines
+					break
+				}
+			}
 			if referenceNodes >= dgxIBReferenceNodesWithUFM && units <= len(reference.SUSpineCounts) {
 				minimumSpines = reference.SUSpineCounts[units-1]
 			}

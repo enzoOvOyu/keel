@@ -37,8 +37,14 @@ func referenceForGroups(p c.KickoffEngineeringProposal, groups []c.KickoffIntera
 }
 
 func referenceSwitchPorts(rule *skill.WiringProfile, model cm.CmdbModelRevision, ports []cm.CmdbPortTemplate) []cm.CmdbPortTemplate {
+	if rule.SwitchOPN != "" && str(Ext(model), "manufacturer_part_number") != rule.SwitchOPN {
+		return nil
+	}
 	var eligible []cm.CmdbPortTemplate
 	for _, port := range ports {
+		if rule.FabricManagementPorts && strings.HasPrefix(strings.ToLower(port.TemplatePath), "fnm/") {
+			continue
+		}
 		if speed(port) != rule.LaneRateBps {
 			continue
 		}
@@ -348,7 +354,7 @@ func referenceRail(rule *skill.WiringProfile, port cm.CmdbPortTemplate, dual boo
 }
 
 func referenceServerModes(rule *skill.WiringProfile, g c.KickoffInteractiveDeviceGroup, model cm.CmdbModelRevision) []c.KickoffPlanningPortMode {
-	if rule == nil || (g.AssetType != "server" && g.AssetType != "rack_scale_system") || !rule.Supports(string(value(g.Platform))) || g.Purpose == "management" || g.Purpose == "storage" {
+	if rule == nil || rule.NativeRailPorts || (g.AssetType != "server" && g.AssetType != "rack_scale_system") || !rule.Supports(string(value(g.Platform))) || g.Purpose == "management" || g.Purpose == "storage" {
 		return nil
 	}
 	var result []c.KickoffPlanningPortMode

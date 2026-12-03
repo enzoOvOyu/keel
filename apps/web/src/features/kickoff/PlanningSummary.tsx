@@ -1,3 +1,4 @@
+import { computeReferenceName } from "./compute-reference";
 import type { ReactNode } from "react";
 import type { components } from "@keel/api-client/schema";
 import { Cpu, Database, Network, Server, Zap } from "lucide-react";
@@ -66,6 +67,7 @@ function FabricSummary({
   const referenceSize = [
     ...new Set(units.map((unit) => unit.reference_nodes).filter(Boolean)),
   ];
+  const partial = units.find(unit => unit.planned_nodes < unit.reference_nodes);
   const unitLabel = rackScale
     ? w("计算托盘", "compute tray")
     : w("节点", "node");
@@ -98,6 +100,7 @@ function FabricSummary({
           `${referenceSize[0]} ${rackScale ? "racks" : "nodes"} per SU`,
         )
       : null,
+    partial ? w(`本期末 SU 已规划 ${partial.planned_nodes}/${partial.reference_nodes} ${rackScale ? "柜" : "台"}`, `Final SU contains ${partial.planned_nodes}/${partial.reference_nodes} ${rackScale ? "racks" : "nodes"}`) : null,
     access != null
       ? w(
           `单向接入 ${rate(access)} / ${unitLabel}`,
@@ -120,12 +123,12 @@ function FabricSummary({
   return (
     <div className="space-y-1">
       <p className="font-medium">
-        {[scope, media].filter(Boolean).join(" · ")}
+        {[scope, computeReferenceName(network.reference_id), media].filter(Boolean).join(" · ")}
       </p>
       {details.length > 0 && (
         <p className="text-muted-foreground">{details.join(" · ")}</p>
       )}
-      {wiring && !solution.compute_access_group_nodes && <ComputeAccessComparison review={wiring} w={w} />}
+      {wiring && <ComputeAccessComparison review={wiring} w={w} />}
     </div>
   );
 }

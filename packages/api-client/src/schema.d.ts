@@ -11582,7 +11582,7 @@ export interface components {
             /** @description Applicable catalog reference ID for this compute group. */
             compute_reference?: string;
             /**
-             * @description Effective compute access grouping of a generated wiring alternative. Earlier drafts may supply this field. New interactive generations derive both sizes from the selected reference and inventory. Vendor SU sizing is independent.
+             * @description Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
              * @enum {integer}
              */
             access_group_nodes?: 32 | 64;
@@ -11635,7 +11635,9 @@ export interface components {
             };
         };
         KickoffPlanningSolution: {
-            /** @description Access group size (32 or 64) applied to eligible compute fabrics in this materialized wiring alternative. */
+            /** @description Model revisions, quantities, roles and port modes after sizing this particular reference design. Historical plans can use generation.matched_groups. */
+            effective_device_groups?: components["schemas"]["KickoffInteractiveDeviceGroup"][];
+            /** @description Historical project wiring group size. Official SU sizes and references are recorded per group in compute_units. */
             compute_access_group_nodes?: number;
             implementation_parameters?: components["schemas"]["KickoffImplementationParameters"];
             solution_key: string;

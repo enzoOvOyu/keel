@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-01.1",
+  "version": "2026-12-03.1",
   "wiring_profiles": [
     {
       "reference_id": "gb300-nvl72",
@@ -68,6 +68,26 @@
       "lane_rate_bps": 400000000000
     },
     {
+      "reference_id": "dgx-b300-xdr", "pattern_id": "ib-rail-leaf-spine", "platform": "b300",
+      "model_ids": ["22d2d008-7f9a-53a9-be9d-9c204bb69193"],
+      "source": "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/network-fabrics.html#compute-fabric",
+      "rail_groups": [[1], [2], [3], [4], [5], [6], [7], [8]],
+      "rail_port_paths": ["cluster/OSFP1", "cluster/OSFP2", "cluster/OSFP3", "cluster/OSFP4", "cluster/OSFP5", "cluster/OSFP6", "cluster/OSFP7", "cluster/OSFP8"],
+      "native_rail_ports": true, "su_size": 72, "reference_sizes": [72, 144, 288, 576, 1296],
+      "spine_tiers": [{"max_nodes":72,"spines":4},{"max_nodes":144,"spines":8},{"max_nodes":288,"spines":18},{"max_nodes":576,"spines":36},{"max_nodes":1296,"spines":72}],
+      "lane_rate_bps": 800000000000, "switch_asic": "NVIDIA Quantum-3", "switch_opn": "920-9B36F-00RX-8S0", "fabric_management_ports": true
+    },
+    {
+      "reference_id": "dgx-gb300-xdr", "pattern_id": "ib-rail-leaf-spine", "platform": "gb300",
+      "model_ids": ["d37b6f83-8317-4e1b-b8ff-abeff468f980"],
+      "source": "https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf#page=20",
+      "rail_groups": [[1],[2],[3],[4]], "rail_port_paths": ["cluster/OSFP1","cluster/OSFP2","cluster/OSFP3","cluster/OSFP4"],
+      "native_rail_ports": true, "su_size": 72, "nodes_per_leaf_cohort": 4, "downlinks_per_node_per_leaf": 18,
+      "reference_sizes": [8,16,32,64,128],
+      "spine_tiers": [{"max_nodes":8,"spines":4},{"max_nodes":16,"spines":8},{"max_nodes":32,"spines":18},{"max_nodes":64,"spines":36},{"max_nodes":128,"spines":72}],
+      "lane_rate_bps": 800000000000, "switch_asic":"NVIDIA Quantum-3", "switch_opn":"920-9B36P-00RX-8S0", "fabric_management_ports":true
+    },
+    {
       "reference_ids": ["dgx-h100-superpod-ib", "dgx-h200-superpod-ib", "dgx-b200-superpod-ib"],
       "pattern_id": "ib-rail-leaf-spine",
       "platforms": ["h100", "h200", "b200"],
@@ -127,6 +147,13 @@
       "scalable_unit_size": 4
     },
     {
+      "reference_id": "dgx-b300-xdr", "minimum_reference_size": 72, "version": "2026-12-03.1",
+      "platforms": ["b300"], "form_factor": "server",
+      "source_urls": ["https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/dgx-superpod-components.html", "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/network-fabrics.html"],
+      "pattern_ids": ["ib-rail-leaf-spine","oob-fanout","host-management-fanout","storage-fanout"],
+      "scalable_unit_kind": "server", "scalable_unit_size": 72
+    },
+    {
       "reference_id": "dgx-b300-spectrum",
       "minimum_reference_size": 64,
       "version": "2026-11-23.1",
@@ -138,6 +165,13 @@
       "pattern_ids": ["ethernet-dual-plane", "oob-fanout", "host-management-fanout", "storage-fanout"],
       "scalable_unit_kind": "server",
       "scalable_unit_size": 64
+    },
+    {
+      "reference_id": "dgx-gb300-xdr", "minimum_reference_size": 8, "version": "2026-12-03.1",
+      "platforms": ["gb300"], "form_factor": "rack_scale_system",
+      "source_urls": ["https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf"],
+      "pattern_ids": ["ib-rail-leaf-spine","oob-fanout","host-management-fanout","storage-fanout","nvlink-internal"],
+      "scalable_unit_kind": "rack", "scalable_unit_size": 8
     },
     {
       "reference_id": "gb300-nvl72",
