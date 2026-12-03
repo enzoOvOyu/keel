@@ -1,6 +1,8 @@
 package planning
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -109,8 +111,11 @@ func supportsSUSwitch(rule *skill.WiringProfile, g c.KickoffInteractiveDeviceGro
 func exactSUReferences(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, group string, hosts []c.KickoffInteractiveDeviceGroup, catalog c.KickoffEngineeringCatalog) []c.KickoffEngineeringReference {
 	req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]
 	pattern, tech := string(value(in.ComputePattern)), string(in.NetworkTechnology)
-	if req.ComputePattern != nil || req.ComputeTechnology != nil {
-		pattern, tech = string(value(req.ComputePattern)), string(value(req.ComputeTechnology))
+	if req.ComputePattern != nil {
+		pattern = string(*req.ComputePattern)
+	}
+	if req.ComputeTechnology != nil {
+		tech = string(*req.ComputeTechnology)
 	}
 	var candidates []c.KickoffEngineeringReference
 	for _, ref := range catalog.References {
@@ -155,6 +160,58 @@ func exactSUReferences(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 	return candidates
 }
 
+type groupWiringChoice struct {
+	group, reference, pattern string
+	wiring                    c.KickoffSiteNetworkRequirementAccessWiring
+	rule                      *skill.WiringProfile
+	otherWiring               *c.KickoffPlanningIssue
+}
+
+const (
+	pairedRails c.KickoffSiteNetworkRequirementAccessWiring = "paired_rails"
+	basepodNDR  c.KickoffSiteNetworkRequirementAccessWiring = "basepod_ndr"
+)
+
+// Generated variants use the same project inventory. A BasePOD compute block
+// has two QM9700s with 4 host channels and 4 ISL channels per server per switch.
+// External UFM still needs its actual data ports.
+func basepodCapacity(in c.KickoffInteractiveInput, group string, nodes int, rule *skill.WiringProfile, models map[uuid.UUID]cm.CmdbModelRevision) (required, available int) {
+	managers := 0
+	var switches []int
+	for _, g := range in.DeviceGroups {
+		if value(g.NetworkGroup) != group {
+			continue
+		}
+		m := models[value(g.ModelRevisionId)]
+		if hostPlanningRole(g) == fabricManagerRole {
+			model, _ := planningModel(g, m)
+			managers += g.Quantity * len(infiniBandManagementPorts(model))
+		}
+		role := switchGroupRole(g)
+		if !computeSwitchGroup(g) || role != "" && role != "unassigned" && role != "leaf" || !basepodSwitch(m) {
+			continue
+		}
+		if len(value(g.PortModes)) == 0 {
+			modes := compatibleSwitchModes(m, map[int]bool{rule.LaneRateBps: true})
+			g.PortModes = &modes
+		}
+		model, _ := planningModel(g, m)
+		channels := len(referenceSwitchPorts(rule, model, switchSlots(model, "compute")))
+		for i := 0; i < g.Quantity && len(switches) < 2; i++ {
+			switches = append(switches, channels)
+		}
+	}
+	required = 8*nodes + (managers+1)/2
+	if len(switches) == 2 {
+		available = min(switches[0], switches[1])
+	}
+	return required, available
+}
+
+func basepodSwitch(m cm.CmdbModelRevision) bool {
+	return str(Ext(m), "manufacturer_part_number") == "920-9B210-00FN-0M0" || str(Ext(m), "legacy_opn") == "MQM9700-NS2F"
+}
+
 func ReferencePlans(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) []ReferencePlan {
 	in = WithoutDraftAccessGrouping(in)
 	base := ReferencePlan{Key: engineeringSolutionKey, Input: in, Proposal: proposal}
@@ -166,101 +223,195 @@ func ReferencePlans(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringP
 		}
 	}
 	catalog := skill.EngineeringCatalog()
-	pools := map[string][]c.KickoffEngineeringReference{}
-	for group, hosts := range groups {
-		// A single official product binding needs no alternative-selection pass.
-		var count int
-		model := models[value(hosts[0].ModelRevisionId)].ModelId
-		for _, r := range catalog.References {
-			if slices.Contains(value(r.PreferredModelIds), model) {
-				count++
+	reqs := networkRequirements(in.SiteConstraints)
+	recipes := matchComputeRecipes(proposal, in.DeviceGroups, models, in.SiteConstraints)
+	pools := [][]groupWiringChoice{}
+	for _, group := range slices.Sorted(maps.Keys(groups)) {
+		hosts := groups[group]
+		refs := exactSUReferences(in, models, group, hosts, catalog)
+		if len(refs) == 0 {
+			continue
+		} // Keep the existing unbound/partial plan and its diagnostics.
+		preferred := recipes[group].reference
+		slices.SortStableFunc(refs, func(a, b c.KickoffEngineeringReference) int {
+			if a.ReferenceId == preferred && b.ReferenceId != preferred {
+				return -1
+			}
+			if b.ReferenceId == preferred && a.ReferenceId != preferred {
+				return 1
+			}
+			return strings.Compare(a.ReferenceId, b.ReferenceId)
+		})
+		var options []groupWiringChoice
+		nodes := 0
+		for _, host := range hosts {
+			nodes += host.Quantity
+		}
+		for _, ref := range refs {
+			pattern := value(ref.RecommendedComputePattern)
+			host := hosts[0]
+			rule := skill.ReferenceWiringForModel(c.KickoffEngineeringProposal{ReferenceId: ref.ReferenceId, PatternIds: []string{pattern}}, string(value(host.Platform)), models[value(host.ModelRevisionId)].ModelId)
+			choice := groupWiringChoice{group: group, reference: ref.ReferenceId, pattern: pattern, rule: rule}
+			options = append(options, choice)
+			if reqs[networkRequirementKey{group, "compute"}].ComputeReference != nil {
+				continue
+			}
+			ndr := rule.SUSize == 32 && !rule.NativeRailPorts && pattern == "ib-rail-leaf-spine"
+			// B300 实际接线表支持同面双 Rail 共 Leaf。NDR SuperPOD 的每 Rail
+			// 单跳覆盖整个 SU，不能套用以太网接线块。
+			if ref.ReferenceId == "dgx-b300-spectrum" && nodes >= 32 {
+				choice.wiring = pairedRails
+				options = append(options, choice)
+			}
+			if ndr && nodes >= 2 && nodes <= 8 {
+				need, have := basepodCapacity(in, group, nodes, rule, models)
+				if have >= need {
+					choice.wiring = basepodNDR
+					options = append(options, choice)
+				} else {
+					message := fmt.Sprintf("双 QM9700 接法每台需 %d 个 400G 通道（含节点、交换机互联和已选 UFM），本期可用 %d 个 / Dual QM9700 wiring requires %d channels at 400G on each switch for nodes, inter-switch links and selected UFM. Available per switch: %d", need, have, need, have)
+					note := issue("network", "BASEPOD_WIRING_CAPACITY", group, message, need-have)
+					note.Severity = "info"
+					note.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: ptr(group), Plane: ptr("compute"), Required: ptr(need), Available: ptr(have)}
+					options[len(options)-1].otherWiring = &note
+				}
 			}
 		}
-		if count > 1 {
-			if refs := exactSUReferences(in, models, group, hosts, catalog); len(refs) > 0 {
-				pools[group] = refs
-			}
-		}
+		pools = append(pools, options)
 	}
 	if len(pools) == 0 {
 		return []ReferencePlan{base}
 	}
-	var plans []ReferencePlan
-	seen := map[string]bool{}
-	// Each technology is a complete reference plan. Independently fixed groups
-	// keep their own reference even in a mixed Ethernet/IB project.
-	for _, tech := range []string{"roce", "infiniband"} {
-		candidate := base
-		site := value(in.SiteConstraints)
-		reqs := slices.Clone(value(site.NetworkRequirements))
-		choices := map[string]*skill.WiringProfile{}
-		var key []string
-		for _, group := range slices.Sorted(maps.Keys(pools)) {
-			refs := pools[group]
-			i := slices.IndexFunc(refs, func(r c.KickoffEngineeringReference) bool {
-				return patternSupportsTechnology(value(r.RecommendedComputePattern), tech)
-			})
-			if i < 0 {
-				i = 0
+	// Concentrated review compares complete project designs: one common baseline
+	// and each network group's alternative with the other groups held constant.
+	build := func(groupIndex, optionIndex int) ReferencePlan {
+		d := base
+		for i, options := range pools {
+			choice := options[0]
+			if i == groupIndex {
+				choice = options[optionIndex]
 			}
-			r := refs[i]
-			mode := value(r.RecommendedComputePattern)
-			fabric := "roce"
-			if mode == "ib-rail-leaf-spine" {
-				fabric = "infiniband"
-			}
-			host := groups[group][0]
-			choices[group] = skill.ReferenceWiringForModel(c.KickoffEngineeringProposal{ReferenceId: r.ReferenceId, PatternIds: []string{mode}}, string(value(host.Platform)), models[value(host.ModelRevisionId)].ModelId)
-			key = append(key, r.ReferenceId)
-			n := slices.IndexFunc(reqs, func(q c.KickoffSiteNetworkRequirement) bool { return q.Plane == "compute" && q.NetworkGroup == group })
-			if n < 0 {
-				n = len(reqs)
-				reqs = append(reqs, c.KickoffSiteNetworkRequirement{NetworkGroup: group, Plane: "compute"})
-			}
-			reqs[n].ComputeReference = &r.ReferenceId
-			reqs[n].ComputePattern = ptr(c.KickoffSiteNetworkRequirementComputePattern(mode))
-			if reqs[n].ComputeTechnology == nil || string(*reqs[n].ComputeTechnology) == "recommend" {
-				reqs[n].ComputeTechnology = ptr(c.KickoffSiteNetworkRequirementComputeTechnology(fabric))
-			}
+			d = withGroupWiring(d, choice, models)
 		}
-		signature := strings.Join(key, "+")
-		if seen[signature] {
-			continue
+		return d
+	}
+	plans := []ReferencePlan{build(-1, 0)}
+	for i, options := range pools {
+		for j := 1; j < len(options); j++ {
+			plans = append(plans, build(i, j))
 		}
-		seen[signature] = true
-		candidate.Key = "su-" + signature
-		site.NetworkRequirements = &reqs
-		candidate.Input.SiteConstraints = &site
-		active := make([]c.KickoffInteractiveDeviceGroup, 0, len(in.DeviceGroups))
-		for _, g := range in.DeviceGroups {
-			rule := choices[value(g.NetworkGroup)]
-			if rule != nil && computeSwitchGroup(g) && (switchGroupRole(g) == "" || switchGroupRole(g) == "unassigned") && !supportsSUSwitch(rule, g, models[value(g.ModelRevisionId)]) {
-				i := issue("network", "COMPUTE_SWITCH_SPARES", g.GroupKey, "该型号属于另一计算网络，本方案按备件登记 / Switch stock for the other fabric is spare in this plan", g.Quantity)
-				i.Severity = "info"
-				i.Detail = &c.KickoffPlanningIssueDetail{ModelRevisionId: g.ModelRevisionId, NetworkGroup: g.NetworkGroup, Required: ptr(0), Available: ptr(g.Quantity)}
-				candidate.Spares = append(candidate.Spares, i)
-			} else {
-				active = append(active, g)
-			}
-		}
-		candidate.Input.DeviceGroups = active
-		candidate.Proposal = ApplyNetworkIntent(candidate.Input, proposal)
-		plans = append(plans, candidate)
+	}
+	if len(plans) == 1 {
+		plans[0].Key = engineeringSolutionKey
 	}
 	return plans
 }
 
-// ReferenceSearchIDs includes eligible alternatives in retrieval while keeping the
+func withGroupWiring(design ReferencePlan, choice groupWiringChoice, models map[uuid.UUID]cm.CmdbModelRevision) ReferencePlan {
+	site := value(design.Input.SiteConstraints)
+	reqs := slices.Clone(value(site.NetworkRequirements))
+	i := slices.IndexFunc(reqs, func(r c.KickoffSiteNetworkRequirement) bool {
+		return r.Plane == "compute" && r.NetworkGroup == choice.group
+	})
+	if i < 0 {
+		i = len(reqs)
+		reqs = append(reqs, c.KickoffSiteNetworkRequirement{NetworkGroup: choice.group, Plane: "compute"})
+	}
+	req := &reqs[i]
+	req.ComputeReference = &choice.reference
+	req.ComputePattern = ptr(c.KickoffSiteNetworkRequirementComputePattern(choice.pattern))
+	if req.ComputeTechnology == nil {
+		tech := c.KickoffGroupRoCE
+		if choice.pattern == "ib-rail-leaf-spine" {
+			tech = c.KickoffGroupInfiniBand
+		}
+		req.ComputeTechnology = &tech
+	}
+	if choice.wiring != "" {
+		req.AccessWiring = ptr(choice.wiring)
+	}
+	site.NetworkRequirements = &reqs
+	design.Input.SiteConstraints = &site
+	design.Proposal = ApplyNetworkIntent(design.Input, design.Proposal)
+	key := choice.reference
+	if choice.wiring != "" {
+		key += "-" + string(choice.wiring)
+	}
+	if design.Key == engineeringSolutionKey {
+		design.Key = "su-" + key
+	} else {
+		// 多网络组以有序组和各自的选择构成键，彼此不替换。
+		sum := sha256.Sum256([]byte(design.Key + "|" + choice.group + "|" + key))
+		design.Key = fmt.Sprintf("su-mixed-%x", sum[:12])
+	}
+	active := make([]c.KickoffInteractiveDeviceGroup, 0, len(design.Input.DeviceGroups))
+	design.Spares = slices.Clone(design.Spares)
+	if choice.otherWiring != nil {
+		design.Spares = append(design.Spares, *choice.otherWiring)
+	}
+	left := 2
+	if choice.wiring == pairedRails {
+		nodes := 0
+		for _, g := range design.Input.DeviceGroups {
+			if value(g.NetworkGroup) == choice.group && usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
+				nodes += g.Quantity
+			}
+		}
+		size := 32
+		layout := rackAccessLayout(choice.rule, choice.pattern == "ethernet-dual-plane", size)
+		left = layout.leafCount(nodes)
+	}
+	for _, g := range design.Input.DeviceGroups {
+		if value(g.NetworkGroup) != choice.group || !computeSwitchGroup(g) {
+			active = append(active, g)
+			continue
+		}
+		role := switchGroupRole(g)
+		model := models[value(g.ModelRevisionId)]
+		needed := g.Quantity
+		if choice.wiring == basepodNDR {
+			needed = 0
+			if (role == "" || role == "unassigned" || role == "leaf") && basepodSwitch(model) {
+				needed = min(left, g.Quantity)
+				left -= needed
+				g.Role = ptr("leaf")
+			}
+		} else if choice.wiring == pairedRails && role == "leaf" {
+			// Each access block consumes exactly its mapped Leaf fleet. Preserve surplus as stock.
+			needed = min(g.Quantity, left)
+			left -= needed
+		} else if (role == "" || role == "unassigned") && !supportsSUSwitch(choice.rule, g, model) {
+			needed = 0
+		}
+		if extra := g.Quantity - needed; extra > 0 {
+			f := issue("network", "COMPUTE_SWITCH_SPARES", g.GroupKey, "本接线方案未占用的计算交换机 / Compute switches unused by this wiring design", extra)
+			f.Severity = "info"
+			f.Detail = &c.KickoffPlanningIssueDetail{ModelRevisionId: g.ModelRevisionId, NetworkGroup: g.NetworkGroup, Required: ptr(needed), Available: ptr(g.Quantity)}
+			design.Spares = append(design.Spares, f)
+		}
+		if needed > 0 {
+			g.Quantity = needed
+			active = append(active, g)
+		}
+	}
+	design.Input.DeviceGroups = active
+	return design
+}
+
+// ReferenceSearchScope includes eligible alternatives in retrieval while keeping the
 // primary proposal and the user's chosen network scope independently identifiable.
-func ReferenceSearchIDs(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) []string {
-	var ids []string
+func ReferenceSearchScope(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) (ids, basepod []string) {
 	for _, d := range ReferencePlans(in, proposal, models) {
 		_, nets := ApplyReferenceRequirements(d.Input, d.Proposal, models)
 		for _, n := range nets {
+			req := networkRequirements(d.Input.SiteConstraints)[networkRequirementKey{n.NetworkGroup, "compute"}]
+			if value(req.AccessWiring) == basepodNDR && !slices.Contains(basepod, n.ReferenceId) {
+				basepod = append(basepod, n.ReferenceId)
+			}
 			if n.ReferenceId != "" && !slices.Contains(ids, n.ReferenceId) {
 				ids = append(ids, n.ReferenceId)
 			}
 		}
 	}
-	return ids
+	return ids, basepod
 }

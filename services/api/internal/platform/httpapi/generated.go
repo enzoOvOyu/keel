@@ -7075,6 +7075,24 @@ func (e KickoffChunkState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffComputeAccessReviewNodeKind.
+const (
+	KickoffComputeAccessReviewNodeKindComputeTray KickoffComputeAccessReviewNodeKind = "compute_tray"
+	KickoffComputeAccessReviewNodeKindServer      KickoffComputeAccessReviewNodeKind = "server"
+)
+
+// Valid indicates whether the value is a known member of the KickoffComputeAccessReviewNodeKind enum.
+func (e KickoffComputeAccessReviewNodeKind) Valid() bool {
+	switch e {
+	case KickoffComputeAccessReviewNodeKindComputeTray:
+		return true
+	case KickoffComputeAccessReviewNodeKindServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffDeviceDemandActionFocus.
 const (
 	KickoffDeviceDemandActionFocusDevices      KickoffDeviceDemandActionFocus = "devices"
@@ -9584,6 +9602,7 @@ func (e KickoffSiteFacilityGroupKind) Valid() bool {
 const (
 	KickoffAccess32 KickoffSiteNetworkRequirementAccessGroupNodes = 32
 	KickoffAccess64 KickoffSiteNetworkRequirementAccessGroupNodes = 64
+	KickoffAccess8  KickoffSiteNetworkRequirementAccessGroupNodes = 8
 )
 
 // Valid indicates whether the value is a known member of the KickoffSiteNetworkRequirementAccessGroupNodes enum.
@@ -9592,6 +9611,26 @@ func (e KickoffSiteNetworkRequirementAccessGroupNodes) Valid() bool {
 	case KickoffAccess32:
 		return true
 	case KickoffAccess64:
+		return true
+	case KickoffAccess8:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffSiteNetworkRequirementAccessWiring.
+const (
+	BasepodNdr  KickoffSiteNetworkRequirementAccessWiring = "basepod_ndr"
+	PairedRails KickoffSiteNetworkRequirementAccessWiring = "paired_rails"
+)
+
+// Valid indicates whether the value is a known member of the KickoffSiteNetworkRequirementAccessWiring enum.
+func (e KickoffSiteNetworkRequirementAccessWiring) Valid() bool {
+	switch e {
+	case BasepodNdr:
+		return true
+	case PairedRails:
 		return true
 	default:
 		return false
@@ -23190,23 +23229,33 @@ type KickoffComputeAccessReview struct {
 	ConnectedLeaves int `json:"connected_leaves"`
 	ConnectedNodes  int `json:"connected_nodes"`
 
+	// CriticalUplink Actual Leaf-to-Spine link whose loss removes the largest share of its Leaf's one-way uplink line rate. No traffic distribution is assumed.
+	CriticalUplink *KickoffUplinkFailure `json:"critical_uplink,omitempty"`
+
 	// FullyConnectedNodes Servers with every required distinct compute rail and plane at the planned lane rate. Available for new generations.
 	FullyConnectedNodes *int `json:"fully_connected_nodes,omitempty"`
-	MaxAffectedNodes    int  `json:"max_affected_nodes"`
+
+	// LeafFailures Independent single-Leaf failures, grouped only when the full node-loss distributions are identical. First is the case with most disconnected, then affected nodes.
+	LeafFailures     *[]KickoffLeafFailure `json:"leaf_failures,omitempty"`
+	MaxAffectedNodes int                   `json:"max_affected_nodes"`
 
 	// MaxLeafPeersPerNode Most distinct connected Leaf devices on one planned compute host.
 	MaxLeafPeersPerNode *int `json:"max_leaf_peers_per_node,omitempty"`
 
 	// MinLeafPeersPerNode Fewest distinct connected Leaf devices across all planned compute hosts in the group including hosts with zero links.
-	MinLeafPeersPerNode *int                         `json:"min_leaf_peers_per_node,omitempty"`
-	NetworkGroup        string                       `json:"network_group"`
-	NodeLossGbps        int                          `json:"node_loss_gbps"`
-	Options             []KickoffComputeAccessOption `json:"options"`
-	PlannedNodes        int                          `json:"planned_nodes"`
+	MinLeafPeersPerNode *int                                `json:"min_leaf_peers_per_node,omitempty"`
+	NetworkGroup        string                              `json:"network_group"`
+	NodeKind            *KickoffComputeAccessReviewNodeKind `json:"node_kind,omitempty"`
+	NodeLossGbps        int                                 `json:"node_loss_gbps"`
+	Options             []KickoffComputeAccessOption        `json:"options"`
+	PlannedNodes        int                                 `json:"planned_nodes"`
 
 	// SelectedGroupNodes Group size used by this wiring plan. Omitted for model-reference wiring.
 	SelectedGroupNodes *int `json:"selected_group_nodes,omitempty"`
 }
+
+// KickoffComputeAccessReviewNodeKind defines model for KickoffComputeAccessReview.NodeKind.
+type KickoffComputeAccessReviewNodeKind string
 
 // KickoffComputeUnitPlan defines model for KickoffComputeUnitPlan.
 type KickoffComputeUnitPlan struct {
@@ -24328,6 +24377,14 @@ type KickoffKnowledgeUpload struct {
 	Title                string              `json:"title"`
 }
 
+// KickoffLeafFailure defines model for KickoffLeafFailure.
+type KickoffLeafFailure struct {
+	DegradedNodes     int                   `json:"degraded_nodes"`
+	DisconnectedNodes int                   `json:"disconnected_nodes"`
+	LeafKeys          []string              `json:"leaf_keys"`
+	Losses            []KickoffNodeRateLoss `json:"losses"`
+}
+
 // KickoffLocator defines model for KickoffLocator.
 type KickoffLocator struct {
 	CellRange *string            `json:"cell_range,omitempty"`
@@ -24487,6 +24544,13 @@ type KickoffNetworkPreviewInputComputePattern string
 
 // KickoffNetworkPreviewInputNetworkTechnology defines model for KickoffNetworkPreviewInput.NetworkTechnology.
 type KickoffNetworkPreviewInputNetworkTechnology string
+
+// KickoffNodeRateLoss defines model for KickoffNodeRateLoss.
+type KickoffNodeRateLoss struct {
+	LostGbps      int `json:"lost_gbps"`
+	Nodes         int `json:"nodes"`
+	RemainingGbps int `json:"remaining_gbps"`
+}
 
 // KickoffOverride defines model for KickoffOverride.
 type KickoffOverride struct {
@@ -25617,6 +25681,9 @@ type KickoffSiteNetworkRequirement struct {
 	// AccessGroupNodes Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
 	AccessGroupNodes *KickoffSiteNetworkRequirementAccessGroupNodes `json:"access_group_nodes,omitempty"`
 
+	// AccessWiring Generated physical wiring choice for this compute group. It is independent of SU membership and ignored on draft writes.
+	AccessWiring *KickoffSiteNetworkRequirementAccessWiring `json:"access_wiring,omitempty"`
+
 	// CompactReferenceSu Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable.
 	CompactReferenceSu *bool `json:"compact_reference_su,omitempty"`
 
@@ -25658,6 +25725,9 @@ type KickoffSiteNetworkRequirement struct {
 
 // KickoffSiteNetworkRequirementAccessGroupNodes Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
 type KickoffSiteNetworkRequirementAccessGroupNodes int
+
+// KickoffSiteNetworkRequirementAccessWiring Generated physical wiring choice for this compute group. It is independent of SU membership and ignored on draft writes.
+type KickoffSiteNetworkRequirementAccessWiring string
 
 // KickoffSiteNetworkRequirementComputePattern Explicit wiring pattern for this compute group.
 type KickoffSiteNetworkRequirementComputePattern string
@@ -25830,6 +25900,16 @@ type KickoffTrafficMark struct {
 
 // KickoffTrafficMarkField defines model for KickoffTrafficMark.Field.
 type KickoffTrafficMarkField string
+
+// KickoffUplinkFailure Actual Leaf-to-Spine link whose loss removes the largest share of its Leaf's one-way uplink line rate. No traffic distribution is assumed.
+type KickoffUplinkFailure struct {
+	LeafKey       string `json:"leaf_key"`
+	LeafPort      string `json:"leaf_port"`
+	LostGbps      int    `json:"lost_gbps"`
+	RemainingGbps int    `json:"remaining_gbps"`
+	SpineKey      string `json:"spine_key"`
+	SpinePort     string `json:"spine_port"`
+}
 
 // KickoffValidateScenario defines model for KickoffValidateScenario.
 type KickoffValidateScenario struct {

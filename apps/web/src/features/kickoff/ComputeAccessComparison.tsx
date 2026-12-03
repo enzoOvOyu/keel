@@ -14,31 +14,62 @@ export function solutionTitle(solution: Solution, w: NetworkWords) {
       `Previous wiring · ${solution.compute_access_group_nodes} nodes per group`);
   }
   const networks = solution.compute_networks ?? [];
-  const titles = [...new Set(networks.map(network => {
-    const unit = solution.compute_units?.find(u => u.network_group === network.network_group && u.reference_id === network.reference_id);
-    const label = computeReferenceName(network.reference_id);
-    if (!unit) return label;
-    const rack = (solution.effective_device_groups ?? []).some(g => g.network_group === network.network_group && g.asset_type === "rack_scale_system")
-      || ["gb200-nvl72", "gb300-nvl72", "dgx-gb300-xdr"].includes(network.reference_id);
-    return `${label} · ${w(`${unit.reference_nodes} ${rack ? "柜" : "台"}/SU`, `${unit.reference_nodes} ${rack ? "racks" : "nodes"}/SU`)}`;
-  }))].filter(Boolean);
-  return titles.join(" + ") || w("本期工程方案", "Current engineering plan");
+  const titles = networks.map(n => {
+    const requirement = solution.effective_network_requirements?.find(r => r.network_group === n.network_group && r.plane === "compute");
+    const unit = solution.compute_units?.find(u => u.network_group === n.network_group && u.reference_id === n.reference_id);
+    const rack = ["gb200-nvl72", "gb300-nvl72", "dgx-gb300-xdr"].includes(n.reference_id);
+    const su = unit && w(`${unit.reference_nodes} ${rack ? "柜" : "台"}/SU`, `${unit.reference_nodes} ${rack ? "racks" : "nodes"}/SU`);
+    let wiring = "";
+    if (requirement?.access_wiring === "paired_rails") {
+      const size = requirement.access_group_nodes;
+      wiring = w(`工程接线 · 每 ${size} 台一块，双 Rail 共用 Leaf`, `Project wiring · ${size}-node blocks, two rails per Leaf`);
+    } else if (requirement?.access_wiring === "basepod_ndr") {
+      wiring = w("BasePOD 接线 · 双 QM9700，节点按 4＋4 接入", "BasePOD wiring · dual QM9700, 4+4 links per node");
+    }
+    return [networks.length > 1 && n.network_group, computeReferenceName(n.reference_id), su, wiring].filter(Boolean).join(" · ");
+  });
+  return titles.join(" / ") || w("本期工程方案", "Current engineering plan");
 }
 
-export function ComputeWiringChoice({solutions, selected, staged, onChoose, w}: {
+function leafImpact(r: Access, w: NetworkWords) {
+  const f = r.leaf_failures?.[0];
+  if (!f) return null;
+  const loss = f.losses.map(b => w(
+    `${b.nodes} 台各损失 ${planningLineRate(b.lost_gbps)}，剩余 ${planningLineRate(b.remaining_gbps)}`,
+    `${b.nodes} lose ${planningLineRate(b.lost_gbps)} each, retaining ${planningLineRate(b.remaining_gbps)}`,
+  )).join(" / ");
+  return w(`失联 ${f.disconnected_nodes} 台，降速 ${f.degraded_nodes} 台 · ${loss}`,
+    `${f.disconnected_nodes} disconnected, ${f.degraded_nodes} degraded · ${loss}`);
+}
+
+export function ComputeWiringChoice({ solutions, selected, staged, onChoose, w }: {
   solutions: Solution[]; selected: string; staged?: string | null;
   onChoose: (key: string) => void; w: NetworkWords;
 }) {
   return (
-    <fieldset className="min-w-0 border-t px-5 py-3">
-      <legend className="px-1 text-sm font-semibold">{w("本期 SU 方案", "SU design for this project")}</legend>
-      <div className="flex flex-wrap gap-2">
+    <fieldset className="min-w-0 border-t px-5 pb-4">
+      <legend className="px-1 text-sm font-semibold">{w("选择本期计算网方案", "Select the compute fabric design")}</legend>
+      <div className="mt-2 divide-y rounded-md border">
         {solutions.map(s => (
-          <label key={s.solution_key} className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-ring ${selected === s.solution_key ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>
-            <input className="size-4 accent-primary" type="radio" name="compute-wiring"
+          <label key={s.solution_key} className={`flex cursor-pointer items-start gap-3 p-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring ${selected === s.solution_key ? "bg-primary/5" : "hover:bg-muted/40"}`}>
+            <input className="mt-0.5 size-4 shrink-0 accent-primary" type="radio" name="compute-wiring"
               checked={selected === s.solution_key} onChange={() => onChoose(s.solution_key)} />
-            {solutionTitle(s,w)}
-            {staged === s.solution_key && <span className="text-xs text-primary">{w("已采用", "Adopted")}</span>}
+            <span className="min-w-0 space-y-1 text-sm">
+              <span className="block font-medium">{solutionTitle(s, w)} {staged === s.solution_key && <span className="text-primary">{w("已采用", "Adopted")}</span>}</span>
+              {(s.compute_access_review ?? []).map(r => {
+                const impact = leafImpact(r, w);
+                return impact && <span key={r.network_group} className="block text-muted-foreground tabular-nums">
+                  {(s.compute_access_review?.length ?? 0) > 1 && `${r.network_group} · `}
+                  {w("单台 Leaf 故障，按失联台数优先", "Single Leaf failure, ranked by disconnected nodes")} · {impact}
+                </span>;
+              })}
+              {(!!s.unplaced_count || !!s.unconnected_endpoints || !!s.unselected_cables) &&
+                <span className="block text-xs text-warning">{[
+                  s.unplaced_count > 0 && w(`${s.unplaced_count} 台待落位`, `${s.unplaced_count} unplaced`),
+                  !!s.unconnected_endpoints && w(`${s.unconnected_endpoints} 个端点待连接`, `${s.unconnected_endpoints} open endpoints`),
+                  !!s.unselected_cables && w(`${s.unselected_cables} 条线缆待选型`, `${s.unselected_cables} cables to select`),
+                ].filter(Boolean).join(" · ")}</span>}
+            </span>
           </label>
         ))}
       </div>
@@ -49,13 +80,19 @@ export function ComputeWiringChoice({solutions, selected, staged, onChoose, w}: 
 export function ComputeAccessComparison({review: r, w}: { review: Access; w: NetworkWords }) {
   const min = r.min_leaf_peers_per_node, max = r.max_leaf_peers_per_node;
   const peers = min === max ? min : `${min}–${max}`;
+  const unit = r.node_kind === "compute_tray" ? w("计算托盘", "compute trays") : w("服务器", "servers");
+  const up = r.critical_uplink;
   return (
-    <p className="text-sm tabular-nums">
-      {[
+    <div className="space-y-1 text-sm tabular-nums">
+      <p>{[
         w(`${r.access_links.toLocaleString()} 条接入端接`, `${r.access_links.toLocaleString()} access links`),
-        r.fully_connected_nodes != null && w(`${r.fully_connected_nodes}/${r.planned_nodes} 台接齐全部 Rail`, `${r.fully_connected_nodes}/${r.planned_nodes} servers with all rails connected`),
-        min != null && max != null && w(`每台连接 ${peers} 台 Leaf`, `${peers} Leaf peers per server`),
-      ].filter(Boolean).join(" · ")}
-    </p>
+        r.fully_connected_nodes != null && w(`${r.fully_connected_nodes}/${r.planned_nodes} 台${unit}接齐 Rail`, `${r.fully_connected_nodes}/${r.planned_nodes} ${unit} with all rails connected`),
+        min != null && max != null && w(`每台连接 ${peers} 台 Leaf`, `${peers} Leaf peers per node`),
+      ].filter(Boolean).join(" · ")}</p>
+      {up && <p className="break-words text-muted-foreground">{w("单条上联断开，容量损失比例最大的 Leaf", "Leaf with the largest fractional loss from one uplink")}
+        {" · "}{up.leaf_key}/{up.leaf_port} ↔ {up.spine_key}/{up.spine_port}
+        {" · "}{w(`该 Leaf 的单向上联 ${planningLineRate(up.lost_gbps + up.remaining_gbps)} → ${planningLineRate(up.remaining_gbps)}`,
+        `One-way Leaf uplink capacity ${planningLineRate(up.lost_gbps + up.remaining_gbps)} → ${planningLineRate(up.remaining_gbps)}`)}</p>}
+    </div>
   );
 }

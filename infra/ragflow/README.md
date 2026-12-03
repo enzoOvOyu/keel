@@ -18,6 +18,10 @@
 
 管理员在「模型服务 → 知识来源」检查连接、索引量，并输入 GPU 型号和技术问题查看命中项。识别任务按 GPU、实际型号和技术词查询。RAGFlow 1.0 的检索响应只包含片段，Keel 按命中 ID 批量读取文档元数据，核对批准状态、固定版本和 GPU 适用范围。Knowledge Evidence Pack 保留原文标题、链接、片段 ID 和实际发送的摘录。缓存按版本、Dataset、设备系列、查询和重排序参数隔离。检索不可用时继续原识别流程。
 
+## 迁移同一向量模型的服务地址
+
+在 Keel 的 RAGFlow 向量模型配置保存新 Provider 后，RAGFlow 已验证新地址和密钥并更新默认模型。已建知识库各自保存模型实例。迁移同一模型时，先确认模型名、向量维度及表示兼容，再通过 RAGFlow 的 `PUT /api/v1/datasets/{dataset_id}` 将本次使用的库各自的 `embedding_model` 指向已验证实例的完整名称。按固定来源修订实际检索一段原文，核对库 ID、文档 ID 和片段。更换为不同表示的模型需要重新建索引。
+
 ## 发布已审核原件
 
 选择活动 Knowledge Pack 中几条明确的源文档 Revision，使用现有只读数据库与 S3 凭据执行 `go run ./cmd/export-kickoff-knowledge -out <new-directory> -domain <dataset-domain> <source-revision> ...`。工作目录为 services/api。导出的源文件由 SHA-256 核对，项目 Excel 不在导出查询范围内。

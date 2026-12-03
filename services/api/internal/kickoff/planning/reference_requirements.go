@@ -134,7 +134,7 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 			req.ComputeReference = ptr(recipe.reference)
 			defaults = append(defaults, "compute_reference")
 		}
-		if req.AccessGroupNodes != nil {
+		if req.AccessGroupNodes != nil || req.AccessWiring != nil {
 			req.CompactReferenceSu = nil
 		} else if recipe.reference == "dgx-b300-spectrum" {
 			compact := nodes[group] < dgxB300ReferenceNodes
@@ -148,7 +148,9 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 			defaults = append(defaults, "max_inter_su_oversubscription")
 		}
 		rule := profiles[group]
-		if rule != nil && rule.Source != "" {
+		if value(req.AccessWiring) == basepodNDR {
+			network.SourceUrl = ptr(skill.BasePODNDRWiringSource)
+		} else if rule != nil && rule.Source != "" {
 			network.SourceUrl = ptr(rule.Source)
 		} else if scale, ok := skill.ArchitectureScale(recipe.reference); ok {
 			network.SourceUrl = ptr(scale.Source)

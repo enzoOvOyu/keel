@@ -407,7 +407,7 @@ Kickoff 1.42.0 使用已选设备及其型号能力进行交换机定容、端�
 
 ### 17.12 本期工程方案
 
-Kickoff `1.57.0` 按本期服务器型号修订、服务器或整柜形态、网络组、计算网络技术、端口模式及已选交换机匹配 NVIDIA 参考架构。RAGFlow 在草稿绑定的已发布知识包中按适用参考分别检索。AI 可引用获准章节；SU 大小与物理端口配对由版本化规则决定。缺少型号能力、物料或来源支持时保留对应核查结果。
+Kickoff `1.58.0` 按本期服务器型号修订、服务器或整柜形态、网络组、计算网络技术、端口模式及已选交换机匹配 NVIDIA 参考架构。RAGFlow 在草稿绑定的已发布知识包中按适用参考分别检索。AI 可引用获准章节；SU 大小与物理端口配对由版本化规则决定。缺少型号能力、物料或来源支持时保留对应核查结果。
 
 | 设备与计算网络 | 官方 SU | 接线与核查口径 |
 |---|---|---|
@@ -418,9 +418,17 @@ Kickoff `1.57.0` 按本期服务器型号修订、服务器或整柜形态、网
 | DGX GB200 NVL72 SuperPOD | 8 个整柜 | 归属按柜核算，机外端接定位到计算托盘。[GB200](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/dgx-superpod-architecture.html) |
 | GB300 NVL72 Enterprise Spectrum-X；DGX GB300 SuperPOD Quantum-X800 | Enterprise 每 SU 1 柜；SuperPOD 每 SU 8 柜 | Quantum-X800 每个计算托盘四条 800G Rail，按对应交换机料号匹配。[Enterprise](https://docs.nvidia.com/reference-architectures/enterprise-reference-architecture-overview/design-tenets/) · [SuperPOD](https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf) |
 
-每套适用架构独立定容、落位，生成 SU、两端端接、线缆、物料、备件及工程约束结果。按 `generation_id + solution_key` 查询、预览、导出和确认。多方案按 `effective_device_groups` 读取各自采用的型号和数量。`compute_units[].reference_nodes` 和 `planned_nodes` 分别记录参考单元容量和实际规划数量。`effective_network_requirements[].access_group_nodes` 只在有适用物理布线块时返回。`compute_access_review` 统计当前方案实际接齐的节点、端接、Rail 和 Leaf 对端。
+每套方案按 `generation_id + solution_key` 独立定容、落位、生成端接和物料。多组项目逐组比较，替换其中一组时保留其余组的基线。用户检查的设备组取自 `effective_device_groups`，历史单方案可沿用 `matched_groups`。设备、SU、端接、线缆、备件、Excel 和确认入库均沿当前方案键读取。确认入库以 `staged_solution` 固定选中结果。
 
-确认入库以 `staged_solution` 固定唯一方案。历史批次和固定 Revision 继续按原键读取，预览其他方案不改变已采用版本。
+`compute_units[].reference_nodes` 和 `planned_nodes` 记录正式参考容量与本期实配数。物理接线块单列在 `effective_network_requirements[].access_group_nodes`。可选的 `access_wiring` 由生成器写入。NDR 的 64 台部署包含两个 32 台 SU。UFM 占用按实际端口核算，官方 4 SU 档位为 127 台 DGX。
+
+| 计算网接线选择 | 硬件依据和取舍 |
+|---|---|
+| DGX H100／H200／B200 小规模 NDR，`basepod_ndr` | 2–8 台且项目有两台适配 QM9700 时，核算每台交换机的节点接入、ISL 和项目已选 UFM。每个节点四条 400G 连每台交换机，双通道 OSFP 的子通道接同一个对端。选用该接法保留项目的 SU 记账，2–8 指 BasePOD 部署范围。可用端口不足时，在集中核查显示所需和可用数量。[NVIDIA BasePOD 表 1、表 2](https://docs.nvidia.com/dgx-basepod/reference-architecture-infrastructure-foundation-enterprise-ai/latest/reference-architectures.html) · [节点接线](https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/network-overview.html) |
+| DGX B300 Spectrum-X，`paired_rails` | 单 SU 仍是 64 台。工程接线可按 32 台组成一个物理块，每块 A、B 面各四台 Leaf，同面 Rail 1/5、2/6、3/7、4/8 成对接入。依据为项目 CA2 工作簿两套端接及 HGX B300 接线参考。页面标注为工程接线。默认 DGX 64 台同 Rail 接线采用其自身参考。前者缩小单 Leaf 涉及的节点数，单个受影响节点会损失两条同面通道。跨接入块同 Rail 需经过 Spine。[DGX 64 台参考](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) · [HGX 双 Rail 配对](https://docs.nvidia.com/reference-architectures/hgx-ai-factory/network-logical-architecture/) |
+
+`compute_access_review[]` 的单位由 `node_kind` 指定，可以是服务器或计算托盘。每个 `leaf_failures[]` 列出在单台 Leaf 故障时损失分布相同的一组 Leaf。按每台独立删除其入边计算失联数、降速数，以及受影响节点各自损失和剩余的单向 Gbps。最严重情形先按失联数、再按降速数排序。`critical_uplink` 给出单条上联损失占本 Leaf 总上联比例最大的一例，包括 Leaf 和 Spine 双端口及剩余单向容量。这些指标描述规划线速，实测吞吐及作业中断取决于实际实施和负载。
+
 
 ### 17.13 设备规划功耗
 

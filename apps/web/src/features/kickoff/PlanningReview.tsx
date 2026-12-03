@@ -619,7 +619,7 @@ export function PlanningReview({
         {choices.length > 1 && (
           <ComputeWiringChoice solutions={choices} selected={selectedSolution} staged={generation.staged_solution}
             onChoose={(key) => url({
-              generation: generation.generation_id, solution: key,
+              generation: generation.generation_id, solution: key, review_q: "",
               review_device_group: "", review_group: "", review_plane: "", review_placement_group: "", rack: "", review_room: "",
             })} w={w} />
         )}

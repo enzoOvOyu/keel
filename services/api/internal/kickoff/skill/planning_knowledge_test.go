@@ -268,3 +268,20 @@ func TestPlanningRetrievalKeepsEachReviewedReferenceInScope(t *testing.T) {
 		t.Fatalf("could not trace citations from both lookups: %+v", audit.References(refs))
 	}
 }
+
+func TestWiringRetrievalPrefersTheNetworkChapterWithinTheSelectedPublication(t *testing.T) {
+	architecture, fabric, different := uuid.New(), uuid.New(), uuid.New()
+	base := "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/"
+	pages := []string{base + "dgx-superpod-architecture.html", base + "network-fabrics.html"}
+	sources := map[uuid.UUID]knowledge.PlanningSource{
+		architecture: {URL: pages[0]}, fabric: {URL: pages[1]},
+		different: {URL: "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/network-fabrics.html"},
+	}
+	if got := referenceWiringSource(pages, sources); got != fabric {
+		t.Fatalf("expected the H200 fabric chapter, got %v", got)
+	}
+	delete(sources, fabric)
+	if got := referenceWiringSource(pages, sources); got != architecture {
+		t.Fatalf("expected the published H200 architecture, got %v", got)
+	}
+}

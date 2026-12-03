@@ -57,11 +57,12 @@ function FabricSummary({
           : "Ethernet / RoCEv2"
         : "Ethernet";
   const dual = network.pattern_id === "ethernet-dual-plane";
-  const hasSpine = groups.some(
+  const networkGroups = groups.filter(g => g.network_group === scope);
+  const hasSpine = network.spine_required ?? networkGroups.some(
     (group) => group.role === "spine" || group.role === "compute_spine",
   );
-  const hasCore = groups.some((group) => group.role === "super_spine");
-  const rackScale = groups.some(
+  const hasCore = networkGroups.some((group) => group.role === "super_spine");
+  const rackScale = networkGroups.some(
     (group) => group.asset_type === "rack_scale_system",
   );
   const referenceSize = [
@@ -81,19 +82,13 @@ function FabricSummary({
     requirements?.independent_failure_domains
       ? w("A/B 交换机分柜", "Separate A/B switch racks")
       : null,
-    network.pattern_id === "ib-rail-leaf-spine" ||
-    network.pattern_id === "roce-rail-leaf-spine"
-      ? w("Rail 优化 Leaf–Spine", "Rail-optimized Leaf–Spine")
-      : dual
-        ? hasCore
-          ? w(
-              "Rail 优化 · Leaf–Spine–Super Spine",
-              "Rail-optimized · Leaf–Spine–Super Spine",
-            )
-          : hasSpine
-            ? w("Rail 优化 · Leaf–Spine", "Rail-optimized · Leaf–Spine")
-            : w("Rail 优化 · Leaf 接入", "Rail-optimized · Leaf access")
-        : null,
+    requirements?.access_wiring === "basepod_ndr"
+      ? w("双 QM9700 互联，节点四口接入每台交换机", "Dual QM9700 with inter-switch links and four host ports per switch")
+      : hasCore
+        ? w("Rail 优化 · Leaf–Spine–Super Spine", "Rail-optimized · Leaf–Spine–Super Spine")
+        : hasSpine
+          ? w("Rail 优化 · Leaf–Spine", "Rail-optimized · Leaf–Spine")
+          : w("Rail 优化 · Leaf 接入", "Rail-optimized · Leaf access"),
     referenceSize.length === 1
       ? w(
           `每 SU ${referenceSize[0]} ${rackScale ? "柜" : "台"}`,
@@ -129,6 +124,10 @@ function FabricSummary({
         <p className="text-muted-foreground">{details.join(" · ")}</p>
       )}
       {wiring && <ComputeAccessComparison review={wiring} w={w} />}
+      {match("BASEPOD_WIRING_CAPACITY").map(issue => {
+        const [zh, en] = issue.message.split(" / ");
+        return <p key={issue.code} className="text-sm text-muted-foreground">{w(zh, en || zh)}</p>;
+      })}
     </div>
   );
 }

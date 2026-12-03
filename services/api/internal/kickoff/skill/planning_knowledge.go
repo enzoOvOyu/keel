@@ -34,6 +34,8 @@ func (e *PlanningReferenceIntentConflict) Error() string {
 	return fmt.Sprintf("当前组网要求与所选设备的 %s 参考方案不兼容，请调整工程输入。参考计算网模式：%s / The network choice conflicts with the selected device's %s reference. Change the engineering input. Reference compute patterns: %s", e.ReferenceID, strings.Join(e.ComputePatterns, ", "), e.ReferenceID, strings.Join(e.ComputePatterns, ", "))
 }
 
+const BasePODNDRWiringSource = "https://docs.nvidia.com/dgx-basepod/reference-architecture-infrastructure-foundation-enterprise-ai/latest/reference-architectures.html#dgx-basepod-with-ndr400-compute-fabric"
+
 func sameReferenceDocument(reference, source string) bool {
 	a, err := url.Parse(reference)
 	if err != nil {
@@ -139,6 +141,9 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 				topics[topic.name] = topic.query
 			}
 		}
+	}
+	if len(reviewRefs) > 0 {
+		topics["compute_wiring"] = `"rail optimized" OR "rail-optimized" OR "inter-switch" OR "switch ISL" OR "rails per leaf" OR "twin-planar"`
 	}
 	topics["ports"] = `ports OR interfaces OR breakout OR transceiver OR ConnectX OR BlueField`
 	for topic := range topics {
@@ -393,6 +398,33 @@ func hasPublishedSizingEvidence(state planningKnowledge, ref string) bool {
 		!slices.Contains(state.Missing, ref+":scale_out")
 }
 
+// A planning query concerns wiring and scale, even when the catalog lists an
+// architecture overview first. Prefer the approved network chapter or, failing
+// that, a directly cited source or the full publication for this exact product.
+func referenceWiringSource(pages []string, sources map[uuid.UUID]knowledge.PlanningSource) uuid.UUID {
+	var best uuid.UUID
+	bestScore := -1
+	for id, source := range sources {
+		sourcePage := strings.SplitN(source.URL, "#", 2)[0]
+		for _, page := range pages {
+			if !sameReferenceDocument(page, sourcePage) {
+				continue
+			}
+			priority := 0
+			if sourcePage == strings.SplitN(page, "#", 2)[0] {
+				priority = 2
+			}
+			if strings.Contains(sourcePage, "/network-fabrics.") || strings.Contains(sourcePage, "/network-logical-architecture") {
+				priority += 4
+			}
+			if priority > bestScore || priority == bestScore && id.String() < best.String() {
+				bestScore, best = priority, id
+			}
+		}
+	}
+	return best
+}
+
 func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []string, sources map[uuid.UUID]knowledge.PlanningSource, state *planningKnowledge) *RetrievalEvidence {
 	if r.Retriever == nil || len(state.Catalog.References) == 0 {
 		return nil
@@ -446,19 +478,9 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 			return len(platforms) > 0 && !slices.Contains(platforms, family)
 		})
 		targeted.Limit = 4
-		// 在已发布知识包内优先查本架构的计算网章节，避免同型号不同传输技术抢占结果。
-		for _, page := range ref.SourceUrls {
-			for id, source := range sources {
-				if strings.SplitN(page, "#", 2)[0] == strings.SplitN(source.URL, "#", 2)[0] && (targeted.SourceRevision == uuid.Nil || id.String() < targeted.SourceRevision.String()) {
-					targeted.SourceRevision = id
-				}
-			}
-			if targeted.SourceRevision != uuid.Nil {
-				break
-			}
-		}
+		targeted.SourceRevision = referenceWiringSource(ref.SourceUrls, sources)
 		targeted.Question = strings.ReplaceAll(ref.ReferenceId, "-", " ") + " " + strings.Join(modes, " ") +
-			" official scalable unit definition: servers or NVL72 racks per SU, number of SUs versus total deployed nodes, UFM reservation, compute fabric technology, rails, per-plane rate and Leaf port mapping"
+			" official scalable unit definition: servers or NVL72 racks per SU, number of SUs versus total deployed nodes, UFM reservation, compute fabric technology, actual rail-to-leaf pairs, failure impact per node, one-way bandwidth, inter-switch links and Leaf-Spine port counts"
 		if summary, ok := in.Context["input"].(map[string]any); ok {
 			if scope, ok := summary["site_scope"].(map[string]any); ok {
 				if rows, ok := scope["reference_scale_review"].([]map[string]any); ok {
@@ -478,6 +500,20 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 			}
 		}
 		searches = append(searches, search{query: targeted, ref: ref.ReferenceId})
+		if basepod, _ := in.Context["basepod_wiring_refs"].([]string); slices.Contains(basepod, ref.ReferenceId) {
+			var sourceID uuid.UUID
+			for id, source := range sources {
+				if sameReferenceDocument(BasePODNDRWiringSource, source.URL) && (sourceID == uuid.Nil || id.String() < sourceID.String()) {
+					sourceID = id
+				}
+			}
+			if sourceID != uuid.Nil {
+				supplement := targeted
+				supplement.SourceRevision = sourceID
+				supplement.Question = "DGX BasePOD NDR400 2 to 8 systems dual QM9700 four host ports per switch switch ISL cabling table"
+				searches = append(searches, search{query: supplement, ref: ref.ReferenceId})
+			}
+		}
 	}
 	complete, _ := in.Context["compute_review_complete"].(bool)
 	if len(searches) == 0 || !complete {
@@ -526,7 +562,9 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 				audit.Rejected["empty_excerpt"]++
 				continue
 			}
-			use := false
+			// BasePOD proves the supplemental wiring only; it cannot vouch for a SuperPOD SU size.
+			basepodRefs, _ := in.Context["basepod_wiring_refs"].([]string)
+			use := slices.Contains(basepodRefs, request.ref) && sameReferenceDocument(BasePODNDRWiringSource, source.URL)
 			for _, ref := range state.Catalog.References {
 				if request.ref != "" && ref.ReferenceId != request.ref {
 					continue

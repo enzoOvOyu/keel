@@ -13,16 +13,27 @@ import (
 
 // 历史草稿的接入组曾用于工程输入。新生成与设备核查均从共同的设备清单定容。
 func WithoutDraftAccessGrouping(in c.KickoffInteractiveInput) c.KickoffInteractiveInput {
-	if in.SiteConstraints == nil || !slices.ContainsFunc(value(in.SiteConstraints.NetworkRequirements), func(r c.KickoffSiteNetworkRequirement) bool { return r.AccessGroupNodes != nil }) {
+	if in.SiteConstraints == nil || !slices.ContainsFunc(value(in.SiteConstraints.NetworkRequirements), func(r c.KickoffSiteNetworkRequirement) bool {
+		return r.AccessGroupNodes != nil || r.AccessWiring != nil
+	}) {
 		return in
 	}
 	site := *in.SiteConstraints
 	requirements := slices.Clone(*site.NetworkRequirements)
 	for i := range requirements {
 		requirements[i].AccessGroupNodes = nil
+		requirements[i].AccessWiring = nil
 	}
 	site.NetworkRequirements = &requirements
 	in.SiteConstraints = &site
+	return in
+}
+
+// ApplyWiringLayout attaches a generated access design before sizing its switch roles.
+func ApplyWiringLayout(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) c.KickoffInteractiveInput {
+	if in.SiteConstraints != nil && slices.ContainsFunc(value(in.SiteConstraints.NetworkRequirements), func(r c.KickoffSiteNetworkRequirement) bool { return r.AccessWiring != nil }) {
+		in.SiteConstraints = officialAccessGroups(in, proposal, models)
+	}
 	return in
 }
 
@@ -40,12 +51,19 @@ func officialAccessGroups(in c.KickoffInteractiveInput, proposal c.KickoffEngine
 		if recipe.conflict {
 			continue
 		}
+		r.AccessGroupNodes = nil
 		size := 0
 		switch recipe.reference {
 		case "dgx-h100-superpod-ib", "dgx-h200-superpod-ib", "dgx-b200-superpod-ib":
 			size = 32
+			switch value(r.AccessWiring) {
+			case basepodNDR:
+				size = 8
+			}
 		case "dgx-b300-spectrum":
-			if !value(r.CompactReferenceSu) {
+			if value(r.AccessWiring) == pairedRails {
+				size = 32
+			} else if !value(r.CompactReferenceSu) {
 				size = 64
 			}
 		case "hgx-b300", "hgx-h100-h200-b200":
@@ -71,14 +89,18 @@ type accessLayout struct {
 }
 
 func rackAccessLayout(rule *skill.WiringProfile, dual bool, size int) accessLayout {
-	if rule == nil || (size != 32 && size != 64) {
+	if rule == nil || (size != 32 && size != 64 && !(rule.SUSize == 32 && size == 8)) {
 		return accessLayout{}
 	}
 	l := accessLayout{groupNodes: size, blockNodes: size, planes: 1, railsPerPlane: 8, railsPerLeaf: 1, laneGbps: rule.LaneRateBps / bitsPerGb}
 	switch {
 	case rule.SUSize == 32:
 		// NDR 的 64 节点交付组由两个独立的 32 节点物理块组成，保留 UFM 端口预算。
-		l.blockNodes = rule.SUSize
+		if size < rule.SUSize {
+			l.railsPerLeaf = rule.SUSize / size
+		} else {
+			l.blockNodes = rule.SUSize
+		}
 		return l
 	case rule.ReferenceID == "dgx-b300-spectrum" || rule.ReferenceID == "hgx-b300":
 		if !dual {
@@ -144,19 +166,27 @@ func computeAccessReview(units map[string]computeUnit, ds []device, pairs []pair
 	dual := map[string]bool{}
 	hosts := map[string]*c.KickoffComputeAccessReview{}
 	leaves := map[string]string{}
+	spines := map[string]string{}
 	for _, d := range ds {
 		if networkRole(d.role) == "leaf" {
 			leaves[d.key] = value(d.groupInput.NetworkGroup)
 		}
+		if networkRole(d.role) == "spine" {
+			spines[d.key] = value(d.groupInput.NetworkGroup)
+		}
 		unit, ok := units[d.key]
-		if !ok || d.kind != "server" {
+		if !ok || (d.kind != "server" && d.kind != "compute_tray") {
 			continue
 		}
 		group := unit.group
 		rule, known := rules[group]
 		if !known {
 			proposal := c.KickoffEngineeringProposal{ReferenceId: unit.reference.ReferenceId, PatternIds: []string{unit.pattern}}
-			rule = skill.ReferenceWiringForModel(proposal, string(value(d.groupInput.Platform)), d.model.ModelId)
+			model := d.model.ModelId
+			if d.kind == "compute_tray" {
+				model = d.referenceModelID
+			}
+			rule = skill.ReferenceWiringForModel(proposal, string(value(d.groupInput.Platform)), model)
 			rules[group], dual[group] = rule, unit.pattern == "ethernet-dual-plane"
 		}
 		if rule == nil || len(rule.RailGroups) == 0 {
@@ -164,7 +194,7 @@ func computeAccessReview(units map[string]computeUnit, ds []device, pairs []pair
 		}
 		r := reviews[group]
 		if r == nil {
-			r = &c.KickoffComputeAccessReview{NetworkGroup: group}
+			r = &c.KickoffComputeAccessReview{NetworkGroup: group, NodeKind: ptr(c.KickoffComputeAccessReviewNodeKind(d.kind))}
 			if size := requirements[networkRequirementKey{group, "compute"}].AccessGroupNodes; size != nil {
 				r.SelectedGroupNodes = ptr(int(*size))
 			}
@@ -194,7 +224,19 @@ func computeAccessReview(units map[string]computeUnit, ds []device, pairs []pair
 	railCoverage := map[string]uint16{}
 	leafHosts := map[string]map[string]int64{}
 	hostPeerCount := map[string]int{}
+	hostRate := map[string]int64{}
+	uplinks := map[string]uplinkBudget{}
 	for _, edge := range pairs {
+		if edge.plane != "compute" {
+			continue
+		}
+		if group, ok := leaves[edge.a]; ok {
+			if other, spine := spines[edge.b]; spine && other == group && pairRate(edge) > 0 {
+				budget := uplinks[edge.a]
+				budget.add(edge)
+				uplinks[edge.a] = budget
+			}
+		}
 		r := hosts[edge.a]
 		group, isLeaf := leaves[edge.b]
 		if r == nil || !isLeaf || group != r.NetworkGroup || edge.plane != "compute" || edge.rail == "" {
@@ -219,6 +261,7 @@ func computeAccessReview(units map[string]computeUnit, ds []device, pairs []pair
 			hostPeerCount[edge.a]++
 		}
 		loads[edge.a] += int64(pairRate(edge))
+		hostRate[edge.a] += int64(pairRate(edge))
 		r.MaxAffectedNodes = max(r.MaxAffectedNodes, len(loads))
 		r.NodeLossGbps = max(r.NodeLossGbps, int(loads[edge.a]/bitsPerGb))
 	}
@@ -231,6 +274,7 @@ func computeAccessReview(units map[string]computeUnit, ds []device, pairs []pair
 			r.MaxLeafPeersPerNode = ptr(peers)
 		}
 	}
+	addFailureCases(reviews, leaves, leafHosts, hostRate, uplinks)
 	out := make([]c.KickoffComputeAccessReview, 0, len(reviews))
 	for _, group := range slices.Sorted(maps.Keys(reviews)) {
 		r := reviews[group]

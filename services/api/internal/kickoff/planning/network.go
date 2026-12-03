@@ -414,6 +414,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			}
 			structured := reference != nil
 			access := rackAccessLayout(reference, dual, int(value(requirement.AccessGroupNodes)))
+			localAccess := access.groupNodes != 0 && (reference.SUSize == 0 || requirement.AccessWiring != nil)
+			basepod := plane == "compute" && value(requirement.AccessWiring) == basepodNDR
 			if plane == "compute" && requirement.AccessGroupNodes != nil && access.groupNodes == 0 {
 				finding := issue("network", "COMPUTE_PATTERN_CONFLICT", group, "当前服务器型号或计算网络没有所选接入分组的端口规则，请核对计算网参考或恢复按参考架构接入 / The selected access grouping has no wiring rule for this model and fabric. Review the compute reference or restore automatic access.", 1)
 				finding.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: ptr(group), Plane: ptr("compute")}
@@ -451,12 +453,13 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				// 历史接入组按当时的缩编端口预算重算。
 				if access.groupNodes != 0 && reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes < 32 && value(requirement.CompactReferenceSu) {
 					access = accessLayout{}
+					localAccess = false
 				}
 				if reference.SUSize > 0 && !dual {
 					// 增配的 Leaf 继续按同一 SU/Rail 顺序接入，不形成空组。
 					leafCohorts = ((referenceNodes + reference.SUSize - 1) / reference.SUSize) * len(reference.RailGroups)
 				}
-				if reference.SUSize == 0 && access.groupNodes != 0 {
+				if localAccess {
 					leafCohorts = access.leafCount(referenceNodes)
 					for _, d := range endpoints {
 						if member, ok := computeUnits[d.key]; ok {
@@ -544,7 +547,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			leafLoad := map[string]int64{}
 			spineLoad := map[string]int64{}
 			leafUnit := map[string]string{}
-			usesLocalSpines := plannedLayout.nodesPerCohort == 0 || plannedLayout.usesLocalSpines
+			usesLocalSpines := !basepod && (plannedLayout.nodesPerCohort == 0 || plannedLayout.usesLocalSpines)
 			if access.groupNodes == 0 && dual && structured && reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes < dgxB300ReferenceNodes {
 				leafChannels := make([]int, 0, min(2, len(leaves)))
 				for _, leaf := range leaves[:min(2, len(leaves))] {
@@ -569,7 +572,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			if structured {
 				for i, leaf := range leaves {
 					switch {
-					case access.groupNodes != 0 && reference.SUSize == 0 && i < leafCohorts:
+					case localAccess && i < leafCohorts:
 						reservedUplink[leaf.key] = access.downlinks(referenceNodes, i) * int64(reference.LaneRateBps)
 					case plannedLayout.usesLocalSpines && i < leafCohorts:
 						reservedUplink[leaf.key] = plannedLayout.leafDownlinks(reference, wiringNodes, i) * int64(reference.LaneRateBps)
@@ -610,11 +613,14 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				return true
 			}
 			if plane == "compute" && groupTechnology == "infiniband" &&
-				(len(fabricManagers) > 0 || structured && reference.SUSize > 0) {
+				(len(fabricManagers) > 0 || structured && reference.SUSize > 0 && !basepod) {
 				start := len(out)
 				managerLeaves := leaves
 				if structured && reference.SUSize > 0 {
 					start := ufmLeafStart(referenceNodes, reference.SUSize, len(reference.RailGroups))
+					if localAccess && referenceNodes > 0 {
+						start = ((referenceNodes - 1) / access.blockNodes) * access.width()
+					}
 					if start < len(leaves) && start > 0 {
 						managerLeaves = append(slices.Clone(leaves[start:]), leaves[:start]...)
 					}
@@ -739,8 +745,13 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						mappedRails[slot.plane] |= mask
 						unmapped--
 					}
-					if access.groupNodes != 0 && reference.SUSize == 0 {
+					if localAccess {
 						bucket = access.bucket(slot, unitByDevice[d.key])
+						if basepod {
+							// A BasePOD twin-port cable carries both children of the same OSFP to one switch.
+							parent, _, _ := strings.Cut(ap.TemplatePath, planningModePath)
+							bucket = slices.Index(reference.RailPortPaths, parent) % 2
+						}
 					}
 					if leafCohorts > 0 {
 						bucket %= leafCohorts
@@ -949,6 +960,30 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				}
 				if requirement.MinimumUplinkPeers != nil {
 					issues = append(issues, oobRequirementIssue(requirement, leaves, oobAggregation, out[firstUplink:]))
+				}
+			}
+			if basepod && len(leaves) == 2 {
+				left, right := leaves[0], leaves[1]
+				need := referenceNodes * 4
+				remote := 0
+				for _, ap := range ports[left.key] {
+					if need == 0 {
+						break
+					}
+					if used[left.key+"/"+ap.Name] {
+						continue
+					}
+					for remote < len(ports[right.key]) {
+						bp := ports[right.key][remote]
+						remote++
+						if add(left, right, ap, bp) {
+							need--
+							break
+						}
+					}
+				}
+				if need > 0 {
+					issues = append(issues, issue("network", "UPLINK_CAPACITY_GAP", group, "QM9700 交换机互联通道不足 / Missing QM9700 inter-switch channels", need))
 				}
 			}
 			if (rail || dual) && usesLocalSpines {

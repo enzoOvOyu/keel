@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-03.4"
+const Version = "planning-2026-12-03.6"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -444,8 +444,8 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	var memoryBefore runtime.MemStats
 	runtime.ReadMemStats(&memoryBefore)
 	out := Result{Records: map[string][]c.KickoffPlanningRecord{}, SpineRequired: map[string]map[string]bool{}, Metrics: map[string]float32{}}
-	in = WithoutDraftAccessGrouping(in)
 	proposal = ApplyNetworkIntent(in, proposal)
+	in.SiteConstraints = officialAccessGroups(in, proposal, models)
 	policy := Policy(in)
 	notify := func(stage string) error {
 		if progress != nil {
@@ -476,7 +476,6 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	rs = repairPlacement(ds, rs, in, models, policy)
 	out.Metrics["allocation_ms"] = float32(time.Since(placeStart).Microseconds()) / 1000
 	variant := in
-	variant.SiteConstraints = officialAccessGroups(in, proposal, models)
 	routing := routingForPlacement(rs, variant, policy)
 	reservations := map[string][]sitePortReservation{}
 	pairs, networkIssues, spineRequired := networkWithSiteReservations(ds, proposal, variant.SiteConstraints, reservations, routing)
@@ -1823,6 +1822,10 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				}
 
 			}
+		} else if value(computeRequirement.AccessWiring) == basepodNDR {
+			// Each QM9700 carries four host channels and an equal ISL budget per node.
+			directLeafArchitecture = true
+			leafDemand = []int64{int64(referenceNodes * 8), int64(referenceNodes * 8)}
 		} else if reference.SUSize > 0 {
 			fabricNodes := referenceNodes
 			if reference.NativeRailPorts && reference.NodesPerLeafCohort > 0 {

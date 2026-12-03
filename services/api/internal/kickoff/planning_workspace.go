@@ -566,6 +566,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	for _, d := range designs {
 		design, networks := planning.ApplyReferenceRequirements(d.Input, d.Proposal, models)
 		design, modes := planning.ApplyProposalModes(design, d.Proposal, models)
+		design = planning.ApplyWiringLayout(design, d.Proposal, models)
 		sized, issues := planning.SizeSwitches(design, d.Proposal, models)
 		issues = append(issues, d.Spares...)
 		prepared[d.Key] = preparedDesign{sized, d.Proposal, networks, append(append(modes, issues...), constraintIssues...), planning.PlannedSpareRecords(demand, issues)}
@@ -724,6 +725,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			result.Records[key] = append(result.Records[key], c.KickoffPlanningRecord{RecordKey: fmt.Sprintf("90-mode:%05d", n), Kind: "issue", Label: issue.Subject, Status: string(issue.Severity), Message: &message, Quantity: &count})
 		}
 	}
+	result.KeepDistinctWiring()
 	tx, e := s.IAM.Pool.Begin(ctx)
 	if e != nil {
 		return e

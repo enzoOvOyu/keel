@@ -255,6 +255,7 @@ func TestOfficialSUNoDuplicatePlans(t *testing.T) {
 			in, models := accessInput(test.platform, test.pattern, nodes, uuid.MustParse(test.id))
 			(*in.SiteConstraints.NetworkRequirements)[0].AccessGroupNodes = ptr(c.KickoffAccess32)
 			proposal := RecommendComputeProposal(in, models)
+			(*in.SiteConstraints.NetworkRequirements)[0].ComputeReference = ptr(proposal.ReferenceId)
 			choices := ReferencePlans(in, proposal, models)
 			if len(choices) != 1 {
 				t.Fatalf("%s %d: %d plans", test.platform, nodes, len(choices))
@@ -318,8 +319,8 @@ func TestB300OfficialEthernetAndXDRUseDistinctEquipment(t *testing.T) {
 	in.DeviceGroups = append(in.DeviceGroups, stock)
 	proposal := RecommendComputeProposal(in, models)
 	designs := ReferencePlans(in, proposal, models)
-	if len(designs) != 2 {
-		t.Fatal("expected both official references", designs)
+	if len(designs) != 3 {
+		t.Fatalf("expected both official references and a physically distinct Spectrum-X wiring option, got %d", len(designs))
 	}
 	for _, d := range designs {
 		v, nets := ApplyReferenceRequirements(d.Input, d.Proposal, models)
@@ -327,6 +328,7 @@ func TestB300OfficialEthernetAndXDRUseDistinctEquipment(t *testing.T) {
 			t.Fatalf("invalid project choice: %+v", d)
 		}
 		v, _ = ApplyProposalModes(v, d.Proposal, models)
+		v = ApplyWiringLayout(v, d.Proposal, models)
 		v, _ = SizeSwitches(v, d.Proposal, models)
 		ds, _ := planningDevices(v, models, Policy(v))
 		site := officialAccessGroups(v, d.Proposal, models)
@@ -345,5 +347,85 @@ func TestB300OfficialEthernetAndXDRUseDistinctEquipment(t *testing.T) {
 				t.Fatal("wrong SU", d.Key, u)
 			}
 		}
+	}
+}
+
+func TestBasePODUsesTwoRealSwitchesAndTheirISLs(t *testing.T) {
+	for _, family := range []struct{ platform, model string }{
+		{"h100", "eb439d87-7169-4498-ae58-5515862b98db"},
+		{"h200", "2aa16539-7bf5-57ab-b5bc-947fb2c1fb08"},
+		{"b200", "05c56846-351f-44bc-a5c5-0ebfcdc01265"},
+	} {
+		t.Run(family.platform, func(t *testing.T) {
+			in, models := accessInput(family.platform, "ib-rail-leaf-spine", 4, uuid.MustParse(family.model))
+			sw := models[*in.DeviceGroups[1].ModelRevisionId]
+			sw.Specification.Extensions = ptr(map[string]any{"manufacturer_part_number": "920-9B210-00FN-0M0"})
+			sw.PortTemplates = ptr((*sw.PortTemplates)[:32])
+			models[sw.ModelRevisionId] = sw
+			proposal := RecommendComputeProposal(in, models)
+			options := ReferencePlans(in, proposal, models)
+			if len(options) != 2 {
+				t.Fatalf("expected SuperPOD and BasePOD compute wiring, got %d", len(options))
+			}
+			d := options[1]
+			v, nets := ApplyReferenceRequirements(d.Input, d.Proposal, models)
+			if !strings.Contains(value(nets[0].SourceUrl), "dgx-basepod") {
+				t.Fatalf("wrong source: %+v", nets)
+			}
+			v, _ = ApplyProposalModes(v, d.Proposal, models)
+			v = ApplyWiringLayout(v, d.Proposal, models)
+			v, sizing := SizeSwitches(v, d.Proposal, models)
+			ds, _ := planningDevices(v, models, Policy(v))
+			pairs, issues, spines := networkWithSiteReservations(ds, d.Proposal, v.SiteConstraints, nil)
+			units := computeUnitAssignments(ds, d.Proposal, v.SiteConstraints)
+			r := (*computeAccessReview(units, ds, pairs, v.SiteConstraints))[0]
+			f := (*r.LeafFailures)[0]
+			if r.PlannedNodes != 4 || value(r.FullyConnectedNodes) != 4 || r.ConnectedLeaves != 2 || r.AccessLinks != 32 || f.DisconnectedNodes != 0 || f.DegradedNodes != 4 || f.Losses[0].LostGbps != 1600 || f.Losses[0].RemainingGbps != 1600 || spines["train"] {
+				t.Fatalf("incorrect failure or placement %+v; %+v; %+v", r, sizing, issues)
+			}
+			isl := 0
+			cages := map[[2]string]string{}
+			used := map[[2]string]bool{}
+			for _, p := range pairs {
+				if p.plane != "compute" {
+					continue
+				}
+				for _, end := range [][2]string{{p.a, p.pa}, {p.b, p.pb}} {
+					if used[end] {
+						t.Fatal("double-booked port", end)
+					}
+					used[end] = true
+				}
+				if _, ok := units[p.a]; !ok {
+					isl++
+					continue
+				}
+				parent, _ := modeParent(p.ap)
+				k := [2]string{p.a, parent}
+				if prev := cages[k]; prev != "" && prev != p.b {
+					t.Fatal("split twin-port cable", k)
+				}
+				cages[k] = p.b
+			}
+			if isl != 16 || len(cages) != 16 {
+				t.Fatalf("ISLs %d, host cages %d", isl, len(cages))
+			}
+			for _, i := range append(issues, sizing...) {
+				if i.Code == "UPLINK_CAPACITY_GAP" || i.Code == "REFERENCE_IB_UFM_UNPLANNED" || i.Code == "SWITCH_QUANTITY_RECOMMENDED" && strings.HasSuffix(i.Subject, "/spine") {
+					t.Fatalf("false deficiency %+v", i)
+				}
+			}
+		})
+	}
+}
+
+func TestLeafFailuresRetainJointDistribution(t *testing.T) {
+	review := c.KickoffComputeAccessReview{}
+	addFailureCases(map[string]*c.KickoffComputeAccessReview{"g": &review}, map[string]string{"leaf1": "g", "leaf2": "g"},
+		map[string]map[string]int64{"leaf1": {"a": 400e9, "b": 400e9}, "leaf2": {"a": 800e9}},
+		map[string]int64{"a": 1200e9, "b": 400e9}, nil)
+	fs := value(review.LeafFailures)
+	if len(fs) != 2 || fs[0].LeafKeys[0] != "leaf1" || fs[0].DisconnectedNodes != 1 || fs[0].DegradedNodes != 1 || len(fs[0].Losses) != 2 || fs[1].Losses[0].LostGbps != 800 || fs[1].Losses[0].RemainingGbps != 400 {
+		t.Fatalf("mixed independent failure cases: %+v", fs)
 	}
 }

@@ -78,7 +78,7 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 			profiles = append(profiles, string(platform))
 		}
 		searchContext := skill.PlanningContext(input, modelContext, networks...)
-		searchContext["review_reference_ids"] = planning.ReferenceSearchIDs(input, planning.RecommendComputeProposal(input, models), models)
+		searchContext["review_reference_ids"], searchContext["basepod_wiring_refs"] = planning.ReferenceSearchScope(input, planning.RecommendComputeProposal(input, models), models)
 		evidence, missing, candidate, retrieval := s.Skill.DemandReferenceEvidence(r.Context(), skill.Input{
 			PackRevision: pack, Context: searchContext, EquipmentProfiles: profiles,
 		}, networks)

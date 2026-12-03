@@ -11546,6 +11546,26 @@ export interface components {
             node_loss_gbps: number;
             lane_gbps: number;
         };
+        KickoffNodeRateLoss: {
+            nodes: number;
+            lost_gbps: number;
+            remaining_gbps: number;
+        };
+        KickoffLeafFailure: {
+            leaf_keys: string[];
+            disconnected_nodes: number;
+            degraded_nodes: number;
+            losses: components["schemas"]["KickoffNodeRateLoss"][];
+        };
+        /** @description Actual Leaf-to-Spine link whose loss removes the largest share of its Leaf's one-way uplink line rate. No traffic distribution is assumed. */
+        KickoffUplinkFailure: {
+            leaf_key: string;
+            leaf_port: string;
+            spine_key: string;
+            spine_port: string;
+            lost_gbps: number;
+            remaining_gbps: number;
+        };
         /** @description Reference budgets alongside actual host-to-Leaf connection counts for this solution and network group. */
         KickoffComputeAccessReview: {
             network_group: string;
@@ -11564,6 +11584,11 @@ export interface components {
             access_links: number;
             max_affected_nodes: number;
             node_loss_gbps: number;
+            /** @enum {string} */
+            node_kind?: "server" | "compute_tray";
+            /** @description Independent single-Leaf failures, grouped only when the full node-loss distributions are identical. First is the case with most disconnected, then affected nodes. */
+            leaf_failures?: components["schemas"]["KickoffLeafFailure"][];
+            critical_uplink?: components["schemas"]["KickoffUplinkFailure"];
         };
         KickoffSiteNetworkRequirement: {
             network_group: string;
@@ -11585,7 +11610,12 @@ export interface components {
              * @description Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
              * @enum {integer}
              */
-            access_group_nodes?: 32 | 64;
+            access_group_nodes?: 8 | 32 | 64;
+            /**
+             * @description Generated physical wiring choice for this compute group. It is independent of SU membership and ignored on draft writes.
+             * @enum {string}
+             */
+            readonly access_wiring?: "paired_rails" | "basepod_ndr";
             /** @description Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown. */
             compute_cluster?: string;
             /** @description User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location. */

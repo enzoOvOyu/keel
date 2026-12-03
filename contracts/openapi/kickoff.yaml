@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.57.0
+  version: 1.58.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8550,9 +8550,14 @@ components:
           description: Applicable catalog reference ID for this compute group.
         access_group_nodes:
           type: integer
-          enum: [32, 64]
-          x-enum-varnames: [KickoffAccess32, KickoffAccess64]
+          enum: [8, 32, 64]
+          x-enum-varnames: [KickoffAccess8, KickoffAccess32, KickoffAccess64]
           description: Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
+        access_wiring:
+          type: string
+          readOnly: true
+          enum: [paired_rails, basepod_ndr]
+          description: Generated physical wiring choice for this compute group. It is independent of SU membership and ignored on draft writes.
         compute_cluster:
           type: string
           minLength: 1
@@ -9616,6 +9621,39 @@ components:
         access_links: {type: integer}
         max_affected_nodes: {type: integer}
         node_loss_gbps: {type: integer}
+        node_kind: {type: string, enum: [server, compute_tray]}
+        leaf_failures:
+          type: array
+          description: Independent single-Leaf failures, grouped only when the full node-loss distributions are identical. First is the case with most disconnected, then affected nodes.
+          items: {$ref: '#/components/schemas/KickoffLeafFailure'}
+        critical_uplink:
+          $ref: '#/components/schemas/KickoffUplinkFailure'
+    KickoffLeafFailure:
+      type: object
+      required: [leaf_keys, disconnected_nodes, degraded_nodes, losses]
+      properties:
+        leaf_keys: {type: array, items: {type: string}}
+        disconnected_nodes: {type: integer}
+        degraded_nodes: {type: integer}
+        losses: {type: array, items: {$ref: '#/components/schemas/KickoffNodeRateLoss'}}
+    KickoffNodeRateLoss:
+      type: object
+      required: [nodes, lost_gbps, remaining_gbps]
+      properties:
+        nodes: {type: integer}
+        lost_gbps: {type: integer}
+        remaining_gbps: {type: integer}
+    KickoffUplinkFailure:
+      type: object
+      description: Actual Leaf-to-Spine link whose loss removes the largest share of its Leaf's one-way uplink line rate. No traffic distribution is assumed.
+      required: [leaf_key, leaf_port, spine_key, spine_port, lost_gbps, remaining_gbps]
+      properties:
+        leaf_key: {type: string}
+        leaf_port: {type: string}
+        spine_key: {type: string}
+        spine_port: {type: string}
+        lost_gbps: {type: integer}
+        remaining_gbps: {type: integer}
     KickoffComputeUnitPlane:
       type: object
       additionalProperties: false
