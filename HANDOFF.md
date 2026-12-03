@@ -212,6 +212,8 @@
 
 ## 当前缺口与验收边界
 
+- **2026-12-03 六型号、14 个项目走查。** 14 个当前草稿在集中核查。10 个项目对已接收的固定规划实测 43 个 Fabric 范围候选，正式 Fabric Delivery 为 0。三个大规模项目的固定快照因部分交换机已解除项目归属而返回 403，B300 接线核查项目尚无已接收输入。Provision 历史模拟交付按同一 Planning Revision 为 981/981，按当前装机 Release 为 968/981。GB300 两个新草稿分别有 18、504 个专用存储端点未满足双对端要求。[逐项目结果与复现](docs/qa/kickoff-fabric-provision-walkthrough/2026-12-03.md)
+
 - **六型号隔离模拟（2026-11-29）**。六个全新交互开局项目固定 Planning Revision，累计确认入库 19,128 条。通过签名 iPXE、Flows 基线和 Provision 写回 58 台设备及 224 张模拟 GPU，DDN 侧回写 48 个模拟控制器。CMDB 以连接事实层定位相同 Port CI 的对应时态，避免规划端口遮蔽观测端口。交付进度以项目的原生 Fabric／Provision Delivery 和实际固定版本为准。 [项目与验收记录](docs/qa/six-gpu-full-simulation/README.md)
 - **预期与实物关联**。已审核回采经 CMDB 复用现有身份裁决定义和关联命令。无冲突的强身份可登记实物，型号和预期位置能唯一确定时自动关联。无稳定身份、重复或歧义项保留原回采供人核对。进入新实际快照的对应关系用于 Topology「已关联」统计，历史 Planning 保持固定版本。NVL72 专用管理、互联及整柜健康仍取现场授权证据。 [身份与实物回写](services/api/internal/cmdb/provision_inventory.go) · [关联](services/api/internal/cmdb/provision_realization.go)
 - **本地恢复**。用 `./scripts/dev-up.sh --all` 恢复当前的容器和数据卷。Flows 测试目标的主机密钥在受保护的本地目录持久化，重启后可恢复严格主机校验。 [启动说明](infra/dev/README.md)
