@@ -105,10 +105,12 @@ function RunRecord({
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
               {w("输入版本", "Input version")} {run.input_version} ·{" "}
-              {name(run.stage)}
-              {run.solutions.length
-                ? ` · ${run.solutions.length} ${w("个方案", "solutions")}`
-                : ""}
+              {run.stage.split("/").map(part => name(part)).join(" · ")}
+              {run.solutions.some(s => s.compute_access_group_nodes != null)
+                ? w(" · 两种计算网接法", " · Two compute wiring alternatives")
+                : run.solutions.length
+                  ? ` · ${run.solutions.length} ${w("个方案", "solutions")}`
+                  : ""}
             </p>
           </div>
         </div>
@@ -146,6 +148,7 @@ function RunRecord({
             onClick={() =>
               setParams((old) => {
                 const n = new URLSearchParams(old);
+                if (n.get("generation") !== run.generation_id) n.delete("solution");
                 n.set("plan", plan);
                 n.set("generation", run.generation_id);
                 n.set("step", "review");

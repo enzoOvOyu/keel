@@ -4,6 +4,150 @@ import type { NetworkWords } from "./network-demand";
 export const planningLineRate = (gbps: number) =>
   gbps >= 1000 ? `${gbps / 1000} Tbps` : `${gbps} Gbps`;
 
+type Solution = components["schemas"]["KickoffPlanningSolution"];
+
+function groupedNetworks(solution: Solution) {
+  return (solution.compute_access_review ?? []).filter(
+    (group) =>
+      group.selected_group_nodes === solution.compute_access_group_nodes,
+  );
+}
+
+export function ComputeWiringChoice({
+  solutions,
+  chosen,
+  locked,
+  onChoose,
+  w,
+}: {
+  solutions: Solution[];
+  chosen?: string;
+  locked: boolean;
+  onChoose: (key: string) => void;
+  w: NetworkWords;
+}) {
+  const groups = groupedNetworks(solutions[0]);
+  return (
+    <fieldset className="min-w-0 border-t px-5 pb-4" disabled={locked}>
+      <legend className="px-1 text-sm font-semibold">
+        {w("选择计算网接线方案", "Choose compute wiring")}
+      </legend>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {w(
+          "两份接线共用本期设备和柜位。选中后可核对端接明细和线缆清单。",
+          "Both alternatives use the same devices and rack positions. Select one to review its port pairs and cable list.",
+        )}
+      </p>
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        {solutions.map((solution) => {
+          const size = solution.compute_access_group_nodes!;
+          const active = chosen === solution.solution_key;
+          return (
+            <label
+              key={solution.solution_key}
+              className={`min-w-0 rounded-md border p-3 focus-within:ring-2 focus-within:ring-ring ${locked ? "" : "cursor-pointer"} ${active ? "border-primary bg-primary/5" : "border-border"}`}
+            >
+              <span className="flex items-center gap-2 text-sm font-semibold">
+                <input
+                  type="radio"
+                  name="compute-wiring"
+                  aria-label={w(
+                    `选择每组 ${size} 台接法`,
+                    `Select ${size}-node wiring`,
+                  )}
+                  checked={active}
+                  className="size-4 accent-primary"
+                  onChange={() => onChoose(solution.solution_key)}
+                />
+                {w(`每组 ${size} 台`, `${size} nodes per group`)}
+                {active && (
+                  <span className="ml-auto text-xs text-primary">
+                    {locked ? w("已选用", "Adopted") : w("已选择", "Selected")}
+                  </span>
+                )}
+              </span>
+              {groupedNetworks(solution).map((group) => {
+                const option = group.options.find(
+                  (o) => o.group_nodes === size,
+                );
+                const peers =
+                  group.min_leaf_peers_per_node ===
+                  group.max_leaf_peers_per_node
+                    ? group.max_leaf_peers_per_node
+                    : `${group.min_leaf_peers_per_node}–${group.max_leaf_peers_per_node}`;
+                return (
+                  <span
+                    key={group.network_group}
+                    className="mt-2 block space-y-1 text-xs leading-relaxed tabular-nums"
+                  >
+                    <span className="block font-medium">
+                      {group.network_group && group.network_group + " · "}
+                      {w(
+                        `${option?.group_count ?? 0} 个接入组 · ${group.fully_connected_nodes}/${group.planned_nodes} 台完整接入`,
+                        `${option?.group_count ?? 0} access groups · ${group.fully_connected_nodes}/${group.planned_nodes} servers fully connected`,
+                      )}
+                    </span>
+                    <span className="block">
+                      {w(
+                        `${group.access_links.toLocaleString()} 条接入端接 · 每台服务器连接 ${peers} 台 Leaf`,
+                        `${group.access_links.toLocaleString()} access links · ${peers} Leaf peers per server`,
+                      )}
+                    </span>
+                    {group.access_links > 0 && (
+                      <span className="block text-muted-foreground">
+                        {w(
+                          `单台 Leaf 故障最多影响 ${group.max_affected_nodes} 台服务器，每台最多损失 ${planningLineRate(group.node_loss_gbps)} 单向线速。`,
+                          `One Leaf failure affects up to ${group.max_affected_nodes} servers, costing up to ${planningLineRate(group.node_loss_gbps)} of one-way line rate per server.`,
+                        )}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </label>
+          );
+        })}
+      </div>
+      {groups.map((group) => {
+        const wide = group.options.find((o) => o.group_nodes === 64);
+        const network = solutions[0].compute_networks?.find(
+          (n) => n.network_group === group.network_group,
+        );
+        const compact =
+          group.planned_nodes < 32 &&
+          network?.reference_id === "dgx-b300-spectrum";
+        const explain = compact
+          ? w(
+              "当前规模沿用缩编接线，两份保留相同的物理端接。",
+              "At this size both groups retain the compact physical wiring.",
+            )
+          : wide?.block_nodes === 32
+            ? w(
+                "64 台组由两个最多 32 台的独立布线块组成。改变交付分组时，物理接线保持一致。",
+                "A 64-node group combines two independent wiring blocks of up to 32 nodes each. The physical cabling is the same.",
+              )
+            : network?.reference_id === "dgx-b300-spectrum"
+              ? w(
+                  "32 台接法在同一平面内将两条 Rail 配到一台 Leaf；64 台接法在每个平面为每条 Rail 独配一台 Leaf。",
+                  "The 32-node layout pairs rails on each Leaf within a plane. The 64-node layout dedicates a Leaf to each rail on each plane.",
+                )
+              : null;
+        return (
+          explain && (
+            <p
+              key={group.network_group}
+              className="mt-2 text-xs text-muted-foreground"
+            >
+              {group.network_group && group.network_group + " · "}
+              {explain}
+            </p>
+          )
+        );
+      })}
+    </fieldset>
+  );
+}
+
 export function ComputeAccessComparison({
   review,
   w,

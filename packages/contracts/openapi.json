@@ -58882,7 +58882,7 @@
           "max_affected_nodes",
           "node_loss_gbps"
         ],
-        "description": "Comparison for the project node count, alongside exact counts from the generated host-to-Leaf connections. Alternatives do not create a second solution.",
+        "description": "Reference budgets alongside actual host-to-Leaf connection counts for this solution and network group.",
         "properties": {
           "network_group": {
             "type": "string"
@@ -58892,7 +58892,7 @@
           },
           "selected_group_nodes": {
             "type": "integer",
-            "description": "Explicit choice only. Omission means the original automatic reference policy was used."
+            "description": "Group size used by this wiring plan. Omitted for model-reference wiring."
           },
           "options": {
             "type": "array",
@@ -58909,6 +58909,14 @@
           },
           "connected_leaves": {
             "type": "integer"
+          },
+          "min_leaf_peers_per_node": {
+            "type": "integer",
+            "description": "Fewest distinct connected Leaf devices across all planned compute hosts in the group including hosts with zero links."
+          },
+          "max_leaf_peers_per_node": {
+            "type": "integer",
+            "description": "Most distinct connected Leaf devices on one planned compute host."
           },
           "access_links": {
             "type": "integer"
@@ -58990,7 +58998,7 @@
               "KickoffAccess32",
               "KickoffAccess64"
             ],
-            "description": "Project compute access grouping for eight-GPU rack servers. Omission preserves existing model-reference wiring. Does not redefine the vendor SU."
+            "description": "Effective compute access grouping of a generated wiring alternative. Earlier drafts may supply this field. New interactive generations derive both sizes from the selected reference and inventory. Vendor SU sizing is independent."
           },
           "compute_cluster": {
             "type": "string",
@@ -59144,6 +59152,10 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "compute_access_group_nodes": {
+            "type": "integer",
+            "description": "Access group size (32 or 64) applied to eligible compute fabrics in this materialized wiring alternative."
+          },
           "implementation_parameters": {
             "$ref": "#/components/schemas/KickoffImplementationParameters"
           },
@@ -59574,7 +59586,7 @@
           },
           "solutions": {
             "type": "array",
-            "description": "A successful new generation contains one engineering plan, keyed as balanced. Historical generations may contain multiple plans.",
+            "description": "One shared equipment and placement plan. Eligible rack-server compute fabrics produce two individually exportable wiring solutions, access_32 and access_64. Other generations retain balanced. Only the explicitly staged solution supplies planning facts.",
             "items": {
               "$ref": "#/components/schemas/KickoffPlanningSolution"
             }

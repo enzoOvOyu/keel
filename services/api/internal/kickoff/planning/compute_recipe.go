@@ -66,7 +66,7 @@ func matchComputeRecipes(p c.KickoffEngineeringProposal, groups []c.KickoffInter
 			}
 		}
 		ref := exact
-		if ref == nil && (!slices.Contains(selected, preferred) || preferred == "" || req.AccessGroupNodes != nil && generic != nil && generic.ReferenceId == "hgx-h100-h200-b200") {
+		if ref == nil && (!slices.Contains(selected, preferred) || preferred == "" || generic != nil && generic.ReferenceId == "hgx-h100-h200-b200") {
 			ref = generic
 		}
 		recipe := computeRecipe{}
@@ -211,7 +211,7 @@ func RecommendComputeProposal(in c.KickoffInteractiveInput, models map[uuid.UUID
 			candidate = preferred
 		case len(exact) == 1:
 			candidate = exact[0]
-		case len(exact) == 0 && len(generic) == 1 && (preferred == "" || req.AccessGroupNodes != nil && generic[0] == "hgx-h100-h200-b200"):
+		case len(exact) == 0 && len(generic) == 1 && (preferred == "" || generic[0] == "hgx-h100-h200-b200"):
 			candidate = generic[0]
 		}
 		if candidate != "" && !slices.Contains(references, candidate) {

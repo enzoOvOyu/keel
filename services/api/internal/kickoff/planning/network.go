@@ -438,6 +438,10 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					}
 				}
 				wiringNodes = referenceNodes
+				// 不足一个 32 台组的缩编 B300 保留既有 A/B 端口预算和直连规则，两份只标记交付组。
+				if access.groupNodes != 0 && reference.ReferenceID == "dgx-b300-spectrum" && referenceNodes < 32 && value(requirement.CompactReferenceSu) {
+					access = accessLayout{}
+				}
 				if reference.SUSize > 0 && !dual {
 					// 增配的 Leaf 继续按同一 SU/Rail 顺序接入，不形成空组。
 					leafCohorts = ((referenceNodes + reference.SUSize - 1) / reference.SUSize) * len(reference.RailGroups)

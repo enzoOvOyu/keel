@@ -427,6 +427,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			}
 		}
 	}
+	input = planning.WithoutDraftAccessGrouping(input)
 	// 交互式输入已经选择精确配置；资料导入仍沿原LookupImports流程，本入口不再模糊猜型号。
 	ids := []uuid.UUID{}
 	for _, g := range input.DeviceGroups {
@@ -578,30 +579,6 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		if e = json.Unmarshal(priorSolutionsRaw, &priorSolutions); e != nil {
 			return e
 		}
-		priorSolution := priorSolutions[0] // 当前算法版本只持久化一套工程方案。
-		var priorRecords []c.KickoffPlanningRecord
-		rows, e := s.IAM.Pool.Query(ctx, `SELECT record FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 ORDER BY record_key`, priorID, priorSolution.SolutionKey)
-		if e != nil {
-			return e
-		}
-		for rows.Next() {
-			var raw []byte
-			var rec c.KickoffPlanningRecord
-			if e = rows.Scan(&raw); e != nil {
-				rows.Close()
-				return e
-			}
-			if e = json.Unmarshal(raw, &rec); e != nil {
-				rows.Close()
-				return e
-			}
-			priorRecords = append(priorRecords, rec)
-		}
-		e = rows.Err()
-		rows.Close()
-		if e != nil {
-			return e
-		}
 		// Recalculating cables reuses the prior generation's exact catalog;
 		// only an explicit user SKU choice may extend it. Full regeneration refreshes it.
 		var pinned planningModelsSnapshot
@@ -637,7 +614,31 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		if planning.CableRoutingChanged(priorInput, input) {
 			rewire = append(rewire, proposal)
 		}
-		result = planning.RecalculateCables(input, models, cables, priorSolution, priorRecords, modelTypes, rewire...)
+		result = planning.Result{Records: map[string][]c.KickoffPlanningRecord{}, SpineRequired: map[string]map[string]bool{}, Metrics: map[string]float32{"reused_placement": 1}}
+		for _, solution := range priorSolutions {
+			key := solution.SolutionKey
+			rows, err := s.IAM.Pool.Query(ctx, `SELECT record FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 ORDER BY record_key`, priorID, key)
+			if err != nil {
+				return err
+			}
+			records, err := pgx.CollectRows(rows, pgx.RowTo[c.KickoffPlanningRecord])
+			if err != nil {
+				return err
+			}
+			variant := input
+			if solution.EffectiveNetworkRequirements != nil {
+				site := deref(input.SiteConstraints)
+				site.NetworkRequirements = solution.EffectiveNetworkRequirements
+				variant.SiteConstraints = &site
+			}
+			recalculated := planning.RecalculateCables(variant, models, cables, solution, records, modelTypes, rewire...)
+			result.Solutions = append(result.Solutions, recalculated.Solutions...)
+			result.Records[key] = recalculated.Records[key]
+			result.SpineRequired[key] = recalculated.SpineRequired[key]
+			for _, metric := range []string{"connections", "cable_ms", "total_ms"} {
+				result.Metrics[metric] += recalculated.Metrics[metric]
+			}
+		}
 	} else {
 		result, e = planning.ComputeWithProgress(input, proposal, models, cables, modelTypes, stage)
 		if e != nil {
@@ -646,27 +647,30 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 
 	for i := range result.Solutions {
+		key := result.Solutions[i].SolutionKey
 		if len(computeNetworks) > 0 {
-			for n := range computeNetworks {
-				group := computeNetworks[n].NetworkGroup
-				if required, ok := result.SpineRequired[group]; ok {
-					computeNetworks[n].SpineRequired = &required
-				} else if result.SpineRequired == nil {
+			networks := slices.Clone(computeNetworks)
+			for n := range networks {
+				group := networks[n].NetworkGroup
+				for _, req := range deref(result.Solutions[i].EffectiveNetworkRequirements) {
+					if req.NetworkGroup == group && req.Plane == c.KickoffRequirementCompute && req.AccessGroupNodes != nil && req.CompactReferenceSu == nil && networks[n].DefaultedFields != nil {
+						fields := slices.DeleteFunc(slices.Clone(*networks[n].DefaultedFields), func(name string) bool { return name == "compact_reference_su" })
+						networks[n].DefaultedFields = &fields
+					}
+				}
+				if required, ok := result.SpineRequired[key][group]; ok {
+					networks[n].SpineRequired = &required
+				} else {
 					for _, prior := range deref(result.Solutions[i].ComputeNetworks) {
 						if prior.NetworkGroup == group {
-							computeNetworks[n].SpineRequired = prior.SpineRequired
+							networks[n].SpineRequired = prior.SpineRequired
 						}
 					}
 				}
 			}
-			result.Solutions[i].ComputeNetworks = &computeNetworks
-		}
-		if input.SiteConstraints != nil {
-			result.Solutions[i].EffectiveNetworkRequirements = input.SiteConstraints.NetworkRequirements
-			result.Solutions[i].EffectiveStorageRequirements = input.SiteConstraints.StorageGroups
+			result.Solutions[i].ComputeNetworks = &networks
 		}
 		result.Solutions[i].Issues = append(result.Solutions[i].Issues, modeIssues...)
-		key := result.Solutions[i].SolutionKey
 		result.Records[key] = slices.DeleteFunc(result.Records[key], func(record c.KickoffPlanningRecord) bool { return record.Status == "planned_spare" })
 		result.Records[key] = append(result.Records[key], spareRecords...)
 		for n, issue := range modeIssues {

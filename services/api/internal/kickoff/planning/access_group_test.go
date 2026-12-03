@@ -2,6 +2,7 @@ package planning
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -36,8 +37,7 @@ func TestComputeAccessGroupPortPairs(t *testing.T) {
 	}
 }
 
-func checkGroupPortPairs(t *testing.T, platform, pattern string, size int, modelID uuid.UUID) {
-	t.Helper()
+func accessInput(platform, pattern string, nodes int, modelID uuid.UUID) (c.KickoffInteractiveInput, map[uuid.UUID]cm.CmdbModelRevision) {
 	kind, tech := "ethernet", "roce"
 	if pattern == "ib-rail-leaf-spine" {
 		kind, tech = "infiniband", "infiniband"
@@ -61,12 +61,19 @@ func checkGroupPortPairs(t *testing.T, platform, pattern string, size int, model
 		host: {ModelRevisionId: host, ModelId: modelID, PortTemplates: &ports},
 		sw:   {ModelRevisionId: sw, PortTemplates: &switchPorts},
 	}
-	nodes := 65 // 完整组和一个仅有一台主机的尾组。
-	req := c.KickoffSiteNetworkRequirement{Plane: "compute", NetworkGroup: "train", AccessGroupNodes: ptr(c.KickoffSiteNetworkRequirementAccessGroupNodes(size)), ComputeTechnology: ptr(c.KickoffSiteNetworkRequirementComputeTechnology(tech)), ComputePattern: ptr(c.KickoffSiteNetworkRequirementComputePattern(pattern))}
+	req := c.KickoffSiteNetworkRequirement{Plane: "compute", NetworkGroup: "train", ComputeTechnology: ptr(c.KickoffSiteNetworkRequirementComputeTechnology(tech)), ComputePattern: ptr(c.KickoffSiteNetworkRequirementComputePattern(pattern))}
 	input := c.KickoffInteractiveInput{NetworkTechnology: c.KickoffInteractiveInputNetworkTechnology(tech), SiteConstraints: &c.KickoffSitePlanningConstraints{NetworkRequirements: ptr([]c.KickoffSiteNetworkRequirement{req})}, DeviceGroups: []c.KickoffInteractiveDeviceGroup{
 		{AssetType: "server", GroupKey: "gpu", NetworkGroup: ptr("train"), Quantity: nodes, Platform: ptr(c.KickoffInteractiveDeviceGroupPlatform(platform)), ModelRevisionId: &host},
 		{AssetType: "switch", GroupKey: "fabric", NetworkGroup: ptr("train"), Quantity: 64, ModelRevisionId: &sw},
 	}}
+	return input, models
+}
+
+func checkGroupPortPairs(t *testing.T, platform, pattern string, size int, modelID uuid.UUID) {
+	t.Helper()
+	const nodes = 65 // 完整组和一个仅有一台主机的尾组。
+	input, models := accessInput(platform, pattern, nodes, modelID)
+	(*input.SiteConstraints.NetworkRequirements)[0].AccessGroupNodes = ptr(c.KickoffSiteNetworkRequirementAccessGroupNodes(size))
 	proposal := RecommendComputeProposal(input, models)
 	input, networks := ApplyReferenceRequirements(input, proposal, models)
 	if len(networks) != 1 || networks[0].PatternId != pattern {
@@ -94,6 +101,10 @@ func checkGroupPortPairs(t *testing.T, platform, pattern string, size int, model
 	case pattern == "ethernet-dual-plane":
 		physicalBlock = size
 	}
+	linksPerNode := 8
+	if platform == "b300" {
+		linksPerNode = 16
+	}
 	leaves := (nodes + physicalBlock - 1) / physicalBlock * peers
 	reviews := computeAccessReview(units, ds, pairs, input.SiteConstraints)
 	if reviews == nil || len(*reviews) != 1 {
@@ -101,7 +112,7 @@ func checkGroupPortPairs(t *testing.T, platform, pattern string, size int, model
 	}
 	r := (*reviews)[0]
 	opt := r.Options[slices.IndexFunc(r.Options, func(o c.KickoffComputeAccessOption) bool { return o.GroupNodes == size })]
-	if value(r.SelectedGroupNodes) != size || opt.LeafCount != leaves || opt.BlockNodes != physicalBlock || opt.LinksPerNode != 2*cages || opt.LeavesPerNode != peers || r.PlannedNodes != nodes || r.ConnectedNodes != nodes || value(r.FullyConnectedNodes) != nodes || r.AccessLinks != nodes*2*cages || r.ConnectedLeaves != leaves || r.NodeLossGbps != perLeaf*400 || r.MaxAffectedNodes != physicalBlock {
+	if value(r.SelectedGroupNodes) != size || opt.LeafCount != leaves || opt.BlockNodes != physicalBlock || opt.LinksPerNode != linksPerNode || opt.LeavesPerNode != peers || r.PlannedNodes != nodes || r.ConnectedNodes != nodes || value(r.FullyConnectedNodes) != nodes || r.AccessLinks != nodes*linksPerNode || r.ConnectedLeaves != leaves || r.NodeLossGbps != perLeaf*400 || r.MaxAffectedNodes != physicalBlock {
 		t.Fatalf("review %+v, wiring findings %+v", r, findings)
 	}
 	spent := map[[2]string]bool{}
@@ -192,5 +203,83 @@ func checkGroupPortPairs(t *testing.T, platform, pattern string, size int, model
 			!slices.ContainsFunc(gaps, func(i c.KickoffPlanningIssue) bool { return i.Code == "ENDPOINT_CAPACITY_GAP" }) {
 			t.Fatalf("incomplete inputs were not reflected in the actual connections: %+v, %+v", actual, gaps)
 		}
+	}
+}
+
+func TestWiringAlternativesRespectEachComputeGroup(t *testing.T) {
+	input, models := accessInput("b300", "ethernet-dual-plane", 64, dgxB300Model)
+	for i, family := range []struct{ platform, id string }{
+		{"h100", "eb439d87-7169-4498-ae58-5515862b98db"},
+		{"h200", "2aa16539-7bf5-57ab-b5bc-947fb2c1fb08"},
+		{"b200", "05c56846-351f-44bc-a5c5-0ebfcdc01265"},
+	} {
+		next, catalog := accessInput(family.platform, "ib-rail-leaf-spine", 63, uuid.MustParse(family.id))
+		maps.Copy(models, catalog)
+		g := next.DeviceGroups[0]
+		g.GroupKey, g.NetworkGroup = fmt.Sprintf("host-%d", i), ptr(family.platform)
+		input.DeviceGroups = append(input.DeviceGroups, g)
+		req := (*next.SiteConstraints.NetworkRequirements)[0]
+		req.NetworkGroup = family.platform
+		*input.SiteConstraints.NetworkRequirements = append(*input.SiteConstraints.NetworkRequirements, req)
+	}
+	// 独立的存储网不能继承接入组。混合计算组也只生成两份，避免笛卡尔组合。
+	*input.SiteConstraints.NetworkRequirements = append(*input.SiteConstraints.NetworkRequirements, c.KickoffSiteNetworkRequirement{Plane: "storage", NetworkGroup: "train"})
+	proposal := RecommendComputeProposal(input, models)
+	input, _ = ApplyReferenceRequirements(input, proposal, models)
+	choices := wiringAlternatives(input, proposal, models)
+	if len(choices) != 2 {
+		t.Fatal(choices)
+	}
+	for _, choice := range choices {
+		count := 0
+		for _, req := range *choice.site.NetworkRequirements {
+			if req.Plane == "compute" {
+				if int(value(req.AccessGroupNodes)) != choice.size {
+					t.Fatal(choice.key, req)
+				}
+				count++
+			} else if req.AccessGroupNodes != nil {
+				t.Fatal("grouping on storage network", req)
+			}
+		}
+		if count != 4 {
+			t.Fatal("missing compute group", count)
+		}
+	}
+}
+
+func TestAutomaticWiringAlternativesShareInventory(t *testing.T) {
+	in, models := accessInput("b300", "ethernet-dual-plane", 64, dgxB300Model)
+	// 32/64 两份都取自同一个草稿，从不让历史接入尺寸改变上游设备定容。
+	legacy := ptr(c.KickoffAccess32)
+	(*in.SiteConstraints.NetworkRequirements)[0].AccessGroupNodes = legacy
+	clean := WithoutDraftAccessGrouping(in)
+	if (*in.SiteConstraints.NetworkRequirements)[0].AccessGroupNodes != legacy {
+		t.Fatal("changed saved draft")
+	}
+	proposal := RecommendComputeProposal(clean, models)
+	input, _ := ApplyReferenceRequirements(clean, proposal, models)
+	input, _ = ApplyProposalModes(input, proposal, models)
+	input, _ = SizeSwitches(input, proposal, models)
+	alternatives := wiringAlternatives(input, proposal, models)
+	if len(alternatives) != 2 || (*input.SiteConstraints.NetworkRequirements)[0].AccessGroupNodes != nil {
+		t.Fatal("alternatives leaked into the common input", alternatives)
+	}
+	ds, _ := planningDevices(input, models, Policy(input))
+	for _, choice := range alternatives {
+		units := computeUnitAssignments(ds, proposal, choice.site)
+		pairs, _, _ := networkWithSiteReservations(ds, proposal, choice.site, nil)
+		actual := (*computeAccessReview(units, ds, pairs, choice.site))[0]
+		if choice.key != fmt.Sprintf("access_%d", choice.size) || value(actual.SelectedGroupNodes) != choice.size ||
+			actual.AccessLinks != 1024 || value(actual.FullyConnectedNodes) != 64 ||
+			value(actual.MinLeafPeersPerNode) != choice.size/4 || value(actual.MaxLeafPeersPerNode) != choice.size/4 {
+			t.Fatalf("unexpected materialized wiring %s: %+v", choice.key, actual)
+		}
+	}
+	in.DeviceGroups[0].AssetType = "rack_scale_system"
+	in.DeviceGroups[0].Platform = ptr(c.KickoffInteractiveDeviceGroupPlatform("gb300"))
+	rack := wiringAlternatives(WithoutDraftAccessGrouping(in), proposal, models)
+	if len(rack) != 1 || rack[0].key != engineeringSolutionKey {
+		t.Fatal("offered a rack-server layout for rack-scale hardware")
 	}
 }

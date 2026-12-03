@@ -125,7 +125,7 @@ function FabricSummary({
       {details.length > 0 && (
         <p className="text-muted-foreground">{details.join(" · ")}</p>
       )}
-      {wiring && <ComputeAccessComparison review={wiring} w={w} />}
+      {wiring && !solution.compute_access_group_nodes && <ComputeAccessComparison review={wiring} w={w} />}
     </div>
   );
 }

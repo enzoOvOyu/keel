@@ -55,6 +55,7 @@ import {
   type PlanningRecord,
   type PlanningRun,
 } from "./planning-review-data";
+import { ComputeWiringChoice } from "./ComputeAccessComparison";
 import { PlanningSummary } from "./PlanningSummary";
 import { PlanningPlacementCanvas } from "./PlanningPlacementCanvas";
 import { computeQuantityConflict } from "./planning-review-input";
@@ -114,6 +115,7 @@ export function PlanningReview({
   planId,
   generation,
   selectedSolution,
+  chosenSolution,
   savedInput,
   onAdjust,
   onStage,
@@ -124,6 +126,7 @@ export function PlanningReview({
   planId: string;
   generation: PlanningRun;
   selectedSolution: string;
+  chosenSolution?: string;
   savedInput?: S["KickoffInteractiveInput"];
   onAdjust: (target?: PlanningInputTarget) => void;
   onStage: (extras: Record<string, number>) => void;
@@ -172,6 +175,8 @@ export function PlanningReview({
     JSON.parse(sessionStorage.getItem(spareDraftKey) || "{}"),
   );
   const locked = !!generation.staged_solution;
+  const wirings = generation.solutions.filter(s => s.compute_access_group_nodes != null);
+  const needsChoice = wirings.length > 1 && !chosenSolution;
   const spareRows = usePlanningRecords(
     planId,
     generation.generation_id,
@@ -325,7 +330,9 @@ export function PlanningReview({
       const object = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = object;
-      a.download = "engineering-plan.xlsx";
+      a.download = solution?.compute_access_group_nodes
+        ? `engineering-plan-access-${solution.compute_access_group_nodes}.xlsx`
+        : "engineering-plan.xlsx";
       a.click();
       URL.revokeObjectURL(object);
       setExported(`${generation.generation_id}:${selectedSolution}`);
@@ -612,6 +619,26 @@ export function PlanningReview({
             </p>
           </div>
         </div>
+        {wirings.length > 1 && (
+          <ComputeWiringChoice
+            solutions={wirings}
+            chosen={chosenSolution}
+            locked={locked}
+            onChoose={(key) => url({
+              generation: generation.generation_id,
+              solution: key,
+              review_group: "",
+              review_device_group: "",
+            })}
+            w={w}
+          />
+        )}
+        {needsChoice && (
+          <p className="px-5 pb-3 text-sm font-medium">
+            {w(`下方预览每组 ${solution.compute_access_group_nodes} 台的接线，确认入库前请选择接法。`,
+               `Previewing ${solution.compute_access_group_nodes}-node wiring. Choose an alternative before confirming the plan.`)}
+          </p>
+        )}
         <PlanningSummary
           solution={solution}
           groups={matched.length ? matched : (inputGroups ?? [])}
@@ -1545,7 +1572,7 @@ export function PlanningReview({
               </Button>
             ) : (
               <Button
-                disabled={!canStage || working}
+                disabled={!canStage || working || needsChoice}
                 onClick={() => {
                   setChecked(false);
                   setConfirm(generation.generation_id);
@@ -1623,7 +1650,10 @@ export function PlanningReview({
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-lg bg-muted/40 p-4 text-sm">
-            <b>{w("本期工程方案", "Current engineering plan")}</b>
+            <b>{w("本期工程方案", "Current engineering plan")}{solution.compute_access_group_nodes && w(
+              ` · 每组 ${solution.compute_access_group_nodes} 台`,
+              ` · ${solution.compute_access_group_nodes} nodes per group`,
+            )}</b>
             <p className="mt-2 text-muted-foreground">
               {solution.device_count} {w("个规划资产", "planned assets")} ·{" "}
               {solution.rack_count} {w("个使用机柜", "racks used")} ·{" "}

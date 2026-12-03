@@ -50,7 +50,6 @@ export function setRequirement(
     max_inter_su_oversubscription,
     independent_failure_domains,
     compact_reference_su,
-    access_group_nodes,
     minimum_node_access_gbps,
     minimum_surviving_gbps,
     minimum_uplink_peers,
@@ -69,7 +68,6 @@ export function setRequirement(
     max_inter_su_oversubscription ||
     independent_failure_domains !== undefined ||
     compact_reference_su !== undefined ||
-    access_group_nodes !== undefined ||
     minimum_node_access_gbps ||
     minimum_surviving_gbps ||
     minimum_uplink_peers ||
@@ -193,11 +191,6 @@ export function EngineeringConstraints({
   );
   const network = visibleRequirements.flatMap((item) => {
     const details = [
-      item.access_group_nodes &&
-        w(
-          `每 ${item.access_group_nodes} 台服务器一组接入`,
-          `${item.access_group_nodes} servers per access group`,
-        ),
       item.compact_reference_su === true &&
         w("不足一个 SU 时按本期定容", "Size for this phase below one SU"),
       item.compact_reference_su === false &&

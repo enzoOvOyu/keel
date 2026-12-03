@@ -33,6 +33,7 @@ import { KickoffLayout } from "./Layout";
 import { useEngineering } from "../project/context";
 import { ErrorNotice } from "../admin/common";
 import { PlanningReview } from "./PlanningReview";
+import { withoutDraftAccessGrouping } from "./network-demand";
 import { syncRoomPowerMembership } from "./RoomPowerSettings";
 import { siteInputAnchor } from "./SitePlanningInputs";
 import {
@@ -114,7 +115,7 @@ function InteractiveProject() {
   const selected = plan.data;
   const savedInput = useMemo(() => {
     const current = selected?.input;
-    return current && syncRoomPowerMembership(current, current);
+    return current && withoutDraftAccessGrouping(syncRoomPowerMembership(current, current));
   }, [selected?.input]);
   const input = useMemo(() => {
     const current = clearUnsupportedComputeNetwork(
@@ -367,6 +368,7 @@ function InteractiveProject() {
     action({
       plan: planId,
       generation: undefined,
+      solution: undefined,
       step: "generate",
       input_focus: undefined,
       input_subject: undefined,
@@ -472,8 +474,11 @@ function InteractiveProject() {
       void cache.invalidateQueries({ queryKey: [...rootKey, "plan", id] });
     },
   });
-  const selectedSolution =
-    run.data?.staged_solution || run.data?.solutions[0]?.solution_key || "";
+  const requestedWiring = run.data?.solutions.find(
+    (s) => s.compute_access_group_nodes && s.solution_key === params.get("solution"),
+  );
+  const chosenSolution = run.data?.staged_solution || requestedWiring?.solution_key;
+  const selectedSolution = chosenSolution || run.data?.solutions[0]?.solution_key || "";
   const stage = useMutation({
     mutationFn: async (additionalSpares: Record<string, number>) =>
       unwrap(
@@ -735,7 +740,7 @@ function InteractiveProject() {
             computeModels={catalog.data?.model_capabilities}
             effectiveSolution={
               !draft && run.data?.input_version === selected?.input_version
-                ? run.data?.solutions[0]
+                ? run.data?.solutions.find(s => s.solution_key === selectedSolution)
                 : undefined
             }
             onReviewFocus={({ focus, subject }) => {
@@ -857,7 +862,7 @@ function InteractiveProject() {
                         )}
                       </span>
                       {tr(s === "review" ? "reviewStage" : s)}
-                      {n === index && run.data?.stage.includes("/") && (
+                      {n === index && run.data?.stage.includes("/") && !run.data.stage.endsWith("/balanced") && (
                         <span className="text-xs text-muted-foreground">
                           {tr(run.data.stage.split("/")[1])}
                         </span>
@@ -991,6 +996,7 @@ function InteractiveProject() {
           planId={id}
           generation={run.data}
           selectedSolution={selectedSolution}
+          chosenSolution={chosenSolution}
           savedInput={
             selected?.input_version === run.data.input_version
               ? selected.input

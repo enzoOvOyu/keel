@@ -11546,17 +11546,21 @@ export interface components {
             node_loss_gbps: number;
             lane_gbps: number;
         };
-        /** @description Comparison for the project node count, alongside exact counts from the generated host-to-Leaf connections. Alternatives do not create a second solution. */
+        /** @description Reference budgets alongside actual host-to-Leaf connection counts for this solution and network group. */
         KickoffComputeAccessReview: {
             network_group: string;
             planned_nodes: number;
-            /** @description Explicit choice only. Omission means the original automatic reference policy was used. */
+            /** @description Group size used by this wiring plan. Omitted for model-reference wiring. */
             selected_group_nodes?: number;
             options: components["schemas"]["KickoffComputeAccessOption"][];
             connected_nodes: number;
             /** @description Servers with every required distinct compute rail and plane at the planned lane rate. Available for new generations. */
             fully_connected_nodes?: number;
             connected_leaves: number;
+            /** @description Fewest distinct connected Leaf devices across all planned compute hosts in the group including hosts with zero links. */
+            min_leaf_peers_per_node?: number;
+            /** @description Most distinct connected Leaf devices on one planned compute host. */
+            max_leaf_peers_per_node?: number;
             access_links: number;
             max_affected_nodes: number;
             node_loss_gbps: number;
@@ -11578,7 +11582,7 @@ export interface components {
             /** @description Applicable catalog reference ID for this compute group. */
             compute_reference?: string;
             /**
-             * @description Project compute access grouping for eight-GPU rack servers. Omission preserves existing model-reference wiring. Does not redefine the vendor SU.
+             * @description Effective compute access grouping of a generated wiring alternative. Earlier drafts may supply this field. New interactive generations derive both sizes from the selected reference and inventory. Vendor SU sizing is independent.
              * @enum {integer}
              */
             access_group_nodes?: 32 | 64;
@@ -11631,6 +11635,8 @@ export interface components {
             };
         };
         KickoffPlanningSolution: {
+            /** @description Access group size (32 or 64) applied to eligible compute fabrics in this materialized wiring alternative. */
+            compute_access_group_nodes?: number;
             implementation_parameters?: components["schemas"]["KickoffImplementationParameters"];
             solution_key: string;
             title: string;
@@ -11720,7 +11726,7 @@ export interface components {
             state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
             stage: string;
             error: string | null;
-            /** @description A successful new generation contains one engineering plan, keyed as balanced. Historical generations may contain multiple plans. */
+            /** @description One shared equipment and placement plan. Eligible rack-server compute fabrics produce two individually exportable wiring solutions, access_32 and access_64. Other generations retain balanced. Only the explicitly staged solution supplies planning facts. */
             solutions: components["schemas"]["KickoffPlanningSolution"][];
             metrics: {
                 [key: string]: number;

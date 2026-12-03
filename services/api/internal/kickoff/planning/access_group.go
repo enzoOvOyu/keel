@@ -1,13 +1,83 @@
 package planning
 
 import (
+	"fmt"
 	"maps"
 	"math/bits"
 	"slices"
 
+	"github.com/google/uuid"
+	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
+
+// 历史草稿的接入组曾用于工程输入。新生成与设备核查均从共同的设备清单定容。
+func WithoutDraftAccessGrouping(in c.KickoffInteractiveInput) c.KickoffInteractiveInput {
+	if in.SiteConstraints == nil || !slices.ContainsFunc(value(in.SiteConstraints.NetworkRequirements), func(r c.KickoffSiteNetworkRequirement) bool { return r.AccessGroupNodes != nil }) {
+		return in
+	}
+	site := *in.SiteConstraints
+	requirements := slices.Clone(*site.NetworkRequirements)
+	for i := range requirements {
+		requirements[i].AccessGroupNodes = nil
+	}
+	site.NetworkRequirements = &requirements
+	in.SiteConstraints = &site
+	return in
+}
+
+type wiringAlternative struct {
+	key  string
+	size int
+	site *c.KickoffSitePlanningConstraints
+}
+
+// 只为同一网络组内全部 GPU 主机均有适用接线规则的网络生成备选。两份共用设备和机柜，只改变各自计算网的接入。
+func wiringAlternatives(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) []wiringAlternative {
+	recipes := matchComputeRecipes(proposal, in.DeviceGroups, models, in.SiteConstraints)
+	eligible := map[string]bool{}
+	nodes := map[string]int{}
+	for _, g := range in.DeviceGroups {
+		if !usesGPUFabric(g.AssetType, hostPlanningRole(g)) || g.AssetType == "compute_tray" {
+			continue
+		}
+		group := value(g.NetworkGroup)
+		nodes[group] += g.Quantity
+		if permitted, seen := eligible[group]; seen && !permitted {
+			continue
+		}
+		recipe := recipes[group]
+		model, found := models[value(g.ModelRevisionId)]
+		rule := skill.ReferenceWiringForModel(scopeComputeProposal(proposal, recipe), string(value(g.Platform)), model.ModelId)
+		eligible[group] = found && g.AssetType == "server" && !recipe.conflict && recipe.reference != "" && rackAccessLayout(rule, recipe.pattern == "ethernet-dual-plane", 32).groupNodes != 0
+	}
+	groups := slices.DeleteFunc(slices.Sorted(maps.Keys(eligible)), func(group string) bool { return !eligible[group] })
+	if len(groups) == 0 {
+		return []wiringAlternative{{key: engineeringSolutionKey, site: in.SiteConstraints}}
+	}
+	var choices []wiringAlternative
+	for _, size := range []int{32, 64} {
+		site := value(in.SiteConstraints)
+		requirements := slices.Clone(value(site.NetworkRequirements))
+		for _, group := range groups {
+			i := slices.IndexFunc(requirements, func(r c.KickoffSiteNetworkRequirement) bool {
+				return r.NetworkGroup == group && r.Plane == c.KickoffRequirementCompute
+			})
+			if i < 0 {
+				i = len(requirements)
+				requirements = append(requirements, c.KickoffSiteNetworkRequirement{NetworkGroup: group, Plane: c.KickoffRequirementCompute})
+			}
+			requirements[i].AccessGroupNodes = ptr(c.KickoffSiteNetworkRequirementAccessGroupNodes(size))
+			if nodes[group] >= 32 {
+				requirements[i].CompactReferenceSu = nil
+			}
+		}
+		site.NetworkRequirements = &requirements
+		choices = append(choices, wiringAlternative{key: fmt.Sprintf("access_%d", size), size: size, site: &site})
+	}
+	return choices
+}
 
 // 接入组决定哪些主机可以共用 Leaf。厂商 SU 独立承担算力、机架和跨 SU 核算。
 type accessLayout struct {
@@ -80,7 +150,7 @@ func wiredRailBit(rule *skill.WiringProfile, dual bool, e pair) uint16 {
 	return 1 << (slot.plane*8 + slot.rail - 1)
 }
 
-// 备选只计算物理端口预算。本期实绩从最后一次落位布线的逐端口端接累加，包括部分可接的规划。
+// 参考预算按规则计算；每份接法的覆盖及故障影响均从该份最终逐端口端接累加。
 func computeAccessReview(units map[string]computeUnit, ds []device, pairs []pair, site *c.KickoffSitePlanningConstraints) *[]c.KickoffComputeAccessReview {
 	requirements := networkRequirements(site)
 	reviews := map[string]*c.KickoffComputeAccessReview{}
@@ -128,6 +198,7 @@ func computeAccessReview(units map[string]computeUnit, ds []device, pairs []pair
 	}
 	railCoverage := map[string]uint16{}
 	leafHosts := map[string]map[string]int64{}
+	hostPeerCount := map[string]int{}
 	for _, edge := range pairs {
 		r := hosts[edge.a]
 		group, isLeaf := leaves[edge.b]
@@ -149,9 +220,21 @@ func computeAccessReview(units map[string]computeUnit, ds []device, pairs []pair
 			r.ConnectedLeaves++
 		}
 		loads := leafHosts[edge.b]
+		if _, exists := loads[edge.a]; !exists {
+			hostPeerCount[edge.a]++
+		}
 		loads[edge.a] += int64(pairRate(edge))
 		r.MaxAffectedNodes = max(r.MaxAffectedNodes, len(loads))
 		r.NodeLossGbps = max(r.NodeLossGbps, int(loads[edge.a]/bitsPerGb))
+	}
+	for host, r := range hosts {
+		peers := hostPeerCount[host]
+		if r.MinLeafPeersPerNode == nil || peers < *r.MinLeafPeersPerNode {
+			r.MinLeafPeersPerNode = ptr(peers)
+		}
+		if r.MaxLeafPeersPerNode == nil || peers > *r.MaxLeafPeersPerNode {
+			r.MaxLeafPeersPerNode = ptr(peers)
+		}
 	}
 	out := make([]c.KickoffComputeAccessReview, 0, len(reviews))
 	for _, group := range slices.Sorted(maps.Keys(reviews)) {

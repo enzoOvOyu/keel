@@ -295,6 +295,7 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 	if matched, ok := r.Context().Value(planningModelsKey{}).(c.KickoffInteractiveInput); ok {
 		input = matched
 	}
+	input = planning.WithoutDraftAccessGrouping(input)
 	families := []string{}
 	for _, f := range input.EquipmentProfiles {
 		families = append(families, string(f))

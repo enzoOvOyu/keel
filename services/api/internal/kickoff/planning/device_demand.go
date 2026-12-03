@@ -30,6 +30,7 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 }
 
 func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string) c.KickoffDeviceDemandCheck {
+	in = WithoutDraftAccessGrouping(in)
 	result := c.KickoffDeviceDemandCheck{}
 	local := func(zh, en string) string {
 		if language == "en" {
