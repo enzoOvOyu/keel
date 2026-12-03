@@ -74,6 +74,7 @@ export function NetworkPlanningInputs({
   computeModels,
   effectiveSolution,
   review,
+  opticProfiles,
   change,
   focus,
   disabled,
@@ -84,11 +85,13 @@ export function NetworkPlanningInputs({
   computeModels?: components["schemas"]["CmdbModelRevision"][];
   effectiveSolution?: components["schemas"]["KickoffPlanningSolution"];
   review?: components["schemas"]["KickoffDeviceDemandCheck"];
+  opticProfiles?: components["schemas"]["KickoffDeviceDemandCheck"]["optic_profiles"];
   change: (value: InputModel) => void;
   focus?: PlanningInputTarget;
   disabled: boolean;
 }) {
   const w = useWords();
+  const [showOptics, setShowOptics] = useState(() => focus?.focus === "cabling" && !!focus.subject);
   const groupKeys = [
     ...new Set(value.device_groups.map((g) => g.network_group ?? "")),
   ];
@@ -969,6 +972,7 @@ export function NetworkPlanningInputs({
               change({
                 ...value,
                 cable_choices: undefined,
+                optic_choices: medium === "copper" ? undefined : value.optic_choices,
                 site_constraints: {
                   ...value.site_constraints,
                   allowed_cable_media: medium ? [medium] : undefined,
@@ -997,7 +1001,7 @@ export function NetworkPlanningInputs({
                 (media[0] === "copper") === (method === "dac"),
             )}
             onChange={(cabling_method) =>
-              change({ ...value, cabling_method, cable_choices: undefined })
+              change({ ...value, cabling_method, cable_choices: undefined, optic_choices: undefined })
             }
           />
           {selectedMethod === "recommend" && (
@@ -1030,6 +1034,42 @@ export function NetworkPlanningInputs({
                 })
               }
             />
+          )}
+          {!!opticProfiles?.length && (
+            <div className="space-y-2 border-t pt-3">
+              <Button type="button" variant="outline" size="sm"
+                aria-expanded={showOptics}
+                onClick={() => setShowOptics(!showOptics)}>
+                {showOptics ? w("收起光模块选型", "Hide optic choices") : w("指定光模块", "Choose optics")}
+              </Button>
+              {showOptics && opticProfiles.map((profile) => {
+                const selected = value.optic_choices?.[profile.key] ?? "";
+                return (
+                  <label key={profile.key} className="grid gap-1 text-sm">
+                    <span>{profile.group_key} · {profile.label}</span>
+                    <select className="h-9 rounded-md border bg-background px-2" disabled={disabled}
+                      value={selected} onChange={(event) => {
+                        const choices = { ...value.optic_choices };
+                        if (event.target.value) choices[profile.key] = event.target.value;
+                        else delete choices[profile.key];
+                        change({ ...value, optic_choices: Object.keys(choices).length ? choices : undefined });
+                      }}>
+                      <option value="">{w("自动匹配", "Automatic")}</option>
+                      {selected && !profile.candidates.some((option) => option.model_revision_id === selected) &&
+                        <option value={selected} disabled>{w("当前选型不兼容", "Current choice is incompatible")}</option>}
+                      {profile.candidates.map((option) => <option key={option.model_revision_id}
+                        value={option.model_revision_id}>{option.label}</option>)}
+                    </select>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+          {Object.keys(value.optic_choices ?? {}).length > 0 && (
+            <Button type="button" variant="ghost" size="sm" disabled={disabled}
+              onClick={() => change({ ...value, optic_choices: undefined })}>
+              {w("恢复全部自动选型", "Restore automatic optic selection")}
+            </Button>
           )}
         </>
       ),

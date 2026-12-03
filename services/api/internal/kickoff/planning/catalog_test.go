@@ -19,7 +19,7 @@ func TestTypedCatalogIgnoresLegacyProductKind(t *testing.T) {
 		if !legacy {
 			delete(ext, "product_kind")
 		}
-		requirements := opticRequirements(pairs, records, []cm.CmdbModelRevision{m}, kinds)
+		requirements := opticRequirements(pairs, records, makeCableIndex([]cm.CmdbModelRevision{m}, kinds), nil, c.KickoffInteractiveInput{})
 		if len(requirements) != 1 || len(value(requirements[0].CableCandidates)) != 1 || value(requirements[0].Quantity) != 2 {
 			t.Fatalf("authoritative optic omitted: %+v", requirements)
 		}

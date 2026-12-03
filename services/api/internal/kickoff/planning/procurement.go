@@ -46,7 +46,7 @@ func apcConnector(connector string) bool {
 // Missing direct cables become explicit procurement requirements. Optic candidates
 // are not chosen or installed from an electrical connector alone: cooling, branch
 // mode, fiber and reach remain distinct from a device's native port capability.
-func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, catalog []cm.CmdbModelRevision, kinds ModelKinds, methods ...string) []c.KickoffPlanningRecord {
+func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, index *cableIndex, devices map[string]device, in c.KickoffInteractiveInput) []c.KickoffPlanningRecord {
 	unmatched := map[string]bool{}
 	for _, r := range records {
 		if r.Kind == "connection" && r.ModelRevisionId == nil {
@@ -57,8 +57,8 @@ func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, catalog 
 	physicalSeen := map[string]bool{}
 	for _, e := range pairs {
 		method := ""
-		if len(methods) > 0 && !isManagementPlane(e.plane) {
-			method = methods[0]
+		if !isManagementPlane(e.plane) {
+			method = string(value(in.CablingMethod))
 		}
 		if method == "dac" || method == "aoc" {
 			continue
@@ -77,7 +77,7 @@ func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, catalog 
 				continue
 			}
 			physicalSeen[physicalKey] = true
-			modeCount, channelRate := 1, int64(commonSpeed(e.ap, e.bp))
+			modeCount, channelRate := 1, int64(pairRate(e))
 			if isPlannedChannel(endpoint.port) && len(value(endpoint.port.BreakoutModes)) > 0 {
 				mode := value(endpoint.port.BreakoutModes)[0]
 				modeCount = mode.ChildCount
@@ -88,26 +88,17 @@ func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, catalog 
 				continue
 			}
 			rate := int64(modeCount) * channelRate
-			key := fmt.Sprintf("%s|%s|%s|%d|%s", e.plane, e.technology, value(connector), rate, modeName)
+			profile := index.profile(devices[endpoint.device], endpoint.port, e)
+			pin := value(in.OpticChoices)[profile.key()]
+			key := fmt.Sprintf("%s|%s|%s|%d|%s|%s|%s", e.plane, e.technology, value(connector), rate, modeName, profile.shell, pin)
 			if groups[key] == nil {
 				opts := []c.KickoffPlanningCableCandidate{}
-				seen := map[uuid.UUID]bool{}
-				for _, m := range catalog {
+				for _, m := range index.endpointOptics(endpoint.port, channelRate, e.technology, profile.shell) {
+					if (pin != uuid.Nil && pin != m.ModelRevisionId) || (method == "apc" && !apcConnector(opticConnector(m))) {
+						continue
+					}
 					x := Ext(m)
-					if seen[m.ModelRevisionId] || modelKind(m, kinds) != "optic" || !strings.EqualFold(str(x, "electrical_connector"), value(connector)) || int64Number(x, "aggregate_speed_bps") != int64(rate) || !supportsProtocol(m, e.technology) {
-						continue
-					}
-					if method == "apc" && !apcConnector(opticConnector(m)) {
-						continue
-					}
-					if modeCount > 1 && (int(number(x, "optical_port_count")) != modeCount || int64Number(x, "per_optical_port_speed_bps") != channelRate) {
-						continue
-					}
-					if modeCount == 1 && number(x, "optical_port_count") > 1 && (number(x, "per_optical_port_speed_bps") == 0 || number(x, "per_optical_port_speed_bps") < float32(rate)) {
-						continue
-					}
-					seen[m.ModelRevisionId] = true
-					opts = append(opts, c.KickoffPlanningCableCandidate{ModelRevisionId: m.ModelRevisionId, Label: cableLabel(catalog, m.ModelRevisionId), ConnectorA: ptr(str(x, "electrical_connector")), ConnectorB: ptr(str(x, "optical_connector")), AggregateSpeedBps: ptr(int64(rate))})
+					opts = append(opts, c.KickoffPlanningCableCandidate{ModelRevisionId: m.ModelRevisionId, Label: cableRevisionLabel(m), ConnectorA: ptr(str(x, "electrical_connector")), ConnectorB: ptr(str(x, "optical_connector")), AggregateSpeedBps: ptr(rate)})
 				}
 				sort.Slice(opts, func(i, j int) bool { return opts[i].ModelRevisionId.String() < opts[j].ModelRevisionId.String() })
 				groups[key] = &c.KickoffPlanningRecord{RecordKey: "51-optic:" + key, Kind: "bom", Label: value(connector), Plane: ptr(e.plane), Technology: ptr(e.technology), ConnectorA: connector, TargetSpeedBps: ptr(int64(rate)), Quantity: ptr(0), QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement), ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("optic_requirement")), Status: "optic_qualification_required", CableCandidates: &opts, Message: ptr("按唯一物理笼口计数；所选模式分别匹配聚合速率及通道速率。模块与配套光纤是组合候选，不是已安装实物 / Unique physical cages, exact channel mode; optical assembly candidates")}

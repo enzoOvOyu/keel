@@ -7095,6 +7095,7 @@ func (e KickoffComputeAccessReviewNodeKind) Valid() bool {
 
 // Defines values for KickoffDeviceDemandActionFocus.
 const (
+	KickoffDeviceDemandActionFocusCabling      KickoffDeviceDemandActionFocus = "cabling"
 	KickoffDeviceDemandActionFocusDevices      KickoffDeviceDemandActionFocus = "devices"
 	KickoffDeviceDemandActionFocusModel        KickoffDeviceDemandActionFocus = "model"
 	KickoffDeviceDemandActionFocusPowerReserve KickoffDeviceDemandActionFocus = "power-reserve"
@@ -7105,6 +7106,8 @@ const (
 // Valid indicates whether the value is a known member of the KickoffDeviceDemandActionFocus enum.
 func (e KickoffDeviceDemandActionFocus) Valid() bool {
 	switch e {
+	case KickoffDeviceDemandActionFocusCabling:
+		return true
 	case KickoffDeviceDemandActionFocusDevices:
 		return true
 	case KickoffDeviceDemandActionFocusModel:
@@ -23333,8 +23336,11 @@ type KickoffDeviceDemandCheck struct {
 	ComputeNetworks              *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
 	EffectiveNetworkRequirements *[]KickoffSiteNetworkRequirement  `json:"effective_network_requirements,omitempty"`
 	EffectiveStorageRequirements *[]KickoffSiteStorageGroup        `json:"effective_storage_requirements,omitempty"`
-	PowerEstimates               *[]KickoffPlanningPowerEstimate   `json:"power_estimates,omitempty"`
-	Sections                     *[]KickoffDeviceDemandSection     `json:"sections,omitempty"`
+
+	// OpticProfiles Active pluggable port profiles with common published endpoint choices for their planned peers. Final fiber length is selected after placement.
+	OpticProfiles  *[]KickoffOpticProfile          `json:"optic_profiles,omitempty"`
+	PowerEstimates *[]KickoffPlanningPowerEstimate `json:"power_estimates,omitempty"`
+	Sections       *[]KickoffDeviceDemandSection   `json:"sections,omitempty"`
 }
 
 // KickoffDeviceDemandSection defines model for KickoffDeviceDemandSection.
@@ -24060,10 +24066,13 @@ type KickoffInteractiveInput struct {
 	IncludeStorage    *bool                                      `json:"include_storage,omitempty"`
 	NetworkTechnology KickoffInteractiveInputNetworkTechnology   `json:"network_technology"`
 	Objectives        []string                                   `json:"objectives"`
-	PathSegments      *[]KickoffPlanningPath                     `json:"path_segments,omitempty"`
-	Policy            *KickoffPlanningPolicy                     `json:"policy,omitempty"`
-	ResourceSourceIds *[]openapi_types.UUID                      `json:"resource_source_ids,omitempty"`
-	Resources         []KickoffInteractiveRackResource           `json:"resources"`
+
+	// OpticChoices Optional exact optic revision per device-group port profile key returned by device demand review. Omit a key for automatic selection.
+	OpticChoices      *map[string]openapi_types.UUID   `json:"optic_choices,omitempty"`
+	PathSegments      *[]KickoffPlanningPath           `json:"path_segments,omitempty"`
+	Policy            *KickoffPlanningPolicy           `json:"policy,omitempty"`
+	ResourceSourceIds *[]openapi_types.UUID            `json:"resource_source_ids,omitempty"`
+	Resources         []KickoffInteractiveRackResource `json:"resources"`
 
 	// RoomLayouts Versioned project planning layouts. Model dimensions are resolved from exact catalog revisions; these are not installed coordinates or CMDB facts.
 	RoomLayouts     *[]KickoffRoomLayoutSpecification `json:"room_layouts,omitempty"`
@@ -24550,6 +24559,14 @@ type KickoffNodeRateLoss struct {
 	LostGbps      int `json:"lost_gbps"`
 	Nodes         int `json:"nodes"`
 	RemainingGbps int `json:"remaining_gbps"`
+}
+
+// KickoffOpticProfile defines model for KickoffOpticProfile.
+type KickoffOpticProfile struct {
+	Candidates []KickoffPlanningCableCandidate `json:"candidates"`
+	GroupKey   string                          `json:"group_key"`
+	Key        string                          `json:"key"`
+	Label      string                          `json:"label"`
 }
 
 // KickoffOverride defines model for KickoffOverride.

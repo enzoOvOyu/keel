@@ -61781,6 +61781,14 @@
               "type": "string"
             }
           },
+          "optic_choices": {
+            "description": "Optional exact optic revision per device-group port profile key returned by device demand review. Omit a key for automatic selection.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "cable_choices": {
             "description": "Explicit catalog SKU choices for grouped connection specifications; independent of physical installed length.",
             "type": "array",
@@ -93822,6 +93830,32 @@
           }
         }
       },
+      "KickoffOpticProfile": {
+        "type": "object",
+        "required": [
+          "key",
+          "group_key",
+          "label",
+          "candidates"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "group_key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningCableCandidate"
+            }
+          }
+        }
+      },
       "KickoffDeviceDemandSection": {
         "type": "object",
         "additionalProperties": false,
@@ -93866,7 +93900,8 @@
               "model",
               "room",
               "power-reserve",
-              "site"
+              "site",
+              "cabling"
             ]
           },
           "subject": {
@@ -93884,6 +93919,13 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "optic_profiles": {
+            "description": "Active pluggable port profiles with common published endpoint choices for their planned peers. Final fiber length is selected after placement.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffOpticProfile"
             }
           },
           "sections": {

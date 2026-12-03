@@ -1,0 +1,128 @@
+{
+  "published": "2026-12-03",
+  "configurations": [
+    {
+      "name": "NVIDIA QM9700",
+      "model_id": "7a412224-759b-48f5-8a12-9dd712e7fda1",
+      "variant_id": "a38ff857-0dae-4581-96e7-939cb5c883e1",
+      "based_on_revision_id": "f7ee24fb-97e3-45b2-925b-d29eae78bc59",
+      "model_revision_id": "9607b87e-9757-4806-bf6e-574b4c4cfaab",
+      "port_module_requirements": [
+        {
+          "template_paths": [
+            "ports/1",
+            "ports/10",
+            "ports/11",
+            "ports/12",
+            "ports/13",
+            "ports/14",
+            "ports/15",
+            "ports/16",
+            "ports/17",
+            "ports/18",
+            "ports/19",
+            "ports/2",
+            "ports/20",
+            "ports/21",
+            "ports/22",
+            "ports/23",
+            "ports/24",
+            "ports/25",
+            "ports/26",
+            "ports/27",
+            "ports/28",
+            "ports/29",
+            "ports/3",
+            "ports/30",
+            "ports/31",
+            "ports/32",
+            "ports/4",
+            "ports/5",
+            "ports/6",
+            "ports/7",
+            "ports/8",
+            "ports/9"
+          ],
+          "cooling_shell": "finned_top"
+        }
+      ],
+      "source_url": "https://docs.nvidia.com/dgx-superpod/design-guide-cabling-data-centers/latest/ndr-components.html"
+    },
+    {
+      "name": "DGX B200 · 选装主机管理",
+      "model_id": "05c56846-351f-44bc-a5c5-0ebfcdc01265",
+      "variant_id": "c64c1d38-935f-47d9-bb7a-c2c2795d47d1",
+      "based_on_revision_id": "d3544013-4745-402b-a599-c28eb934be83",
+      "model_revision_id": "29bd5423-6c01-45e5-beea-1e72e4dc0d75",
+      "port_module_requirements": [
+        {
+          "template_paths": [
+            "cluster/OSFP1",
+            "cluster/OSFP2",
+            "cluster/OSFP3",
+            "cluster/OSFP4"
+          ],
+          "cooling_shell": "flat_top"
+        }
+      ],
+      "source_url": "https://docs.nvidia.com/dgx-basepod/reference-architecture-infrastructure-foundation-enterprise-ai/latest/reference-architectures.html"
+    },
+    {
+      "name": "DGX B200 · AC",
+      "model_id": "05c56846-351f-44bc-a5c5-0ebfcdc01265",
+      "variant_id": "0f4322d2-193b-4646-935c-87ff152889b4",
+      "based_on_revision_id": "c84986a7-78de-4f55-aa14-b10adca0cb5b",
+      "model_revision_id": "deed74a5-955a-4b92-8f71-7fbf19bae382",
+      "port_module_requirements": [
+        {
+          "template_paths": [
+            "cluster/OSFP1",
+            "cluster/OSFP2",
+            "cluster/OSFP3",
+            "cluster/OSFP4"
+          ],
+          "cooling_shell": "flat_top"
+        }
+      ],
+      "source_url": "https://docs.nvidia.com/dgx-basepod/reference-architecture-infrastructure-foundation-enterprise-ai/latest/reference-architectures.html"
+    },
+    {
+      "name": "DGX B200 · 参考配置",
+      "model_id": "7b904901-3919-5db1-bf5d-418190ac78cb",
+      "variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+      "based_on_revision_id": "0cca4a05-a3c8-4fe6-bf5e-bc538e57a513",
+      "model_revision_id": "24836ede-2fc1-4a27-8af3-a474f0737e81",
+      "port_module_requirements": [
+        {
+          "template_paths": [
+            "cluster/OSFP1",
+            "cluster/OSFP2",
+            "cluster/OSFP3",
+            "cluster/OSFP4"
+          ],
+          "cooling_shell": "flat_top"
+        }
+      ],
+      "source_url": "https://docs.nvidia.com/dgx-basepod/reference-architecture-infrastructure-foundation-enterprise-ai/latest/reference-architectures.html"
+    },
+    {
+      "name": "DGX H200 · 参考配置",
+      "model_id": "2aa16539-7bf5-57ab-b5bc-947fb2c1fb08",
+      "variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+      "based_on_revision_id": "626b3eb9-bdc1-5989-920b-f53beb83ccd3",
+      "model_revision_id": "dc221705-5225-4e59-b54b-95788a20de80",
+      "port_module_requirements": [
+        {
+          "template_paths": [
+            "cluster/OSFP1",
+            "cluster/OSFP2",
+            "cluster/OSFP3",
+            "cluster/OSFP4"
+          ],
+          "cooling_shell": "flat_top"
+        }
+      ],
+      "source_url": "https://docs.nvidia.com/dgx-basepod/reference-architecture-infrastructure-foundation-enterprise-ai/latest/reference-architectures.html"
+    }
+  ]
+}

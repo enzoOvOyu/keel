@@ -63,6 +63,40 @@ func (s *Service) PlanningCatalog(ctx context.Context, p iam.Principal) ([]c.Cmd
 	return out, rows.Err()
 }
 
+// PlanningInterconnects loads only optical/material specifications for the draft.
+func (s *Service) PlanningInterconnects(ctx context.Context, p iam.Principal, pinned []uuid.UUID) ([]c.CmdbModelRevision, map[uuid.UUID]c.CmdbModelType, map[uuid.UUID]string, error) {
+	tenantRead, err := s.tenantCatalogRead(importContext(ctx, &p))
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `WITH allowed AS (
+        SELECT r.model_revision_id,r.variant_id,r.created_at FROM cmdb.model_revision r
+        JOIN cmdb.product_model m USING(model_id) WHERE m.model_type IN('optic','cable') AND r.state='published'
+        AND (r.tenant_id IS NULL OR (r.tenant_id=$1 AND $2))
+    ), latest AS (SELECT DISTINCT ON (variant_id) model_revision_id FROM allowed ORDER BY variant_id,created_at DESC,model_revision_id DESC)
+    SELECT r.model_revision_id,r.extensions,m.model_type,m.model_name FROM cmdb.model_revision r JOIN cmdb.product_model m USING(model_id)
+    WHERE r.model_revision_id IN (SELECT model_revision_id FROM latest UNION ALL SELECT model_revision_id FROM allowed WHERE model_revision_id=ANY($3::uuid[]))`, p.TenantID, tenantRead, pinned)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	defer rows.Close()
+	revisions := []c.CmdbModelRevision{}
+	kinds := map[uuid.UUID]c.CmdbModelType{}
+	labels := map[uuid.UUID]string{}
+	for rows.Next() {
+		var model c.CmdbModelRevision
+		var kind c.CmdbModelType
+		var name string
+		if err := rows.Scan(&model.ModelRevisionId, &model.Specification.Extensions, &kind, &name); err != nil {
+			return nil, nil, nil, err
+		}
+		kinds[model.ModelRevisionId] = kind
+		labels[model.ModelRevisionId] = name
+		revisions = append(revisions, model)
+	}
+	return revisions, kinds, labels, rows.Err()
+}
+
 // ImportModelTypes exposes the authoritative classification without adding fields
 // to a Revision DTO or relying on legacy extension metadata.
 func (s *Service) ImportModelTypes(ctx context.Context, p iam.Principal, ids []uuid.UUID) (map[uuid.UUID]c.CmdbModelType, error) {

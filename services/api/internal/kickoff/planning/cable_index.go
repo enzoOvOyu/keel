@@ -17,12 +17,13 @@ type opticalAssembly struct {
 	knownA, knownB, fiberKnown bool
 }
 type cableIndex struct {
-	direct       map[string][]cm.CmdbModelRevision
-	fibers       []cm.CmdbModelRevision
-	optics       map[string][]cm.CmdbModelRevision
-	assemblies   map[string][]opticalAssembly
-	requirements map[uuid.UUID]map[string]string
-	models       map[uuid.UUID]cm.CmdbModelRevision
+	direct         map[string][]cm.CmdbModelRevision
+	fibers         []cm.CmdbModelRevision
+	optics         map[string][]cm.CmdbModelRevision
+	assemblies     map[string][]opticalAssembly
+	shellAmbiguity map[opticPort]bool
+	requirements   map[uuid.UUID]map[string]string
+	models         map[uuid.UUID]cm.CmdbModelRevision
 }
 
 func connectorKey(a, b string) string {
@@ -51,7 +52,7 @@ func splitterRateMatches(x map[string]interface{}, mode cm.CmdbBreakoutMode) boo
 }
 
 func makeCableIndex(catalog []cm.CmdbModelRevision, kinds ModelKinds) *cableIndex {
-	index := &cableIndex{direct: map[string][]cm.CmdbModelRevision{}, optics: map[string][]cm.CmdbModelRevision{}, assemblies: map[string][]opticalAssembly{}, requirements: map[uuid.UUID]map[string]string{}, models: map[uuid.UUID]cm.CmdbModelRevision{}}
+	index := &cableIndex{shellAmbiguity: map[opticPort]bool{}, direct: map[string][]cm.CmdbModelRevision{}, optics: map[string][]cm.CmdbModelRevision{}, assemblies: map[string][]opticalAssembly{}, requirements: map[uuid.UUID]map[string]string{}, models: map[uuid.UUID]cm.CmdbModelRevision{}}
 	for _, m := range catalog {
 		index.models[m.ModelRevisionId] = m
 		x := Ext(m)

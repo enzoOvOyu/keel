@@ -1722,6 +1722,14 @@ export function PlanningInputs({
           computeModels={computeModels}
           effectiveSolution={effectiveSolution}
           review={review}
+          opticProfiles={
+            demandCheck.variables?.device_groups === value.device_groups &&
+            demandCheck.variables?.site_constraints === value.site_constraints &&
+            demandCheck.variables?.network_technology === value.network_technology &&
+            demandCheck.variables?.cabling_method === value.cabling_method
+              ? demandCheck.data?.optic_profiles
+              : undefined
+          }
           focus={focus}
           disabled={disabled}
           change={change}

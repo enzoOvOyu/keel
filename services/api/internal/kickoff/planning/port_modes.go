@@ -230,10 +230,13 @@ func ApplyNetworkIntent(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 }
 
 func permittedCable(model cm.CmdbModelRevision, in c.KickoffInteractiveInput) bool {
+	return allowsCableMedium(cableMedium(str(Ext(model), "cable_construction")), in)
+}
+
+func allowsCableMedium(medium string, in c.KickoffInteractiveInput) bool {
 	if in.SiteConstraints == nil || len(value(in.SiteConstraints.AllowedCableMedia)) == 0 {
 		return true
 	}
-	medium := cableMedium(str(Ext(model), "cable_construction"))
 	for _, allowed := range value(in.SiteConstraints.AllowedCableMedia) {
 		if string(allowed) == medium {
 			return true

@@ -12239,6 +12239,10 @@ export interface components {
             objectives: string[];
             /** @description Customer context for the planning Skill. Only confirmed structured inputs affect the deterministic planner. */
             customer_notes?: string[];
+            /** @description Optional exact optic revision per device-group port profile key returned by device demand review. Omit a key for automatic selection. */
+            optic_choices?: {
+                [key: string]: string;
+            };
             /** @description Explicit catalog SKU choices for grouped connection specifications; independent of physical installed length. */
             cable_choices?: {
                 compatibility_key: string;
@@ -19478,6 +19482,12 @@ export interface components {
                 unit?: string;
             }[];
         };
+        KickoffOpticProfile: {
+            key: string;
+            group_key: string;
+            label: string;
+            candidates: components["schemas"]["KickoffPlanningCableCandidate"][];
+        };
         KickoffDeviceDemandSection: {
             /** @enum {string} */
             area: "equipment" | "compute" | "access" | "oob" | "power";
@@ -19486,11 +19496,13 @@ export interface components {
         KickoffDeviceDemandAction: {
             check: string;
             /** @enum {string} */
-            focus: "devices" | "model" | "room" | "power-reserve" | "site";
+            focus: "devices" | "model" | "room" | "power-reserve" | "site" | "cabling";
             subject?: string;
         };
         KickoffDeviceDemandCheck: {
             checks: string[];
+            /** @description Active pluggable port profiles with common published endpoint choices for their planned peers. Final fiber length is selected after placement. */
+            optic_profiles?: components["schemas"]["KickoffOpticProfile"][];
             sections?: components["schemas"]["KickoffDeviceDemandSection"][];
             compute_networks?: components["schemas"]["KickoffEffectiveComputeNetwork"][];
             effective_network_requirements?: components["schemas"]["KickoffSiteNetworkRequirement"][];

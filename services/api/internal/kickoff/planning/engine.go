@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-03.6"
+const Version = "planning-2026-12-03.7"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -1115,6 +1115,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		}
 		record.Item = connectionItem(key, e, engineering)
 		e = cableLinkProfile(e)
+		pins := index.pins(in, e, a, b)
 		minL, maxL, basis := cableRouteRange(a, b, ar, br, graph, cache, p)
 		if ar != nil && br != nil && (value(ar.input.Site) != value(br.input.Site) || value(ar.input.Room) != value(br.input.Room) || value(ar.input.Row) != value(br.input.Row)) {
 			cross++
@@ -1130,9 +1131,10 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		opticalByID := map[uuid.UUID]opticalAssembly{}
 		pool := append([]cm.CmdbModelRevision{}, index.direct[connectorKey(value(e.ap.Connector), value(e.bp.Connector))]...)
 		management := isManagementPlane(e.plane)
-		if management || (method != "dac" && method != "aoc") {
+		if (management || (method != "dac" && method != "aoc")) &&
+			!index.ambiguousShell(a, e.ap, e) && !index.ambiguousShell(b, e.bp, e) {
 			for _, option := range index.optical(e, a, b) {
-				if !opticalMethodFits(e, option.fiber, in) {
+				if !opticalMethodFits(e, option.fiber, in) || !pins.allows(option.a.ModelRevisionId, option.b.ModelRevisionId) {
 					continue
 				}
 				pa, pb := opticPhysicalKey(e.a, e.ap), opticPhysicalKey(e.b, e.bp)
@@ -1161,7 +1163,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			seenCandidates[m.ModelRevisionId] = true
 			x := Ext(m)
 			_, optical := opticalByID[m.ModelRevisionId]
-			if !optical && !directCableFits(e, m, in) {
+			if !optical && (pins != (opticPins{}) || !directCableFits(e, m, in)) {
 				continue
 			}
 			route := routeRange{minL, maxL, basis}
@@ -1364,7 +1366,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		lo, hi, basis := cableRouteRange(a, b, byRack[a.rack], byRack[b.rack], mediumGraphs[medium], mediumCaches[medium], p)
 		return lo + p.ServiceSlackM, hi + p.ServiceSlackM, basis
 	}
-	channelBOM, selectedChannels, assemblyMeters, assemblySlack := selectChannelAssemblies(pairs, out, index, in, routeAssembly)
+	channelBOM, selectedChannels, assemblyMeters, assemblySlack := selectChannelAssemblies(pairs, out, index, in, byDevice, routeAssembly)
 	opticalBOM, selectedOptical, opticalMeters, opticalSlack := selectOpticalSplitters(pairs, out, index, in, byDevice, opticRows, opticSeen, catalog, routeAssembly)
 	if selectedChannels+selectedOptical > 0 {
 		bom = append(bom, channelBOM...)
@@ -1395,11 +1397,13 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		fieldLinks = append(fieldLinks, e)
 		if _, ok := opticSeen[opticPhysicalKey(e.a, e.ap)]; !ok {
 			if _, other := opticSeen[opticPhysicalKey(e.b, e.bp)]; !other {
-				unmatched = append(unmatched, e)
+				if index.pins(in, e, byDevice[e.a], byDevice[e.b]) == (opticPins{}) {
+					unmatched = append(unmatched, e)
+				}
 			}
 		}
 	}
-	bom = append(bom, opticRequirements(fieldLinks, out, catalog, kinds, string(value(in.CablingMethod)))...)
+	bom = append(bom, opticRequirements(fieldLinks, out, index, byDevice, in)...)
 	bom = append(bom, channelAssemblies(unmatched, catalog, kinds, in)...)
 	for id, row := range opticRows {
 		bom = append(bom, c.KickoffPlanningRecord{RecordKey: "51-optic-sku:" + id.String(), Kind: "bom", Label: row.label, ModelRevisionId: ptr(id), Plane: ptr(row.plane), Quantity: ptr(row.count), QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement), ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("optic_requirement")), Status: opticCompatibleStatus(row.known), Message: ptr(qualificationConditions(row.model))})
@@ -2243,6 +2247,7 @@ func SamePlacementInputs(a, b c.KickoffInteractiveInput) bool {
 	normalize := func(v c.KickoffInteractiveInput) []byte {
 		v.PathSegments = nil
 		v.CableChoices = nil
+		v.OpticChoices = nil
 		v.CablingMethod = nil
 		v.ResourceSourceIds = nil
 		v.DisplayName = ""

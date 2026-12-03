@@ -17,9 +17,34 @@ type assemblyLink struct {
 	record *c.KickoffPlanningRecord
 }
 
+// Check the catalog shape before routing any of a breakout cable's branches.
+func channelCableFits(e pair, m cm.CmdbModelRevision, in c.KickoffInteractiveInput) bool {
+	if !isPlannedChannel(e.ap) && !isPlannedChannel(e.bp) {
+		return false
+	}
+	_, _, parent, _ := splitterPorts(e)
+	if len(value(parent.BreakoutModes)) != 1 {
+		return false
+	}
+	mode := value(parent.BreakoutModes)[0]
+	x := Ext(m)
+	if !supportsProtocol(m, e.technology) || (!isManagementPlane(e.plane) && !methodAllows(m, in)) ||
+		number(x, "length_m") <= 0 || int64Number(x, "aggregate_speed_bps") != int64(mode.ChildSpeedBps)*int64(mode.ChildCount) {
+		return false
+	}
+	a, b := splitterEnds(x)
+	if connectorKey(a, b) != connectorKey(value(e.ap.Connector), value(e.bp.Connector)) {
+		return false
+	}
+	if isPlannedChannel(e.ap) && isPlannedChannel(e.bp) {
+		return strings.Contains(strings.ToLower(str(x, "signaling_family")), "twin-port")
+	}
+	return str(x, "cable_topology") == "splitter" && splitterRateMatches(x, mode)
+}
+
 // A breakout assembly is bought once per parent cage. Its planned connections
 // share a procurement reference, and unused branches create no connections.
-func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, index *cableIndex, in c.KickoffInteractiveInput, route func(pair, string) (float32, float32, string)) ([]c.KickoffPlanningRecord, int, float32, float32) {
+func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, index *cableIndex, in c.KickoffInteractiveInput, devices map[string]device, route func(pair, string) (float32, float32, string)) ([]c.KickoffPlanningRecord, int, float32, float32) {
 	byKey := map[string]*c.KickoffPlanningRecord{}
 	for i := range records {
 		r := &records[i]
@@ -38,6 +63,9 @@ func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, in
 		}
 		if isPlannedChannel(e.bp) {
 			cageUse[opticPhysicalKey(e.b, e.bp)]++
+		}
+		if index.pins(in, e, devices[e.a], devices[e.b]) != (opticPins{}) {
+			continue
 		}
 		if r := byKey["40-"+plannedConnectionKey(e)]; r != nil {
 			groups[assemblyAnchor(e)] = append(groups[assemblyAnchor(e)], assemblyLink{pair: e, record: r})
@@ -71,15 +99,7 @@ func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, in
 			length := number(x, "length_m")
 			preferred := !isManagementPlane(first.plane) && preferredCable(m, in)
 			if length <= 0 || (chosenLength > 0 && ((chosenPreferred && !preferred) || (chosenPreferred == preferred && length >= chosenLength))) ||
-				!supportsProtocol(m, first.technology) || (!isManagementPlane(first.plane) && !methodAllows(m, in)) ||
-				int64Number(x, "aggregate_speed_bps") != rate*int64(mode.ChildCount) {
-				continue
-			}
-			if twin {
-				if !strings.Contains(strings.ToLower(str(x, "signaling_family")), "twin-port") {
-					continue
-				}
-			} else if str(x, "cable_topology") != "splitter" || !splitterRateMatches(x, mode) {
+				!channelCableFits(first.pair, m, in) {
 				continue
 			}
 			cableA, cableB := splitterEnds(x)

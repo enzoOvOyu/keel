@@ -30,6 +30,10 @@ func DeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 }
 
 func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string) c.KickoffDeviceDemandCheck {
+	return ReviewDeviceDemandWithMaterials(in, models, language, nil, nil)
+}
+
+func ReviewDeviceDemandWithMaterials(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string, materials []cm.CmdbModelRevision, kinds ModelKinds) c.KickoffDeviceDemandCheck {
 	in = WithoutDraftAccessGrouping(in)
 	result := c.KickoffDeviceDemandCheck{}
 	local := func(zh, en string) string {
@@ -193,6 +197,7 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 				"site", "network_requirements:compute:"+key)
 		}
 		sized, modeIssues := ApplyProposalModes(draft, proposal, models)
+		sized = ApplyWiringLayout(sized, proposal, models)
 		sized, suggestions := SizeSwitches(sized, proposal, models)
 		requirements := networkRequirements(draft.SiteConstraints)
 		for _, network := range scopedNetworks {
@@ -277,6 +282,12 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 		draftPairs, networkIssues := networkWithSite(devices, proposal, sized.SiteConstraints, placementRouting{recordSwitchPlane: func(key string, plane computePlaneMask) {
 			planes[key] = plane
 		}})
+		if materials != nil {
+			profiles := reviewOptics(sized, devices, draftPairs, makeCableIndex(materials, kinds), local, action)
+			if len(profiles) > 0 {
+				result.OpticProfiles = &profiles
+			}
+		}
 		checkPlacement := len(sized.Resources) > 0 && len(draft.DeviceGroups) == len(in.DeviceGroups)
 		if checkPlacement {
 			policy := Policy(sized)

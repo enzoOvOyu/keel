@@ -63,9 +63,11 @@ func indexOpticalSplitters(index *cableIndex) []opticalSplitter {
 	return out
 }
 
-func (s opticalSplitter) plan(links []assemblyLink, index *cableIndex, devices map[string]device, seen map[string]uuid.UUID, in c.KickoffInteractiveInput, route func(pair, string) (float32, float32, string)) (plannedSplitter, bool) {
-	first := links[0]
-	cage, _, port, _ := splitterPorts(first.pair)
+func (s opticalSplitter) matchesEndpoints(e pair, index *cableIndex, devices map[string]device, in c.KickoffInteractiveInput) bool {
+	a, b, port, branch := splitterPorts(e)
+	if !isPlannedChannel(port) || isPlannedChannel(branch) || len(value(port.BreakoutModes)) != 1 {
+		return false
+	}
 	mode := value(port.BreakoutModes)[0]
 	spec, source := Ext(s.fiber), Ext(s.source)
 	children := int(int64Number(spec, "branch_count"))
@@ -73,24 +75,42 @@ func (s opticalSplitter) plan(links []assemblyLink, index *cableIndex, devices m
 	if children < 2 || int64Number(spec, "branch_speed_bps") != rate ||
 		int64Number(source, "optical_port_count")*int64(children) != int64(mode.ChildCount) ||
 		int64Number(source, "per_optical_port_speed_bps") != int64(children)*rate ||
-		!supportsProtocol(s.source, first.technology) || !supportsProtocol(s.branch, first.technology) ||
-		!opticalMethodFits(first.pair, s.fiber, in) {
+		!supportsProtocol(s.source, e.technology) || !supportsProtocol(s.branch, e.technology) ||
+		!opticalMethodFits(e, s.fiber, in) {
+		return false
+	}
+	sourceShell, branchShell := index.endpointShell(devices[a], port), index.endpointShell(devices[b], branch)
+	return pairRate(e) == int(rate) &&
+		strings.EqualFold(value(port.Connector), str(source, "electrical_connector")) &&
+		strings.EqualFold(value(branch.Connector), str(Ext(s.branch), "electrical_connector")) &&
+		(sourceShell == "" || sourceShell == str(source, "cooling_shell")) &&
+		(branchShell == "" || branchShell == str(Ext(s.branch), "cooling_shell"))
+}
+
+func (s opticalSplitter) plan(links []assemblyLink, index *cableIndex, devices map[string]device, seen map[string]uuid.UUID, in c.KickoffInteractiveInput, route func(pair, string) (float32, float32, string)) (plannedSplitter, bool) {
+	first := links[0]
+	cage, _, port, _ := splitterPorts(first.pair)
+	if !s.matchesEndpoints(first.pair, index, devices, in) {
 		return plannedSplitter{}, false
 	}
+	mode := value(port.BreakoutModes)[0]
+	spec := Ext(s.fiber)
+	children := int(int64Number(spec, "branch_count"))
 	plan := plannedSplitter{branches: map[int][]assemblyLink{}, longest: map[int]float32{}}
 	for _, link := range links {
 		a, b, ap, bp := splitterPorts(link.pair)
-		switchShell, branchShell := index.endpointShell(devices[a], ap), index.endpointShell(devices[b], bp)
+		pins := index.pins(in, link.pair, devices[link.a], devices[link.b])
+		if a != link.a {
+			pins.a, pins.b = pins.b, pins.a
+		}
 		seenSource, seenBranch := seen[opticPhysicalKey(a, ap)], seen[opticPhysicalKey(b, bp)]
 		_, channelPath, _ := strings.Cut(ap.TemplatePath, planningModePath)
 		_, lane, _ := strings.Cut(channelPath, "/")
 		channel, _ := strconv.Atoi(lane)
 		if a != cage || link.technology != first.technology || link.plane != first.plane || isPlannedChannel(bp) ||
-			channel < 1 || channel > mode.ChildCount || pairRate(link.pair) != int(rate) ||
-			!strings.EqualFold(value(ap.Connector), str(source, "electrical_connector")) ||
-			!strings.EqualFold(value(bp.Connector), str(Ext(s.branch), "electrical_connector")) ||
-			(switchShell != "" && switchShell != str(source, "cooling_shell")) ||
-			(branchShell != "" && branchShell != str(Ext(s.branch), "cooling_shell")) ||
+			index.ambiguousShell(devices[a], ap, link.pair) || index.ambiguousShell(devices[b], bp, link.pair) ||
+			channel < 1 || channel > mode.ChildCount || !s.matchesEndpoints(link.pair, index, devices, in) ||
+			!pins.allows(s.source.ModelRevisionId, s.branch.ModelRevisionId) ||
 			(seenSource != uuid.Nil && seenSource != s.source.ModelRevisionId) ||
 			(seenBranch != uuid.Nil && seenBranch != s.branch.ModelRevisionId) {
 			return plannedSplitter{}, false

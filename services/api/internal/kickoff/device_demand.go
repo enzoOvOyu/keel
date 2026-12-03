@@ -1,12 +1,14 @@
 package kickoff
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/planning"
 	"keel/services/api/internal/kickoff/skill"
@@ -47,7 +49,28 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 	if strings.HasPrefix(r.Header.Get("Accept-Language"), "en") {
 		language = "en"
 	}
-	result := planning.DeviceDemandReview(input, models, language)
+	catalogReader, ok := s.CMDB.(interface {
+		PlanningInterconnects(context.Context, iam.Principal, []uuid.UUID) ([]cm.CmdbModelRevision, map[uuid.UUID]cm.CmdbModelType, map[uuid.UUID]string, error)
+	})
+	if !ok {
+		return iam.Unavailable
+	}
+	pinned := make([]uuid.UUID, 0, len(deref(input.OpticChoices)))
+	for _, id := range deref(input.OpticChoices) {
+		pinned = append(pinned, id)
+	}
+	materials, kinds, labels, err := catalogReader.PlanningInterconnects(r.Context(), *actor, pinned)
+	if err != nil {
+		return err
+	}
+	result := planning.ReviewDeviceDemandWithMaterials(input, models, language, materials, kinds)
+	for _, profile := range deref(result.OpticProfiles) {
+		for i, candidate := range profile.Candidates {
+			if name := labels[candidate.ModelRevisionId]; name != "" {
+				profile.Candidates[i].Label = name
+			}
+		}
+	}
 	sections, networks := deref(result.Sections), deref(result.ComputeNetworks)
 	if s.SkillEnabled && s.Skill != nil {
 		var pack *uuid.UUID

@@ -449,6 +449,9 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	for _, choice := range deref(input.CableChoices) {
 		ids = append(ids, choice.ModelRevisionId)
 	}
+	for _, id := range deref(input.OpticChoices) {
+		ids = append(ids, id)
+	}
 	reader, ok := s.CMDB.(importModelTemplates)
 	if !ok {
 		return iam.Unavailable
@@ -503,6 +506,11 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 	for _, choice := range deref(input.CableChoices) {
 		if model, exists := models[choice.ModelRevisionId]; exists && modelTypes[model.ModelRevisionId] == "cable" {
+			planningCatalog = append(planningCatalog, model)
+		}
+	}
+	for _, id := range deref(input.OpticChoices) {
+		if model, exists := models[id]; exists && modelTypes[id] == "optic" {
 			planningCatalog = append(planningCatalog, model)
 		}
 	}
@@ -621,6 +629,12 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 				pinned.Cables = append(pinned.Cables, m)
 			}
 		}
+		for _, id := range deref(input.OpticChoices) {
+			if model, ok := models[id]; ok && modelTypes[id] == "optic" {
+				pinned.Cables = append(pinned.Cables, model)
+			}
+		}
+		pinned.Cables = uniquePlanningModels(pinned.Cables)
 		pinnedIDs := make([]uuid.UUID, 0, len(pinned.Models)+len(pinned.Cables))
 		for id := range pinned.Models {
 			pinnedIDs = append(pinnedIDs, id)
