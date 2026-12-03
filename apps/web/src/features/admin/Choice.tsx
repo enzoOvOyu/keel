@@ -37,6 +37,10 @@ export function Choice({
   project,
   id,
   disabled = false,
+  open: controlledOpen,
+  onOpenChange,
+  prompt,
+  emptyLabel,
 }: {
   kind: Kind;
   value: string;
@@ -45,11 +49,24 @@ export function Choice({
   project?: string;
   id?: string;
   disabled?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  prompt?: string;
+  emptyLabel?: string;
   onChange: (id: string, label: string) => void;
 }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
   const [q, setQ] = useState("");
+  const setOpen = (next: boolean) => {
+    if (onOpenChange) {
+      if (!next) setQ("");
+      onOpenChange(next);
+    } else {
+      setLocalOpen(next);
+    }
+  };
   const query = useInfiniteQuery({
     queryKey: ["admin", "choices", kind, tenant, project, q],
     initialPageParam: undefined as string | undefined,
@@ -178,6 +195,11 @@ export function Choice({
         align="start"
         className="w-[min(380px,calc(100vw-32px))] p-0"
       >
+        {prompt && (
+          <p role="status" className="border-b px-3 py-2 text-sm">
+            {prompt}
+          </p>
+        )}
         <Command shouldFilter={false}>
           <CommandInput
             placeholder={t("p1.search")}
@@ -191,7 +213,11 @@ export function Choice({
                 {t("p1.loading")}
               </p>
             ) : (
-              <CommandEmpty>{t("p1.noResults")}</CommandEmpty>
+              <CommandEmpty>
+                {!q && query.isSuccess && emptyLabel
+                  ? emptyLabel
+                  : t("p1.noResults")}
+              </CommandEmpty>
             )}
             {items.map((x) => (
               <CommandItem

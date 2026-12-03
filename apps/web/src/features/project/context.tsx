@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  projectModulePath,
   projectOverviewPath,
   useNavigate,
   useWorkspaceLocation,
@@ -51,21 +52,36 @@ export function projectSummaryQuery(
   };
 }
 
-export function EngineeringSelectors() {
+export function EngineeringSelectors({
+  selection,
+  onOpenChange,
+}: {
+  selection: { destination?: string } | null;
+  onOpenChange: (open: boolean) => void;
+}) {
   const { t } = useTranslation();
-  const context = useEngineering();
   const navigate = useNavigate();
-  const id = context.data?.project_id;
-  const { deploymentId } = useWorkspaceLocation();
-  const project = useQuery(projectSummaryQuery(id || undefined, deploymentId));
+  const { projectId, deploymentId } = useWorkspaceLocation();
+  const project = useQuery(projectSummaryQuery(projectId, deploymentId));
   return (
     <div className="w-40 min-w-0 max-w-full">
       <Choice
         kind="projects"
-        value={id || ""}
+        value={projectId || ""}
         label={project.data?.name || t("p2.selectProject")}
-        disabled={context.isPending}
-        onChange={(projectId) => navigate(projectOverviewPath(projectId))}
+        open={selection !== null}
+        onOpenChange={onOpenChange}
+        prompt={
+          selection?.destination ? t("p2.selectProjectToContinue") : undefined
+        }
+        emptyLabel={t("p2.noAccessibleProjects")}
+        onChange={(id) =>
+          navigate(
+            selection?.destination
+              ? projectModulePath(id, selection.destination)
+              : projectOverviewPath(id),
+          )
+        }
       />
     </div>
   );

@@ -9,6 +9,7 @@ import { EngineeringSelectors } from "../project/context";
 import { useState } from "react";
 import {
   Link,
+  ProjectSelection,
   projectOverviewPath,
   useLocation,
   useNavigate,
@@ -207,7 +208,7 @@ function Navigation() {
               </SidebarMenuItem>
             )}
             {planned
-              .filter(([key]) => !!projectId && key !== "projects")
+              .filter(([key]) => key !== "projects")
               .map(([key, path, Icon]) =>
                 key === "cmdb" ? (
                   <CMDBNavigation key={path} />
@@ -256,7 +257,7 @@ function Navigation() {
                   </SidebarMenuItem>
                 ),
               )}
-            {projectId && <ValidationNavigation />}
+            <ValidationNavigation />
           </SidebarMenu>
         </SidebarGroup>
         {[
@@ -329,12 +330,17 @@ function Navigation() {
     </Sidebar>
   );
 }
-function Topbar() {
+function Topbar({
+  selection,
+  onProjectSelectorOpenChange,
+}: {
+  selection: React.ComponentProps<typeof EngineeringSelectors>["selection"];
+  onProjectSelectorOpenChange: (open: boolean) => void;
+}) {
   const { t } = useTranslation();
   const { session, replace } = useSession();
   const can = useCan();
   const navigate = useNavigate();
-  const { projectId } = useWorkspaceLocation();
   const [search, setSearch] = useState(false);
   const [notice, setNotice] = useState(false);
   const [q, setQ] = useState("");
@@ -345,15 +351,12 @@ function Topbar() {
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b bg-surface px-3 md:px-6">
         <div className="flex min-w-0 items-center gap-2 md:gap-4">
           <SidebarTrigger aria-label={t("navigation")} />
-          {projectId ? (
-            <div className="min-w-0 md:border-l md:pl-4">
-              <EngineeringSelectors />
-            </div>
-          ) : (
-            <span className="hidden border-l pl-4 text-sm font-medium text-muted-foreground xl:block">
-              Keel Workspace
-            </span>
-          )}
+          <div className="min-w-0 md:border-l md:pl-4">
+            <EngineeringSelectors
+              selection={selection}
+              onOpenChange={onProjectSelectorOpenChange}
+            />
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Button
@@ -489,8 +492,28 @@ function Topbar() {
   );
 }
 export function Workspace({ children }: { children: React.ReactNode }) {
+  const [selection, setSelection] =
+    useState<React.ComponentProps<typeof EngineeringSelectors>["selection"]>(
+      null,
+    );
   return (
-    <AppShell sidebar={<Navigation />} topbar={<Topbar />}>
+    <AppShell
+      sidebar={
+        <ProjectSelection.Provider
+          value={(destination) => setSelection({ destination })}
+        >
+          <Navigation />
+        </ProjectSelection.Provider>
+      }
+      topbar={
+        <Topbar
+          selection={selection}
+          onProjectSelectorOpenChange={(open) =>
+            setSelection((current) => (open ? (current ?? {}) : null))
+          }
+        />
+      }
+    >
       {children}
     </AppShell>
   );

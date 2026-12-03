@@ -115,6 +115,8 @@ const words: Record<string, [string, string]> = {
     "No engineering releases are available. Real releases and blockers will appear when source modules are integrated.",
   ],
   selectProject: ["选择项目", "Select project"],
+  selectProjectToContinue: ["请先选择项目", "Select a project to continue"],
+  noAccessibleProjects: ["暂无可访问的项目", "No accessible projects"],
   selectDeployment: ["全部部署", "All deployments"],
   open: ["打开项目", "Open project"],
   select: ["切换到此部署", "Use this deployment"],

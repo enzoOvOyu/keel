@@ -1,5 +1,5 @@
 import "./i18n";
-import { Link, useLocation } from "@/routing";
+import { Link, useLocation, useWorkspaceLocation } from "@/routing";
 import { useTranslation } from "react-i18next";
 import {
   ChevronRight,
@@ -38,9 +38,11 @@ export const provisionPages = [
 export function ProvisionNavigation() {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
+  const { projectId } = useWorkspaceLocation();
   const { state, isMobile, setOpenMobile } = useSidebar();
   const context = useEngineering();
-  if (!context.data?.permissions.includes("provision.read")) return null;
+  if (projectId && !context.data?.permissions.includes("provision.read"))
+    return null;
   const active =
     pathname.startsWith("/provision/") || pathname === "/provision";
   const title = t("provisionUI.title");
@@ -51,6 +53,7 @@ export function ProvisionNavigation() {
   const close = () => setOpenMobile(false);
   const pages = provisionPages.filter(
     ([page]) =>
+      !projectId ||
       page !== "hardware" ||
       context.data?.permissions.includes("provision.oob.read"),
   );

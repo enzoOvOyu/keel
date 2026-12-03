@@ -1,5 +1,10 @@
 import "./i18n";
-import { Link, useLocation, projectFromURL } from "@/routing";
+import {
+  Link,
+  useLocation,
+  projectFromURL,
+  useWorkspaceLocation,
+} from "@/routing";
 import { safeTopologyReturnTo } from "./state-model";
 import { useTranslation } from "react-i18next";
 import {
@@ -42,8 +47,9 @@ export const topologyPages = [
 export function TopologyNavigation() {
   const { t } = useTranslation();
   const { pathname, search } = useLocation();
+  const { projectId } = useWorkspaceLocation();
   const pinned = new URLSearchParams();
-  const current = new URLSearchParams(search);
+  const current = new URLSearchParams(projectId ? search : "");
   for (const key of [
     "revision",
     "cmdb_revision",

@@ -30,7 +30,12 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "@keel/ui/components/sidebar";
-import { Link, useLocation, useSearchParams } from "@/routing";
+import {
+  Link,
+  useLocation,
+  useSearchParams,
+  useWorkspaceLocation,
+} from "@/routing";
 import { useEngineering } from "../project/context";
 import { withDeliveryScope } from "./delivery-api";
 
@@ -46,10 +51,12 @@ const pages = [
 export function ValidationNavigation() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const { projectId } = useWorkspaceLocation();
   const [params] = useSearchParams();
   const { state, isMobile, setOpenMobile } = useSidebar();
   const context = useEngineering();
-  if (!context.data?.permissions.includes("validation.read")) return null;
+  if (projectId && !context.data?.permissions.includes("validation.read"))
+    return null;
   const active =
     pathname === "/validation" || pathname.startsWith("/validation/");
   const title = t("validation.title");

@@ -1,11 +1,14 @@
 // Project-aware navigation delegates routing and history to React Router.
 import * as Router from "react-router-dom";
-import { forwardRef, useCallback } from "react";
+import { createContext, forwardRef, useCallback, useContext } from "react";
 export * from "react-router-dom";
 export const projectFromURL = () =>
   window.location.pathname.match(/^\/projects\/([^/]+)/)?.[1];
 const engineering =
   /^\/(cmdb|kickoff|topology|fabric|provision|flows|validation)(\/|\?|$)/;
+export const ProjectSelection = createContext<
+  ((destination: string) => void) | null
+>(null);
 
 export function useWorkspaceLocation() {
   const { pathname, search } = Router.useLocation();
@@ -47,6 +50,20 @@ export function projectOverviewPath(projectId?: string, deploymentId?: string) {
   return `/projects/${projectId}/overview${query}`;
 }
 
+export function projectModulePath(
+  projectId: string,
+  destination: string,
+  deploymentId?: string,
+) {
+  const url = new URL(
+    `/projects/${projectId}${destination}`,
+    window.location.origin,
+  );
+  if (deploymentId && !url.searchParams.has("deployment_id"))
+    url.searchParams.set("deployment_id", deploymentId);
+  return url.pathname + url.search + url.hash;
+}
+
 function scoped(
   to: Router.To,
   { projectId: id, deploymentId }: ReturnType<typeof useWorkspaceLocation>,
@@ -54,19 +71,35 @@ function scoped(
   const path = typeof to === "string" ? to : to.pathname;
   if (!path || !engineering.test(path)) return to;
   if (!id) return "/projects";
-  const target =
-    typeof to === "string"
-      ? `/projects/${id}${to}`
-      : `/projects/${id}${path}${to.search || ""}${to.hash || ""}`;
-  const url = new URL(target, window.location.origin);
-  if (deploymentId && !url.searchParams.has("deployment_id"))
-    url.searchParams.set("deployment_id", deploymentId);
-  return url.pathname + url.search + url.hash;
+  const destination =
+    typeof to === "string" ? to : `${path}${to.search || ""}${to.hash || ""}`;
+  return projectModulePath(id, destination, deploymentId);
 }
 export const Link = forwardRef<HTMLAnchorElement, Router.LinkProps>(
   (props, ref) => {
     const scope = useWorkspaceLocation();
-    return <Router.Link {...props} to={scoped(props.to, scope)} ref={ref} />;
+    const selectProject = useContext(ProjectSelection);
+    const destination = props.to;
+    return (
+      <Router.Link
+        {...props}
+        to={scoped(destination, scope)}
+        ref={ref}
+        onClick={(event) => {
+          props.onClick?.(event);
+          if (
+            !event.defaultPrevented &&
+            !scope.projectId &&
+            selectProject &&
+            typeof destination === "string" &&
+            engineering.test(destination)
+          ) {
+            event.preventDefault();
+            selectProject(destination);
+          }
+        }}
+      />
+    );
   },
 );
 export const NavLink = forwardRef<HTMLAnchorElement, Router.NavLinkProps>(
