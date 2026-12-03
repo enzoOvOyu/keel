@@ -49,14 +49,22 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 	matchSite := c.KickoffSitePlanningConstraints{NetworkRequirements: &matching}
 	recipes := matchComputeRecipes(proposal, in.DeviceGroups, models, &matchSite)
 	storage := slices.Clone(value(site.StorageGroups))
+	defaultedStoragePeers := map[string]bool{}
 	for i := range storage {
-		if old := storage[i].Intent; old != nil {
+		entry := &storage[i]
+		if old := entry.Intent; old != nil {
 			intent := *old
 			intent.RoceVersion = nil
 			if intent.Transport == "roce" {
 				intent.RoceVersion = ptr(2)
 			}
-			storage[i].Intent = &intent
+			entry.Intent = &intent
+		}
+		if entry.Mode != "none" && entry.MinimumMemberCount == nil {
+			if peers := defaultStoragePeers(in.DeviceGroups, models, *entry); peers > 0 {
+				entry.MinimumMemberCount = &peers
+				defaultedStoragePeers[entry.NetworkGroup] = true
+			}
 		}
 	}
 	if len(storage) > 0 {
@@ -183,10 +191,9 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 				entry.MinimumHostGbps = ptr(float32(320)) // 40 GB/s baseline, converted to Gb/s.
 				defaults = append(defaults, "storage_minimum_host_gbps")
 			}
-			if entry.MinimumMemberCount == nil {
-				entry.MinimumMemberCount = ptr(2)
-				defaults = append(defaults, "storage_minimum_member_count")
-			}
+		}
+		if defaultedStoragePeers[group] {
+			defaults = append(defaults, "storage_minimum_member_count")
 		}
 		if len(defaults) > 0 {
 			network.DefaultedFields = &defaults

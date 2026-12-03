@@ -83,16 +83,17 @@ type ImportMatch struct {
 	Models         []uuid.UUID            `json:"models"`
 }
 type ImportChange struct {
-	Patch            *cmdbclient.CmdbAssetPatch
-	Identity         *cmdbclient.CmdbIdentityKey
-	ProjectID        uuid.UUID
-	DeploymentID     *uuid.UUID
-	Asset            *cmdbclient.CmdbAssetCreate
-	TargetID         *uuid.UUID
-	ExpectedRevision int64
-	ModelRevisionID  *uuid.UUID
-	Assign           bool
-	PlanningSpare    bool
+	Patch                       *cmdbclient.CmdbAssetPatch
+	Identity                    *cmdbclient.CmdbIdentityKey
+	ProjectID                   uuid.UUID
+	DeploymentID                *uuid.UUID
+	Asset                       *cmdbclient.CmdbAssetCreate
+	TargetID                    *uuid.UUID
+	ExpectedRevision            int64
+	ModelRevisionID             *uuid.UUID
+	Assign                      bool
+	PlanningSpare               bool
+	ReuseUnchangedPlanningAsset bool
 }
 type ImportResult struct {
 	ConnectionPlanningApplied bool `json:"-"`
@@ -107,6 +108,7 @@ type CMDBImports interface {
 }
 
 type ImportRelationQuery struct {
+	GeneratedPlanning                                     bool
 	ParentName, AssemblyTemplatePath                      string
 	RackPlanningKey, RackResourceKey                      string
 	Action                                                string
@@ -125,6 +127,9 @@ type ImportRelationQuery struct {
 	PortPlanning *cmdbclient.CmdbPlannedPortTopology
 }
 type ImportRelationPlan struct {
+	// A generated port may fill missing catalog capabilities on this existing planned CI.
+	EnrichPortID   *uuid.UUID   `json:"enrich_port_id,omitempty"`
+	EndpointOwners [2]uuid.UUID `json:"-"`
 	// Set only when executing a confirmed planning candidate.
 	NewPlanningCableName  string                           `json:"-"`
 	NewConnectionPlanning map[string]string                `json:"-"`

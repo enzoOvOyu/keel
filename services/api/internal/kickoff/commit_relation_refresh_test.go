@@ -71,6 +71,7 @@ func TestGeneratedRelationCanReuseOnlyTheConfirmedEndpoints(t *testing.T) {
 		{AssetID: ownerB, Name: "port7"},
 	}}
 	fresh := ports.ImportRelationPlan{
+		EndpointOwners: [2]uuid.UUID{ownerA, ownerB},
 		Connection: &cm.CmdbConnectionCreate{
 			ATerminationPointCiId: portA, ZTerminationPointCiId: portB, FactState: "planned", ConnectionType: "physical",
 		},
@@ -84,6 +85,11 @@ func TestGeneratedRelationCanReuseOnlyTheConfirmedEndpoints(t *testing.T) {
 	if !equivalentPlanningRelationReuse(candidate, frozen, fresh) {
 		t.Fatal("the confirmed connection must be creatable after the missing endpoint resolves")
 	}
+	fresh.EndpointOwners = [2]uuid.UUID{ownerB, ownerA}
+	if equivalentPlanningRelationReuse(candidate, frozen, fresh) {
+		t.Fatal("a same-named port on the opposite owner is a different connection")
+	}
+	fresh.EndpointOwners = [2]uuid.UUID{ownerA, ownerB}
 	fresh.Connection.ATerminationPointCiId = uuid.New()
 	if equivalentPlanningRelationReuse(candidate, frozen, fresh) {
 		t.Fatal("the previously resolved stable endpoint must be retained")

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import type { components } from "@keel/api-client/schema";
@@ -253,6 +253,7 @@ export function StorageRequirements({
   const existing = site.storage_groups?.find(
     (item) => item.network_group === key,
   );
+  const peerHelpId = useId();
   const mode = storageMode(value, key);
   const update = (patch: Partial<S["KickoffSiteStorageGroup"]>) => {
     const rows = (site.storage_groups ?? []).filter(
@@ -521,24 +522,48 @@ export function StorageRequirements({
               />
             </label>
           ))}
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            {w("每台主机最少独立对端数", "Minimum independent peers per host")}
-            <Input
-              className="w-24"
-              type="number"
-              min={1}
-              value={
-                existing?.minimum_member_count ??
-                effective?.minimum_member_count ??
-                ""
-              }
-              onChange={(event) =>
-                update({
-                  minimum_member_count: Number(event.target.value) || undefined,
-                })
-              }
-            />
-          </label>
+        </div>
+      )}
+      {mode !== "none" && (
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="grid gap-1 text-xs text-muted-foreground">
+              {w(
+                "每台主机最少独立对端数",
+                "Minimum independent peers per host",
+              )}
+              <Input
+                className="w-24"
+                type="number"
+                min={1}
+                aria-describedby={peerHelpId}
+                value={existing?.minimum_member_count ?? ""}
+                placeholder={effective?.minimum_member_count?.toString()}
+                onChange={(event) =>
+                  update({
+                    minimum_member_count:
+                      Number(event.target.value) || undefined,
+                  })
+                }
+              />
+            </label>
+            {(existing?.minimum_member_count ?? 0) > 1 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => update({ minimum_member_count: 1 })}
+              >
+                {w("改为 1 个对端", "Set one peer")}
+              </Button>
+            )}
+          </div>
+          <p id={peerHelpId} className="text-xs text-muted-foreground">
+            {w(
+              "留空时按所选型号的端口、线速和接法建议对端数。项目允许单路径时可选 1 个对端。双路径需要两个可用于存储的主机端口及两个可达的交换机对端。",
+              "Leave blank to use the default for the selected hardware, link rate and cabling mode. Choose one peer if the project accepts a single path. Dual paths require two storage-capable host ports and two distinct reachable switches.",
+            )}
+          </p>
         </div>
       )}
     </section>

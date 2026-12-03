@@ -169,6 +169,7 @@ func (s *Service) resolveCandidatesWithInventory(ctx context.Context, db databas
 		height, _ := a["u_height"].(float64)
 		relationInputs = append(relationInputs, ports.ImportRelationQuery{ItemID: v.ID.String(), Kind: entity, AssetName: textField(a, "display_name"), AssetID: idField(a, "asset_id"), RackName: textField(a, "rack_name"), RackID: idField(a, "rack_id"), UStart: start, UHeight: height, MountingFace: textField(a, "mounting_face"), EndpointA: textField(a, "endpoint_a"), EndpointB: textField(a, "endpoint_b")})
 		q := &relationInputs[len(relationInputs)-1]
+		q.GeneratedPlanning = v.Generation != nil
 		if entity == "physical_connection" {
 			q.SourceEndpointOwners = [2]string{textField(a, "endpoint_a_device"), textField(a, "endpoint_b_device")}
 			if v.Generation == nil {

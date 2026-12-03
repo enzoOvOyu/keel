@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
@@ -66,6 +67,64 @@ func storageBackendOnly(d device, clientPorts []cm.CmdbPortTemplate) bool {
 
 func dedicatedStorageTarget(d device, ports []cm.CmdbPortTemplate) bool {
 	return storageAppliance(d) && !storageBackendOnly(d, ports) || usesGPUFabric(d.kind, d.role) || len(ports) > 0 || len(value(d.groupInput.StorageBondPorts)) > 0
+}
+
+// 组级缺省须适用于组内所有存储客户端。两条链路可以选择不同对端，
+// 实际交换机分流和到存储的可达性仍按生成的端接核查。
+func defaultStoragePeers(groups []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision, plan c.KickoffSiteStorageGroup) int {
+	peers := 0
+	for _, g := range groups {
+		if value(g.NetworkGroup) != plan.NetworkGroup || g.Quantity < 1 ||
+			(g.AssetType != "rack_scale_system" && !storagePlanningTarget(g.AssetType)) {
+			continue
+		}
+		model := models[value(g.ModelRevisionId)]
+		if model.ModelRevisionId == uuid.Nil {
+			continue
+		}
+		model, _ = planningModel(g, model)
+		devices, _ := expandAssemblyDevices([]device{{key: g.GroupKey, kind: g.AssetType, role: hostPlanningRole(g), model: model, groupInput: g}}, models)
+		for _, d := range devices {
+			if !storagePlanningTarget(d.kind) || storageAppliance(d) ||
+				(d.parent != "" && !hasAssemblyPurpose(d.externalPurposes, "storage") &&
+					(plan.Mode != "converged" || !hasAssemblyPurpose(d.externalPurposes, "management"))) {
+				continue
+			}
+			ports := storageClientSlots(d, plan)
+			if !dedicatedStorageTarget(d, ports) {
+				continue
+			}
+			recommended := min(2, max(1, storageCompatiblePortCount(ports, plan)))
+			if peers == 0 || recommended < peers {
+				peers = recommended
+			}
+		}
+	}
+	return peers
+}
+
+func storageClientSlots(d device, plan c.KickoffSiteStorageGroup) []cm.CmdbPortTemplate {
+	if plan.Mode == "converged" {
+		return slices.DeleteFunc(trayAccessSlots(d, "management", "converged"), func(p cm.CmdbPortTemplate) bool {
+			return !storageAccessSlot(p)
+		})
+	}
+	return trayAccessSlots(d, "storage", "dedicated")
+}
+
+func storageCompatiblePortCount(ports []cm.CmdbPortTemplate, plan c.KickoffSiteStorageGroup) int {
+	technology, rate := storageTechnology(plan.Intent), storageSideRate(plan.Intent, false)*1_000_000_000
+	if plan.Mode == "converged" {
+		technology, rate = "ethernet", 0
+	}
+	count := 0
+	for _, port := range ports {
+		if (technology == "" || networkPort(port, technology)) &&
+			(rate > 0 && slices.Contains(port.SupportedSpeedBps, rate) || rate == 0 && speed(port) > 0) {
+			count++
+		}
+	}
+	return count
 }
 
 // Size the host side before using shared switch ports. Appliance uplinks and
@@ -322,6 +381,8 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		checkPath := value(plan.Source) == "project" || external && handoffs[plan.NetworkGroup] ||
 			!external && budget != nil && len(budget.array) != 0
 		var disconnected, incompatible int
+		minimumPeers := max(1, value(plan.MinimumMemberCount))
+		fewestCompatiblePorts := minimumPeers
 		var disconnectedGroups, incompatibleGroups []string
 		missing, appliances, backend := 0, 0, 0
 		for _, d := range ds {
@@ -355,15 +416,9 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 				continue
 			}
 			if plan.Mode == "dedicated" && plan.Intent != nil {
-				slots := trayAccessSlots(d, "storage", string(plan.Mode))
-				rate := storageSideRate(plan.Intent, false) * 1_000_000_000
-				compatiblePorts := 0
-				for _, port := range slots {
-					if networkPort(port, storageTechnology(plan.Intent)) && slices.Contains(port.SupportedSpeedBps, rate) {
-						compatiblePorts++
-					}
-				}
-				if compatiblePorts < max(1, value(plan.MinimumMemberCount)) {
+				compatiblePorts := storageCompatiblePortCount(storageClientSlots(d, plan), plan)
+				if compatiblePorts < minimumPeers {
+					fewestCompatiblePorts = min(fewestCompatiblePorts, compatiblePorts)
 					incompatible++
 					if !slices.Contains(incompatibleGroups, d.group) {
 						incompatibleGroups = append(incompatibleGroups, d.group)
@@ -386,7 +441,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 					}
 				}
 			}
-			if reachableRate < value(plan.MinimumHostGbps) || peerCount < max(1, value(plan.MinimumMemberCount)) {
+			if reachableRate < value(plan.MinimumHostGbps) || peerCount < minimumPeers {
 				missing++
 			}
 		}
@@ -403,18 +458,27 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 				issues = append(issues, notice)
 			}
 		}
-		storageIssue := func(code, message string, groups []string, count int) {
+		storageIssue := func(code, message string, groups []string, count int) *c.KickoffPlanningIssueDetail {
 			finding := issue("network", code, plan.NetworkGroup, message, count)
 			finding.Detail = &c.KickoffPlanningIssueDetail{
 				NetworkGroup: ptr(plan.NetworkGroup), Plane: ptr("storage"), GroupKeys: &groups,
 			}
 			issues = append(issues, finding)
+			return finding.Detail
 		}
 		if incompatible > 0 {
 			rate := storageSideRate(plan.Intent, false)
-			storageIssue("SITE_STORAGE_HOST_PORT_MODE",
-				fmt.Sprintf("所选配置分配给专用存储的 %d Gbps 端口不足以接入 %d 个独立对端；核对主机端口分工或调整存储接入要求 / Assigned %d Gbps storage ports cannot serve %d independent peers; review host port assignments or storage requirements", rate, max(1, value(plan.MinimumMemberCount)), rate, max(1, value(plan.MinimumMemberCount))),
-				incompatibleGroups, incompatible)
+			zh := fmt.Sprintf("组内主机的独立存储口最少为 %d 个（%d Gbps），要求 %d 个独立对端。", fewestCompatiblePorts, rate, minimumPeers)
+			en := fmt.Sprintf("The least-equipped host has %d dedicated storage ports at %d Gbps for %d required independent peers.", fewestCompatiblePorts, rate, minimumPeers)
+			if fewestCompatiblePorts > 0 {
+				zh += " 若项目允许，可将对端下限改为 1。保留双路径要求时，选择支持两个存储口的接法并配置两个可达的交换机对端。"
+				en += " Set the minimum to one only if the project allows a single path. For dual paths, select two supported storage ports and two distinct reachable switches."
+			} else {
+				zh += " 请核对所选型号的端口用途、传输技术和主机接入线速。"
+				en += " Review the selected model's port assignments, transport and host link rate."
+			}
+			detail := storageIssue("SITE_STORAGE_HOST_PORT_MODE", zh+" / "+en, incompatibleGroups, incompatible)
+			detail.Required, detail.Available = &minimumPeers, &fewestCompatiblePorts
 		}
 		if disconnected > 0 {
 			storageIssue("SITE_STORAGE_HOST_UNREACHABLE",

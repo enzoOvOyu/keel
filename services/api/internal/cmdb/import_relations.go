@@ -167,6 +167,8 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 		speeds                                  []int
 		mac                                     *string
 		physicalPort                            *uuid.UUID
+		component                               *uuid.UUID
+		guid                                    *string
 		slot                                    string
 	}
 	endpoints := map[string][]endpoint{}
@@ -202,14 +204,14 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
  UNION
  SELECT unnest($6::uuid[])
  ), scoped AS MATERIALIZED (
- SELECT DISTINCT ep.tenant_id,ep.ci_id,ep.endpoint_kind,a.ci_id AS owner_id,h.slot_id
+ SELECT DISTINCT ep.tenant_id,ep.ci_id,ep.endpoint_kind,a.ci_id AS owner_id,h.slot_id,ep.component_id,ep.ib_port_guid
  FROM candidates k JOIN cmdb.termination_point ep ON ep.tenant_id=$1 AND ep.ci_id=k.ci_id
  LEFT JOIN cmdb.hardware_component_period h ON h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND tstzrange(h.valid_from,h.valid_to,'[)') @> now()
  JOIN cmdb.project_ci_assignment a ON a.tenant_id=ep.tenant_id AND a.ci_id=coalesce(ep.asset_id,h.root_asset_id)
  WHERE a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL
  AND tstzrange(a.valid_from,a.valid_to,'[)') @> now()
  )
- SELECT DISTINCT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||names.name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text,ni.port_id,coalesce(hs.slot_name,'')
+ SELECT DISTINCT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||names.name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text,ni.port_id,coalesce(hs.slot_name,''),ep.component_id,ep.ib_port_guid
  FROM scoped ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id
  JOIN cmdb.ci owner ON owner.ci_id=ep.owner_id
  LEFT JOIN cmdb.hardware_slot hs ON hs.tenant_id=ep.tenant_id AND hs.ci_id=ep.slot_id
@@ -229,7 +231,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 	}
 	for rows.Next() {
 		var v endpoint
-		if e = rows.Scan(&v.id, &v.owner, &v.revision, &v.ownerRevision, &v.name, &v.kind, &v.specification, &v.purpose, &v.factState, &v.speeds, &v.mac, &v.physicalPort, &v.slot); e != nil {
+		if e = rows.Scan(&v.id, &v.owner, &v.revision, &v.ownerRevision, &v.name, &v.kind, &v.specification, &v.purpose, &v.factState, &v.speeds, &v.mac, &v.physicalPort, &v.slot, &v.component, &v.guid); e != nil {
 			rows.Close()
 			return nil, e
 		}
@@ -386,6 +388,16 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 						// a contradictory installed technology. Retain its fact; the
 						// exact model/source capability stays in the new candidate.
 						compatibleKind := ep.specification == q.PortKind || ep.factState == "planned" && (ep.specification == "physical" || ep.specification == "unknown")
+						if q.GeneratedPlanning && ep.kind == "port" && ep.factState == "planned" && compatibleKind &&
+							q.PortKind != "" && q.PortKind != "unknown" && q.PortKind != "physical" && len(b) > 0 &&
+							(len(a) == 0 || ep.specification != q.PortKind && slices.Equal(a, b)) {
+							plan.EnrichPortID, plan.OwnerID = &ep.id, &owner.id
+							plan.Port = &c.CmdbPortRecord{Name: q.EndpointName, PortKind: q.PortKind, SupportedSpeedBps: q.SupportedSpeeds, ComponentId: ep.component, IbPortGuid: ep.guid, FactState: "planned", EvidenceRef: "pending-review"}
+							plan.PortPlanning = q.PortPlanning
+							plan.Revisions[owner.id.String()], plan.Revisions[ep.id.String()] = owner.revision, ep.revision
+							plan.Summary = "Complete planned port capabilities: " + ep.name
+							break
+						}
 						same = same && compatibleKind && slices.Equal(a, b)
 					} else {
 						same = same && ep.specification == q.InterfaceKind && ep.purpose == q.NetworkPurpose && (boundPort == nil || ep.physicalPort != nil && *ep.physicalPort == *boundPort) && (q.MAC == nil || ep.mac != nil && strings.EqualFold(*q.MAC, *ep.mac))
@@ -571,6 +583,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 				break
 			}
 			plan.Connection = &c.CmdbConnectionCreate{ATerminationPointCiId: a[0].id, ZTerminationPointCiId: b[0].id, ConnectionType: "physical", FactState: "planned", ValidFrom: time.Time{}, SourceRef: "pending-review"}
+			plan.EndpointOwners = [2]uuid.UUID{a[0].owner, b[0].owner}
 			for _, v := range []endpoint{a[0], b[0]} {
 				plan.Revisions[v.id.String()] = v.revision
 				plan.Revisions[v.owner.String()] = v.ownerRevision
@@ -721,7 +734,11 @@ func (s *Service) ApplyImportRelation(ctx context.Context, tx pgx.Tx, p iam.Prin
 				}
 			}
 			portRequest := r.WithContext(context.WithValue(r.Context(), planningPortTopologyKey{}, plan.PortPlanning))
-			body, e = s.applyEndpoint(portRequest, tx, *p.TenantID, owner, now, uuid.Nil, "port", in.Name, in.ComponentId, "planned", now, in.EvidenceRef, in.IbPortGuid, nil, in)
+			var endpoint uuid.UUID
+			if plan.EnrichPortID != nil {
+				endpoint = *plan.EnrichPortID
+			}
+			body, e = s.applyEndpoint(portRequest, tx, *p.TenantID, owner, now, endpoint, "port", in.Name, in.ComponentId, "planned", now, in.EvidenceRef, in.IbPortGuid, nil, in)
 		} else {
 			in := *plan.Interface
 			in.FactState = "planned"

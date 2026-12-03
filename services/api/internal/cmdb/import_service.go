@@ -177,7 +177,23 @@ func (s *Service) ApplyImport(ctx context.Context, tx pgx.Tx, p iam.Principal, e
 			return out, e
 		}
 		if out.Revision != in.ExpectedRevision {
-			return out, failure(412, "REVISION_MISMATCH", "Review the changed CMDB asset again")
+			var unchanged bool
+			if in.ReuseUnchangedPlanningAsset && out.Revision > in.ExpectedRevision {
+				// 同批端口写入会推进属主版本。只有资产内容和项目归属仍符合已确认方案才能续写。
+				e := tx.QueryRow(ctx, `SELECT EXISTS (
+ SELECT 1 FROM cmdb.asset_version prior JOIN cmdb.asset_version current USING(tenant_id,ci_id)
+ WHERE prior.tenant_id=$1 AND prior.ci_id=$2 AND prior.revision=$3 AND current.revision=$4
+ AND (to_jsonb(prior)-ARRAY['revision','updated_at'])=(to_jsonb(current)-ARRAY['revision','updated_at'])
+ AND EXISTS (SELECT 1 FROM cmdb.project_ci_assignment a WHERE a.tenant_id=$1 AND a.ci_id=$2
+ AND a.project_id=$5 AND a.deployment_id IS NOT DISTINCT FROM $6::uuid AND a.recorded_to IS NULL
+ AND tstzrange(a.valid_from,a.valid_to,'[)') @> now()))`, p.TenantID, out.CIID, in.ExpectedRevision, out.Revision, in.ProjectID, in.DeploymentID).Scan(&unchanged)
+				if e != nil {
+					return out, e
+				}
+			}
+			if !unchanged {
+				return out, failure(412, "REVISION_MISMATCH", "Review the changed CMDB asset again")
+			}
 		}
 	}
 	if in.Assign {

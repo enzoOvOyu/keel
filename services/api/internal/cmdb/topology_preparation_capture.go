@@ -51,6 +51,29 @@ func (s *Service) CaptureKickoffInput(ctx context.Context, tx pgx.Tx, p iam.Prin
 	return response.Data.CmdbRevision.RevisionId, err
 }
 
+// 交互式确认的是一份完整方案。用回执中的连接 ID 取实体线缆和两端属主，
+// 不必注销上版设备的项目权限来筛选新版实施范围。
+func (s *Service) CaptureSelectedPlanning(ctx context.Context, tx pgx.Tx, p iam.Principal, in c.CmdbRevisionCreate, connections []uuid.UUID) (uuid.UUID, error) {
+	rows, err := tx.Query(ctx, `SELECT id FROM (SELECT unnest($2::uuid[]) AS id
+ UNION SELECT unnest(ARRAY[c.cable_id,p.owner_asset_a_id,p.owner_asset_b_id]) FROM cmdb.physical_connection c
+ JOIN cmdb.connection_period p ON p.tenant_id=c.tenant_id AND p.connection_id=c.ci_id
+ WHERE c.tenant_id=$1 AND c.ci_id=ANY($3::uuid[]) AND p.fact_state='planned' AND p.recorded_to IS NULL
+ AND tstzrange(p.valid_from,p.valid_to,'[)') @> $4::timestamptz) scope WHERE id IS NOT NULL`, p.TenantID, *in.AssetIds, connections, in.ValidAt)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	assets, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if len(assets) == 0 {
+		return uuid.Nil, iam.Invalid
+	}
+	in.AssetIds = &assets
+	result, err := s.captureRevisionMembers(importContext(ctx, &p), tx, in, "cmdb.assets.update", "cmdb.assets.update", true, true, connections)
+	return result.ID, err
+}
+
 func (s *Service) TopologySnapshotAssets(ctx context.Context, p iam.Principal, revision, project uuid.UUID, dep *uuid.UUID) ([]uuid.UUID, error) {
 	m, err := s.ReadRevision(ctx, p, revision)
 	if err != nil {

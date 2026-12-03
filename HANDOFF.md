@@ -36,7 +36,9 @@
 
 ### 交互式工程开局
 
-**生成器定版基线。** 当前算法 `planning-2026-12-03.2`，Kickoff OpenAPI `1.56.0`，设备需求核查 `device-demand-v4`。同一次生成共用设备清单、机柜和落位。适用的机架式八卡计算网自动生成两份完整接线，其余计算架构继续按既有规则生成。同算法仅重算线缆时逐份保留已确认的型号与落位。历史方案与固定发布按原键及 Revision 读取。[生成器入口](services/api/internal/kickoff/planning/engine.go) · [本期方案契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1712-本期工程方案)
+**生成器定版基线。** 当前算法 `planning-2026-12-03.3`，Kickoff OpenAPI `1.56.0`，设备需求核查 `device-demand-v4`。同一次生成共用设备清单、机柜和落位。适用的机架式八卡计算网自动生成两份完整接线，其余计算架构继续按既有规则生成。同算法仅重算线缆时逐份保留已确认的型号与落位。历史方案与固定发布按原键及 Revision 读取。[生成器入口](services/api/internal/kickoff/planning/engine.go) · [本期方案契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1712-本期工程方案)
+
+**存储接入与方案续写。** 存储组未指定独立对端数时按客户组所选型号、端口用途、线速与接法计算。GB300 单托盘只有一个符合条件的存储口时默认单对端，显式双对端按两条独立路径核查。已确认方案入库失败可在原批次重试。B300 大型项目的 200 台待写设备已全部完成，固定 Revision 为 `ed69acc7-5722-4806-9172-e1496fea7614`，含 9,444 条规划端接。[型号规则](services/api/internal/kickoff/planning/site.go) · [批次续写](services/api/internal/kickoff/planning_confirmation.go)
 
 **集中核查选择接线。** 工程输入按设备、规模和计算网参考定容。符合接入规则的 H100、H200、B200、B300 无需在输入阶段指定尺寸。集中核查并列显示每组 32／64 台的实际完整接入、端接数、Leaf 对端数和单 Leaf 故障影响。按 `generation_id + solution_key` 查看明细及导出。确认入库固定其中一份，场景交接沿用相同的 `staged_solution`。NDR 的 64 台交付组仍分为两个最多 32 台的物理块。[接线回归](services/api/internal/kickoff/planning/access_group_test.go) · [核查界面](docs/qa/kickoff-generator-replan/compute-access-comparison.png)
 

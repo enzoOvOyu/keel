@@ -263,7 +263,7 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 	pending := []reviewCandidate{}
 	positions := []int{}
 	for i, v := range vs {
-		if v.Plan != nil && (v.Plan.Issue == "ASSEMBLY_IDENTITIES_REQUIRED" || v.Plan.Issue == "CONNECTION_ENDPOINTS_REQUIRED" || v.Plan.Issue == "PLACEMENT_IDENTITIES_REQUIRED" || (textField(v.Content, "entity_type") == "interface" && (v.Plan.Issue == "ENDPOINT_OWNER_REQUIRED" || v.Plan.Issue == "INTERFACE_PORT_DEPENDENCY")) || (v.Generation != nil && v.Plan.Issue == "ENDPOINT_OWNER_REQUIRED")) {
+		if v.Plan != nil && (v.Plan.Issue == "ASSEMBLY_IDENTITIES_REQUIRED" || v.Plan.Issue == "CONNECTION_ENDPOINTS_REQUIRED" || v.Plan.Issue == "PLACEMENT_IDENTITIES_REQUIRED" || (textField(v.Content, "entity_type") == "interface" && (v.Plan.Issue == "ENDPOINT_OWNER_REQUIRED" || v.Plan.Issue == "INTERFACE_PORT_DEPENDENCY")) || (v.Generation != nil && (v.Plan.Issue == "ENDPOINT_OWNER_REQUIRED" || v.Plan.Issue == "ENDPOINT_SPECIFICATION_CONFLICT"))) {
 			pending = append(pending, v)
 			positions = append(positions, i)
 		}
@@ -289,15 +289,14 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 		if v.Plan != nil && v.Plan.Issue != "" {
 			unresolved = append(unresolved, v.ID)
 			if len(examples) < 3 {
-				a := attributes(v)
-				examples = append(examples, textField(a, "endpoint_a")+" ↔ "+textField(a, "endpoint_b"))
+				examples = append(examples, planningDependencyLabel(v))
 			}
 		} else {
 			usable = append(usable, v)
 		}
 	}
 	if len(unresolved) > 0 {
-		if e = splitCommitFailures(ctx, tx, j, chunk, unresolved, len(usable), "CONNECTION_DEPENDENCY_UNRESOLVED", "部分端接对象尚未关联："+strings.Join(examples, "；")); e != nil {
+		if e = splitCommitFailures(ctx, tx, j, chunk, unresolved, len(usable), "CONNECTION_DEPENDENCY_UNRESOLVED", "以下对象的设备或端口尚未关联："+strings.Join(examples, "；")); e != nil {
 			return e
 		}
 		if len(usable) == 0 {
@@ -355,6 +354,7 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 		evidence := evidenceByCandidate[v.ID]
 		details := reviewedImportDetails(v)
 		change := ports.ImportChange{Identity: v.Identity, ProjectID: j.ProjectID, DeploymentID: dep, TargetID: v.Target, Assign: true, ModelRevisionID: modelBindingChange(v)}
+		change.ReuseUnchangedPlanningAsset = v.Generation != nil && v.Kind == "no_change" && change.Identity == nil && change.ModelRevisionID == nil
 		if v.TargetRevision != nil && v.Target != nil {
 			change.ExpectedRevision, e = advance(v.Target.String(), *v.TargetRevision)
 			if e != nil {

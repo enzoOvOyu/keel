@@ -41,6 +41,9 @@ func (s *Service) refreshCommitRelationPlans(ctx context.Context, tx pgx.Tx, p i
 		if !same && !equivalentPlanningRelationReuse(fresh, *frozen, *fresh.Plan) {
 			return relationCommitConflict(fresh, "重新解析结果与已确认的工程关系不一致")
 		}
+		if verifiedExistingPlanningEndpoint(fresh) {
+			continue
+		}
 		for _, ci := range changedRelationRevisionIDs(frozen.Revisions, fresh.Plan.Revisions) {
 			changed[ci] = struct{}{}
 		}
@@ -58,6 +61,9 @@ func (s *Service) refreshCommitRelationPlans(ctx context.Context, tx pgx.Tx, p i
 			return err
 		}
 		for i, fresh := range selected {
+			if verifiedExistingPlanningEndpoint(fresh) {
+				continue
+			}
 			frozen := candidates[positions[i]].Plan
 			for ci, previous := range frozen.Revisions {
 				revision := fresh.Plan.Revisions[ci]
@@ -77,11 +83,43 @@ func (s *Service) refreshCommitRelationPlans(ctx context.Context, tx pgx.Tx, p i
 	return nil
 }
 
+// 这三种复用已由 CMDB 按同名端口的规格、接口绑口或连接两端核过，
+// 上方还验证了冻结身份。属主写入其他端口不会改变这个已存在的关系。
+func verifiedExistingPlanningEndpoint(v reviewCandidate) bool {
+	if v.Generation == nil || v.Plan == nil || v.Plan.NoChangeCIID == nil || v.Plan.Action != "" && v.Plan.Action != "add" {
+		return false
+	}
+	switch textField(v.Content, "entity_type") {
+	case "port", "interface", "physical_connection":
+		return true
+	}
+	return false
+}
+
 func relationCommitConflict(candidate reviewCandidate, message string) error {
+	if label := planningDependencyLabel(candidate); label != "" {
+		message += " · " + label
+	}
 	if candidate.Plan != nil && candidate.Plan.Summary != "" {
 		message += " · " + candidate.Plan.Summary
 	}
 	return &iam.Failure{Status: 409, Code: "RELATION_PLAN_CHANGED", Message: message}
+}
+
+func planningDependencyLabel(v reviewCandidate) string {
+	a := attributes(v)
+	device := textField(a, "display_name")
+	switch textField(v.Content, "entity_type") {
+	case "physical_connection":
+		return textField(a, "endpoint_a") + " ↔ " + textField(a, "endpoint_b")
+	case "interface":
+		return device + " / " + textField(a, "interface_name")
+	case "port":
+		return device + " / " + textField(a, "port_name")
+	case "rack_placement":
+		return device + " → " + textField(a, "rack_name")
+	}
+	return device
 }
 
 func changedRelationRevisionIDs(frozen, current map[string]int64) []string {
@@ -109,6 +147,11 @@ func equivalentPlanningRelationReuse(candidate reviewCandidate, frozen, fresh po
 	}
 	switch textField(candidate.Content, "entity_type") {
 	case "port":
+		if fresh.EnrichPortID != nil && frozen.Port != nil && fresh.Port != nil && frozen.OwnerID != nil && fresh.OwnerID != nil && *frozen.OwnerID == *fresh.OwnerID {
+			return (frozen.EnrichPortID == nil || *frozen.EnrichPortID == *fresh.EnrichPortID) &&
+				frozen.Port.Name == fresh.Port.Name && frozen.Port.PortKind == fresh.Port.PortKind &&
+				reflect.DeepEqual(frozen.Port.SupportedSpeedBps, fresh.Port.SupportedSpeedBps) && reflect.DeepEqual(frozen.PortPlanning, fresh.PortPlanning)
+		}
 		return fresh.NoChangeCIID != nil && frozen.Port != nil && frozen.OwnerID != nil && *fresh.NoChangeCIID == *frozen.OwnerID && fresh.Port == nil
 	case "physical_connection":
 		if fresh.Connection == nil || fresh.Connection.FactState != "planned" || fresh.Connection.ConnectionType != "physical" {
@@ -127,7 +170,7 @@ func equivalentPlanningRelationReuse(candidate reviewCandidate, frozen, fresh po
 		ids := [2]uuid.UUID{fresh.Connection.ATerminationPointCiId, fresh.Connection.ZTerminationPointCiId}
 		for i, endpoint := range frozen.SourceEndpoints {
 			owner, name, _ := sourceConnectionEndpoint(candidate, sourceConnectionSides[i])
-			if owner == "" || endpoint.AssetID == uuid.Nil || fresh.Revisions[endpoint.AssetID.String()] == 0 {
+			if owner == "" || endpoint.AssetID == uuid.Nil || fresh.EndpointOwners[i] != endpoint.AssetID || fresh.Revisions[endpoint.AssetID.String()] == 0 {
 				return false
 			}
 			if endpoint.PortID != nil {
@@ -154,6 +197,7 @@ func relationCandidate(candidate reviewCandidate) bool {
 
 func sameRelationPlanIntent(a, b ports.ImportRelationPlan) bool {
 	a.Revisions, b.Revisions = nil, nil
+	a.EndpointOwners, b.EndpointOwners = [2]uuid.UUID{}, [2]uuid.UUID{}
 	// These strings are review presentation only. Stable IDs and relation
 	// geometry below carry the topology semantics.
 	a.Summary, b.Summary = "", ""

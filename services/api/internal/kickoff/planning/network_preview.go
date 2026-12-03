@@ -23,14 +23,14 @@ func (p *previewPool) add(ports []cm.CmdbPortTemplate) {
 // endpoint capabilities, before any port reservation, placement or cable matching.
 func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffNetworkLinkPreview {
 	var compute, leaves, spines, cores, managed, managementSwitches, storageHosts, storageSystems, storageSwitches, storageShared, bmc, oob, oobAccessUplinks, oobCore previewPool
-	modes := siteStorageModes(in.SiteConstraints)
+	input, rule := previewGroupInput(in, group, models)
+	modes := siteStorageModes(input.SiteConstraints)
 	mode := modes[group]
 	if len(modes) == 0 && value(in.IncludeStorage) {
 		mode = "dedicated"
 	}
-	storage := storagePlans(in.SiteConstraints)
+	storage := storagePlans(input.SiteConstraints)
 	storageIntent := storage[group].Intent
-	input, rule := previewGroupInput(in, group, models)
 	storageDemand := storageFrontDemands(input.DeviceGroups, models, storage)[group]
 	computeSwitchPorts := func(model cm.CmdbModelRevision) []cm.CmdbPortTemplate {
 		ports := planningSwitchSlots(model, "compute")
@@ -76,10 +76,10 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 		}
 		role := hostPlanningRole(g)
 		if usesGPUFabric(g.AssetType, role) {
-			compute.add(previewHostPorts(g, model, models, "compute"))
+			compute.add(previewHostPorts(g, model, models, "compute", mode))
 		}
-		managed.add(previewHostPorts(g, model, models, "management"))
-		storagePorts := previewHostPorts(g, model, models, "storage")
+		managed.add(previewHostPorts(g, model, models, "management", mode))
+		storagePorts := previewHostPorts(g, model, models, "storage", mode)
 		asset := device{kind: g.AssetType, role: role, model: model}
 		if storageAppliance(asset) {
 			if !storageBackendOnly(asset, storagePorts) {
@@ -90,7 +90,7 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 			storageShared.add(siteAccessSlots(nil, storagePorts, "converged"))
 		}
 		if g.AssetType != "rack_scale_system" {
-			bmc.add(append(previewHostPorts(g, model, models, "oob"), Slots(model, "shared_management_ipmi")...))
+			bmc.add(append(previewHostPorts(g, model, models, "oob", mode), Slots(model, "shared_management_ipmi")...))
 		} else {
 			for _, member := range value(model.AssemblyTemplates) {
 				if member.AssetType == "switch" && templateAllowsPurpose(member, "oob") {
@@ -146,9 +146,9 @@ func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uu
 	if len(networks) == 0 {
 		req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]
 		if req.ComputeTechnology != nil {
-			in.NetworkTechnology = c.KickoffInteractiveInputNetworkTechnology(*req.ComputeTechnology)
+			resolved.NetworkTechnology = c.KickoffInteractiveInputNetworkTechnology(*req.ComputeTechnology)
 		}
-		return in, nil
+		return resolved, nil
 	}
 	pattern := c.KickoffInteractiveInputComputePattern(networks[0].PatternId)
 	resolved.ComputePattern = &pattern
@@ -175,20 +175,19 @@ func previewStorageRates(link c.KickoffNetworkLinkPreviewLink, host, switches pr
 	return preview
 }
 
-func previewHostPorts(g c.KickoffInteractiveDeviceGroup, model cm.CmdbModelRevision, models map[uuid.UUID]cm.CmdbModelRevision, purpose string) []cm.CmdbPortTemplate {
+func previewHostPorts(g c.KickoffInteractiveDeviceGroup, model cm.CmdbModelRevision, models map[uuid.UUID]cm.CmdbModelRevision, purpose, mode string) []cm.CmdbPortTemplate {
 	if g.AssetType != "rack_scale_system" {
-		return deviceEndpointSlots(device{kind: g.AssetType, model: model, groupInput: g}, purpose)
+		return trayAccessSlots(device{kind: g.AssetType, model: model, groupInput: g}, purpose, mode)
 	}
 	var out []cm.CmdbPortTemplate
 	for _, member := range value(model.AssemblyTemplates) {
-		if !templateAllowsPurpose(member, purpose) {
+		if !templateAllowsPurpose(member, purpose) && !(purpose == "management" && member.AssetType == "compute_tray") {
 			continue
 		}
-		ports := endpointSlots(assemblyMemberModel(model, member, models), purpose, member.AssetType == "switch")
-		if purpose == "storage" {
-			ports = filteredStorageSlots(ports, value(memberStorageBondPorts(g, member)))
-		}
-		out = append(out, ports...)
+		memberInput := g
+		memberInput.StorageBondPorts = memberStorageBondPorts(g, member)
+		d := device{referenceModelID: model.ModelId, kind: string(member.AssetType), model: assemblyMemberModel(model, member, models), groupInput: memberInput}
+		out = append(out, trayAccessSlots(d, purpose, mode)...)
 	}
 	return out
 }

@@ -2,6 +2,8 @@
 
 Kickoff 1.36.0 负责工程输入、方案生成和确认。CMDB 1.22.0 负责保存已确认工程事实及固定 Planning Revision。关系按项目和部署范围解析，所有以下输出为规划事实。已有模型、槽位与物理关系沿原 CMDB 实体读取。现场 UUID、PCI BDF、接线及实施状态由实际采集另行确认。
 
+交互式完整方案入库完成时，固定版本按选定 generation 的实际入库回执收集设备和物理端接，纳入相关线缆、端点属主、装配父级与落位机柜。项目中其他历史设备保留原归属。部分成功的原批次按已确认成员续写，全部完成后才固定该方案的 Revision。
+
 | 工程数据 | 确认后写入 | 固定 Revision 读取与核对 |
 | --- | --- | --- |
 | Cluster、SU、设备、托盘 | 明确声明的 `compute_cluster`、网络组、SU、参考规格、逻辑 Pod，以及设备的型号、GPU 数、装配归属随计划资产保存。 | `compute_units` 返回稳定 `cluster_id` 和 `unit_id`；`compute_members` 用 SU ID 返回稳定 Asset、父 Asset、Rack、型号修订和放置。未声明 Cluster 时保持缺失。 |

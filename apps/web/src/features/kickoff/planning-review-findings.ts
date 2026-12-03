@@ -101,8 +101,8 @@ const rules: Record<string, Rule> = {
     tab: "connections",
     focus: "site",
     impact: [
-      "核对当前型号的端口用途、线速和存储接入方案。",
-      "Review the selected model's port purpose, rate and storage access design.",
+      "回到工程输入核对支持的存储口与对端要求。若允许单路径，可改用 1 个对端。双路径需要两个相容端口和两个可达的独立对端。",
+      "Review the supported storage ports and peer requirement in Engineering Input. Choose one peer if a single path is acceptable. Dual paths need two compatible ports and two distinct reachable peers.",
     ],
   },
   SITE_STORAGE_CONCURRENT_CUT: {

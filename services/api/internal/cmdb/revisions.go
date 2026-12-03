@@ -229,6 +229,10 @@ func (s *Service) applyRevisionCapture(r *http.Request, tx pgx.Tx, in contract.C
 }
 
 func (s *Service) captureRevision(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate, permission, visibility string, placementContext, engineeringWrite bool, ipPlans ...uuid.UUID) (commandResult, error) {
+	return s.captureRevisionMembers(r, tx, in, permission, visibility, placementContext, engineeringWrite, nil, ipPlans...)
+}
+
+func (s *Service) captureRevisionMembers(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate, permission, visibility string, placementContext, engineeringWrite bool, planningConnections []uuid.UUID, ipPlans ...uuid.UUID) (commandResult, error) {
 	var result commandResult
 	p := iam.Current(r)
 	if e := s.Projects.CheckEngineeringScope(r.Context(), tx, p, in.ProjectId, in.DeploymentId, permission, engineeringWrite); e != nil {
@@ -331,13 +335,23 @@ WHERE `+directVisibleCI, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Gra
 		sections = append(sections, revisionSection{"expected_" + kind + "s", `SELECT p.expectation_id,p.expectation_id,0::bigint,to_jsonb(p) FROM cmdb.expected_` + kind + ` p JOIN cmdb.model_binding_period b ON b.binding_id=p.binding_id WHERE p.tenant_id=$1 AND b.period_id IN(SELECT version_ref FROM cmdb.revision_member WHERE revision_id=$2 AND section='bindings') AND $3::timestamptz IS NOT NULL AND $4::timestamptz IS NOT NULL`})
 	}
 	for _, section := range sections {
-		rows, e := tx.Query(r.Context(), section.query, *p.TenantID, id, valid, known)
+		query := section.query
+		args := []any{*p.TenantID, id, valid, known}
+		selected := section.name == "connections" && planningConnections != nil
+		if selected {
+			query += " AND p.fact_state='planned' AND p.connection_id=ANY($5::uuid[])"
+			args = append(args, planningConnections)
+		}
+		rows, e := tx.Query(r.Context(), query, args...)
 		if e != nil {
 			return result, e
 		}
 		tuples, e := storeRevisionSection(r, tx, *p.TenantID, id, section.name, rows)
 		if e != nil {
 			return result, e
+		}
+		if selected && len(tuples) != len(planningConnections) {
+			return result, failure(409, "PLANNING_CONNECTION_SCOPE_CHANGED", "部分已确认端接在当前有效时间缺少可见的双端或线缆，请核对对应规划。")
 		}
 		add(section.name, tuples)
 	}

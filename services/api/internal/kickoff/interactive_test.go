@@ -274,6 +274,11 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 	exec(`INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope) VALUES($1,$2,'fixture','server_system','global')`, variant, product)
 	exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope) VALUES($1,$2,$3,'fixture','global')`, computeModel, product, variant)
 	exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, computeModel, user)
+	cableModel, cableVariant, cableRevision := uuid.New(), uuid.New(), uuid.New()
+	exec(`INSERT INTO cmdb.product_model(model_id,manufacturer_id,model_name,catalog_scope,model_type) VALUES($1,$2,'Breakout cable fixture','global','cable')`, cableModel, maker)
+	exec(`INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope) VALUES($1,$2,'5 m','cable','global')`, cableVariant, cableModel)
+	exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope) VALUES($1,$2,$3,'fixture','global')`, cableRevision, cableModel, cableVariant)
+	exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, cableRevision, user)
 	input["display_name"] = "workbench"
 	input["resources"] = []any{map[string]any{"resource_key": "R01", "available_power_w": 15000, "available_u": []any{map[string]any{"start": 1, "height": 52}}}}
 	input["device_groups"] = []any{map[string]any{"group_key": "compute", "asset_type": "server", "platform": "b300", "model_revision_id": computeModel, "model_description": "B300 fixture", "quantity": 2, "purpose": "training"}}
@@ -389,7 +394,8 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 				if device == "branch-nic" {
 					insertPlanningItem("40-fixture:"+name, "connection", "assembly_sku", "physical_connection", map[string]any{
 						"endpoint_a_device": "branch-leaf", "endpoint_a_port": name, "endpoint_b_device": device, "endpoint_b_port": name,
-						"engineering": map[string]string{"network.technology": "ethernet", "network.purpose": "compute", "network.planning_source": "interactive", "network.planning_plane": "A", "expected.cable_assembly.key": "branch-leaf/swp1"},
+						"engineering": map[string]string{"network.technology": "ethernet", "network.purpose": "compute", "network.planning_source": "interactive", "network.planning_plane": "A",
+							"expected.cable_assembly.key": "branch-leaf/swp1", "expected.cable_assembly.model_revision_id": cableRevision.String(), "expected.cable_assembly.length_mm": "5000"},
 					})
 				}
 			}
@@ -402,6 +408,11 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 			receipt := call("GET", "/kickoff/imports/"+importID, nil, "", 200)
 			if receipt["state"] == "completed" {
 				revision := receipt["versions"].(map[string]any)["committed_cmdb_revision_id"].(string)
+				var previousRackIncluded, previousRackAssigned bool
+				if err := pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM cmdb.revision_member WHERE revision_id=$1 AND section='assets' AND object_id=$2),
+ EXISTS(SELECT 1 FROM cmdb.project_ci_assignment WHERE project_id=$3 AND ci_id=$2 AND valid_to IS NULL AND recorded_to IS NULL)`, revision, asset, projectID).Scan(&previousRackIncluded, &previousRackAssigned); err != nil || previousRackIncluded || !previousRackAssigned {
+					t.Fatalf("previous rack in selected revision=%v, project assignment=%v, error=%v", previousRackIncluded, previousRackAssigned, err)
+				}
 				engineering := call("GET", "/cmdb/revisions/"+revision+"/engineering?section=connections", nil, "", 200)
 				members := engineering["items"].([]any)
 				if len(members) != 2 {

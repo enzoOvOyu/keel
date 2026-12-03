@@ -67,13 +67,7 @@ ORDER BY 3 DESC,j.import_id DESC LIMIT 1 FOR UPDATE OF j`, actor.TenantID, proje
 }
 
 func (s *Service) pinScenarioInput(ctx context.Context, tx pgx.Tx, actor iam.Principal, project uuid.UUID, dep *uuid.UUID, source uuid.UUID, committedAt time.Time) (uuid.UUID, error) {
-	capture, ok := s.CMDB.(scenarioInputCapture)
-	if !ok {
-		return uuid.Nil, iam.Unavailable
-	}
-	id, err := capture.CaptureKickoffInput(ctx, tx, actor, cm.CmdbRevisionCreate{
-		ProjectId: project, DeploymentId: dep, ValidAt: committedAt, SourceRevisionIds: []string{source.String()},
-	})
+	id, err := s.captureCommittedInput(ctx, tx, actor, project, dep, source, committedAt)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -81,6 +75,16 @@ func (s *Service) pinScenarioInput(ctx context.Context, tx pgx.Tx, actor iam.Pri
 		return uuid.Nil, err
 	}
 	return id, nil
+}
+
+func (s *Service) captureScenarioInput(ctx context.Context, tx pgx.Tx, actor iam.Principal, project uuid.UUID, dep *uuid.UUID, source uuid.UUID, committedAt time.Time) (uuid.UUID, error) {
+	capture, ok := s.CMDB.(scenarioInputCapture)
+	if !ok {
+		return uuid.Nil, iam.Unavailable
+	}
+	return capture.CaptureKickoffInput(ctx, tx, actor, cm.CmdbRevisionCreate{
+		ProjectId: project, DeploymentId: dep, ValidAt: committedAt, SourceRevisionIds: []string{source.String()},
+	})
 }
 
 func (s *Service) prepareScenarioInput(w http.ResponseWriter, r *http.Request) error {
