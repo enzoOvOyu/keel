@@ -120,7 +120,7 @@ export function Delivery({
         </div>
         <Button
           disabled={
-            !engineering.data?.permissions.includes("fabric.deploy") ||
+            !engineering.data?.permissions.includes("fabric.configure") ||
             !selected.length ||
             !chosen.length ||
             !planRevision ||

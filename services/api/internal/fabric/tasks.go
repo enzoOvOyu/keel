@@ -51,7 +51,7 @@ func (s *Service) task(ctx context.Context, p iam.Principal, id uuid.UUID) (out 
 	return
 }
 func (s *Service) previewTask(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.scope(r, "fabric.deploy", true); err != nil {
+	if _, err := s.scope(r, "fabric.configure", true); err != nil {
 		return err
 	}
 	if s.Jobs == nil {
@@ -221,7 +221,7 @@ func (s *Service) getTask(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 func (s *Service) launchTask(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.scope(r, "fabric.deploy", true); err != nil {
+	if _, err := s.scope(r, "fabric.configure", true); err != nil {
 		return err
 	}
 	id, err := iam.ID(r, "task_id")

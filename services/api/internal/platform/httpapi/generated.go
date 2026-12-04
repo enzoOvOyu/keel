@@ -32180,11 +32180,6 @@ type FabricGetChangeSetParams struct {
 	IncludeTargets *bool `form:"include_targets,omitempty" json:"include_targets,omitempty"`
 }
 
-// FabricApproveChangeSetParams defines parameters for FabricApproveChangeSet.
-type FabricApproveChangeSetParams struct {
-	XCSRFToken string `json:"X-CSRF-Token"`
-}
-
 // FabricGetCommandReviewParams defines parameters for FabricGetCommandReview.
 type FabricGetCommandReviewParams struct {
 	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
@@ -35156,9 +35151,6 @@ type FabricReportZTPProgressJSONRequestBody = FabricZTPProgress
 
 // FabricPreviewChangeSetJSONRequestBody defines body for FabricPreviewChangeSet for application/json ContentType.
 type FabricPreviewChangeSetJSONRequestBody = FabricConfigPreview
-
-// FabricApproveChangeSetJSONRequestBody defines body for FabricApproveChangeSet for application/json ContentType.
-type FabricApproveChangeSetJSONRequestBody = FabricChangeSetTransition
 
 // FabricSaveCommandReviewJSONRequestBody defines body for FabricSaveCommandReview for application/json ContentType.
 type FabricSaveCommandReviewJSONRequestBody = FabricCommandWrite
@@ -39004,9 +38996,6 @@ type ServerInterface interface {
 	// FabricGetChangeSet fabricGetChangeSet
 	// (GET /fabric/configuration/changesets/{changeset_id})
 	FabricGetChangeSet(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricGetChangeSetParams)
-	// FabricApproveChangeSet fabricApproveChangeSet
-	// (POST /fabric/configuration/changesets/{changeset_id}/approve)
-	FabricApproveChangeSet(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricApproveChangeSetParams)
 	// FabricGetCommandReview fabricGetCommandReview
 	// (GET /fabric/configuration/changesets/{changeset_id}/commands)
 	FabricGetCommandReview(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricGetCommandReviewParams)
@@ -54203,60 +54192,6 @@ func (siw *ServerInterfaceWrapper) FabricGetChangeSet(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FabricGetChangeSet(w, r, changesetId, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// FabricApproveChangeSet operation middleware
-func (siw *ServerInterfaceWrapper) FabricApproveChangeSet(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "changeset_id" -------------
-	var changesetId openapi_types.UUID
-
-	err = runtime.BindStyledParameterWithOptions("simple", "changeset_id", r.PathValue("changeset_id"), &changesetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "changeset_id", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params FabricApproveChangeSetParams
-
-	headers := r.Header
-
-	// ------------- Required header parameter "X-CSRF-Token" -------------
-	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
-		var XCSRFToken string
-		n := len(valueList)
-		if n != 1 {
-			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
-			return
-		}
-
-		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
-		if err != nil {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
-			return
-		}
-
-		params.XCSRFToken = XCSRFToken
-
-	} else {
-		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
-		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.FabricApproveChangeSet(w, r, changesetId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -78935,7 +78870,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/changesets", wrapper.FabricListChangeSets)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets", wrapper.FabricPreviewChangeSet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}", wrapper.FabricGetChangeSet)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/approve", wrapper.FabricApproveChangeSet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/commands", wrapper.FabricGetCommandReview)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/commands", wrapper.FabricSaveCommandReview)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/connection", wrapper.FabricUpdateConfigurationConnection)

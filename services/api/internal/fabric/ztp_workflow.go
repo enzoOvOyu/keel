@@ -137,7 +137,7 @@ func (s *Service) ztpProgress(w http.ResponseWriter, r *http.Request) error {
 		return iam.Invalid
 	}
 	p := v.principal()
-	if e = s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, &p, v.Project, p.DeploymentID, "fabric.deploy", true); e != nil {
+	if e = s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, &p, v.Project, p.DeploymentID, "fabric.configure", true); e != nil {
 		return e
 	}
 	r = r.WithContext(iam.WithPrincipal(r.Context(), &p))
@@ -186,7 +186,7 @@ func (s *Service) ztpParameters(w http.ResponseWriter, r *http.Request) error {
 	return e
 }
 func (s *Service) requestZTPManagement(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.deploy", true); e != nil {
+	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return e
 	}
 	id, e := iam.ID(r, "batch_id")
@@ -220,7 +220,7 @@ func (s *Service) requestZTPManagement(w http.ResponseWriter, r *http.Request) e
 	return e
 }
 func (s *Service) confirmZTPManaged(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.deploy", true); e != nil {
+	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return e
 	}
 	id, e := iam.ID(r, "batch_id")

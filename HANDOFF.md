@@ -113,7 +113,7 @@
 
 - 交互式开局的 Fabric 实施交接固定计算组、技术、参考架构和 Spine 需求。实施工作台按网络组与端接给出 RoCE 端口范围，方案建议和设备命令建议沿同一 Release。MLNX-OS 可对比已映射 IB 端口的协商速率与 Rail 规划。现场命令回读仍需真实设备验收。[交接契约 §17.14](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1714-交互式开局的网络实施交接)
 
-- 本地 admin 在现有 13 个项目的角色绑定保留 DL 原权限并显式配置 `fabric.deploy`。当前 admin 已核对 13 个项目，B300 回采已通过部署鉴权，下一步需要项目授权的 SSH 执行配置。
+- 项目 DL 已有通用 Fabric 配置权限，无需为本地 admin 逐项目加部署或审批权限。执行仍使用项目内的 SSH 运行配置。
 
 - 2026-12-01 全部 13 个本地项目已接收各自固定的 Kickoff 网络规划。Fabric 按设备与用途收敛角色候选和已登记 Fabric 成员，已确认方案更新时同步收敛本期目标。默认网络组按端接记录的 SU 和平面读取容量。70 个配置范围覆盖 1,400 台交换机，55,462 条规划端接按项目和网络用途核对数量一致；当前项目均尚未具备现场下发条件。 [逐项目核查与剩余问题](docs/qa/fabric-planning-handoff-2026-12-01/README.md)
 
@@ -131,7 +131,7 @@
 
 - 本地 140 个项目已核对实际工作台记录。88 个已接收网络输入，其中 28 个未确认方案、1 个未生成预览、55 个仅生成预览、4 个已执行并回采。现有 55 台设备已有配置回采，默认详情能关联当前方案的 29 台，其余 26 台的回采只能从历史进入。资料开局全流程模拟抽查到一台设备旧方案保留 64 条端口回采，但默认详情的当前工件为空。 [逐项目核查](docs/qa/fabric-consumption-completion/workbench-data-audit-2026-11-28.csv)
 
-- 项目交付负责人默认拥有本项目的配置准备权限（`fabric.configure`），用于生成预览和编辑设备命令。迁移 112 同时覆盖现有项目绑定和新建项目默认角色。设备命令下发仍使用独立的 `fabric.deploy` 授权。 [授权迁移](db/migrations/00112_fabric_delivery_lead_configuration.sql)
+- 项目交付负责人默认拥有本项目的配置准备权限（`fabric.configure`），用于生成预览和编辑设备命令。迁移 112 同时覆盖现有项目绑定和新建项目默认角色。Fabric 0.43.0 将命令下发、发现回采、ZTP 和交付统一到既有项目配置权限 `fabric.configure`。保存并核对命令后由发起者直接提交。当前请求绑定项目、命令修订、目标清单及凭据，旧审批记录可查询。 [权限收口迁移](db/migrations/00135_fabric_retire_deployment_approval_grants.sql)
 
 - 命令与实施逐设备展示身份、NOS、管理地址、SSH 用户、端口和方案参数待办，按相同处理入口聚合。发现按稳定 CI 限定到当前设备，地址直达原录入表单，路由或接口参数沿同版范围打开。命令预览继承设备准备记录的 SSH 端口，空值使用 22。方案端口编辑按原 Bond 成员分组，Cumulus 单交换机完整成员可显式绑定既有 Bond 目标。跨设备聚合、新 NOS 操作和现场端接证据仍按实施范围和设备能力核对。真实浏览器验证项目 `5aac5fd8` 的工件 `5d9f9b4e` 同时返回身份、NOS、端口、管理地址、SSH 用户待办，发现和地址路由通过。 [命令工作台验收](docs/qa/fabric-consumption-completion/workbench-actions-1440.png)
 

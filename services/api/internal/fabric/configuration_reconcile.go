@@ -111,7 +111,7 @@ func configBatchRequest(id uuid.UUID, b configurationBatch, release uuid.UUID, b
 	return "fabric-config:" + request.String(), fl.AutoJobLaunch{RequestId: request, TaskKey: task, InputSchemaVersion: "fabric.configuration.input.v1", Parameters: parameters, TargetAssets: b.Assets, SourceReleaseId: &release, ConfigArtifactId: &id, ExpectedBindingRevision: &binding, DryRun: &dry}
 }
 
-// ValidateConfigurationArtifact is the only approval/artifact boundary exposed to
+// ValidateConfigurationArtifact is the only submitted artifact boundary exposed to
 // Flows. Exact target parameters and a fixed idempotency key prevent replay under
 // a different key or arbitrary commands through the public common Auto Jobs API.
 func (s *Service) ValidateConfigurationArtifact(ctx context.Context, p iam.Principal, domain string, id uuid.UUID, key string, in fl.AutoJobLaunch) error {
@@ -124,7 +124,7 @@ func (s *Service) ValidateConfigurationArtifact(ctx context.Context, p iam.Princ
 	}
 	dry := in.DryRun != nil && *in.DryRun
 	if !dry && v.State != "submitted" && v.State != "verified" && v.State != "needs_attention" {
-		return taskError("CONFIGURATION_NOT_APPROVED", "An approved submitted configuration artifact is required")
+		return taskError("CONFIGURATION_NOT_SUBMITTED", "A submitted configuration artifact is required")
 	}
 	if !dry {
 		var direct bool
@@ -146,7 +146,7 @@ func (s *Service) ValidateConfigurationArtifact(ctx context.Context, p iam.Princ
 			return nil
 		}
 	}
-	return taskError("CONFIGURATION_ARTIFACT_MISMATCH", "Execution must use the artifact's exact original targets, approved parameters, binding and idempotency key")
+	return taskError("CONFIGURATION_ARTIFACT_MISMATCH", "Execution must use the artifact's exact original targets, confirmed parameters, binding and idempotency key")
 }
 func (s *Service) reconcileConfigurations(ctx context.Context) error {
 	rows, e := s.IAM.Pool.Query(ctx, `WITH due AS(SELECT changeset_id FROM fabric.configuration_changeset WHERE state='submitted' AND next_poll_at<=now() ORDER BY next_poll_at,changeset_id LIMIT 10 FOR UPDATE SKIP LOCKED) UPDATE fabric.configuration_changeset c SET next_poll_at=now()+interval '10 seconds' FROM due WHERE c.changeset_id=due.changeset_id RETURNING c.changeset_id,c.tenant_id,c.project_id,c.deployment_id,c.launched_by`)
@@ -408,7 +408,7 @@ func configurationString(v *string) string {
 
 // Recovery consumes the original immutable execution; it is not a switch retry.
 func (s *Service) retryConfigurationResults(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.deploy", true); e != nil {
+	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return e
 	}
 	id, e := iam.ID(r, "changeset_id")

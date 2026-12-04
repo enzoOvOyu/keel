@@ -50,7 +50,6 @@ function EnvironmentForm({
     i18n.language.startsWith("en") ? en : zh;
   const ctx = useEngineering();
   const configure = ctx.data?.permissions.includes("fabric.configure");
-  const deploy = ctx.data?.permissions.includes("fabric.deploy");
   const cache = useQueryClient();
   const [value, setValue] = useState(initial);
   const [result, setResult] = useState<S["FabricKeaProbe"]>();
@@ -249,7 +248,7 @@ function EnvironmentForm({
               {w("保存设置", "Save settings")}
             </Button>
             <Button
-              disabled={!deploy || pending || dirty || !initial.revision}
+              disabled={!configure || pending || dirty || !initial.revision}
               onClick={() => apply.mutate()}
             >
               {apply.isPending && <Loader2 className="size-4 animate-spin" />}

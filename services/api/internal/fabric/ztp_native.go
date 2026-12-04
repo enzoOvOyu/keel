@@ -36,7 +36,7 @@ func (s *Service) builtinZTPProfile(ctx context.Context, p iam.Principal) (f.Fab
 	return s.ztpProfile(ctx, p, profile.ProfileId, 1)
 }
 func (s *Service) publishKeaBatch(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.deploy", true); e != nil {
+	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return e
 	}
 	id, e := iam.ID(r, "batch_id")

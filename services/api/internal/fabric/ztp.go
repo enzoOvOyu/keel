@@ -44,7 +44,7 @@ func normalizeManagementMAC(raw string) (string, error) {
 	return v.String(), nil
 }
 func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.deploy", true); e != nil {
+	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return e
 	}
 	var in f.FabricZTPBatchCreate
@@ -415,7 +415,7 @@ func (s *Service) getZTPBatch(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 func (s *Service) recordDHCP(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.deploy", true); e != nil {
+	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return e
 	}
 	id, e := iam.ID(r, "batch_id")
@@ -752,7 +752,7 @@ func (s *Service) bootstrapCallback(w http.ResponseWriter, r *http.Request) erro
 	}
 	p := v.principal()
 	r = r.WithContext(iam.WithPrincipal(r.Context(), &p))
-	if e = s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, &p, v.Project, p.DeploymentID, "fabric.deploy", true); e != nil {
+	if e = s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, &p, v.Project, p.DeploymentID, "fabric.configure", true); e != nil {
 		return e
 	}
 	e = s.IAM.Transaction(r, "fabric.ztp.callback", v.Asset.String(), func(tx pgx.Tx) error {

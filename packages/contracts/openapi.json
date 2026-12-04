@@ -1976,7 +1976,7 @@
             }
           }
         },
-        "x-permission-code": "fabric.deploy",
+        "x-permission-code": "fabric.configure",
         "requestBody": {
           "required": true,
           "content": {
@@ -2098,7 +2098,7 @@
             }
           }
         },
-        "x-permission-code": "fabric.deploy",
+        "x-permission-code": "fabric.configure",
         "requestBody": {
           "required": true,
           "content": {
@@ -2335,7 +2335,7 @@
           "Fabric"
         ],
         "x-scope": "project",
-        "x-permission-code": "fabric.deploy",
+        "x-permission-code": "fabric.configure",
         "parameters": [
           {
             "name": "batch_id",
@@ -2753,7 +2753,7 @@
         "tags": [
           "Fabric"
         ],
-        "x-permission-code": "fabric.deploy",
+        "x-permission-code": "fabric.configure",
         "x-scope": "project",
         "responses": {
           "200": {
@@ -3994,7 +3994,7 @@
         "tags": [
           "Fabric"
         ],
-        "x-permission-code": "fabric.deploy",
+        "x-permission-code": "fabric.configure",
         "x-scope": "project",
         "security": [
           {
@@ -4232,7 +4232,7 @@
         "tags": [
           "Fabric"
         ],
-        "x-permission-code": "fabric.deploy",
+        "x-permission-code": "fabric.configure",
         "x-scope": "project",
         "security": [
           {
@@ -39011,7 +39011,7 @@
         "tags": [
           "Fabric"
         ],
-        "x-permission-code": "fabric.deploy",
+        "x-permission-code": "fabric.configure",
         "x-scope": "project",
         "security": [
           {
@@ -39248,7 +39248,7 @@
         "tags": [
           "Fabric"
         ],
-        "x-permission-code": "fabric.deploy",
+        "x-permission-code": "fabric.configure",
         "x-scope": "project",
         "security": [
           {
@@ -39934,7 +39934,7 @@
         "tags": [
           "Fabric"
         ],
-        "x-permission-code": "fabric.deploy",
+        "x-permission-code": "fabric.configure",
         "x-scope": "project",
         "responses": {
           "200": {
@@ -40139,7 +40139,7 @@
         "tags": [
           "Fabric"
         ],
-        "x-permission-code": "fabric.deploy",
+        "x-permission-code": "fabric.configure",
         "x-scope": "project",
         "responses": {
           "200": {
@@ -41891,219 +41891,6 @@
         ]
       }
     },
-    "/fabric/configuration/changesets/{changeset_id}/approve": {
-      "post": {
-        "operationId": "fabricApproveChangeSet",
-        "summary": "fabricApproveChangeSet",
-        "tags": [
-          "Fabric"
-        ],
-        "x-permission-code": "fabric.approve",
-        "x-scope": "project",
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FabricChangeSet"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Authorization, scope, revision, capability or dependency error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "code": {
-                      "type": "string"
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authorization, scope, revision, capability or dependency error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "code": {
-                      "type": "string"
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ]
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Authorization, scope, revision, capability or dependency error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "code": {
-                      "type": "string"
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Authorization, scope, revision, capability or dependency error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "code": {
-                      "type": "string"
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ]
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Authorization, scope, revision, capability or dependency error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "code": {
-                      "type": "string"
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ]
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Authorization, scope, revision, capability or dependency error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "code": {
-                      "type": "string"
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ]
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Authorization, scope, revision, capability or dependency error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "code": {
-                      "type": "string"
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "changeset_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FabricChangeSetTransition"
-              }
-            }
-          }
-        }
-      }
-    },
     "/fabric/configuration/changesets/{changeset_id}/launch": {
       "post": {
         "operationId": "fabricLaunchChangeSet",
@@ -42111,7 +41898,7 @@
         "tags": [
           "Fabric"
         ],
-        "x-permission-code": "fabric.deploy",
+        "x-permission-code": "fabric.configure",
         "x-scope": "project",
         "responses": {
           "200": {
@@ -42324,7 +42111,7 @@
         "tags": [
           "Fabric"
         ],
-        "x-permission-code": "fabric.deploy",
+        "x-permission-code": "fabric.configure",
         "x-scope": "project",
         "responses": {
           "200": {

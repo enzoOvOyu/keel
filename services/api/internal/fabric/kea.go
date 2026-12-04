@@ -324,7 +324,7 @@ func (s *Service) probeKea(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 func (s *Service) applyKea(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.deploy", true); e != nil {
+	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return e
 	}
 	var in f.FabricZTPEnvironment

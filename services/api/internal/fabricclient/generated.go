@@ -4824,11 +4824,6 @@ type FabricGetChangeSetParams struct {
 	IncludeTargets *bool `form:"include_targets,omitempty" json:"include_targets,omitempty"`
 }
 
-// FabricApproveChangeSetParams defines parameters for FabricApproveChangeSet.
-type FabricApproveChangeSetParams struct {
-	XCSRFToken string `json:"X-CSRF-Token"`
-}
-
 // FabricGetCommandReviewParams defines parameters for FabricGetCommandReview.
 type FabricGetCommandReviewParams struct {
 	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
@@ -5106,9 +5101,6 @@ type FabricReportZTPProgressJSONRequestBody = FabricZTPProgress
 
 // FabricPreviewChangeSetJSONRequestBody defines body for FabricPreviewChangeSet for application/json ContentType.
 type FabricPreviewChangeSetJSONRequestBody = FabricConfigPreview
-
-// FabricApproveChangeSetJSONRequestBody defines body for FabricApproveChangeSet for application/json ContentType.
-type FabricApproveChangeSetJSONRequestBody = FabricChangeSetTransition
 
 // FabricSaveCommandReviewJSONRequestBody defines body for FabricSaveCommandReview for application/json ContentType.
 type FabricSaveCommandReviewJSONRequestBody = FabricCommandWrite
@@ -5432,20 +5424,6 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /fabric/configuration/changesets/{changeset_id} (the `FabricGetChangeSet` operationId).
 	FabricGetChangeSet(ctx context.Context, changesetId openapi_types.UUID, params *FabricGetChangeSetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// FabricApproveChangeSetWithBody fabricApproveChangeSet
-	//
-	// Takes any type of body and a specified content type.
-	//
-	// Corresponds with POST /fabric/configuration/changesets/{changeset_id}/approve (the `FabricApproveChangeSet` operationId).
-	FabricApproveChangeSetWithBody(ctx context.Context, changesetId openapi_types.UUID, params *FabricApproveChangeSetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// FabricApproveChangeSet fabricApproveChangeSet
-	//
-	// Takes a body of the `application/json` content type.
-	//
-	// Corresponds with POST /fabric/configuration/changesets/{changeset_id}/approve (the `FabricApproveChangeSet` operationId).
-	FabricApproveChangeSet(ctx context.Context, changesetId openapi_types.UUID, params *FabricApproveChangeSetParams, body FabricApproveChangeSetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// FabricGetCommandReview fabricGetCommandReview
 	//
@@ -6182,40 +6160,6 @@ func (c *Client) FabricPreviewChangeSet(ctx context.Context, params *FabricPrevi
 // Corresponds with GET /fabric/configuration/changesets/{changeset_id} (the `FabricGetChangeSet` operationId).
 func (c *Client) FabricGetChangeSet(ctx context.Context, changesetId openapi_types.UUID, params *FabricGetChangeSetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewFabricGetChangeSetRequest(c.Server, changesetId, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// FabricApproveChangeSetWithBody fabricApproveChangeSet
-//
-// Takes any type of body and a specified content type.
-//
-// Corresponds with POST /fabric/configuration/changesets/{changeset_id}/approve (the `FabricApproveChangeSet` operationId).
-func (c *Client) FabricApproveChangeSetWithBody(ctx context.Context, changesetId openapi_types.UUID, params *FabricApproveChangeSetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewFabricApproveChangeSetRequestWithBody(c.Server, changesetId, params, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// FabricApproveChangeSet fabricApproveChangeSet
-//
-// Takes a body of the `application/json` content type.
-//
-// Corresponds with POST /fabric/configuration/changesets/{changeset_id}/approve (the `FabricApproveChangeSet` operationId).
-func (c *Client) FabricApproveChangeSet(ctx context.Context, changesetId openapi_types.UUID, params *FabricApproveChangeSetParams, body FabricApproveChangeSetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewFabricApproveChangeSetRequest(c.Server, changesetId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -7989,66 +7933,6 @@ func NewFabricGetChangeSetRequest(server string, changesetId openapi_types.UUID,
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewFabricApproveChangeSetRequest calls the generic FabricApproveChangeSet builder with application/json body
-func NewFabricApproveChangeSetRequest(server string, changesetId openapi_types.UUID, params *FabricApproveChangeSetParams, body FabricApproveChangeSetJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewFabricApproveChangeSetRequestWithBody(server, changesetId, params, "application/json", bodyReader)
-}
-
-// NewFabricApproveChangeSetRequestWithBody constructs an http.Request for the FabricApproveChangeSet method, with any body, and a specified content type
-func NewFabricApproveChangeSetRequestWithBody(server string, changesetId openapi_types.UUID, params *FabricApproveChangeSetParams, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "changeset_id", changesetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/fabric/configuration/changesets/%s/approve", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	if params != nil {
-
-		var headerParam0 string
-
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
-		}
-
-		req.Header.Set("X-CSRF-Token", headerParam0)
-
 	}
 
 	return req, nil
@@ -11075,20 +10959,6 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /fabric/configuration/changesets/{changeset_id} (the `FabricGetChangeSet` operationId).
 	FabricGetChangeSetWithResponse(ctx context.Context, changesetId openapi_types.UUID, params *FabricGetChangeSetParams, reqEditors ...RequestEditorFn) (*FabricGetChangeSetResponse, error)
 
-	// FabricApproveChangeSetWithBodyWithResponse fabricApproveChangeSet
-	//
-	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /fabric/configuration/changesets/{changeset_id}/approve (the `FabricApproveChangeSet` operationId).
-	FabricApproveChangeSetWithBodyWithResponse(ctx context.Context, changesetId openapi_types.UUID, params *FabricApproveChangeSetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricApproveChangeSetResponse, error)
-
-	// FabricApproveChangeSetWithResponse fabricApproveChangeSet
-	//
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /fabric/configuration/changesets/{changeset_id}/approve (the `FabricApproveChangeSet` operationId).
-	FabricApproveChangeSetWithResponse(ctx context.Context, changesetId openapi_types.UUID, params *FabricApproveChangeSetParams, body FabricApproveChangeSetJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricApproveChangeSetResponse, error)
-
 	// FabricGetCommandReviewWithResponse fabricGetCommandReview
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -12680,138 +12550,6 @@ func (r FabricGetChangeSetResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r FabricGetChangeSetResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type FabricApproveChangeSetResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *FabricChangeSet
-	// JSON400 the response for an HTTP 400 `application/json` response
-	JSON400 *struct {
-		Code    string `json:"code"`
-		Message string `json:"message"`
-	}
-	// JSON401 the response for an HTTP 401 `application/json` response
-	JSON401 *struct {
-		Code    string `json:"code"`
-		Message string `json:"message"`
-	}
-	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *struct {
-		Code    string `json:"code"`
-		Message string `json:"message"`
-	}
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *struct {
-		Code    string `json:"code"`
-		Message string `json:"message"`
-	}
-	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *struct {
-		Code    string `json:"code"`
-		Message string `json:"message"`
-	}
-	// JSON422 the response for an HTTP 422 `application/json` response
-	JSON422 *struct {
-		Code    string `json:"code"`
-		Message string `json:"message"`
-	}
-	// JSON503 the response for an HTTP 503 `application/json` response
-	JSON503 *struct {
-		Code    string `json:"code"`
-		Message string `json:"message"`
-	}
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r FabricApproveChangeSetResponse) GetJSON200() *FabricChangeSet {
-	return r.JSON200
-}
-
-// GetJSON400 returns the response for an HTTP 400 `application/json` response
-func (r FabricApproveChangeSetResponse) GetJSON400() *struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-} {
-	return r.JSON400
-}
-
-// GetJSON401 returns the response for an HTTP 401 `application/json` response
-func (r FabricApproveChangeSetResponse) GetJSON401() *struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-} {
-	return r.JSON401
-}
-
-// GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r FabricApproveChangeSetResponse) GetJSON403() *struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-} {
-	return r.JSON403
-}
-
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r FabricApproveChangeSetResponse) GetJSON404() *struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-} {
-	return r.JSON404
-}
-
-// GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r FabricApproveChangeSetResponse) GetJSON409() *struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-} {
-	return r.JSON409
-}
-
-// GetJSON422 returns the response for an HTTP 422 `application/json` response
-func (r FabricApproveChangeSetResponse) GetJSON422() *struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-} {
-	return r.JSON422
-}
-
-// GetJSON503 returns the response for an HTTP 503 `application/json` response
-func (r FabricApproveChangeSetResponse) GetJSON503() *struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-} {
-	return r.JSON503
-}
-
-// GetBody returns the raw response body bytes
-func (r FabricApproveChangeSetResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r FabricApproveChangeSetResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r FabricApproveChangeSetResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r FabricApproveChangeSetResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -17719,32 +17457,6 @@ func (c *ClientWithResponses) FabricGetChangeSetWithResponse(ctx context.Context
 	return ParseFabricGetChangeSetResponse(rsp)
 }
 
-// FabricApproveChangeSetWithBodyWithResponse fabricApproveChangeSet
-//
-// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /fabric/configuration/changesets/{changeset_id}/approve (the `FabricApproveChangeSet` operationId).
-func (c *ClientWithResponses) FabricApproveChangeSetWithBodyWithResponse(ctx context.Context, changesetId openapi_types.UUID, params *FabricApproveChangeSetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricApproveChangeSetResponse, error) {
-	rsp, err := c.FabricApproveChangeSetWithBody(ctx, changesetId, params, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseFabricApproveChangeSetResponse(rsp)
-}
-
-// FabricApproveChangeSetWithResponse fabricApproveChangeSet
-//
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /fabric/configuration/changesets/{changeset_id}/approve (the `FabricApproveChangeSet` operationId).
-func (c *ClientWithResponses) FabricApproveChangeSetWithResponse(ctx context.Context, changesetId openapi_types.UUID, params *FabricApproveChangeSetParams, body FabricApproveChangeSetJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricApproveChangeSetResponse, error) {
-	rsp, err := c.FabricApproveChangeSet(ctx, changesetId, params, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseFabricApproveChangeSetResponse(rsp)
-}
-
 // FabricGetCommandReviewWithResponse fabricGetCommandReview
 //
 // Returns a wrapper object for the known response body format(s).
@@ -19461,102 +19173,6 @@ func ParseFabricGetChangeSetResponse(rsp *http.Response) (*FabricGetChangeSetRes
 	}
 
 	response := &FabricGetChangeSetResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest FabricChangeSet
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest struct {
-			Code    string `json:"code"`
-			Message string `json:"message"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest struct {
-			Code    string `json:"code"`
-			Message string `json:"message"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest struct {
-			Code    string `json:"code"`
-			Message string `json:"message"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest struct {
-			Code    string `json:"code"`
-			Message string `json:"message"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest struct {
-			Code    string `json:"code"`
-			Message string `json:"message"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON409 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
-		var dest struct {
-			Code    string `json:"code"`
-			Message string `json:"message"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON422 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest struct {
-			Code    string `json:"code"`
-			Message string `json:"message"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseFabricApproveChangeSetResponse parses an HTTP response from a FabricApproveChangeSetWithResponse call
-func ParseFabricApproveChangeSetResponse(rsp *http.Response) (*FabricApproveChangeSetResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &FabricApproveChangeSetResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

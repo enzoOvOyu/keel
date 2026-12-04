@@ -50,7 +50,7 @@ type networkDiscoverySource struct {
 
 func networkWritePermission(r *http.Request) string {
 	if r.Context().Value(networkDiscoveryKey{}) != nil {
-		return "fabric.deploy"
+		return "fabric.configure"
 	}
 	return "cmdb.assets.update"
 }
@@ -66,7 +66,7 @@ func (s *Service) CheckNetworkDiscovery(ctx context.Context, p iam.Principal, as
 		return iam.Denied
 	}
 	r := importContext(ctx, &p)
-	if e := s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, &p, *p.ProjectID, p.DeploymentID, "fabric.deploy", false); e != nil {
+	if e := s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, &p, *p.ProjectID, p.DeploymentID, "fabric.configure", false); e != nil {
 		return e
 	}
 	if _, e := s.authorize(r, s.IAM.Pool, asset, "cmdb.assets.read"); e != nil {
@@ -125,7 +125,7 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 	}
 	r = r.WithContext(context.WithValue(r.Context(), networkDiscoveryKey{}, networkDiscoverySource{Provenance: prov, planningRevision: in.ConfigurationPlanningRevision, collector: in.CollectorVersion}))
 	authorize := func(tx pgx.Tx, _ uuid.UUID) error {
-		return s.Projects.CheckEngineeringScope(ctx, tx, &p, *p.ProjectID, p.DeploymentID, "fabric.deploy", true)
+		return s.Projects.CheckEngineeringScope(ctx, tx, &p, *p.ProjectID, p.DeploymentID, "fabric.configure", true)
 	}
 	receipt, err := s.command(r, "cmdb.network.discovery.reconcile", in, authorize, func(tx pgx.Tx) (commandResult, error) {
 		if e := authorize(tx, in.AssetID); e != nil {

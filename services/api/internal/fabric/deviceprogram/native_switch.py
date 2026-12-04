@@ -174,7 +174,7 @@ try:
             raise RuntimeError("IDENTITY_CONFLICT: management MAC differs from the approved original CI")
         if not read_only:
             if not request.get("expected_serial"):
-                raise RuntimeError("Approval must be bound to a discovered chassis serial number")
+                raise RuntimeError("Execution must be bound to a discovered chassis serial number")
             start = now()
             try:
                 lines = ["terminal length 0", "terminal dont-ask"] if nxos else ["enable", "terminal length 0"]

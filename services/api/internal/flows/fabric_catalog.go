@@ -21,7 +21,7 @@ func fabricCollectionDefinition() f.AutoJobDefinition {
 		}
 		return v
 	}
-	return f.AutoJobDefinition{TaskKey: "fabric.switch_collect.v1", DisplayName: "Network device discovery (Cumulus Linux)", Domain: "fabric", InputSchemaVersion: "fabric.collection.input.v1", OutputSchemaVersion: "fabric.collection.output.v1", TargetTypes: []string{"switch", "router"}, RequiredPermissions: []string{"fabric.deploy", "autojobs.execution.launch"}, Capabilities: f.FlowCapabilities{SupportsCancel: true}, DocumentationRef: "contracts/FABRIC-API-BASELINE.md", InputSchema: schema("collect-input-schema.json"), OutputSchema: schema("collect-output-schema.json")}
+	return f.AutoJobDefinition{TaskKey: "fabric.switch_collect.v1", DisplayName: "Network device discovery (Cumulus Linux)", Domain: "fabric", InputSchemaVersion: "fabric.collection.input.v1", OutputSchemaVersion: "fabric.collection.output.v1", TargetTypes: []string{"switch", "router"}, RequiredPermissions: []string{"fabric.configure", "autojobs.execution.launch"}, Capabilities: f.FlowCapabilities{SupportsCancel: true}, DocumentationRef: "contracts/FABRIC-API-BASELINE.md", InputSchema: schema("collect-input-schema.json"), OutputSchema: schema("collect-output-schema.json")}
 }
 
 func fabricConfigurationDefinition() f.AutoJobDefinition {
@@ -37,7 +37,7 @@ func fabricConfigurationDefinition() f.AutoJobDefinition {
 		return v
 	}
 	required := true
-	return f.AutoJobDefinition{TaskKey: "fabric.switch_configure.v1", DisplayName: "Network configuration and readback (Cumulus NVUE5.16)", Domain: "fabric", InputSchemaVersion: "fabric.configuration.input.v1", OutputSchemaVersion: "fabric.configuration.output.v1", TargetTypes: []string{"switch", "router"}, RequiredPermissions: []string{"fabric.deploy", "autojobs.execution.launch"}, RequiresConfigArtifact: &required, Capabilities: f.FlowCapabilities{SupportsCancel: true, SupportsDryRun: true}, DocumentationRef: "contracts/FABRIC-API-BASELINE.md", InputSchema: schema("configuration-input-schema.json"), OutputSchema: schema("configuration-output-schema.json")}
+	return f.AutoJobDefinition{TaskKey: "fabric.switch_configure.v1", DisplayName: "Network configuration and readback (Cumulus NVUE5.16)", Domain: "fabric", InputSchemaVersion: "fabric.configuration.input.v1", OutputSchemaVersion: "fabric.configuration.output.v1", TargetTypes: []string{"switch", "router"}, RequiredPermissions: []string{"fabric.configure", "autojobs.execution.launch"}, RequiresConfigArtifact: &required, Capabilities: f.FlowCapabilities{SupportsCancel: true, SupportsDryRun: true}, DocumentationRef: "contracts/FABRIC-API-BASELINE.md", InputSchema: schema("configuration-input-schema.json"), OutputSchema: schema("configuration-output-schema.json")}
 }
 
 func fabricReviewedCommandsDefinition() f.AutoJobDefinition {

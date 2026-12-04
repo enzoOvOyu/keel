@@ -485,7 +485,7 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		}
 	})
 
-	t.Run("configuration_approval_actual_facts_and_replay", func(t *testing.T) {
+	t.Run("configuration_direct_launch_actual_facts_and_replay", func(t *testing.T) {
 		job := &collectedJobs{pool: pool, user: user, project: p, at: time.Now().UTC().Add(-time.Second), validator: module.ValidateConfigurationArtifact}
 		module.Jobs = job
 		profile := call("POST", "/fabric/configuration/profiles", map[string]any{"name": "Fixture baseline", "domain": "baseline", "adapter": "cumulus-nvue-5.16.v1", "nos_version_prefix": "5.16", "model_revision_ids": []any{}, "roles": []any{}, "target": map[string]any{"baseline": map[string]any{"hostname": "fixture-applied"}}, "change_note": "Explicit fixture baseline", "expected_revision": 0}, 200, "")
@@ -495,7 +495,7 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 			host, username = liveHost, "keeltest"
 		}
 		targets := []any{map[string]any{"asset_id": ids[1], "host": host, "port": 22, "username": username}}
-		review := []any{map[string]any{"asset_id": ids[1], "script": "nv set system hostname fixture-applied\nnv config apply --assume-yes"}}
+		review := []any{map[string]any{"asset_id": ids[1], "script": "nv set system hostname fixture-applied\nnv config apply --assume-yes\nnv show interface"}}
 		principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &p}
 		if livePeer != "" {
 			// The first switch's identity was registered by the ZTP fixture above.
@@ -517,11 +517,13 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 				t.Fatal("Applicable configuration unexpectedly gated", change)
 			}
 		}
-		call("POST", "/fabric/configuration/changesets/"+cid+"/approve", map[string]any{"expected_state": "preview"}, 422, "")
 		call("POST", "/fabric/configuration/changesets/"+cid+"/launch", map[string]any{"expected_state": "preview"}, 422, "")
 		saved := call("PUT", "/fabric/configuration/changesets/"+cid+"/commands", map[string]any{"expected_revision": 0, "targets": review}, 200, "")
 		call("PUT", "/fabric/configuration/changesets/"+cid+"/commands", map[string]any{"expected_revision": 0, "targets": []any{map[string]any{"asset_id": ids[1], "script": "nv show system"}}}, 409, "")
 		summary := call("GET", "/fabric/configuration/changesets/"+cid+"?include_targets=false", nil, 200, "")
+		if summary["risk"] != "high" {
+			t.Fatal("Direct launch regression must exercise a high-risk saved command", summary["risk"])
+		}
 		if len(summary["targets"].([]any)) != 0 || summary["target_count"].(float64) != float64(len(targets)) {
 			t.Fatal("Summary must not materialize device payloads", summary)
 		}
@@ -542,18 +544,7 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 			t.Fatal("exact target lookup returned another device", exact)
 		}
 
-		approver := uuid.New()
-		exec(`INSERT INTO iam.app_user(user_id,username,display_name,email)VALUES($1,$2,'Fabric approval fixture','')`, approver, approver.String())
-		exec(`INSERT INTO iam.membership(tenant_id,user_id)VALUES($1,$2)`, tenant, approver)
-		exec(`INSERT INTO project.member(member_id,project_id,user_id,invited_by)VALUES($1,$2,$3,$4)`, uuid.New(), p, approver, user)
-		exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id,tenant_id,project_id)SELECT $1,$2,role_id,$3,$4 FROM iam.role WHERE protected AND name='DL'`, uuid.New(), approver, tenant, p)
-		originalToken := token
-		approvalToken := iam.Random()
-		token = approvalToken
-		exec(`INSERT INTO iam.session(session_id,user_id,token_hash,csrf_token,tenant_id,expires_at)VALUES($1,$2,$3,'test',$4,now()+interval '1 hour')`, uuid.New(), approver, iam.Digest(token), tenant)
-		call("POST", "/fabric/configuration/changesets/"+cid+"/approve", map[string]any{"expected_state": "preview", "command_revision": saved["revision"], "command_digest": saved["digest"]}, 200, "")
-		token = originalToken
-		call("POST", "/fabric/configuration/changesets/"+cid+"/launch", map[string]any{"expected_state": "approved", "command_revision": saved["revision"], "command_digest": saved["digest"]}, 200, "")
+		call("POST", "/fabric/configuration/changesets/"+cid+"/launch", map[string]any{"expected_state": "preview", "command_revision": saved["revision"], "command_digest": saved["digest"]}, 200, "")
 		id := uuid.MustParse(cid)
 		var done map[string]any
 		for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(time.Second) {
@@ -710,10 +701,7 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 			mixedID := mixed["changeset_id"].(string)
 			mixedPath := "/fabric/configuration/changesets/" + mixedID
 			mixedReview := call("PUT", mixedPath+"/commands", map[string]any{"expected_revision": 0, "targets": review}, 200, "")
-			token = approvalToken
-			call("POST", mixedPath+"/approve", map[string]any{"expected_state": "preview", "command_revision": mixedReview["revision"], "command_digest": mixedReview["digest"]}, 200, "")
-			token = originalToken
-			launch := map[string]any{"expected_state": "approved", "command_revision": mixedReview["revision"], "command_digest": mixedReview["digest"], "target_asset_ids": []any{ids[0], ids[1]}, "credential_ref": "QA_REFERENCE_ONLY"}
+			launch := map[string]any{"expected_state": "preview", "command_revision": mixedReview["revision"], "command_digest": mixedReview["digest"], "target_asset_ids": []any{ids[0], ids[1]}, "credential_ref": "QA_REFERENCE_ONLY"}
 			call("POST", mixedPath+"/launch", launch, 200, "")
 			call("POST", mixedPath+"/launch", launch, 200, "")
 			for deadline := time.Now().Add(40 * time.Second); time.Now().Before(deadline); time.Sleep(time.Second) {

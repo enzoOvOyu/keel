@@ -81,7 +81,6 @@ export function ZTP({
     i18n.language.startsWith("en") ? en : zh;
   const context = useEngineering();
   const configure = context.data?.permissions.includes("fabric.configure");
-  const deploy = context.data?.permissions.includes("fabric.deploy");
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
   const batchId = params.get("ztp_batch");
@@ -540,7 +539,7 @@ export function ZTP({
                     {!detail.data.dhcp_published && (
                       <Button
                         size="sm"
-                        disabled={!deploy || publishKea.isPending}
+                        disabled={!configure || publishKea.isPending}
                         onClick={() => publishKea.mutate(detail.data!.batch_id)}
                       >
                         {publishKea.isPending && (
@@ -627,7 +626,7 @@ export function ZTP({
                           {focused.display_name || label(focused.asset_id)}
                         </h3>
                         <div className="flex gap-2">
-                          {deploy &&
+                          {configure &&
                             (focused.status === "failed" ||
                               focused.management_check?.state === "failed") &&
                             detail.data.workspace_revision ===
@@ -657,7 +656,9 @@ export function ZTP({
                               <Button
                                 variant="outline"
                                 size="sm"
-                                disabled={!deploy || managementCheck.isPending}
+                                disabled={
+                                  !configure || managementCheck.isPending
+                                }
                                 onClick={() =>
                                   managementCheck.mutate([focused.asset_id])
                                 }
@@ -672,7 +673,9 @@ export function ZTP({
                             !focused.management_check.ssh_verified && (
                               <Button
                                 size="sm"
-                                disabled={!deploy || confirmManaged.isPending}
+                                disabled={
+                                  !configure || confirmManaged.isPending
+                                }
                                 onClick={() =>
                                   confirmManaged.mutate([focused.asset_id])
                                 }
@@ -859,7 +862,7 @@ export function ZTP({
                       </pre>
                     </div>
                   </details>
-                  {!detail.data.dhcp_published && deploy && (
+                  {!detail.data.dhcp_published && configure && (
                     <div className="flex items-end gap-3">
                       <div className="flex-1 space-y-2">
                         <Label>
@@ -1125,7 +1128,7 @@ export function ZTP({
                 <div className="mt-4 flex justify-end">
                   <Button
                     disabled={
-                      !deploy ||
+                      !configure ||
                       !profileId ||
                       !selected.length ||
                       !deviceBase ||

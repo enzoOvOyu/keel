@@ -573,56 +573,8 @@ func (s *Service) listChangeSets(w http.ResponseWriter, r *http.Request) error {
 	iam.JSON(w, 200, out)
 	return nil
 }
-func (s *Service) approveChangeSet(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.approve", true); e != nil {
-		return e
-	}
-	id, e := iam.ID(r, "changeset_id")
-	if e != nil {
-		return e
-	}
-	var in f.FabricChangeSetTransition
-	if iam.Decode(r, &in) != nil || in.ExpectedState != "preview" {
-		return iam.Invalid
-	}
-	p := *iam.Current(r)
-	v, e := s.changeSet(r.Context(), p, id)
-	if e != nil {
-		return e
-	}
-	review, e := s.commandReview(r.Context(), p, id, nil)
-	if e != nil {
-		return e
-	}
-	if in.CommandRevision == nil || in.CommandDigest == nil || *in.CommandRevision != review.Revision || *in.CommandDigest != review.Digest || review.Revision == 0 {
-		return taskError("COMMAND_REVIEW_REQUIRED", "请先保存并审阅将要执行的命令")
-	}
-	if v.CreatedBy == p.UserID {
-		return taskError("INDEPENDENT_APPROVER_REQUIRED", "The initiator cannot approve their own network configuration ChangeSet")
-	}
-	e = s.IAM.Transaction(r, "fabric.configuration.approve", id.String(), func(tx pgx.Tx) error {
-		result, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET state='approved',approved_by=$2 WHERE changeset_id=$1 AND state='preview'AND command_revision=$3 AND command_digest=$4`, id, p.UserID, review.Revision, review.Digest)
-		if e != nil {
-			return e
-		}
-		if result.RowsAffected() != 1 {
-			return iam.Conflict
-		}
-		iam.Audit(r, nil, map[string]any{"changeset_id": id, "profile_revision": v.ProfileRevision})
-		return nil
-	})
-	if e != nil {
-		return e
-	}
-	out, e := s.changeSet(r.Context(), p, id)
-	if e != nil {
-		return e
-	}
-	iam.JSON(w, 200, out)
-	return nil
-}
 func (s *Service) launchChangeSet(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.deploy", true); e != nil {
+	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return e
 	}
 	id, e := iam.ID(r, "changeset_id")
@@ -638,12 +590,8 @@ func (s *Service) launchChangeSet(w http.ResponseWriter, r *http.Request) error 
 	if e != nil {
 		return e
 	}
-	lowRiskPreview := v.State == "preview" && v.Risk == "low" && in.ExpectedState == "preview"
 	submitted := configurationSubmitted(v.State)
-	if !lowRiskPreview && v.State != "approved" && !submitted {
-		return iam.Conflict
-	}
-	if v.State == "approved" && in.ExpectedState != "approved" {
+	if !submitted && ((v.State != "preview" && v.State != "approved") || v.State != f.FabricChangeSetState(in.ExpectedState)) {
 		return iam.Conflict
 	}
 	review, e := s.commandReview(r.Context(), p, id, nil)
@@ -680,7 +628,7 @@ func (s *Service) launchChangeSet(w http.ResponseWriter, r *http.Request) error 
 		return e
 	}
 	e = s.IAM.Transaction(r, "fabric.configuration.launch", id.String(), func(tx pgx.Tx) error {
-		tag, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset c SET state='submitted',launched_by=$2,approved_by=coalesce(approved_by,$2),next_poll_at=now(),submitted_command_revision=$4,submitted_asset_ids=$5 WHERE changeset_id=$1 AND state=$3 AND (state='approved' OR (state='preview' AND risk='low')) AND command_revision=$4 AND command_digest=$6 AND ssh_private_key_secret=$7
+		tag, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset c SET state='submitted',launched_by=$2,next_poll_at=now(),submitted_command_revision=$4,submitted_asset_ids=$5 WHERE changeset_id=$1 AND state=$3 AND state IN ('preview','approved') AND command_revision=$4 AND command_digest=$6 AND ssh_private_key_secret=$7
 		AND NOT EXISTS(SELECT 1 FROM fabric.configuration_dry_run d WHERE d.changeset_id=c.changeset_id AND d.round=c.readback_round AND d.state IN('queued','running'))`, id, p.UserID, in.ExpectedState, review.Revision, targets, review.Digest, configurationString(v.CredentialReference))
 		if e != nil {
 			return e

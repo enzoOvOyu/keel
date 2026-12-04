@@ -15,7 +15,7 @@ import (
 )
 
 func (s *Service) readbackChangeSet(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.deploy", true); e != nil {
+	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return e
 	}
 	id, e := iam.ID(r, "changeset_id")

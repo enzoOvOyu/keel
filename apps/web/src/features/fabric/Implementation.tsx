@@ -66,7 +66,7 @@ export function ImplementationTasks({
   const en = i18n.language.startsWith("en");
   const w = (zh: string, english: string) => (en ? english : zh);
   const context = useEngineering();
-  const can = context.data?.permissions.includes("fabric.deploy");
+  const can = context.data?.permissions.includes("fabric.configure");
   const [open, setOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   const taskId = params.get("task");

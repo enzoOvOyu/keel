@@ -782,8 +782,6 @@ paths:
     $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets
   /fabric/configuration/changesets/{changeset_id}:
     $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets~1{changeset_id}
-  /fabric/configuration/changesets/{changeset_id}/approve:
-    $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets~1{changeset_id}~1approve
   /fabric/configuration/changesets/{changeset_id}/launch:
     $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets~1{changeset_id}~1launch
   /fabric/configuration/changesets/{changeset_id}/dry-run:

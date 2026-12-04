@@ -98,13 +98,13 @@ func (s *Service) CaptureFabricDeliveryRevision(ctx context.Context, p iam.Princ
 	if p.ProjectID == nil || delivery == uuid.Nil || release == uuid.Nil {
 		return c.CmdbRevisionManifest{}, iam.Invalid
 	}
-	if e := s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, &p, *p.ProjectID, p.DeploymentID, "fabric.deploy", true); e != nil {
+	if e := s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, &p, *p.ProjectID, p.DeploymentID, "fabric.configure", true); e != nil {
 		return c.CmdbRevisionManifest{}, e
 	}
 	key := "fabric-delivery:" + delivery.String()
 	in := c.CmdbRevisionCreate{ProjectId: *p.ProjectID, DeploymentId: p.DeploymentID, ValidAt: valid,
 		SourceRevisionIds: []string{key, "kickoff:" + release.String()}}
-	return s.captureEngineeringRevision(ctx, p, key, in, "fabric.deploy", "cmdb.assets.read", false)
+	return s.captureEngineeringRevision(ctx, p, key, in, "fabric.configure", "cmdb.assets.read", false)
 }
 
 // CaptureEngineeringRevision includes the rack context needed to read the same

@@ -578,7 +578,6 @@ function ChangeWorkbench({
   const key = [...props.queryKey, "configuration-workbench", id];
   const engineering = useEngineering();
   const may = (p: string) => !!engineering.data?.permissions.includes(p);
-  const { session } = useSession();
   const listKey = `fabric-command-list:${key.join(":")}`;
   const [restoredList] = useState(() => {
     try {
@@ -705,7 +704,7 @@ function ChangeWorkbench({
   const [launchCredential, setLaunchCredential] = useState("");
   const launchOptions = useQuery({
     queryKey: [...key, "launch-execution-profiles"],
-    enabled: (reviewOpen || setup) && may("fabric.deploy"),
+    enabled: (reviewOpen || setup) && may("fabric.configure"),
     queryFn: ({ signal }) =>
       api
         .GET("/flows/script-batches/options", {
@@ -758,9 +757,7 @@ function ChangeWorkbench({
         : undefined) ?? targets.data?.items[0]);
   const refresh = () => cache.invalidateQueries({ queryKey: key });
   const transition = useMutation({
-    mutationFn: (
-      action: "approve" | "launch" | "dry-run" | "retry-results",
-    ) => {
+    mutationFn: (action: "launch" | "dry-run" | "retry-results") => {
       const body: S["FabricChangeSetTransition"] = {
         expected_state: change!.state,
         command_revision: review.data?.revision,
@@ -780,13 +777,6 @@ function ChangeWorkbench({
         params: { path: { changeset_id: id }, header: csrfHeaders() },
         body,
       };
-      if (action === "approve")
-        return api
-          .POST(
-            "/fabric/configuration/changesets/{changeset_id}/approve",
-            options,
-          )
-          .then(unwrap);
       if (action === "launch")
         return api
           .POST(
@@ -893,7 +883,7 @@ function ChangeWorkbench({
           {resultsView && resultActions}
           {view === "results" &&
             change &&
-            may("fabric.deploy") &&
+            may("fabric.configure") &&
             deliverable && (
               <Button
                 size="sm"
@@ -905,7 +895,7 @@ function ChangeWorkbench({
             )}
           {view === "results" &&
             change &&
-            may("fabric.deploy") &&
+            may("fabric.configure") &&
             checked > 1 &&
             submitted.length === checked && (
               <Button
@@ -918,7 +908,7 @@ function ChangeWorkbench({
             )}
           {view === "results" &&
             change?.state === "needs_attention" &&
-            may("fabric.deploy") && (
+            may("fabric.configure") && (
               <Button
                 size="sm"
                 variant="outline"
@@ -957,7 +947,7 @@ function ChangeWorkbench({
                 : w("保存全部设备配置", "Save all device configurations")}
             </Button>
           )}
-          {view === "results" && may("fabric.deploy") && (
+          {view === "results" && may("fabric.configure") && (
             <Button
               size="sm"
               variant="outline"
@@ -981,7 +971,7 @@ function ChangeWorkbench({
             <Button
               size="sm"
               disabled={
-                (!may("fabric.deploy") && !may("fabric.approve")) ||
+                !may("fabric.configure") ||
                 !reviewedTargets.length ||
                 Object.keys(drafts).length > 0 ||
                 transition.isPending ||
@@ -1397,27 +1387,17 @@ function ChangeWorkbench({
                 w={w}
               />
             )}
-            {change?.risk !== "low" && change?.state !== "approved" && (
-              <p className="rounded-lg border p-3">
-                {w(
-                  "该变更需要另一位有审批权限的操作者审阅；发起者不能审批自己的变更。",
-                  "An independent approver must review this change; the initiator cannot approve their own change.",
-                )}
-              </p>
+            {reviewOpen && may("fabric.configure") && (
+              <ExecutionProfilePicker
+                options={launchOptions}
+                profile={launchProfile}
+                onChange={setLaunchCredential}
+                createInProject={
+                  may("flows.manage") ? props.workspace.project_id : undefined
+                }
+                w={w}
+              />
             )}
-            {reviewOpen &&
-              may("fabric.deploy") &&
-              (change?.risk === "low" || change?.state === "approved") && (
-                <ExecutionProfilePicker
-                  options={launchOptions}
-                  profile={launchProfile}
-                  onChange={setLaunchCredential}
-                  createInProject={
-                    may("flows.manage") ? props.workspace.project_id : undefined
-                  }
-                  w={w}
-                />
-              )}
             <label className="flex items-start gap-3 rounded-lg border p-4">
               <Checkbox
                 checked={reviewConfirmed}
@@ -1436,34 +1416,20 @@ function ChangeWorkbench({
             <Button variant="outline" onClick={() => setReviewOpen(false)}>
               {w("返回编辑", "Back to editor")}
             </Button>
-            {change?.risk !== "low" && change?.state !== "approved" ? (
-              <Button
-                disabled={
-                  !reviewConfirmed ||
-                  !may("fabric.approve") ||
-                  session?.user.user_id === change?.created_by ||
-                  transition.isPending
-                }
-                onClick={() => transition.mutate("approve")}
-              >
-                {w("批准此版本", "Approve revision")}
-              </Button>
-            ) : (
-              <Button
-                disabled={
-                  !reviewConfirmed ||
-                  !may("fabric.deploy") ||
-                  !launchProfile ||
-                  transition.isPending
-                }
-                onClick={() => transition.mutate("launch")}
-              >
-                {transition.isPending && (
-                  <Loader2 className="size-4 animate-spin" />
-                )}
-                {w("确认提交实施", "Confirm implementation")}
-              </Button>
-            )}
+            <Button
+              disabled={
+                !reviewConfirmed ||
+                !may("fabric.configure") ||
+                !launchProfile ||
+                transition.isPending
+              }
+              onClick={() => transition.mutate("launch")}
+            >
+              {transition.isPending && (
+                <Loader2 className="size-4 animate-spin" />
+              )}
+              {w("确认提交实施", "Confirm implementation")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

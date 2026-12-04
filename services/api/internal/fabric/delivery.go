@@ -27,7 +27,7 @@ type deliveryFacts interface {
 const deliveryJSON = `to_jsonb(d)-ARRAY['tenant_id','workspace_id','request_key','request_hash','assurance']`
 
 func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.deploy", true); e != nil {
+	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return e
 	}
 	p := *iam.Current(r)
