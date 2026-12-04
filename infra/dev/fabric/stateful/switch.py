@@ -126,4 +126,7 @@ with (root/'lock').open('w') as lock:
    print(json.dumps(node))
   else:print('Unsupported fixture CLI',file=sys.stderr);sys.exit(2)
  else:print('Unsupported command',file=sys.stderr);sys.exit(2)
- temporary=path.with_suffix('.tmp');temporary.write_text(json.dumps(state,indent=2));temporary.replace(path)
+ # 回读保留同一已应用状态。大规模回采不反复写配置与命令历史。
+ if not path.exists() or cmd=='mock-fault' or (cmd=='nv' and
+    (args[0] in ('set','unset') or args[:2] in (['config','apply'],['config','save']))):
+  temporary=path.with_suffix('.tmp');temporary.write_text(json.dumps(state,separators=(',',':')));temporary.replace(path)
