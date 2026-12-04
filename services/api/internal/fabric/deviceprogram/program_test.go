@@ -33,6 +33,13 @@ requests={
   dict(ifname='swp3',vlans=[pvid(1),dict(vlan=201)]),
  ],
  ('nv','show','interface','bond1','--output','json'):{'bond':{'member':{'swp2':{}}}},
+ ('nv','show','qos','roce','--output','json'):{
+  'mode':'lossless','pfc':{'pfc-priority':4},'congestion-control':{'congestion-mode':'ecn, absolute'},
+ },
+ ('nv','show','qos','congestion-control','default-global','traffic-class','3','--output','json'):{'ecn':{'applied':'disable'}},
+ ('nv','show','qos','mapping','default-global','--output','json'):{'trust':{'applied':'l3'}},
+ ('nv','show','qos','mapping','default-global','dscp','26','--output','json'):{'switch-priority':{'applied':4}},
+ ('nv','show','interface','qos-roce-counters','--output','json'):{},
  ('nv','show','vrf','fabric','router','bgp','--output','json'):{
   'autonomous-system':65101,'router-id':'192.0.2.1',
   'address-family':{
@@ -52,7 +59,9 @@ builtins.open=lambda *args,**kwargs:tempfile.TemporaryFile()
 os.environ['KEEL_TARGET_INPUT']=json.dumps({
  'asset_id':'fixture','commands':[],'nos_version_prefix':'5.16','expected_serial':'LAB-SERIAL',
  'port_names':{'access':'swp1','bond':'swp2','unexpected-native':'swp3','missing':'swp4'},
- 'expected_configuration':{'routing':{'vrf':'fabric','peers':[]},'ports':[
+ 'expected_configuration':{'routing':{'vrf':'fabric','peers':[]},'roce':{
+  'mode':'lossless','ecn_enabled':True,'traffic_mark':{'field':'dscp','value':26,'priority':3},
+ },'ports':[
   {'port_id':'access','switchport':{'mode':'access','access_vlan':101}},
   {'port_id':'bond','bond_name':'bond1','switchport':{'mode':'trunk','allowed_vlans':[212,210,211],'native_vlan':200}},
   {'port_id':'unexpected-native','switchport':{'mode':'trunk','allowed_vlans':[201]}},
@@ -77,6 +86,7 @@ exec(os.environ['KEEL_FIXTURE_PROGRAM'])
 			Status        string `json:"status"`
 			Configuration struct {
 				Routing map[string]any `json:"routing"`
+				Roce    map[string]any `json:"roce"`
 				Ports   []struct {
 					PortID     string         `json:"port_id"`
 					Switchport map[string]any `json:"switchport"`
@@ -96,6 +106,11 @@ exec(os.environ['KEEL_FIXTURE_PROGRAM'])
 	data := payload.Data
 	ports, checks := data.Configuration.Ports, data.OperationalChecks
 	routing := data.Configuration.Routing
+	roce := data.Configuration.Roce
+	mark, _ := roce["traffic_mark"].(map[string]any)
+	if roce["ecn_enabled"] != false || mark["priority"] != float64(4) {
+		t.Fatalf("RoCE evidence must reflect the switch's ECN and classifier, not the requested values: %+v", roce)
+	}
 	ipv4, _ := routing["advertised_ipv4_prefixes"].([]any)
 	ipv6, knownEmpty := routing["advertised_ipv6_prefixes"].([]any)
 	if routing["ipv4_unicast_enabled"] != true || routing["ipv6_unicast_enabled"] != false ||
@@ -106,7 +121,7 @@ exec(os.environ['KEEL_FIXTURE_PROGRAM'])
 		ports[1].Switchport["native_vlan"] != float64(200) || ports[2].Switchport["native_vlan"] != float64(1) || ports[3].Switchport != nil {
 		t.Fatalf("incorrect measured switchport evidence: %+v", data)
 	}
-	if len(checks) != 2 || checks[0].Code != "port_link" || checks[0].Status != "not_collected" || checks[0].Checked != 1 ||
+	if len(checks) != 3 || checks[0].Code != "port_link" || checks[0].Status != "not_collected" || checks[0].Checked != 1 ||
 		checks[1].Code != "switchport_vlan" || checks[1].Status != "attention" || checks[1].Checked != 5 || checks[1].Passed != 2 {
 		t.Fatalf("incorrect switchport coverage: %+v", checks)
 	}

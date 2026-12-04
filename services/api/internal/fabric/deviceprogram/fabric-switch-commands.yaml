@@ -282,6 +282,7 @@ tasks:
             states.append(str(state).lower() if state is not None else None)
            checks.append(check('bgp_session',len(states),states.count('established'),states.count(None)))
          if 'roce'in expected:
+          wanted_roce=expected['roce']
           q=show('qos','roce');native['roce']=q;mode=path_value(q,'mode')
           if mode is not None:
            r={'mode':mode}
@@ -291,7 +292,21 @@ tasks:
             if enabled is not None:r[key]=enabled in ['enabled','enable','on',True]
            if priorities is not None:r['pfc_priorities']=[int(x)for x in (priorities.split(',')if isinstance(priorities,str)else priorities if isinstance(priorities,list)else[priorities])]
            congestion=path_value(q,'congestion-control','congestion-mode')
-           if congestion is not None:r['ecn_enabled']=str(congestion).upper()=='ECN'
+           if congestion is not None:r['ecn_enabled']=str(congestion).split(',')[0].strip().lower()=='ecn'
+           if 'ecn_enabled'in wanted_roce:
+            ecn=read_evidence('qos','congestion-control','default-global','traffic-class','3')
+            enabled=path_value(ecn,'ecn')
+            if enabled in (True,'enabled','enable','on'):r['ecn_enabled']=True
+            elif enabled in (False,'disabled','disable','off'):r['ecn_enabled']=False
+           mark=wanted_roce.get('traffic_mark')
+           if mark is not None:
+            field=mark['field'];value=mark['value']
+            mapping=read_evidence('qos','mapping','default-global')
+            trust=path_value(mapping,'trust')
+            classification=read_evidence('qos','mapping','default-global',field,str(value))
+            priority=path_value(classification,'switch-priority')
+            if trust in ('both','l3' if field=='dscp' else 'l2') and str(priority) in ('0','1','2','3','4','5','6','7'):
+             r['traffic_mark']={'field':field,'value':value,'priority':int(priority)}
            # Numeric native thresholds are exact. Never convert a rounded display
            # such as 146.48 KB into an invented exact hardware byte value.
            for key,field in [('ecn_min_bytes','min-threshold'),('ecn_max_bytes','max-threshold')]:

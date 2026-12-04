@@ -149,6 +149,44 @@ func TestDeviceCompilationMissingPortDoesNotDiscardLosslessOrHostname(t *testing
 		t.Fatal("missing port discarded entire device", commands)
 	}
 }
+
+func TestCumulusRoCECommandsFollowReleasedPrioritiesAndECN(t *testing.T) {
+	ecn := false
+	config := f.FabricNetworkConfiguration{Roce: &f.FabricRoCEConfig{
+		Mode: "lossless", PfcPriorities: &[]int{4}, EcnEnabled: &ecn,
+		TrafficMark: &f.KickoffTrafficMark{Field: "dscp", Value: 26, Priority: 4},
+	}}
+	target := f.FabricConfigTarget{}
+	compiled, commands := compileDeviceModulesFor(cumulusAdapter, config, nil, &target)
+	want := []string{
+		"nv set qos roce mode lossless",
+		"nv set qos pfc default-global switch-priority 4",
+		"nv set qos egress-queue-mapping default-global switch-priority 4 traffic-class 3",
+		"nv set qos egress-queue-mapping default-global switch-priority 3 traffic-class 0",
+		"nv set qos mapping default-global trust l3",
+		"nv set qos mapping default-global dscp 26 switch-priority 4",
+		"nv set qos congestion-control default-global traffic-class 3 ecn disable",
+	}
+	var got []string
+	for _, command := range commands {
+		got = append(got, strings.Join(command, " "))
+	}
+	if compiled.Roce == nil || target.ModuleIssues != nil || !slices.Equal(got, want) {
+		t.Fatalf("unexpected RoCE commands or issues: %v, %v", got, target.ModuleIssues)
+	}
+	t.Logf("regenerated RoCEv2 preview:\n%s", strings.Join(got, "\n"))
+
+	// A marking that would steer traffic away from the data queue should surface
+	// as a module issue, with no partial RoCE target in the change.
+	config.Roce.TrafficMark.Priority = 3
+	target = f.FabricConfigTarget{}
+	compiled, commands = compileDeviceModulesFor(cumulusAdapter, config, nil, &target)
+	if compiled.Roce != nil || len(commands) != 0 || target.ModuleIssues == nil ||
+		len(*target.ModuleIssues) != 1 || (*target.ModuleIssues)[0].Domain != "roce" {
+		t.Fatalf("conflicting priority was compiled: %v, %v", commands, target.ModuleIssues)
+	}
+}
+
 func TestStageCumulusBreakoutTargetsObservedParentThenObservedChildren(t *testing.T) {
 	parent, a, b, native := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	speed := f.FabricPortConfigSpeed("400G")

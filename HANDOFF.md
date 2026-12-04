@@ -103,6 +103,8 @@
 
 ## Fabric
 
+- Cumulus 5.16 的 RoCEv2 命令预览从已发布方案编译 PFC 数据优先级、该优先级到 RoCE TC 3 的映射、DSCP／PCP 分类和显式 ECN 开关。无自定义参数时沿用 NVUE 预设。当前适配器可生成单个无损数据优先级，无法映射的优先级组合显示在 RoCE 模块待处理项。回采核对交换机读出的 ECN 和流量分类。已用隔离输入重新生成 PFC 4、DSCP 26、ECN 关闭的命令，并验证模拟回采能识别与申请值的差异。现场交换机的实际部署和流量验证仍待验收。 [命令生成](services/api/internal/fabric/configuration_rules.go) · [Cumulus 5.16 RoCE](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/)
+
 - 交互式开局的 Fabric 实施交接固定计算组、技术、参考架构和 Spine 需求。实施工作台按网络组与端接给出 RoCE 端口范围，方案建议和设备命令建议沿同一 Release。MLNX-OS 可对比已映射 IB 端口的协商速率与 Rail 规划。现场命令回读仍需真实设备验收。[交接契约 §17.14](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1714-交互式开局的网络实施交接)
 
 - 本地 admin 在现有 13 个项目的角色绑定保留 DL 原权限并显式配置 `fabric.deploy`。当前 admin 已核对 13 个项目，B300 回采已通过部署鉴权，下一步需要项目授权的 SSH 执行配置。

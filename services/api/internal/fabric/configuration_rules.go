@@ -213,22 +213,81 @@ func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]s
 		}
 	}
 	if q := c.Roce; q != nil {
-		// NVUE owns ASIC-specific buffer derivation. Advanced fields are explicit
-		// readback expectations; never substitute invented queue/buffer values.
-		set([]string{"qos", "roce", "mode"}, q.Mode)
-		if m := q.TrafficMark; m != nil {
-			trust := "l3"
-			if m.Field == "pcp" {
-				trust = "l2"
-			}
-			if (m.Field != "pcp" && m.Field != "dscp") || m.Priority < 0 || m.Priority > 7 || m.Value < 0 || m.Value > 63 || m.Field == "pcp" && m.Value > 7 {
-				return nil, taskError("INVALID_TRAFFIC_MARK", "Invalid DSCP or PCP classification")
-			}
-			set([]string{"qos", "mapping", "default-global", "trust"}, trust)
-			set([]string{"qos", "mapping", "default-global", string(m.Field), fmt.Sprint(m.Value), "switch-priority"}, m.Priority)
+		lines, err := cumulusRoCECommands(*q)
+		if err != nil {
+			return nil, err
 		}
+		out = append(out, lines...)
 	}
 	return out, nil
+}
+
+func cumulusRoCECommands(q f.FabricRoCEConfig) ([][]string, error) {
+	const dataPriority = 3
+	const cnpPriority = 6
+	const profile = "default-global"
+	priority := dataPriority
+	lossless := q.Mode == "lossless" || q.Mode == "lossless-single-ipool"
+	var pfc []int
+	if q.PfcPriorities != nil {
+		pfc = sortedPFCPriorities(*q.PfcPriorities)
+		if (lossless && len(pfc) != 1) || (!lossless && len(pfc) != 0) {
+			return nil, taskError("ROCE_PFC_MODE_CONFLICT", "Cumulus 5.16 无损预设需要一个 PFC 数据优先级，有损预设不启用 PFC")
+		}
+		if len(pfc) == 1 {
+			priority = pfc[0]
+		}
+	}
+	mark := q.TrafficMark
+	if mark != nil {
+		if (mark.Field != "pcp" && mark.Field != "dscp") || mark.Priority < 0 || mark.Priority > 7 ||
+			mark.Value < 0 || mark.Value > 63 || mark.Field == "pcp" && mark.Value > 7 {
+			return nil, taskError("INVALID_TRAFFIC_MARK", "Invalid DSCP or PCP classification")
+		}
+		if lossless && q.PfcPriorities == nil && mark.Priority != dataPriority {
+			priority = mark.Priority
+			pfc = []int{priority}
+		}
+		if mark.Priority != priority || mark.Field == "dscp" && mark.Value == 48 || mark.Field == "pcp" && mark.Value == cnpPriority {
+			return nil, taskError("ROCE_TRAFFIC_MARK_CONFLICT", "RoCE 标记必须进入配置的 RoCE 数据优先级，DSCP 48 和 PCP 6 保留给 CNP")
+		}
+	}
+	if priority < 1 || priority > 7 || priority == cnpPriority {
+		return nil, taskError("ROCE_PFC_PRIORITY_CONFLICT", "RoCE 数据优先级必须在 1–7 内，优先级 6 保留给 CNP")
+	}
+
+	// NVUE 预设生成 ASIC 对应的缓冲池与调度。自定义优先级仍映射至 RoCE TC 3。
+	commands := [][]string{{"nv", "set", "qos", "roce", "mode", string(q.Mode)}}
+	set := func(args ...string) { commands = append(commands, append([]string{"nv", "set", "qos"}, args...)) }
+	priorityArg := strconv.Itoa(priority)
+	if len(pfc) == 1 {
+		set("pfc", profile, "switch-priority", priorityArg)
+		set("egress-queue-mapping", profile, "switch-priority", priorityArg, "traffic-class", "3")
+		if priority != dataPriority {
+			set("egress-queue-mapping", profile, "switch-priority", "3", "traffic-class", "0")
+		}
+	}
+	if mark == nil && priority != dataPriority {
+		set("mapping", profile, "trust", "both")
+		set("mapping", profile, "dscp", "26", "switch-priority", priorityArg)
+		set("mapping", profile, "pcp", "3", "switch-priority", priorityArg)
+	}
+	if mark != nil {
+		trust := "l3"
+		if mark.Field == "pcp" {
+			trust = "l2"
+		}
+		set("mapping", profile, "trust", trust)
+		set("mapping", profile, string(mark.Field), strconv.Itoa(mark.Value), "switch-priority", priorityArg)
+	}
+	if q.EcnEnabled != nil {
+		state := "disable"
+		if *q.EcnEnabled {
+			state = "enable"
+		}
+		set("congestion-control", profile, "traffic-class", "3", "ecn", state)
+	}
+	return commands, nil
 }
 func configurationDiff(current any, target f.FabricNetworkConfiguration) []f.FabricConfigDiff {
 	var cur, want map[string]any

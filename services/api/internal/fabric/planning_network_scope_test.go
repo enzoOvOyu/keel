@@ -3,6 +3,7 @@ package fabric
 import (
 	"reflect"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/google/uuid"
@@ -371,8 +372,15 @@ func TestReleasedHostMarkingMatchesSwitchAndIsolatesConflict(t *testing.T) {
 	for i, field := range []string{"dscp", "pcp"} {
 		target := (*as.DeviceTargets)[i]
 		cmds, e := configurationCommands(*target.Configuration, nil)
-		if e != nil || len(cmds) != 3 || cmds[2][5] != field || target.PolicyConflict != nil {
+		mark := target.Configuration.Roce.TrafficMark
+		mapping := []string{"nv", "set", "qos", "mapping", "default-global", field, strconv.Itoa(mark.Value), "switch-priority", strconv.Itoa(mark.Priority)}
+		if e != nil || !slices.ContainsFunc(cmds, func(command []string) bool { return slices.Equal(command, mapping) }) || target.PolicyConflict != nil {
 			t.Fatalf("target %s: %v %v", field, cmds, e)
+		}
+		if mark.Priority != 3 && !slices.ContainsFunc(cmds, func(command []string) bool {
+			return slices.Equal(command, []string{"nv", "set", "qos", "pfc", "default-global", "switch-priority", strconv.Itoa(mark.Priority)})
+		}) {
+			t.Fatalf("target %s maps to an unconfigured PFC priority: %v", field, cmds)
 		}
 	}
 	second.A = first.A
