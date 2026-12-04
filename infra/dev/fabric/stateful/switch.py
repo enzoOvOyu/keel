@@ -64,6 +64,7 @@ def change_config(pending, args):
         args[1:4] in [["system", "dns", "server"], ["service", "ntp", "server"]]
         or keys[-2:] == ["bond", "member"]
         or (keys[0] == "interface" and keys[-1] in ("address", "gateway"))
+        or (keys[0] == "vrf" and keys[-3:-2] == ["address-family"] and keys[-1] == "network")
     )
     if collection:
         node[keys[-1]] = dict.fromkeys(address_keys(node.get(keys[-1])) + [value], {})
