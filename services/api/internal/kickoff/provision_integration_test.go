@@ -808,7 +808,8 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		}
 		management := addressPreview("management", "management")
 		allocations := management["allocations"].([]any)
-		if len(allocations) != 1 || allocations[0].(map[string]any)["cidr"] != "198.51.100.2/29" {
+		if len(allocations) != 1 || allocations[0].(map[string]any)["cidr"] != "198.51.100.2/29" ||
+			allocations[0].(map[string]any)["gateway"] != "198.51.100.1" || allocations[0].(map[string]any)["route_table"] != nil {
 			t.Fatal("wrong management preview", allocations)
 		}
 		training := addressPreview("compute", "training")
@@ -817,12 +818,17 @@ func TestProvisionFrozenRelease(t *testing.T) {
 			t.Fatal("compute scope did not return both planes", training)
 		}
 		assigned := map[string]string{}
+		tables := map[string]int{"A": 1101, "B": 1201}
+		expectedCIDRs := map[string]string{"A": "10.67.0.1/30", "B": "10.67.0.5/30"}
 		subnets := map[string]bool{}
 		for _, row := range compute {
 			v := row.(map[string]any)
 			id := v["connection_id"].(string)
 			cidr, ok := v["cidr"].(string)
-			if !ok || computeLinks[id] == "" || v["status"] != "proposed" || v["route_table"] == nil || v["source_cidr"] == nil {
+			plane := computeLinks[id]
+			if !ok || cidr != expectedCIDRs[plane] || v["status"] != "proposed" ||
+				v["route_table"] != float64(tables[plane]) || v["rule_priority"] != float64(tables[plane]) ||
+				v["source_cidr"] != strings.Split(cidr, "/")[0]+"/32" {
 				t.Fatal("invalid RoCE address or route", v)
 			}
 			assigned[id] = cidr
@@ -868,7 +874,8 @@ func TestProvisionFrozenRelease(t *testing.T) {
 				}
 				for _, setting := range settings {
 					var intent struct {
-						Policy k.KickoffHostNetwork `json:"policy"`
+						Policy  k.KickoffHostNetwork `json:"policy"`
+						Compute bool                 `json:"roce_compute"`
 					}
 					if e := json.Unmarshal([]byte(setting.Value), &intent); e != nil {
 						t.Fatal(e)
@@ -876,6 +883,11 @@ func TestProvisionFrozenRelease(t *testing.T) {
 					if intent.Policy.Addresses != nil {
 						for _, addr := range *intent.Policy.Addresses {
 							if addr.RouteTable != nil && addr.SourceCidr != nil {
+								plane := computeLinks[setting.Name]
+								if !intent.Compute || addr.RulePriority == nil || *addr.RouteTable != tables[plane] || *addr.RulePriority != tables[plane] ||
+									*addr.SourceCidr != strings.Split(addr.Cidr, "/")[0]+"/32" {
+									t.Fatal("confirmed routing differs from the preview", setting.Name, addr)
+								}
 								routes[setting.Name] = addr.Cidr
 							}
 						}
@@ -897,7 +909,8 @@ func TestProvisionFrozenRelease(t *testing.T) {
 				t.Fatal("reviewed CIDR differs from network or RDMA command", id, cidr, routes, rdma)
 			}
 			var exact int
-			if err = pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.ip_plan_revision_item WHERE asset_id=$1 AND attachment_id=$2 AND (assignment->>'ip_address') || '/' || (assignment->>'prefix_length')=$3`, host, id, cidr).Scan(&exact); err != nil || exact != 1 {
+			if err = pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.ip_plan_revision_item WHERE asset_id=$1 AND attachment_id=$2 AND (assignment->>'ip_address') || '/' || (assignment->>'prefix_length')=$3
+ AND route_table=$4 AND rule_priority=$4 AND source_cidr=$5::cidr`, host, id, cidr, tables[computeLinks[id]], strings.Split(cidr, "/")[0]+"/32").Scan(&exact); err != nil || exact != 1 {
 				t.Fatal("reviewed connection does not own the confirmed IP", id, cidr, exact, err)
 			}
 		}

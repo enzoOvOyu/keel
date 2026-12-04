@@ -131,6 +131,36 @@ class BaselineCollectorTest(unittest.TestCase):
             rules.clear()
             self.assertEqual(collector.align_network(item,False)["status"],"drift")
 
+    def test_connected_compute_source_cannot_fall_through_to_management(self):
+        item = {"name": "rail", "value": json.dumps({
+            "members": [{"port_id": "p1", "mac": "02:00:00:00:00:01"}],
+            "expected_members": 1, "planned_bond": False, "roce_compute": True,
+            "policy": {"addresses": [{"cidr": "192.0.2.51/24", "route_table": 1101, "rule_priority": 1101}]},
+        })}
+        network = {"version": 2, "ethernets": {"eth1": {}}}
+        routes = [{"dst": "192.0.2.0/24", "dev": "eth1", "table": "1101"}]
+
+        def probe(args):
+            if args == ["netplan", "get"]:
+                return json.dumps({"network": network}), ""
+            if "address" in args:
+                return json.dumps([{"addr_info": [{"local": "192.0.2.51", "prefixlen": 24}]}]), ""
+            if "rule" in args:
+                return json.dumps([{"table": 1101, "priority": 1101, "src": "192.0.2.51"}]), ""
+            if "fibmatch" in args:
+                return json.dumps(routes[:1]), ""
+            return json.dumps(routes), ""
+
+        import yaml
+        with patch.object(collector, "physical_interface", return_value="eth1"), patch.object(collector, "probe", side_effect=probe):
+            artifact = []
+            collector.align_network(item, False, artifacts=artifact)
+            network.update(yaml.safe_load(artifact[0][1])["network"])
+            self.assertIn({"to": "0.0.0.0/0", "table": 1101, "type": "unreachable"}, network["ethernets"]["eth1"]["routes"])
+            self.assertEqual(collector.align_network(item, False)["status"], "drift")
+            routes.append({"dst": "default", "type": "unreachable", "table": "1101"})
+            self.assertEqual(collector.align_network(item, False)["status"], "aligned")
+
     def test_gpu_empty_requires_successful_probe(self):
         with patch.object(collector.subprocess, "check_output", side_effect=FileNotFoundError):
             self.assertEqual(collector.gpu_inventory({}, {})[2], "not_collected")

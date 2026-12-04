@@ -736,6 +736,12 @@ def align_network(item, apply, artifacts=None):
                     if table is not None:
                         route["table"] = table
                     iface.setdefault("routes", []).append(route)
+                elif table is not None and target.get("roce_compute"):
+                    # A connected-only compute source must not fall through to the management default.
+                    iface.setdefault("routes", []).append({
+                        "to": "0.0.0.0/0" if address.version == 4 else "::/0",
+                        "table": table, "type": "unreachable",
+                    })
         if not want["ethernets"]:
             want.pop("ethernets")
         def subset(wanted, actual):
@@ -782,6 +788,8 @@ def align_network(item, apply, artifacts=None):
                     if "route_table" in binding:
                         aligned = aligned and any(r.get("dst") in (str(address.network), str(address.network.network_address) if address.network.prefixlen == address.max_prefixlen else str(address.network))
                                                   and r.get("dev") == l3_name for r in records)
+                        if target.get("roce_compute") and not binding.get("gateway"):
+                            aligned = aligned and any(r.get("dst") == "default" and r.get("type") == "unreachable" for r in records)
                     if "route_table" in binding:
                         src = ipaddress.ip_network(binding.get("source_cidr") or f"{address.ip}/{address.max_prefixlen}")
                         rules, error = probe(["ip", family, "-N", "-j", "rule", "show"])

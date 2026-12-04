@@ -81,6 +81,7 @@ type implementationNetwork struct {
 	Members  []implementationMember     `json:"members"`
 	Expected int                        `json:"expected_members"`
 	Bond     bool                       `json:"planned_bond"`
+	Compute  bool                       `json:"roce_compute,omitempty"`
 }
 
 func mergeImplementationAddresses(target implementationTarget, group h.ProvisionImplementationGroup) ([]h.ProvisionAlignmentSetting, []string) {

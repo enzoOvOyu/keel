@@ -326,7 +326,7 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 			}
 			var bindings []map[string]any
 			networkLinks := []h.ProvisionHostLink{}
-			for _, setting := range networks {
+			for i, setting := range networks {
 				var spec implementationNetwork
 				if json.Unmarshal([]byte(setting.Value), &spec) != nil {
 					continue
@@ -350,7 +350,11 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 					networkLinks = append(networkLinks, l)
 					if l.RoceVersion != nil && *l.RoceVersion == 2 && len(cidrs) > 0 {
 						bindings = append(bindings, map[string]any{"link": l, "cidrs": cidrs, "vlan": vlan, "bond": bond})
+						spec.Compute = spec.Compute || implementationNetworkPurpose(l) == "gpu_compute"
 					}
+				}
+				if spec.Compute {
+					networks[i].Value = jsonText(spec)
 				}
 			}
 			if len(networks) > 0 {
