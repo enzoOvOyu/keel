@@ -109,6 +109,8 @@
 
 - B300 大小项目固定端接走查覆盖 78 台交换机、4,953 条双端。两项目计算网均为 400G RoCEv2 A/B，服务器端口和交换机分平面。小型五个预览范围通过，大型整面预览在拆分端口查询耗尽工作租约，分域及分批工件核对覆盖 6,144 个计算端口。两项目工作台均无已确认的地址和路由目标，实际下发及交付未验收。 [B300 走查](docs/qa/fabric-b300-2026-12-04/README.md)
 
+- H100／H200／B200／B300 八个项目的整改清单已合并，优先处理混合 NOS 按设备编译、规划与观测端口身份、B300 整面预览性能，再对齐适用地址／路由和模拟回采证据。 [整改方案](docs/qa/fabric-remediation-2026-12-04/README.md)
+
 - Cumulus 5.16 的 RoCEv2 命令预览从已发布方案编译 PFC 数据优先级、该优先级到 RoCE TC 3 的映射、DSCP／PCP 分类和显式 ECN 开关。无自定义参数时沿用 NVUE 预设。当前适配器可生成单个无损数据优先级，无法映射的优先级组合显示在 RoCE 模块待处理项。回采核对交换机读出的 ECN 和流量分类。已用隔离输入重新生成 PFC 4、DSCP 26、ECN 关闭的命令，并验证模拟回采能识别与申请值的差异。现场交换机的实际部署和流量验证仍待验收。 [命令生成](services/api/internal/fabric/configuration_rules.go) · [Cumulus 5.16 RoCE](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/)
 
 - 交互式开局的 Fabric 实施交接固定计算组、技术、参考架构和 Spine 需求。实施工作台按网络组与端接给出 RoCE 端口范围，方案建议和设备命令建议沿同一 Release。MLNX-OS 可对比已映射 IB 端口的协商速率与 Rail 规划。现场命令回读仍需真实设备验收。[交接契约 §17.14](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1714-交互式开局的网络实施交接)
