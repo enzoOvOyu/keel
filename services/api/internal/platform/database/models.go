@@ -1295,6 +1295,8 @@ type FabricConfigurationTarget struct {
 	RawResult             []byte
 	ModuleIssues          []byte
 	FlowsBatchID          pgtype.UUID
+	ProfileID             pgtype.UUID
+	ProfileRevision       pgtype.Int8
 }
 
 type FabricDelivery struct {

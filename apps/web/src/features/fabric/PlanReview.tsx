@@ -280,6 +280,27 @@ export function PlanReview({
     ) || [];
   const computeNetworks =
     (review || implementation?.implementation_review)?.compute_networks ?? [];
+  const computeTargets =
+    scope?.purpose === "gpu_compute" &&
+    computeNetworks.some(
+      (network) =>
+        network.technology === "roce" || network.technology === "ethernet",
+    )
+      ? implementation?.target_asset_ids
+      : undefined;
+  const missingAddressTargetIds =
+    computeTargets?.filter(
+      (id) =>
+        !implementation?.address_targets?.some(
+          (target) => target.asset_id === id,
+        ),
+    ) ?? [];
+  const routingUnconfirmed =
+    !!computeTargets?.length &&
+    computeNetworks.some(
+      (network) => network.technology === "roce" && network.spine_required,
+    ) &&
+    implementation?.domain_scopes?.routing?.length === 0;
   const rocePorts = (review || implementation?.implementation_review)
     ?.roce_port_ids;
   const roceCount = Object.entries(rocePorts ?? {}).reduce(
@@ -388,6 +409,39 @@ export function PlanReview({
               )}
             </div>
           )}
+        </section>
+      )}
+      {(missingAddressTargetIds.length > 0 || routingUnconfirmed) && (
+        <section className="mb-4 space-y-1 border-l-2 border-primary/40 pl-3 text-sm">
+          {missingAddressTargetIds.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-3">
+              <p>
+                {t("unconfirmedSwitchAddresses", {
+                  count: missingAddressTargetIds.length,
+                })}
+              </p>
+              {can && (
+                <Button
+                  size="sm"
+                  variant="link"
+                  className="h-auto p-0"
+                  onClick={(event) =>
+                    open(
+                      {
+                        title: t("switchAddressing"),
+                        ids: missingAddressTargetIds,
+                        editAddresses: true,
+                      },
+                      event.currentTarget,
+                    )
+                  }
+                >
+                  {t("configureAddresses")}
+                </Button>
+              )}
+            </div>
+          )}
+          {routingUnconfirmed && <p>{t("unconfirmedSpineRouting")}</p>}
         </section>
       )}
       {computeCapacity.length > 0 && (
@@ -514,7 +568,9 @@ export function PlanReview({
               : network.technology === "infiniband"
                 ? "InfiniBand"
                 : "Ethernet",
-            network.roce_mode === "lossless" ? w("无损", "Lossless") : network.roce_mode,
+            network.roce_mode === "lossless"
+              ? w("无损", "Lossless")
+              : network.roce_mode,
             network.reference_id,
             network.spine_required == null
               ? undefined

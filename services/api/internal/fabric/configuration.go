@@ -26,7 +26,7 @@ const dryRunBatchesJSON = `coalesce((SELECT jsonb_agg((to_jsonb(b)-ARRAY['change
 	jsonb_strip_nulls(jsonb_build_object('flows_batch_id',d.flows_batch_id)) ORDER BY b.round,b.batch_index)
 	FROM fabric.configuration_dry_run b LEFT JOIN fabric.engineering_dispatch d ON d.dispatch_id=b.engineering_dispatch_id
 	WHERE b.changeset_id=c.changeset_id),'[]'::jsonb)`
-const configurationTargetJSON = `(to_jsonb(t)-ARRAY['changeset_id','host','port','username','raw_result','expected_serial','expected_management_mac','eligible'])
+const configurationTargetJSON = `(to_jsonb(t)-ARRAY['changeset_id','host','port','username','raw_result','expected_serial','expected_management_mac','eligible','profile_id','profile_revision'])
 	||jsonb_build_object('connection',jsonb_build_object('asset_id',t.asset_id,'host',t.host,'port',t.port,'username',t.username))
 	||jsonb_strip_nulls(jsonb_build_object('operational_checks',t.raw_result->'operational_checks','command_execution',t.raw_result->'command_execution_receipt',
 	'observed_configuration',CASE WHEN t.raw_result->>'status'='success' THEN t.raw_result->'configuration' END,
@@ -49,12 +49,12 @@ func (s *Service) readChangeSet(ctx context.Context, p iam.Principal, id uuid.UU
 	if e == nil {
 		e = json.Unmarshal(raw, &out)
 		if e == nil && slices.ContainsFunc(out.Targets, func(t f.FabricConfigTarget) bool { return t.Status == "unchanged" && len(t.Commands) == 0 }) {
-			adapter, _, err := s.configurationAdapter(ctx, p, id)
+			bindings, err := s.configurationBindings(ctx, p, id, nil)
 			if err != nil {
 				return out, err
 			}
 			for i := range out.Targets {
-				restoreUnchangedTargetCommands(adapter, &out.Targets[i])
+				restoreUnchangedTargetCommands(bindings[out.Targets[i].AssetId].adapter, &out.Targets[i])
 			}
 		}
 	}
@@ -214,14 +214,14 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 		return result, e
 	}
 	cages := map[uuid.UUID]map[uuid.UUID]cmdb.FabricBreakoutCage{}
-	if compilation != nil && profile.Adapter == f.FabricConfigProfileAdapterCumulusNvue516V1 && slices.Contains(compilation.domains, "port") {
+	if compilation != nil && slices.Contains(compilation.domains, "port") {
 		if reader, ok := s.CMDB.(interface {
 			ReadFabricBreakoutCages(context.Context, iam.Principal, uuid.UUID, []cmdb.NetworkConfigurationRequest) (map[uuid.UUID]map[uuid.UUID]cmdb.FabricBreakoutCage, error)
 		}); ok {
 			requests := []cmdb.NetworkConfigurationRequest{}
 			for _, id := range ids {
 				value := configurations[id]
-				if value.err == nil && value.config.Ports != nil && (devices[id].AssetType == "switch" || devices[id].AssetType == "router") {
+				if compilation.adapterFor(id, profile).Adapter == cumulusAdapter && value.err == nil && value.config.Ports != nil && (devices[id].AssetType == "switch" || devices[id].AssetType == "router") {
 					requests = append(requests, cmdb.NetworkConfigurationRequest{AssetID: id, Ports: configurationPorts(value.config)})
 				}
 			}
@@ -273,14 +273,49 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 			}
 		}
 	}
+	if reader, ok := s.CMDB.(interface {
+		ReadFabricPortNames(context.Context, iam.Principal, uuid.UUID, []cmdb.NetworkConfigurationRequest) (map[uuid.UUID]map[uuid.UUID]string, error)
+	}); ok {
+		var unresolved []cmdb.NetworkConfigurationRequest
+		for _, id := range ids {
+			state, found := currents[id]
+			naming := string(compilation.adapterFor(id, profile).Adapter)
+			if !found || (naming != cumulusAdapter && naming != nxosAdapter) {
+				continue
+			}
+			var ports []uuid.UUID
+			for _, port := range configurationPorts(configurations[id].config) {
+				if state.PortNames[port] == "" {
+					ports = append(ports, port)
+				}
+			}
+			if len(ports) > 0 {
+				unresolved = append(unresolved, cmdb.NetworkConfigurationRequest{AssetID: id, Ports: ports, Naming: naming})
+			}
+		}
+		if len(unresolved) > 0 {
+			aliases, err := reader.ReadFabricPortNames(r.Context(), p, workspace.CmdbRevisionId, unresolved)
+			if err != nil {
+				return result, err
+			}
+			for asset, ports := range aliases {
+				state := currents[asset]
+				for port, name := range ports {
+					state.PortNames[port] = name
+				}
+			}
+		}
+	}
 	type prepared struct {
 		input       f.FabricConfigTargetInput
 		target      f.FabricConfigTarget
 		names       map[string]string
 		serial, mac string
+		profile     f.FabricConfigProfile
 	}
 	records := []prepared{}
 	for _, id := range ids {
+		profile := compilation.adapterFor(id, profile)
 		input := selected[id]
 		inherited := prepValues[id]
 		if input.Host == "" && inherited.ManagementHost != nil {
@@ -330,6 +365,11 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 				issues = []f.FabricConfigurationIssue{}
 			}
 			target.ModuleIssues = &issues
+			if compilation.conflicts[id] {
+				reason("unsupported", "同一设备的配置域使用了不同的 NOS 适配器或版本")
+			} else if len(applicableProfiles) == 0 {
+				reason("missing_information", "该设备没有适用的已确认配置来源")
+			}
 		}
 		for _, deviceProfile := range applicableProfiles {
 			profile := deviceProfile
@@ -358,7 +398,9 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 			}
 			plannedPorts := config.Ports
 			if compilation != nil {
-				config = stageCumulusBreakout(config, current, cages[id], &target)
+				if profile.Adapter == cumulusAdapter {
+					config = stageCumulusBreakout(config, current, cages[id], &target)
+				}
 				config, target.Commands = compileDeviceModulesFor(string(profile.Adapter), config, current.PortNames, &target)
 				target.Configuration = config
 				for id, name := range current.PortNames {
@@ -428,13 +470,13 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 				target.Commands = commands
 			}
 		}
-		records = append(records, prepared{input, target, names, serial, mac})
+		records = append(records, prepared{input, target, names, serial, mac, profile})
 	}
 	// Resolving a task binding is an execution concern, not a prerequisite
 	// for reading facts, comparing configuration, or authoring commands.
 	bindingRevision, flowID, flowRevision := 0, "", 0
 	risk := "high"
-	if profile.Domain == "baseline" && (compilation == nil || len(compilation.domains) == 1) {
+	if compilation == nil && profile.Domain == "baseline" || compilation != nil && slices.Equal(compilation.domains, []string{"baseline"}) {
 		risk = "low"
 	}
 	configurationDomains := []string{}
@@ -448,14 +490,14 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 		}
 		rows := [][]any{}
 		for _, v := range records {
-			rows = append(rows, []any{id, v.target.AssetId, v.target.DisplayName, v.target.Status, v.target.Message, v.input.Host, v.input.Port, v.input.Username, v.target.Configuration, v.target.Commands, v.target.Diff, v.names, v.serial, v.mac, v.target.Status == "ready" || v.target.Status == "unchanged", func() any {
+			rows = append(rows, []any{id, v.target.AssetId, v.target.DisplayName, v.target.Status, v.target.Message, v.input.Host, v.input.Port, v.input.Username, v.target.Configuration, v.target.Commands, v.target.Diff, v.names, v.serial, v.mac, v.target.Status == "ready" || v.target.Status == "unchanged", v.profile.ProfileId, v.profile.Revision, func() any {
 				if v.target.ModuleIssues == nil {
 					return []f.FabricConfigurationIssue{}
 				}
 				return *v.target.ModuleIssues
 			}()})
 		}
-		_, e = tx.CopyFrom(r.Context(), pgx.Identifier{"fabric", "configuration_target"}, []string{"changeset_id", "asset_id", "display_name", "status", "message", "host", "port", "username", "configuration", "commands", "diff", "port_names", "expected_serial", "expected_management_mac", "eligible", "module_issues"}, pgx.CopyFromRows(rows))
+		_, e = tx.CopyFrom(r.Context(), pgx.Identifier{"fabric", "configuration_target"}, []string{"changeset_id", "asset_id", "display_name", "status", "message", "host", "port", "username", "configuration", "commands", "diff", "port_names", "expected_serial", "expected_management_mac", "eligible", "profile_id", "profile_revision", "module_issues"}, pgx.CopyFromRows(rows))
 		iam.Audit(r, nil, map[string]any{"changeset_id": id, "targets": len(rows), "profile_revision": profile.Revision})
 		return e
 	})

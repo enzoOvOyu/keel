@@ -33,7 +33,15 @@ func (s *Service) buildCommandSuggestion(r *http.Request, in f.FabricCommandAssi
 	if e = json.Unmarshal(raw, &target); e != nil {
 		return
 	}
-	profile, e := s.configProfile(r.Context(), p, change.ProfileId, change.ProfileRevision)
+	bindings, e := s.configurationBindings(r.Context(), p, in.ChangesetId, []uuid.UUID{in.AssetId})
+	if e != nil {
+		return out, e
+	}
+	binding, ok := bindings[in.AssetId]
+	if !ok {
+		return out, iam.Missing
+	}
+	profile, e := s.configProfile(r.Context(), p, binding.profileID, binding.revision)
 	if e != nil {
 		return
 	}

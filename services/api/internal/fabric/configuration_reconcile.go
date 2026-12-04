@@ -29,18 +29,13 @@ type configurationBatch struct {
 
 func (s *Service) configurationBatches(ctx context.Context, p iam.Principal, id uuid.UUID, dry bool) (batches []configurationBatch, release uuid.UUID, e error) {
 	var secret string
-	var profileId uuid.UUID
-	var revision, round, binding int
+	var round, binding int
 	var task string
 	var submitted *int
 	var selected []uuid.UUID
-	e = s.IAM.Pool.QueryRow(ctx, `SELECT c.ssh_private_key_secret,c.profile_id,c.profile_revision,i.kickoff_release_id,c.execution_task_key,c.submitted_command_revision,c.submitted_asset_ids,c.readback_round,c.readback_binding_revision FROM fabric.configuration_changeset c JOIN fabric.input_snapshot i ON i.workspace_id=c.workspace_id AND i.revision=c.workspace_revision WHERE c.changeset_id=$1 AND c.tenant_id=$2 AND c.project_id=$3 AND c.deployment_id IS NOT DISTINCT FROM $4::uuid`, id, p.TenantID, p.ProjectID, p.DeploymentID).Scan(&secret, &profileId, &revision, &release, &task, &submitted, &selected, &round, &binding)
+	e = s.IAM.Pool.QueryRow(ctx, `SELECT c.ssh_private_key_secret,i.kickoff_release_id,c.execution_task_key,c.submitted_command_revision,c.submitted_asset_ids,c.readback_round,c.readback_binding_revision FROM fabric.configuration_changeset c JOIN fabric.input_snapshot i ON i.workspace_id=c.workspace_id AND i.revision=c.workspace_revision WHERE c.changeset_id=$1 AND c.tenant_id=$2 AND c.project_id=$3 AND c.deployment_id IS NOT DISTINCT FROM $4::uuid`, id, p.TenantID, p.ProjectID, p.DeploymentID).Scan(&secret, &release, &task, &submitted, &selected, &round, &binding)
 	if e != nil {
 		return
-	}
-	profile, e := s.configProfile(ctx, p, profileId, revision)
-	if e != nil {
-		return nil, release, e
 	}
 	commandSQL, predicate := "t.commands", "t.eligible"
 	if dry {
@@ -50,7 +45,7 @@ func (s *Service) configurationBatches(ctx context.Context, p iam.Principal, id 
 		commandSQL = "m.commands"
 		predicate = "t.asset_id=ANY($3::uuid[])"
 	}
-	query := `SELECT t.asset_id,t.host,t.port,t.username,t.configuration,` + commandSQL + `,t.port_names,t.expected_serial,t.expected_management_mac,t.execution_id FROM fabric.configuration_target t LEFT JOIN fabric.configuration_command_target m ON m.changeset_id=t.changeset_id AND m.revision=$2 AND m.asset_id=t.asset_id WHERE t.changeset_id=$1 AND ` + predicate + ` ORDER BY t.asset_id`
+	query := `SELECT t.asset_id,t.host,t.port,t.username,t.configuration,` + commandSQL + `,t.port_names,t.expected_serial,t.expected_management_mac,t.execution_id,p.adapter,p.nos_version_prefix FROM fabric.configuration_target t JOIN fabric.configuration_changeset c ON c.changeset_id=t.changeset_id` + configurationTargetProfileJoin + ` LEFT JOIN fabric.configuration_command_target m ON m.changeset_id=t.changeset_id AND m.revision=$2 AND m.asset_id=t.asset_id WHERE t.changeset_id=$1 AND ` + predicate + ` ORDER BY t.asset_id`
 	if dry || submitted == nil {
 		query += ` /* bounded configuration artifact */`
 		predicate = ""
@@ -68,14 +63,12 @@ func (s *Service) configurationBatches(ctx context.Context, p iam.Principal, id 
 		var target f.FabricConfigJobTarget
 		var config, commands, names []byte
 		var execution *uuid.UUID
-		if e = rows.Scan(&target.AssetId, &target.Host, &target.Port, &target.Username, &config, &commands, &names, &target.ExpectedSerial, &target.ExpectedManagementMac, &execution); e != nil {
+		if e = rows.Scan(&target.AssetId, &target.Host, &target.Port, &target.Username, &config, &commands, &names, &target.ExpectedSerial, &target.ExpectedManagementMac, &execution, &target.Adapter, &target.NosVersionPrefix); e != nil {
 			return nil, release, e
 		}
 		if dry {
 			execution = nil
 		}
-		target.Adapter = f.FabricConfigJobTargetAdapter(profile.Adapter)
-		target.NosVersionPrefix = profile.NosVersionPrefix
 		if e = json.Unmarshal(config, &target.ExpectedConfiguration); e != nil {
 			return nil, release, e
 		}
@@ -197,7 +190,7 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 	if change.State != "submitted" {
 		return nil
 	}
-	collector, train, e := s.configurationAdapter(ctx, p, id)
+	bindings, e := s.configurationBindings(ctx, p, id, nil)
 	if e != nil {
 		return e
 	}
@@ -266,6 +259,8 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 
 		for _, result := range results {
 			target := targetByID[result.AssetId]
+			binding := bindings[result.AssetId]
+			collector, train := binding.adapter, binding.train
 			if target.Status == "applied" || target.Status == "failed" || target.Status == "conflict" || target.Status == "unsupported" {
 				continue
 			}
@@ -282,9 +277,9 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 				if result.Status == "unsupported" {
 					status = "unsupported"
 				}
-				if status == "applied" && !cliVersionMatches(collector, train, result.NosVersion) {
-					status, message = "unsupported", "Collected NOS does not match the pinned adapter"
-				}
+			}
+			if status == "applied" && (collector == "" || !cliVersionMatches(collector, train, result.NosVersion)) {
+				status, message = "unsupported", "Collected NOS does not match the pinned adapter"
 			}
 			if status == "applied" {
 				switchportEvidence := observedSwitchports(result, target.Configuration)
@@ -297,7 +292,7 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 					return iam.Unavailable
 				}
 				var applied cmdb.NetworkDiscoveryResult
-				applied, e = facts.ApplyNetworkDiscovery(ctx, p, "config:"+id.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{AssetID: result.AssetId, ExecutionID: receipt.id, ObservedAt: result.ObservedAt, CollectorVersion: collector, NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual, Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: receipt.id.String(), CollectorId: networkString(receipt.task), CollectorVersion: networkString(collector), EvidenceRef: receipt.evidence + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt}})
+				applied, e = facts.ApplyNetworkDiscovery(ctx, p, "config:"+id.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{AssetID: result.AssetId, ExecutionID: receipt.id, ObservedAt: result.ObservedAt, CollectorVersion: collector, ConfigurationPlanningRevision: binding.planningRevision, NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual, Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: receipt.id.String(), CollectorId: networkString(receipt.task), CollectorVersion: networkString(collector), EvidenceRef: receipt.evidence + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt}})
 				if e != nil {
 					var fail *iam.Failure
 					if errors.As(e, &fail) && (fail.Status == 403 || fail.Status == 409 || fail.Status == 422) {

@@ -97,24 +97,26 @@ def port_facts():
         if not name:
             continue
         if nxos:
-            if not re.fullmatch(r"Ethernet\d+/\d+(?:/\d+)?", name, re.I):
+            if not re.fullmatch(r"(?:Ethernet\d+/\d+(?:/\d+)?|mgmt0)", name, re.I):
                 continue
             text = cli("show interface " + name)
             admin = value(text, "admin state is")
             if not admin:
                 match = re.search(r"(?im)^\s*admin state is (up|down)\b", text)
                 admin = match.group(1) if match else None
-            link_up = bool(re.search(r"(?im)^\s*Ethernet\S+ is up\b", text))
+            oper = re.search(r"(?im)^\s*" + re.escape(name) + r" is (up|down)\b", text)
+            link_up = oper.group(1).lower() == "up" if oper else None
         else:
             port = re.fullmatch(r"(?:ib ?)?(\d+/\d+(?:/\d+)?)", name, re.I)
             if not port:
                 continue
             text = cli("show interfaces ib " + port.group(1))
-            link_up = (value(text, "Logical port state") or "").lower() == "active"
+            oper = (value(text, "Logical port state") or "").lower()
+            link_up = oper == "active" if oper else None
             admin = "up" if link_up else value(text, "Admin state")
         if admin and admin.lower() in ("up", "down"):
             ports.append({"port_id": wanted["port_id"], "admin_state": admin.lower()})
-        if wanted.get("admin_state") == "up" and admin:
+        if wanted.get("admin_state") == "up" and link_up is not None:
             checked += 1
             up += int(link_up)
     return ports, checked, up

@@ -104,13 +104,36 @@ func (s *Service) materializeNetworkConfiguration(r *http.Request, tx pgx.Tx, as
 		}
 	}
 	if value.Ports != nil {
+		var aliases map[uuid.UUID]string
+		loadedAliases := false
 		for _, v := range *value.Ports {
-			var owner uuid.UUID
-			if e := tx.QueryRow(r.Context(), `SELECT owner_asset_id FROM cmdb.network_port_period WHERE tenant_id=$1 AND ci_id=$2 AND fact_state='observed' AND recorded_to IS NULL AND tstzrange(valid_from,valid_to,'[)') @> $3::timestamptz`, tenant, v.PortId, at).Scan(&owner); e != nil {
+			var exists bool
+			if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.network_port_period WHERE tenant_id=$1
+ AND ci_id=$2 AND owner_asset_id=$3 AND fact_state='observed' AND recorded_to IS NULL
+ AND tstzrange(valid_from,valid_to,'[)') @> $4::timestamptz)`, tenant, v.PortId, asset, at).Scan(&exists); e != nil {
 				return e
 			}
-			if owner != asset {
-				return iam.Denied
+			if !exists {
+				if !loadedAliases {
+					loadedAliases = true
+					source, ok := r.Context().Value(networkDiscoveryKey{}).(networkDiscoverySource)
+					if ok && source.planningRevision != uuid.Nil {
+						ports := make([]uuid.UUID, 0, len(*value.Ports))
+						for _, port := range *value.Ports {
+							ports = append(ports, port.PortId)
+						}
+						bindings, err := fabricPortNames(r.Context(), tx, tenant, source.planningRevision, []NetworkConfigurationRequest{
+							{AssetID: asset, Ports: ports, Naming: source.collector},
+						})
+						if err != nil {
+							return err
+						}
+						aliases = bindings[asset]
+					}
+				}
+				if aliases[v.PortId] == "" {
+					return failure(422, "NETWORK_OBSERVED_PORT_REQUIRED", "Configuration readback port has no observed identity on this device")
+				}
 			}
 			var old []byte
 			if e := tx.QueryRow(r.Context(), `SELECT coalesce((SELECT `+networkPortConfigurationJSON+` FROM cmdb.network_port_configuration_period p WHERE tenant_id=$1 AND port_id=$2 AND recorded_to IS NULL AND valid_to IS NULL),'{}'::jsonb)`, tenant, v.PortId).Scan(&old); e != nil {
@@ -270,6 +293,7 @@ type NetworkConfigurationRequest struct {
 	AssetID uuid.UUID   `json:"asset_id"`
 	Ports   []uuid.UUID `json:"ports"`
 	VRF     string      `json:"vrf"`
+	Naming  string      `json:"naming,omitempty"`
 }
 
 func (s *Service) ReadNetworkConfigurations(ctx context.Context, p iam.Principal, requests []NetworkConfigurationRequest) (map[uuid.UUID]NetworkConfigurationState, error) {

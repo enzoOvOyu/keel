@@ -63,6 +63,11 @@ const zh = {
   editRouting: "编辑路由",
   editPorts: "选择端口",
   enterAddresses: "录入管理地址",
+  unconfirmedSwitchAddresses: "{{count}} 台交换机尚未确认地址配置",
+  switchAddressing: "交换机地址配置",
+  configureAddresses: "配置地址",
+  unconfirmedSpineRouting:
+    "本平面有 Spine 上联，尚未确认三层实施范围。接口地址和路由参数依已确认的网络方案填写。",
   chooseProfile: "选择配置方案",
   viewDevices: "查看设备",
   inspectLinks: "核对端接",
@@ -183,6 +188,12 @@ const en: Record<keyof typeof zh, string> = {
   editRouting: "Edit routing",
   editPorts: "Select ports",
   enterAddresses: "Enter addresses",
+  unconfirmedSwitchAddresses:
+    "Address configuration is unconfirmed for {{count}} switches",
+  switchAddressing: "Switch addressing",
+  configureAddresses: "Configure addresses",
+  unconfirmedSpineRouting:
+    "This plane has spine uplinks. Layer 3 scope is unconfirmed. Enter interface addresses and routing parameters from the confirmed network design.",
   chooseProfile: "Choose configuration",
   viewDevices: "View devices",
   inspectLinks: "Review connections",

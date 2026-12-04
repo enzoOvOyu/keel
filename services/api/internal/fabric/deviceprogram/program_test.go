@@ -40,6 +40,7 @@ requests={
  ('nv','show','qos','mapping','default-global','--output','json'):{'trust':{'applied':'l3'}},
  ('nv','show','qos','mapping','default-global','dscp','26','--output','json'):{'switch-priority':{'applied':4}},
  ('nv','show','interface','qos-roce-counters','--output','json'):{},
+ ('nv','show','interface','swp1','qos','roce','counters','--output','json'):{'ecn-marked-packets':0},
  ('nv','show','vrf','fabric','router','bgp','--output','json'):{
   'autonomous-system':65101,'router-id':'192.0.2.1',
   'address-family':{
@@ -122,7 +123,8 @@ exec(os.environ['KEEL_FIXTURE_PROGRAM'])
 		t.Fatalf("incorrect measured switchport evidence: %+v", data)
 	}
 	if len(checks) != 3 || checks[0].Code != "port_link" || checks[0].Status != "not_collected" || checks[0].Checked != 1 ||
-		checks[1].Code != "switchport_vlan" || checks[1].Status != "attention" || checks[1].Checked != 5 || checks[1].Passed != 2 {
+		checks[1].Code != "switchport_vlan" || checks[1].Status != "attention" || checks[1].Checked != 5 || checks[1].Passed != 2 ||
+		checks[2].Code != "roce_counters" || checks[2].Status != "not_collected" || checks[2].Checked != 5 || checks[2].Passed != 1 {
 		t.Fatalf("incorrect switchport coverage: %+v", checks)
 	}
 }

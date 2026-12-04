@@ -126,7 +126,16 @@ func (s *Service) saveCommandReview(w http.ResponseWriter, r *http.Request) erro
 	}
 	p := *iam.Current(r)
 	values := map[uuid.UUID]f.FabricCommandTarget{}
-	adapter, _, e := s.configurationAdapter(r.Context(), p, id)
+	var selectedAssets []uuid.UUID
+	if in.GeneratedTargetIds != nil {
+		selectedAssets = *in.GeneratedTargetIds
+	} else if len(in.Targets) > 0 {
+		selectedAssets = make([]uuid.UUID, 0, len(in.Targets))
+		for _, t := range in.Targets {
+			selectedAssets = append(selectedAssets, t.AssetId)
+		}
+	}
+	bindings, e := s.configurationBindings(r.Context(), p, id, selectedAssets)
 	if e != nil {
 		return e
 	}
@@ -157,6 +166,12 @@ func (s *Service) saveCommandReview(w http.ResponseWriter, r *http.Request) erro
 				rows.Close()
 				return err
 			}
+			binding, ok := bindings[aid]
+			if !ok {
+				rows.Close()
+				return iam.Denied
+			}
+			adapter := binding.adapter
 			script := renderConfigurationScript(adapter, commands)
 			parsed, err := parseReviewedCommandsFor(adapter, script)
 			if err != nil {
@@ -189,7 +204,11 @@ func (s *Service) saveCommandReview(w http.ResponseWriter, r *http.Request) erro
 		if len(v.Script) > 65536 {
 			return iam.Invalid
 		}
-		commands, e := parseReviewedCommandsFor(adapter, v.Script)
+		binding, ok := bindings[v.AssetId]
+		if !ok {
+			return iam.Denied
+		}
+		commands, e := parseReviewedCommandsFor(binding.adapter, v.Script)
 		if e != nil {
 			return e
 		}
@@ -356,7 +375,7 @@ func (s *Service) listConfigurationTargets(w http.ResponseWriter, r *http.Reques
 	if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT count(*) FROM fabric.configuration_target`+targetFilter, id, status, search, asset).Scan(&out.Total); e != nil {
 		return e
 	}
-	adapter, _, e := s.configurationAdapter(r.Context(), *iam.Current(r), id)
+	bindings, e := s.configurationBindings(r.Context(), *iam.Current(r), id, nil)
 	if e != nil {
 		return e
 	}
@@ -378,7 +397,7 @@ func (s *Service) listConfigurationTargets(w http.ResponseWriter, r *http.Reques
 			out.HasMore = true
 			break
 		}
-		restoreUnchangedTargetCommands(adapter, &v)
+		restoreUnchangedTargetCommands(bindings[v.AssetId].adapter, &v)
 		out.Items = append(out.Items, v)
 	}
 	if e = rows.Err(); e != nil {

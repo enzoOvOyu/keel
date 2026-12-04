@@ -14,10 +14,11 @@ import (
 )
 
 type configurationCompilation struct {
-	domains  []string
-	profiles map[uuid.UUID][]f.FabricConfigProfile
-	names    map[uuid.UUID]bool
-	issues   map[uuid.UUID][]f.FabricConfigurationIssue
+	domains   []string
+	profiles  map[uuid.UUID][]f.FabricConfigProfile
+	conflicts map[uuid.UUID]bool
+	names     map[uuid.UUID]bool
+	issues    map[uuid.UUID][]f.FabricConfigurationIssue
 }
 
 // 配置域是编制单元，交换机才是执行单元；整个范围只生成一个不可变工件。
@@ -63,7 +64,7 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 	for _, id := range targetIDs {
 		targets[id] = true
 	}
-	compilation := &configurationCompilation{profiles: map[uuid.UUID][]f.FabricConfigProfile{}, names: map[uuid.UUID]bool{}, issues: map[uuid.UUID][]f.FabricConfigurationIssue{}}
+	compilation := &configurationCompilation{profiles: map[uuid.UUID][]f.FabricConfigProfile{}, conflicts: map[uuid.UUID]bool{}, names: map[uuid.UUID]bool{}, issues: map[uuid.UUID][]f.FabricConfigurationIssue{}}
 	domains := map[string]bool{}
 	for _, d := range in.Domains {
 		if domains[string(d)] || !slices.ContainsFunc(impl.Domains, func(v f.FabricImplementationPlanDomains) bool { return string(v) == string(d) }) {
@@ -162,8 +163,9 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 				if issue == "" && implementation.ImplementationReview != nil && config.Routing != nil && len(config.Routing.Peers) == 0 {
 					issue = "缺少已确认的 BGP 邻居。可先实施该设备的其他配置域"
 				}
-				if profile.Adapter != anchor.Adapter || profile.NosVersionPrefix != anchor.NosVersionPrefix {
-					issue = "该设备配置来源的适配器或NOS版本不一致，请调整规划中的配置来源"
+				if previous := compilation.profiles[asset]; len(previous) > 0 && (profile.Adapter != previous[0].Adapter || profile.NosVersionPrefix != previous[0].NosVersionPrefix) {
+					compilation.conflicts[asset] = true
+					issue = "同一设备的配置域使用了不同的 NOS 适配器或版本，请核对该设备的配置来源"
 				}
 				if issue != "" {
 					missing++
@@ -417,4 +419,12 @@ func compileDeviceModulesFor(adapter string, config f.FabricNetworkConfiguration
 		commands = append(commands, lines...)
 	}
 	return
+}
+
+// 旧工件和单 Profile 预览继续使用批次绑定。
+func (c *configurationCompilation) adapterFor(asset uuid.UUID, fallback f.FabricConfigProfile) f.FabricConfigProfile {
+	if c != nil && len(c.profiles[asset]) > 0 {
+		return c.profiles[asset][0]
+	}
+	return fallback
 }

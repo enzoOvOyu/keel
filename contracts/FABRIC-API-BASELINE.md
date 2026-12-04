@@ -513,3 +513,9 @@ HTTP 以原有 OpenAPI 扩展并生成客户端。CMDB `1.10.0` 与 Fabric 同�
 通过既有 Flows 工程任务以 Python 执行 [UFM 采集脚本](../infra/dev/fabric/ufm_readback.py)，使用 `fabric.ufm.readback.v1` 结构化回执。每个目标绑定真实 CI、已确认的 UFM System GUID 和受信的 UFM HTTPS 源。目标环境提供 `KEEL_UFM_ENDPOINT`、`KEEL_UFM_SYSTEM_GUID`、`KEEL_UFM_USERNAME`、`KEEL_UFM_PASSWORD`。私有 CA 使用 `KEEL_UFM_CA_FILE`。UFM 查询名与 GUID 不同时设置 `KEEL_UFM_SYSTEM_NAME`，响应仍按 GUID 核对。密码由运行环境注入，Flows 非敏感参数不承载密码。
 
 回执包含采集时间、目标资产 ID、UFM／OpenSM 版本、系统与 SM 模式、端口及对端标识和运行状态。端口速度与宽度保留厂商值；未提供的对端保留缺失，数组为空只表示本次无返回。该任务的结果归原 Flows 记录。现场端口 GUID 对齐、CMDB 网络事实回写和 Subnet Manager 配置使用单独的现场证据及实施流程。 [NVIDIA UFM Enterprise REST API](https://docs.nvidia.com/networking/display/nvidia-ufm-enterprise-rest-api-guide-v6-23-1.1.pdf)
+
+## 混合 NOS 范围的配置工件
+
+同一个确认范围生成一个 ChangeSet。每个目标固定自己的 Profile ID 和 Revision。命令生成、审阅、AI 建议、执行和回采使用该绑定。不同执行方式由现有 Flows 接口分别提交，回执仍归同一个 ChangeSet。历史目标沿用原 ChangeSet 的 Profile。数据库迁移 `00133` 保存目标绑定，现有 HTTP 请求与回执结构继续适用。
+
+配置端口继续引用固定规划的 Port ID。已经观测的接口优先按相同 Port ID 读取。若同一设备另有独立的观测 Port ID，CMDB 可在固定型号修订、模板位置和唯一实际接口名一致时建立配置查询对应。仍有冲突的端口保留为待补项。固定规划与历史端口身份保留。

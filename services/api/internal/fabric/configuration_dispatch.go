@@ -17,12 +17,38 @@ import (
 
 const configurationOutputVersion = "fabric.configuration.output.v1"
 
-func (s *Service) configurationAdapter(ctx context.Context, actor iam.Principal, change uuid.UUID) (adapter, train string, err error) {
-	err = s.IAM.Pool.QueryRow(ctx, `SELECT r.adapter,r.nos_version_prefix FROM fabric.configuration_changeset c
-		JOIN fabric.config_profile_revision r ON r.profile_id=c.profile_id AND r.revision=c.profile_revision
-		WHERE c.changeset_id=$1 AND c.tenant_id=$2 AND c.project_id=$3 AND c.deployment_id IS NOT DISTINCT FROM $4::uuid`,
-		change, actor.TenantID, actor.ProjectID, actor.DeploymentID).Scan(&adapter, &train)
-	return
+// 配置工件固定设备的适配器；历史目标沿用原 ChangeSet 的固定 Profile。
+const configurationTargetProfileJoin = ` JOIN fabric.config_profile_revision p
+ ON p.profile_id=coalesce(t.profile_id,c.profile_id) AND p.revision=coalesce(t.profile_revision,c.profile_revision)
+ AND p.tenant_id=c.tenant_id AND p.project_id=c.project_id `
+
+type configurationBinding struct {
+	planningRevision uuid.UUID
+	profileID        uuid.UUID
+	revision         int
+	adapter, train   string
+}
+
+func (s *Service) configurationBindings(ctx context.Context, actor iam.Principal, change uuid.UUID, assets []uuid.UUID) (map[uuid.UUID]configurationBinding, error) {
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT t.asset_id,p.profile_id,p.revision,p.adapter,p.nos_version_prefix,i.cmdb_revision_id
+ FROM fabric.configuration_target t JOIN fabric.configuration_changeset c ON c.changeset_id=t.changeset_id
+ JOIN fabric.input_snapshot i ON i.workspace_id=c.workspace_id AND i.revision=c.workspace_revision`+configurationTargetProfileJoin+`
+ WHERE c.changeset_id=$1 AND c.tenant_id=$2 AND c.project_id=$3 AND c.deployment_id IS NOT DISTINCT FROM $4::uuid
+ AND ($5::uuid[] IS NULL OR t.asset_id=ANY($5))`, change, actor.TenantID, actor.ProjectID, actor.DeploymentID, assets)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[uuid.UUID]configurationBinding{}
+	for rows.Next() {
+		var id uuid.UUID
+		var binding configurationBinding
+		if err = rows.Scan(&id, &binding.profileID, &binding.revision, &binding.adapter, &binding.train, &binding.planningRevision); err != nil {
+			return nil, err
+		}
+		out[id] = binding
+	}
+	return out, rows.Err()
 }
 
 func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Principal, change f.FabricChangeSet, commandRevision int, selected []uuid.UUID, credentialRef *string, readOnly bool) ([]fl.ScriptBatchSubmit, error) {
@@ -36,25 +62,29 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 	if err != nil {
 		return nil, err
 	}
-	adapter, _, err := s.configurationAdapter(ctx, p, change.ChangesetId)
+	bindings, err := s.configurationBindings(ctx, p, change.ChangesetId, selected)
 	if err != nil {
 		return nil, err
 	}
+	var ibAssets []uuid.UUID
+	for asset, binding := range bindings {
+		if binding.adapter == mlnxAdapter {
+			ibAssets = append(ibAssets, asset)
+		}
+	}
 	var ibPorts map[uuid.UUID]map[uuid.UUID]ibPortExpectation
-	if adapter == mlnxAdapter {
-		ibPorts, err = s.plannedIBPorts(ctx, p, change.ChangesetId, selected)
+	if len(ibAssets) > 0 {
+		ibPorts, err = s.plannedIBPorts(ctx, p, change.ChangesetId, ibAssets)
 		if err != nil {
 			return nil, err
 		}
 	}
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT a.asset_id,left(a.display_name,256),a.host,a.port,a.username,CASE WHEN $4 THEN '[]'::jsonb ELSE m.commands END,a.configuration,a.port_names,a.expected_serial,a.expected_management_mac,p.adapter,p.nos_version_prefix
-		FROM fabric.configuration_target a
-		LEFT JOIN fabric.configuration_command_target m ON m.changeset_id=a.changeset_id AND m.asset_id=a.asset_id AND m.revision=$2
-		JOIN fabric.configuration_changeset c ON c.changeset_id=a.changeset_id
-		JOIN fabric.config_profile_revision p ON p.profile_id=c.profile_id AND p.revision=c.profile_revision
-		WHERE a.changeset_id=$1 AND ($3::uuid[] IS NULL OR a.asset_id=ANY($3)) AND a.host<>'' AND a.username<>''
-		AND CASE WHEN $4 THEN a.status<>'unsupported' AND a.configuration<>'{}'::jsonb
-			ELSE a.eligible AND jsonb_array_length(m.commands)>0 END ORDER BY a.asset_id`, change.ChangesetId, commandRevision, selected, readOnly)
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT t.asset_id,left(t.display_name,256),t.host,t.port,t.username,CASE WHEN $4 THEN '[]'::jsonb ELSE m.commands END,t.configuration,t.port_names,t.expected_serial,t.expected_management_mac
+		FROM fabric.configuration_target t
+		LEFT JOIN fabric.configuration_command_target m ON m.changeset_id=t.changeset_id AND m.asset_id=t.asset_id AND m.revision=$2
+		WHERE t.changeset_id=$1 AND ($3::uuid[] IS NULL OR t.asset_id=ANY($3)) AND t.host<>'' AND t.username<>''
+		AND CASE WHEN $4 THEN t.status<>'unsupported' AND t.configuration<>'{}'::jsonb
+			ELSE t.eligible AND jsonb_array_length(m.commands)>0 END ORDER BY t.asset_id`, change.ChangesetId, commandRevision, selected, readOnly)
 	if err != nil {
 		return nil, err
 	}
@@ -66,33 +96,24 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 		ref = "fabric:readback:" + change.ChangesetId.String()
 		name = "Fabric · 只读配置回采"
 	}
-	var program string
-	if nativeCLI(adapter) {
-		ref = "fabric:cli:" + ref
-		program = deviceprogram.NativeCommands(readOnly)
-	} else {
-		program, err = deviceprogram.ReviewedCommands(readOnly)
-		if err != nil {
-			return nil, err
-		}
-	}
-	request := fl.ScriptBatchSubmit{
-		Name: name, BusinessRef: &ref, CredentialRef: credential,
-		Script: fl.ScriptBatchScript{Language: "python", Content: &program}, ResultSchemaVersion: &version,
-	}
+	nodes := [2][]fl.ScriptBatchNode{}
+	count := 0
 	for rows.Next() {
 		var node fl.ScriptBatchNode
 		var port int
 		var commands, configuration, portNames json.RawMessage
 		var serial, mac *string
-		var adapter, nos string
-		if err = rows.Scan(&node.AssetId, &node.DisplayName, &node.Host, &port, &node.Username, &commands, &configuration, &portNames, &serial, &mac, &adapter, &nos); err != nil {
+		if err = rows.Scan(&node.AssetId, &node.DisplayName, &node.Host, &port, &node.Username, &commands, &configuration, &portNames, &serial, &mac); err != nil {
 			return nil, err
+		}
+		binding, ok := bindings[node.AssetId]
+		if !ok {
+			return nil, iam.Denied
 		}
 		node.Port = &port
 		payload := map[string]any{
 			"asset_id": node.AssetId, "commands": commands, "expected_configuration": configuration,
-			"port_names": portNames, "adapter": adapter, "nos_version_prefix": nos,
+			"port_names": portNames, "adapter": binding.adapter, "nos_version_prefix": binding.train,
 		}
 		if ports := ibPorts[node.AssetId]; len(ports) > 0 {
 			payload["ib_port_expectations"] = ports
@@ -108,15 +129,45 @@ func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Pr
 			return nil, err
 		}
 		node.Input = &payload
-		request.Targets = append(request.Targets, node)
+		group := 0
+		if nativeCLI(binding.adapter) {
+			group = 1
+		}
+		nodes[group] = append(nodes[group], node)
+		count++
 	}
 	if err = rows.Err(); err != nil {
 		return nil, err
 	}
-	if selected != nil && len(request.Targets) != len(selected) {
+	if selected != nil && count != len(selected) {
 		return nil, taskError("COMMAND_TARGET_NOT_READY", "所选目标仍有设备身份、适配或连接缺项，请先核查对应设备")
 	}
-	return sealEngineeringDispatches(request)
+	var batches []fl.ScriptBatchSubmit
+	for group, targets := range nodes {
+		if len(targets) == 0 {
+			continue
+		}
+		businessRef := ref
+		var program string
+		if group == 1 {
+			businessRef = "fabric:cli:" + businessRef
+			program = deviceprogram.NativeCommands(readOnly)
+		} else {
+			program, err = deviceprogram.ReviewedCommands(readOnly)
+			if err != nil {
+				return nil, err
+			}
+		}
+		sealed, err := sealEngineeringDispatches(fl.ScriptBatchSubmit{
+			Name: name, BusinessRef: &businessRef, CredentialRef: credential,
+			Script: fl.ScriptBatchScript{Language: "python", Content: &program}, ResultSchemaVersion: &version, Targets: targets,
+		})
+		if err != nil {
+			return nil, err
+		}
+		batches = append(batches, sealed...)
+	}
+	return batches, nil
 }
 
 type ibPortExpectation struct {

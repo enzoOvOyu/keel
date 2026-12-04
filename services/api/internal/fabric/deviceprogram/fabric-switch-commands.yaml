@@ -198,6 +198,7 @@ tasks:
           ports=[];link_states=[];vlan_states=[]
           status=read_evidence('interface','status')
           vlan_links,vlan_memberships=None,None
+          fallback_links=None
           if any('switchport'in port for port in expected['ports']):
            vlan_links=read_json_rows(['ip','-d','-j','link','show'],'ifname')
            vlan_memberships=read_json_rows(['bridge','-j','vlan','show'],'ifname')
@@ -217,6 +218,10 @@ tasks:
             optional(p,key,scalar(value),int if key=='mtu'else None)
            if wanted.get('admin_state')=='up':
             operational=path_value(status,name,'oper-status') or path_value(link,'oper-status') or path_value(link,'oper-state')
+            if operational is None:
+             if fallback_links is None:
+              fallback_links=vlan_links if vlan_links is not None else read_json_rows(['ip','-j','link','show'],'ifname') or {}
+             operational=path_value(fallback_links,name,'operstate')
             operational=str(operational).lower() if operational is not None else None
             link_states.append(operational if operational in ('up','down') else None)
            optional(p,'description',path_value(tree,'description'))
@@ -338,10 +343,16 @@ tasks:
            if pools:r['buffer_pools']=pools
            actual['roce']=r
           counters=read_evidence('interface','qos-roce-counters')
-          names=set(request['port_names'].values())
-          matching=[name for name in names if isinstance(counters,dict) and counters.get(name)]
-          if matching:native['roce_counters']={name:counters[name] for name in sorted(matching)}
-          checks.append(check('roce_counters',len(names),len(matching),len(names)-len(matching)))
+          scoped_ports=expected.get('ports', [])
+          names=sorted({request['port_names'][port['port_id']] for port in scoped_ports
+                        if request['port_names'].get(port['port_id'])})
+          matching={}
+          for name in names:
+           value=counters.get(name) if isinstance(counters,dict) else None
+           if not value:value=read_evidence('interface',name,'qos','roce','counters')
+           if isinstance(value,dict) and value:matching[name]=value
+          if matching:native['roce_counters']=matching
+          checks.append(check('roce_counters',len(scoped_ports),len(matching),len(scoped_ports)-len(matching)))
          if expected.get('addressing'):
           addresses=[]
           for wanted in expected['addressing']:

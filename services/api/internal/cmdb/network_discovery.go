@@ -17,8 +17,9 @@ import (
 // These are in-process owner commands composed from canonical endpoint records,
 // not a parallel HTTP DTO or an asset registry owned by Fabric.
 type NetworkDiscovery struct {
-	Source        *c.CmdbProvenanceRef
-	Configuration *c.CmdbNetworkConfiguration
+	Source                        *c.CmdbProvenanceRef
+	Configuration                 *c.CmdbNetworkConfiguration
+	ConfigurationPlanningRevision uuid.UUID `json:"configuration_planning_revision,omitzero"`
 
 	AssetID, ExecutionID                               uuid.UUID
 	ObservedAt                                         time.Time
@@ -41,7 +42,11 @@ type NetworkDiscoveryResult struct {
 }
 type networkDiscoveryKey struct{}
 type hostIPPlanKey struct{}
-type networkDiscoverySource struct{ Provenance c.CmdbProvenanceRef }
+type networkDiscoverySource struct {
+	Provenance       c.CmdbProvenanceRef
+	planningRevision uuid.UUID
+	collector        string
+}
 
 func networkWritePermission(r *http.Request) string {
 	if r.Context().Value(networkDiscoveryKey{}) != nil {
@@ -118,7 +123,7 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 	if in.Configuration != nil {
 		prov.AuthorityPolicyRevision = networkConfigurationAuthorityRevision
 	}
-	r = r.WithContext(context.WithValue(r.Context(), networkDiscoveryKey{}, networkDiscoverySource{Provenance: prov}))
+	r = r.WithContext(context.WithValue(r.Context(), networkDiscoveryKey{}, networkDiscoverySource{Provenance: prov, planningRevision: in.ConfigurationPlanningRevision, collector: in.CollectorVersion}))
 	authorize := func(tx pgx.Tx, _ uuid.UUID) error {
 		return s.Projects.CheckEngineeringScope(ctx, tx, &p, *p.ProjectID, p.DeploymentID, "fabric.deploy", true)
 	}

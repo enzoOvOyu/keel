@@ -119,7 +119,7 @@ func nativeConfigurationCommands(adapter string, c f.FabricNetworkConfiguration,
 			path := strings.TrimSpace(strings.TrimPrefix(strings.ToLower(name), "ib"))
 			add(append([]string{"interface", "ib", path}, state...)...)
 		} else {
-			if !nxosInterface.MatchString(name) {
+			if !nxosInterface.MatchString(name) && !(name == "mgmt0" && *port.AdminState == "up") {
 				return nil, fmt.Errorf("NX-OS 端口缺少确认的接口名称")
 			}
 			add("interface", name)

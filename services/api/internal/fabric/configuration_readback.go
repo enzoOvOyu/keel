@@ -281,8 +281,10 @@ func (s *Service) recordConfigurationReadback(ctx context.Context, p iam.Princip
 	if result.Status != "success" {
 		return false
 	}
-	version, train, err := s.configurationAdapter(ctx, p, id)
-	if err != nil || !cliVersionMatches(version, train, result.NosVersion) {
+	bindings, err := s.configurationBindings(ctx, p, id, []uuid.UUID{result.AssetId})
+	binding, ok := bindings[result.AssetId]
+	version := binding.adapter
+	if err != nil || !ok || !cliVersionMatches(version, binding.train, result.NosVersion) {
 		return false
 	}
 	switchportEvidence := observedSwitchports(result, expected)
@@ -293,7 +295,7 @@ func (s *Service) recordConfigurationReadback(ctx context.Context, p iam.Princip
 	if facts, ok := s.CMDB.(discoveryFacts); ok {
 		_, err := facts.ApplyNetworkDiscovery(ctx, p, "preflight:"+id.String()+":"+receipt.id.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{
 			AssetID: result.AssetId, ExecutionID: receipt.id, ObservedAt: result.ObservedAt, CollectorVersion: version,
-			NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual,
+			ConfigurationPlanningRevision: binding.planningRevision, NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual,
 			Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: receipt.id.String(), CollectorId: networkString(receipt.task),
 				CollectorVersion: networkString(version), EvidenceRef: receipt.evidence + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt},
 		})
