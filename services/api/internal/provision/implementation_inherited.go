@@ -117,6 +117,14 @@ func mergeImplementationAddresses(target implementationTarget, group h.Provision
 			return existing.Addr().BitLen() == ip.Addr().BitLen()
 		})
 		if existingIndex >= 0 {
+			existing := addresses[existingIndex]
+			existingIP, err := netip.ParsePrefix(existing.Cidr)
+			// 地址计划发布后会作为本批次的上游输入重新读取。同一配置只消费一次。
+			if err == nil && existingIP == ip && value(existing.Gateway) == value(address.Gateway) &&
+				sameRouteTable(existing.RouteTable, address.RouteTable) && sameRouteTable(existing.RulePriority, address.RulePriority) &&
+				value(existing.SourceCidr) == value(address.SourceCidr) {
+				continue
+			}
 			blocked = append(blocked, "此端口已有同地址族的发布地址，补录不能覆盖："+key)
 			continue
 		}

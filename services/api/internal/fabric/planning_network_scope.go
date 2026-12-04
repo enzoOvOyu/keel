@@ -865,7 +865,14 @@ func networkRoutingApplies(d *planningDeviceNetwork, m planningNetworkMembership
 	if m.technology == "infiniband" || c.infiniband && !c.ethernet {
 		return false
 	}
-	return routingRole || d.fact.AssetType == "router" || legacy && m.purpose == planningCompute && c.ethernet && planningComputeTier(m.role) != ""
+	if routingRole || d.fact.AssetType == "router" {
+		return true
+	}
+	if m.purpose != planningCompute || !c.ethernet || planningComputeTier(m.role) == "" {
+		return false
+	}
+	// 多层 RoCE 计算网的同平面上下联允许编制路由。ASN 和邻居仍由已确认的实施方案提供。
+	return legacy || c.roce && c.spineRequired && (c.uplink || c.downlink)
 }
 
 func sortPlanningAssetIDs(ids []uuid.UUID) {

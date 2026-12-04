@@ -356,6 +356,28 @@ func TestCommandSuggestionCannotBroadenRoCE(t *testing.T) {
 	}
 }
 
+func TestComputeRoutingUsesConfirmedRoCEUplinks(t *testing.T) {
+	device := &planningDeviceNetwork{fact: scopeDevice("switch", "compute_leaf", "")}
+	member := planningNetworkMembership{purpose: planningCompute, role: "compute_leaf", technology: "roce"}
+	coverage := &planningCoverage{ethernet: true, roce: true, spineRequired: true, uplink: true}
+	if !networkRoutingApplies(device, member, coverage, false) {
+		t.Fatal("routed compute scope must accept explicit routing configuration")
+	}
+	coverage.uplink = false
+	if networkRoutingApplies(device, member, coverage, false) {
+		t.Fatal("direct attachment must not create a routing scope")
+	}
+	coverage.downlink = true
+	member.role = "compute_spine"
+	if !networkRoutingApplies(device, member, coverage, false) {
+		t.Fatal("Spine must be configurable for its confirmed Leaf links")
+	}
+	member.technology = "infiniband"
+	if networkRoutingApplies(device, member, coverage, false) {
+		t.Fatal("InfiniBand must not use Ethernet routing")
+	}
+}
+
 func TestReleasedHostMarkingMatchesSwitchAndIsolatesConflict(t *testing.T) {
 	a, b, host := scopeDevice("switch", "leaf", ""), scopeDevice("switch", "leaf", ""), scopeDevice("server", "gpu_server", "")
 	first, second := scopeWire(a, host, "roce", "roce", "ethernet"), scopeWire(b, host, "roce", "roce", "ethernet")

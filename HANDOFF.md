@@ -107,9 +107,7 @@
 
 - 同批 B200 大小两个项目复核 85 台交换机、2,916 条双端、八个预览范围。大型 3,752 个配置端口齐全，小型 273／281，带外一台设备有 8 个规划端口与观测 Port ID 冲突。两项目的计算网均为 IB，RoCE 无损预设用于存储网。正式配置下发及交付待验收。 [B200 走查](docs/qa/fabric-b200-2026-12-04/README.md)
 
-- B300 大小项目固定端接走查覆盖 78 台交换机、4,953 条双端。两项目计算网均为 400G RoCEv2 A/B，服务器端口和交换机分平面。小型五个预览范围通过，大型整面预览在拆分端口查询耗尽工作租约，分域及分批工件核对覆盖 6,144 个计算端口。两项目工作台均无已确认的地址和路由目标，实际下发及交付未验收。 [B300 走查](docs/qa/fabric-b300-2026-12-04/README.md)
-
-- Fabric 按目标固定 NOS 适配器，混合执行继续归原 ChangeSet。B200 小型带外端口 47／47，H200 大型带外 237／237，B300 大型 A/B 整面预览各通过 24 台、3,072 个端口。B300 计算网方案可进入地址填写，原发布无 IPAM Revision，现场路由与运行核查仍待。 [整改与复测](docs/qa/fabric-remediation-2026-12-04/README.md)
+- B300 大小项目以固定 Planning Revision 走查 400G RoCEv2 A/B。小型 2 台交换机保存 128 个接口地址，大型 48 台保存 6,144 个接口地址和两面 Leaf–Spine eBGP。每面代表设备通过早期地址配置 dry-run。Provision 确认 8／128 台 GPU 主机的 128／2,048 个网口地址并发布 CMDB IPAM Revision，大型代表机完成签名首启、接口匹配和 Flows 网络阶段模拟执行。 [本轮联调](docs/qa/b300-rocev2-provision-2026-12-04/README.md) · [NOS 与端口适配](docs/qa/fabric-remediation-2026-12-04/README.md)
 
 - Cumulus 5.16 的 RoCEv2 命令预览从已发布方案编译 PFC 数据优先级、该优先级到 RoCE TC 3 的映射、DSCP／PCP 分类和显式 ECN 开关。无自定义参数时沿用 NVUE 预设。当前适配器可生成单个无损数据优先级，无法映射的优先级组合显示在 RoCE 模块待处理项。回采核对交换机读出的 ECN 和流量分类。已用隔离输入重新生成 PFC 4、DSCP 26、ECN 关闭的命令，并验证模拟回采能识别与申请值的差异。现场交换机的实际部署和流量验证仍待验收。 [命令生成](services/api/internal/fabric/configuration_rules.go) · [Cumulus 5.16 RoCE](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-516/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/)
 

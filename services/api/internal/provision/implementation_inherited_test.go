@@ -39,6 +39,11 @@ func TestImplementationCompilesReleasedRailAndSupplementedRoute(t *testing.T) {
 	}
 	host.settings = append(host.settings, h.ProvisionAlignmentSetting{Kind: "host_network", Name: host.links[0].ConnectionId.String(), Value: steps[0].Arguments[1]})
 	_, blocked = inheritedImplementationSteps(host, group)
+	if len(blocked) != 0 {
+		t.Fatalf("already published identical address was rejected: %v", blocked)
+	}
+	group.Addresses[0].Cidr = "192.0.2.12/24"
+	_, blocked = inheritedImplementationSteps(host, group)
 	if !slices.ContainsFunc(blocked, func(reason string) bool { return len(reason) > 0 }) {
 		t.Fatal("published address was overwritten")
 	}

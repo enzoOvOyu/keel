@@ -22,26 +22,51 @@ func (s *Service) ProvisionHostLinks(ctx context.Context, p iam.Principal, revis
 	if _, err := s.ReadRevision(ctx, p, revision); err != nil {
 		return nil, err
 	}
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT sides.owner,sides.peer,c.ci_id,sides.local_port,sides.peer_port,c.technology,
+	rows, err := s.IAM.Pool.Query(ctx, `WITH hosts AS MATERIALIZED (`+provisionHostMembers+` AND rm.object_id=ANY($3)),
+ host_mac AS MATERIALIZED (
+ SELECT i.owner_asset_id,i.port_id,CASE WHEN count(DISTINCT i.mac_address)=1 THEN min(i.mac_address::text) END mac
+ FROM cmdb.revision_member im
+ JOIN cmdb.network_interface_period i ON i.tenant_id=im.tenant_id AND i.period_id=im.interfaces_ref
+ JOIN hosts h ON h.object_id=i.owner_asset_id
+ WHERE im.tenant_id=$1 AND im.revision_id=$2 AND im.section='interfaces' AND i.port_id IS NOT NULL
+ GROUP BY i.owner_asset_id,i.port_id
+ ),
+ wires AS MATERIALIZED (
+ SELECT sides.owner,sides.peer,c.ci_id,sides.local_port,sides.peer_port,c.technology,
  l.planning_network_group,l.planning_network_purpose,l.planning_fabric_id,l.planning_plane,l.planning_rail,l.planning_unit,l.planning_compute_pod,l.planning_line_rate_bps,
  l.planning_bond_id,l.planning_bond_owner_id,l.planning_bond_member_count,l.planning_fabric_type,
- l.planning_roce_version,av.display_name,nearport.name,farport.name,identity.mac,sides.local_gpu_affinity
+ l.planning_roce_version,sides.local_gpu_affinity
  FROM cmdb.revision_member m JOIN cmdb.connection_period l ON l.tenant_id=m.tenant_id AND l.period_id=m.connections_ref
  JOIN cmdb.physical_connection c ON c.tenant_id=m.tenant_id AND c.ci_id=l.connection_id
  CROSS JOIN LATERAL(VALUES(l.owner_asset_a_id,l.owner_asset_b_id,c.physical_port_a_id,c.physical_port_b_id,l.planning_endpoint_a_affinity),
  (l.owner_asset_b_id,l.owner_asset_a_id,c.physical_port_b_id,c.physical_port_a_id,NULL::jsonb)) sides(owner,peer,local_port,peer_port,local_gpu_affinity)
- JOIN cmdb.revision_member peer ON peer.tenant_id=m.tenant_id AND peer.revision_id=m.revision_id AND peer.section='assets' AND peer.object_id=sides.peer
- JOIN cmdb.asset_version av ON av.tenant_id=peer.tenant_id AND av.ci_id=peer.assets_ref AND av.revision=peer.version_number
- LEFT JOIN LATERAL(SELECT p.name FROM cmdb.revision_member rm JOIN cmdb.network_port_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.ports_ref
- WHERE rm.tenant_id=m.tenant_id AND rm.revision_id=m.revision_id AND rm.section='ports' AND rm.object_id=sides.local_port ORDER BY (p.fact_state='planned') DESC,p.revision DESC LIMIT 1) nearport ON true
- LEFT JOIN LATERAL(SELECT p.name FROM cmdb.revision_member rm JOIN cmdb.network_port_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.ports_ref
- WHERE rm.tenant_id=m.tenant_id AND rm.revision_id=m.revision_id AND rm.section='ports' AND rm.object_id=sides.peer_port ORDER BY (p.fact_state='planned') DESC,p.revision DESC LIMIT 1) farport ON true
- LEFT JOIN LATERAL(SELECT CASE WHEN count(DISTINCT i.mac_address)=1 THEN min(i.mac_address::text) END mac
- FROM cmdb.network_interface_period i JOIN cmdb.revision_member im ON im.tenant_id=i.tenant_id AND im.revision_id=m.revision_id AND im.section='interfaces' AND im.interfaces_ref=i.period_id
- WHERE i.tenant_id=m.tenant_id AND i.owner_asset_id=sides.owner AND i.port_id=sides.local_port) identity ON true
+ JOIN hosts host ON host.object_id=sides.owner
  WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='connections' AND l.fact_state='planned'
- AND sides.owner IN (`+provisionHostMembers+` AND rm.object_id=ANY($3))
- ORDER BY sides.owner,c.ci_id`, p.TenantID, revision, ids)
+ AND (l.owner_asset_a_id=ANY($3) OR l.owner_asset_b_id=ANY($3))
+ ),
+ port_names AS MATERIALIZED (
+ SELECT DISTINCT ON (rm.object_id) rm.object_id,p.name
+ FROM (SELECT local_port AS id FROM wires UNION SELECT peer_port FROM wires) ports
+ JOIN cmdb.revision_member rm ON rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='ports' AND rm.object_id=ports.id
+ JOIN cmdb.network_port_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.ports_ref
+ ORDER BY rm.object_id,(p.fact_state='planned') DESC,p.revision DESC
+ ),
+ peer_names AS MATERIALIZED (
+ SELECT peer.object_id,av.display_name
+ FROM (SELECT DISTINCT peer FROM wires) peers
+ JOIN cmdb.revision_member peer ON peer.tenant_id=$1 AND peer.revision_id=$2 AND peer.section='assets' AND peer.object_id=peers.peer
+ JOIN cmdb.asset_version av ON av.tenant_id=peer.tenant_id AND av.ci_id=peer.assets_ref AND av.revision=peer.version_number
+ )
+ SELECT w.owner,w.peer,w.ci_id,w.local_port,w.peer_port,w.technology,
+ w.planning_network_group,w.planning_network_purpose,w.planning_fabric_id,w.planning_plane,w.planning_rail,w.planning_unit,w.planning_compute_pod,w.planning_line_rate_bps,
+ w.planning_bond_id,w.planning_bond_owner_id,w.planning_bond_member_count,w.planning_fabric_type,
+ w.planning_roce_version,peer.display_name,nearport.name,farport.name,identity.mac,w.local_gpu_affinity
+ FROM wires w
+ JOIN peer_names peer ON peer.object_id=w.peer
+ LEFT JOIN port_names nearport ON nearport.object_id=w.local_port
+ LEFT JOIN port_names farport ON farport.object_id=w.peer_port
+ LEFT JOIN host_mac identity ON identity.owner_asset_id=w.owner AND identity.port_id=w.local_port
+ ORDER BY w.owner,w.ci_id`, p.TenantID, revision, ids)
 	if err != nil {
 		return nil, err
 	}
