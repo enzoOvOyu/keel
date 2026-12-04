@@ -27,7 +27,6 @@ import { Input } from "@keel/ui/components/input";
 import { Label } from "@keel/ui/components/label";
 import { Badge } from "@keel/ui/components/badge";
 import { Checkbox } from "@keel/ui/components/checkbox";
-import { Textarea } from "@keel/ui/components/textarea";
 import {
   Select,
   SelectContent,
