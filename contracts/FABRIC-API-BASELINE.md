@@ -2,6 +2,8 @@
 
 Current module HTTP versions are listed in the generated [contract version index](README.md#1-正式-http-契约). The increments below record implementation and acceptance history. Cross-module consumption is frozen in [Kickoff–Fabric Network Input §13](consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#13-当前-fabric-消费冻结2026-11-18).
 
+Fabric 0.42.0 在既有配置预览、工件与设备回读中提供可选字段 `addressing[].ipv4_forwarding`、`routing.ebgp_multipath_relax`。编译依据固定规划中的计算网端口和 Leaf 角色，仅在已确认的 Cumulus RoCE 三层 IPv4 端口及存在多个不同外部 ASN 的 Leaf 上缺省启用相应能力。用户明示的布尔值及单路径设置优先。CMDB 1.27.0 在实际观测记录保存设备读出的值，空值代表无证据，`false` 为已读回的关闭状态。保留同一 Planning Revision 和既有执行、签收接口。 [B300 复查](../docs/qa/b300-rocev2-provision-2026-12-04/FULL-WALK.md#转发和多路径修复后)
+
 Initial historical increment (2026-11-16). HTTP authority: `openapi/fabric.yaml` **0.1.0**, aggregated by `openapi/openapi.yaml`. This is the first delivered input/intent/advice slice, not completion of F0–F9 or hardware UAT. Existing CMDB1.5.0 / Kickoff1.11.0 / Topology1.6.1 / Flows2.2.0 wire schemas remain unchanged.
 
 ## Implemented operations and real consumers

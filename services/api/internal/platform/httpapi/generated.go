@@ -18566,11 +18566,14 @@ type CmdbModelVariantResponse struct {
 
 // CmdbNetworkAddressConfig Observed interface address configuration. These are device facts, not IPAM allocations or planning.
 type CmdbNetworkAddressConfig struct {
-	Addresses     []string                        `json:"addresses"`
-	Gateway       *string                         `json:"gateway,omitempty"`
-	InterfaceName string                          `json:"interface_name"`
-	Purpose       CmdbNetworkAddressConfigPurpose `json:"purpose"`
-	Vrf           *string                         `json:"vrf,omitempty"`
+	Addresses     []string `json:"addresses"`
+	Gateway       *string  `json:"gateway,omitempty"`
+	InterfaceName string   `json:"interface_name"`
+
+	// Ipv4Forwarding Observed routed interface IPv4 forwarding state.
+	Ipv4Forwarding *bool                           `json:"ipv4_forwarding,omitempty"`
+	Purpose        CmdbNetworkAddressConfigPurpose `json:"purpose"`
+	Vrf            *string                         `json:"vrf,omitempty"`
 }
 
 // CmdbNetworkAddressConfigPurpose defines model for CmdbNetworkAddressConfig.Purpose.
@@ -18689,7 +18692,10 @@ type CmdbNetworkRoutingConfig struct {
 	// AdvertisedIpv6Prefixes Explicit IPv6 BGP network statements. The configured list is additive.
 	AdvertisedIpv6Prefixes *[]string                `json:"advertised_ipv6_prefixes,omitempty"`
 	BfdProfiles            *[]CmdbNetworkBFDProfile `json:"bfd_profiles,omitempty"`
-	EcmpPaths              *int                     `json:"ecmp_paths,omitempty"`
+
+	// EbgpMultipathRelax Observed cross-AS eBGP multipath policy.
+	EbgpMultipathRelax *bool `json:"ebgp_multipath_relax,omitempty"`
+	EcmpPaths          *int  `json:"ecmp_paths,omitempty"`
 
 	// Ipv4UnicastEnabled Explicit IPv4 unicast address-family state for this VRF.
 	Ipv4UnicastEnabled *bool `json:"ipv4_unicast_enabled,omitempty"`
@@ -21743,11 +21749,14 @@ type FabricImportResult struct {
 // FabricInterfaceAddressTarget defines model for FabricInterfaceAddressTarget.
 type FabricInterfaceAddressTarget struct {
 	// Addresses Host address with explicit IPv4/IPv6 prefix. Server validates and canonicalizes with net/netip; never masks away the host bits.
-	Addresses     []string                            `json:"addresses"`
-	Gateway       *string                             `json:"gateway,omitempty"`
-	InterfaceName string                              `json:"interface_name"`
-	Purpose       FabricInterfaceAddressTargetPurpose `json:"purpose"`
-	Vrf           *string                             `json:"vrf,omitempty"`
+	Addresses     []string `json:"addresses"`
+	Gateway       *string  `json:"gateway,omitempty"`
+	InterfaceName string   `json:"interface_name"`
+
+	// Ipv4Forwarding IPv4 transit forwarding on a routed interface. Omit to retain the existing behavior outside confirmed RoCE compute scopes.
+	Ipv4Forwarding *bool                               `json:"ipv4_forwarding,omitempty"`
+	Purpose        FabricInterfaceAddressTargetPurpose `json:"purpose"`
+	Vrf            *string                             `json:"vrf,omitempty"`
 }
 
 // FabricInterfaceAddressTargetPurpose defines model for FabricInterfaceAddressTarget.Purpose.
@@ -22308,7 +22317,10 @@ type FabricRoutingConfig struct {
 	// AdvertisedIpv6Prefixes Explicit IPv6 BGP network statements. The configured list is additive.
 	AdvertisedIpv6Prefixes *[]string           `json:"advertised_ipv6_prefixes,omitempty"`
 	BfdProfiles            *[]FabricBFDProfile `json:"bfd_profiles,omitempty"`
-	EcmpPaths              *int                `json:"ecmp_paths,omitempty"`
+
+	// EbgpMultipathRelax Allow equal-length AS paths across different eBGP peer ASNs. An explicit value overrides the confirmed compute scope default.
+	EbgpMultipathRelax *bool `json:"ebgp_multipath_relax,omitempty"`
+	EcmpPaths          *int  `json:"ecmp_paths,omitempty"`
 
 	// Ipv4UnicastEnabled Explicit IPv4 unicast address-family state for this VRF.
 	Ipv4UnicastEnabled *bool `json:"ipv4_unicast_enabled,omitempty"`

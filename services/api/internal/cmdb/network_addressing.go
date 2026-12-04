@@ -14,7 +14,7 @@ import (
 )
 
 const networkAddressJSON = `jsonb_strip_nulls(jsonb_build_object(
- 'interface_name',p.interface_name,'purpose',p.purpose,'vrf',p.vrf,'gateway',host(p.gateway),
+ 'interface_name',p.interface_name,'purpose',p.purpose,'vrf',p.vrf,'gateway',host(p.gateway),'ipv4_forwarding',p.ipv4_forwarding,
  'addresses',ARRAY(SELECT host(ip)||'/'||masklen(ip) FROM unnest(p.addresses) ip ORDER BY host(ip),masklen(ip))))`
 
 func (s *Service) materializeNetworkAddresses(r *http.Request, tx pgx.Tx, asset uuid.UUID, values []c.CmdbNetworkAddressConfig, at, known time.Time, evidence string, provenance []byte) error {
@@ -70,12 +70,13 @@ func (s *Service) materializeNetworkAddresses(r *http.Request, tx pgx.Tx, asset 
 		}
 		// 未采集的可选值保留上一条已观测口径，目标值不参与实际值合并。
 		var priorVRF, priorGateway *string
+		var priorForwarding *bool
 		var priorPrefixes []string
 		var priorName, priorPurpose string
-		err = tx.QueryRow(r.Context(), `SELECT interface_name,purpose,vrf,host(gateway),
+		err = tx.QueryRow(r.Context(), `SELECT interface_name,purpose,vrf,host(gateway),ipv4_forwarding,
 		  ARRAY(SELECT host(ip)||'/'||masklen(ip) FROM unnest(addresses) ip)
 		  FROM cmdb.network_address_configuration_period WHERE tenant_id=$1 AND interface_id=$2
-		    AND recorded_to IS NULL AND valid_to IS NULL`, tenant, iface).Scan(&priorName, &priorPurpose, &priorVRF, &priorGateway, &priorPrefixes)
+		    AND recorded_to IS NULL AND valid_to IS NULL`, tenant, iface).Scan(&priorName, &priorPurpose, &priorVRF, &priorGateway, &priorForwarding, &priorPrefixes)
 		if err != nil && err != pgx.ErrNoRows {
 			return err
 		}
@@ -85,18 +86,23 @@ func (s *Service) materializeNetworkAddresses(r *http.Request, tx pgx.Tx, asset 
 		if gateway == nil {
 			gateway = priorGateway
 		}
+		forwarding := value.Ipv4Forwarding
+		if forwarding == nil {
+			forwarding = priorForwarding
+		}
 		equal := func(a, b *string) bool { return (a == nil && b == nil) || (a != nil && b != nil && *a == *b) }
+		sameForwarding := forwarding == priorForwarding || forwarding != nil && priorForwarding != nil && *forwarding == *priorForwarding
 		if priorName == value.InterfaceName && priorPurpose == string(value.Purpose) && slices.Equal(priorPrefixes, prefixes) &&
-			equal(vrf, priorVRF) && equal(gateway, priorGateway) {
+			equal(vrf, priorVRF) && equal(gateway, priorGateway) && sameForwarding {
 			continue
 		}
 		if err = closeNetworkPeriod(r, tx, "network_address_configuration_period", "interface_id", iface, at, known, "", nil); err != nil {
 			return err
 		}
 		if _, err = tx.Exec(r.Context(), `INSERT INTO cmdb.network_address_configuration_period
-		  (period_id,tenant_id,asset_id,interface_id,interface_name,purpose,addresses,vrf,gateway,valid_from,recorded_from,provenance)
-		  VALUES($1,$2,$3,$4,$5,$6,$7::text[]::inet[],$8,$9::text::inet,$10,$11,$12)`,
-			uuid.New(), tenant, asset, iface, value.InterfaceName, strings.TrimSpace(string(value.Purpose)), prefixes, vrf, gateway, at, known, provenance); err != nil {
+		  (period_id,tenant_id,asset_id,interface_id,interface_name,purpose,addresses,vrf,gateway,valid_from,recorded_from,provenance,ipv4_forwarding)
+		  VALUES($1,$2,$3,$4,$5,$6,$7::text[]::inet[],$8,$9::text::inet,$10,$11,$12,$13)`,
+			uuid.New(), tenant, asset, iface, value.InterfaceName, strings.TrimSpace(string(value.Purpose)), prefixes, vrf, gateway, at, known, provenance, forwarding); err != nil {
 			return err
 		}
 	}

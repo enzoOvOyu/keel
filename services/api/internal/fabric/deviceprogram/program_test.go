@@ -33,6 +33,7 @@ requests={
   dict(ifname='swp3',vlans=[pvid(1),dict(vlan=201)]),
  ],
  ('nv','show','interface','bond1','--output','json'):{'bond':{'member':{'swp2':{}}}},
+ ('nv','show','interface','swp5','--output','json'):{'ipv4':{'address':{'192.0.2.9/31':{}},'forward':{'operational':'disabled'}},'ip':{'vrf':'default'}},
  ('nv','show','qos','roce','--output','json'):{
   'mode':'lossless','pfc':{'pfc-priority':4},'congestion-control':{'congestion-mode':'ecn, absolute'},
  },
@@ -43,6 +44,7 @@ requests={
  ('nv','show','interface','swp1','qos','roce','counters','--output','json'):{'ecn-marked-packets':0},
  ('nv','show','vrf','fabric','router','bgp','--output','json'):{
   'autonomous-system':65101,'router-id':'192.0.2.1',
+  'path-selection':{'multipath':{'aspath-ignore':{'applied':'disabled'}}},
   'address-family':{
    'ipv4-unicast':{'state':{'applied':'enabled','operational':'disabled'},'network':'192.0.2.0/24'},
    'ipv6-unicast':{'state':'disabled','network':{}},
@@ -60,7 +62,8 @@ builtins.open=lambda *args,**kwargs:tempfile.TemporaryFile()
 os.environ['KEEL_TARGET_INPUT']=json.dumps({
  'asset_id':'fixture','commands':[],'nos_version_prefix':'5.16','expected_serial':'LAB-SERIAL',
  'port_names':{'access':'swp1','bond':'swp2','unexpected-native':'swp3','missing':'swp4'},
- 'expected_configuration':{'routing':{'vrf':'fabric','peers':[]},'roce':{
+ 'expected_configuration':{'routing':{'vrf':'fabric','peers':[],'ebgp_multipath_relax':True},
+ 'addressing':[{'interface_name':'swp5','purpose':'interface','addresses':['192.0.2.9/31'],'ipv4_forwarding':True}],'roce':{
   'mode':'lossless','ecn_enabled':True,'traffic_mark':{'field':'dscp','value':26,'priority':3},
  },'ports':[
   {'port_id':'access','switchport':{'mode':'access','access_vlan':101}},
@@ -86,9 +89,10 @@ exec(os.environ['KEEL_FIXTURE_PROGRAM'])
 		Data struct {
 			Status        string `json:"status"`
 			Configuration struct {
-				Routing map[string]any `json:"routing"`
-				Roce    map[string]any `json:"roce"`
-				Ports   []struct {
+				Addressing []map[string]any `json:"addressing"`
+				Routing    map[string]any   `json:"routing"`
+				Roce       map[string]any   `json:"roce"`
+				Ports      []struct {
 					PortID     string         `json:"port_id"`
 					Switchport map[string]any `json:"switchport"`
 				} `json:"ports"`
@@ -107,6 +111,9 @@ exec(os.environ['KEEL_FIXTURE_PROGRAM'])
 	data := payload.Data
 	ports, checks := data.Configuration.Ports, data.OperationalChecks
 	routing := data.Configuration.Routing
+	if routing["ebgp_multipath_relax"] != false || len(data.Configuration.Addressing) != 1 || data.Configuration.Addressing[0]["ipv4_forwarding"] != false {
+		t.Fatal("routing readback must report the observed disabled states")
+	}
 	roce := data.Configuration.Roce
 	mark, _ := roce["traffic_mark"].(map[string]any)
 	if roce["ecn_enabled"] != false || mark["priority"] != float64(4) {

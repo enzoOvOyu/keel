@@ -177,6 +177,9 @@ func (s *Service) materializeNetworkConfiguration(r *http.Request, tx pgx.Tx, as
 			return e
 		}
 		routing := *v
+		if routing.EbgpMultipathRelax == nil {
+			routing.EbgpMultipathRelax = previous.EbgpMultipathRelax
+		}
 		if routing.Ipv4UnicastEnabled == nil {
 			routing.Ipv4UnicastEnabled = previous.Ipv4UnicastEnabled
 		}
@@ -204,9 +207,9 @@ func (s *Service) materializeNetworkConfiguration(r *http.Request, tx pgx.Tx, as
 		id := uuid.New()
 		if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.network_routing_configuration_period(
 			period_id,tenant_id,asset_id,vrf,local_asn,router_id,ecmp_paths,valid_from,recorded_from,provenance,
-			ipv4_unicast_enabled,ipv6_unicast_enabled,advertised_ipv4_prefixes,advertised_ipv6_prefixes)
-			VALUES($1,$2,$3,$4,$5,$6::inet,$7,$8,$9,$10,$11,$12,$13::cidr[],$14::cidr[])`, id, tenant, asset, v.Vrf, v.LocalAsn, v.RouterId, v.EcmpPaths, at, known, provenance,
-			v.Ipv4UnicastEnabled, v.Ipv6UnicastEnabled, v.AdvertisedIpv4Prefixes, v.AdvertisedIpv6Prefixes); e != nil {
+			ipv4_unicast_enabled,ipv6_unicast_enabled,advertised_ipv4_prefixes,advertised_ipv6_prefixes,ebgp_multipath_relax)
+			VALUES($1,$2,$3,$4,$5,$6::inet,$7,$8,$9,$10,$11,$12,$13::cidr[],$14::cidr[],$15)`, id, tenant, asset, v.Vrf, v.LocalAsn, v.RouterId, v.EcmpPaths, at, known, provenance,
+			v.Ipv4UnicastEnabled, v.Ipv6UnicastEnabled, v.AdvertisedIpv4Prefixes, v.AdvertisedIpv6Prefixes, v.EbgpMultipathRelax); e != nil {
 			return e
 		}
 		peers := [][]any{}

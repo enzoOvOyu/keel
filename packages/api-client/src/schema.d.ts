@@ -9524,6 +9524,8 @@ export interface components {
             /** @description Host address with explicit IPv4/IPv6 prefix. Server validates and canonicalizes with net/netip; never masks away the host bits. */
             addresses: string[];
             gateway?: string;
+            /** @description IPv4 transit forwarding on a routed interface. Omit to retain the existing behavior outside confirmed RoCE compute scopes. */
+            ipv4_forwarding?: boolean;
         };
         FabricBaselineConfig: {
             hostname?: string;
@@ -9586,6 +9588,8 @@ export interface components {
             /** @description Explicit IPv6 BGP network statements. The configured list is additive. */
             advertised_ipv6_prefixes?: string[];
             ecmp_paths?: number;
+            /** @description Allow equal-length AS paths across different eBGP peer ASNs. An explicit value overrides the confirmed compute scope default. */
+            ebgp_multipath_relax?: boolean;
             peers: components["schemas"]["FabricBGPPeer"][];
             bfd_profiles?: components["schemas"]["FabricBFDProfile"][];
         };
@@ -15199,6 +15203,8 @@ export interface components {
             addresses: string[];
             vrf?: string;
             gateway?: string;
+            /** @description Observed routed interface IPv4 forwarding state. */
+            ipv4_forwarding?: boolean;
         };
         CmdbNetworkBaselineConfig: {
             hostname?: string;
@@ -15259,6 +15265,8 @@ export interface components {
             /** @description Explicit IPv6 BGP network statements. The configured list is additive. */
             advertised_ipv6_prefixes?: string[];
             ecmp_paths?: number;
+            /** @description Observed cross-AS eBGP multipath policy. */
+            ebgp_multipath_relax?: boolean;
             peers: components["schemas"]["CmdbNetworkBGPPeer"][];
             bfd_profiles?: components["schemas"]["CmdbNetworkBFDProfile"][];
         };

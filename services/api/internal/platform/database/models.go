@@ -690,21 +690,22 @@ type CmdbModelVariant struct {
 }
 
 type CmdbNetworkAddressConfigurationPeriod struct {
-	PeriodID      uuid.UUID
-	TenantID      uuid.UUID
-	AssetID       uuid.UUID
-	InterfaceID   uuid.UUID
-	InterfaceName string
-	Purpose       string
-	Addresses     []netip.Addr
-	Vrf           pgtype.Text
-	Gateway       *netip.Addr
-	FactState     string
-	ValidFrom     pgtype.Timestamptz
-	ValidTo       pgtype.Timestamptz
-	RecordedFrom  pgtype.Timestamptz
-	RecordedTo    pgtype.Timestamptz
-	Provenance    []byte
+	PeriodID       uuid.UUID
+	TenantID       uuid.UUID
+	AssetID        uuid.UUID
+	InterfaceID    uuid.UUID
+	InterfaceName  string
+	Purpose        string
+	Addresses      []netip.Addr
+	Vrf            pgtype.Text
+	Gateway        *netip.Addr
+	FactState      string
+	ValidFrom      pgtype.Timestamptz
+	ValidTo        pgtype.Timestamptz
+	RecordedFrom   pgtype.Timestamptz
+	RecordedTo     pgtype.Timestamptz
+	Provenance     []byte
+	Ipv4Forwarding pgtype.Bool
 }
 
 type CmdbNetworkAdjacencyPeriod struct {
@@ -878,19 +879,24 @@ type CmdbNetworkRoceTrafficMapping struct {
 }
 
 type CmdbNetworkRoutingConfigurationPeriod struct {
-	PeriodID     uuid.UUID
-	TenantID     uuid.UUID
-	AssetID      uuid.UUID
-	Vrf          string
-	LocalAsn     int64
-	RouterID     netip.Addr
-	EcmpPaths    pgtype.Int4
-	FactState    string
-	ValidFrom    pgtype.Timestamptz
-	ValidTo      pgtype.Timestamptz
-	RecordedFrom pgtype.Timestamptz
-	RecordedTo   pgtype.Timestamptz
-	Provenance   []byte
+	PeriodID               uuid.UUID
+	TenantID               uuid.UUID
+	AssetID                uuid.UUID
+	Vrf                    string
+	LocalAsn               int64
+	RouterID               netip.Addr
+	EcmpPaths              pgtype.Int4
+	FactState              string
+	ValidFrom              pgtype.Timestamptz
+	ValidTo                pgtype.Timestamptz
+	RecordedFrom           pgtype.Timestamptz
+	RecordedTo             pgtype.Timestamptz
+	Provenance             []byte
+	Ipv4UnicastEnabled     pgtype.Bool
+	Ipv6UnicastEnabled     pgtype.Bool
+	AdvertisedIpv4Prefixes []netip.Prefix
+	AdvertisedIpv6Prefixes []netip.Prefix
+	EbgpMultipathRelax     pgtype.Bool
 }
 
 type CmdbNetworkSoftwarePeriod struct {
@@ -2495,6 +2501,17 @@ type PlatformStorageConfig struct {
 	SecretSecretRef uuid.UUID
 	SecretOwner     string
 	Revision        int64
+}
+
+type ProjectDeletion struct {
+	ProjectID        uuid.UUID
+	TenantID         uuid.UUID
+	RequestedBy      uuid.UUID
+	ExpectedRevision int64
+	RequestID        string
+	RequestedAt      pgtype.Timestamptz
+	FinishedAt       pgtype.Timestamptz
+	Status           string
 }
 
 type ProjectDeployment struct {

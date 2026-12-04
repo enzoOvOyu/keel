@@ -400,6 +400,7 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 			if compilation != nil {
 				if profile.Adapter == cumulusAdapter {
 					config = stageCumulusBreakout(config, current, cages[id], &target)
+					config = applyComputeRoutingScope(config, compilation.compute[id], current.PortNames)
 				}
 				config, target.Commands = compileDeviceModulesFor(string(profile.Adapter), config, current.PortNames, &target)
 				target.Configuration = config

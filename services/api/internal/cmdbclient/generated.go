@@ -7429,11 +7429,14 @@ type CmdbModelVariantResponse struct {
 
 // CmdbNetworkAddressConfig Observed interface address configuration. These are device facts, not IPAM allocations or planning.
 type CmdbNetworkAddressConfig struct {
-	Addresses     []string                        `json:"addresses"`
-	Gateway       *string                         `json:"gateway,omitempty"`
-	InterfaceName string                          `json:"interface_name"`
-	Purpose       CmdbNetworkAddressConfigPurpose `json:"purpose"`
-	Vrf           *string                         `json:"vrf,omitempty"`
+	Addresses     []string `json:"addresses"`
+	Gateway       *string  `json:"gateway,omitempty"`
+	InterfaceName string   `json:"interface_name"`
+
+	// Ipv4Forwarding Observed routed interface IPv4 forwarding state.
+	Ipv4Forwarding *bool                           `json:"ipv4_forwarding,omitempty"`
+	Purpose        CmdbNetworkAddressConfigPurpose `json:"purpose"`
+	Vrf            *string                         `json:"vrf,omitempty"`
 }
 
 // CmdbNetworkAddressConfigPurpose defines model for CmdbNetworkAddressConfig.Purpose.
@@ -7557,7 +7560,10 @@ type CmdbNetworkRoutingConfig struct {
 	// AdvertisedIpv6Prefixes Explicit IPv6 BGP network statements. The configured list is additive.
 	AdvertisedIpv6Prefixes *[]string                `json:"advertised_ipv6_prefixes,omitempty"`
 	BfdProfiles            *[]CmdbNetworkBFDProfile `json:"bfd_profiles,omitempty"`
-	EcmpPaths              *int                     `json:"ecmp_paths,omitempty"`
+
+	// EbgpMultipathRelax Observed cross-AS eBGP multipath policy.
+	EbgpMultipathRelax *bool `json:"ebgp_multipath_relax,omitempty"`
+	EcmpPaths          *int  `json:"ecmp_paths,omitempty"`
 
 	// Ipv4UnicastEnabled Explicit IPv4 unicast address-family state for this VRF.
 	Ipv4UnicastEnabled *bool `json:"ipv4_unicast_enabled,omitempty"`

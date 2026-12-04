@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.26.0
+  version: 1.27.0
   description:
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
     owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
@@ -17652,6 +17652,9 @@ components:
           type: integer
           minimum: 1
           maximum: 256
+        ebgp_multipath_relax:
+          type: boolean
+          description: Observed cross-AS eBGP multipath policy.
         peers:
           type: array
           items:
@@ -17777,6 +17780,9 @@ components:
         gateway:
           type: string
           minLength: 1
+        ipv4_forwarding:
+          type: boolean
+          description: Observed routed interface IPv4 forwarding state.
     CmdbNetworkConfigurationObservation:
       type: object
       additionalProperties: false

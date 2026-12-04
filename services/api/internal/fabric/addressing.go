@@ -39,16 +39,21 @@ func normalizeAddressing(values []f.FabricInterfaceAddressTarget) error {
 		}
 		seen[v.InterfaceName] = true
 		prefixes := map[string]bool{}
+		ipv4 := false
 		for j, raw := range v.Addresses {
 			p, e := netip.ParsePrefix(strings.TrimSpace(raw))
 			if e != nil || p.Addr().IsUnspecified() || p.Addr().IsMulticast() {
 				return taskError("INVALID_INTERFACE_ADDRESS", fmt.Sprintf("%s：%s 必须是有效 IP/前缀，例如 192.0.2.10/24", v.InterfaceName, raw))
 			}
 			v.Addresses[j] = p.String() // 保留主机位，不能用 Masked() 把设备地址改成网段地址。
+			ipv4 = ipv4 || p.Addr().Is4()
 			if prefixes[p.String()] {
 				return taskError("DUPLICATE_INTERFACE_ADDRESS", "接口地址重复："+p.String())
 			}
 			prefixes[p.String()] = true
+		}
+		if v.Ipv4Forwarding != nil && (v.Purpose != "interface" || !ipv4) {
+			return taskError("INVALID_IPV4_FORWARDING_TARGET", "IPv4 转发只适用于已配置 IPv4 地址的三层接口："+v.InterfaceName)
 		}
 		sort.Strings(v.Addresses)
 		if v.Gateway != nil && *v.Gateway != "" {
@@ -143,6 +148,13 @@ func addressCommands(values []f.FabricInterfaceAddressTarget) ([][]string, error
 				out = append(out, []string{"nv", "unset", "interface", name, family, "dhcp-client"})
 			}
 			out = append(out, []string{"nv", "set", "interface", name, family, "address", raw})
+		}
+		if v.Ipv4Forwarding != nil {
+			state := "disabled"
+			if *v.Ipv4Forwarding {
+				state = "enabled"
+			}
+			out = append(out, []string{"nv", "set", "interface", name, "ipv4", "forward", state})
 		}
 		if v.Gateway != nil && *v.Gateway != "" {
 			g, _ := netip.ParseAddr(*v.Gateway)

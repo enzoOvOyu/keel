@@ -50912,6 +50912,10 @@
           "gateway": {
             "type": "string",
             "maxLength": 64
+          },
+          "ipv4_forwarding": {
+            "type": "boolean",
+            "description": "IPv4 transit forwarding on a routed interface. Omit to retain the existing behavior outside confirmed RoCE compute scopes."
           }
         },
         "required": [
@@ -51178,6 +51182,10 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 256
+          },
+          "ebgp_multipath_relax": {
+            "type": "boolean",
+            "description": "Allow equal-length AS paths across different eBGP peer ASNs. An explicit value overrides the confirmed compute scope default."
           },
           "peers": {
             "type": "array",
@@ -74032,6 +74040,10 @@
           "gateway": {
             "type": "string",
             "minLength": 1
+          },
+          "ipv4_forwarding": {
+            "type": "boolean",
+            "description": "Observed routed interface IPv4 forwarding state."
           }
         }
       },
@@ -74291,6 +74303,10 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 256
+          },
+          "ebgp_multipath_relax": {
+            "type": "boolean",
+            "description": "Observed cross-AS eBGP multipath policy."
           },
           "peers": {
             "type": "array",

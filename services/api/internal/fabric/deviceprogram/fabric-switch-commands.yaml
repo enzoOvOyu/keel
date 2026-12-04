@@ -248,6 +248,9 @@ tasks:
           if asn is not None and router is not None:
            r={'vrf':vrf,'local_asn':int(asn),'router_id':router,'peers':[]}
            optional(r,'ecmp_paths',path_value(tree,'address-family','ipv4-unicast','multipaths','ebgp'),int)
+           multipath=path_value(tree,'path-selection','multipath','aspath-ignore')
+           if multipath in (True,'on','enabled','enable'):r['ebgp_multipath_relax']=True
+           elif multipath in (False,'off','disabled','disable'):r['ebgp_multipath_relax']=False
            for version in ('ipv4','ipv6'):
             family=path_value(tree,'address-family',version+'-unicast')
             if not isinstance(family,dict):continue
@@ -363,6 +366,10 @@ tasks:
             found.extend(address_values(path_value(tree,family,'address'),ipaddress.ip_interface))
            if not found:continue
            address=dict(purpose=wanted['purpose'],interface_name=name,addresses=sorted(set(found)))
+           forwarding=path_value(tree,'ipv4','forward')
+           if wanted['purpose']=='interface':
+            if forwarding in (True,'on','enabled','enable'):address['ipv4_forwarding']=True
+            elif forwarding in (False,'off','disabled','disable'):address['ipv4_forwarding']=False
            vrf=path_value(tree,'ip','vrf')
            if not isinstance(vrf,str) or not vrf:
             links=json.loads(run(['ip','-d','-j','link','show','dev',name]) or '[]')

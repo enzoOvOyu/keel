@@ -19,6 +19,7 @@ type configurationCompilation struct {
 	conflicts map[uuid.UUID]bool
 	names     map[uuid.UUID]bool
 	issues    map[uuid.UUID][]f.FabricConfigurationIssue
+	compute   map[uuid.UUID]computeRoutingScope
 }
 
 // 配置域是编制单元，交换机才是执行单元；整个范围只生成一个不可变工件。
@@ -65,6 +66,7 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 		targets[id] = true
 	}
 	compilation := &configurationCompilation{profiles: map[uuid.UUID][]f.FabricConfigProfile{}, conflicts: map[uuid.UUID]bool{}, names: map[uuid.UUID]bool{}, issues: map[uuid.UUID][]f.FabricConfigurationIssue{}}
+	compilation.compute = computeRoutingScopes(plan, w.CmdbRevisionId, targets)
 	domains := map[string]bool{}
 	for _, d := range in.Domains {
 		if domains[string(d)] || !slices.ContainsFunc(impl.Domains, func(v f.FabricImplementationPlanDomains) bool { return string(v) == string(d) }) {

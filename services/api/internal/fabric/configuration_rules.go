@@ -183,6 +183,13 @@ func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]s
 		if r.EcmpPaths != nil {
 			set(append(path, "address-family", "ipv4-unicast", "multipaths", "ebgp"), *r.EcmpPaths)
 		}
+		if r.EbgpMultipathRelax != nil {
+			state := "disabled"
+			if *r.EbgpMultipathRelax {
+				state = "enabled"
+			}
+			set(append(path, "path-selection", "multipath", "aspath-ignore"), state)
+		}
 		if r.BfdProfiles != nil {
 			for _, bfd := range *r.BfdProfiles {
 				base := []string{"router", "bfd", "profile", bfd.Name}

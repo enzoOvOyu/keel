@@ -732,6 +732,10 @@
             "pattern": "^[a-zA-Z0-9_.:-]{1,64}$",
             "type": "string"
           },
+          "ipv4_forwarding": {
+            "description": "Observed routed interface IPv4 forwarding state.",
+            "type": "boolean"
+          },
           "purpose": {
             "enum": [
               "management",
@@ -1129,6 +1133,10 @@
               "$ref": "#/components/schemas/CmdbNetworkBFDProfile"
             },
             "type": "array"
+          },
+          "ebgp_multipath_relax": {
+            "description": "Observed cross-AS eBGP multipath policy.",
+            "type": "boolean"
           },
           "ecmp_paths": {
             "maximum": 256,

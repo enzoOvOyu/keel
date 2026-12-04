@@ -201,6 +201,10 @@
             "pattern": "^[a-zA-Z0-9_.:-]+$",
             "type": "string"
           },
+          "ipv4_forwarding": {
+            "description": "IPv4 transit forwarding on a routed interface. Omit to retain the existing behavior outside confirmed RoCE compute scopes.",
+            "type": "boolean"
+          },
           "purpose": {
             "enum": [
               "management",
@@ -495,6 +499,10 @@
               "$ref": "#/components/schemas/FabricBFDProfile"
             },
             "type": "array"
+          },
+          "ebgp_multipath_relax": {
+            "description": "Allow equal-length AS paths across different eBGP peer ASNs. An explicit value overrides the confirmed compute scope default.",
+            "type": "boolean"
           },
           "ecmp_paths": {
             "maximum": 256,
