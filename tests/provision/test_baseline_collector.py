@@ -104,16 +104,18 @@ class BaselineCollectorTest(unittest.TestCase):
         binding = {"cidr":"192.0.2.51/24","route_table":151,"rule_priority":101,"gateway":"192.0.2.1"}
         policy = {"addresses":[binding]}
         item = {"kind":"host_network","name":"rail","value":json.dumps({"policy":policy,
-                "members":[{"port_id":"p1","mac":"02:00:00:00:00:01"}],"expected_members":1,"planned_bond":False})}
+                "members":[{"port_id":"p1","mac":"02:00:00:00:00:01"}],"expected_members":1,"planned_bond":False,
+                "route_probes":[{"source":"192.0.2.51","destination":"198.51.100.40"}]})}
         network = {"version":2,"ethernets":{"eth1":{}}}
         runtime = {"addr_info":[{"local":"192.0.2.51","prefixlen":24}]}
         rules = [{"table":151,"priority":101,"src":"192.0.2.51"}]
         routes = [{"dst":"default","dev":"eth1","gateway":"192.0.2.1"}, {"dst":"192.0.2.0/24","dev":"eth1"}]
         selected = {"dev": "eth1", "table": "151"}
+        remote = {"dev": "eth1", "table": "151", "gateway": "192.0.2.1"}
         def probe(args):
             if args == ["netplan","get"]: return json.dumps({"network":network}),""
             if "address" in args:return json.dumps([runtime]),""
-            if "fibmatch" in args:return json.dumps([selected]),""
+            if "fibmatch" in args:return json.dumps([remote if "198.51.100.40" in args else selected]),""
             if "route" in args:return json.dumps(routes),""
             return json.dumps(rules),""
         import yaml
@@ -122,6 +124,16 @@ class BaselineCollectorTest(unittest.TestCase):
             self.assertEqual(preview["status"],"drift")
             network.update(yaml.safe_load(preview["command"].split("\n",1)[1].rsplit("\nnetplan",1)[0])["network"])
             self.assertEqual(collector.align_network(item,False)["status"],"aligned")
+            remote["dev"] = "mgmt"
+            drift = collector.align_network(item, False)
+            self.assertEqual(drift["status"], "drift")
+            evidence = json.loads(drift["after"])["source_routes"]
+            self.assertEqual([(row["destination"], row["matches"]) for row in evidence],
+                             [("192.0.2.1", True), ("198.51.100.40", False)])
+            remote["dev"] = "eth1"
+            remote["gateway"] = "192.0.2.2"
+            self.assertEqual(collector.align_network(item,False)["status"],"drift")
+            remote["gateway"] = "192.0.2.1"
             selected["table"] = "254"
             self.assertEqual(collector.align_network(item,False)["status"],"drift")
             selected["table"] = "151"

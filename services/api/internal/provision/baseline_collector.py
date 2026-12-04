@@ -803,16 +803,24 @@ def align_network(item, apply, artifacts=None):
                             # 纯直连网络也要核对策略是否选中了正确的表。route get 不发送报文。
                             probe_ip = next((str(peer) for peer in islice(address.network.hosts(), 2)
                                              if peer != address.ip), None)
-                        if probe_ip:
+                        destinations = [probe_ip] if probe_ip else []
+                        for pair in target.get("route_probes", []):
+                            if pair["source"] == str(address.ip) and pair["destination"] not in destinations:
+                                destinations.append(pair["destination"])
+                        for probe_ip in destinations:
                             lookup, error = probe(["ip", family, "-N", "-j", "route", "get",
                                                    "fibmatch", probe_ip, "from", str(address.ip)])
                             selected = (json.loads(lookup or "[]") or [{}])[0]
+                            next_hop = binding.get("gateway") if ipaddress.ip_address(probe_ip) not in address.network else None
+                            matches = (not error and str(selected.get("table")) == table and selected.get("dev") == l3_name
+                                       and "linkdown" not in selected.get("flags", [])
+                                       and selected.get("gateway") == next_hop)
                             actual.setdefault("source_routes", []).append({
                                 "source": str(address.ip), "destination": probe_ip,
                                 "table": selected.get("table", "main"), "interface": selected.get("dev"),
+                                "gateway": selected.get("gateway"), "matches": matches,
                             })
-                            aligned = (aligned and not error and str(selected.get("table")) == table
-                                       and selected.get("dev") == l3_name and "linkdown" not in selected.get("flags", []))
+                            aligned = aligned and matches
             actual["persistent"] = persisted
             return aligned and persisted, json.dumps(actual,ensure_ascii=False)
         correct, row["before"] = observed()

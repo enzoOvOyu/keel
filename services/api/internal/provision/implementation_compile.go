@@ -448,5 +448,6 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 			nodes = append(nodes, n)
 		}
 	}
+	addComputeRouteProbes(nodes)
 	return nodes
 }

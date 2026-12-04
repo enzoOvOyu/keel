@@ -77,11 +77,12 @@ type implementationMember struct {
 }
 
 type implementationNetwork struct {
-	Policy   map[string]json.RawMessage `json:"policy"`
-	Members  []implementationMember     `json:"members"`
-	Expected int                        `json:"expected_members"`
-	Bond     bool                       `json:"planned_bond"`
-	Compute  bool                       `json:"roce_compute,omitempty"`
+	Policy      map[string]json.RawMessage `json:"policy"`
+	Members     []implementationMember     `json:"members"`
+	Expected    int                        `json:"expected_members"`
+	Bond        bool                       `json:"planned_bond"`
+	Compute     bool                       `json:"roce_compute,omitempty"`
+	RouteProbes []implementationRouteProbe `json:"route_probes,omitempty"`
 }
 
 func mergeImplementationAddresses(target implementationTarget, group h.ProvisionImplementationGroup) ([]h.ProvisionAlignmentSetting, []string) {
