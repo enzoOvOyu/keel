@@ -191,3 +191,24 @@ func TestKnownMACWiredToAnotherRailIsAConflict(t *testing.T) {
 		t.Fatal("a contradictory physical termination was assigned to an implementation target")
 	}
 }
+
+func TestBaselinePhysicalPortsUseConfirmedNICBinding(t *testing.T) {
+	port, peer := uuid.New(), uuid.New()
+	config := InstallConfig{
+		HostLinks: []h.ProvisionHostLink{{
+			LocalPortId: &port, PeerAssetId: peer, PeerName: nonempty("leaf-a"),
+			PeerPortName: nonempty("swp1"), Technology: "ethernet",
+		}},
+		AlignmentPlan: &alignmentPlan{},
+	}
+	nic := DiscoveryInterface{Name: "enp1", Kind: "ethernet", PermanentMAC: "02:00:00:00:00:01",
+		Neighbors: []h.ProvisionNICNeighbor{{System: "leaf-a", Port: "swp1"}}}
+	bond := DiscoveryInterface{Name: "bond0", Kind: "bond", PermanentMAC: nic.PermanentMAC, Neighbors: nic.Neighbors}
+	if bound := baselinePhysicalPorts(config, []DiscoveryInterface{nic, bond}); len(bound) != 1 || bound[nic.Name] != port {
+		t.Fatalf("expected only the proven physical member, got %v", bound)
+	}
+	nic.Neighbors = nil
+	if bound := baselinePhysicalPorts(config, []DiscoveryInterface{nic}); len(bound) != 0 {
+		t.Fatalf("interface name and MAC alone must not choose an unproven planned port: %v", bound)
+	}
+}

@@ -282,7 +282,7 @@ func run() error {
 			for _, item := range in.Discovery.Interfaces {
 				interfaces = append(interfaces, cmdb.ProvisionInterfaceFact(item))
 			}
-			return cmdbService.ApplyReviewedProvisionDiscovery(ctx, actor, cmdb.ReviewedProvisionDiscovery{AssetID: in.AssetID, FlowID: in.FlowID, ReviewID: in.BaselineID,
+			return cmdbService.ApplyReviewedProvisionDiscovery(ctx, actor, cmdb.ReviewedProvisionDiscovery{AssetID: in.AssetID, PlanningRevision: in.PlanningRevision, PortBindings: in.PortBindings, FlowID: in.FlowID, ReviewID: in.BaselineID,
 				ObservedAt: in.ObservedAt, Serial: in.Discovery.Serial, Manufacturer: in.Discovery.Manufacturer, BootID: in.Discovery.BootID, Software: in.Discovery.Software, GPU: gpus, Hardware: hardware, Interfaces: interfaces})
 		},
 		VerifyDeliverySnapshot: func(ctx context.Context, actor iam.Principal, revision uuid.UUID, in []provision.DeliveryEvidence) error {

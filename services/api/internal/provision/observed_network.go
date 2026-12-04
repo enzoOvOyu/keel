@@ -99,3 +99,26 @@ func bindObservedAttachments(ifaces []DiscoveryInterface, plans []h.ProvisionAli
 		}
 	}
 }
+
+// 用本次回采和装机交接的接线复用工作台的端口绑定规则；接口名本身不作为物理证据。
+func baselinePhysicalPorts(config InstallConfig, interfaces []DiscoveryInterface) map[string]uuid.UUID {
+	links := config.HostLinks
+	if config.AlignmentPlan != nil && config.AlignmentPlan.Links != nil {
+		links = config.AlignmentPlan.Links
+	}
+	var nics []h.ProvisionDiscoveredNIC
+	for _, item := range interfaces {
+		if (item.Kind == "ethernet" || item.Kind == "infiniband") && item.PermanentMAC != "" {
+			mac := item.PermanentMAC
+			nics = append(nics, h.ProvisionDiscoveredNIC{Name: item.Name, PermanentMac: &mac, Neighbors: &item.Neighbors})
+		}
+	}
+	matched := bindImplementationNICs(implementationTarget{links: links, nics: &nics}, nil)
+	result := map[string]uuid.UUID{}
+	for _, binding := range matched.bindings {
+		if binding.State == "matched" && binding.NicName != nil {
+			result[*binding.NicName] = binding.PortId
+		}
+	}
+	return result
+}

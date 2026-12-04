@@ -61,6 +61,14 @@
 
 大型首轮的两台代表 Leaf 都已写入 IPv4 转发和跨 ASN 多路径。旧 Docker 模拟器每次设置 BGP network 会覆盖上一条，且其接口读取漏掉配置生成的 Loopback。两个目标换用仓库当前模拟器，并修复多前缀存储后，两个新工件均为 `verified`，逐机实读 65 个宣告，无配置差异。尚未核验大型项目所有 48 台的完整交付和真实 BGP 邻居收敛。
 
-Topology 的网络实施端接仍为 0。固定交付快照采集于 LLDP 独立发现前，随后通过同一 Planning Revision 打开工作事实仍为 0。新增独立发现任务 `b60729d8-d5a8-4f59-98a5-9f86f5793139` 的原生输入包含 2 台目标，Kestra 返回父流程成功，但执行记录只有 `devices` 循环，实际 SSH 子任务数为 0，Fabric 正确标记两台发现失败。另按 CMDB 当前事实查询，8 台服务器均有实际接口，0 台有已观测的物理端口，现有 Fabric LLDP 对端解析要求资产内存在唯一的观测 Port。配置交付成功不能证明这两个端接条件已经具备。
+Topology 的网络实施端接仍为 0。固定交付快照采集于 LLDP 独立发现前，随后通过同一 Planning Revision 打开工作事实仍为 0。新增独立发现任务 `b60729d8-d5a8-4f59-98a5-9f86f5793139` 的原生输入包含 2 台目标，Kestra 返回父流程成功，最初检查的父任务明细只列出 `devices`。在子执行列表中进一步确认两个 SSH 子任务均收到 `Auth fail for methods publickey`，Fabric 正确标记两台发现失败。另按 CMDB 当前事实查询，8 台服务器均有实际接口，0 台有已观测的物理端口，现有 Fabric LLDP 对端解析要求资产内存在唯一的观测 Port。配置交付成功不能证明这两个端接条件已经具备。
 
 复查现有 Provision 网络阶段回执，小型 8 台、大型两批各 64 台均为完成。现场交换机、真实 BGP、RDMA、PFC 与 ECN 本轮未参与。
+
+## 发现、公钥与服务器物理端口复查
+
+Kestra SSH 子执行存在，失败原因是已配置采集私钥的公钥没有登记到模拟交换机实际读取的授权文件。补录只限小型 B300 项目的模拟环境，且公钥仅允许来自本地 Kestra 的连接。通过正常 Fabric 发现入口复验，两台交换机均为已采集。父流程与子执行各有独立记录。 [Kestra Loop 子执行与输出](https://kestra.io/docs/migration-guide/v2.0.0/foreach-loop)
+
+Provision 基线回写复用装机工作台的网卡绑定。以本次回采的永久 MAC 与可核对的端口证据绑定同一规划 Port CI，只在固定 Planning Revision 中查询同一服务器下的 Port；实际接口使用回采名称，Bond/VLAN 仍保留逻辑接口语义。原小型项目 8 台服务器重新采集并记录基线，装机工作 Revision `22181af3-46fd-4e95-a8a2-4712f6e9984b` 逐台查回 16 个计算口的实际接口、Port 绑定和状态，共 128 个。
+
+末次发现任务 `e87d61d7-9fb7-4200-b216-56e1f18479f4` 两台均成功且无未解析邻居。新版 Fabric Delivery `fe3d8af5-7501-5ba8-ad4d-5367e9fb94e9` 对应 CMDB Revision `47b7c4fc-42d6-41e1-95ce-ae2d62d2e89a`。Topology 的实际工程查询逐页读回 A/B 各 64 条 LLDP 邻接，本端与对端的稳定 Port ID 及对端 CI 与原方案逐项一致。旧交付仍读回 0 条邻接。LLDP 保留在发现邻接视图，物理布线的实际 Cable 仍引用独立登记的物理事实。此次未新增交付验收通过或真实 RDMA 声明。

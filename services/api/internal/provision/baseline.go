@@ -91,11 +91,13 @@ type DiscoveryResult struct {
 }
 
 type BaselineFacts struct {
-	AssetID    uuid.UUID
-	FlowID     uuid.UUID
-	BaselineID uuid.UUID
-	ObservedAt time.Time
-	Discovery  DiscoveryResult
+	PlanningRevision uuid.UUID
+	PortBindings     map[string]uuid.UUID
+	AssetID          uuid.UUID
+	FlowID           uuid.UUID
+	BaselineID       uuid.UUID
+	ObservedAt       time.Time
+	Discovery        DiscoveryResult
 }
 
 type baselineCommand struct {
@@ -639,7 +641,7 @@ func (s *Service) persistBaselineFacts(r *http.Request, p *iam.Principal, id uui
 		discovery := *run.Discovery
 		discovery.GPU, _ = discoveryGPUInventory(discovery)
 		bindObservedAttachments(discovery.Interfaces, run.Command.Network)
-		receipt, err := s.CommitBaselineFacts(r.Context(), *p, BaselineFacts{AssetID: run.AssetID, BaselineID: id, FlowID: *out.FlowBatchId, ObservedAt: *out.CollectedAt, Discovery: discovery})
+		receipt, err := s.CommitBaselineFacts(r.Context(), *p, BaselineFacts{AssetID: run.AssetID, BaselineID: id, FlowID: *out.FlowBatchId, ObservedAt: *out.CollectedAt, Discovery: discovery, PlanningRevision: run.PlanningRevision, PortBindings: baselinePhysicalPorts(run.Config, discovery.Interfaces)})
 		if err != nil {
 			return err
 		}

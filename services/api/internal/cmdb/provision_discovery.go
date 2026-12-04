@@ -30,6 +30,8 @@ type ProvisionComponentFact struct {
 }
 
 type ReviewedProvisionDiscovery struct {
+	PlanningRevision          uuid.UUID            `json:",omitempty,omitzero"`
+	PortBindings              map[string]uuid.UUID `json:",omitempty"`
 	AssetID, FlowID, ReviewID uuid.UUID
 	ObservedAt                time.Time
 	Serial, BootID            string
