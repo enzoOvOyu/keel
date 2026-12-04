@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/binary"
 	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	"keel/services/api/internal/cmdb"
@@ -52,8 +54,15 @@ func deriveHostRouting(intents []cmdb.HostAddressIntent) error {
 		}
 		h := hosts[i.Asset]
 		id := 10000 + int(binary.BigEndian.Uint32(i.Attachment[:4])%20000)
+		free := func(candidate int) bool {
+			return (h.tables[candidate] == uuid.Nil || h.tables[candidate] == i.Attachment) &&
+				(h.priorities[candidate] == uuid.Nil || h.priorities[candidate] == i.Attachment)
+		}
+		if preferred := computeRouteTable(*i); preferred != 0 && free(preferred) {
+			id = preferred
+		}
 		start := id
-		for (h.tables[id] != uuid.Nil && h.tables[id] != i.Attachment) || (h.priorities[id] != uuid.Nil && h.priorities[id] != i.Attachment) {
+		for !free(id) {
 			id = 10000 + (id-9999)%20000
 			if id == start {
 				return businessFailure(422, "HOST_ROUTE_CAPACITY", "本机可分配的源路由表已用完")
@@ -63,4 +72,21 @@ func deriveHostRouting(intents []cmdb.HostAddressIntent) error {
 		i.RouteTable, i.RulePriority = &id, &id
 	}
 	return nil
+}
+
+// 此编号只用于具有明确 A/B 和 Rail 的 RoCEv2 计算端口。项目显式编号优先。
+func computeRouteTable(i cmdb.HostAddressIntent) int {
+	rail := strings.TrimSpace(strings.ToLower(i.Rail))
+	rail = strings.TrimLeft(strings.TrimPrefix(rail, "rail"), " -_")
+	n, err := strconv.Atoi(rail)
+	if err != nil || n < 1 || n > 99 {
+		return 0
+	}
+	switch strings.TrimLeft(strings.TrimPrefix(strings.ToLower(strings.TrimSpace(i.Plane)), "plane"), " -_") {
+	case "a":
+		return 1100 + n
+	case "b":
+		return 1200 + n
+	}
+	return 0
 }

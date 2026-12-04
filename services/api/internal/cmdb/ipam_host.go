@@ -25,6 +25,7 @@ type HostAddressIntent struct {
 	VLAN                                            int
 	Purpose                                         string
 	Family, Segment, SegmentIssue                   string
+	ComputeUnit, Plane, Rail, NodeName              string
 	Start, Gateway, SourceCIDR                      *string
 	RouteTable, RulePriority                        *int
 	Fixed                                           []string
@@ -279,9 +280,7 @@ func (s *Service) hostAddressDomain(r *http.Request, tx pgx.Tx, p iam.Principal,
 	if e != nil {
 		return nil, uuid.Nil, e
 	}
-	slices.SortStableFunc(intents, func(a, b HostAddressIntent) int {
-		return strings.Compare(a.Target.String()+a.Attachment.String()+a.Prefix.String(), b.Target.String()+b.Attachment.String()+b.Prefix.String())
-	})
+	slices.SortStableFunc(intents, compareHostAddressIntents)
 	draftID := uuid.NewSHA1(key, []byte("ip-plan/"+p.TenantID.String()+"/"+p.ProjectID.String()+"/"+base.String()+"/"+domain.String()))
 	prior := map[string]string{}
 	var savedRevision *uuid.UUID

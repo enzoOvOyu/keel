@@ -175,6 +175,8 @@
 
 - 网络页按服务器组和交接网络编址。计算网可逐 Plane、Rail 选池，或从一个项目网段按已选边界划分子网。逐口预览现有和拟分配 CIDR、源策略路由及不足数量。确认后目标采用正式 IPAM 修订，实施命令沿用同一组地址。隔离库覆盖双平面、管理网隔离、预览零写入、重复确认及 Netplan、RDMA 逐连接地址归属。B300 小规模项目浏览器读到 A/B 各 8 口，仅给 A 选池时 7 口取得拟分配地址，B 面仍保留原规划。 [B300 网络预览](docs/qa/provision-alignment/network-address-allocation.png) · [服务器网络消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#服务器实施与装机镜像) · [贯穿回归](services/api/internal/kickoff/provision_integration_test.go)
 
+- RoCEv2 计算网的新地址分配按固定交接中的 SU 和节点编号排序。分段子网先满足容量，同容量时按 Plane／Rail 排列，既有地址分配及登记的网关继续沿固定修订使用。对于明确 A/B 和 Rail 的计算端口，自动表号为 A 的 1100 + Rail、B 的 1200 + Rail，保留明确设置及发布过的编号。网络脚本以源地址核对内核实际所选路由表与端口，带内管理优先沿用主路由表。点对点编址仍从已确认的两端地址消费，Provision 分配不会独立生成交换机配置。已用 B300 真机路由样本验证 Netplan 生成，并在隔离 Linux 网络空间验证计算和管理源地址各自选路。 [地址分配](services/api/internal/cmdb/ipam_host_subnets.go) · [编号](services/api/internal/provision/implementation_routing.go) · [内核回读](services/api/internal/provision/baseline_collector.py)
+
 - 已确认的计算网与存储 RoCE 接入统一采用 RoCEv2。固定规划连接保留协议版本，Fabric 继承适用端口，Provision 按端口核对 GID 和 RDMA CM 默认模式，Validation 使用指定 v2 GID 的实测记录判断协议。Topology 的计数表示规划连接。[交接字段与证据](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md)
 
 - Kickoff 1.50.0、Fabric 0.39.0、Provision 0.12.0 共用已入库规划的实施参数。装机批次固定逐 CI、逐端口目标，Provision 当前网络编制入口见上。配置拉齐支持逐机选择预览差异、同批下发、失败节点重试和执行后复采。B300、H200、GB300 的 10 个模拟目标有 81 条逐端口对账记录，6 台完成 Flows 模拟变更及复采。B300 现场包用于回放核对。真实网络变更留待现场验收。[验收记录](docs/qa/provision-alignment/README.md) · [消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#统一实施参数与服务器端对照)

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"slices"
 	"strings"
@@ -19,6 +20,34 @@ import (
 	k "keel/services/api/internal/kickoffclient"
 	"keel/services/api/internal/project"
 )
+
+func TestComputeAddressOrderFollowsUnitNodeAndRail(t *testing.T) {
+	intents := []HostAddressIntent{
+		{ComputeUnit: "SU-10", NodeName: "GPU-1"},
+		{ComputeUnit: "SU-2", NodeName: "GPU-10"},
+		{ComputeUnit: "SU-2", NodeName: "GPU-2"},
+	}
+	slices.SortFunc(intents, compareHostAddressIntents)
+	if intents[0].NodeName != "GPU-2" || intents[1].NodeName != "GPU-10" || intents[2].ComputeUnit != "SU-10" {
+		t.Fatal("address allocation must follow engineering node order")
+	}
+
+	project, pool := uuid.New(), uuid.New()
+	networks := []HostAddressIntent{
+		{Prefix: pool, Segment: "B/2", Plane: "B", Rail: "2"},
+		{Prefix: pool, Segment: "A/10", Plane: "A", Rail: "10"},
+		{Prefix: pool, Segment: "A/2", Plane: "A", Rail: "2"},
+	}
+	segments := hostSegments(project, ipAddressSpace{prefixes: map[uuid.UUID]c.CmdbPrefix{
+		pool: {PrefixId: pool, Prefix: "192.0.2.0/24"},
+	}}, networks, nil)
+	for i, want := range []string{"192.0.2.8/30", "192.0.2.4/30", "192.0.2.0/30"} {
+		got := segments[segmentID(project, networks[i])].prefix
+		if got != netip.MustParsePrefix(want) {
+			t.Fatalf("%s got %s, want %s", networks[i].Segment, got, want)
+		}
+	}
+}
 
 // Two ports in one subnet exercise reservation order, true Interface ownership,
 // idempotent commit, domain isolation and immutable release readback together.

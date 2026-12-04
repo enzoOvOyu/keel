@@ -2,10 +2,13 @@ package cmdb
 
 import (
 	"bytes"
+	"cmp"
 	"maps"
 	"math/bits"
 	"net/netip"
 	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	c "keel/services/api/internal/cmdbclient"
@@ -13,12 +16,38 @@ import (
 
 type hostSegment struct {
 	id        uuid.UUID
+	plane     string
+	rail      string
 	parent    c.CmdbPrefix
 	members   int
 	prefix    netip.Prefix
 	gateway   *string
 	problem   string
 	exhausted bool
+}
+
+func compareAddressLabel(a, b string) int {
+	split := func(value string) (string, int) {
+		end := len(value)
+		for end > 0 && value[end-1] >= '0' && value[end-1] <= '9' {
+			end--
+		}
+		number, err := strconv.Atoi(value[end:])
+		if err != nil {
+			return value, 0
+		}
+		return value[:end], number
+	}
+	baseA, numberA := split(a)
+	baseB, numberB := split(b)
+	return cmp.Or(strings.Compare(baseA, baseB), cmp.Compare(numberA, numberB), strings.Compare(a, b))
+}
+
+func compareHostAddressIntents(a, b HostAddressIntent) int {
+	return cmp.Or(compareAddressLabel(a.ComputeUnit, b.ComputeUnit),
+		compareAddressLabel(a.NodeName, b.NodeName),
+		bytes.Compare(a.Target[:], b.Target[:]), bytes.Compare(a.Attachment[:], b.Attachment[:]),
+		bytes.Compare(a.Prefix[:], b.Prefix[:]))
 }
 
 func lastPrefixAddress(p netip.Prefix) netip.Addr {
@@ -74,7 +103,7 @@ func hostSegments(project uuid.UUID, space ipAddressSpace, intents []HostAddress
 		id := segmentID(project, i)
 		seg := segments[id]
 		if seg == nil {
-			seg = &hostSegment{id: id, parent: parent}
+			seg = &hostSegment{id: id, parent: parent, plane: i.Plane, rail: i.Rail}
 			if p, ok := space.prefixes[id]; ok {
 				seg.prefix, _ = netip.ParsePrefix(p.Prefix)
 			}
@@ -160,7 +189,8 @@ func hostSegments(project uuid.UUID, space ipAddressSpace, intents []HostAddress
 			if a.members != b.members {
 				return b.members - a.members
 			}
-			return bytes.Compare(a.id[:], b.id[:])
+			return cmp.Or(compareAddressLabel(a.plane, b.plane),
+				compareAddressLabel(a.rail, b.rail), bytes.Compare(a.id[:], b.id[:]))
 		})
 		for _, seg := range pending {
 			size := pool.Addr().BitLen() - bits.Len(uint(seg.members+1))

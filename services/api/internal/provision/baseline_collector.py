@@ -5,7 +5,7 @@ import ipaddress
 import json
 import os
 import shlex
-from itertools import chain
+from itertools import chain, islice
 import platform
 from pathlib import Path
 import re
@@ -784,12 +784,27 @@ def align_network(item, apply, artifacts=None):
                                                   and r.get("dev") == l3_name for r in records)
                     if "route_table" in binding:
                         src = ipaddress.ip_network(binding.get("source_cidr") or f"{address.ip}/{address.max_prefixlen}")
-                        rules, error = probe(["ip", family, "-j", "rule", "show"])
+                        rules, error = probe(["ip", family, "-N", "-j", "rule", "show"])
                         aligned = aligned and not error and any(
                             str(r.get("table")) == table and r.get("priority") == binding["rule_priority"]
                             and r.get("src","").split("/")[0] == str(src.network_address)
                             and int(r.get("srclen", r.get("src","").partition("/")[2] or address.max_prefixlen)) == src.prefixlen
                             for r in json.loads(rules or "[]"))
+                        probe_ip = binding.get("gateway")
+                        if not probe_ip:
+                            # 纯直连网络也要核对策略是否选中了正确的表。route get 不发送报文。
+                            probe_ip = next((str(peer) for peer in islice(address.network.hosts(), 2)
+                                             if peer != address.ip), None)
+                        if probe_ip:
+                            lookup, error = probe(["ip", family, "-N", "-j", "route", "get",
+                                                   "fibmatch", probe_ip, "from", str(address.ip)])
+                            selected = (json.loads(lookup or "[]") or [{}])[0]
+                            actual.setdefault("source_routes", []).append({
+                                "source": str(address.ip), "destination": probe_ip,
+                                "table": selected.get("table", "main"), "interface": selected.get("dev"),
+                            })
+                            aligned = (aligned and not error and str(selected.get("table")) == table
+                                       and selected.get("dev") == l3_name and "linkdown" not in selected.get("flags", []))
             actual["persistent"] = persisted
             return aligned and persisted, json.dumps(actual,ensure_ascii=False)
         correct, row["before"] = observed()
