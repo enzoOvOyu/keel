@@ -26,6 +26,7 @@ type HostAddressIntent struct {
 	Purpose                                         string
 	Family, Segment, SegmentIssue                   string
 	ComputeUnit, Plane, Rail, NodeName              string
+	NodeNumber                                      uint32
 	Start, Gateway, SourceCIDR                      *string
 	RouteTable, RulePriority                        *int
 	Fixed                                           []string
@@ -450,6 +451,20 @@ func (s *Service) hostAddressDomain(r *http.Request, tx pgx.Tx, p iam.Principal,
 				v, exists := prior[itemID]
 				if !exists || !ip.IsValid() || v != ip.String() {
 					msg = "已有提交和本次接口地址不一致"
+				}
+			}
+			if !ip.IsValid() && msg == "" && prefix.Addr().Is4() && prefix.Bits() < 31 && i.NodeNumber != 0 {
+				candidate, err := numberedHostAddress(prefix, i.NodeNumber, i.Start)
+				switch {
+				case err != "":
+					msg = err
+				case !availableHost(candidate, prefix, pfx.GatewayIp) || reserved[candidate] || preselected[candidate] ||
+					gateways[candidate] || len(space.byAddress[candidate]) > 0 ||
+					slices.ContainsFunc(poolChildren(prefix), func(block netip.Prefix) bool { return block.Contains(candidate) }):
+					msg = "节点编号对应地址 " + candidate.String() + " 已占用或保留"
+				default:
+					ip = candidate
+					row.Status = "proposed"
 				}
 			}
 			if !ip.IsValid() && msg == "" {

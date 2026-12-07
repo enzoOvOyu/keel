@@ -18,6 +18,7 @@ import (
 	c "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	k "keel/services/api/internal/kickoffclient"
+	h "keel/services/api/internal/platform/httpapi"
 	"keel/services/api/internal/project"
 )
 
@@ -46,6 +47,29 @@ func TestComputeAddressOrderFollowsUnitNodeAndRail(t *testing.T) {
 		if got != netip.MustParsePrefix(want) {
 			t.Fatalf("%s got %s, want %s", networks[i].Segment, got, want)
 		}
+	}
+}
+
+func TestNumberedIPv4ComputeAddressUsesTheEntireNodeNumber(t *testing.T) {
+	for _, prefix := range []string{"172.16.6.0/24", "172.16.7.0/24", "172.16.8.0/25"} {
+		net := netip.MustParsePrefix(prefix)
+		ip, got := numberedHostAddress(net, 35, nil)
+		base := net.Addr().As4()
+		base[3] = 35
+		if got != "" || ip != netip.AddrFrom4(base) {
+			t.Fatal(prefix, ip, got)
+		}
+	}
+	if _, got := numberedHostAddress(netip.MustParsePrefix("172.16.6.0/25"), 128, nil); got == "" {
+		t.Fatal("node 128 must not wrap into an occupied or invalid address")
+	}
+	project, pool := uuid.New(), uuid.New()
+	intent := HostAddressIntent{Prefix: pool, Segment: "A/1", NodeNumber: 128}
+	segments := hostSegments(project, ipAddressSpace{prefixes: map[uuid.UUID]c.CmdbPrefix{
+		pool: {PrefixId: pool, Prefix: "172.16.8.0/23"},
+	}}, []HostAddressIntent{intent}, nil)
+	if got := segments[segmentID(project, intent)].prefix.String(); got != "172.16.8.0/24" {
+		t.Fatal("generated subnet does not fit node 128", got)
 	}
 }
 
@@ -90,6 +114,7 @@ func TestHostAddressPlanCommittedAndPinned(t *testing.T) {
 		exec("INSERT INTO cmdb.network_port_period(period_id,tenant_id,ci_id,owner_asset_id,name,port_kind,supported_speed_bps,fact_state,revision,valid_from,recorded_from,provenance) VALUES(gen_random_uuid(),$1,$2,$3,$4,'ethernet',ARRAY[400000000000],'planned',1,now(),now(),'[{}]')", tenant, port, asset, name)
 		req = append(req, HostAddressIntent{Target: target, Asset: asset, Port: port, Attachment: uuid.New(), Domain: dom, Prefix: prefix, Purpose: "gpu_compute"})
 	}
+	req[0].NodeNumber = 5
 	req[1].Fixed = []string{"10.0.0.2/29"}
 	identity := &iam.Service{Pool: pool}
 	s := &Service{IAM: identity, Projects: &project.Service{IAM: identity}}
@@ -135,13 +160,21 @@ func TestHostAddressPlanCommittedAndPinned(t *testing.T) {
 		t.Fatal("preview", rows, refs, err)
 	}
 	for _, r := range rows {
-		want := "10.0.0.3/29"
+		want := "10.0.0.5/29"
 		if r.ConnectionId == req[1].Attachment {
 			want = req[1].Fixed[0]
 		}
 		if r.Cidr == nil || *r.Cidr != want || r.InterfaceId != nil {
 			t.Fatalf("preview owner or CIDR %v", r)
 		}
+	}
+	conflicting := slices.Clone(req)
+	conflicting[0].NodeNumber = 2
+	conflictRows, _, err := s.HostAddressPlan(ctx, p, base, key, conflicting, false)
+	if err != nil || !slices.ContainsFunc(conflictRows, func(r h.ProvisionImplementationAddressAllocation) bool {
+		return r.ConnectionId == req[0].Attachment && r.Status == "conflict" && r.Cidr == nil
+	}) {
+		t.Fatal("occupied node offset must not silently move to the next IP", conflictRows, err)
 	}
 	var prior uuid.UUID
 	for range 2 {

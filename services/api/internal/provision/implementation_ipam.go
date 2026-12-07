@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"net/netip"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -39,6 +41,11 @@ func (a addressAttachment) intent(rule h.ProvisionImplementationAddressRule) cmd
 	i := cmdb.HostAddressIntent{Target: a.target.id, Asset: a.target.asset, Attachment: a.network.ConnectionId, Domain: rule.AddressDomainId, Prefix: rule.PrefixId, Purpose: implementationNetworkPurpose(a.link), Start: rule.StartAddress, Gateway: rule.Gateway, SourceCIDR: rule.SourceCidr, RouteTable: rule.RouteTable, RulePriority: rule.RulePriority, VLAN: a.vlan, Bond: a.link.BondId != nil && *a.link.BondId == a.network.ConnectionId}
 	if i.Purpose == "gpu_compute" && a.link.RoceVersion != nil && *a.link.RoceVersion == 2 {
 		i.ComputeUnit, i.Plane, i.Rail, i.NodeName = value(a.link.Unit), value(a.network.Plane), value(a.network.Rail), a.target.label
+		if split := strings.LastIndexByte(i.NodeName, '-'); split >= 0 {
+			if n, err := strconv.ParseUint(i.NodeName[split+1:], 10, 32); err == nil {
+				i.NodeNumber = uint32(n)
+			}
+		}
 	}
 	if rule.AddressFamily != nil {
 		i.Family = string(*rule.AddressFamily)

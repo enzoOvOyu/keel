@@ -3,6 +3,7 @@ package cmdb
 import (
 	"bytes"
 	"cmp"
+	"encoding/binary"
 	"maps"
 	"math/bits"
 	"net/netip"
@@ -20,10 +21,29 @@ type hostSegment struct {
 	rail      string
 	parent    c.CmdbPrefix
 	members   int
+	maxNode   uint32
 	prefix    netip.Prefix
 	gateway   *string
 	problem   string
 	exhausted bool
+}
+
+// 共享 IPv4 子网使用节点末段编号作为主机偏移。点到点前缀由工程方案显式提供两端。
+func numberedHostAddress(prefix netip.Prefix, number uint32, start *string) (netip.Addr, string) {
+	base := prefix.Masked().Addr().As4()
+	address := uint64(binary.BigEndian.Uint32(base[:])) + uint64(number)
+	if address > uint64(^uint32(0)) || uint64(number) >= (uint64(1)<<(32-prefix.Bits()))-1 {
+		return netip.Addr{}, "节点编号 " + strconv.FormatUint(uint64(number), 10) + " 超出前缀可用主机位"
+	}
+	binary.BigEndian.PutUint32(base[:], uint32(address))
+	candidate := netip.AddrFrom4(base)
+	if start != nil {
+		first, err := netip.ParseAddr(*start)
+		if err != nil || !prefix.Contains(first) || candidate.Less(first) {
+			return netip.Addr{}, "节点编号对应地址不在所选起始地址范围内"
+		}
+	}
+	return candidate, ""
 }
 
 func compareAddressLabel(a, b string) int {
@@ -44,6 +64,12 @@ func compareAddressLabel(a, b string) int {
 }
 
 func compareHostAddressIntents(a, b HostAddressIntent) int {
+	if (a.NodeNumber != 0) != (b.NodeNumber != 0) {
+		if a.NodeNumber != 0 {
+			return -1
+		}
+		return 1
+	}
 	return cmp.Or(compareAddressLabel(a.ComputeUnit, b.ComputeUnit),
 		compareAddressLabel(a.NodeName, b.NodeName),
 		bytes.Compare(a.Target[:], b.Target[:]), bytes.Compare(a.Attachment[:], b.Attachment[:]),
@@ -111,6 +137,7 @@ func hostSegments(project uuid.UUID, space ipAddressSpace, intents []HostAddress
 		}
 		pools[i.Prefix] = true
 		seg.members++
+		seg.maxNode = max(seg.maxNode, i.NodeNumber)
 		parentNet, _ := netip.ParsePrefix(parent.Prefix)
 		inherit := func(p netip.Prefix) {
 			if p.Addr().BitLen() != parentNet.Addr().BitLen() {
@@ -193,7 +220,11 @@ func hostSegments(project uuid.UUID, space ipAddressSpace, intents []HostAddress
 				compareAddressLabel(a.rail, b.rail), bytes.Compare(a.id[:], b.id[:]))
 		})
 		for _, seg := range pending {
-			size := pool.Addr().BitLen() - bits.Len(uint(seg.members+1))
+			needed := uint64(seg.members + 1)
+			if pool.Addr().Is4() && seg.maxNode > 0 {
+				needed = max(needed, uint64(seg.maxNode)+1)
+			}
+			size := pool.Addr().BitLen() - bits.Len64(needed)
 			if pool.Addr().Is6() && pool.Bits() < 64 && pool.Bits()+bits.Len(uint(max(1, len(pending))-1)) <= 64 {
 				size = 64
 			}
