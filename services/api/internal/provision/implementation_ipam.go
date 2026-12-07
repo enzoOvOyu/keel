@@ -37,15 +37,24 @@ func attachmentScope(a addressAttachment, rule h.ProvisionImplementationAddressR
 	n := a.network
 	return n.Purpose == rule.Purpose && n.Group == rule.NetworkGroup && (rule.Plane == nil || value(n.Plane) == *rule.Plane) && (rule.Rail == nil || value(n.Rail) == *rule.Rail)
 }
+
+func hostAddressNumber(name string) uint32 {
+	split := strings.LastIndexByte(name, '-')
+	if split < 0 {
+		return 0
+	}
+	n, err := strconv.ParseUint(name[split+1:], 10, 32)
+	if err != nil {
+		return 0
+	}
+	return uint32(n)
+}
+
 func (a addressAttachment) intent(rule h.ProvisionImplementationAddressRule) cmdb.HostAddressIntent {
 	i := cmdb.HostAddressIntent{Target: a.target.id, Asset: a.target.asset, Attachment: a.network.ConnectionId, Domain: rule.AddressDomainId, Prefix: rule.PrefixId, Purpose: implementationNetworkPurpose(a.link), Start: rule.StartAddress, Gateway: rule.Gateway, SourceCIDR: rule.SourceCidr, RouteTable: rule.RouteTable, RulePriority: rule.RulePriority, VLAN: a.vlan, Bond: a.link.BondId != nil && *a.link.BondId == a.network.ConnectionId}
+	i.NodeName, i.NodeNumber = a.target.label, hostAddressNumber(a.target.label)
 	if i.Purpose == "gpu_compute" && a.link.RoceVersion != nil && *a.link.RoceVersion == 2 {
-		i.ComputeUnit, i.Plane, i.Rail, i.NodeName = value(a.link.Unit), value(a.network.Plane), value(a.network.Rail), a.target.label
-		if split := strings.LastIndexByte(i.NodeName, '-'); split >= 0 {
-			if n, err := strconv.ParseUint(i.NodeName[split+1:], 10, 32); err == nil {
-				i.NodeNumber = uint32(n)
-			}
-		}
+		i.ComputeUnit, i.Plane, i.Rail = value(a.link.Unit), value(a.network.Plane), value(a.network.Rail)
 	}
 	if rule.AddressFamily != nil {
 		i.Family = string(*rule.AddressFamily)

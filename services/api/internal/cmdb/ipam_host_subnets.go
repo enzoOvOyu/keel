@@ -28,7 +28,7 @@ type hostSegment struct {
 	exhausted bool
 }
 
-// 共享 IPv4 子网使用节点末段编号作为主机偏移。点到点前缀由工程方案显式提供两端。
+// 共享 IPv4 子网使用设备末段编号作为主机偏移。点到点网段沿用已选的对端和前缀。
 func numberedHostAddress(prefix netip.Prefix, number uint32, start *string) (netip.Addr, string) {
 	base := prefix.Masked().Addr().As4()
 	address := uint64(binary.BigEndian.Uint32(base[:])) + uint64(number)

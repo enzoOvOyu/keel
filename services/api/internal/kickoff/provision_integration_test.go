@@ -788,7 +788,7 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		}
 
 		// Confirm addressing on the installed server without replacing the original PXE manifest.
-		exec(`UPDATE provision.install_target SET state='installed',installed_serial='HOST-IPAM', report_address='192.0.2.20', installed_at=now() WHERE target_id=$1`, targetID)
+		exec(`UPDATE provision.install_target SET state='installed',installed_serial='HOST-IPAM', report_address='192.0.2.20', installed_at=now(), display_name='qa-room-a01-u10-srv-gpu-00005' WHERE target_id=$1`, targetID)
 		domain, prefix := uuid.New(), uuid.New()
 		exec("INSERT INTO cmdb.ip_address_domain(address_domain_id,tenant_id,project_id,name,scope_type,created_by) VALUES($1,$2,$3,'Management','project',$4)", domain, tenant, projectID, user)
 		exec("INSERT INTO cmdb.ip_prefix(prefix_id,tenant_id,address_domain_id,prefix,gateway_ip,valid_from,created_by) VALUES($1,$2,$3,'198.51.100.0/29','198.51.100.1',now(),$4)", prefix, tenant, domain, user)
@@ -808,7 +808,7 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		}
 		management := addressPreview("management", "management")
 		allocations := management["allocations"].([]any)
-		if len(allocations) != 1 || allocations[0].(map[string]any)["cidr"] != "198.51.100.2/29" ||
+		if len(allocations) != 1 || allocations[0].(map[string]any)["cidr"] != "198.51.100.5/29" ||
 			allocations[0].(map[string]any)["gateway"] != "198.51.100.1" || allocations[0].(map[string]any)["route_table"] != nil {
 			t.Fatal("wrong management preview", allocations)
 		}
@@ -819,7 +819,7 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		}
 		assigned := map[string]string{}
 		tables := map[string]int{"A": 1101, "B": 1201}
-		expectedCIDRs := map[string]string{"A": "10.67.0.1/30", "B": "10.67.0.5/30"}
+		expectedCIDRs := map[string]string{"A": "10.67.0.5/29", "B": "10.67.0.13/29"}
 		subnets := map[string]bool{}
 		for _, row := range compute {
 			v := row.(map[string]any)
@@ -850,7 +850,7 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		}
 
 		adopted := call("GET", workbench, nil, "", 200)["targets"].([]any)[0].(map[string]any)
-		if adopted["release_id"] == publishedID || !strings.Contains(string(marsh(adopted["networks"])), "198.51.100.2/29") {
+		if adopted["release_id"] == publishedID || !strings.Contains(string(marsh(adopted["networks"])), "198.51.100.5/29") {
 			t.Fatal("installation target did not adopt the IP plan", adopted)
 		}
 		var count int
@@ -865,6 +865,7 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		}
 		routes := map[string]string{}
 		rdma := map[string]string{}
+		managementInCommand := false
 		for _, step := range nodes[0].Steps {
 			switch step.Kind {
 			case "host_network_batch":
@@ -882,6 +883,9 @@ func TestProvisionFrozenRelease(t *testing.T) {
 					}
 					if intent.Policy.Addresses != nil {
 						for _, addr := range *intent.Policy.Addresses {
+							if addr.Cidr == "198.51.100.5/29" && addr.Gateway != nil && *addr.Gateway == "198.51.100.1" && addr.RouteTable == nil {
+								managementInCommand = true
+							}
 							if addr.RouteTable != nil && addr.SourceCidr != nil {
 								plane := computeLinks[setting.Name]
 								if !intent.Compute || addr.RulePriority == nil || *addr.RouteTable != tables[plane] || *addr.RulePriority != tables[plane] ||
@@ -903,6 +907,9 @@ func TestProvisionFrozenRelease(t *testing.T) {
 				}
 				rdma[binding.Link.ConnectionId.String()] = binding.CIDRs[0]
 			}
+		}
+		if !managementInCommand {
+			t.Fatal("reviewed management CIDR and gateway are missing from the network command")
 		}
 		for id, cidr := range assigned {
 			if routes[id] != cidr || rdma[id] != cidr {

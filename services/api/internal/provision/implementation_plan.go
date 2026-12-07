@@ -128,6 +128,16 @@ func (s *Service) saveWorkbenchPlan(w http.ResponseWriter, r *http.Request, p *i
 			key = uuid.NewSHA1(batch, []byte(fingerprintJSON([]any{doc, evidence})))
 		}
 	}
+	if status == "confirmed" && slices.ContainsFunc(doc.Groups, func(g h.ProvisionImplementationGroup) bool {
+		return len(values(g.AddressRules)) > 0 || len(values(g.AddressReviews)) > 0
+	}) {
+		// 按编号编址的命令与旧的顺序配址工件使用独立身份。相同输入重试仍命中同一工件。
+		numbers := make(map[uuid.UUID]uint32, len(sources))
+		for id := range sources {
+			numbers[id] = hostAddressNumber(targets[id].label)
+		}
+		key = uuid.NewSHA1(key, []byte(fingerprintJSON([]any{"numbered-host-address-v1", numbers})))
+	}
 	out := h.ProvisionImplementationPlan{PlanId: key, BatchId: &batch, Status: &status, Groups: doc.Groups}
 	err := s.IAM.Transaction(r, "provision.implementation.plan", batch.String(), func(tx pgx.Tx) error {
 		ctx := r.Context()
