@@ -18,7 +18,7 @@ func TestPlanningDeviceNamesKeepReferenceKeys(t *testing.T) {
 	conn.Attributes.EndpointADevice, conn.Attributes.EndpointAPort = ref("compute-01"), ref("port/1")
 	conn.Attributes.EndpointBDevice, conn.Attributes.EndpointBPort = ref("leaf-01"), ref("swp1")
 	records := []c.KickoffPlanningRecord{
-		{Kind: "resource", Label: "A03", RackKey: ref("rack"), Resource: &c.KickoffInteractiveRackResource{ResourceKey: "rack", DisplayName: ref("A03"), Room: ref("DC1")}},
+		{Kind: "resource", Label: "A03", RackKey: ref("rack"), Resource: &c.KickoffInteractiveRackResource{ResourceKey: "rack", DisplayName: ref("DC1-A03"), Room: ref("DC1")}},
 		{Kind: "device", Label: "compute-01", RackKey: ref("rack"), AssetType: ref("server"), DeviceRole: ref("gpu_compute"), Item: item("device", "device:compute-01", "compute-01")},
 		{Kind: "device", Label: "leaf-01", RackKey: ref("rack"), AssetType: ref("switch"), DeviceRole: ref("leaf"), GroupKey: ref("cpu"), Item: item("device", "device:leaf-01", "leaf-01")},
 		{Kind: "placement", Label: "compute-01", UStart: &halfU, Item: item("rack_placement", "placement:compute-01", "compute-01")},

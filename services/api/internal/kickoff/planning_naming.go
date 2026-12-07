@@ -240,9 +240,15 @@ func applyPlanningDeviceNames(projectCode string, records []c.KickoffPlanningRec
 		if label == "" {
 			label = rack.ResourceKey
 		}
+		room := deref(rack.Room)
+		if room != "" {
+			if relative, ok := strings.CutPrefix(strings.ToLower(label), strings.ToLower(room)+"-"); ok && relative != "" {
+				label = relative
+			}
+		}
 		typ, role := planningDeviceCodes(deref(r.AssetType), deref(r.DeviceRole), purposes[deref(r.GroupKey)])
 		names[r.Label] = fmt.Sprintf("%s-%s-%s-%s-%s-%s-%05d", projectCode,
-			planningNameCode(deref(rack.Room), "rm"), planningNameCode(label, "rk"),
+			planningNameCode(room, "rm"), planningNameCode(label, "rk"),
 			planningDevicePosition(r, placement[r.Label]), typ, role, n)
 	}
 	relabelPlanningDevices(records, names)
