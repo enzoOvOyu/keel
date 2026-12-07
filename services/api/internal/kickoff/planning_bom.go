@@ -2,9 +2,9 @@ package kickoff
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
-	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"keel/services/api/internal/cmdb"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ingestion"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -43,64 +44,71 @@ func bomColumn(raw string) string {
 	return ""
 }
 
-func planningBOMRows(tables []resourceTable) []planningBOMRow {
-	var out []planningBOMRow
-	for _, table := range tables {
-		header := func(row []string) map[string]int {
-			cols := map[string]int{}
-			for i, cell := range row {
-				if key := bomColumn(cell); key != "" {
-					if _, exists := cols[key]; !exists {
-						cols[key] = i
-					}
-				}
+var errBOMTooManyLines = errors.New("BOM_TOO_MANY_LINES")
+
+func bomColumns(row []string) map[string]int {
+	cols := map[string]int{}
+	for i, cell := range row {
+		if key := bomColumn(cell); key != "" {
+			if _, exists := cols[key]; !exists {
+				cols[key] = i
 			}
-			_, hasModel := cols["model"]
-			_, hasSKU := cols["sku"]
-			if !hasModel && !hasSKU {
-				return nil
-			}
-			if _, ok := cols["quantity"]; !ok {
-				return nil
-			}
-			return cols
-		}
-		cols := header(table.Headers)
-		for i, row := range table.Rows {
-			if next := header(row); next != nil {
-				cols = next
-				continue
-			}
-			if cols == nil {
-				continue
-			}
-			value := func(key string) string {
-				if n, exists := cols[key]; exists && n < len(row) {
-					return strings.TrimSpace(row[n])
-				}
-				return ""
-			}
-			model, sku, raw := value("model"), value("sku"), value("quantity")
-			if model == "" {
-				model = sku
-			}
-			switch strings.ToLower(model) {
-			case "", "-", "—", "total", "subtotal", "合计", "总计", "小计":
-				continue
-			}
-			number, _ := strconv.ParseFloat(strings.ReplaceAll(raw, ",", ""), 64)
-			qty := 0
-			if number >= 1 && number <= 100000 && number == float64(int(number)) {
-				qty = int(number)
-			}
-			numberInSource := i + 2
-			if i < len(table.RowNumbers) {
-				numberInSource = table.RowNumbers[i]
-			}
-			out = append(out, planningBOMRow{table.Section, model, sku, value("type"), value("role"), numberInSource, qty})
 		}
 	}
-	return out
+	_, hasModel := cols["model"]
+	_, hasSKU := cols["sku"]
+	_, hasQuantity := cols["quantity"]
+	if (!hasModel && !hasSKU) || !hasQuantity {
+		return nil
+	}
+	return cols
+}
+
+func readPlanningBOM(ctx context.Context, path, filename string) ([]planningBOMRow, error) {
+	var items []planningBOMRow
+	var section string
+	var cols map[string]int
+	err := ingestion.Parse(ctx, path, filename, func(row ingestion.Row) error {
+		if row.Section != section {
+			section, cols = row.Section, bomColumns(row.Headers)
+		}
+		values := make([]string, len(row.Cells))
+		for i, cell := range row.Cells {
+			values[i] = cell.Raw
+		}
+		if next := bomColumns(values); next != nil {
+			cols = next
+			return nil
+		}
+		if cols == nil {
+			return nil
+		}
+		value := func(key string) string {
+			if n, exists := cols[key]; exists && n < len(values) {
+				return strings.TrimSpace(values[n])
+			}
+			return ""
+		}
+		model, sku := value("model"), value("sku")
+		if model == "" {
+			model = sku
+		}
+		switch strings.ToLower(model) {
+		case "", "-", "—", "total", "subtotal", "合计", "总计", "小计":
+			return nil
+		}
+		if len(items) == 1000 {
+			return errBOMTooManyLines
+		}
+		number, _ := strconv.ParseFloat(strings.ReplaceAll(value("quantity"), ",", ""), 64)
+		qty := 0
+		if number >= 1 && number <= 100000 && number == float64(int(number)) {
+			qty = int(number)
+		}
+		items = append(items, planningBOMRow{row.Section, model, sku, value("type"), value("role"), row.Number, qty})
+		return nil
+	})
+	return items, err
 }
 
 func bomKind(raw string) string {
@@ -183,25 +191,9 @@ func bomDeviceRole(category, kind, raw, platform string) (string, string) {
 	return "", ""
 }
 
-func (s *Service) recognizePlanningBOM(w http.ResponseWriter, r *http.Request) error {
-	project, err := s.interactiveScope(r, s.IAM.Pool, "kickoff.import.create")
-	if err != nil {
-		return err
-	}
-	var in c.KickoffPlanningBOMRequest
-	if iam.Decode(r, &in) != nil || !in.Category.Valid() || in.SourceDocumentId == uuid.Nil {
-		return iam.Invalid
-	}
-	tables, err := s.planningResourceTables(r, project, in.SourceDocumentId)
-	if err != nil {
-		return err
-	}
-	rows := planningBOMRows(tables)
+func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal, source uuid.UUID, category c.KickoffPlanningBOMCategory, rows []planningBOMRow) ([]c.KickoffPlanningBOMItem, error) {
 	if len(rows) == 0 {
-		return planningError("BOM_COLUMNS_REQUIRED", "未识别到包含型号或料号、数量的记录 / No rows with model or part number and quantity")
-	}
-	if len(rows) > 1000 {
-		return planningError("BOM_TOO_MANY_LINES", "单份 BOM 最多 1000 条物料明细 / Use up to 1000 BOM lines per file")
+		return nil, planningError("BOM_COLUMNS_REQUIRED", "未识别到包含型号或料号、数量的记录 / No rows with model or part number and quantity")
 	}
 	names := map[string]bool{}
 	for _, row := range rows {
@@ -214,17 +206,17 @@ func (s *Service) recognizePlanningBOM(w http.ResponseWriter, r *http.Request) e
 		PlanningBOMModels(context.Context, iam.Principal, []string) ([]cmdb.PlanningBOMModel, error)
 	})
 	if !ok {
-		return iam.Unavailable
+		return nil, iam.Unavailable
 	}
-	models, err := reader.PlanningBOMModels(r.Context(), *iam.Current(r), slices.Sorted(maps.Keys(names)))
+	models, err := reader.PlanningBOMModels(ctx, actor, slices.Sorted(maps.Keys(names)))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	byKey := map[string][]cmdb.PlanningBOMModel{}
 	for _, model := range models {
 		byKey[model.Key] = append(byKey[model.Key], model)
 	}
-	out := c.KickoffPlanningBOM{SourceDocumentId: in.SourceDocumentId, Items: make([]c.KickoffPlanningBOMItem, 0, len(rows))}
+	items := make([]c.KickoffPlanningBOMItem, 0, len(rows))
 	for _, row := range rows {
 		item := c.KickoffPlanningBOMItem{Sheet: row.sheet, Row: row.row, Model: row.model, Quantity: row.quantity}
 		kind := bomKind(row.kind)
@@ -234,7 +226,7 @@ func (s *Service) recognizePlanningBOM(w http.ResponseWriter, r *http.Request) e
 		}
 		matches := slices.DeleteFunc(slices.Clone(byKey[strings.ToLower(key)]), func(model cmdb.PlanningBOMModel) bool {
 			m := bomKind(model.Type)
-			return kind != "" && m != kind || kind == "" && row.role == "" && in.Category == "gpu" && m == "server" && model.Platform == ""
+			return kind != "" && m != kind || kind == "" && row.role == "" && category == "gpu" && m == "server" && model.Platform == ""
 		})
 		var found cmdb.PlanningBOMModel
 		if len(matches) == 1 {
@@ -247,7 +239,7 @@ func (s *Service) recognizePlanningBOM(w http.ResponseWriter, r *http.Request) e
 			}
 		}
 		if kind == "" && len(matches) == 0 && row.kind == "" {
-			switch in.Category {
+			switch category {
 			case "gpu", "cpu":
 				kind = "server"
 			case "storage":
@@ -269,15 +261,15 @@ func (s *Service) recognizePlanningBOM(w http.ResponseWriter, r *http.Request) e
 				}
 			}
 		} else if kind != "" {
-			purpose, role := bomDeviceRole(string(in.Category), kind, row.role, found.Platform)
+			purpose, role := bomDeviceRole(string(category), kind, row.role, found.Platform)
 			label := row.model
 			var revision *uuid.UUID
 			if found.Revision != uuid.Nil {
 				revision = &found.Revision
 				label = found.Label
 			}
-			groupID := uuid.NewSHA1(in.SourceDocumentId, []byte(fmt.Sprintf("%s/%d/%s", row.sheet, row.row, in.Category)))
-			groupKey := fmt.Sprintf("%s-%d-%s", strings.ToUpper(string(in.Category)), row.row, groupID.String()[:8])
+			groupID := uuid.NewSHA1(source, []byte(fmt.Sprintf("%s/%d/%s", row.sheet, row.row, category)))
+			groupKey := fmt.Sprintf("%s-%d-%s", strings.ToUpper(string(category)), row.row, groupID.String()[:8])
 			item.Device = &c.KickoffInteractiveDeviceGroup{GroupKey: groupKey, AssetType: kind, ModelDescription: label, ModelRevisionId: revision, Quantity: row.quantity, Purpose: purpose}
 			if role != "" {
 				item.Device.Role = &role
@@ -297,8 +289,7 @@ func (s *Service) recognizePlanningBOM(w http.ResponseWriter, r *http.Request) e
 		if issue != "" {
 			item.Issue = &issue
 		}
-		out.Items = append(out.Items, item)
+		items = append(items, item)
 	}
-	iam.JSON(w, http.StatusOK, out)
-	return nil
+	return items, nil
 }

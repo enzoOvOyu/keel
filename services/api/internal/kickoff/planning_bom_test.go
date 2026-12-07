@@ -1,6 +1,8 @@
 package kickoff
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/google/uuid"
@@ -9,15 +11,15 @@ import (
 )
 
 func TestPlanningBOMRecognizesColumnOrderAndRows(t *testing.T) {
-	rows := planningBOMRows([]resourceTable{
-		{Section: "设备", Headers: []string{"项目"},
-			Rows:       [][]string{{"本次设备清单"}, {"设备型号", "角色", "Part Number", "采购数量"}, {"NVIDIA SN5610", "Leaf", "SKU-1", "2"}, {"合计", "", "", "2"}, {"型号", "数量"}, {"NVIDIA SN2201", "1.5"}},
-			RowNumbers: []int{3, 5, 6, 7, 10, 11}},
-		{Section: "物料", Headers: []string{"物料类型", "料号", "数量"}, Rows: [][]string{{"线缆", "MFP7E30-N007", "1,200"}}},
-	})
-	if len(rows) != 3 || rows[0].row != 6 || rows[0].sku != "SKU-1" || rows[0].quantity != 2 ||
-		rows[1].row != 11 || rows[1].quantity != 0 || rows[2].quantity != 1200 || rows[2].model != "MFP7E30-N007" {
-		t.Fatalf("unexpected BOM rows: %+v", rows)
+	path := filepath.Join(t.TempDir(), "network.csv")
+	body := "项目\n本次设备清单\n设备型号,角色,Part Number,采购数量\nNVIDIA SN5610,Leaf,SKU-1,2\n合计,,,2\n型号,数量\nNVIDIA SN2201,1.5\n物料类型,料号,数量\n线缆,MFP7E30-N007,\"1,200\"\n"
+	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := readPlanningBOM(t.Context(), path, "network.csv")
+	if err != nil || len(rows) != 3 || rows[0].row != 4 || rows[0].sku != "SKU-1" || rows[0].quantity != 2 ||
+		rows[1].row != 7 || rows[1].quantity != 0 || rows[2].row != 9 || rows[2].quantity != 1200 || rows[2].model != "MFP7E30-N007" {
+		t.Fatalf("unexpected BOM rows: %+v (%v)", rows, err)
 	}
 	if purpose, role := bomDeviceRole("network", "switch", rows[0].role, ""); purpose != "compute" || role != "leaf" {
 		t.Fatalf("compute switch role is wrong: %s %s", purpose, role)

@@ -44,6 +44,7 @@ import { InteractiveScenarioWorkspace } from "./InteractiveScenarios";
 import { PlanningHistory } from "./PlanningHistory";
 import { PreparationTaskHistory } from "./PreparationTasks";
 import { RoomDrawingTasks } from "./RoomDrawingTasks";
+import { DeviceBOMTasks } from "./DeviceBOM";
 import {
   PlanningInputs,
   initialPlanningInput,
@@ -653,8 +654,8 @@ function InteractiveProject() {
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 {i18n.language.startsWith("zh")
-                  ? "查看施工图识别、规划生成、方案入库与场景准备的进度和结果。"
-                  : "Track drawing recognition, generation, commit and scenario preparation."}
+                  ? "查看施工图与客户 BOM 识别、规划生成、方案入库和场景准备。"
+                  : "Track drawing and BOM recognition, generation, commit and scenario preparation."}
               </p>
             </div>
             <Button
@@ -688,6 +689,13 @@ function InteractiveProject() {
             </Button>
             <Button
               size="sm"
+              variant={params.get("task_kind") === "bom" ? "secondary" : "ghost"}
+              onClick={() => action({ task_kind: "bom" })}
+            >
+              {i18n.language.startsWith("zh") ? "客户 BOM 识别" : "Customer BOM recognition"}
+            </Button>
+            <Button
+              size="sm"
               variant={
                 params.get("task_kind") === "preparation"
                   ? "secondary"
@@ -716,6 +724,25 @@ function InteractiveProject() {
                   input_subject: undefined,
                 })
               }
+            />
+          ) : params.get("task_kind") === "bom" ? (
+            <DeviceBOMTasks
+              w={(zh, en) => i18n.language.startsWith("zh") ? zh : en}
+              onOpen={(task) => {
+                action({
+                  panel: undefined,
+                  task_kind: undefined,
+                  step: "input",
+                  device_input: "bom",
+                  bom_category: task.category,
+                  bom: task.bom_id,
+                  input_focus: undefined,
+                  input_subject: undefined,
+                });
+                requestAnimationFrame(() =>
+                  document.getElementById("interactive-device-demand")?.scrollIntoView(),
+                );
+              }}
             />
           ) : (
             <PlanningHistory embedded />

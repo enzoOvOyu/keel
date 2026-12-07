@@ -22,6 +22,7 @@ import {
   planningHeaders,
 } from "./interactive-api";
 import { useState, useRef, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useMutation, type UseMutationResult } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
@@ -58,8 +59,17 @@ import {
   Sparkles,
   MapPin,
   LayoutGrid,
+  Cable,
+  Plug,
 } from "lucide-react";
 import { DeviceBOM } from "./DeviceBOM";
+import { DeviceMaterialEditor } from "./DeviceMaterialEditor";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@keel/ui/components/dropdown-menu";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
@@ -185,6 +195,18 @@ export function PlanningInputs({
   disabled: boolean;
 }) {
   const { t, i18n } = useTranslation();
+  const [inputParams, setInputParams] = useSearchParams();
+  const [materialType, setMaterialType] = useState<"cable" | "optic">();
+  const addGroupTrigger = useRef<HTMLButtonElement>(null);
+  const deviceInputMode = inputParams.get("device_input") === "bom" ? "bom" : "manual";
+  const setDeviceInputMode = (mode: string) => {
+    setInputParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (mode === "bom") next.set("device_input", "bom");
+      else next.delete("device_input");
+      return next;
+    }, { replace: true });
+  };
   const drawingApplied = !!value.room_layouts?.some((layout) => layout.drawing);
   const [roomMode, setRoomMode] = useState(() =>
     drawingApplied ||
@@ -1158,7 +1180,26 @@ export function PlanningInputs({
                 {computeSummary(value, i18n.language.startsWith("zh"))}
               </span>
             </h2>
-            <div className="flex gap-2">
+          </div>
+          <Tabs value={deviceInputMode} onValueChange={setDeviceInputMode}>
+            <div className="border-b px-5 py-3">
+              <TabsList aria-label={w("设备需求录入方式", "Equipment input method")}>
+                <TabsTrigger value="manual">
+                  <Server className="size-4" />
+                  {w("手动录入", "Manual entry")}
+                </TabsTrigger>
+                <TabsTrigger value="bom">
+                  <FileSpreadsheet className="size-4" />
+                  {w("客户 BOM 识别", "Customer BOM recognition")}
+                </TabsTrigger>
+              </TabsList>
+            </div>
+            <TabsContent value="bom" className="m-0">
+              <DeviceBOM value={value} change={change} disabled={disabled} w={w}
+                onApplied={() => setDeviceInputMode("manual")} />
+            </TabsContent>
+            <TabsContent value="manual" className="m-0">
+            <div className="flex flex-wrap justify-end gap-2 border-b px-5 py-3">
               <Button
                 variant="outline"
                 size="sm"
@@ -1191,32 +1232,51 @@ export function PlanningInputs({
                 <Undo2 className="size-4" />
                 {tr("undo")}
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!value.resources.length || disabled}
-                onClick={() =>
-                  change({
-                    ...value,
-                    device_groups: [
-                      ...value.device_groups,
-                      {
-                        group_key: `GROUP-${value.device_groups.length + 1}`,
-                        asset_type: "server",
-                        model_description: "",
-                        quantity: 1,
-                        purpose: "compute",
-                      },
-                    ],
-                  })
-                }
-              >
-                <Plus className="size-4" />
-                {tr("addGroup")}
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button ref={addGroupTrigger} variant="outline" size="sm" disabled={disabled}>
+                    <Plus className="size-4" />
+                    {tr("addGroup")}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-44">
+                  <DropdownMenuItem
+                    disabled={!value.resources.length}
+                    onSelect={() => change({
+                      ...value,
+                      device_groups: [
+                        ...value.device_groups,
+                        {
+                          group_key: `GROUP-${value.device_groups.length + 1}`,
+                          asset_type: "server",
+                          model_description: "",
+                          quantity: 1,
+                          purpose: "compute",
+                        },
+                      ],
+                    })}
+                  >
+                    <Server className="size-4" />
+                    {w("添加设备", "Add equipment")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setMaterialType("cable")}>
+                    <Cable className="size-4" />
+                    {w("添加线缆", "Add cable")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setMaterialType("optic")}>
+                    <Plug className="size-4" />
+                    {w("添加光模块", "Add optic")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-          </div>
-          <DeviceBOM value={value} change={change} disabled={disabled} w={w} />
+            {materialType && (
+              <DeviceMaterialEditor
+                key={materialType} type={materialType} value={value} change={change}
+                onClose={() => setMaterialType(undefined)}
+                trigger={addGroupTrigger} disabled={disabled} w={w}
+              />
+            )}
           <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
             <Input
               className="h-9 max-w-xs"
@@ -1625,6 +1685,19 @@ export function PlanningInputs({
               </tbody>
             </table>
           </div>
+          {!!value.material_demands?.length && (
+            <div className="grid gap-x-6 gap-y-2 border-t px-5 py-3 text-sm sm:grid-cols-2">
+              {value.material_demands.map(material => (
+                <button key={material.model_revision_id} type="button" disabled={disabled}
+                  className="flex items-center gap-2 rounded px-2 py-1 text-left hover:bg-accent focus-visible:outline-2"
+                  onClick={() => setMaterialType(material.material_type)}>
+                  {material.material_type === "cable" ? <Cable className="size-4 shrink-0 text-muted-foreground" /> : <Plug className="size-4 shrink-0 text-muted-foreground" />}
+                  <span className="min-w-0 truncate">{material.label ?? material.model_revision_id}</span>
+                  <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">× {material.quantity}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {demandCheck.variables && (
             <div
               id="interactive-device-demand-check"
@@ -1716,6 +1789,8 @@ export function PlanningInputs({
               )}
             </div>
           )}
+            </TabsContent>
+          </Tabs>
         </section>
         <NetworkPlanningInputs
           value={value}

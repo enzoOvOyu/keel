@@ -1,59 +1,341 @@
 import { useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
-import { Input } from "@keel/ui/components/input";
-import { Cable, FileSpreadsheet, Loader2, Plus, Trash2 } from "lucide-react";
-import { Choice, Field } from "./InteractiveFields";
+import { FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { Choice } from "./InteractiveFields";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@keel/ui/components/sheet";
 import { ErrorNotice } from "../admin/common";
-import { newPlanningID, planningHeaders } from "./interactive-api";
+import { useEngineering } from "../project/context";
+import { TaskRecord, useTaskLabels } from "./TaskRecord";
+import { planningHeaders } from "./interactive-api";
 import type { PlanningInput } from "./InteractiveInputs";
 
 type S = components["schemas"];
 type Material = S["KickoffPlanningMaterialDemand"];
-type Category = S["KickoffPlanningBOMRequest"]["category"];
+type Category = S["KickoffPlanningBOMCategory"];
+type BOM = S["KickoffPlanningBOM"];
 type Row = S["KickoffPlanningBOMItem"];
 type Words = (zh: string, en: string) => string;
 
 const categories: Category[] = ["gpu", "cpu", "storage", "network"];
+const pending = (task?: BOM) =>
+  task?.status === "queued" || task?.status === "running";
+const labels = (w: Words): Record<Category, string> => ({
+  gpu: "GPU BOM",
+  cpu: "CPU BOM",
+  storage: w("存储 BOM", "Storage BOM"),
+  network: w("网络 BOM", "Network BOM"),
+});
+
+function useBOMScope() {
+  const scope = useEngineering().data;
+  return [scope?.project_id, scope?.deployment_id] as const;
+}
+
+const readBOMTasks = async (
+  signal: AbortSignal,
+  query: { category?: Category; cursor?: string; limit: number },
+) =>
+  unwrap(
+    await api.GET("/kickoff/interactive/resources/bom", {
+      signal,
+      params: { header: planningHeaders(), query },
+    }),
+  );
 
 export function DeviceBOM({
   value,
   change,
   disabled,
   w,
+  onApplied,
 }: {
   value: PlanningInput;
   change: (value: PlanningInput) => void;
-  disabled?: boolean;
+  disabled: boolean;
+  w: Words;
+  onApplied: () => void;
+}) {
+  const scope = useBOMScope();
+  const client = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const selectedCategory = params.get("bom_category") as Category;
+  const category = categories.includes(selectedCategory)
+    ? selectedCategory
+    : "gpu";
+  const requested = params.get("bom");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const key = ["interactive", "bom-tasks", ...scope] as const;
+  const recent = useQuery({
+    queryKey: [...key, "latest", category],
+    enabled: !requested && !!scope[0],
+    queryFn: ({ signal }) => readBOMTasks(signal, { category, limit: 1 }),
+  });
+  const bomId = requested || recent.data?.items[0]?.bom_id;
+  const query = useQuery({
+    queryKey: ["interactive", "bom-result", ...scope, bomId],
+    enabled: !!scope[0] && !!bomId,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/kickoff/interactive/resources/bom/{bomId}", {
+          signal,
+          params: { header: planningHeaders(), path: { bomId: bomId! } },
+        }),
+      ),
+    refetchInterval: (q) => (pending(q.state.data) ? 1800 : false),
+    staleTime: 1200,
+  });
+  const select = (category: Category, id?: string) => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("bom_category", category);
+        if (id) next.set("bom", id);
+        else next.delete("bom");
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("category", category);
+      return unwrap(
+        await api.POST("/kickoff/interactive/resources/bom", {
+          params: { header: planningHeaders() },
+          body: { file: file.name, category },
+          bodySerializer: () => form,
+        }),
+      );
+    },
+    onSuccess: (task) => {
+      client.setQueryData(
+        ["interactive", "bom-result", ...scope, task.bom_id],
+        task,
+      );
+      void client.invalidateQueries({ queryKey: key });
+      select(task.category, task.bom_id);
+    },
+  });
+  const task = query.data;
+  const waiting =
+    upload.isPending || recent.isLoading || query.isLoading || pending(task);
+  const failures: Record<string, string> = {
+    BOM_COLUMNS_REQUIRED: w(
+      "清单需要包含型号或料号、数量。",
+      "The BOM needs a model or part number and a quantity.",
+    ),
+    BOM_TOO_MANY_LINES: w(
+      "单份 BOM 最多 1,000 条，请拆分后上传。",
+      "Split the BOM into files of up to 1,000 lines.",
+    ),
+    RESOURCE_PARSE_FAILED: w(
+      "无法读取清单，请检查工作簿或 CSV 格式。",
+      "The BOM could not be read. Check the workbook or CSV format.",
+    ),
+  };
+  return (
+    <div className="space-y-4 p-5">
+      <div
+        role="group"
+        aria-label={w("清单类型", "BOM category")}
+        className="flex flex-wrap gap-2"
+      >
+        {categories.map((item) => (
+          <Button
+            key={item}
+            type="button"
+            variant={category === item ? "secondary" : "outline"}
+            size="sm"
+            aria-pressed={category === item}
+            disabled={upload.isPending}
+            onClick={() => {
+              upload.reset();
+              select(item);
+            }}
+          >
+            {labels(w)[item]}
+          </Button>
+        ))}
+      </div>
+      <div className="overflow-hidden rounded-xl border">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+          <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+            <FileSpreadsheet className="size-4 shrink-0 text-primary" />
+            <span className="truncate">
+              {task?.filename ?? labels(w)[category]}
+            </span>
+          </span>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".xlsx,.csv"
+            hidden
+            aria-label={w("上传清单", "Upload BOM")}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) upload.mutate(file);
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={waiting || disabled}
+            onClick={() => fileRef.current?.click()}
+          >
+            <Upload className="size-4" />
+            {task ? w("更换清单", "Replace BOM") : w("上传清单", "Upload BOM")}
+          </Button>
+        </div>
+        <ErrorNotice error={upload.error || recent.error || query.error} />
+        {waiting ? (
+          <div
+            className="flex min-h-32 items-center justify-center gap-2 px-4 text-sm"
+            role="status"
+          >
+            <Loader2 className="size-4 animate-spin text-primary" />
+            {task?.status === "queued"
+              ? w("等待识别", "Queued")
+              : w("正在识别清单", "Recognizing BOM")}
+          </div>
+        ) : task?.status === "succeeded" ? (
+          <BOMResult
+            key={task.bom_id}
+            result={task}
+            value={value}
+            change={change}
+            disabled={disabled}
+            w={w}
+            onApplied={onApplied}
+          />
+        ) : task?.status === "failed" || task?.status === "cancelled" ? (
+          <p className="p-4 text-sm text-destructive" role="alert">
+            {task.status === "cancelled"
+              ? w("识别已取消。", "Recognition cancelled.")
+              : (failures[task.failure_code ?? ""] ??
+                w(
+                  "清单识别失败，请重新上传。",
+                  "BOM recognition failed. Upload the file again.",
+                ))}
+          </p>
+        ) : !upload.error && !query.error && !recent.error ? (
+          <p className="p-4 text-sm text-muted-foreground">
+            {w(
+              "上传 XLSX 或 CSV 清单，核对后加入本期需求。",
+              "Upload an XLSX or CSV BOM and review it before adding demand.",
+            )}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function DeviceBOMTasks({
+  onOpen,
+  w,
+}: {
+  onOpen: (task: BOM) => void;
   w: Words;
 }) {
-  const [open, setOpen] = useState<"bom" | "material">();
-  const [category, setCategory] = useState<Category>("gpu");
-  const [rows, setRows] = useState<Row[]>([]);
-  const [selected, setSelected] = useState<number>();
-  const [material, setMaterial] = useState<Partial<Material>>({
-    material_type: "cable",
-    quantity: 1,
+  const scope = useBOMScope();
+  const { date } = useTaskLabels();
+  const query = useInfiniteQuery({
+    queryKey: ["interactive", "bom-tasks", ...scope],
+    enabled: !!scope[0],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ signal, pageParam }) =>
+      readBOMTasks(signal, { cursor: pageParam, limit: 20 }),
+    getNextPageParam: (page) => page.next_cursor || undefined,
+    refetchInterval: (q) =>
+      q.state.data?.pages.some((page) => page.items.some(pending))
+        ? 2000
+        : false,
   });
-  const file = useRef<HTMLInputElement>(null);
-  const bomTrigger = useRef<HTMLButtonElement>(null);
-  const materialTrigger = useRef<HTMLButtonElement>(null);
-  const labels = {
-    gpu: "GPU BOM",
-    cpu: "CPU BOM",
-    storage: w("存储 BOM", "Storage BOM"),
-    network: w("网络 BOM", "Network BOM"),
-  };
+  const tasks = query.data?.pages.flatMap((page) => page.items) ?? [];
+  return (
+    <section className="overflow-hidden rounded-xl border bg-card">
+      <ErrorNotice error={query.error} retry={() => void query.refetch()} />
+      {query.isPending ? (
+        <div className="p-5" role="status">
+          <Loader2 className="size-4 animate-spin" />
+        </div>
+      ) : !query.error && !tasks.length ? (
+        <p className="p-5 text-sm text-muted-foreground">
+          {w("暂无客户 BOM 识别任务。", "No customer BOM recognition tasks.")}
+        </p>
+      ) : (
+        tasks.map((task) => (
+          <TaskRecord
+            key={task.bom_id}
+            title={task.filename}
+            state={task.status}
+            time={date(task.created_at)}
+            progress={undefined}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">
+                {labels(w)[task.category]}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onOpen(task)}
+              >
+                {w("打开任务", "Open task")}
+              </Button>
+            </div>
+          </TaskRecord>
+        ))
+      )}
+      {query.hasNextPage && (
+        <div className="border-t p-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={query.isFetchingNextPage}
+            onClick={() => void query.fetchNextPage()}
+          >
+            {w("加载更多", "Load more")}
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function BOMResult({
+  result,
+  value,
+  change,
+  disabled,
+  w,
+  onApplied,
+}: {
+  result: BOM;
+  value: PlanningInput;
+  change: (value: PlanningInput) => void;
+  disabled: boolean;
+  w: Words;
+  onApplied: () => void;
+}) {
+  const [rows, setRows] = useState<Row[]>(result.items ?? []);
+  const [selected, setSelected] = useState<number>();
+  const category = result.category;
   const kindLabel = (kind: string) => {
     const labels: Record<string, string> = {
       cable: w("线缆", "Cable"),
@@ -79,32 +361,6 @@ export function DeviceBOM({
     oob_switch: ["带外交换机", "OOB switch"],
     oob_aggregation: ["带外汇聚", "OOB aggregation"],
   };
-  const upload = useMutation({
-    mutationFn: async (input: { file: File; category: Category }) => {
-      const form = new FormData();
-      form.append("file", input.file);
-      const response = await fetch("/api/v1/kickoff/interactive/resources", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: planningHeaders(),
-        body: form,
-      });
-      const data = await response.json();
-      if (!response.ok)
-        throw Error(data.error?.message ?? data.message ?? response.statusText);
-      const resource = data as S["KickoffPlanningUpload"];
-      return unwrap(
-        await api.POST("/kickoff/interactive/resources/bom", {
-          params: { header: planningHeaders() },
-          body: {
-            source_document_id: resource.source_document_id,
-            category: input.category,
-          },
-        }),
-      );
-    },
-    onSuccess: (result) => setRows(result.items),
-  });
   const apply = () => {
     const groups = new Map(
       value.device_groups.map((group) => [group.group_key, group]),
@@ -138,7 +394,7 @@ export function DeviceBOM({
       resource_source_ids: [
         ...new Set([
           ...(value.resource_source_ids ?? []),
-          upload.data!.source_document_id,
+          result.source_document_id,
         ]),
       ],
     });
@@ -154,531 +410,231 @@ export function DeviceBOM({
     setRows((current) =>
       current.map((item, index) => (index === selected ? row : item)),
     );
-  const inventory = value.material_demands ?? [];
-  const editMaterial = (entry: Material) =>
-    change({
-      ...value,
-      material_demands: inventory.map((row) =>
-        row.model_revision_id === entry.model_revision_id ? entry : row,
-      ),
-    });
   return (
-    <div className="border-b px-4 py-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={disabled}
-          ref={bomTrigger}
-          onClick={() => setOpen("bom")}
-        >
-          <FileSpreadsheet className="size-4" />
-          {w("识别客户 BOM", "Recognize customer BOM")}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={disabled}
-          ref={materialTrigger}
-          onClick={() => setOpen("material")}
-        >
-          <Cable className="size-4" />
-          {w("线缆与光模块需求", "Cable and optic demand")}
-          {!!inventory.length && (
-            <span className="tabular-nums text-muted-foreground">
-              {inventory.length}
-            </span>
-          )}
-        </Button>
+    <div className="space-y-4 p-4">
+      <div className="text-sm" aria-live="polite">
+        {w(
+          `${eligible} 条可加入 · ${rows.length - eligible} 条待核对`,
+          `${eligible} ready · ${rows.length - eligible} to review`,
+        )}
       </div>
-      <Sheet
-        open={open === "bom"}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) setOpen(undefined);
-        }}
-      >
-        <SheetContent
-          className="w-full overflow-y-auto px-5 sm:max-w-3xl"
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            bomTrigger.current?.focus();
-          }}
-        >
-          <SheetHeader className="px-0">
-            <SheetTitle>{w("客户 BOM", "Customer BOM")}</SheetTitle>
-            <SheetDescription>
-              {w(
-                "选择清单类型，上传 XLSX 或 CSV 后核对设备与物料。",
-                "Select a list type and review equipment and materials from an XLSX or CSV.",
-              )}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="space-y-4">
-            <div
-              className="flex flex-wrap gap-1"
-              role="group"
-              aria-label={w("清单类型", "BOM category")}
-            >
-              {categories.map((item) => (
-                <Button
-                  key={item}
-                  type="button"
-                  size="sm"
-                  variant={category === item ? "default" : "outline"}
-                  aria-pressed={category === item}
-                  disabled={upload.isPending}
-                  onClick={() => {
-                    setCategory(item);
-                    setRows([]);
-                    setSelected(undefined);
-                    setApplyError(false);
-                    upload.reset();
-                  }}
-                >
-                  {labels[item]}
-                </Button>
-              ))}
-            </div>
-            <input
-              type="file"
-              hidden
-              ref={file}
-              accept=".xlsx,.csv"
-              onChange={(event) => {
-                const input = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                if (input) {
-                  setRows([]);
-                  setSelected(undefined);
-                  setApplyError(false);
-                  upload.mutate({ file: input, category });
+      <div className="max-h-72 overflow-auto rounded-md border">
+        <table className="w-full text-left text-sm">
+          <thead className="sticky top-0 bg-surface text-xs text-muted-foreground">
+            <tr>
+              <th scope="col" className="px-3 py-2">
+                {w("型号 / 料号", "Model / part")}
+              </th>
+              <th scope="col">{w("数量", "Qty")}</th>
+              <th scope="col">{w("匹配", "Match")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr
+                key={row.sheet + ":" + row.row}
+                className={
+                  selected === index ? "border-t bg-muted" : "border-t"
+                }
+              >
+                <td className="px-3 py-2">
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto whitespace-normal p-0 text-left"
+                    onClick={() => setSelected(index)}
+                  >
+                    {row.model}
+                  </Button>
+                  <div className="text-xs text-muted-foreground">
+                    {row.sheet} · {row.row}
+                  </div>
+                </td>
+                <td className="tabular-nums">{row.quantity || "—"}</td>
+                <td className="py-2 pr-2">
+                  {row.device && (
+                    <div>
+                      {kindLabel(row.device.asset_type)}
+                      {row.device.role &&
+                        ` · ${roles[row.device.role] ? w(...roles[row.device.role]) : row.device.role}`}
+                    </div>
+                  )}
+                  {row.material_type && (
+                    <div>{kindLabel(row.material_type)}</div>
+                  )}
+                  <span className="text-xs text-muted-foreground">
+                    {row.issue
+                      ? w(
+                          ...([
+                            row.issue.split(" / ")[0] ?? row.issue,
+                            row.issue.split(" / ")[1] ?? row.issue,
+                          ] as const),
+                        )
+                      : (row.material?.label ?? row.device?.model_description)}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {active && active.quantity > 0 && (
+        <div key={selected} className="space-y-3 rounded-md border p-3">
+          <p className="text-sm font-medium">{active.model}</p>
+          {!active.device && !active.material_type && (
+            <Choice
+              label={w("设备或物料类型", "Equipment or material type")}
+              value=""
+              options={[
+                ["", w("请选择", "Select type")],
+                ...[
+                  "server",
+                  "switch",
+                  "storage",
+                  "rack_scale_system",
+                  "cable",
+                  "optic",
+                ].map((kind): [string, string] => [kind, kindLabel(kind)]),
+              ]}
+              onChange={(kind) => {
+                if (!kind) return;
+                const issue = w("请选择型号配置", "Select a configuration");
+                if (kind === "cable" || kind === "optic") {
+                  editRow({ ...active, material_type: kind, issue });
+                  return;
+                }
+                const purpose =
+                  kind === "storage"
+                    ? "storage"
+                    : kind === "rack_scale_system"
+                      ? "compute"
+                      : "";
+                editRow({
+                  ...active,
+                  issue,
+                  device: {
+                    group_key: `${category.toUpperCase()}-${active.row}-${result.bom_id.slice(0, 8)}-${selected}`,
+                    asset_type: kind,
+                    model_description: active.model,
+                    purpose,
+                    quantity: active.quantity,
+                  },
+                });
+              }}
+            />
+          )}
+          {active.device && !active.device.purpose && (
+            <Choice
+              label={w("设备角色", "Equipment role")}
+              value={active.device.role ?? ""}
+              options={[
+                ["", w("请选择", "Select role")],
+                ...Object.entries(roles)
+                  .filter(([role]) =>
+                    active.device?.asset_type === "switch"
+                      ? ["leaf", "spine", "super_spine"].includes(role) ||
+                        role.includes("switch") ||
+                        role === "oob_aggregation"
+                      : role.endsWith("_server") || role.endsWith("_compute"),
+                  )
+                  .map(([role, name]): [string, string] => [role, w(...name)]),
+              ]}
+              onChange={(role) => {
+                if (!role) return;
+                const purpose =
+                  role === "cpu_compute"
+                    ? "cpu_compute"
+                    : role.startsWith("management")
+                      ? "management"
+                      : role.startsWith("storage_backend")
+                        ? "storage_backend"
+                        : role.startsWith("storage")
+                          ? "storage"
+                          : role.startsWith("oob")
+                            ? "oob"
+                            : "compute";
+                editRow({
+                  ...active,
+                  device: { ...active.device!, role, purpose },
+                  issue: active.device!.model_revision_id
+                    ? undefined
+                    : w("请选择型号配置", "Select a configuration"),
+                });
+              }}
+            />
+          )}
+          {(active.device || active.material_type) && (
+            <ModelConfigurationPicker
+              modelType={active.device?.asset_type ?? active.material_type!}
+              initialSearch={active.model}
+              value={
+                active.device?.model_revision_id ??
+                active.material?.model_revision_id ??
+                ""
+              }
+              onChange={() => {}}
+              onSelect={(id, label, configuration) => {
+                if (active.device) {
+                  const platform =
+                    configuration?.specification.infrastructure
+                      ?.compute_platform;
+                  editRow({
+                    ...active,
+                    issue: active.device.purpose
+                      ? undefined
+                      : w("请选择设备用途", "Select the equipment role"),
+                    device: {
+                      ...active.device,
+                      model_revision_id: id,
+                      model_description: label,
+                      platform:
+                        active.device.purpose === "compute"
+                          ? platform
+                          : undefined,
+                    },
+                  });
+                } else if (active.material_type) {
+                  editRow({
+                    ...active,
+                    issue: undefined,
+                    material: {
+                      model_revision_id: id,
+                      material_type: active.material_type,
+                      quantity: active.quantity,
+                      label,
+                    },
+                  });
                 }
               }}
             />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={upload.isPending || disabled}
-              onClick={() => file.current?.click()}
-            >
-              {upload.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <FileSpreadsheet className="size-4" />
-              )}
-              {upload.isPending
-                ? w("正在识别", "Recognizing")
-                : w("上传清单", "Upload BOM")}
-            </Button>
-            <ErrorNotice error={upload.error} />
-            {!!rows.length && (
-              <>
-                <div className="text-sm" aria-live="polite">
-                  {w(
-                    `${eligible} 条可加入 · ${rows.length - eligible} 条待核对`,
-                    `${eligible} ready · ${rows.length - eligible} to review`,
-                  )}
-                </div>
-                <div className="max-h-72 overflow-auto rounded-md border">
-                  <table className="w-full text-left text-sm">
-                    <thead className="sticky top-0 bg-surface text-xs text-muted-foreground">
-                      <tr>
-                        <th scope="col" className="px-3 py-2">
-                          {w("型号 / 料号", "Model / part")}
-                        </th>
-                        <th scope="col">{w("数量", "Qty")}</th>
-                        <th scope="col">{w("匹配", "Match")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((row, index) => (
-                        <tr
-                          key={row.sheet + ":" + row.row}
-                          className={
-                            selected === index
-                              ? "border-t bg-muted"
-                              : "border-t"
-                          }
-                        >
-                          <td className="px-3 py-2">
-                            <Button
-                              type="button"
-                              variant="link"
-                              className="h-auto whitespace-normal p-0 text-left"
-                              onClick={() => setSelected(index)}
-                            >
-                              {row.model}
-                            </Button>
-                            <div className="text-xs text-muted-foreground">
-                              {row.sheet} · {row.row}
-                            </div>
-                          </td>
-                          <td className="tabular-nums">
-                            {row.quantity || "—"}
-                          </td>
-                          <td className="py-2 pr-2">
-                            {row.device && (
-                              <div>
-                                {kindLabel(row.device.asset_type)}
-                                {row.device.role &&
-                                  ` · ${roles[row.device.role] ? w(...roles[row.device.role]) : row.device.role}`}
-                              </div>
-                            )}
-                            {row.material_type && (
-                              <div>{kindLabel(row.material_type)}</div>
-                            )}
-                            <span className="text-xs text-muted-foreground">
-                              {row.issue
-                                ? w(
-                                    ...([
-                                      row.issue.split(" / ")[0] ?? row.issue,
-                                      row.issue.split(" / ")[1] ?? row.issue,
-                                    ] as const),
-                                  )
-                                : (row.material?.label ??
-                                  row.device?.model_description)}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {active && active.quantity > 0 && (
-                  <div
-                    key={selected}
-                    className="space-y-3 rounded-md border p-3"
-                  >
-                    <p className="text-sm font-medium">{active.model}</p>
-                    {!active.device && !active.material_type && (
-                      <Choice
-                        label={w(
-                          "设备或物料类型",
-                          "Equipment or material type",
-                        )}
-                        value=""
-                        options={[
-                          ["", w("请选择", "Select type")],
-                          ...[
-                            "server",
-                            "switch",
-                            "storage",
-                            "rack_scale_system",
-                            "cable",
-                            "optic",
-                          ].map((kind): [string, string] => [
-                            kind,
-                            kindLabel(kind),
-                          ]),
-                        ]}
-                        onChange={(kind) => {
-                          if (!kind) return;
-                          const issue = w(
-                            "请选择型号配置",
-                            "Select a configuration",
-                          );
-                          if (kind === "cable" || kind === "optic") {
-                            editRow({ ...active, material_type: kind, issue });
-                            return;
-                          }
-                          const purpose =
-                            kind === "storage"
-                              ? "storage"
-                              : kind === "rack_scale_system"
-                                ? "compute"
-                                : "";
-                          editRow({
-                            ...active,
-                            issue,
-                            device: {
-                              group_key: `${category.toUpperCase()}-${active.row}-${newPlanningID().slice(0, 8)}`,
-                              asset_type: kind,
-                              model_description: active.model,
-                              purpose,
-                              quantity: active.quantity,
-                            },
-                          });
-                        }}
-                      />
-                    )}
-                    {active.device && !active.device.purpose && (
-                      <Choice
-                        label={w("设备角色", "Equipment role")}
-                        value={active.device.role ?? ""}
-                        options={[
-                          ["", w("请选择", "Select role")],
-                          ...Object.entries(roles)
-                            .filter(([role]) =>
-                              active.device?.asset_type === "switch"
-                                ? ["leaf", "spine", "super_spine"].includes(
-                                    role,
-                                  ) ||
-                                  role.includes("switch") ||
-                                  role === "oob_aggregation"
-                                : role.endsWith("_server") ||
-                                  role.endsWith("_compute"),
-                            )
-                            .map(([role, name]): [string, string] => [
-                              role,
-                              w(...name),
-                            ]),
-                        ]}
-                        onChange={(role) => {
-                          if (!role) return;
-                          const purpose =
-                            role === "cpu_compute"
-                              ? "cpu_compute"
-                              : role.startsWith("management")
-                                ? "management"
-                                : role.startsWith("storage_backend")
-                                  ? "storage_backend"
-                                  : role.startsWith("storage")
-                                    ? "storage"
-                                    : role.startsWith("oob")
-                                      ? "oob"
-                                      : "compute";
-                          editRow({
-                            ...active,
-                            device: { ...active.device!, role, purpose },
-                            issue: active.device!.model_revision_id
-                              ? undefined
-                              : w("请选择型号配置", "Select a configuration"),
-                          });
-                        }}
-                      />
-                    )}
-                    {(active.device || active.material_type) && (
-                      <ModelConfigurationPicker
-                        modelType={
-                          active.device?.asset_type ?? active.material_type!
-                        }
-                        initialSearch={active.model}
-                        value={
-                          active.device?.model_revision_id ??
-                          active.material?.model_revision_id ??
-                          ""
-                        }
-                        onChange={() => {}}
-                        onSelect={(id, label, configuration) => {
-                          if (active.device) {
-                            const platform =
-                              configuration?.specification.infrastructure
-                                ?.compute_platform;
-                            editRow({
-                              ...active,
-                              issue: active.device.purpose
-                                ? undefined
-                                : w(
-                                    "请选择设备用途",
-                                    "Select the equipment role",
-                                  ),
-                              device: {
-                                ...active.device,
-                                model_revision_id: id,
-                                model_description: label,
-                                platform:
-                                  active.device.purpose === "compute"
-                                    ? platform
-                                    : undefined,
-                              },
-                            });
-                          } else if (active.material_type) {
-                            editRow({
-                              ...active,
-                              issue: undefined,
-                              material: {
-                                model_revision_id: id,
-                                material_type: active.material_type,
-                                quantity: active.quantity,
-                                label,
-                              },
-                            });
-                          }
-                        }}
-                      />
-                    )}
-                  </div>
-                )}
-                {applyError && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {w(
-                      "设备组和物料分别最多 200 项，单一 SKU 最多 100,000 件。",
-                      "Up to 200 groups and material lines, and 100,000 units per SKU.",
-                    )}
-                  </p>
-                )}
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    disabled={!eligible || disabled}
-                    onClick={() => {
-                      if (apply()) {
-                        setApplyError(false);
-                        if (eligible === rows.length) {
-                          setRows([]);
-                          setOpen(undefined);
-                        }
-                      } else setApplyError(true);
-                    }}
-                  >
-                    {w(
-                      `加入 ${eligible} 条已匹配需求`,
-                      `Apply ${eligible} matched lines`,
-                    )}
-                  </Button>
-                </div>
-              </>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
-      <Sheet
-        open={open === "material"}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) setOpen(undefined);
-        }}
-      >
-        <SheetContent
-          className="w-full overflow-y-auto px-5 sm:max-w-lg"
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            materialTrigger.current?.focus();
+          )}
+        </div>
+      )}
+      {applyError && (
+        <p role="alert" className="text-sm text-destructive">
+          {w(
+            "设备组和物料分别最多 200 项，单一 SKU 最多 100,000 件。",
+            "Up to 200 groups and material lines, and 100,000 units per SKU.",
+          )}
+        </p>
+      )}
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          disabled={!eligible || disabled}
+          onClick={() => {
+            if (apply()) {
+              setApplyError(false);
+              if (eligible === rows.length) onApplied();
+            } else setApplyError(true);
           }}
         >
-          <SheetHeader className="px-0">
-            <SheetTitle>
-              {w("线缆与光模块需求", "Cable and optic demand")}
-            </SheetTitle>
-            <SheetDescription>
-              {w(
-                "按型号及规格填写本期总需求。方案用量以外的余量自动进入备件规划。",
-                "Enter total demand per SKU. Quantity beyond the selected design’s usage becomes planned spares.",
-              )}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="space-y-4">
-            {inventory.map((entry) => (
-              <div
-                key={entry.model_revision_id}
-                className="grid grid-cols-[1fr_100px_auto] items-center gap-3 border-b pb-2 text-sm"
-              >
-                <div>
-                  <div className="font-medium">
-                    {entry.label ?? entry.model_revision_id}
-                  </div>
-                  <span className="text-xs text-muted-foreground">
-                    {kindLabel(entry.material_type)}
-                  </span>
-                </div>
-                <Input
-                  type="number"
-                  min={1}
-                  max={100000}
-                  aria-label={w("需求数量", "Demand quantity")}
-                  disabled={disabled}
-                  value={entry.quantity}
-                  onChange={(e) => {
-                    const n = e.currentTarget.valueAsNumber;
-                    if (Number.isInteger(n) && n > 0 && n <= 100000)
-                      editMaterial({ ...entry, quantity: n });
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  disabled={disabled}
-                  aria-label={w("删除物料", "Remove material")}
-                  onClick={() =>
-                    change({
-                      ...value,
-                      material_demands: inventory.filter(
-                        (row) =>
-                          row.model_revision_id !== entry.model_revision_id,
-                      ),
-                    })
-                  }
-                >
-                  <Trash2 className="size-4" />
-                </Button>
-              </div>
-            ))}
-            <Choice
-              label={w("物料类型", "Material type")}
-              value={material.material_type ?? "cable"}
-              options={[
-                ["cable", kindLabel("cable")],
-                ["optic", kindLabel("optic")],
-              ]}
-              onChange={(type) =>
-                setMaterial({
-                  material_type: type as Material["material_type"],
-                  quantity: 1,
-                })
-              }
-            />
-            <ModelConfigurationPicker
-              key={material.material_type}
-              modelType={material.material_type ?? "cable"}
-              value={material.model_revision_id ?? ""}
-              onChange={() => {}}
-              onSelect={(id, label) =>
-                setMaterial({ ...material, model_revision_id: id, label })
-              }
-            />
-            <Field label={w("需求数量", "Demand quantity")}>
-              <Input
-                type="number"
-                min={1}
-                max={100000}
-                value={material.quantity ?? ""}
-                onChange={(e) =>
-                  setMaterial({
-                    ...material,
-                    quantity: e.currentTarget.valueAsNumber || undefined,
-                  })
-                }
-              />
-            </Field>
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                disabled={
-                  disabled ||
-                  !material.model_revision_id ||
-                  !Number.isInteger(material.quantity) ||
-                  material.quantity! < 1 ||
-                  material.quantity! > 100000 ||
-                  (inventory.length >= 200 &&
-                    !inventory.some(
-                      (row) =>
-                        row.model_revision_id === material.model_revision_id,
-                    ))
-                }
-                onClick={() => {
-                  const entries = new Map(
-                    inventory.map((row) => [row.model_revision_id, row]),
-                  );
-                  entries.set(
-                    material.model_revision_id!,
-                    material as Material,
-                  );
-                  change({ ...value, material_demands: [...entries.values()] });
-                  setMaterial({
-                    material_type: material.material_type,
-                    quantity: 1,
-                  });
-                }}
-              >
-                <Plus className="size-4" />
-                {w("保存物料需求", "Save material demand")}
-              </Button>
-            </div>
-          </div>
-        </SheetContent>
-      </Sheet>
+          {w(
+            `加入 ${eligible} 条已匹配需求`,
+            `Apply ${eligible} matched lines`,
+          )}
+        </Button>
+      </div>
     </div>
   );
 }

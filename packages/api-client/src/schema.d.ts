@@ -1283,13 +1283,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** 客户 BOM 识别任务记录 / List customer BOM recognition tasks */
+        get: operations["kickoffListPlanningBOMs"];
         put?: never;
         /**
-         * 识别设备物料清单 / Recognize equipment BOM
-         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         * 识别客户 BOM / Recognize customer BOM
+         * @description Queues project-scoped XLSX or CSV BOM recognition. Matched rows can be applied to a planning draft.
          */
         post: operations["kickoffRecognizePlanningBOM"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/resources/bom/{bomId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 客户 BOM 识别结果 / Customer BOM recognition results */
+        get: operations["kickoffGetPlanningBOM"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11945,12 +11963,8 @@ export interface components {
             source_document_id: string;
             mappings: components["schemas"]["KickoffPlanningColumnMap"][];
         };
-        KickoffPlanningBOMRequest: {
-            /** Format: uuid */
-            source_document_id: string;
-            /** @enum {string} */
-            category: "gpu" | "cpu" | "storage" | "network";
-        };
+        /** @enum {string} */
+        KickoffPlanningBOMCategory: "gpu" | "cpu" | "storage" | "network";
         KickoffPlanningMaterialDemand: {
             /** Format: uuid */
             model_revision_id: string;
@@ -11972,8 +11986,24 @@ export interface components {
         };
         KickoffPlanningBOM: {
             /** Format: uuid */
+            bom_id: string;
+            /** Format: uuid */
             source_document_id: string;
-            items: components["schemas"]["KickoffPlanningBOMItem"][];
+            filename: string;
+            category: components["schemas"]["KickoffPlanningBOMCategory"];
+            /** @enum {string} */
+            status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+            failure_code?: string;
+            items?: components["schemas"]["KickoffPlanningBOMItem"][];
+        };
+        KickoffPlanningBOMList: {
+            items: components["schemas"]["KickoffPlanningBOM"][];
+            next_cursor: string | null;
+            has_more: boolean;
         };
         KickoffPlanningSheet: {
             sheet: string;
@@ -25862,6 +25892,33 @@ export interface operations {
             503: components["responses"]["Error"];
         };
     };
+    kickoffListPlanningBOMs: {
+        parameters: {
+            query?: {
+                category?: components["schemas"]["KickoffPlanningBOMCategory"];
+                cursor?: string;
+                limit?: number;
+            };
+            header: {
+                "X-Project-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 按创建时间倒序的任务摘要 / Task summaries, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPlanningBOMList"];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
     kickoffRecognizePlanningBOM: {
         parameters: {
             query?: never;
@@ -25875,9 +25932,42 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KickoffPlanningBOMRequest"];
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    category: components["schemas"]["KickoffPlanningBOMCategory"];
+                };
             };
         };
+        responses: {
+            /** @description 已排队 / Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPlanningBOM"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetPlanningBOM: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+            };
+            path: {
+                bomId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description 成功 / Success */
             200: {
@@ -25888,13 +25978,8 @@ export interface operations {
                     "application/json": components["schemas"]["KickoffPlanningBOM"];
                 };
             };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
-            409: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-            503: components["responses"]["Error"];
         };
     };
     kickoffUploadPlanningResources: {

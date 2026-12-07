@@ -8482,6 +8482,57 @@ func (e KickoffNetworkPreviewInputNetworkTechnology) Valid() bool {
 	}
 }
 
+// Defines values for KickoffPlanningBOMStatus.
+const (
+	KickoffPlanningBOMStatusCancelled KickoffPlanningBOMStatus = "cancelled"
+	KickoffPlanningBOMStatusFailed    KickoffPlanningBOMStatus = "failed"
+	KickoffPlanningBOMStatusQueued    KickoffPlanningBOMStatus = "queued"
+	KickoffPlanningBOMStatusRunning   KickoffPlanningBOMStatus = "running"
+	KickoffPlanningBOMStatusSucceeded KickoffPlanningBOMStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningBOMStatus enum.
+func (e KickoffPlanningBOMStatus) Valid() bool {
+	switch e {
+	case KickoffPlanningBOMStatusCancelled:
+		return true
+	case KickoffPlanningBOMStatusFailed:
+		return true
+	case KickoffPlanningBOMStatusQueued:
+		return true
+	case KickoffPlanningBOMStatusRunning:
+		return true
+	case KickoffPlanningBOMStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningBOMCategory.
+const (
+	KickoffPlanningBOMCategoryCpu     KickoffPlanningBOMCategory = "cpu"
+	KickoffPlanningBOMCategoryGpu     KickoffPlanningBOMCategory = "gpu"
+	KickoffPlanningBOMCategoryNetwork KickoffPlanningBOMCategory = "network"
+	KickoffPlanningBOMCategoryStorage KickoffPlanningBOMCategory = "storage"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningBOMCategory enum.
+func (e KickoffPlanningBOMCategory) Valid() bool {
+	switch e {
+	case KickoffPlanningBOMCategoryCpu:
+		return true
+	case KickoffPlanningBOMCategoryGpu:
+		return true
+	case KickoffPlanningBOMCategoryNetwork:
+		return true
+	case KickoffPlanningBOMCategoryStorage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffPlanningBOMItemMaterialType.
 const (
 	KickoffPlanningBOMItemMaterialTypeCable KickoffPlanningBOMItemMaterialType = "cable"
@@ -8494,30 +8545,6 @@ func (e KickoffPlanningBOMItemMaterialType) Valid() bool {
 	case KickoffPlanningBOMItemMaterialTypeCable:
 		return true
 	case KickoffPlanningBOMItemMaterialTypeOptic:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for KickoffPlanningBOMRequestCategory.
-const (
-	KickoffPlanningBOMRequestCategoryCpu     KickoffPlanningBOMRequestCategory = "cpu"
-	KickoffPlanningBOMRequestCategoryGpu     KickoffPlanningBOMRequestCategory = "gpu"
-	KickoffPlanningBOMRequestCategoryNetwork KickoffPlanningBOMRequestCategory = "network"
-	KickoffPlanningBOMRequestCategoryStorage KickoffPlanningBOMRequestCategory = "storage"
-)
-
-// Valid indicates whether the value is a known member of the KickoffPlanningBOMRequestCategory enum.
-func (e KickoffPlanningBOMRequestCategory) Valid() bool {
-	switch e {
-	case KickoffPlanningBOMRequestCategoryCpu:
-		return true
-	case KickoffPlanningBOMRequestCategoryGpu:
-		return true
-	case KickoffPlanningBOMRequestCategoryNetwork:
-		return true
-	case KickoffPlanningBOMRequestCategoryStorage:
 		return true
 	default:
 		return false
@@ -24668,9 +24695,22 @@ type KickoffOverview struct {
 
 // KickoffPlanningBOM defines model for KickoffPlanningBOM.
 type KickoffPlanningBOM struct {
-	Items            []KickoffPlanningBOMItem `json:"items"`
-	SourceDocumentId openapi_types.UUID       `json:"source_document_id"`
+	BomId            openapi_types.UUID         `json:"bom_id"`
+	Category         KickoffPlanningBOMCategory `json:"category"`
+	CreatedAt        *time.Time                 `json:"created_at,omitempty"`
+	FailureCode      *string                    `json:"failure_code,omitempty"`
+	Filename         string                     `json:"filename"`
+	Items            *[]KickoffPlanningBOMItem  `json:"items,omitempty"`
+	SourceDocumentId openapi_types.UUID         `json:"source_document_id"`
+	Status           KickoffPlanningBOMStatus   `json:"status"`
+	UpdatedAt        *time.Time                 `json:"updated_at,omitempty"`
 }
+
+// KickoffPlanningBOMStatus defines model for KickoffPlanningBOM.Status.
+type KickoffPlanningBOMStatus string
+
+// KickoffPlanningBOMCategory defines model for KickoffPlanningBOMCategory.
+type KickoffPlanningBOMCategory string
 
 // KickoffPlanningBOMItem defines model for KickoffPlanningBOMItem.
 type KickoffPlanningBOMItem struct {
@@ -24687,14 +24727,12 @@ type KickoffPlanningBOMItem struct {
 // KickoffPlanningBOMItemMaterialType defines model for KickoffPlanningBOMItem.MaterialType.
 type KickoffPlanningBOMItemMaterialType string
 
-// KickoffPlanningBOMRequest defines model for KickoffPlanningBOMRequest.
-type KickoffPlanningBOMRequest struct {
-	Category         KickoffPlanningBOMRequestCategory `json:"category"`
-	SourceDocumentId openapi_types.UUID                `json:"source_document_id"`
+// KickoffPlanningBOMList defines model for KickoffPlanningBOMList.
+type KickoffPlanningBOMList struct {
+	HasMore    bool                 `json:"has_more"`
+	Items      []KickoffPlanningBOM `json:"items"`
+	NextCursor *string              `json:"next_cursor"`
 }
-
-// KickoffPlanningBOMRequestCategory defines model for KickoffPlanningBOMRequest.Category.
-type KickoffPlanningBOMRequestCategory string
 
 // KickoffPlanningCableCandidate defines model for KickoffPlanningCableCandidate.
 type KickoffPlanningCableCandidate struct {
@@ -33443,11 +33481,30 @@ type KickoffUploadPlanningResourcesParams struct {
 	IdempotencyKey string             `json:"Idempotency-Key"`
 }
 
+// KickoffListPlanningBOMsParams defines parameters for KickoffListPlanningBOMs.
+type KickoffListPlanningBOMsParams struct {
+	Category   *KickoffPlanningBOMCategory `form:"category,omitempty" json:"category,omitempty"`
+	Cursor     *string                     `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *int                        `form:"limit,omitempty" json:"limit,omitempty"`
+	XProjectID openapi_types.UUID          `json:"X-Project-ID"`
+}
+
+// KickoffRecognizePlanningBOMMultipartBody defines parameters for KickoffRecognizePlanningBOM.
+type KickoffRecognizePlanningBOMMultipartBody struct {
+	Category KickoffPlanningBOMCategory `json:"category"`
+	File     openapi_types.File         `json:"file"`
+}
+
 // KickoffRecognizePlanningBOMParams defines parameters for KickoffRecognizePlanningBOM.
 type KickoffRecognizePlanningBOMParams struct {
 	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
 	XCSRFToken     string             `json:"X-CSRF-Token"`
 	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffGetPlanningBOMParams defines parameters for KickoffGetPlanningBOM.
+type KickoffGetPlanningBOMParams struct {
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
 }
 
 // KickoffListRoomDrawingsParams defines parameters for KickoffListRoomDrawings.
@@ -35503,8 +35560,8 @@ type KickoffInteractiveProposalJSONRequestBody = KickoffInteractiveProposalReque
 // KickoffUploadPlanningResourcesMultipartRequestBody defines body for KickoffUploadPlanningResources for multipart/form-data ContentType.
 type KickoffUploadPlanningResourcesMultipartRequestBody KickoffUploadPlanningResourcesMultipartBody
 
-// KickoffRecognizePlanningBOMJSONRequestBody defines body for KickoffRecognizePlanningBOM for application/json ContentType.
-type KickoffRecognizePlanningBOMJSONRequestBody = KickoffPlanningBOMRequest
+// KickoffRecognizePlanningBOMMultipartRequestBody defines body for KickoffRecognizePlanningBOM for multipart/form-data ContentType.
+type KickoffRecognizePlanningBOMMultipartRequestBody KickoffRecognizePlanningBOMMultipartBody
 
 // KickoffRecognizeRoomDrawingMultipartRequestBody defines body for KickoffRecognizeRoomDrawing for multipart/form-data ContentType.
 type KickoffRecognizeRoomDrawingMultipartRequestBody KickoffRecognizeRoomDrawingMultipartBody
@@ -39599,9 +39656,15 @@ type ServerInterface interface {
 	// KickoffUploadPlanningResources 导入现场资料 / Upload project resources
 	// (POST /kickoff/interactive/resources)
 	KickoffUploadPlanningResources(w http.ResponseWriter, r *http.Request, params KickoffUploadPlanningResourcesParams)
-	// KickoffRecognizePlanningBOM 识别设备物料清单 / Recognize equipment BOM
+	// KickoffListPlanningBOMs 客户 BOM 识别任务记录 / List customer BOM recognition tasks
+	// (GET /kickoff/interactive/resources/bom)
+	KickoffListPlanningBOMs(w http.ResponseWriter, r *http.Request, params KickoffListPlanningBOMsParams)
+	// KickoffRecognizePlanningBOM 识别客户 BOM / Recognize customer BOM
 	// (POST /kickoff/interactive/resources/bom)
 	KickoffRecognizePlanningBOM(w http.ResponseWriter, r *http.Request, params KickoffRecognizePlanningBOMParams)
+	// KickoffGetPlanningBOM 客户 BOM 识别结果 / Customer BOM recognition results
+	// (GET /kickoff/interactive/resources/bom/{bomId})
+	KickoffGetPlanningBOM(w http.ResponseWriter, r *http.Request, bomId openapi_types.UUID, params KickoffGetPlanningBOMParams)
 	// KickoffListRoomDrawings 施工图识别任务记录 / List room drawing tasks
 	// (GET /kickoff/interactive/resources/drawings)
 	KickoffListRoomDrawings(w http.ResponseWriter, r *http.Request, params KickoffListRoomDrawingsParams)
@@ -65661,6 +65724,90 @@ func (siw *ServerInterfaceWrapper) KickoffUploadPlanningResources(w http.Respons
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffListPlanningBOMs operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListPlanningBOMs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListPlanningBOMsParams
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", r.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "category"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListPlanningBOMs(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffRecognizePlanningBOM operation middleware
 func (siw *ServerInterfaceWrapper) KickoffRecognizePlanningBOM(w http.ResponseWriter, r *http.Request) {
 
@@ -65743,6 +65890,60 @@ func (siw *ServerInterfaceWrapper) KickoffRecognizePlanningBOM(w http.ResponseWr
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.KickoffRecognizePlanningBOM(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetPlanningBOM operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetPlanningBOM(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "bomId" -------------
+	var bomId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "bomId", r.PathValue("bomId"), &bomId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bomId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffGetPlanningBOMParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetPlanningBOM(w, r, bomId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -79243,7 +79444,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/generations/{generationId}/select", wrapper.KickoffSelectPlanningSolution)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/proposal", wrapper.KickoffInteractiveProposal)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources", wrapper.KickoffUploadPlanningResources)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/resources/bom", wrapper.KickoffListPlanningBOMs)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/bom", wrapper.KickoffRecognizePlanningBOM)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/resources/bom/{bomId}", wrapper.KickoffGetPlanningBOM)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/resources/drawings", wrapper.KickoffListRoomDrawings)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/drawings", wrapper.KickoffRecognizeRoomDrawing)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/resources/drawings/{drawingId}", wrapper.KickoffGetRoomDrawing)
