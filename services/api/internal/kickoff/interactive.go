@@ -549,6 +549,11 @@ func (s *Service) stageInteractive(w http.ResponseWriter, r *http.Request) error
 				fields = append(fields, map[string]any{"field_path": field, "source_kind": "human_decision", "project_evidence_ref": ev, "knowledge_evidence_ref": nil, "resolved_locator": map[string]any{"kind": "json_pointer", "pointer": fmt.Sprintf("/items/%d/attributes/%s", n, field)}, "raw_value": value, "normalized_value": value, "resolution_rule_ref": "interactive-output-v1"})
 			}
 			content := map[string]any{"candidate_id": candidate, "entity_type": item.EntityType, "attributes": attrs, "identity_candidates": []any{}, "relationships": []any{}, "field_evidence": fields, "knowledge_evidence_refs": []any{}, "unresolved_fields": []string{}, "warnings": []string{}}
+			if generationID != nil && item.EntityType == "device" {
+				if key := generatedPlanningDeviceKey(item.ItemKey); key != "" {
+					content["planning_device_key"] = key
+				}
+			}
 			evidenceRows = append(evidenceRows, []any{ev, id, source, marsh(map[string]any{"kind": "json_pointer", "pointer": fmt.Sprintf("/items/%d", n)}), marsh(item), marsh(item), "interactive-output-v1"})
 			resolution := map[string]any{}
 			if item.ModelRevisionId != nil {

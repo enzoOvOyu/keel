@@ -661,6 +661,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			if err != nil {
 				return err
 			}
+			restorePlanningDeviceKeys(records)
 			variant := prepared[key].input
 			var rewire []c.KickoffEngineeringProposal
 			if planning.CableRoutingChanged(priorInput, input) {
@@ -746,6 +747,11 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 	defer tx.Rollback(ctx)
 	if e = fence(ctx, tx, j); e != nil {
+		return e
+	}
+	if e = assignPlanningDeviceNames(ctx, tx, j.TenantID, j.ProjectID, principal.DeploymentID, result, func(key string) []c.KickoffInteractiveDeviceGroup {
+		return prepared[key].input.DeviceGroups
+	}); e != nil {
 		return e
 	}
 	ms := func(t time.Duration) float32 { return float32(t.Microseconds()) / 1000 }

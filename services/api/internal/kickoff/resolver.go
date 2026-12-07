@@ -84,7 +84,11 @@ func (v *reviewCandidate) issue(code, message, field string) {
 	v.Rules = append(v.Rules, map[string]any{"result_id": uuid.NewSHA1(v.ID, []byte(code+field)), "rule_id": code, "rule_revision": "kickoff-resolve-v1", "entity_ref": v.ID.String(), "field_path": field, "status": "unknown", "severity": "error", "message": message, "evidence_refs": candidateEvidence(*v), "blocks_scenarios": []string{"topology", "fabric", "provisioning"}, "conflict_refs": []uuid.UUID{}})
 }
 func planningKey(project uuid.UUID, a map[string]any) string {
-	sum := sha256.Sum256([]byte(project.String() + "\x00" + textField(a, "asset_type") + "\x00" + textField(a, "display_name")))
+	return planningDeviceIdentity(project, textField(a, "asset_type"), textField(a, "display_name"))
+}
+
+func planningDeviceIdentity(project uuid.UUID, kind, key string) string {
+	sum := sha256.Sum256([]byte(project.String() + "\x00" + kind + "\x00" + key))
 	return "kickoff:" + hex.EncodeToString(sum[:])
 }
 
@@ -111,6 +115,11 @@ func (s *Service) resolveCandidatesWithInventory(ctx context.Context, db databas
 		a := attributes(*v)
 		v.PlanningKey = planningKey(project, a)
 		name, rackResource := textField(a, "display_name"), ""
+		if v.Generation != nil {
+			if key := textField(v.Content, "planning_device_key"); key != "" {
+				v.PlanningKey = planningDeviceIdentity(project, textField(a, "asset_type"), key)
+			}
+		}
 		if v.Generation != nil && textField(a, "asset_type") == "rack" {
 			fields, _ := a["engineering"].(map[string]any)
 			rackResource = textField(fields, "location.rack_resource_key")

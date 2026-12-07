@@ -5,9 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -303,6 +305,24 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 		t.Fatal("no partial solution")
 	}
 	call("GET", wbBase+"/generations/"+gid+"/records?solution=balanced&limit=1", nil, "", 200)
+	readDeviceNames := func(id string) map[string]string {
+		t.Helper()
+		out := map[string]string{}
+		for _, row := range call("GET", wbBase+"/generations/"+id+"/records?solution=balanced&kind=device&limit=10", nil, "", 200)["items"].([]any) {
+			record := row.(map[string]any)
+			name := record["label"].(string)
+			item := record["item"].(map[string]any)
+			if !strings.Contains(name, "-srv-gpu-") || item["attributes"].(map[string]any)["display_name"] != name {
+				t.Fatal("invalid planned device name", record)
+			}
+			out[item["item_key"].(string)] = name
+		}
+		if len(out) != 2 {
+			t.Fatal("missing generated devices", out)
+		}
+		return out
+	}
+	deviceNames := readDeviceNames(gid)
 	var recalculatedGeneration string
 	t.Run("cable recalculation keeps prior catalog snapshot", func(t *testing.T) {
 		principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &projectID}
@@ -343,6 +363,9 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 				t.Fatal("latest catalog leaked into pinned generation")
 			}
 		}
+		if got := readDeviceNames(nextID); !maps.Equal(got, deviceNames) {
+			t.Fatal("cable recalculation changed device names", got, deviceNames)
+		}
 	})
 
 	stagedRun := call("POST", wbBase+"/generations/"+gid+"/select", map[string]any{"solution_key": "balanced", "expected_input_version": 1}, "workbench-stage", 202)
@@ -380,7 +403,8 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 	}
 
 	t.Run("selected breakout branches are present in the committed snapshot", func(t *testing.T) {
-		for _, device := range []string{"branch-leaf", "branch-nic"} {
+		nicDevice := deviceNames["device:compute-00001"]
+		for _, device := range []string{"branch-leaf", nicDevice} {
 			insertPlanningItem := func(key, kind, state, entity string, attrs map[string]any) {
 				t.Helper()
 				item := map[string]any{"item_key": key, "entity_type": entity, "attributes": attrs}
@@ -388,10 +412,12 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 				exec(`INSERT INTO kickoff.planning_record(generation_id,solution_key,record_key,kind,record) VALUES($1,'balanced',$2,$3,$4)`,
 					recalculatedGeneration, key, kind, marsh(record))
 			}
-			insertPlanningItem("10-fixture:"+device, "device", "planned", "device", map[string]any{"asset_type": "switch", "display_name": device})
+			if device != nicDevice {
+				insertPlanningItem("10-fixture:"+device, "device", "planned", "device", map[string]any{"asset_type": "switch", "display_name": device})
+			}
 			for _, name := range []string{"swp1s0", "swp1s1"} {
 				insertPlanningItem("30-fixture:"+device+":"+name, "port", "planned", "port", map[string]any{"display_name": device, "port_name": name, "port_kind": "ethernet", "supported_speed_bps": []int64{400_000_000_000}})
-				if device == "branch-nic" {
+				if device == nicDevice {
 					insertPlanningItem("40-fixture:"+name, "connection", "assembly_sku", "physical_connection", map[string]any{
 						"endpoint_a_device": "branch-leaf", "endpoint_a_port": name, "endpoint_b_device": device, "endpoint_b_port": name,
 						"engineering": map[string]string{"network.technology": "ethernet", "network.purpose": "compute", "network.planning_source": "interactive", "network.planning_plane": "A",
@@ -408,6 +434,15 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 			receipt := call("GET", "/kickoff/imports/"+importID, nil, "", 200)
 			if receipt["state"] == "completed" {
 				revision := receipt["versions"].(map[string]any)["committed_cmdb_revision_id"].(string)
+				for key, name := range deviceNames {
+					var fixedName, stableKey string
+					if err := pool.QueryRow(ctx, `SELECT a.display_name,a.planned_asset_key
+ FROM cmdb.revision_member m JOIN cmdb.asset_version a ON a.tenant_id=m.tenant_id AND a.ci_id=m.assets_ref AND a.revision=m.version_number
+ WHERE m.revision_id=$1 AND m.section='assets' AND a.display_name=$2`, revision, name).Scan(&fixedName, &stableKey); err != nil ||
+						fixedName != name || stableKey != planningDeviceIdentity(projectID, "server", generatedPlanningDeviceKey(key)) {
+						t.Fatal("fixed CMDB revision lost the planned name or identity", key, fixedName, stableKey, err)
+					}
+				}
 				var previousRackIncluded, previousRackAssigned bool
 				if err := pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM cmdb.revision_member WHERE revision_id=$1 AND section='assets' AND object_id=$2),
  EXISTS(SELECT 1 FROM cmdb.project_ci_assignment WHERE project_id=$3 AND ci_id=$2 AND valid_to IS NULL AND recorded_to IS NULL)`, revision, asset, projectID).Scan(&previousRackIncluded, &previousRackAssigned); err != nil || previousRackIncluded || !previousRackAssigned {
@@ -429,8 +464,8 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 					t.Fatalf("Topology did not consume both branches: %+v", topology)
 				}
 				first := members[0].(map[string]any)
-				target := uuid.MustParse(first["owner_asset_a_id"].(string))
-				peer := uuid.MustParse(first["owner_asset_b_id"].(string))
+				target := uuid.MustParse(first["owner_asset_b_id"].(string))
+				peer := uuid.MustParse(first["owner_asset_a_id"].(string))
 				fixed := uuid.MustParse(revision)
 				principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &projectID}
 				paths, err := facts.ProvisionBootPaths(ctx, principal, fixed, fixed, []uuid.UUID{target}, []uuid.UUID{peer})

@@ -57,6 +57,7 @@ import {
 } from "./planning-review-data";
 import { ComputeWiringChoice, solutionTitle } from "./ComputeAccessComparison";
 import { PlanningSummary } from "./PlanningSummary";
+import { PlanningNamingRule } from "./PlanningNamingRule";
 import { PlanningPlacementCanvas } from "./PlanningPlacementCanvas";
 import { computeQuantityConflict } from "./planning-review-input";
 import {
@@ -615,6 +616,7 @@ export function PlanningReview({
               {new Date(generation.created_at).toLocaleString()}
             </p>
           </div>
+          <PlanningNamingRule w={w} />
         </div>
         {choices.length > 1 && (
           <ComputeWiringChoice solutions={choices} selected={selectedSolution} staged={generation.staged_solution}
