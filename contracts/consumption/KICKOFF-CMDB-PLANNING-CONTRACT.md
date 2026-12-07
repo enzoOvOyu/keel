@@ -38,4 +38,10 @@ Kickoff 1.49.0 的交互式装机交接以指定已入库的 generation 为起�
 
 集中检查按已选方案的型号修订读取 `records?kind=spare_sku`。每行的 `quantity` 是实施用量，`planned_spare_quantity` 是生成器已划出的备件，`additional_spare_quantity` 是确认时另行增加的备件。本期设备需求、带型号的柜体与柜内部件、已选定型号的采购物料参加汇总。散件数量以件计，线缆以根计。
 
-同一代方案首次提交 `select` 时，可通过 `additional_spares` 按型号修订传入额外数量。整机逐台生成规划 CI，线缆与模块按 SKU 成批，批数量保存在 `source_details.engineering["planning.stock_quantity"]`。已确认备件沿 CMDB 时态项目归属 `assignment_role=spare` 入备件库。Fabric 和 Provision 按固定 Revision 的归属筛选实施目标。
+交互式工程输入的 `material_demands` 按已发布型号修订登记线缆和光模块数量。每套方案独立按相同 SKU 的选定物料用量计算备件，公式为 `max(录入需求 − 本期使用, 0)`。只出现于候选列表的型号不计用量。用量超过需求时报告差额。集中核查的 `requested_material_quantity` 返回原录入数量。用户确认方案后，正数余量按 SKU 成批入库，批数量保存在 `source_details.engineering["planning.stock_quantity"]`。
+
+整机等其他类型仍可在首次提交 `select` 时通过 `additional_spares` 按型号修订追加。已确认备件沿 CMDB 时态项目归属 `assignment_role=spare` 入备件库。Fabric 和 Provision 按固定 Revision 的归属筛选实施目标。
+
+## 客户 BOM
+
+GPU、CPU、存储和网络客户 BOM 复用交互式资源上传及 XLSX／CSV 解析。识别接口返回源工作表、行号、数量、设备用途及唯一匹配的已发布型号配置。多配置同名、未知用途和无效数量留待核对。用户应用后的设备进入 `device_groups`，线缆和光模块进入 `material_demands`。同一份清单的重复物料行按 SKU 合计，应用时更新草稿中对应 SKU 的需求数量。

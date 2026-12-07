@@ -1241,6 +1241,7 @@ export function PlanningReview({
                     <tr>
                       {[
                         w("型号 / SKU", "Model / SKU"),
+                        w("录入需求", "Entered demand"),
                         w("本期使用", "In use"),
                         w("方案备件", "Planned spares"),
                         w("额外备件", "Additional spares"),
@@ -1257,9 +1258,13 @@ export function PlanningReview({
                       const sku = r.record_key,
                         used = r.quantity ?? 0,
                         planned = r.planned_spare_quantity ?? 0;
+                      const material =
+                        r.asset_type === "cable" || r.asset_type === "optic";
                       const extra = locked
                         ? (r.additional_spare_quantity ?? 0)
-                        : (extraSpares[sku] ?? 0);
+                        : material
+                          ? 0
+                          : (extraSpares[sku] ?? 0);
                       return (
                         <tr key={sku} className="border-b last:border-0">
                           <td className="px-3 py-2 font-medium">
@@ -1270,10 +1275,11 @@ export function PlanningReview({
                               </span>
                             )}
                           </td>
+                          <td className="px-3 tabular-nums">{r.requested_material_quantity ?? "—"}</td>
                           <td className="px-3">{used}</td>
                           <td className="px-3">{planned}</td>
                           <td className="px-3">
-                            {locked || !canStage ? (
+                            {locked || !canStage || material ? (
                               extra
                             ) : (
                               <Input

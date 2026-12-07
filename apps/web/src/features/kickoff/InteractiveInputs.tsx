@@ -59,6 +59,7 @@ import {
   MapPin,
   LayoutGrid,
 } from "lucide-react";
+import { DeviceBOM } from "./DeviceBOM";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
@@ -1215,6 +1216,7 @@ export function PlanningInputs({
               </Button>
             </div>
           </div>
+          <DeviceBOM value={value} change={change} disabled={disabled} w={w} />
           <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
             <Input
               className="h-9 max-w-xs"

@@ -1,4 +1,4 @@
-import { useDeferredValue, useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import { useTranslation } from "react-i18next";
@@ -8,6 +8,7 @@ import { Input } from "@keel/ui/components/input";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import {
   Cable,
+  Check,
   Cpu,
   Database,
   Network,
@@ -75,7 +76,7 @@ export function NetworkPlanningInputs({
   effectiveSolution,
   review,
   opticProfiles,
-  change,
+  change: updateInput,
   focus,
   disabled,
 }: {
@@ -653,23 +654,54 @@ export function NetworkPlanningInputs({
         intent: group.intent?.link_gbps ? group.intent : undefined,
       })),
   } satisfies PreviewInput;
+  const canvas = {
+    input: value,
+    group: activeGroup,
+    demand,
+    computePattern: selectedPattern ? w(...selectedPattern) : "",
+    computeTechnology: technology,
+    dualPlane,
+    separateRacks,
+    pod: req("compute").compute_pod,
+    references: scopeReferences,
+    cabling: cableLabel,
+  } satisfies Omit<
+    ComponentProps<typeof NetworkIntentCanvas>,
+    "linkRates" | "ratesStatus" | "w" | "onEdit"
+  >;
+  const [unconfirmed, setUnconfirmed] = useState<{
+    canvas: typeof canvas;
+    input: PreviewInput;
+  }>();
+  const [canvasRevision, setCanvasRevision] = useState(0);
+  const staged =
+    unconfirmed?.canvas.group === activeGroup ? unconfirmed : undefined;
+  const change = (next: InputModel) => {
+    setUnconfirmed((previous) =>
+      previous?.canvas.group === activeGroup
+        ? previous
+        : { canvas, input: previewInput },
+    );
+    updateInput(next);
+  };
+  const drawn = staged?.canvas ?? canvas;
+  const drawingInput = staged?.input ?? previewInput;
   const previewKey = JSON.stringify({
     group: activeGroup,
-    input: previewInput,
+    input: drawingInput,
   });
-  const deferredPreviewKey = useDeferredValue(previewKey);
   const rates = useQuery({
     queryKey: [
       "interactive",
       scope?.project_id,
       scope?.deployment_id,
       "network-link-preview",
-      deferredPreviewKey,
+      previewKey,
     ],
-    enabled: !!scope?.project_id && previewInput.device_groups.length > 0,
+    enabled: !!scope?.project_id && drawingInput.device_groups.length > 0,
     staleTime: 60_000,
     queryFn: async ({ signal }) => {
-      const draft = JSON.parse(deferredPreviewKey) as {
+      const draft = JSON.parse(previewKey) as {
         group: string;
         input: PreviewInput;
       };
@@ -686,8 +718,7 @@ export function NetworkPlanningInputs({
     },
   });
   const updatingRates =
-    (deferredPreviewKey !== previewKey || rates.isPending) &&
-    previewInput.device_groups.length > 0;
+    rates.isPending && drawingInput.device_groups.length > 0;
   const capabilityRevisions =
     editing && editing !== "cabling"
       ? [
@@ -1170,6 +1201,28 @@ export function NetworkPlanningInputs({
                 </div>
               ),
             )}
+            <div className="space-y-2 py-3">
+              <Button
+                type="button"
+                className="w-full"
+                disabled={disabled || !previewInput.device_groups.length}
+                onClick={() => {
+                  setUnconfirmed(undefined);
+                  setCanvasRevision((revision) => revision + 1);
+                }}
+              >
+                <Check className="size-4" />
+                {w("确认网络设置", "Confirm network settings")}
+              </Button>
+              {staged && (
+                <p className="text-xs text-muted-foreground" aria-live="polite">
+                  {w(
+                    "有待应用到画布的修改。",
+                    "Changes are ready to apply to the canvas.",
+                  )}
+                </p>
+              )}
+            </div>
           </div>
           <div className="min-w-0 overflow-hidden rounded-xl border bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
@@ -1197,16 +1250,8 @@ export function NetworkPlanningInputs({
               )}
             </div>
             <NetworkIntentCanvas
-              input={value}
-              group={activeGroup}
-              demand={demand}
-              computePattern={selectedPattern ? w(...selectedPattern) : ""}
-              computeTechnology={technology}
-              dualPlane={dualPlane}
-              separateRacks={separateRacks}
-              pod={req("compute").compute_pod}
-              references={scopeReferences}
-              cabling={cableLabel}
+              key={canvasRevision}
+              {...drawn}
               linkRates={updatingRates ? undefined : rates.data}
               ratesStatus={
                 updatingRates ? "loading" : rates.isError ? "error" : "ready"

@@ -25,9 +25,10 @@ import (
 // Resource sheets use the existing streaming XLSX/CSV parser. Neither a new parser
 // nor the source-import project mode is involved. Parsed rows stay in object storage.
 type resourceTable struct {
-	Section string     `json:"section"`
-	Headers []string   `json:"headers"`
-	Rows    [][]string `json:"rows"`
+	Section    string     `json:"section"`
+	Headers    []string   `json:"headers"`
+	Rows       [][]string `json:"rows"`
+	RowNumbers []int      `json:"row_numbers,omitempty"`
 }
 
 func (s *Service) uploadPlanningResources(w http.ResponseWriter, r *http.Request) error {
@@ -83,6 +84,7 @@ func (s *Service) uploadPlanningResources(w http.ResponseWriter, r *http.Request
 			values = append(values, cell.Raw)
 		}
 		t.Rows = append(t.Rows, values)
+		t.RowNumbers = append(t.RowNumbers, row.Number)
 		return nil
 	})
 	if e != nil {
@@ -137,6 +139,31 @@ func (s *Service) uploadPlanningResources(w http.ResponseWriter, r *http.Request
 	iam.JSON(w, 201, summary)
 	return nil
 }
+func (s *Service) planningResourceTables(r *http.Request, project, source uuid.UUID) ([]resourceTable, error) {
+	var key string
+	e := s.IAM.Pool.QueryRow(r.Context(), `SELECT p.parsed_object_key FROM kickoff.planning_resource_file p JOIN kickoff.source_document f USING(source_document_id) WHERE p.source_document_id=$1 AND f.tenant_id=$2 AND f.project_id=$3 AND f.deployment_id IS NOT DISTINCT FROM $4::uuid AND f.scan_state='scan_passed'`, source, iam.Current(r).TenantID, project, iam.Current(r).DeploymentID).Scan(&key)
+	if e == pgx.ErrNoRows {
+		return nil, iam.Missing
+	}
+	if e != nil {
+		return nil, e
+	}
+	store, e := s.Store(r.Context())
+	if e != nil {
+		return nil, e
+	}
+	body, e := store.Get(r.Context(), key)
+	if e != nil {
+		return nil, e
+	}
+	defer body.Close()
+	tables := []resourceTable{}
+	if e = json.NewDecoder(body).Decode(&tables); e != nil {
+		return nil, e
+	}
+	return tables, nil
+}
+
 func (s *Service) mapPlanningResources(w http.ResponseWriter, r *http.Request) error {
 	project, e := s.interactiveScope(r, s.IAM.Pool, "kickoff.import.create")
 	if e != nil {
@@ -146,25 +173,8 @@ func (s *Service) mapPlanningResources(w http.ResponseWriter, r *http.Request) e
 	if e = iam.Decode(r, &in); e != nil {
 		return e
 	}
-	var key string
-	e = s.IAM.Pool.QueryRow(r.Context(), `SELECT p.parsed_object_key FROM kickoff.planning_resource_file p JOIN kickoff.source_document f USING(source_document_id) WHERE p.source_document_id=$1 AND f.tenant_id=$2 AND f.project_id=$3 AND f.deployment_id IS NOT DISTINCT FROM $4::uuid AND f.scan_state='scan_passed'`, in.SourceDocumentId, iam.Current(r).TenantID, project, iam.Current(r).DeploymentID).Scan(&key)
-	if e == pgx.ErrNoRows {
-		return iam.Missing
-	}
+	tables, e := s.planningResourceTables(r, project, in.SourceDocumentId)
 	if e != nil {
-		return e
-	}
-	store, e := s.Store(r.Context())
-	if e != nil {
-		return e
-	}
-	body, e := store.Get(r.Context(), key)
-	if e != nil {
-		return e
-	}
-	defer body.Close()
-	tables := []resourceTable{}
-	if e = json.NewDecoder(body).Decode(&tables); e != nil {
 		return e
 	}
 	out := c.KickoffPlanningMapped{SourceDocumentId: in.SourceDocumentId, Resources: []c.KickoffInteractiveRackResource{}, DeviceGroups: []c.KickoffInteractiveDeviceGroup{}, PathSegments: []c.KickoffPlanningPath{}, Issues: []c.KickoffPlanningIssue{}}

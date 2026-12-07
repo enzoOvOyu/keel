@@ -151,6 +151,7 @@ func (s *Service) Register(m *http.ServeMux) {
 		"GET /kickoff/interactive/resources/drawings/{drawingId}/pages/{page}":       s.getRoomDrawingPage,
 		"POST /kickoff/interactive/resources/drawings/{drawingId}/layout":            s.applyRoomDrawing,
 		"POST /kickoff/interactive/resources/map":                                    s.mapPlanningResources,
+		"POST /kickoff/interactive/resources/bom":                                    s.recognizePlanningBOM,
 		"GET /kickoff/interactive/plans/{planId}/generations":                        s.listGenerations,
 		"POST /kickoff/interactive/plans/{planId}/generations":                       s.generatePlanning,
 		"GET /kickoff/interactive/plans/{planId}/generations/{generationId}":         s.getGeneration,

@@ -112,6 +112,16 @@ func validatePlanningInput(in c.KickoffInteractiveInput) error {
 	if strings.TrimSpace(in.DisplayName) == "" || len(in.DeviceGroups) < 1 || len(in.DeviceGroups) > 200 || len(in.Resources) > 2000 {
 		return iam.Invalid
 	}
+	demandSKUs := map[uuid.UUID]bool{}
+	if len(deref(in.MaterialDemands)) > 200 {
+		return iam.Invalid
+	}
+	for _, demand := range deref(in.MaterialDemands) {
+		if demand.ModelRevisionId == uuid.Nil || !demand.MaterialType.Valid() || demand.Quantity < 1 || demand.Quantity > 100000 || demandSKUs[demand.ModelRevisionId] {
+			return iam.Invalid
+		}
+		demandSKUs[demand.ModelRevisionId] = true
+	}
 	for _, r := range in.Resources {
 		if r.AvailablePowerW == nil || *r.AvailablePowerW <= 0 {
 			return planningError("RACK_POWER_REQUIRED", r.ResourceKey+": 请填写单柜可用功率上限 / Enter the available rack power limit")
@@ -282,7 +292,7 @@ func (s *Service) generationRecords(w http.ResponseWriter, r *http.Request) erro
 		return e
 	}
 	if r.URL.Query().Get("kind") == "spare_sku" {
-		return s.page(w, r, planningSpareSKUs+` SELECT jsonb_strip_nulls(jsonb_build_object('kind','spare_sku','record_key',sku,'status','planned','label',label,'asset_type',asset_type,'model_revision_id',sku,'length_m',length_m::numeric,'quantity',used,'planned_spare_quantity',planned,'additional_spare_quantity',extra)),sku FROM skus WHERE sku>$3 ORDER BY sku LIMIT $4`, id, r.URL.Query().Get("solution"))
+		return s.page(w, r, planningSpareSKUs+` SELECT jsonb_strip_nulls(jsonb_build_object('kind','spare_sku','record_key',sku,'status','planned','label',label,'asset_type',asset_type,'model_revision_id',sku,'length_m',length_m::numeric,'quantity',used,'planned_spare_quantity',planned,'additional_spare_quantity',extra,'requested_material_quantity',requested)),sku FROM skus WHERE sku>$3 ORDER BY sku LIMIT $4`, id, r.URL.Query().Get("solution"))
 	}
 	if r.URL.Query().Get("kind") == "connection_group" || (r.URL.Query().Get("kind") == "connection" && r.URL.Query().Get("group") != "") {
 		return s.planningConnectionRecords(w, r, id)
@@ -452,6 +462,9 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	for _, id := range deref(input.OpticChoices) {
 		ids = append(ids, id)
 	}
+	for _, demand := range deref(input.MaterialDemands) {
+		ids = append(ids, demand.ModelRevisionId)
+	}
 	reader, ok := s.CMDB.(importModelTemplates)
 	if !ok {
 		return iam.Unavailable
@@ -503,6 +516,14 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	modelTypes, e := s.planningModelTypes(ctx, *principal, catalogIDs)
 	if e != nil {
 		return e
+	}
+	materials := make(map[uuid.UUID]cm.CmdbModelRevision, len(deref(input.MaterialDemands)))
+	for _, demand := range deref(input.MaterialDemands) {
+		model, exists := models[demand.ModelRevisionId]
+		if !exists || string(modelTypes[demand.ModelRevisionId]) != string(demand.MaterialType) {
+			return planningError("MATERIAL_MODEL_REQUIRED", "请选择类型一致的已发布线缆或光模块配置 / Select a published cable or optic revision")
+		}
+		materials[demand.ModelRevisionId] = model
 	}
 	for _, choice := range deref(input.CableChoices) {
 		if model, exists := models[choice.ModelRevisionId]; exists && modelTypes[model.ModelRevisionId] == "cable" {
@@ -735,6 +756,10 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		result.Solutions[i].Issues = append(result.Solutions[i].Issues, modeIssues...)
 		result.Records[key] = slices.DeleteFunc(result.Records[key], func(record c.KickoffPlanningRecord) bool { return record.Status == "planned_spare" })
 		result.Records[key] = append(result.Records[key], spareRecords...)
+		balance, shortages := materialSpares(deref(input.MaterialDemands), materials, result.Records[key])
+		result.Records[key] = append(result.Records[key], balance...)
+		result.Solutions[i].Issues = append(result.Solutions[i].Issues, shortages...)
+		modeIssues = append(slices.Clone(modeIssues), shortages...)
 		for n, issue := range modeIssues {
 			message, count := issue.Code+": "+issue.Message, issue.Count
 			result.Records[key] = append(result.Records[key], c.KickoffPlanningRecord{RecordKey: fmt.Sprintf("90-mode:%05d", n), Kind: "issue", Label: issue.Subject, Status: string(issue.Severity), Message: &message, Quantity: &count})

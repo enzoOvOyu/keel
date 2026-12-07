@@ -1276,6 +1276,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/interactive/resources/bom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 识别设备物料清单 / Recognize equipment BOM
+         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         */
+        post: operations["kickoffRecognizePlanningBOM"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/interactive/resources": {
         parameters: {
             query?: never;
@@ -11820,6 +11840,8 @@ export interface components {
         };
         KickoffPlanningRecord: {
             planned_spare_quantity?: number;
+            /** @description Customer-entered quantity of this exact cable or optic SKU in the selected solution. */
+            requested_material_quantity?: number;
             additional_spare_quantity?: number;
             parent_label?: string;
             assembly_template_path?: string;
@@ -11922,6 +11944,36 @@ export interface components {
             /** Format: uuid */
             source_document_id: string;
             mappings: components["schemas"]["KickoffPlanningColumnMap"][];
+        };
+        KickoffPlanningBOMRequest: {
+            /** Format: uuid */
+            source_document_id: string;
+            /** @enum {string} */
+            category: "gpu" | "cpu" | "storage" | "network";
+        };
+        KickoffPlanningMaterialDemand: {
+            /** Format: uuid */
+            model_revision_id: string;
+            /** @enum {string} */
+            material_type: "cable" | "optic";
+            quantity: number;
+            label?: string;
+        };
+        KickoffPlanningBOMItem: {
+            sheet: string;
+            row: number;
+            model: string;
+            quantity: number;
+            device?: components["schemas"]["KickoffInteractiveDeviceGroup"];
+            material?: components["schemas"]["KickoffPlanningMaterialDemand"];
+            /** @enum {string} */
+            material_type?: "cable" | "optic";
+            issue?: string;
+        };
+        KickoffPlanningBOM: {
+            /** Format: uuid */
+            source_document_id: string;
+            items: components["schemas"]["KickoffPlanningBOMItem"][];
         };
         KickoffPlanningSheet: {
             sheet: string;
@@ -12218,6 +12270,8 @@ export interface components {
             site_constraints?: components["schemas"]["KickoffSitePlanningConstraints"];
             display_name: string;
             equipment_profiles: ("h100" | "h200" | "b200" | "b300" | "gb200" | "gb300")[];
+            /** @description Project cable and optic demand by exact published SKU Revision. Positive demand less selected solution usage becomes planned spare inventory. */
+            material_demands?: components["schemas"]["KickoffPlanningMaterialDemand"][];
             device_groups: components["schemas"]["KickoffInteractiveDeviceGroup"][];
             resources: components["schemas"]["KickoffInteractiveRackResource"][];
             constraints: string[];
@@ -25797,6 +25851,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KickoffPlanningMapped"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffRecognizePlanningBOM: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffPlanningBOMRequest"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPlanningBOM"];
                 };
             };
             400: components["responses"]["Error"];

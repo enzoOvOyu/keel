@@ -1,0 +1,50 @@
+package cmdb
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+	"keel/services/api/internal/iam"
+)
+
+type PlanningBOMModel struct {
+	Revision                   uuid.UUID
+	Type, Label, Platform, Key string
+}
+
+// Resolve the complete set of BOM names in one authorized catalog read.
+func (s *Service) PlanningBOMModels(ctx context.Context, actor iam.Principal, names []string) ([]PlanningBOMModel, error) {
+	tenantRead, err := s.tenantCatalogRead(importContext(ctx, &actor))
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `WITH published AS (
+ SELECT DISTINCT ON (r.variant_id) r.model_revision_id,m.model_type,m.model_name,v.name AS variant_name,
+ r.extensions,coalesce(i.compute_platform,'') AS platform,r.revision_label
+ , CASE WHEN starts_with(lower(m.model_name),lower(maker.name)||' ')
+    THEN substr(m.model_name,char_length(maker.name)+2) ELSE m.model_name END AS short_name
+ FROM cmdb.model_revision r JOIN cmdb.product_model m USING(model_id) JOIN cmdb.model_variant v USING(variant_id)
+ JOIN cmdb.manufacturer maker USING(manufacturer_id) LEFT JOIN cmdb.infrastructure_profile i USING(model_revision_id)
+ WHERE r.state='published' AND (r.tenant_id IS NULL OR (r.tenant_id=$1 AND $2))
+ ORDER BY r.variant_id,r.published_at DESC,r.model_revision_id DESC
+ )
+ SELECT DISTINCT p.model_revision_id,p.model_type,concat_ws(' · ',p.model_name,p.variant_name,p.revision_label),p.platform,keys.key
+ FROM published p
+ CROSS JOIN LATERAL (SELECT lower(btrim(x)) AS key FROM unnest(ARRAY[p.model_revision_id::text,p.model_name,
+ p.short_name,regexp_replace(p.short_name,' system$','','i'),p.variant_name,
+ p.extensions->>'manufacturer_part_number',p.extensions->>'legacy_opn']) x) keys
+ WHERE keys.key=ANY($3::text[])`, actor.TenantID, tenantRead, names)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []PlanningBOMModel{}
+	for rows.Next() {
+		var model PlanningBOMModel
+		if err := rows.Scan(&model.Revision, &model.Type, &model.Label, &model.Platform, &model.Key); err != nil {
+			return nil, err
+		}
+		out = append(out, model)
+	}
+	return out, rows.Err()
+}

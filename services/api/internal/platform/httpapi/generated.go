@@ -8482,6 +8482,48 @@ func (e KickoffNetworkPreviewInputNetworkTechnology) Valid() bool {
 	}
 }
 
+// Defines values for KickoffPlanningBOMItemMaterialType.
+const (
+	KickoffPlanningBOMItemMaterialTypeCable KickoffPlanningBOMItemMaterialType = "cable"
+	KickoffPlanningBOMItemMaterialTypeOptic KickoffPlanningBOMItemMaterialType = "optic"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningBOMItemMaterialType enum.
+func (e KickoffPlanningBOMItemMaterialType) Valid() bool {
+	switch e {
+	case KickoffPlanningBOMItemMaterialTypeCable:
+		return true
+	case KickoffPlanningBOMItemMaterialTypeOptic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningBOMRequestCategory.
+const (
+	KickoffPlanningBOMRequestCategoryCpu     KickoffPlanningBOMRequestCategory = "cpu"
+	KickoffPlanningBOMRequestCategoryGpu     KickoffPlanningBOMRequestCategory = "gpu"
+	KickoffPlanningBOMRequestCategoryNetwork KickoffPlanningBOMRequestCategory = "network"
+	KickoffPlanningBOMRequestCategoryStorage KickoffPlanningBOMRequestCategory = "storage"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningBOMRequestCategory enum.
+func (e KickoffPlanningBOMRequestCategory) Valid() bool {
+	switch e {
+	case KickoffPlanningBOMRequestCategoryCpu:
+		return true
+	case KickoffPlanningBOMRequestCategoryGpu:
+		return true
+	case KickoffPlanningBOMRequestCategoryNetwork:
+		return true
+	case KickoffPlanningBOMRequestCategoryStorage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffPlanningColumnMapDataset.
 const (
 	KickoffPlanningColumnMapDatasetDevices   KickoffPlanningColumnMapDataset = "devices"
@@ -8623,6 +8665,24 @@ func (e KickoffPlanningIssueSeverity) Valid() bool {
 	case KickoffPlanningIssueSeverityInfo:
 		return true
 	case KickoffPlanningIssueSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningMaterialDemandMaterialType.
+const (
+	KickoffPlanningMaterialDemandMaterialTypeCable KickoffPlanningMaterialDemandMaterialType = "cable"
+	KickoffPlanningMaterialDemandMaterialTypeOptic KickoffPlanningMaterialDemandMaterialType = "optic"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningMaterialDemandMaterialType enum.
+func (e KickoffPlanningMaterialDemandMaterialType) Valid() bool {
+	switch e {
+	case KickoffPlanningMaterialDemandMaterialTypeCable:
+		return true
+	case KickoffPlanningMaterialDemandMaterialTypeOptic:
 		return true
 	default:
 		return false
@@ -24076,8 +24136,11 @@ type KickoffInteractiveInput struct {
 	EquipmentProfiles []KickoffInteractiveInputEquipmentProfiles `json:"equipment_profiles"`
 	IncludeOob        *bool                                      `json:"include_oob,omitempty"`
 	IncludeStorage    *bool                                      `json:"include_storage,omitempty"`
-	NetworkTechnology KickoffInteractiveInputNetworkTechnology   `json:"network_technology"`
-	Objectives        []string                                   `json:"objectives"`
+
+	// MaterialDemands Project cable and optic demand by exact published SKU Revision. Positive demand less selected solution usage becomes planned spare inventory.
+	MaterialDemands   *[]KickoffPlanningMaterialDemand         `json:"material_demands,omitempty"`
+	NetworkTechnology KickoffInteractiveInputNetworkTechnology `json:"network_technology"`
+	Objectives        []string                                 `json:"objectives"`
 
 	// OpticChoices Optional exact optic revision per device-group port profile key returned by device demand review. Omit a key for automatic selection.
 	OpticChoices      *map[string]openapi_types.UUID   `json:"optic_choices,omitempty"`
@@ -24603,6 +24666,36 @@ type KickoffOverview struct {
 	Scope             KickoffScope        `json:"scope"`
 }
 
+// KickoffPlanningBOM defines model for KickoffPlanningBOM.
+type KickoffPlanningBOM struct {
+	Items            []KickoffPlanningBOMItem `json:"items"`
+	SourceDocumentId openapi_types.UUID       `json:"source_document_id"`
+}
+
+// KickoffPlanningBOMItem defines model for KickoffPlanningBOMItem.
+type KickoffPlanningBOMItem struct {
+	Device       *KickoffInteractiveDeviceGroup      `json:"device,omitempty"`
+	Issue        *string                             `json:"issue,omitempty"`
+	Material     *KickoffPlanningMaterialDemand      `json:"material,omitempty"`
+	MaterialType *KickoffPlanningBOMItemMaterialType `json:"material_type,omitempty"`
+	Model        string                              `json:"model"`
+	Quantity     int                                 `json:"quantity"`
+	Row          int                                 `json:"row"`
+	Sheet        string                              `json:"sheet"`
+}
+
+// KickoffPlanningBOMItemMaterialType defines model for KickoffPlanningBOMItem.MaterialType.
+type KickoffPlanningBOMItemMaterialType string
+
+// KickoffPlanningBOMRequest defines model for KickoffPlanningBOMRequest.
+type KickoffPlanningBOMRequest struct {
+	Category         KickoffPlanningBOMRequestCategory `json:"category"`
+	SourceDocumentId openapi_types.UUID                `json:"source_document_id"`
+}
+
+// KickoffPlanningBOMRequestCategory defines model for KickoffPlanningBOMRequest.Category.
+type KickoffPlanningBOMRequestCategory string
+
 // KickoffPlanningCableCandidate defines model for KickoffPlanningCableCandidate.
 type KickoffPlanningCableCandidate struct {
 	AggregateSpeedBps *int64             `json:"aggregate_speed_bps,omitempty"`
@@ -24706,6 +24799,17 @@ type KickoffPlanningMapped struct {
 	RoomLayouts      *[]KickoffRoomLayoutSpecification `json:"room_layouts,omitempty"`
 	SourceDocumentId openapi_types.UUID                `json:"source_document_id"`
 }
+
+// KickoffPlanningMaterialDemand defines model for KickoffPlanningMaterialDemand.
+type KickoffPlanningMaterialDemand struct {
+	Label           *string                                   `json:"label,omitempty"`
+	MaterialType    KickoffPlanningMaterialDemandMaterialType `json:"material_type"`
+	ModelRevisionId openapi_types.UUID                        `json:"model_revision_id"`
+	Quantity        int                                       `json:"quantity"`
+}
+
+// KickoffPlanningMaterialDemandMaterialType defines model for KickoffPlanningMaterialDemand.MaterialType.
+type KickoffPlanningMaterialDemandMaterialType string
 
 // KickoffPlanningMetric defines model for KickoffPlanningMetric.
 type KickoffPlanningMetric struct {
@@ -24849,7 +24953,10 @@ type KickoffPlanningRecord struct {
 	RackKey       *string                             `json:"rack_key,omitempty"`
 	RackLayout    *KickoffRoomLayoutRack              `json:"rack_layout,omitempty"`
 	RecordKey     string                              `json:"record_key"`
-	Resource      *KickoffInteractiveRackResource     `json:"resource,omitempty"`
+
+	// RequestedMaterialQuantity Customer-entered quantity of this exact cable or optic SKU in the selected solution.
+	RequestedMaterialQuantity *int                            `json:"requested_material_quantity,omitempty"`
+	Resource                  *KickoffInteractiveRackResource `json:"resource,omitempty"`
 
 	// RoomLayoutId Planning-only room geometry context; never a surveyed CMDB coordinate frame.
 	RoomLayoutId     *openapi_types.UUID `json:"room_layout_id,omitempty"`
@@ -33336,6 +33443,13 @@ type KickoffUploadPlanningResourcesParams struct {
 	IdempotencyKey string             `json:"Idempotency-Key"`
 }
 
+// KickoffRecognizePlanningBOMParams defines parameters for KickoffRecognizePlanningBOM.
+type KickoffRecognizePlanningBOMParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
 // KickoffListRoomDrawingsParams defines parameters for KickoffListRoomDrawings.
 type KickoffListRoomDrawingsParams struct {
 	Cursor     *string            `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -35388,6 +35502,9 @@ type KickoffInteractiveProposalJSONRequestBody = KickoffInteractiveProposalReque
 
 // KickoffUploadPlanningResourcesMultipartRequestBody defines body for KickoffUploadPlanningResources for multipart/form-data ContentType.
 type KickoffUploadPlanningResourcesMultipartRequestBody KickoffUploadPlanningResourcesMultipartBody
+
+// KickoffRecognizePlanningBOMJSONRequestBody defines body for KickoffRecognizePlanningBOM for application/json ContentType.
+type KickoffRecognizePlanningBOMJSONRequestBody = KickoffPlanningBOMRequest
 
 // KickoffRecognizeRoomDrawingMultipartRequestBody defines body for KickoffRecognizeRoomDrawing for multipart/form-data ContentType.
 type KickoffRecognizeRoomDrawingMultipartRequestBody KickoffRecognizeRoomDrawingMultipartBody
@@ -39482,6 +39599,9 @@ type ServerInterface interface {
 	// KickoffUploadPlanningResources 导入现场资料 / Upload project resources
 	// (POST /kickoff/interactive/resources)
 	KickoffUploadPlanningResources(w http.ResponseWriter, r *http.Request, params KickoffUploadPlanningResourcesParams)
+	// KickoffRecognizePlanningBOM 识别设备物料清单 / Recognize equipment BOM
+	// (POST /kickoff/interactive/resources/bom)
+	KickoffRecognizePlanningBOM(w http.ResponseWriter, r *http.Request, params KickoffRecognizePlanningBOMParams)
 	// KickoffListRoomDrawings 施工图识别任务记录 / List room drawing tasks
 	// (GET /kickoff/interactive/resources/drawings)
 	KickoffListRoomDrawings(w http.ResponseWriter, r *http.Request, params KickoffListRoomDrawingsParams)
@@ -65541,6 +65661,97 @@ func (siw *ServerInterfaceWrapper) KickoffUploadPlanningResources(w http.Respons
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffRecognizePlanningBOM operation middleware
+func (siw *ServerInterfaceWrapper) KickoffRecognizePlanningBOM(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffRecognizePlanningBOMParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffRecognizePlanningBOM(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffListRoomDrawings operation middleware
 func (siw *ServerInterfaceWrapper) KickoffListRoomDrawings(w http.ResponseWriter, r *http.Request) {
 
@@ -79032,6 +79243,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/generations/{generationId}/select", wrapper.KickoffSelectPlanningSolution)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/proposal", wrapper.KickoffInteractiveProposal)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources", wrapper.KickoffUploadPlanningResources)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/bom", wrapper.KickoffRecognizePlanningBOM)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/resources/drawings", wrapper.KickoffListRoomDrawings)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/drawings", wrapper.KickoffRecognizeRoomDrawing)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/resources/drawings/{drawingId}", wrapper.KickoffGetRoomDrawing)

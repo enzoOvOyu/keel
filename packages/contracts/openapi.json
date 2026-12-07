@@ -7274,6 +7274,94 @@
         }
       }
     },
+    "/kickoff/interactive/resources/bom": {
+      "post": {
+        "operationId": "kickoffRecognizePlanningBOM",
+        "summary": "识别设备物料清单 / Recognize equipment BOM",
+        "description": "交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffPlanningBOM"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.create",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffPlanningBOMRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/kickoff/interactive/resources": {
       "post": {
         "operationId": "kickoffUploadPlanningResources",
@@ -59766,6 +59854,11 @@
             "type": "integer",
             "minimum": 0
           },
+          "requested_material_quantity": {
+            "description": "Customer-entered quantity of this exact cable or optic SKU in the selected solution.",
+            "type": "integer",
+            "minimum": 1
+          },
           "additional_spare_quantity": {
             "type": "integer",
             "minimum": 0
@@ -60126,6 +60219,120 @@
           "source_document_id",
           "mappings"
         ]
+      },
+      "KickoffPlanningBOMRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_document_id",
+          "category"
+        ],
+        "properties": {
+          "source_document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "gpu",
+              "cpu",
+              "storage",
+              "network"
+            ]
+          }
+        }
+      },
+      "KickoffPlanningMaterialDemand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model_revision_id",
+          "material_type",
+          "quantity"
+        ],
+        "properties": {
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "material_type": {
+            "type": "string",
+            "enum": [
+              "cable",
+              "optic"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "KickoffPlanningBOMItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sheet",
+          "row",
+          "model",
+          "quantity"
+        ],
+        "properties": {
+          "sheet": {
+            "type": "string"
+          },
+          "row": {
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "device": {
+            "$ref": "#/components/schemas/KickoffInteractiveDeviceGroup"
+          },
+          "material": {
+            "$ref": "#/components/schemas/KickoffPlanningMaterialDemand"
+          },
+          "material_type": {
+            "type": "string",
+            "enum": [
+              "cable",
+              "optic"
+            ]
+          },
+          "issue": {
+            "type": "string"
+          }
+        }
+      },
+      "KickoffPlanningBOM": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_document_id",
+          "items"
+        ],
+        "properties": {
+          "source_document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningBOMItem"
+            }
+          }
+        }
       },
       "KickoffPlanningSheet": {
         "type": "object",
@@ -61532,6 +61739,14 @@
                 "gb200",
                 "gb300"
               ]
+            }
+          },
+          "material_demands": {
+            "description": "Project cable and optic demand by exact published SKU Revision. Positive demand less selected solution usage becomes planned spare inventory.",
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningMaterialDemand"
             }
           },
           "device_groups": {

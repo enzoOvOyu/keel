@@ -192,6 +192,8 @@ paths:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1plans~1{planId}~1generations
   /kickoff/interactive/resources/map:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1resources~1map
+  /kickoff/interactive/resources/bom:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1resources~1bom
   /kickoff/interactive/resources:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1resources
   /kickoff/interactive/patterns:

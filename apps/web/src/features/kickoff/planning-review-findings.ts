@@ -86,6 +86,14 @@ const network: Rule = {
 };
 
 const rules: Record<string, Rule> = {
+  MATERIAL_DEMAND_SHORTAGE: {
+    tab: "cables",
+    focus: "devices",
+    impact: [
+      "在设备需求的「线缆与光模块需求」核对该 SKU 的数量。方案用量超过录入数量时，该 SKU 没有备件。",
+      "Review the SKU quantity under Cable and optic demand. A SKU with usage above entered demand has no spares.",
+    ],
+  },
   SITE_STORAGE_APPLIANCE_LINK_MISSING: modelPorts,
   SITE_STORAGE_APPLIANCE_MISSING: sizing,
   SITE_STORAGE_CLUSTER_SIZE: sizing,
