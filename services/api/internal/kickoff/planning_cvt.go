@@ -9,11 +9,64 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/xuri/excelize/v2"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/planning"
 	c "keel/services/api/internal/kickoffclient"
 )
+
+const maxOpticalScheduleCircuits = 50_000
+
+// CVT tables use an exact first-row schema and literal cell values. Skip the
+// diagrams and other report sheets when the whole engineering workbook is returned.
+func readCVTWorksheets(ctx context.Context, path string) (map[string]*resourceTable, error) {
+	book, err := excelize.OpenFile(path, excelize.Options{RawCellValue: true, UnzipSizeLimit: 256 << 20, UnzipXMLSizeLimit: 16 << 20})
+	if err != nil {
+		return nil, err
+	}
+	defer book.Close()
+	result := map[string]*resourceTable{}
+	for _, name := range book.GetSheetList() {
+		switch strings.ToLower(strings.TrimSpace(name)) {
+		case "nodes", "links", "patch":
+			table, err := readCVTSheet(ctx, book, name)
+			if err != nil {
+				return nil, err
+			}
+			result[name] = table
+		}
+	}
+	return result, nil
+}
+
+func readCVTSheet(ctx context.Context, book *excelize.File, name string) (*resourceTable, error) {
+	rows, err := book.Rows(name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	table := &resourceTable{Section: name}
+	for number := 1; rows.Next(); number++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		values, err := rows.Columns()
+		if err != nil {
+			return nil, err
+		}
+		if !slices.ContainsFunc(values, func(s string) bool { return strings.TrimSpace(s) != "" }) {
+			continue
+		}
+		if table.Headers == nil {
+			table.Headers = values
+			continue
+		}
+		table.Rows = append(table.Rows, values)
+		table.RowNumbers = append(table.RowNumbers, number)
+	}
+	return table, rows.Error()
+}
 
 type cvtTable struct {
 	*resourceTable
@@ -229,7 +282,7 @@ func normalizeCVT(tables map[string]*cvtTable, materials cvtMaterials) ([]c.Kick
 			selected = append(selected, row)
 		}
 	}
-	if len(selected) == 0 || len(selected) > 50000 {
+	if len(selected) == 0 || len(selected) > maxOpticalScheduleCircuits {
 		return nil, fmt.Errorf("Links requires 1–50,000 circuits marked Keel-Purpose=compute")
 	}
 	segments := make(map[string]map[int]cvtRow)

@@ -173,9 +173,13 @@ export function PlanningReview({
     (s) => s.solution_key === selectedSolution,
   );
   const [referenceChoice, setReferenceChoice] = useState<Record<string, string>>({});
-  const pendingReferenceWiring = (solution?.compute_reference_choices ?? []).some(
-    group => !group.choices.some(choice => choice.feasible),
-  );
+  const referenceLaneCount = solution?.reference_connection_count ?? 0;
+  const pendingReferenceWiring = referenceLaneCount > 0 || (solution?.compute_reference_choices ?? []).some(group => {
+    const architecture = solution?.effective_network_requirements?.find(
+      requirement => requirement.network_group === group.network_group && requirement.plane === "compute",
+    )?.compute_architecture_id;
+    return !group.choices.some(choice => choice.feasible && (!architecture || choice.architecture_id === architecture));
+  });
   const spareDraftKey = `planning-spares:${planId}:${generation.generation_id}:${selectedSolution}`;
   const [extraSpares, setExtraSpares] = useState<Record<string, number>>(() =>
     JSON.parse(sessionStorage.getItem(spareDraftKey) || "{}"),
@@ -1551,7 +1555,12 @@ export function PlanningReview({
                     "规划设备、落位和连接已写入CMDB，可继续准备消费场景。",
                     "Planned devices, placements and connections are in CMDB.",
                   )
-                : w(
+                : pendingReferenceWiring && referenceLaneCount > 0 && referenceLaneCount <= 50_000
+                  ? w(
+                      "导出本方案，在 Links／Patch 中补齐已核定的线缆和配线通道，再从网络连接要求的「工程接线表」导入并重新生成。",
+                      "Export this plan, complete the approved cable and patch assignments in Links and Patch, then import the engineering wiring schedule in Network Requirements and regenerate.",
+                    )
+                  : w(
                     "确认后将当前版本的结果写入 CMDB 规划。",
                     "Confirmation writes this version to CMDB as planning facts.",
                   )}

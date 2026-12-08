@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	cm "keel/services/api/internal/cmdbclient"
+	c "keel/services/api/internal/kickoffclient"
 )
 
 func TestRubinReferencePairsKeepEachChannelUnique(t *testing.T) {
@@ -55,5 +56,37 @@ func TestRubinReferencePairsKeepEachChannelUnique(t *testing.T) {
 			}
 			occupied[port] = true
 		}
+	}
+}
+
+func TestRubinWiringUsesQualifiedCandidateInventoryAfterScheduleImport(t *testing.T) {
+	group := "compute"
+	racks := c.KickoffInteractiveDeviceGroup{GroupKey: "GPU", AssetType: "rack_scale_system", NetworkGroup: &group, Quantity: 14}
+	stock := c.KickoffInteractiveDeviceGroup{GroupKey: "FAB", AssetType: "switch", NetworkGroup: &group, Quantity: 12}
+	routes := []c.KickoffOpticalShuffleRoute{{SourceDevice: "GPU-00001/tray-01", DestinationDevice: "FAB-leaf-00001"}}
+	routes[0].PlannedCompute = &struct {
+		LineRateBps int64   `json:"line_rate_bps"`
+		Plane       string  `json:"plane"`
+		Rail        *string `json:"rail,omitempty"`
+	}{LineRateBps: rubinLaneRate, Plane: "1", Rail: ptr("1")}
+	input := c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{racks, stock},
+		SiteConstraints: &c.KickoffSitePlanningConstraints{OpticalShuffleRoutes: &routes}}
+	leaf, spine := stock, stock
+	leaf.GroupKey, leaf.Role, leaf.Quantity = "FAB-leaf", ptr("leaf"), 8
+	spine.GroupKey, spine.Role, spine.Quantity = "FAB-spine", ptr("spine"), 4
+	sizing := rubinNCPSizing(14, rubinNCPImplementations[2], 252)
+	choice := c.KickoffComputeArchitectureChoice{ArchitectureId: ptr("verified"),
+		DeviceGroups:    ptr([]c.KickoffInteractiveDeviceGroup{racks, leaf, spine}),
+		ReferenceSizing: &sizing, Feasible: ptr(true)}
+	unverified := choice
+	unverified.ArchitectureId, unverified.Feasible = ptr("unverified"), ptr(false)
+	designs := RubinDesigns([]ReferencePlan{{Input: input}},
+		[]c.KickoffPlanningReferenceChoices{{NetworkGroup: group, Choices: []c.KickoffComputeArchitectureChoice{unverified, choice}}})
+	if len(designs) != 1 || len(designs[0].Input.DeviceGroups) != 3 || designs[0].Input.DeviceGroups[1].GroupKey != leaf.GroupKey {
+		t.Fatalf("expected only the qualified inventory, got %+v", designs)
+	}
+	schedule := scheduledCompute{groups: map[string]bool{group: true}}
+	if issues := compileRubinWiring(nil, designs[0].Rubin, &schedule); len(issues) != 0 || len(schedule.links) != 0 {
+		t.Fatalf("the installed schedule must not be replaced by reference lanes: %+v", issues)
 	}
 }

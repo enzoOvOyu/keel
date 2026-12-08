@@ -33,11 +33,12 @@ func RubinDesigns(base []ReferencePlan, choices []c.KickoffPlanningReferenceChoi
 	var designs []ReferencePlan
 	for _, source := range base {
 		var groups []c.KickoffPlanningReferenceChoices
+		scheduled := scheduledComputeGroups(source.Input)
 		for _, group := range choices {
-			if scheduledComputeGroups(source.Input)[group.NetworkGroup] {
-				continue
-			}
 			group.Choices = slices.DeleteFunc(slices.Clone(group.Choices), func(choice c.KickoffComputeArchitectureChoice) bool {
+				if scheduled[group.NetworkGroup] && !value(choice.Feasible) {
+					return true
+				}
 				var leaves, spines int
 				for _, d := range value(choice.DeviceGroups) {
 					switch switchGroupRole(d) {
@@ -155,6 +156,9 @@ func compileRubinWiring(ds []device, sizingByGroup map[string]c.KickoffComputeRe
 	var issues []c.KickoffPlanningIssue
 	remaining := rubinReferenceLaneRecordBudget
 	for _, group := range slices.Sorted(maps.Keys(sizingByGroup)) {
+		if schedule.groups[group] {
+			continue
+		}
 		sizing := sizingByGroup[group]
 		sharing := 1
 		if sizing.Implementation == "SN6800-LD" {

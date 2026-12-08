@@ -22,8 +22,8 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-// Resource sheets use the existing streaming XLSX/CSV parser. Neither a new parser
-// nor the source-import project mode is involved. Parsed rows stay in object storage.
+// Resource sheets and CVT use the interactive upload path. Parsed rows stay
+// in object storage.
 type resourceTable struct {
 	Section    string     `json:"section"`
 	Headers    []string   `json:"headers"`
@@ -77,14 +77,7 @@ func (s *Service) uploadPlanningResources(w http.ResponseWriter, r *http.Request
 		return planningError("RESOURCE_SCAN_FAILED", e.Error())
 	}
 	tables := map[string]*resourceTable{}
-	e = ingestion.Parse(r.Context(), tmp.Name(), header.Filename, func(row ingestion.Row) error {
-		if purpose == "cvt_optical_schedule" {
-			switch strings.ToLower(strings.TrimSpace(row.Section)) {
-			case "nodes", "links", "patch":
-			default:
-				return nil
-			}
-		}
+	collect := func(row ingestion.Row) error {
 		t := tables[row.Section]
 		if t == nil {
 			t = &resourceTable{Section: row.Section, Headers: row.Headers, Rows: [][]string{}}
@@ -97,7 +90,12 @@ func (s *Service) uploadPlanningResources(w http.ResponseWriter, r *http.Request
 		t.Rows = append(t.Rows, values)
 		t.RowNumbers = append(t.RowNumbers, row.Number)
 		return nil
-	})
+	}
+	if purpose == "cvt_optical_schedule" {
+		tables, e = readCVTWorksheets(r.Context(), tmp.Name())
+	} else {
+		e = ingestion.Parse(r.Context(), tmp.Name(), header.Filename, collect)
+	}
 	if e != nil {
 		return planningError("RESOURCE_PARSE_FAILED", ingestion.ErrorSummary(e))
 	}

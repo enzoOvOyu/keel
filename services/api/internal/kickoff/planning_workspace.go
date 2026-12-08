@@ -121,7 +121,7 @@ func (s *Service) updateInteractivePlan(w http.ResponseWriter, r *http.Request) 
 	return nil
 }
 func validatePlanningInput(in c.KickoffInteractiveInput) error {
-	if in.SiteConstraints != nil && len(deref(in.SiteConstraints.OpticalShuffleRoutes)) > 50000 {
+	if in.SiteConstraints != nil && len(deref(in.SiteConstraints.OpticalShuffleRoutes)) > maxOpticalScheduleCircuits {
 		return planningError("OPTICAL_SCHEDULE_TOO_LARGE", "本期最多录入 50,000 条光路 / At most 50,000 optical circuits per plan")
 	}
 	if in.ComputePattern != nil && !in.ComputePattern.Valid() || in.CablingMethod != nil && !in.CablingMethod.Valid() {
@@ -1017,12 +1017,30 @@ func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
 		if e := tx.QueryRow(r.Context(), `SELECT EXISTS (
  SELECT 1 FROM kickoff.planning_run g
  CROSS JOIN LATERAL jsonb_array_elements(g.solutions) AS solution
- CROSS JOIN LATERAL jsonb_array_elements(solution->'compute_reference_choices') AS reference
  WHERE g.generation_id=$1 AND solution->>'solution_key'=$2
- AND NOT EXISTS (
-   SELECT 1 FROM jsonb_array_elements(reference->'choices') AS option
-   WHERE option->>'feasible'='true'
- ))`, generation, in.SolutionKey).Scan(&missingReferenceWiring); e != nil {
+ AND (
+   COALESCE((solution->>'reference_connection_count')::int, 0) > 0
+   OR EXISTS (
+     SELECT 1 FROM jsonb_array_elements(solution->'compute_reference_choices') AS reference
+     WHERE NOT EXISTS (
+       SELECT 1 FROM jsonb_array_elements(reference->'choices') AS option
+       WHERE option->>'feasible'='true'
+       AND (
+         NOT EXISTS (
+           SELECT 1 FROM jsonb_array_elements(solution->'effective_network_requirements') AS req
+           WHERE req->>'plane'='compute' AND req->>'network_group'=reference->>'network_group'
+           AND req ? 'compute_architecture_id'
+         )
+         OR EXISTS (
+           SELECT 1 FROM jsonb_array_elements(solution->'effective_network_requirements') AS req
+           WHERE req->>'plane'='compute' AND req->>'network_group'=reference->>'network_group'
+           AND req->>'compute_architecture_id'=option->>'architecture_id'
+         )
+       )
+     )
+   )
+ )
+)`, generation, in.SolutionKey).Scan(&missingReferenceWiring); e != nil {
 			return generation, nil, e
 		}
 		if missingReferenceWiring {

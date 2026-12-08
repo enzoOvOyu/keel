@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -137,21 +138,29 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 				}
 			}
 		}
-		if e = sw.SetPanes(&excelize.Panes{Freeze: true, YSplit: 3, TopLeftCell: "A4", ActivePane: "bottomLeft"}); e != nil {
-			return nil, e
-		}
+		headerRow := 3
 		t := &workbookTable{writer: sw}
-		if e = t.add(revision); e != nil {
+		switch name {
+		case "Nodes", "Links", "Patch":
+			// CVT uses a single header row so this workbook can be re-imported.
+			headerRow = 1
+		}
+		if e = sw.SetPanes(&excelize.Panes{Freeze: true, YSplit: headerRow, TopLeftCell: fmt.Sprintf("A%d", headerRow+1), ActivePane: "bottomLeft"}); e != nil {
 			return nil, e
 		}
-		if e = t.add("工程规划 · 空白表示未登记或不适用"); e != nil {
+		if headerRow == 3 {
+			if e = t.add(revision); e != nil {
+				return nil, e
+			}
+			if e = t.add("工程规划 · 空白表示未登记或不适用"); e != nil {
+				return nil, e
+			}
+		}
+		t.row++
+		if e = sw.SetRow(fmt.Sprintf("A%d", headerRow), cells, excelize.RowOpts{Height: 31}); e != nil {
 			return nil, e
 		}
 
-		t.row++
-		if e = sw.SetRow("A3", cells, excelize.RowOpts{Height: 31}); e != nil {
-			return nil, e
-		}
 		tables[name] = t
 		return t, nil
 	}
@@ -161,6 +170,24 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 		exportMaterials: {"类别", "型号 / 物料需求", "型号修订", "规划量", "采购量", "标准长度 m", "状态", "计数口径", "连接器 A", "连接器 B", "线速 bps", "适用条件"},
 		exportPower:     {"机柜", "规划负载 W", "计入预留前可用功率 W", "电力预留比例", "覆盖状态", "功耗口径", "回路负载 W", "单路失效时负载 W"},
 		exportPaths:     {"路径", "起点", "终点", "长度 m", "路径类型", "支持的介质"},
+	}
+	cvtNodes := map[string]string{}
+	var cvtLinks *workbookTable
+	if count := deref(solution.ReferenceConnectionCount); count > 0 && count <= maxOpticalScheduleCircuits {
+		cvtLinks, err = newTable("Links", []string{
+			"Circuit-ID", "A-Node", "A-Port", "Z-Node", "Z-Port", "Protocol", "Plane", "Rail", "Keel-Purpose", "Keel-Line-Rate-Bps",
+			"Cable-PN", "Keel-Cable-Revision", "Shuffle-ID", "Keel-A-Optic-Revision", "Keel-A-Optic-Connector", "Keel-A-Optic-Channel",
+			"Keel-Z-Optic-Revision", "Keel-Z-Optic-Connector", "Keel-Z-Optic-Channel",
+		})
+		if err != nil {
+			return err
+		}
+		if _, err = newTable("Patch", []string{
+			"Circuit-ID", "Segment-Index", "Termination-1-Name", "Termination-1-Port", "Termination-1-Keel-Channel",
+			"Termination-2-Name", "Termination-2-Port", "Termination-2-Keel-Channel", "Cable-PN", "Keel-Cable-Revision",
+		}); err != nil {
+			return err
+		}
 	}
 	linkHeaders := []string{"规划键", "本端机柜", "本端设备", "本端端口", "本端模块型号 / 料号", "对端机柜", "对端设备", "对端端口", "对端模块型号 / 料号", "线缆型号", "标准长度 m", "线缆型号修订", "介质", "网络用途", "技术", "线速 bps", "网络组", "平面", "Rail", "SU", "施工路径下界 m", "施工路径上界 m", "路径口径", "Bond 所属设备", "Bond 计划成员数", "线缆组件键", "组件型号修订", "组件标准长度 mm", "状态", "本端模块修订 ID", "对端模块修订 ID"}
 	groupedAccess := slices.ContainsFunc(deref(solution.ComputeAccessReview), func(r c.KickoffComputeAccessReview) bool {
@@ -241,6 +268,13 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 					excelOptional(record.LengthMinM), excelOptional(record.LengthMaxM)); e != nil {
 					return e
 				}
+				if cvtLinks != nil {
+					cvtNodes[ref.DeviceKeyA], cvtNodes[ref.DeviceKeyB] = ref.DeviceA, ref.DeviceB
+					if e = cvtLinks.add(record.RecordKey, ref.DeviceKeyA, ref.PortPathA, ref.DeviceKeyB, ref.PortPathB,
+						"ethernet", ref.LogicalPlane, ref.Rail, "compute", excelOptional(record.TargetSpeedBps)); e != nil {
+						return e
+					}
+				}
 				continue
 			}
 			link := planningExportLink(record, devices, opticLabels)
@@ -274,6 +308,17 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 	}
 	if err = rows.Err(); err != nil {
 		return err
+	}
+	if cvtLinks != nil {
+		nodes, e := newTable("Nodes", []string{"NodeName", "Keel-Device-Key", "设备名称"})
+		if e != nil {
+			return e
+		}
+		for _, key := range slices.Sorted(maps.Keys(cvtNodes)) {
+			if err = nodes.add(key, key, cvtNodes[key]); err != nil {
+				return err
+			}
+		}
 	}
 	if len(deref(input.MaterialDemands)) > 0 {
 		spares, e := newTable(exportSpares, []string{"物料类型", "型号 / 料号", "型号修订", "录入数量", "本期用量", "自动备件", "短缺"})

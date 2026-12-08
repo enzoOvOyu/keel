@@ -276,36 +276,7 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 	}
 	base := matrix[refIndex]
 	base.PatternId = "roce-rail-leaf-spine"
-	var links scheduledCompute
-	var devices map[string]device
-	var routes map[[4]string]c.KickoffOpticalShuffleRoute
-	var scheduleErr error
-	if scheduledComputeGroups(in)[group] {
-		// The explicit circuit importer carries the actual OEM/channel mapping.
-		// Reuse the same resolver as generation, including rate and port occupancy.
-		in = applyRubinOpticDefaults(in, models, map[string]bool{group: true})
-		scheduledInput := applyRubinSwitchModes(in, models, map[string]bool{group: true})
-		ds, _ := planningDevices(scheduledInput, models, Policy(in))
-		links, scheduleErr = scheduleOpticalCompute(ds, in.SiteConstraints)
-		devices = make(map[string]device, len(ds))
-		for _, d := range ds {
-			devices[d.key] = d
-		}
-		routes = make(map[[4]string]c.KickoffOpticalShuffleRoute)
-		if scheduleErr == nil {
-			inScope := slices.DeleteFunc(slices.Clone(value(in.SiteConstraints.OpticalShuffleRoutes)), func(r c.KickoffOpticalShuffleRoute) bool {
-				return r.PlannedCompute == nil || value(devices[r.SourceDevice].groupInput.NetworkGroup) != group
-			})
-			for _, r := range inScope {
-				routes[[4]string{r.SourceDevice, r.SourcePort, r.DestinationDevice, r.DestinationPort}] = r
-			}
-			site := *in.SiteConstraints
-			site.OpticalShuffleRoutes = &inScope
-			scopedLinks := slices.DeleteFunc(slices.Clone(links.links), func(p pair) bool { return p.group != group })
-			in.SiteConstraints = &site
-			_, scheduleErr = routeOpticalShuffle(in, ds, scopedLinks, makeCableIndex(slices.Collect(maps.Values(models)), nil))
-		}
-	}
+	hasSchedule := scheduledComputeGroups(in)[group]
 	var options []c.KickoffComputeArchitectureChoice
 	for _, variant := range rubinNCPImplementations {
 		var leaves, spines, flexible int
@@ -355,9 +326,11 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 				findings = append(findings, issue("network", "RUBIN_NCP_CONVERGED_SCALE", group,
 					"本期融合存储与管理网超过 NCP 参考范围 32 SU，需要对应规模的南北向设计 / This converged storage and management fabric exceeds the 32-SU NCP reference and needs its own scale-out design", 1))
 			}
-			wiringErr := scheduleErr
-			if wiringErr == nil {
-				wiringErr = qualifyRubinNCPSchedule(group, sizing, variant, devices, links.links, routes)
+			var wiringErr error
+			if !hasSchedule || deficit > 0 {
+				wiringErr = qualifyRubinNCPSchedule(group, sizing, variant, nil, nil, nil)
+			} else {
+				wiringErr = validateRubinCandidateSchedule(in, group, choice, variant, models)
 			}
 			if wiringErr != nil {
 				coverage := issue("network", "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED", variant.name, wiringErr.Error(), 1)
@@ -377,6 +350,55 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 		return b.ReferenceSizing.StockedSwitches - a.ReferenceSizing.StockedSwitches
 	})
 	return append(options, slices.Delete(matrix, refIndex, refIndex+1)...)
+}
+
+// Qualify against the candidate's effective inventory. An uploaded schedule may
+// refer to the Leaf/Spine keys allocated from the original, unassigned BOM.
+func validateRubinCandidateSchedule(in c.KickoffInteractiveInput, group string, choice c.KickoffComputeArchitectureChoice, variant rubinNCPImplementation, models map[uuid.UUID]cm.CmdbModelRevision) error {
+	byKey := make(map[string]string, len(in.DeviceGroups))
+	for _, d := range in.DeviceGroups {
+		byKey[d.GroupKey] = value(d.NetworkGroup)
+	}
+	for _, d := range value(choice.DeviceGroups) {
+		byKey[d.GroupKey] = group
+	}
+	var scoped []c.KickoffOpticalShuffleRoute
+	for _, route := range value(value(in.SiteConstraints).OpticalShuffleRoutes) {
+		if route.PlannedCompute == nil {
+			continue
+		}
+		a, aOK := scheduledDeviceGroup(route.SourceDevice, byKey)
+		b, bOK := scheduledDeviceGroup(route.DestinationDevice, byKey)
+		if aOK && a == group || bOK && b == group {
+			scoped = append(scoped, route)
+		}
+	}
+	if len(scoped) == 0 {
+		return qualifyRubinNCPSchedule(group, *choice.ReferenceSizing, variant, nil, nil, nil)
+	}
+	in = setRubinDesignGroup(in, group, choice)
+	in.SiteConstraints.OpticalShuffleRoutes = &scoped
+	groups := map[string]bool{group: true}
+	in = applyRubinOpticDefaults(in, models, groups)
+	in = applyRubinSwitchModes(in, models, groups)
+	devices, _ := planningDevices(in, models, Policy(in))
+	schedule, err := scheduleOpticalCompute(devices, in.SiteConstraints)
+	if err != nil {
+		return err
+	}
+	byDevice := make(map[string]device, len(devices))
+	for _, d := range devices {
+		byDevice[d.key] = d
+	}
+	routes := make(map[[4]string]c.KickoffOpticalShuffleRoute, len(scoped))
+	for _, route := range scoped {
+		routes[[4]string{route.SourceDevice, route.SourcePort, route.DestinationDevice, route.DestinationPort}] = route
+	}
+	if err := qualifyRubinNCPSchedule(group, *choice.ReferenceSizing, variant, byDevice, schedule.links, routes); err != nil {
+		return err
+	}
+	_, err = routeOpticalShuffle(in, devices, schedule.links, makeCableIndex(slices.Collect(maps.Values(models)), nil))
+	return err
 }
 
 // Allocate unassigned, interchangeable BOM stock against exact reference
