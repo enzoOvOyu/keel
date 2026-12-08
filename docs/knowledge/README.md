@@ -1,5 +1,7 @@
 # NVIDIA reference acquisition — Kickoff step 3
 
+[硬件参考与方案识别矩阵](HARDWARE-REFERENCE-MATRIX.md) 对应 NVL72、HGX NVL8、Other，记录现有知识覆盖、补齐来源及生成器匹配边界。
+
 ## Current planning knowledge correction — 2026-11-16
 
 Active immutable Pack: `01a1e325-8cc6-76a7-9634-df276b8f9a64`, **48 source revisions**. Eighteen article-only official pages replace four combined/noisy exports in this new pack and add DGX H200/B200 InfiniBand references. The original software chapter is retained as a separate clean source to preserve other Skill knowledge coverage. Original HTML bytes/hashes remain retained; article exports preserve headings and table cells, omit navigation/marketing and do not interpret figures. Exact publication, hashes and limitations: `../qa/kickoff-planning-knowledge/publication.json`. Previous pack contents and existing import/plan bindings are unchanged.
