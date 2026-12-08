@@ -4203,14 +4203,35 @@ type CmdbModelSpecification struct {
 	HeightMm          *float32                             `json:"height_mm,omitempty"`
 	Infrastructure    *CmdbInfrastructureProfile           `json:"infrastructure,omitempty"`
 	MigCapable        *bool                                `json:"mig_capable,omitempty"`
-	PowerW            *float32                             `json:"power_w,omitempty"`
-	UHeight           *float32                             `json:"u_height,omitempty"`
-	WeightKg          *float32                             `json:"weight_kg,omitempty"`
-	WidthMm           *float32                             `json:"width_mm,omitempty"`
+
+	// OpticalShuffle Vendor-supported passive mapping. Per-connector channel numbering is from the applicable part's engineering drawing.
+	OpticalShuffle *CmdbOpticalShuffleProfile `json:"optical_shuffle,omitempty"`
+	PowerW         *float32                   `json:"power_w,omitempty"`
+	UHeight        *float32                   `json:"u_height,omitempty"`
+	WeightKg       *float32                   `json:"weight_kg,omitempty"`
+	WidthMm        *float32                   `json:"width_mm,omitempty"`
 }
 
 // CmdbModelSpecificationGpuFormFactor defines model for CmdbModelSpecification.GpuFormFactor.
 type CmdbModelSpecificationGpuFormFactor string
+
+// CmdbOpticalShuffleChannel defines model for CmdbOpticalShuffleChannel.
+type CmdbOpticalShuffleChannel struct {
+	Channel          int    `json:"channel"`
+	PortTemplatePath string `json:"port_template_path"`
+}
+
+// CmdbOpticalShuffleMapping defines model for CmdbOpticalShuffleMapping.
+type CmdbOpticalShuffleMapping struct {
+	Egress  CmdbOpticalShuffleChannel `json:"egress"`
+	Ingress CmdbOpticalShuffleChannel `json:"ingress"`
+}
+
+// CmdbOpticalShuffleProfile Vendor-supported passive mapping. Per-connector channel numbering is from the applicable part's engineering drawing.
+type CmdbOpticalShuffleProfile struct {
+	LineRateBps int64                       `json:"line_rate_bps"`
+	Mappings    []CmdbOpticalShuffleMapping `json:"mappings"`
+}
 
 // CmdbPortTemplate defines model for CmdbPortTemplate.
 type CmdbPortTemplate struct {
@@ -5776,6 +5797,33 @@ type KickoffOpticProfile struct {
 	Label      string                          `json:"label"`
 }
 
+// KickoffOpticalShuffleOptic Explicit attachment from the project's optical schedule. Connector ordinal and channel are within the published module, independent of the electrical cage's sub-port number.
+type KickoffOpticalShuffleOptic struct {
+	ConnectorOrdinal int                `json:"connector_ordinal"`
+	ModelRevisionId  openapi_types.UUID `json:"model_revision_id"`
+	OpticalChannel   int                `json:"optical_channel"`
+}
+
+// KickoffOpticalShuffleRoute Explicit surveyed assignment of an existing solved link to published passive hardware. Device keys are the stable engineering keys from planning records. A/Z refer to the order of the solved connection.
+type KickoffOpticalShuffleRoute struct {
+	// CableModelRevisionIds Published exact cable configuration for each physical span, from source through the panel chain to the destination.
+	CableModelRevisionIds []openapi_types.UUID `json:"cable_model_revision_ids"`
+	DestinationDevice     string               `json:"destination_device"`
+
+	// DestinationOptic Explicit attachment from the project's optical schedule. Connector ordinal and channel are within the published module, independent of the electrical cage's sub-port number.
+	DestinationOptic *KickoffOpticalShuffleOptic `json:"destination_optic,omitempty"`
+	DestinationPort  string                      `json:"destination_port"`
+	Panels           []struct {
+		DeviceKey string                    `json:"device_key"`
+		Ingress   CmdbOpticalShuffleChannel `json:"ingress"`
+	} `json:"panels"`
+	SourceDevice string `json:"source_device"`
+
+	// SourceOptic Explicit attachment from the project's optical schedule. Connector ordinal and channel are within the published module, independent of the electrical cage's sub-port number.
+	SourceOptic *KickoffOpticalShuffleOptic `json:"source_optic,omitempty"`
+	SourcePort  string                      `json:"source_port"`
+}
+
 // KickoffOverride defines model for KickoffOverride.
 type KickoffOverride struct {
 	AssetId      openapi_types.UUID   `json:"asset_id"`
@@ -7045,11 +7093,12 @@ type KickoffSitePlanningConstraints struct {
 
 	// BootGroups Historical interactive input retained for reading prior revisions. Boot configuration is handled in Provision and this field does not participate in current generation.
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	BootGroups          *[]KickoffSiteBootGroup          `json:"boot_groups,omitempty"`
-	ExpansionGroups     *[]KickoffSiteExpansionGroup     `json:"expansion_groups,omitempty"`
-	ExternalLinks       *[]KickoffSiteExternalLink       `json:"external_links,omitempty"`
-	FacilityGroups      *[]KickoffSiteFacilityGroup      `json:"facility_groups,omitempty"`
-	NetworkRequirements *[]KickoffSiteNetworkRequirement `json:"network_requirements,omitempty"`
+	BootGroups           *[]KickoffSiteBootGroup          `json:"boot_groups,omitempty"`
+	ExpansionGroups      *[]KickoffSiteExpansionGroup     `json:"expansion_groups,omitempty"`
+	ExternalLinks        *[]KickoffSiteExternalLink       `json:"external_links,omitempty"`
+	FacilityGroups       *[]KickoffSiteFacilityGroup      `json:"facility_groups,omitempty"`
+	NetworkRequirements  *[]KickoffSiteNetworkRequirement `json:"network_requirements,omitempty"`
+	OpticalShuffleRoutes *[]KickoffOpticalShuffleRoute    `json:"optical_shuffle_routes,omitempty"`
 
 	// PreferredCabling Candidate ranking preference for compute and dedicated storage. Compatible alternatives remain eligible.
 	PreferredCabling *KickoffSitePlanningConstraintsPreferredCabling `json:"preferred_cabling,omitempty"`

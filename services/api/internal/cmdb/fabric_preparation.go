@@ -2,6 +2,7 @@ package cmdb
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 
 	"github.com/google/uuid"
@@ -114,24 +115,42 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 	if deployment != nil {
 		scopeKey += "/" + deployment.String()
 	}
-	rows, err := s.IAM.Pool.Query(ctx, `WITH fixed AS MATERIALIZED (
-		SELECT l.tenant_id,l.period_id,l.connection_id,l.fact_state,l.valid_from,l.owner_asset_a_id,l.owner_asset_b_id,
+	passivePeers, err := s.fabricOpticalPeers(ctx, p.TenantID, revision, allowed, selected)
+	if err != nil {
+		return facts, err
+	}
+	peers := []byte("[]")
+	if len(passivePeers) > 0 {
+		peers, err = json.Marshal(passivePeers)
+		if err != nil {
+			return facts, err
+		}
+	}
+
+	rows, err := s.IAM.Pool.Query(ctx, `WITH optical_peers AS (
+		SELECT * FROM jsonb_to_recordset($7::jsonb) AS p(connection_id uuid,asset_b uuid,port_b uuid,endpoint_b uuid)
+	), fixed AS MATERIALIZED (
+		SELECT l.tenant_id,l.period_id,l.connection_id,l.fact_state,l.valid_from,l.owner_asset_a_id,
+			coalesce(p.asset_b,l.owner_asset_b_id) owner_asset_b_id,p.port_b,p.endpoint_b,
 			l.planning_fabric_id,l.planning_fabric_type,l.planning_network_purpose,l.planning_roce_version,l.planning_network_group,
 			l.planning_plane,l.planning_rail,l.planning_unit,l.planning_compute_pod,l.planning_line_rate_bps,
 			l.planning_bond_id,l.planning_bond_owner_id,l.planning_bond_member_count,
-			(l.owner_asset_a_id=ANY($4) OR l.owner_asset_b_id=ANY($4)) AS selected
+			(l.owner_asset_a_id=ANY($4) OR coalesce(p.asset_b,l.owner_asset_b_id)=ANY($4)) AS selected
 		FROM cmdb.revision_member m
 		JOIN cmdb.connection_period l ON l.tenant_id=m.tenant_id AND l.period_id=m.connections_ref
+		LEFT JOIN optical_peers p ON p.connection_id=l.connection_id AND l.fact_state='planned'
 		WHERE m.tenant_id=$1 AND m.revision_id=$2 AND m.section='connections'
-		AND l.owner_asset_a_id=ANY($3) AND l.owner_asset_b_id=ANY($3)
-		AND (l.owner_asset_a_id=ANY($4) OR l.owner_asset_b_id=ANY($4)
+		AND l.owner_asset_a_id=ANY($3) AND coalesce(p.asset_b,l.owner_asset_b_id)=ANY($3)
+		AND (l.planning_optical_assembly->'passive_path' IS NULL OR p.connection_id IS NOT NULL)
+		AND (l.owner_asset_a_id=ANY($4) OR coalesce(p.asset_b,l.owner_asset_b_id)=ANY($4)
 		     OR $6::boolean AND l.planning_bond_id IS NOT NULL)
 	), selected_bonds AS (
 		SELECT DISTINCT planning_bond_id,planning_bond_owner_id
 		FROM fixed WHERE selected AND planning_bond_id IS NOT NULL
 	)
 	SELECT DISTINCT ON (c.ci_id) c.ci_id,c.technology,l.fact_state,
-		l.owner_asset_a_id,c.physical_port_a_id,c.endpoint_a_id,l.owner_asset_b_id,c.physical_port_b_id,c.endpoint_b_id,
+		l.owner_asset_a_id,c.physical_port_a_id,c.endpoint_a_id,l.owner_asset_b_id,
+		coalesce(l.port_b,c.physical_port_b_id),coalesce(l.endpoint_b,c.endpoint_b_id),
 		coalesce(l.planning_fabric_id,'00000000-0000-0000-0000-000000000000'),
 		coalesce(l.planning_fabric_type,''),coalesce(l.planning_network_purpose,''),l.planning_roce_version,
 		CASE WHEN l.planning_fabric_type='compute' AND l.planning_plane IS NOT NULL
@@ -145,7 +164,7 @@ func (s *Service) ReadFabricPlanningFacts(ctx context.Context, p iam.Principal, 
 		WHERE l.selected OR EXISTS (
 			SELECT 1 FROM selected_bonds b WHERE b.planning_bond_id=l.planning_bond_id
 			AND b.planning_bond_owner_id=l.planning_bond_owner_id)
-		ORDER BY c.ci_id,(l.fact_state='planned') DESC,l.valid_from DESC,l.period_id`, p.TenantID, revision, allowed, selected, scopeKey, includeArchitecture)
+		ORDER BY c.ci_id,(l.fact_state='planned') DESC,l.valid_from DESC,l.period_id`, p.TenantID, revision, allowed, selected, scopeKey, includeArchitecture, peers)
 	if err != nil {
 		return facts, err
 	}

@@ -50,6 +50,77 @@ import type { PlanningInputTarget } from "./planning-review-findings";
 
 type InputModel = components["schemas"]["KickoffInteractiveInput"];
 type PreviewInput = components["schemas"]["KickoffNetworkPreviewInput"];
+type ShuffleRoute = components["schemas"]["KickoffOpticalShuffleRoute"];
+
+function isShuffleRoute(value: unknown): value is ShuffleRoute {
+  if (typeof value !== "object" || value === null) return false;
+  const route = value as Partial<ShuffleRoute>;
+  return (
+    [route.source_device, route.source_port, route.destination_device, route.destination_port]
+      .every((key) => typeof key === "string" && !!key.trim()) &&
+    Array.isArray(route.panels) && route.panels.length >= 1 && route.panels.length <= 4 &&
+    route.panels.every((panel) =>
+      typeof panel?.device_key === "string" &&
+      typeof panel.ingress?.port_template_path === "string" &&
+      Number.isSafeInteger(panel.ingress.channel) && panel.ingress.channel > 0,
+    ) &&
+    Array.isArray(route.cable_model_revision_ids) &&
+    route.cable_model_revision_ids.length === route.panels.length + 1 &&
+    route.cable_model_revision_ids.every((id) =>
+      typeof id === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id),
+    )
+  );
+}
+
+function ShuffleRouteInput({ value, change, disabled }: {
+  value: InputModel;
+  change: (value: InputModel) => void;
+  disabled: boolean;
+}) {
+  const w = useWords();
+  const [error, setError] = useState(false);
+  const routes = value.site_constraints?.optical_shuffle_routes;
+  async function read(file: File) {
+    try {
+      const rows: unknown = JSON.parse(await file.text());
+      if (!Array.isArray(rows) || !rows.length || rows.length > 50000 || !rows.every(isShuffleRoute)) {
+        setError(true);
+        return;
+      }
+      change({ ...value, site_constraints: { ...value.site_constraints, optical_shuffle_routes: rows } });
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }
+  return (
+    <div className="space-y-2 border-t pt-3">
+      <Field label={w("无源接线表（JSON）", "Passive wiring schedule (JSON)")}>
+        <Input type="file" accept=".json,application/json" disabled={disabled}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void read(file);
+          }} />
+      </Field>
+      {error && <p role="alert" className="text-sm text-destructive">
+        {w("接线表需要包含双端设备与端口、面板入口和每段线缆的型号修订。", "Include devices and ports at both ends, panel ingress channels, and a cable model revision for each span.")}
+      </p>}
+      {routes?.length ? (
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <span aria-live="polite">{w(`已录入 ${routes.length} 条路径`, `${routes.length} routes loaded`)}</span>
+          <Button type="button" variant="ghost" size="sm" disabled={disabled}
+            onClick={() => {
+              change({ ...value, site_constraints: { ...value.site_constraints, optical_shuffle_routes: undefined } });
+              setError(false);
+            }}>
+            {w("移除接线表", "Remove schedule")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 export function hasStorageDemand(value: InputModel) {
   return (
     !!value.site_constraints?.storage_groups?.some(
@@ -1087,6 +1158,10 @@ export function NetworkPlanningInputs({
               {w("恢复全部自动选型", "Restore automatic optic selection")}
             </Button>
           )}
+          {(value.site_constraints?.optical_shuffle_routes?.length ||
+            value.device_groups.some((group) => group.asset_type === "patch_panel")) ? (
+            <ShuffleRouteInput value={value} change={change} disabled={disabled} />
+          ) : null}
         </>
       ),
     },

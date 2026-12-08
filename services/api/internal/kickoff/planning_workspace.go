@@ -465,6 +465,27 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	for _, demand := range deref(input.MaterialDemands) {
 		ids = append(ids, demand.ModelRevisionId)
 	}
+	shuffleCables := map[uuid.UUID]bool{}
+	shuffleOptics := map[uuid.UUID]bool{}
+	if input.SiteConstraints != nil {
+		for _, route := range deref(input.SiteConstraints.OpticalShuffleRoutes) {
+			for _, id := range route.CableModelRevisionIds {
+				shuffleCables[id] = true
+			}
+			for _, optic := range []*c.KickoffOpticalShuffleOptic{route.SourceOptic, route.DestinationOptic} {
+				if optic != nil {
+					shuffleOptics[optic.ModelRevisionId] = true
+				}
+			}
+		}
+	}
+	for id := range shuffleCables {
+		ids = append(ids, id)
+	}
+	for id := range shuffleOptics {
+		ids = append(ids, id)
+	}
+
 	reader, ok := s.CMDB.(importModelTemplates)
 	if !ok {
 		return iam.Unavailable
@@ -535,6 +556,22 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			planningCatalog = append(planningCatalog, model)
 		}
 	}
+	for id := range shuffleCables {
+		model, exists := models[id]
+		if !exists || modelTypes[id] != "cable" {
+			return planningError("OPTICAL_SHUFFLE_CABLE_REQUIRED", id.String()+": use an accessible published cable configuration")
+		}
+		planningCatalog = append(planningCatalog, model)
+	}
+
+	for id := range shuffleOptics {
+		model, exists := models[id]
+		if !exists || modelTypes[id] != "optic" {
+			return planningError("OPTICAL_SHUFFLE_MODULE_REQUIRED", id.String()+": use an accessible published transceiver configuration")
+		}
+		planningCatalog = append(planningCatalog, model)
+	}
+
 	planningCatalog = uniquePlanningModels(planningCatalog)
 	matchingTime := time.Since(started)
 	proposalStarted := time.Now()
@@ -633,7 +670,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		previous.SiteConstraints, current.SiteConstraints = nil, nil // Site inputs are checked on the primary design below.
 		sameDesigns = sameDesigns && ok && planning.SamePlacementInputs(previous, current)
 	}
-	if sameDesigns && priorID != nil && priorAlgorithm == planning.Version && priorProposalRev == proposalRev && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
+	if len(shuffleCables) == 0 && sameDesigns && priorID != nil && priorAlgorithm == planning.Version && priorProposalRev == proposalRev && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
 		// Recalculating cables reuses the prior generation's exact catalog;
 		// only an explicit user SKU choice may extend it. Full regeneration refreshes it.
 		var pinned planningModelsSnapshot

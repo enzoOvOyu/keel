@@ -1787,7 +1787,7 @@ export interface paths {
         put?: never;
         /**
          * topologyTrace
-         * @description Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Physical adjacency only: terminal boundary or explicit candidate selection. No implicit switch forwarding or patch-through. Logical tracing without forwarding evidence returns UNSUPPORTED. Stage and publication status are independent: missing publication does not prevent a preparation planning drawing. Future producer stages without evidence return STAGE_UNAVAILABLE only for that requested stage.
+         * @description Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Physical adjacency only: terminal boundary or explicit candidate selection. For a planned passive optical path, continue only through ordered captured segments and exact published panel channel mappings. Without that evidence stop at the endpoint boundary. Logical tracing without forwarding evidence returns UNSUPPORTED. Stage and publication status are independent: missing publication does not prevent a preparation planning drawing. Future producer stages without evidence return STAGE_UNAVAILABLE only for that requested stage.
          */
         post: operations["topologyTrace"];
         delete?: never;
@@ -12051,6 +12051,20 @@ export interface components {
             /** @enum {string} */
             mounting_face?: "front" | "rear" | "both";
         };
+        CmdbOpticalShuffleChannel: {
+            port_template_path: string;
+            channel: number;
+        };
+        CmdbOpticalShuffleMapping: {
+            ingress: components["schemas"]["CmdbOpticalShuffleChannel"];
+            egress: components["schemas"]["CmdbOpticalShuffleChannel"];
+        };
+        /** @description Vendor-supported passive mapping. Per-connector channel numbering is from the applicable part's engineering drawing. */
+        CmdbOpticalShuffleProfile: {
+            /** Format: int64 */
+            line_rate_bps: number;
+            mappings: components["schemas"]["CmdbOpticalShuffleMapping"][];
+        };
         CmdbInfrastructureProfile: {
             /**
              * @description Exact configuration platform, independently of model_type. GB200/GB300 here denote rack-scale configurations, not standalone GPU products.
@@ -12105,6 +12119,7 @@ export interface components {
             gpu_memory_bytes?: number | null;
             gpu_form_factor?: ("sxm" | "pcie" | "other") | null;
             mig_capable?: boolean | null;
+            optical_shuffle?: components["schemas"]["CmdbOpticalShuffleProfile"];
             extensions?: {
                 [key: string]: unknown;
             };
@@ -12241,6 +12256,28 @@ export interface components {
             /** Format: uuid */
             deployment_id: string | null;
         };
+        /** @description Explicit attachment from the project's optical schedule. Connector ordinal and channel are within the published module, independent of the electrical cage's sub-port number. */
+        KickoffOpticalShuffleOptic: {
+            /** Format: uuid */
+            model_revision_id: string;
+            connector_ordinal: number;
+            optical_channel: number;
+        };
+        /** @description Explicit surveyed assignment of an existing solved link to published passive hardware. Device keys are the stable engineering keys from planning records. A/Z refer to the order of the solved connection. */
+        KickoffOpticalShuffleRoute: {
+            source_device: string;
+            source_port: string;
+            destination_device: string;
+            destination_port: string;
+            source_optic?: components["schemas"]["KickoffOpticalShuffleOptic"];
+            destination_optic?: components["schemas"]["KickoffOpticalShuffleOptic"];
+            panels: {
+                device_key: string;
+                ingress: components["schemas"]["CmdbOpticalShuffleChannel"];
+            }[];
+            /** @description Published exact cable configuration for each physical span, from source through the panel chain to the destination. */
+            cable_model_revision_ids: string[];
+        };
         KickoffSiteEndpoint: {
             device: string;
             port: string;
@@ -12275,6 +12312,7 @@ export interface components {
             image_origin?: string;
         };
         KickoffSitePlanningConstraints: {
+            optical_shuffle_routes?: components["schemas"]["KickoffOpticalShuffleRoute"][];
             network_requirements?: components["schemas"]["KickoffSiteNetworkRequirement"][];
             /** @description Allowed media for compute and dedicated storage. Omitted permits any compatible catalog medium. */
             allowed_cable_media?: ("fiber" | "copper")[];
@@ -13158,6 +13196,12 @@ export interface components {
         } & (unknown & unknown);
         /** @enum {string} */
         TopologyNvl72Group: "compute_pa" | "compute_pb" | "compute" | "north_south" | "oob" | "power_management" | "unclassified";
+        /** @description Ordered physical segment of an exact passive path. Connections share the path key, while cable procurement shares the separate assembly key. */
+        CmdbPlannedOpticalPathSegment: {
+            path_key: string;
+            ordinal: number;
+            segment_count: number;
+        };
         CmdbPlanningOpticalAssembly: {
             /** @description Stable source key shared by branches of this planned assembly. */
             assembly_key: string;
@@ -13165,6 +13209,7 @@ export interface components {
             model_revision_id: string;
             /** @description Catalog standard length in millimeters. */
             standard_length_mm: number;
+            passive_path?: components["schemas"]["CmdbPlannedOpticalPathSegment"];
         };
         /** @description Vendor-documented mapping on the exact model configuration. Labels identify planned hardware positions, not discovered component IDs. */
         CmdbPlanningGPUAffinity: {
@@ -13655,7 +13700,7 @@ export interface components {
             asset: components["schemas"]["CmdbAsset"];
             location: components["schemas"]["TopologyEndpointLocation"];
         };
-        /** @description Q4 uses ordered exact connection items, retaining Connection identity even without Cable CI. Physical trace stops at endpoint boundary without explicit patch-through. Alternatives reason=select_connection is not a failed import. Unknown future logical evidence returns unsupported, never ordinary graph BFS. */
+        /** @description Q4 uses ordered exact connection items, retaining Connection identity even without Cable CI. Physical trace stops at the endpoint boundary unless the Planning Revision captures the entire declared passive optical path. Alternatives reason=select_connection is not a failed import. Unknown future logical evidence returns unsupported, never ordinary graph BFS. */
         TopologyTrace: {
             context: components["schemas"]["TopologyContext"];
             coverage: components["schemas"]["TopologyCoverage"];

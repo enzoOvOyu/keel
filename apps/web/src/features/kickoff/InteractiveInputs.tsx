@@ -1420,7 +1420,7 @@ export function PlanningInputs({
                                   ? "storage"
                                   : ["pdu", "ups"].includes(v)
                                     ? "power"
-                                    : "compute",
+                                    : v === "patch_panel" ? "passive_cabling" : "compute",
                             })
                           }
                           label={tr("type")}
@@ -1431,6 +1431,7 @@ export function PlanningInputs({
                             "rack_scale_system",
                             "pdu",
                             "ups",
+                            "patch_panel",
                             "other",
                           ].map((v) => [
                             v,
@@ -1445,6 +1446,7 @@ export function PlanningInputs({
                                 ),
                                 pdu: "PDU",
                                 ups: "UPS",
+                                patch_panel: w("无源配线面板", "Passive patch panel"),
                                 other: w("其他", "Other"),
                               } as Record<string, string>
                             )[v],
@@ -1542,7 +1544,11 @@ export function PlanningInputs({
                         </span>
                       </td>
                       <td className="px-4 py-2">
-                        {["pdu", "ups"].includes(g.asset_type) ? (
+                        {g.asset_type === "patch_panel" ? (
+                          <span className="text-muted-foreground">
+                            {w("无源布线", "Passive cabling")}
+                          </span>
+                        ) : ["pdu", "ups"].includes(g.asset_type) ? (
                           <span className="text-muted-foreground">—</span>
                         ) : (
                           <Choice

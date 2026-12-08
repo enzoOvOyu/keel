@@ -118,17 +118,21 @@ export function QueryTrace({
   // A trace with alternatives is a choice, never an arbitrary first path.
   const selected =
     reason && reason !== "select_connection" ? trace.data?.items[0] : undefined;
+  const passivePath =
+    selected?.connection.planning_optical_assembly?.passive_path &&
+    (trace.data?.items.length ?? 0) > 1
+      ? trace.data?.items
+      : undefined;
   const a = selected?.endpoint_b?.port_id === port ? "b" : "a",
     b = a === "a" ? "b" : "a";
   const openPort = (id: string | undefined, asset: string | undefined) => {
     if (id) set({ selected: id, selected_kind: "port", owner: asset ?? null });
   };
-  const locateCabling = () =>
-    selected &&
+  const locateCabling = (member: ConnectionMember) =>
     set({
       view: "cabling",
       mode: "inventory",
-      connection: selected.connection.connection_id,
+      connection: member.connection.connection_id,
       q: null,
       owner: null,
       port: null,
@@ -267,10 +271,9 @@ export function QueryTrace({
           {trace.data && (
             <section className="topo-surface overflow-hidden" data-trace-route>
               <Heading
-                title={c(
-                  "Metro Route / 物理段",
-                  "Metro Route / physical segment",
-                )}
+                title={passivePath
+                  ? c("无源光配线路径", "Passive optical path")
+                  : c("Metro Route / 物理段", "Metro Route / physical segment")}
                 action={
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-muted-foreground">
@@ -320,6 +323,29 @@ export function QueryTrace({
                     name="member_cursor"
                   />
                 </div>
+              ) : passivePath ? (
+                <ol className="divide-y">
+                  {passivePath.map((member, index) => {
+                    const length = member.connection.planning_optical_assembly?.standard_length_mm;
+                    return (
+                      <li key={member.connection.connection_id}
+                        className="grid gap-3 px-4 py-3 text-xs lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] lg:items-center">
+                        <MemberEndpoint member={member} side={a} set={set} />
+                        <Button type="button" variant="outline" size="sm"
+                          onClick={() => set({ selected: member.connection.connection_id, selected_kind: "connection" })}>
+                          <Cable className="size-3.5" />
+                          {c(`第 ${index + 1} 段`, `Span ${index + 1}`)}
+                          {length != null && <span className="text-muted-foreground">{length / 1000} m</span>}
+                        </Button>
+                        <MemberEndpoint member={member} side={b} set={set} />
+                        <Button type="button" variant="ghost" size="sm" onClick={() => locateCabling(member)}>
+                          {c("定位布线记录", "Locate cabling record")}
+                          <ArrowUpRight className="size-3.5" />
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ol>
               ) : (
                 <div className="trace-metro-scroll">
                   <div className={`trace-metro ${selected ? "" : "single"}`}>
@@ -425,14 +451,14 @@ export function QueryTrace({
                   </p>
                 </div>
               )}
-              {selected && (
+              {selected && !passivePath && (
                 <div className="trace-location-strip">
                   <div className="flex flex-wrap items-center gap-4">
                     <MemberEndpoint member={selected} side={a} set={set} />
                     <span className="text-xs text-muted-foreground">↔</span>
                     <MemberEndpoint member={selected} side={b} set={set} />
                   </div>
-                  <Button size="sm" variant="outline" onClick={locateCabling}>
+                  <Button size="sm" variant="outline" onClick={() => locateCabling(selected)}>
                     {c("定位布线记录", "Locate cabling record")}
                     <ArrowUpRight className="size-3.5" />
                   </Button>

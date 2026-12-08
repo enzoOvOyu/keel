@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	c "keel/services/api/internal/cmdbclient"
@@ -550,7 +551,7 @@ func topologyIntegrityFilter(status string) (string, error) {
 	}
 }
 
-func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candidate uuid.UUID) (string, []any, error) {
+func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candidate uuid.UUID, passivePath ...string) (string, []any, error) {
 	q := r.URL.Query()
 	args := append([]any{}, t.Args...)
 	args = append(args, t.Cursor.ID, t.Limit+1, port, asset, candidate)
@@ -644,6 +645,16 @@ func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candi
 	} else if cable != uuid.Nil {
 		predicate += " AND c.cable_id=" + topologyLiteral(cable.String()) + "::uuid"
 	}
+
+	if len(passivePath) > 0 {
+		args = append(args, passivePath[0])
+		filter := fmt.Sprintf("p.planning_optical_assembly#>>'{passive_path,path_key}'=$%d", len(args))
+		if engineering {
+			suffix += " AND EXISTS (SELECT 1 FROM cmdb.connection_period p WHERE p.tenant_id=" + source + ".tenant_id AND p.period_id=" + source + ".connection_period_id AND " + filter + ")"
+		} else {
+			predicate += " AND " + filter
+		}
+	}
 	if !engineering {
 		cte = strings.Replace(cte, "WHERE r.section='connections' AND p.fact_state=$3", "WHERE r.section='connections' AND p.fact_state=$3"+predicate, 1)
 	} else if cable := q.Get("cable_id"); cable != "" {
@@ -651,8 +662,8 @@ func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candi
 	}
 	return cte + extra + `, eligible AS MATERIALIZED (SELECT * FROM ` + source + ` WHERE ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN (physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + suffix + ` )`, args, nil
 }
-func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, candidate uuid.UUID) ([]api.TopologyConnectionMember, int, bool, *string, error) {
-	selection, args, err := topologyMemberSelection(r, t, port, asset, candidate)
+func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, candidate uuid.UUID, passivePath ...string) ([]api.TopologyConnectionMember, int, bool, *string, error) {
+	selection, args, err := topologyMemberSelection(r, t, port, asset, candidate, passivePath...)
 	if err != nil {
 		return nil, 0, false, nil, err
 	}
@@ -786,6 +797,18 @@ func (s *Service) topologyTrace(w http.ResponseWriter, r *http.Request) error {
 		reason = "select_connection"
 	} else if len(items) > 0 && items[0].Integrity == "incomplete" {
 		reason = "missing_endpoint"
+	}
+	if reason == "endpoint_boundary" && len(items) == 1 && t.Cursor.ID == uuid.Nil {
+		first := items[0]
+		if first.Connection.FactState == "planned" && first.Connection.PlanningOpticalAssembly != nil && first.Connection.PlanningOpticalAssembly.PassivePath != nil {
+			path, err := s.topologyTraceOpticalPath(r, t, first, in.FromPortId)
+			if err != nil {
+				return err
+			}
+			if len(path) > 0 {
+				items, total, more, next = path, len(path), false, nil
+			}
+		}
 	}
 	iam.JSON(w, 200, api.TopologyTrace{Context: t.Context, Items: items, Coverage: api.TopologyCoverage{Total: total, Included: total, Partial: more}, HasMore: more, NextCursor: next, Reason: reason, Origin: &origin})
 	return nil

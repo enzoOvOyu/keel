@@ -6,6 +6,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	contract "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
+	"maps"
 	"net/http"
 	"strings"
 )
@@ -86,13 +87,56 @@ func infrastructureIssues(in contract.CmdbModelRevision) []contract.CmdbModelPre
 			}
 		}
 	}
+	if profile := in.Specification.OpticalShuffle; profile != nil {
+		known := make(map[string]contract.CmdbPortTemplate, len(ports))
+		for _, p := range sliceOrEmpty(in.PortTemplates) {
+			known[p.TemplatePath] = p
+		}
+		if err := validateOpticalShuffle(*profile, known); err != "" {
+			issue("specification.optical_shuffle", err)
+		}
+	}
+
 	return out
 }
 
+func validateOpticalShuffle(profile contract.CmdbOpticalShuffleProfile, ports map[string]contract.CmdbPortTemplate) string {
+	if profile.LineRateBps <= 0 || len(profile.Mappings) == 0 || len(profile.Mappings) > 16384 {
+		return "Declare the model's documented passive channel mappings"
+	}
+	used := make(map[contract.CmdbOpticalShuffleChannel]bool, 2*len(profile.Mappings))
+	for _, mapping := range profile.Mappings {
+		if mapping.Ingress.PortTemplatePath == mapping.Egress.PortTemplatePath {
+			return "Each mapping requires distinct connector templates"
+		}
+		for _, endpoint := range []contract.CmdbOpticalShuffleChannel{mapping.Ingress, mapping.Egress} {
+			port, ok := ports[endpoint.PortTemplatePath]
+			if !ok || port.Connector == nil || *port.Connector == "" || endpoint.Channel < 1 || endpoint.Channel > 64 {
+				return "Each mapped channel requires a connector in this revision and a valid channel number"
+			}
+			if used[endpoint] {
+				return "A passive channel may connect to only one peer channel"
+			}
+			used[endpoint] = true
+		}
+	}
+	return ""
+}
+
 func (s *Service) saveInfrastructure(r *http.Request, tx pgx.Tx, id uuid.UUID, in contract.CmdbModelRevisionCreate) error {
-	rawExtensions, _ := json.Marshal(in.Specification.Extensions)
-	if in.Specification.Extensions == nil {
-		rawExtensions = []byte("{}")
+	extensions := map[string]any{}
+	if in.Specification.Extensions != nil {
+		maps.Copy(extensions, *in.Specification.Extensions)
+	}
+	if _, exists := extensions["keel.optical_shuffle.v1"]; exists {
+		return failure(422, "MODEL_PROFILE_INVALID", "Use the typed optical_shuffle property")
+	}
+	if profile := in.Specification.OpticalShuffle; profile != nil {
+		extensions["keel.optical_shuffle.v1"] = profile
+	}
+	rawExtensions, err := json.Marshal(extensions)
+	if err != nil {
+		return err
 	}
 	if _, e := tx.Exec(r.Context(), `UPDATE cmdb.model_revision SET extension_schema_id=$2,extensions=$3 WHERE model_revision_id=$1`, id, in.Specification.ExtensionSchemaId, rawExtensions); e != nil {
 		return e
@@ -119,7 +163,7 @@ func (s *Service) saveInfrastructure(r *http.Request, tx pgx.Tx, id uuid.UUID, i
 			return iam.Missing
 		}
 	}
-	_, e := tx.Exec(r.Context(), `UPDATE cmdb.model_revision SET state=$2,origin_project_id=$3,based_on_revision_id=$4,review_required=$5 WHERE model_revision_id=$1`, id, initial, in.OriginProjectId, in.BasedOnRevisionId, initial == "candidate" || in.Specification.Infrastructure != nil)
+	_, e := tx.Exec(r.Context(), `UPDATE cmdb.model_revision SET state=$2,origin_project_id=$3,based_on_revision_id=$4,review_required=$5 WHERE model_revision_id=$1`, id, initial, in.OriginProjectId, in.BasedOnRevisionId, initial == "candidate" || in.Specification.Infrastructure != nil || in.Specification.OpticalShuffle != nil)
 	if e != nil {
 		return e
 	}

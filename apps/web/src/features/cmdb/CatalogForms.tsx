@@ -26,6 +26,7 @@ import { api, unwrap, csrfHeaders, APIError } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
+import { Textarea } from "@keel/ui/components/textarea";
 import {
   Select,
   SelectContent,
@@ -434,6 +435,24 @@ const revisionSchema = z.object({
   ),
 });
 type RevisionValues = z.infer<typeof revisionSchema>;
+
+function shuffleDraft(
+  profile?: components["schemas"]["CmdbOpticalShuffleProfile"],
+) {
+  return {
+    rate: profile ? String(profile.line_rate_bps / 1e9) : "",
+    rows: (profile?.mappings ?? [])
+      .map(({ ingress, egress }) =>
+        [
+          ingress.port_template_path,
+          ingress.channel,
+          egress.port_template_path,
+          egress.channel,
+        ].join("\t"),
+      )
+      .join("\n"),
+  };
+}
 export function CatalogRevisionForm({
   modelId,
   modelType,
@@ -483,6 +502,10 @@ export function CatalogRevisionForm({
       ),
     getNextPageParam: (p) => p.next_cursor || undefined,
   });
+  const [shuffle, setShuffle] = useState(() =>
+    shuffleDraft(base?.specification.optical_shuffle),
+  );
+  const zh = !i18n.language.startsWith("en");
   const [infrastructure, setInfrastructure] = useState<
     Infrastructure | undefined
   >(
@@ -690,6 +713,7 @@ export function CatalogRevisionForm({
       const spec = ex.specification;
       setLoadedRevision(ex.model_revision_id);
       setInfrastructure(spec.infrastructure);
+      setShuffle(shuffleDraft(spec.optical_shuffle));
       setExtensionSchema(spec.extension_schema_id || "");
       setExtensionValues(JSON.stringify(spec.extensions || {}, null, 2));
       for (const key of numericFields)
@@ -810,6 +834,57 @@ export function CatalogRevisionForm({
           ? c.speeds.split(",").map((n) => Number(n) * 1e9)
           : [],
       }));
+      if (
+        modelType === "patch_panel" &&
+        (shuffle.rows.trim() || shuffle.rate)
+      ) {
+        const rate = Number(shuffle.rate) * 1e9;
+        const channels = new Set<string>();
+        const portPaths = new Set(
+          port_templates
+            .filter((port) => port.connector)
+            .map((port) => port.template_path),
+        );
+        const rows = shuffle.rows.split(/\r?\n/).filter((row) => row.trim());
+        const invalid = (line: number) => {
+          const message = zh
+            ? `通道映射第 ${line} 行无效。请使用已声明的端口路径和未重复的通道号。`
+            : `Invalid mapping on row ${line}. Use declared connector paths and unique channel numbers.`;
+          form.setError("root", { message });
+          return new Error(message);
+        };
+        const mappings = rows.map((row, index) => {
+          const cells = row.split("\t").map((cell) => cell.trim());
+          const [pathA, chA, pathB, chB] = cells;
+          if (cells.length !== 4 || pathA === pathB) throw invalid(index + 1);
+          const [ingress, egress] = [
+            [pathA, chA],
+            [pathB, chB],
+          ].map(([path, raw]) => {
+            const n = Number(raw);
+            const id = JSON.stringify([path, n]);
+            if (
+              !portPaths.has(path) ||
+              !Number.isInteger(n) ||
+              n < 1 ||
+              n > 64 ||
+              channels.has(id)
+            )
+              throw invalid(index + 1);
+            channels.add(id);
+            return { port_template_path: path, channel: n };
+          });
+          return { ingress, egress };
+        });
+        if (!Number.isSafeInteger(rate) || rate <= 0 || mappings.length === 0) {
+          const message = zh
+            ? "请填写单通道线速和至少一条映射。"
+            : "Enter a per-channel line rate and at least one mapping.";
+          form.setError("root", { message });
+          throw new Error(message);
+        }
+        specification.optical_shuffle = { line_rate_bps: rate, mappings };
+      }
       const paths = [
         ...Object.keys(specification).flatMap((k) =>
           k === "extension_schema_id"
@@ -1112,6 +1187,47 @@ export function CatalogRevisionForm({
               value={profile}
               onChange={updateProfile}
             />
+            {modelType === "patch_panel" && (
+              <section className="space-y-3 border-t pt-5">
+                <h2 className="font-semibold">
+                  {zh ? "无源光通道映射" : "Passive optical channel mapping"}
+                </h2>
+                <Field
+                  label={
+                    zh ? "单通道线速（Gbps）" : "Line rate per channel (Gbps)"
+                  }
+                >
+                  <Input
+                    className="max-w-48"
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={shuffle.rate}
+                    onChange={(event) =>
+                      setShuffle({ ...shuffle, rate: event.target.value })
+                    }
+                  />
+                </Field>
+                <Field label={zh ? "映射表" : "Channel mappings"}>
+                  <Textarea
+                    className="min-h-28 font-mono"
+                    value={shuffle.rows}
+                    onChange={(event) =>
+                      setShuffle({ ...shuffle, rows: event.target.value })
+                    }
+                    aria-describedby="shuffle-mapping-format"
+                  />
+                </Field>
+                <p
+                  id="shuffle-mapping-format"
+                  className="text-xs text-muted-foreground"
+                >
+                  {zh
+                    ? "可从厂商表格粘贴四列（不含表头） 入口端口路径、入口通道、出口端口路径、出口通道。"
+                    : "Paste four tab-separated columns without headers: ingress port path, ingress channel, egress port path, egress channel."}
+                </p>
+              </section>
+            )}
             <details className="rounded-lg border p-4">
               <summary className="cursor-pointer text-sm font-medium">
                 {t("modelProfile.advanced")}

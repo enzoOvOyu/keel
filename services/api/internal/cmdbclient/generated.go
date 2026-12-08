@@ -7381,10 +7381,13 @@ type CmdbModelSpecification struct {
 	HeightMm          *float32                             `json:"height_mm,omitempty"`
 	Infrastructure    *CmdbInfrastructureProfile           `json:"infrastructure,omitempty"`
 	MigCapable        *bool                                `json:"mig_capable,omitempty"`
-	PowerW            *float32                             `json:"power_w,omitempty"`
-	UHeight           *float32                             `json:"u_height,omitempty"`
-	WeightKg          *float32                             `json:"weight_kg,omitempty"`
-	WidthMm           *float32                             `json:"width_mm,omitempty"`
+
+	// OpticalShuffle Vendor-supported passive mapping. Per-connector channel numbering is from the applicable part's engineering drawing.
+	OpticalShuffle *CmdbOpticalShuffleProfile `json:"optical_shuffle,omitempty"`
+	PowerW         *float32                   `json:"power_w,omitempty"`
+	UHeight        *float32                   `json:"u_height,omitempty"`
+	WeightKg       *float32                   `json:"weight_kg,omitempty"`
+	WidthMm        *float32                   `json:"width_mm,omitempty"`
 }
 
 // CmdbModelSpecificationGpuFormFactor defines model for CmdbModelSpecification.GpuFormFactor.
@@ -7724,6 +7727,24 @@ type CmdbObservedSoftwareFactFactState string
 // CmdbObservedSoftwareFactSoftwareFamily defines model for CmdbObservedSoftwareFact.SoftwareFamily.
 type CmdbObservedSoftwareFactSoftwareFamily string
 
+// CmdbOpticalShuffleChannel defines model for CmdbOpticalShuffleChannel.
+type CmdbOpticalShuffleChannel struct {
+	Channel          int    `json:"channel"`
+	PortTemplatePath string `json:"port_template_path"`
+}
+
+// CmdbOpticalShuffleMapping defines model for CmdbOpticalShuffleMapping.
+type CmdbOpticalShuffleMapping struct {
+	Egress  CmdbOpticalShuffleChannel `json:"egress"`
+	Ingress CmdbOpticalShuffleChannel `json:"ingress"`
+}
+
+// CmdbOpticalShuffleProfile Vendor-supported passive mapping. Per-connector channel numbering is from the applicable part's engineering drawing.
+type CmdbOpticalShuffleProfile struct {
+	LineRateBps int64                       `json:"line_rate_bps"`
+	Mappings    []CmdbOpticalShuffleMapping `json:"mappings"`
+}
+
 // CmdbOverviewCoverage defines model for CmdbOverviewCoverage.
 type CmdbOverviewCoverage struct {
 	LocationEligible int `json:"location_eligible"`
@@ -7956,6 +7977,13 @@ type CmdbPlacementResponse struct {
 	Data CmdbPlacement `json:"data"`
 }
 
+// CmdbPlannedOpticalPathSegment Ordered physical segment of an exact passive path. Connections share the path key, while cable procurement shares the separate assembly key.
+type CmdbPlannedOpticalPathSegment struct {
+	Ordinal      int    `json:"ordinal"`
+	PathKey      string `json:"path_key"`
+	SegmentCount int    `json:"segment_count"`
+}
+
 // CmdbPlannedPortTopology defines model for CmdbPlannedPortTopology.
 type CmdbPlannedPortTopology struct {
 	ChannelPath    *string                              `json:"channel_path,omitempty"`
@@ -8124,6 +8152,9 @@ type CmdbPlanningOpticalAssembly struct {
 	// AssemblyKey Stable source key shared by branches of this planned assembly.
 	AssemblyKey     string             `json:"assembly_key"`
 	ModelRevisionId openapi_types.UUID `json:"model_revision_id"`
+
+	// PassivePath Ordered physical segment of an exact passive path. Connections share the path key, while cable procurement shares the separate assembly key.
+	PassivePath *CmdbPlannedOpticalPathSegment `json:"passive_path,omitempty"`
 
 	// StandardLengthMm Catalog standard length in millimeters.
 	StandardLengthMm int `json:"standard_length_mm"`

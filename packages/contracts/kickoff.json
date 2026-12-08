@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.63.0",
+    "version": "1.64.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -13141,10 +13141,110 @@
           "objectives"
         ]
       },
+      "KickoffOpticalShuffleOptic": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model_revision_id",
+          "connector_ordinal",
+          "optical_channel"
+        ],
+        "description": "Explicit attachment from the project's optical schedule. Connector ordinal and channel are within the published module, independent of the electrical cage's sub-port number.",
+        "properties": {
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connector_ordinal": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16
+          },
+          "optical_channel": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          }
+        }
+      },
+      "KickoffOpticalShuffleRoute": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Explicit surveyed assignment of an existing solved link to published passive hardware. Device keys are the stable engineering keys from planning records. A/Z refer to the order of the solved connection.",
+        "required": [
+          "source_device",
+          "source_port",
+          "destination_device",
+          "destination_port",
+          "panels",
+          "cable_model_revision_ids"
+        ],
+        "properties": {
+          "source_device": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_port": {
+            "type": "string",
+            "minLength": 1
+          },
+          "destination_device": {
+            "type": "string",
+            "minLength": 1
+          },
+          "destination_port": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_optic": {
+            "$ref": "#/components/schemas/KickoffOpticalShuffleOptic"
+          },
+          "destination_optic": {
+            "$ref": "#/components/schemas/KickoffOpticalShuffleOptic"
+          },
+          "panels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["device_key", "ingress"],
+              "properties": {
+                "device_key": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ingress": {
+                  "$ref": "#/components/schemas/CmdbOpticalShuffleChannel"
+                }
+              }
+            }
+          },
+          "cable_model_revision_ids": {
+            "description": "Published exact cable configuration for each physical span, from source through the panel chain to the destination.",
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 5,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "KickoffSitePlanningConstraints": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "optical_shuffle_routes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50000,
+            "items": {
+              "$ref": "#/components/schemas/KickoffOpticalShuffleRoute"
+            }
+          },
           "network_requirements": {
             "type": "array",
             "items": {
@@ -16802,6 +16902,56 @@
           }
         }
       },
+      "CmdbOpticalShuffleChannel": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["port_template_path", "channel"],
+        "properties": {
+          "port_template_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "channel": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          }
+        }
+      },
+      "CmdbOpticalShuffleMapping": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ingress", "egress"],
+        "properties": {
+          "ingress": {
+            "$ref": "#/components/schemas/CmdbOpticalShuffleChannel"
+          },
+          "egress": {
+            "$ref": "#/components/schemas/CmdbOpticalShuffleChannel"
+          }
+        }
+      },
+      "CmdbOpticalShuffleProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Vendor-supported passive mapping. Per-connector channel numbering is from the applicable part's engineering drawing.",
+        "required": ["line_rate_bps", "mappings"],
+        "properties": {
+          "line_rate_bps": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "mappings": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16384,
+            "items": {
+              "$ref": "#/components/schemas/CmdbOpticalShuffleMapping"
+            }
+          }
+        }
+      },
       "CmdbInfrastructureProfile": {
         "type": "object",
         "additionalProperties": false,
@@ -17125,6 +17275,9 @@
                 "type": "null"
               }
             ]
+          },
+          "optical_shuffle": {
+            "$ref": "#/components/schemas/CmdbOpticalShuffleProfile"
           },
           "extensions": {
             "type": "object",

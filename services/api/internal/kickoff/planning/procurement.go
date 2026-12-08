@@ -49,7 +49,7 @@ func apcConnector(connector string) bool {
 func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, index *cableIndex, devices map[string]device, in c.KickoffInteractiveInput) []c.KickoffPlanningRecord {
 	unmatched := map[string]bool{}
 	for _, r := range records {
-		if r.Kind == "connection" && r.ModelRevisionId == nil {
+		if r.Kind == "connection" && r.ModelRevisionId == nil && !hasSelectedPassiveAssembly(r) {
 			unmatched[value(r.EndpointA)+"\x00"+value(r.EndpointB)] = true
 		}
 	}
@@ -111,6 +111,11 @@ func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, index *c
 		out = append(out, *v)
 	}
 	return out
+}
+
+func hasSelectedPassiveAssembly(record c.KickoffPlanningRecord) bool {
+	return record.Status == "assembly_sku" && record.Item != nil &&
+		value(record.Item.Attributes.Engineering)["expected.cable_assembly.passive_path"] != ""
 }
 
 func cableMedium(construction string) string {

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.23.0
+  version: 1.24.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -1423,7 +1423,8 @@ paths:
         visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters,
         revision and limit. Current authorization is checked on every request. Release is validated by its owning
         module; absent Release means preparation only. Physical adjacency only: terminal boundary or explicit candidate
-        selection. No implicit switch forwarding or patch-through. Logical tracing without forwarding evidence returns
+        selection. For a planned passive optical path, continue only through ordered captured segments and exact
+        published panel channel mappings. Without that evidence stop at the endpoint boundary. Logical tracing without forwarding evidence returns
         UNSUPPORTED. Stage and publication status are independent: missing publication does not prevent a preparation
         planning drawing. Future producer stages without evidence return STAGE_UNAVAILABLE only for that requested
         stage."
@@ -2536,7 +2537,7 @@ components:
             - TopologyTraceReasonUnsupported
       description:
         Q4 uses ordered exact connection items, retaining Connection identity even without Cable CI.
-        Physical trace stops at endpoint boundary without explicit patch-through. Alternatives reason=select_connection
+        Physical trace stops at the endpoint boundary unless the Planning Revision captures the entire declared passive optical path. Alternatives reason=select_connection
         is not a failed import. Unknown future logical evidence returns unsupported, never ordinary graph BFS.
     TopologyTraceOrigin:
       type: object

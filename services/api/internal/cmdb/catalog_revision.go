@@ -238,6 +238,10 @@ func (s *Service) createModelRevision(w http.ResponseWriter, r *http.Request) er
 				}
 			}
 		}
+		if in.Specification.OpticalShuffle != nil && model.ModelType != "patch_panel" {
+			return commandResult{}, failure(422, "MODEL_CATEGORY_MISMATCH", "An optical shuffle is modeled as a passive patch panel")
+		}
+
 		if e = s.validateModelExtensions(r, tx, in, tenant); e != nil {
 			return commandResult{}, e
 		}

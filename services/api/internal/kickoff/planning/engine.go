@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-07.1"
+const Version = "planning-2026-12-08.1"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -114,6 +114,7 @@ type pair struct {
 	accessGroup                                string
 	ap, bp                                     cm.CmdbPortTemplate
 	linkRateBPS                                int
+	passive                                    *passiveSpan
 }
 
 func pairRate(e pair) int {
@@ -161,6 +162,9 @@ func planningPowerLimit(r c.KickoffInteractiveRackResource, p c.KickoffPlanningP
 
 // 规划值始终由已选型号修订提供，估算不改写型号最大功耗。
 func planningPower(m cm.CmdbModelRevision, p c.KickoffPlanningPolicy) (*float32, string) {
+	if m.Specification.OpticalShuffle != nil {
+		return ptr(float32(0)), string(p.PowerBasis)
+	}
 	profile := value(m.Specification.Infrastructure)
 	if p.PowerBasis == "typical" {
 		if value(profile.TypicalPowerW) > 0 {
@@ -514,14 +518,18 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		return out, err
 	}
 	cableStart := time.Now()
-	connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, pairs, cables, variant, policy, kinds, cableIndex)
+	physical, err := routeOpticalShuffle(variant, ds, pairs, cableIndex)
+	if err != nil {
+		return out, err
+	}
+	connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, physical, cables, variant, policy, kinds, cableIndex)
 	retainOpticSelections(records, connections)
 	records = append(records, connections...)
 	records = append(records, bom...)
-	solution.ConnectionCount = len(pairs)
+	solution.ConnectionCount = len(physical)
 	setCableSummary(&solution, bom, cross, procurement, slack)
 	solution.Issues = append(solution.Issues, extraIssues...)
-	solution.Issues = append(solution.Issues, sitePathIssues(variant, ds, pairs, connections, cables)...)
+	solution.Issues = append(solution.Issues, sitePathIssues(variant, ds, physical, connections, cables)...)
 	out.Metrics["cable_ms"] += float32(time.Since(cableStart).Microseconds()) / 1000
 	solution.Issues = groupIssues(solution.Issues)
 	summarizeCoverage(&solution, records, rs, policy)
@@ -1022,6 +1030,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	lengths := map[uuid.UUID]float32{}
 	cross, missing, unknown := 0, 0, 0
 	sum, waste := float32(0), float32(0)
+	passiveAssemblies := map[string]bool{}
 	portRecords := map[string]bool{}
 	for _, e := range pairs {
 		a, b := byDevice[e.a], byDevice[e.b]
@@ -1061,8 +1070,10 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			}
 			portRecords[portKey] = true
 			out = append(out, c.KickoffPlanningRecord{RecordKey: "30-port:" + portKey, Kind: "port", Label: portKey, Status: "planned_port", Plane: ptr(e.plane), Item: portItem("port:"+portKey, ep.d.key, e.technology, e.plane, ep.p)})
-			logical := plannedInterface("interface:"+portKey, ep.d.key, e.technology, interfaceUse, ep.p)
-			out = append(out, c.KickoffPlanningRecord{RecordKey: "31-interface:" + portKey, Kind: "interface", Label: ep.d.key + "/" + value(logical.Attributes.InterfaceName), Status: "planned", Plane: ptr(e.plane), Item: logical})
+			if e.passive == nil || ep.d.kind != "patch_panel" {
+				logical := plannedInterface("interface:"+portKey, ep.d.key, e.technology, interfaceUse, ep.p)
+				out = append(out, c.KickoffPlanningRecord{RecordKey: "31-interface:" + portKey, Kind: "interface", Label: ep.d.key + "/" + value(logical.Attributes.InterfaceName), Status: "planned", Plane: ptr(e.plane), Item: logical})
+			}
 		}
 		engineering := map[string]string{"network.technology": e.technology, "network.purpose": purpose, "network.planning_usage": interfaceUse, "network.group": e.group, "network.planning_family": e.plane, "network.planning_source": "interactive"}
 		if purpose == "roce" || (e.plane == "storage" || sharedStorage) && storageRoce[e.group] {
@@ -1126,6 +1137,68 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			record.LengthMinM = &minL
 			record.LengthMaxM = &maxL
 			record.LengthBasis = &basis
+		}
+		if span := e.passive; span != nil {
+			id, length := span.model.ModelRevisionId, number(Ext(span.model), "length_m")
+			record.ConnectorA, record.ConnectorB = &span.connectors[0], &span.connectors[1]
+			record.TargetSpeedBps = ptr(int64(pairRate(e)))
+			if hasMediaRestrictions {
+				const medium = "fiber"
+				if mediumGraphs[medium] == nil {
+					mediumGraphs[medium] = mediumGraph(in, medium)
+					mediumCaches[medium] = map[string]map[string]float32{}
+				}
+				minL, maxL, basis = cableRouteRange(a, b, ar, br, mediumGraphs[medium], mediumCaches[medium], p)
+				if basis != "unknown" {
+					minL += p.ServiceSlackM
+					maxL += p.ServiceSlackM
+					record.LengthMinM, record.LengthMaxM, record.LengthBasis = &minL, &maxL, &basis
+				} else {
+					record.LengthMinM, record.LengthMaxM, record.LengthBasis = nil, nil, nil
+				}
+			}
+			if basis == "unknown" || maxL > length ||
+				!opticalMethodFits(e, span.model, in) {
+				missing++
+				if basis == "unknown" {
+					unknown++
+				}
+				record.Status = "specification_required"
+				record.Message = ptr("核对无源段的布线路径、长度和介质 / Review the declared optical span's route, length and medium")
+				if !passiveAssemblies[span.assemblyKey] {
+					passiveAssemblies[span.assemblyKey] = true
+					issues = append(issues, issue("cable", "OPTICAL_SHUFFLE_SPAN_UNVERIFIED", label, *record.Message, 1))
+				}
+				out = append(out, record)
+				continue
+			}
+			record.Status = "assembly_sku"
+			record.LengthM = &length
+			record.CableCandidates = ptr([]c.KickoffPlanningCableCandidate{{ModelRevisionId: id, Label: labelFor(id), NominalLengthM: &length}})
+			engineering["expected.cable_assembly.key"] = span.assemblyKey
+			engineering["expected.cable_assembly.model_revision_id"] = id.String()
+			engineering["expected.cable_assembly.length_mm"] = strconv.Itoa(int(math.Round(float64(length) * 1000)))
+			for n, endpoint := range span.optics {
+				if endpoint.optic.ModelRevisionId != uuid.Nil {
+					side := []string{"a", "b"}[n]
+					addOpticBOM(opticRows, opticSeen, opticPhysicalKey(endpoint.device, endpoint.port), endpoint.optic, e.plane, true, catalog)
+					engineering["optics."+side+".model_revision_id"] = endpoint.optic.ModelRevisionId.String()
+					engineering["optics."+side+".match_status"] = "catalog_sku"
+					engineering["optics.match_basis"] = "catalog_specification"
+					engineering["optics."+side+".port_name"], _ = modeParent(endpoint.port)
+				}
+			}
+			path, _ := json.Marshal(span.path)
+			engineering["expected.cable_assembly.passive_path"] = string(path)
+			if !passiveAssemblies[span.assemblyKey] {
+				passiveAssemblies[span.assemblyKey] = true
+				counts[id]++
+				lengths[id] = length
+				sum += length
+				waste += length - maxL
+			}
+			out = append(out, record)
+			continue
 		}
 		// 两端型号/父端口分别选模块，目录规格匹配不冒充实际固件认证或现场验收。
 		opticalByID := map[uuid.UUID]opticalAssembly{}

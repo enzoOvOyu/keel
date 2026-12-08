@@ -49,9 +49,17 @@ func parsePlanningConnection(project uuid.UUID, deployment *uuid.UUID, fields ma
 		if modelErr != nil || lengthErr != nil || length <= 0 {
 			return planningConnection{}, iam.Invalid
 		}
-		assembly, _ = json.Marshal(c.CmdbPlanningOpticalAssembly{
-			AssemblyKey: key, ModelRevisionId: model, StandardLengthMm: length,
-		})
+		data := c.CmdbPlanningOpticalAssembly{AssemblyKey: key, ModelRevisionId: model, StandardLengthMm: length}
+		if raw := fields["expected.cable_assembly.passive_path"]; raw != "" {
+			var path c.CmdbPlannedOpticalPathSegment
+			if fields["network.planning_source"] != "interactive" || json.Unmarshal([]byte(raw), &path) != nil ||
+				len(path.PathKey) > 100 || path.PathKey == "" || path.Ordinal < 1 ||
+				path.SegmentCount < 2 || path.SegmentCount > 5 || path.Ordinal > path.SegmentCount {
+				return planningConnection{}, iam.Invalid
+			}
+			data.PassivePath = &path
+		}
+		assembly, _ = json.Marshal(data)
 	}
 	bondHost := fields["network.planning_bond_owner"]
 	unit, pod := fields["network.planning_unit"], fields["network.compute_pod"]

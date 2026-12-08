@@ -12,7 +12,7 @@ import (
 	"keel/services/api/internal/platform/database"
 )
 
-const modelSpecificationJSON = `jsonb_strip_nulls(jsonb_build_object('u_height',m.u_height,'width_mm',m.width_mm,'height_mm',m.height_mm,'depth_mm',m.depth_mm,'weight_kg',m.weight_kg,'power_w',m.power_w,'gpu_memory_bytes',m.gpu_memory_bytes,'gpu_form_factor',m.gpu_form_factor,'mig_capable',m.mig_capable,'extensions',m.extensions,'extension_schema_id',m.extension_schema_id,'infrastructure',(SELECT jsonb_strip_nulls(to_jsonb(ip)-'model_revision_id') FROM cmdb.infrastructure_profile ip WHERE ip.model_revision_id=m.model_revision_id)))`
+const modelSpecificationJSON = `jsonb_strip_nulls(jsonb_build_object('u_height',m.u_height,'width_mm',m.width_mm,'height_mm',m.height_mm,'depth_mm',m.depth_mm,'weight_kg',m.weight_kg,'power_w',m.power_w,'gpu_memory_bytes',m.gpu_memory_bytes,'gpu_form_factor',m.gpu_form_factor,'mig_capable',m.mig_capable,'extensions',m.extensions-'keel.optical_shuffle.v1','optical_shuffle',m.extensions->'keel.optical_shuffle.v1','extension_schema_id',m.extension_schema_id,'infrastructure',(SELECT jsonb_strip_nulls(to_jsonb(ip)-'model_revision_id') FROM cmdb.infrastructure_profile ip WHERE ip.model_revision_id=m.model_revision_id)))`
 
 const revisionJSON = `jsonb_build_object(
  'model_revision_id',m.model_revision_id,'model_id',m.model_id,'variant_id',m.variant_id,'revision_label',m.revision_label,'catalog_scope',m.catalog_scope,'tenant_id',m.tenant_id,'state',m.state,'created_at',m.created_at,'origin_project_id',m.origin_project_id,'based_on_revision_id',m.based_on_revision_id,
