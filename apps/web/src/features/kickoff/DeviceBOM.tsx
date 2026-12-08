@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -75,6 +75,12 @@ export function DeviceBOM({
     : "gpu";
   const requested = params.get("bom");
   const fileRef = useRef<HTMLInputElement>(null);
+  // 文件选择器可能在 URL 完成切换前打开，上传使用刚选中的分类。
+  const pendingCategory = useRef<Category | undefined>(undefined);
+  useEffect(() => {
+    if (pendingCategory.current === category)
+      pendingCategory.current = undefined;
+  }, [category]);
   const key = ["interactive", "bom-tasks", ...scope] as const;
   const recent = useQuery({
     queryKey: [...key, "latest", category],
@@ -95,11 +101,13 @@ export function DeviceBOM({
     refetchInterval: (q) => (pending(q.state.data) ? 1800 : false),
     staleTime: 1200,
   });
-  const select = (category: Category, id?: string) => {
+  const select = (nextCategory: Category, id?: string) => {
+    pendingCategory.current =
+      nextCategory === category ? undefined : nextCategory;
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        next.set("bom_category", category);
+        next.set("bom_category", nextCategory);
         if (id) next.set("bom", id);
         else next.delete("bom");
         return next;
@@ -108,7 +116,13 @@ export function DeviceBOM({
     );
   };
   const upload = useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async ({
+      file,
+      category,
+    }: {
+      file: File;
+      category: Category;
+    }) => {
       const form = new FormData();
       form.append("file", file);
       form.append("category", category);
@@ -197,7 +211,11 @@ export function DeviceBOM({
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = "";
-              if (file) upload.mutate(file);
+              if (file)
+                upload.mutate({
+                  file,
+                  category: pendingCategory.current ?? category,
+                });
             }}
           />
           <Button

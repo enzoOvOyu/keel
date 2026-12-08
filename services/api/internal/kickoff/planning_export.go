@@ -19,6 +19,7 @@ const (
 	exportResources     = "场地资源"
 	exportDevices       = "设备与落位"
 	exportMaterials     = "物料规划"
+	exportSpares        = "备件规划"
 	exportPower         = "电力测算"
 	exportPaths         = "线缆路径"
 	exportComputeAccess = "计算接入端接"
@@ -262,6 +263,15 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 	if err = rows.Err(); err != nil {
 		return err
 	}
+	if len(deref(input.MaterialDemands)) > 0 {
+		spares, e := newTable(exportSpares, []string{"物料类型", "型号 / 料号", "型号修订", "录入数量", "本期用量", "自动备件", "短缺"})
+		if e != nil {
+			return e
+		}
+		if err = s.writePlanningMaterialBalance(r.Context(), spares, id, key); err != nil {
+			return err
+		}
+	}
 	slices.Sort(devicesOrder)
 	for _, name := range devicesOrder {
 		d, p := devices[name], placementsByDevice[name]
@@ -301,6 +311,33 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"planning-%s-%s.xlsx\"", id, key))
 	return f.Write(w)
+}
+
+// 导出与集中核查读取同一份方案物料汇总，型号候选不计作实际用量。
+func (s *Service) writePlanningMaterialBalance(ctx context.Context, table *workbookTable, generation uuid.UUID, solution string) error {
+	rows, err := s.IAM.Pool.Query(ctx, planningSpareSKUs+`
+ SELECT asset_type,label,sku,requested,used,planned
+ FROM skus WHERE requested IS NOT NULL ORDER BY asset_type,label,sku`, generation, solution)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var kind, label, sku string
+		var requested, used, planned int64
+		if err := rows.Scan(&kind, &label, &sku, &requested, &used, &planned); err != nil {
+			return err
+		}
+		if kind == "cable" {
+			kind = "线缆"
+		} else if kind == "optic" {
+			kind = "光模块"
+		}
+		if err := table.add(kind, label, sku, requested, used, planned, max(0, used-requested)); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
 }
 
 func powerFeedsText(feeds map[string]float32) string {

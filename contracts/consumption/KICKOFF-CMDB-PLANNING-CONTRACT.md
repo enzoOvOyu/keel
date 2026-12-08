@@ -38,7 +38,7 @@ Kickoff 1.49.0 的交互式装机交接以指定已入库的 generation 为起�
 
 集中检查按已选方案的型号修订读取 `records?kind=spare_sku`。每行的 `quantity` 是实施用量，`planned_spare_quantity` 是生成器已划出的备件，`additional_spare_quantity` 是确认时另行增加的备件。本期设备需求、带型号的柜体与柜内部件、已选定型号的采购物料参加汇总。散件数量以件计，线缆以根计。
 
-交互式工程输入的 `material_demands` 按已发布型号修订登记线缆和光模块数量。每套方案独立按相同 SKU 的选定物料用量计算备件，公式为 `max(录入需求 − 本期使用, 0)`。只出现于候选列表的型号不计用量。用量超过需求时报告差额。集中核查的 `requested_material_quantity` 返回原录入数量。用户确认方案后，正数余量按 SKU 成批入库，批数量保存在 `source_details.engineering["planning.stock_quantity"]`。
+交互式工程输入的 `material_demands` 按已发布型号修订登记线缆和光模块数量。每套方案独立按相同 SKU 的选定物料用量计算备件，公式为 `max(录入需求 − 本期使用, 0)`。只出现于候选列表的型号不计用量。用量超过需求时报告差额。集中核查的 `requested_material_quantity` 返回原录入数量。工程工作簿的「备件规划」读取相同的已选方案汇总，列出录入数量、本期用量、自动备件与短缺。用户确认方案后，正数余量按 SKU 成批入库，批数量保存在 `source_details.engineering["planning.stock_quantity"]`。
 
 整机等其他类型仍可在首次提交 `select` 时通过 `additional_spares` 按型号修订追加。已确认备件沿 CMDB 时态项目归属 `assignment_role=spare` 入备件库。Fabric 和 Provision 按固定 Revision 的归属筛选实施目标。
 
