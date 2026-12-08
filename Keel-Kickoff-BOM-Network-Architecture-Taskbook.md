@@ -1,6 +1,6 @@
 # Keel Kickoff · BOM 驱动的网络架构选型整改任务书
 
-状态：计算网选型已接通，B300 候选预览和非默认接法的生成规则已核查，完整发布链路待验收。客户 BOM 上传、后台识别、结果核对及加入需求已有实现和本地验收记录。整改范围从现有设备需求生效开始，到用户确认的网络架构被生成器准确消费为止。
+状态：BOM 需求已接入架构推荐、候选画布、确认及规划生成。预览和生成都核对用户为计算端口指定的光模块；端口形态、每通道线速或模块外壳不适合时，给出对应设备组和型号修订。客户 BOM 上传、后台识别、结果核对及加入需求沿用已验收流程。
 
 ## 1. 产品目标
 
@@ -65,5 +65,13 @@
 | 选型闭环 | 用现有 BOM 入口在浏览器走通一次，选择非默认候选后核对生成、核查、导出和入库使用同一方案。抽查 Topology 和 Fabric 读取的 Planning Revision 与该方案一致。 |
 
 实施顺序为 **接通 BOM 到自动推荐 → 实现候选预览和统一确认 → 对齐生成和交接**。验收按场景记录结论、输入缺项和实现缺项。
+
+### 5.1 验收记录
+
+- BOM 应用及选型交互沿用已记录的浏览器验收，小型草稿 `faaf8239` 验证应用后自动推荐，大型草稿 `224e238d` 验证切换及保存 `paired_rails`。
+- 新项目 `26cf0fe6-f258-4bd8-8f2c-9a6588edfef7` 复用已核对的小型 BOM 草稿参数，经真实 API 完成生成、导出、确认入库和交接。固定 Planning Revision `4ec5d624-c073-4e8d-92e7-8346fe12c4e5` 下，生成及导出各有 36 条端接，Topology 与 Fabric 均读回 36 条。逐条核对设备与端口双端，两个消费者的连接 ID、Plane、Rail、单向线速、事实状态及快照哈希一致。Fabric 实施范围为 3 台交换机。
+- 128 台 B300 混合项目 `f6e1a558-5767-4a5a-8f9a-f1b8a2c2ce22` 的两种接法均返回 B300 官方网络资料，管理返回相应章节，独立存储返回 DDN 产品资料。生成采用已确认的 `paired_rails`。五张端接工作表共 4,752 条，计算接入与上联各 2,048 条，带内管理 132 条，独立存储 294 条，带外管理 230 条。正式入库后，Topology 与 Fabric 发布共同绑定 Planning Revision `83c179d3-b0a3-41a4-9d94-627aa9060b72`。生成记录与该固定版本的 4,752 条规划端接逐条比对，双端配对无差异。API 抽查中，两个消费者的端接双端、规划维度与快照哈希一致，Fabric 读到 4,752 条端接以及 68 台实施交换机。样例缺少部分施工路径依据，4,094 条保留待选标准长度。
+- 大型项目的端接查询最初在本地超过 25 秒。刷新本地 PostgreSQL 快照成员及端口、接口、连接表的统计信息后，固定版本查询恢复，Topology 200 条摘要首屏实测约 5.2 秒。此记录用于说明大规模读取边界，后续需单独优化查询耗时。
+- 光模块回归覆盖计算端口选定的修订不适配、其他组的选择不干扰，以及预览可用的方案在光模块变更后给出具体生成失败原因。整条光路、模块配对和线缆长度继续在生成阶段计算。
 
 实施依据：[交互式工程开局原任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) · [网络工程消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1712-本期工程方案) · [固定规划契约](contracts/consumption/KICKOFF-CMDB-PLANNING-CONTRACT.md) · [Kickoff OpenAPI](contracts/openapi/kickoff.yaml) · [API 契约治理](contracts/governance/API-CONTRACT-GOVERNANCE.md) · [本地 Rubin NCP 参考](</home/ubuntu/Vera Rubin NVL72 NCP Reference Design.pdf>)

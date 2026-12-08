@@ -55,6 +55,9 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 	for _, material := range deref(input.MaterialDemands) {
 		add(&material.ModelRevisionId)
 	}
+	for _, choice := range deref(input.OpticChoices) {
+		add(&choice)
+	}
 	reader, ok := s.CMDB.(importModelTemplates)
 	if !ok {
 		return iam.Unavailable

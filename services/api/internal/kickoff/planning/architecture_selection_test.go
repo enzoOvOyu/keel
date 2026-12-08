@@ -2,11 +2,65 @@ package planning
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
 )
+
+func TestArchitectureRejectsIncompatibleOpticForActivePortProfile(t *testing.T) {
+	in, models := accessInput("b300", "ethernet-dual-plane", 32, dgxB300Model)
+	for _, model := range models {
+		for i := range *model.PortTemplates {
+			(*model.PortTemplates)[i].Connector = ptr("OSFP")
+		}
+	}
+	design := ReferencePlans(in, RecommendComputeProposal(in, models), models)[0]
+	sized, findings := architectureSizing(in, "train", models, design)
+	if len(findings) != 0 {
+		t.Fatal(findings)
+	}
+	devices, _ := planningDevices(sized, models, Policy(sized))
+	links, _ := networkWithSite(devices, design.Proposal, sized.SiteConstraints)
+	var key string
+	for _, link := range links {
+		if link.plane != "compute" {
+			continue
+		}
+		link = cableLinkProfile(link)
+		i := slices.IndexFunc(devices, func(d device) bool { return d.key == link.a })
+		key = makeCableIndex(nil, nil).profile(devices[i], link.ap, link).key()
+		break
+	}
+	if key == "" {
+		t.Fatal("expected an active compute port profile")
+	}
+	id := uuid.New()
+	models[id] = cm.CmdbModelRevision{ModelRevisionId: id}
+	sized.OpticChoices = ptr(map[string]uuid.UUID{key: id, "unrelated/profile": uuid.New()})
+	findings = architectureOpticFindings(sized, design.Proposal, "train", models)
+	if len(findings) != 1 || findings[0].Code != "ARCHITECTURE_OPTIC_MISMATCH" ||
+		findings[0].Detail == nil || value(findings[0].Detail.ModelRevisionId) != id {
+		t.Fatalf("want one finding for the active optic choice, got %+v", findings)
+	}
+	options := architectureOptions(in, "train", models, false)
+	for _, option := range options {
+		if !value(option.Feasible) {
+			continue
+		}
+		req := &(*in.SiteConstraints.NetworkRequirements)[0]
+		req.ComputeArchitectureId = option.ArchitectureId
+		req.ComputeReference = &option.Reference.ReferenceId
+		req.AccessWiring = ptr(c.KickoffSiteNetworkRequirementAccessWiring(value(option.AccessWiring)))
+		in.OpticChoices = sized.OpticChoices
+		if err := ValidateArchitectureSelections(in, models); err != nil && strings.Contains(err.Error(), "selected optic") {
+			return
+		}
+	}
+	t.Fatal("generation must report why a previously available architecture became incompatible")
+}
 
 func TestArchitectureRecommendsFromHostBOMWithNoSwitches(t *testing.T) {
 	in, models := accessInput("b300", "ethernet-dual-plane", 64, dgxB300Model)

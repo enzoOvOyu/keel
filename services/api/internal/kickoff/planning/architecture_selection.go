@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -71,6 +72,75 @@ func architectureSizing(in c.KickoffInteractiveInput, group string, models map[u
 	return sized, findings
 }
 
+// 只核对本网络组实际计算端口已指定的模块。BOM 数量仍用于齐套和备件计算。
+func architectureOpticFindings(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, group string, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffPlanningIssue {
+	choices := value(in.OpticChoices)
+	if len(choices) == 0 {
+		return nil
+	}
+	in.DeviceGroups = slices.DeleteFunc(slices.Clone(in.DeviceGroups), func(g c.KickoffInteractiveDeviceGroup) bool {
+		return value(g.NetworkGroup) != group
+	})
+	groupKeys := make(map[string]bool, len(in.DeviceGroups))
+	for _, d := range in.DeviceGroups {
+		groupKeys[url.QueryEscape(d.GroupKey)] = true
+	}
+	var catalog []cm.CmdbModelRevision
+	kinds := make(ModelKinds)
+	hasScopedChoice := false
+	for key, id := range choices {
+		deviceGroup, _, _ := strings.Cut(key, "/")
+		if !groupKeys[deviceGroup] {
+			continue
+		}
+		hasScopedChoice = true
+		if model, ok := models[id]; ok {
+			catalog = append(catalog, model)
+			kinds[id] = "optic"
+		}
+	}
+	if !hasScopedChoice {
+		return nil
+	}
+	index := makeCableIndex(catalog, kinds)
+	devices, _ := planningDevices(in, models, Policy(in))
+	endpoints := make(map[string]device, len(devices))
+	for _, d := range devices {
+		endpoints[d.key] = d
+	}
+	connections, _ := networkWithSite(devices, proposal, in.SiteConstraints)
+	seen := map[string]bool{}
+	var findings []c.KickoffPlanningIssue
+	for _, link := range connections {
+		if link.plane != "compute" {
+			continue
+		}
+		link = cableLinkProfile(link)
+		for _, end := range []struct {
+			deviceKey string
+			port      cm.CmdbPortTemplate
+		}{{link.a, link.ap}, {link.b, link.bp}} {
+			d := endpoints[end.deviceKey]
+			profile := index.profile(d, end.port, link)
+			key := profile.key()
+			id := choices[key]
+			if id == uuid.Nil || seen[key] {
+				continue
+			}
+			seen[key] = true
+			if !slices.ContainsFunc(index.endpointOptics(end.port, int64(profile.rate), profile.tech, profile.shell), func(candidate cm.CmdbModelRevision) bool {
+				return candidate.ModelRevisionId == id
+			}) {
+				finding := issue("network", "ARCHITECTURE_OPTIC_MISMATCH", d.group,
+					"本组选定光模块与计算端口不匹配，请在光模块选型中更换或恢复自动匹配 / The selected optic does not fit this compute port profile. Replace it or restore automatic selection", 1)
+				finding.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &group, Plane: ptr("compute"), GroupKeys: ptr([]string{d.group}), ModelRevisionId: &id}
+				findings = append(findings, finding)
+			}
+		}
+	}
+	return findings
+}
+
 func architectureOptions(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision, includePreview bool) []c.KickoffComputeArchitectureChoice {
 	in = architectureAlternativesInput(WithoutDraftAccessGrouping(in), group)
 	hosts := []c.KickoffInteractiveDeviceGroup{}
@@ -96,6 +166,9 @@ func architectureOptions(in c.KickoffInteractiveInput, group string, models map[
 			tech := string(value(req.ComputeTechnology))
 			id := architectureID(group, ref.ReferenceId, option.pattern, tech, string(option.wiring))
 			sized, findings := architectureSizing(in, group, models, design)
+			if len(findings) == 0 {
+				findings = append(findings, architectureOpticFindings(sized, design.Proposal, group, models)...)
+			}
 			for _, material := range value(in.MaterialDemands) {
 				if _, exists := models[material.ModelRevisionId]; !exists {
 					label := value(material.Label)
@@ -199,12 +272,21 @@ func ValidateArchitectureSelections(in c.KickoffInteractiveInput, models map[uui
 			continue
 		}
 		expected := architectureID(req.NetworkGroup, value(req.ComputeReference), string(value(req.ComputePattern)), string(value(req.ComputeTechnology)), string(value(req.AccessWiring)))
-		options := architectureOptions(in, req.NetworkGroup, models, false)
-		if expected != *req.ComputeArchitectureId || !slices.ContainsFunc(options, func(option c.KickoffComputeArchitectureChoice) bool {
-			return value(option.ArchitectureId) == expected && value(option.Feasible)
-		}) {
-			return fmt.Errorf("%s: 当前设备或工程条件已变化，请在网络连接要求中重新确认方案 / Confirm the architecture again in Network Requirements", req.NetworkGroup)
+		if expected == *req.ComputeArchitectureId {
+			options := architectureOptions(in, req.NetworkGroup, models, false)
+			i := slices.IndexFunc(options, func(option c.KickoffComputeArchitectureChoice) bool {
+				return value(option.ArchitectureId) == expected
+			})
+			if i >= 0 {
+				if value(options[i].Feasible) {
+					continue
+				}
+				if findings := value(options[i].Findings); len(findings) > 0 {
+					return fmt.Errorf("%s: %s", req.NetworkGroup, findings[0].Message)
+				}
+			}
 		}
+		return fmt.Errorf("%s: 当前设备或工程条件已变化，请在网络连接要求中重新确认方案 / Confirm the architecture again in Network Requirements", req.NetworkGroup)
 	}
 	return nil
 }
