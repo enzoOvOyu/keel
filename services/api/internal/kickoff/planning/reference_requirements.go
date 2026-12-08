@@ -109,6 +109,9 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 			NetworkGroup: group, PatternId: "project-optical-schedule",
 			Technology: c.KickoffEffectiveComputeNetworkTechnology(tech),
 		}
+		if value(req.ComputeReference) == rubinNCPReference && req.ComputeArchitectureId != nil {
+			network.ReferenceId = rubinNCPReference
+		}
 		if tech == c.KickoffGroupRoCE {
 			network.RoceVersion = ptr(2)
 		}

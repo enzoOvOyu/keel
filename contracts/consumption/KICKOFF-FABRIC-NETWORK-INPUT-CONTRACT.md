@@ -417,6 +417,8 @@ Kickoff 1.68.0 在同一预览返回 `effective_storage_requirement` 与带内�
 
 Kickoff 1.69.0 的参考输出附带 `hardware_family` 与 `reference_track`。只有可执行参考、精确型号和实际端口进入自动接线。文档参考缺可确认的网络 SU 时以 0 表示待核对，仅用于推荐界面。选定参考证据按当前草稿冻结知识包解析。 [硬件矩阵](../../docs/knowledge/HARDWARE-REFERENCE-MATRIX.md)
 
+Kickoff 1.70.0 在计算网候选增加可选的 `reference_sizing`，用于 Rubin NVL72 NCP Spectrum-X 的定容和画布。字段覆盖参考文档及页码、设备实现、整柜／SU 数量、平面和 Rail 数、交换机需求与在库数量、单 Lane 速率及 Shuffle 要求。施工接线核对通过且候选可确认后，逐回路端接继续沿原规划提交链路进入固定 Revision。Fabric 读取正式发布的端接、平面、Rail 和实施范围。 [定容规则](../../docs/knowledge/RUBIN-NCP-SPX-RULES.md)
+
 
 规划检索在固定知识包中分别查参考架构定容和逐端口接线。接线查询覆盖笼口、拆分、Rail／Plane、适用的 Shuffle、Leaf／Spine。已批准片段保留来源修订、检索回执、定位坐标及引用窗口。相同片段共享引用。当前生成器的可执行范围以版本化接线规则及发布的设备型号为准。
 

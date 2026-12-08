@@ -48,6 +48,9 @@ func sameReferenceDocument(reference, source string) bool {
 	if a.Hostname() != b.Hostname() || a.Scheme != "https" || b.Scheme != "https" {
 		return false
 	}
+	if a.Hostname() == "partners.nvidia.com" && strings.EqualFold(a.Path, "/DocumentDetails") {
+		return strings.EqualFold(b.Path, a.Path) && a.Query().Get("DocID") != "" && a.Query().Get("DocID") == b.Query().Get("DocID")
+	}
 	// NVIDIA 的 Enterprise RA 已从 /enterprise-reference-architectures/<产品>/latest/
 	// 迁移至 /reference-architectures/<产品>/。只接受同一出版方、同一产品族。
 	family := func(u *url.URL) string {

@@ -1,0 +1,20 @@
+# Vera Rubin NVL72 NCP Spectrum-X
+
+Rule input revision 2026-08-12. Reference identifier NVIDIA NVOnline 1151654. The approved original is supplied by the project owner. Its SHA-256 is `3edb9de1146b001471a245f59e0167258312feb14592821640400b656c413cb8`. Treat this file as an index of the covered engineering rules and their applicability. Keep original slide text and diagrams within the authorized local document store.
+
+| Search topic | PDF pages | Use |
+| --- | --- | --- |
+| Product identity and exact reference tracks | 4–10 | Hardware family, NCP Spectrum-X and XDR document IDs, separately applicable Enterprise and DGX references, small dual-plane versus octal-plane design points. |
+| Rack NVLink 6 and compute tray | 12–17 | NVLink L1 72 GPU scale-up domain. Tray GPU, CPU, CX9 and BF4 inventory. Separate Host BMC, DPU BMC, NVSwitch management and power shelf links. |
+| Compute scalable unit and leaf/spine radix | 23–31, 34–37 | The octal-plane NCP variant uses a 14-rack SU. The single-ASIC implementation uses eight physical plane groups, while the SN6800-LD uses two chassis groups for eight logical planes. Derive leaf/spine counts from the implemented lane budget. |
+| Access lane mapping and optical shuffling | 29–33 | Octal-plane access uses eight logical planes and four rails per plane. The legacy B300 optical shuffle example describes the method. Validate actual Rubin tray, module, fiber and panel mappings against the selected configuration. |
+| Uplink options and external shuffle | 23, 34–37 | 252 uplink lanes per leaf ASIC for the standard design. The 16 SU alternative has a 256-lane uplink. Use the external uplink shuffle starting at 33 SU for the single-ASIC implementation. |
+| Rack elevations and facility | 38–39 | Separate compute and network rack elevations, occupancy and service clearances. Use actual project routes for cable lengths. |
+| In-band, HPS, CMX and control-plane fabric | 41–51 | Use the actual DPU and storage product evidence. Dimension the converged fabric independently, with quality limits on shared physical tiers. |
+| Multitenancy and implementation handoff | 53–58 | Astra VPC or switch-level EVPN as project decisions. Treat HBN, DOCA and Kubernetes Operators as applicable implementation dependencies. |
+
+Match physical variants against exact orderable part numbers. The CPO switch models are labeled by connector and present 200G logical interfaces that must match the vendor port map. SN6800-LD has no software breakout. Treat a group of four 200 GbE channels as a bundle across ASICs rather than a native 800 GbE end port. Public NVIDIA interconnect documents provide the MMC/MPO adapter pinout and keep APC and UPC distinct. They do not identify the installed customer tray connector numbers or the selected third-party panel.
+
+The implemented reference budget covers one SU through 128 SU. Smaller requests remain on the separately matched dual-plane references. Keep the XDR lookup separate by its exact NVOnline document identifier, 1154094. These are engineering evidence boundaries, rather than capability inference from a shared product name.
+
+[Ordering information](https://networking-docs.nvidia.com/sn6000hw/1.3/ordering-information) · [Spectrum-6 interconnect](https://networking-docs.nvidia.com/sn6000hw/nvidia-interconnect-for-spectrum-6-based-ethernet-switches) · [MMC-MPO pinout](https://networking-docs.nvidia.com/sn6000hw/management-interface-specifications#mmc-mpo-pinout-mapping) · [NVOnline 1151654](https://partners.nvidia.com/DocumentDetails?DocID=1151654)

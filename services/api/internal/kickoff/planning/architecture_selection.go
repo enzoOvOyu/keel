@@ -152,8 +152,12 @@ func architectureOptions(in c.KickoffInteractiveInput, group string, models map[
 			nodes += device.Quantity
 		}
 	}
-	if len(hosts) == 0 || scheduledComputeGroups(in)[group] {
+	if len(hosts) == 0 {
 		return nil
+	}
+	if scheduledComputeGroups(in)[group] {
+		options := matrixArchitectureOptions(in, group, nodes, hosts, models)
+		return slices.DeleteFunc(options, func(o c.KickoffComputeArchitectureChoice) bool { return o.ReferenceSizing == nil })
 	}
 	proposal := RecommendComputeProposal(in, models)
 	preferred := deviceGroupReference(proposal, group, in, models)
@@ -259,7 +263,7 @@ func matrixArchitectureOptions(in c.KickoffInteractiveInput, group string, nodes
 		option := &options[i]
 		option.ArchitectureId = ptr(architectureID(group, option.Reference.ReferenceId, option.PatternId, string(option.Technology), ""))
 	}
-	return options
+	return rubinNCPArchitectureOptions(in, group, nodes, options, models)
 }
 
 func deviceGroupReference(p c.KickoffEngineeringProposal, group string, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) string {
@@ -272,10 +276,12 @@ func ValidateArchitectureSelections(in c.KickoffInteractiveInput, models map[uui
 			continue
 		}
 		expected := architectureID(req.NetworkGroup, value(req.ComputeReference), string(value(req.ComputePattern)), string(value(req.ComputeTechnology)), string(value(req.AccessWiring)))
-		if expected == *req.ComputeArchitectureId {
+		if expected == *req.ComputeArchitectureId || value(req.ComputeReference) == rubinNCPReference {
 			options := architectureOptions(in, req.NetworkGroup, models, false)
 			i := slices.IndexFunc(options, func(option c.KickoffComputeArchitectureChoice) bool {
-				return value(option.ArchitectureId) == expected
+				return value(option.ArchitectureId) == *req.ComputeArchitectureId &&
+					option.Reference.ReferenceId == value(req.ComputeReference) && option.PatternId == string(value(req.ComputePattern)) &&
+					string(option.Technology) == string(value(req.ComputeTechnology))
 			})
 			if i >= 0 {
 				if value(options[i].Feasible) {

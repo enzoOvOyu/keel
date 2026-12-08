@@ -34,6 +34,7 @@ import {
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { NetworkPortCapabilities } from "./NetworkPortCapabilities";
 import { NetworkIntentCanvas } from "./NetworkIntentCanvas";
+import { RubinArchitectureCanvas } from "./RubinArchitectureCanvas";
 import {
   deviceCount,
   networkDemand,
@@ -249,6 +250,7 @@ export function NetworkPlanningInputs({
   const updatingRates = rates.isFetching && !rates.data;
   const previewCompute = rates.data?.find((link) => link.link === "compute_access");
   const choices = previewCompute?.compute_architectures ?? [];
+  const rubin = choices.some((choice) => choice.reference.reference_id.startsWith("vera-rubin-nvl72-"));
   const [pendingSelections, setPendingSelections] = useState<Record<string, string>>({});
   const pendingReference = pendingSelections[activeGroup];
   const selectedRequirement = requirementFor(value, activeGroup, "compute");
@@ -458,7 +460,9 @@ export function NetworkPlanningInputs({
               }
             >
               <span>
-                {computeReferenceName(choice.reference.reference_id)}
+                {choice.reference_sizing
+                  ? `Spectrum-X · ${choice.reference_sizing.implementation}`
+                  : computeReferenceName(choice.reference.reference_id)}
                 <span className="ml-2 text-xs font-normal text-muted-foreground">
                   {id === selectedReference ? w("已确认", "Confirmed")
                     : !choice.feasible ? id === recommendedId
@@ -471,7 +475,10 @@ export function NetworkPlanningInputs({
                 {[
                   ({ nvl72: "NVL72", hgx_nvl8: "HGX NVL8", other: w("其他", "Other") } as Record<string, string>)[choice.reference.hardware_family ?? ""],
                   ({ enterprise: "Enterprise RA", dgx: "DGX RA", ncp: "NCP RD", partner: w("伙伴参考", "Partner RA") } as Record<string, string>)[choice.reference.reference_track ?? ""],
-                  ({ infiniband: "InfiniBand", ethernet: "Ethernet", roce: "RoCEv2" })[choice.technology],
+                  choice.reference_sizing && w(
+                    `${choice.reference_sizing.leaf_count} Leaf／${choice.reference_sizing.spine_count} Spine · ${choice.reference_sizing.planes} 平面`,
+                    `${choice.reference_sizing.leaf_count} leaf / ${choice.reference_sizing.spine_count} spine · ${choice.reference_sizing.planes} planes`,
+                  ),
                 ].filter(Boolean).join(" · ")}
                 {" · "}
                 {displayReference(choice.reference)}
@@ -1274,7 +1281,7 @@ export function NetworkPlanningInputs({
             {settings.map(
               ({
                 area,
-                icon,
+                icon: Icon,
                 title,
                 summary,
                 description,
@@ -1288,6 +1295,11 @@ export function NetworkPlanningInputs({
                   </h3>
                   <div className="space-y-3">{content}</div>
                 </section>
+              ) : rubin ? (
+                <div key={area} className="flex items-center justify-between gap-3 px-1 py-3 text-sm">
+                  <span className="flex items-center gap-2"><Icon className="size-4 text-muted-foreground" aria-hidden="true" />{title}</span>
+                  <span className="text-right text-xs text-muted-foreground">{summary}</span>
+                </div>
               ) : (
                 <div
                   key={area}
@@ -1303,7 +1315,7 @@ export function NetworkPlanningInputs({
                   className="scroll-mt-20"
                 >
                   <RoomSettingsSheet
-                    icon={icon}
+                    icon={Icon}
                     title={title}
                     summary={summary}
                     action={
@@ -1365,16 +1377,29 @@ export function NetworkPlanningInputs({
                 <h3 className="text-sm font-semibold">
                   {w("网络规划示意", "Network intent preview")}
                 </h3>
-                <p className="mt-1 text-xs text-muted-foreground">
+                {!activeChoice?.reference_sizing && <p className="mt-1 text-xs text-muted-foreground">
                   {activeChoice?.access_wiring === "paired_rails"
                     ? w("同面双 Rail · 32 台接线块", "Paired rails · 32-node wiring blocks")
                     : activeChoice?.access_wiring === "basepod_ndr"
                       ? w("双 QM9700 互联", "Dual QM9700 with inter-switch links")
                       : w("线旁显示两端共同支持的单链路线速。", "Labels show compatible catalog rates per link.")}
-                </p>
+                </p>}
               </div>
+              {activeChoice?.reference_sizing && <span className="text-xs font-medium text-muted-foreground">
+                {activeChoice.feasible ? w("可确认", "Ready to confirm") : w("参考定容 · 待核施工端接", "Reference sizing · Wiring needs verification")}
+              </span>}
             </div>
-            <NetworkIntentCanvas
+            {activeChoice?.reference_sizing ? (
+              <>
+                <RubinArchitectureCanvas sizing={activeChoice.reference_sizing} w={w} />
+                {!!activeChoice.findings?.length && <ul className="space-y-1.5 px-4 py-3 text-xs text-muted-foreground">
+                  {activeChoice.findings.map((finding) => {
+                    const [zh, en = zh] = finding.message.split(" / ", 2);
+                    return <li key={finding.code}>{w(zh, en)}</li>;
+                  })}
+                </ul>}
+              </>
+            ) : <NetworkIntentCanvas
               {...canvas}
               linkRates={updatingRates ? undefined : visibleRates}
               ratesStatus={
@@ -1388,7 +1413,10 @@ export function NetworkPlanningInputs({
                   options?.focus({ preventScroll: true });
                 } else if (!disabled) setEditing(area);
               }}
-            />
+            />}
+            {rubin && (activeChoice?.reference_sizing || value.site_constraints?.optical_shuffle_routes?.length) && (
+              <div className="px-4 pb-3"><ShuffleRouteInput value={value} change={change} disabled={disabled} /></div>
+            )}
           </div>
         </div>
       </section>

@@ -4524,9 +4524,12 @@ type KickoffComputeArchitectureChoice struct {
 	PatternId    string                           `json:"pattern_id"`
 
 	// Preview Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates.
-	Preview    *[]KickoffNetworkLinkPreview               `json:"preview,omitempty"`
-	Reference  KickoffEngineeringReference                `json:"reference"`
-	Technology KickoffComputeArchitectureChoiceTechnology `json:"technology"`
+	Preview   *[]KickoffNetworkLinkPreview `json:"preview,omitempty"`
+	Reference KickoffEngineeringReference  `json:"reference"`
+
+	// ReferenceSizing Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies.
+	ReferenceSizing *KickoffComputeReferenceSizing             `json:"reference_sizing,omitempty"`
+	Technology      KickoffComputeArchitectureChoiceTechnology `json:"technology"`
 }
 
 // KickoffComputeArchitectureChoiceAccessWiring defines model for KickoffComputeArchitectureChoice.AccessWiring.
@@ -4534,6 +4537,26 @@ type KickoffComputeArchitectureChoiceAccessWiring string
 
 // KickoffComputeArchitectureChoiceTechnology defines model for KickoffComputeArchitectureChoice.Technology.
 type KickoffComputeArchitectureChoiceTechnology string
+
+// KickoffComputeReferenceSizing Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies.
+type KickoffComputeReferenceSizing struct {
+	AccessLaneGbps   int    `json:"access_lane_gbps"`
+	AccessShuffle    bool   `json:"access_shuffle"`
+	DocumentId       string `json:"document_id"`
+	DocumentRevision string `json:"document_revision"`
+	Implementation   string `json:"implementation"`
+	LeafCount        int    `json:"leaf_count"`
+	Planes           int    `json:"planes"`
+	Racks            int    `json:"racks"`
+	RacksPerSu       int    `json:"racks_per_su"`
+	Rails            int    `json:"rails"`
+	SourcePages      []int  `json:"source_pages"`
+	SpineCount       int    `json:"spine_count"`
+	StockedSwitches  int    `json:"stocked_switches"`
+	UnitCount        int    `json:"unit_count"`
+	UplinkShuffle    bool   `json:"uplink_shuffle"`
+	UplinksPerLeaf   int    `json:"uplinks_per_leaf"`
+}
 
 // KickoffComputeUnitPlan defines model for KickoffComputeUnitPlan.
 type KickoffComputeUnitPlan struct {
@@ -9391,7 +9414,7 @@ type ClientInterface interface {
 
 	// KickoffPreviewNetworkLinksWithBody 预览草稿线速 / Preview draft link rates
 	//
-	// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+	// 按网络组及型号修订返回兼容线速、计算网候选及适用的参考定容。施工端接由正式规划生成。/ Returns compatible rates, compute architecture choices and applicable reference sizing by network group and model revision. The planning run produces construction circuits.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -9400,7 +9423,7 @@ type ClientInterface interface {
 
 	// KickoffPreviewNetworkLinks 预览草稿线速 / Preview draft link rates
 	//
-	// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+	// 按网络组及型号修订返回兼容线速、计算网候选及适用的参考定容。施工端接由正式规划生成。/ Returns compatible rates, compute architecture choices and applicable reference sizing by network group and model revision. The planning run produces construction circuits.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -11116,7 +11139,7 @@ func (c *Client) KickoffCheckDeviceDemand(ctx context.Context, params *KickoffCh
 
 // KickoffPreviewNetworkLinksWithBody 预览草稿线速 / Preview draft link rates
 //
-// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+// 按网络组及型号修订返回兼容线速、计算网候选及适用的参考定容。施工端接由正式规划生成。/ Returns compatible rates, compute architecture choices and applicable reference sizing by network group and model revision. The planning run produces construction circuits.
 //
 // Takes any type of body and a specified content type.
 //
@@ -11135,7 +11158,7 @@ func (c *Client) KickoffPreviewNetworkLinksWithBody(ctx context.Context, params 
 
 // KickoffPreviewNetworkLinks 预览草稿线速 / Preview draft link rates
 //
-// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+// 按网络组及型号修订返回兼容线速、计算网候选及适用的参考定容。施工端接由正式规划生成。/ Returns compatible rates, compute architecture choices and applicable reference sizing by network group and model revision. The planning run produces construction circuits.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -20153,7 +20176,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffPreviewNetworkLinksWithBodyWithResponse 预览草稿线速 / Preview draft link rates
 	//
-	// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+	// 按网络组及型号修订返回兼容线速、计算网候选及适用的参考定容。施工端接由正式规划生成。/ Returns compatible rates, compute architecture choices and applicable reference sizing by network group and model revision. The planning run produces construction circuits.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -20162,7 +20185,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffPreviewNetworkLinksWithResponse 预览草稿线速 / Preview draft link rates
 	//
-	// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+	// 按网络组及型号修订返回兼容线速、计算网候选及适用的参考定容。施工端接由正式规划生成。/ Returns compatible rates, compute architecture choices and applicable reference sizing by network group and model revision. The planning run produces construction circuits.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -29801,7 +29824,7 @@ func (c *ClientWithResponses) KickoffCheckDeviceDemandWithResponse(ctx context.C
 
 // KickoffPreviewNetworkLinksWithBodyWithResponse 预览草稿线速 / Preview draft link rates
 //
-// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+// 按网络组及型号修订返回兼容线速、计算网候选及适用的参考定容。施工端接由正式规划生成。/ Returns compatible rates, compute architecture choices and applicable reference sizing by network group and model revision. The planning run produces construction circuits.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -29816,7 +29839,7 @@ func (c *ClientWithResponses) KickoffPreviewNetworkLinksWithBodyWithResponse(ctx
 
 // KickoffPreviewNetworkLinksWithResponse 预览草稿线速 / Preview draft link rates
 //
-// 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+// 按网络组及型号修订返回兼容线速、计算网候选及适用的参考定容。施工端接由正式规划生成。/ Returns compatible rates, compute architecture choices and applicable reference sizing by network group and model revision. The planning run produces construction circuits.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //

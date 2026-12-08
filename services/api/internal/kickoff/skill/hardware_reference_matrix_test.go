@@ -23,3 +23,12 @@ func TestHardwareMatrixKeepsDocumentAndExecutableReferencesSeparate(t *testing.T
 		}
 	}
 }
+
+func TestNCPKnowledgeRequiresExactPartnerDocumentID(t *testing.T) {
+	const spx = "https://partners.nvidia.com/DocumentDetails?DocID=1151654"
+	const ib = "https://partners.nvidia.com/DocumentDetails?DocID=1154094"
+	if sameReferenceDocument(spx, ib) || sameReferenceDocument(spx, "https://partners.nvidia.com/DocumentDetails") ||
+		!sameReferenceDocument(spx, spx+"&locale=en") {
+		t.Fatal("knowledge from a different NVOnline document must never qualify for the selected fabric")
+	}
+}

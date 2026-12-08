@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.69.0",
+    "version": "1.70.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -7341,7 +7341,7 @@
       "post": {
         "operationId": "kickoffPreviewNetworkLinks",
         "summary": "预览草稿线速 / Preview draft link rates",
-        "description": "按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.",
+        "description": "按网络组及型号修订返回兼容线速、计算网候选及适用的参考定容。施工端接由正式规划生成。/ Returns compatible rates, compute architecture choices and applicable reference sizing by network group and model revision. The planning run produces construction circuits.",
         "tags": ["kickoff"],
         "security": [
           {
@@ -12851,6 +12851,9 @@
           "architecture_id": {
             "type": "string"
           },
+          "reference_sizing": {
+            "$ref": "#/components/schemas/KickoffComputeReferenceSizing"
+          },
           "feasible": {
             "type": "boolean"
           },
@@ -12893,6 +12896,93 @@
           "technology": {
             "type": "string",
             "enum": ["ethernet", "roce", "infiniband"]
+          }
+        }
+      },
+      "KickoffComputeReferenceSizing": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies.",
+        "required": [
+          "document_id",
+          "document_revision",
+          "source_pages",
+          "implementation",
+          "racks",
+          "racks_per_su",
+          "unit_count",
+          "planes",
+          "rails",
+          "leaf_count",
+          "spine_count",
+          "stocked_switches",
+          "access_lane_gbps",
+          "access_shuffle",
+          "uplink_shuffle",
+          "uplinks_per_leaf"
+        ],
+        "properties": {
+          "document_id": {
+            "type": "string"
+          },
+          "document_revision": {
+            "type": "string"
+          },
+          "source_pages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "implementation": {
+            "type": "string"
+          },
+          "racks": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "racks_per_su": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unit_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "planes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rails": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "leaf_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "spine_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "stocked_switches": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "access_lane_gbps": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "access_shuffle": {
+            "type": "boolean"
+          },
+          "uplink_shuffle": {
+            "type": "boolean"
+          },
+          "uplinks_per_leaf": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       },

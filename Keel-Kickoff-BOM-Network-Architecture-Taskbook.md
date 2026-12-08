@@ -1,6 +1,6 @@
 # Keel Kickoff · 工程资料驱动的自动规划升级任务书
 
-版本 2.0 · 待实施。本文替代原 BOM 网络选型任务的实施范围，旧版已验收结果保留在附录。**Vera Rubin NVL72 Spectrum‑X 是本次完整交付范围**。计算网技术入口收敛为 Spectrum‑X 和 InfiniBand。Rubin 的 IB 路径单独匹配官方接线依据，现有其他 GPU 平台已验收的 SPX／IB 能力继续工作。
+版本 2.0 · 实施范围，当前进度见 [交接记录](HANDOFF.md#kickoff)。本文替代原 BOM 网络选型任务的实施范围，旧版已验收结果保留在附录。**Vera Rubin NVL72 Spectrum‑X 是本次完整交付范围**。计算网技术入口收敛为 Spectrum‑X 和 InfiniBand。Rubin 的 IB 路径单独匹配官方接线依据，现有其他 GPU 平台已验收的 SPX／IB 能力继续工作。
 
 ## 1. 交付结果
 

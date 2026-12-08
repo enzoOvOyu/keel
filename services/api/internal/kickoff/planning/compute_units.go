@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 
+	"github.com/google/uuid"
+
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
@@ -25,14 +27,20 @@ type computeUnit struct {
 // order within a user-defined network group. Rack-scale descendants reuse the
 // unit of the purchased rack, so trays never inflate the SU or power totals.
 func computeUnitAssignments(ds []device, proposal c.KickoffEngineeringProposal, site ...*c.KickoffSitePlanningConstraints) map[string]computeUnit {
-	if proposal.ReferenceId == "" {
-		return nil
-	}
-	recipes := deviceComputeRecipes(proposal, ds, site...)
 	var requirements map[networkRequirementKey]c.KickoffSiteNetworkRequirement
 	if len(site) > 0 {
 		requirements = networkRequirements(site[0])
 	}
+	rubinGroups := map[string]bool{}
+	for key, req := range requirements {
+		if key.plane == "compute" && value(req.ComputeReference) == rubinNCPReference && req.ComputeArchitectureId != nil {
+			rubinGroups[key.group] = true
+		}
+	}
+	if proposal.ReferenceId == "" && len(rubinGroups) == 0 {
+		return nil
+	}
+	recipes := deviceComputeRecipes(proposal, ds, site...)
 	references := map[string]c.KickoffEngineeringReference{}
 	for _, ref := range skill.EngineeringCatalog().References {
 		references[ref.ReferenceId] = ref
@@ -46,11 +54,29 @@ func computeUnitAssignments(ds []device, proposal c.KickoffEngineeringProposal, 
 	sort.Slice(roots, func(i, j int) bool { return roots[i].key < roots[j].key })
 	counts := map[[2]string]int{}
 	layouts := map[string]accessLayout{}
+	rubinReferences := map[uuid.UUID]c.KickoffEngineeringReference{}
 	out := make(map[string]computeUnit, len(roots))
 	for _, d := range roots {
 		group := value(d.groupInput.NetworkGroup)
 		recipe := recipes[group]
 		ref, ok := references[recipe.reference]
+		if rubinGroups[group] && d.kind == "rack_scale_system" {
+			rubinRef, checked := rubinReferences[d.model.ModelId]
+			if !checked {
+				for _, option := range skill.MatchingHardwareReferences(d.model.ModelId, d.kind, 1, "roce") {
+					if option.Reference.ReferenceId == rubinNCPReference {
+						rubinRef = option.Reference
+						rubinRef.ScalableUnitSize = rubinRacksPerSU
+						break
+					}
+				}
+				rubinReferences[d.model.ModelId] = rubinRef
+			}
+			if rubinRef.ReferenceId != "" {
+				ref, ok = rubinRef, true
+				recipe = computeRecipe{reference: rubinNCPReference, pattern: "roce-rail-leaf-spine"}
+			}
+		}
 		if !ok || recipe.conflict {
 			continue
 		}

@@ -206,6 +206,29 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		out, issues = append(out, links...), append(issues, missing...)
 	}
 	computeUnits := computeUnitAssignments(ds, p, site)
+	if len(schedule.links) != 0 {
+		unitsByLeaf := map[string]string{}
+		for i := range out {
+			link := &out[i]
+			if value(requirements[networkRequirementKey{link.group, "compute"}].ComputeReference) != rubinNCPReference || link.plane != "compute" {
+				continue
+			}
+			if unit, ok := computeUnits[link.a]; ok {
+				link.planningUnit, unitsByLeaf[link.b] = unit.key, unit.key
+			} else if unit, ok := computeUnits[link.b]; ok {
+				link.planningUnit, unitsByLeaf[link.a] = unit.key, unit.key
+			}
+		}
+		for i := range out {
+			link := &out[i]
+			if link.plane == "compute" && link.planningUnit == "" {
+				link.planningUnit = unitsByLeaf[link.a]
+				if link.planningUnit == "" {
+					link.planningUnit = unitsByLeaf[link.b]
+				}
+			}
+		}
+	}
 	byGroup := make(map[string][]device)
 	for _, d := range ds {
 		group := value(d.groupInput.NetworkGroup)

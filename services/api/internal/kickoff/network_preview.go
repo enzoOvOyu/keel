@@ -58,6 +58,18 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 	for _, choice := range deref(input.OpticChoices) {
 		add(&choice)
 	}
+	if input.SiteConstraints != nil {
+		for _, route := range deref(input.SiteConstraints.OpticalShuffleRoutes) {
+			for _, revision := range route.CableModelRevisionIds {
+				add(&revision)
+			}
+			for _, optic := range []*c.KickoffOpticalShuffleOptic{route.SourceOptic, route.DestinationOptic} {
+				if optic != nil {
+					add(&optic.ModelRevisionId)
+				}
+			}
+		}
+	}
 	reader, ok := s.CMDB.(importModelTemplates)
 	if !ok {
 		return iam.Unavailable
@@ -125,7 +137,13 @@ func (s *Service) previewArchitectureEvidence(r *http.Request, project uuid.UUID
 		return err
 	}
 	var networks []c.KickoffEffectiveComputeNetwork
+	seenReferences := map[[3]string]bool{}
 	for _, choice := range choices {
+		key := [3]string{choice.Reference.ReferenceId, choice.PatternId, string(choice.Technology)}
+		if seenReferences[key] {
+			continue
+		}
+		seenReferences[key] = true
 		networks = append(networks, c.KickoffEffectiveComputeNetwork{NetworkGroup: group, ReferenceId: choice.Reference.ReferenceId,
 			PatternId: choice.PatternId, Technology: c.KickoffEffectiveComputeNetworkTechnology(choice.Technology)})
 	}

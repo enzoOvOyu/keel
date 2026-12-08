@@ -115,9 +115,10 @@ func TestArchitectureRubinReferencesStayConditional(t *testing.T) {
 	in.DeviceGroups[0].AssetType = "rack_scale_system"
 	in.DeviceGroups[0].Platform = nil
 	options := architectureOptions(in, "train", models, false)
-	if len(options) != 2 || options[0].Reference.ScalableUnitSize != 3 || options[1].Reference.ScalableUnitSize != 0 ||
-		value(options[0].Feasible) || value(options[1].Feasible) {
-		t.Fatalf("Enterprise SU and undocumented NCP network SU must remain distinct: %+v", options)
+	if len(options) != 4 || options[0].ReferenceSizing == nil || options[0].Reference.ScalableUnitSize != 14 ||
+		options[3].Reference.ScalableUnitSize != 3 ||
+		slices.ContainsFunc(options, func(o c.KickoffComputeArchitectureChoice) bool { return value(o.Feasible) }) {
+		t.Fatalf("NCP switch sizing and Enterprise SU must remain distinct, and require qualified paths: %+v", options)
 	}
 	in.NetworkTechnology = "infiniband"
 	(*in.SiteConstraints.NetworkRequirements)[0].ComputeTechnology = nil

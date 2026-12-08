@@ -23553,9 +23553,12 @@ type KickoffComputeArchitectureChoice struct {
 	PatternId    string                           `json:"pattern_id"`
 
 	// Preview Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates.
-	Preview    *[]KickoffNetworkLinkPreview               `json:"preview,omitempty"`
-	Reference  KickoffEngineeringReference                `json:"reference"`
-	Technology KickoffComputeArchitectureChoiceTechnology `json:"technology"`
+	Preview   *[]KickoffNetworkLinkPreview `json:"preview,omitempty"`
+	Reference KickoffEngineeringReference  `json:"reference"`
+
+	// ReferenceSizing Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies.
+	ReferenceSizing *KickoffComputeReferenceSizing             `json:"reference_sizing,omitempty"`
+	Technology      KickoffComputeArchitectureChoiceTechnology `json:"technology"`
 }
 
 // KickoffComputeArchitectureChoiceAccessWiring defines model for KickoffComputeArchitectureChoice.AccessWiring.
@@ -23563,6 +23566,26 @@ type KickoffComputeArchitectureChoiceAccessWiring string
 
 // KickoffComputeArchitectureChoiceTechnology defines model for KickoffComputeArchitectureChoice.Technology.
 type KickoffComputeArchitectureChoiceTechnology string
+
+// KickoffComputeReferenceSizing Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies.
+type KickoffComputeReferenceSizing struct {
+	AccessLaneGbps   int    `json:"access_lane_gbps"`
+	AccessShuffle    bool   `json:"access_shuffle"`
+	DocumentId       string `json:"document_id"`
+	DocumentRevision string `json:"document_revision"`
+	Implementation   string `json:"implementation"`
+	LeafCount        int    `json:"leaf_count"`
+	Planes           int    `json:"planes"`
+	Racks            int    `json:"racks"`
+	RacksPerSu       int    `json:"racks_per_su"`
+	Rails            int    `json:"rails"`
+	SourcePages      []int  `json:"source_pages"`
+	SpineCount       int    `json:"spine_count"`
+	StockedSwitches  int    `json:"stocked_switches"`
+	UnitCount        int    `json:"unit_count"`
+	UplinkShuffle    bool   `json:"uplink_shuffle"`
+	UplinksPerLeaf   int    `json:"uplinks_per_leaf"`
+}
 
 // KickoffComputeUnitPlan defines model for KickoffComputeUnitPlan.
 type KickoffComputeUnitPlan struct {

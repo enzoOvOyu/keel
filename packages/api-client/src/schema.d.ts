@@ -7423,7 +7423,7 @@ export interface paths {
         put?: never;
         /**
          * 预览草稿线速 / Preview draft link rates
-         * @description 按所选网络组、精确型号修订及草稿拆分模式返回两端共同支持的逐链路线速。/ Returns compatible per-link catalog rates from both endpoints in the selected draft network group. It does not generate port pairings, counts or SKUs.
+         * @description 按网络组及型号修订返回兼容线速、计算网候选及适用的参考定容。施工端接由正式规划生成。/ Returns compatible rates, compute architecture choices and applicable reference sizing by network group and model revision. The planning run produces construction circuits.
          */
         post: operations["kickoffPreviewNetworkLinks"];
         delete?: never;
@@ -19699,6 +19699,25 @@ export interface components {
             network_requirements?: components["schemas"]["KickoffSiteNetworkRequirement"][];
             storage_groups?: components["schemas"]["KickoffSiteStorageGroup"][];
         };
+        /** @description Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies. */
+        KickoffComputeReferenceSizing: {
+            document_id: string;
+            document_revision: string;
+            source_pages: number[];
+            implementation: string;
+            racks: number;
+            racks_per_su: number;
+            unit_count: number;
+            planes: number;
+            rails: number;
+            leaf_count: number;
+            spine_count: number;
+            stocked_switches: number;
+            access_lane_gbps: number;
+            access_shuffle: boolean;
+            uplink_shuffle: boolean;
+            uplinks_per_leaf: number;
+        };
         KickoffNetworkLinkPreview: {
             /** @enum {string} */
             link: "compute_access" | "compute_uplink" | "compute_core_uplink" | "management_access" | "storage_access" | "storage_appliance_access" | "storage_converged" | "oob_access" | "oob_uplink";
@@ -19732,6 +19751,7 @@ export interface components {
         };
         KickoffComputeArchitectureChoice: {
             architecture_id?: string;
+            reference_sizing?: components["schemas"]["KickoffComputeReferenceSizing"];
             feasible?: boolean;
             findings?: components["schemas"]["KickoffPlanningIssue"][];
             /** @description Sized groups for this candidate's selected network group. */
